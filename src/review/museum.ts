@@ -1,0 +1,235 @@
+import gamesheet from "../../GAMESHEET.md?raw";
+import design from "../../docs/GAMEDOC.md?raw";
+import systems from "../../docs/SYSTEMS.md?raw";
+import sheetFile from "../../GAMESHEET.md?url";
+import designFile from "../../docs/GAMEDOC.md?url";
+import scriptsFile from "../../docs/SCRIPTS.md?url";
+import systemsFile from "../../docs/SYSTEMS.md?url";
+import street from "../../docs/concept-art/copa-gameplay.png";
+import coast from "../../docs/concept-art/copa-coast.png";
+import cast from "../../docs/concept-art/copa-cast.png";
+import cars from "../../docs/concept-art/copa-vehicles.png";
+
+const tabs = [
+  ["gamesheet", "Gamesheet"],
+  ["plot", "Plot"],
+  ["cast", "Characters"],
+  ["art", "Concept art"],
+  ["systems", "Systems"],
+] as const;
+
+const artwork = [
+  { title: "Copa at blue hour", detail: "Street readability and the driving camera", url: street, alt: "A hatchback on a wet Copacabana street at blue hour, beside a lit kiosk and tiled shops" },
+  { title: "Baía Steps at dawn", detail: "Coastline, surf and planting", url: coast, alt: "Palm trees and wave-pattern paving above a curving beach at dawn with breakers and hills" },
+  { title: "The night shift", detail: "Lia, Bia, Davi and Renata", url: cast, alt: "A full-height character lineup of Lia, Bia, Davi and Renata in original stylized designs" },
+  { title: "Hatchback and street kit", detail: "Damage silhouettes, kiosk and planter", url: cars, alt: "Three hatchback damage states alongside a kiosk and a planter" },
+];
+
+const characterModels = [
+  { surname: "Nascimento", id: "lia", role: "Night courier" },
+  { surname: "Rocha", id: "bia", role: "Radio producer" },
+  { surname: "Vale", id: "davi", role: "Club owner" },
+  { surname: "Salles", id: "renata", role: "Investigator" },
+];
+
+function table(source: string, heading?: string): string[][] {
+  const lines = source.split("\n");
+  const start = heading ? lines.indexOf(heading) : -1;
+  if (heading && start === -1) return [];
+  const tableStart = lines.findIndex((line, index) => index > start && line.startsWith("|"));
+  if (tableStart < 0) return [];
+  const end = lines.findIndex((line, index) => index > tableStart && !line.startsWith("|"));
+  return lines.slice(tableStart + 2, end < 0 ? undefined : end).map((line) =>
+    line.slice(1, -1).split("|").map((cell) => cell.trim()));
+}
+
+function escapeHtml(value: string): string {
+  const replacements: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return value.replace(/[&<>"']/g, (match) => replacements[match]);
+}
+
+function rich(value: string): string {
+  return escapeHtml(value).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+}
+
+function plain(value: string): string {
+  return value.replaceAll("**", "");
+}
+
+function sourceLink(url: string, label: string): string {
+  return `<a class="outline-button" href="${url}" target="_blank" rel="noreferrer">${label}</a>`;
+}
+
+const sheet = table(gamesheet);
+const people = table(design, "## People");
+const jobs = table(design, "### Campaign");
+const endings = table(design, "### Ending outcomes");
+
+function gamesheetPanel(): string {
+  return `
+    <div class="exhibit-header">
+      <div><h2>Gamesheet</h2><p>The campaign at a glance.</p></div>
+      ${sourceLink(sheetFile, "Open source gamesheet")}
+    </div>
+    <dl class="sheet-grid">
+      ${sheet.map(([key, description]) => `<div class="sheet-entry"><dt>${escapeHtml(key)}</dt><dd>${rich(description)}</dd></div>`).join("")}
+    </dl>
+  `;
+}
+
+function plotPanel(): string {
+  return `
+    <div class="exhibit-header">
+      <div><h2>One night in Copa</h2><p>Seven jobs, two major decisions and three endings. Contains story spoilers.</p></div>
+      <div class="exhibit-links">${sourceLink(designFile, "Full plot")}${sourceLink(scriptsFile, "Scene scripts")}</div>
+    </div>
+    <section class="plot-section" aria-label="Campaign missions">
+      <div class="mission-list">
+        ${jobs.map(([title], index) => {
+          const [code, label, time] = plain(title).split(" · ");
+          return `<button type="button" data-mission="${index}" aria-pressed="${index === 0}"><span>${escapeHtml(code)}</span><strong>${escapeHtml(label)}</strong><small>${escapeHtml(time)}</small></button>`;
+        }).join("")}
+      </div>
+      <article class="mission-panel" aria-live="polite"></article>
+    </section>
+    <section class="endings" aria-labelledby="ending-title">
+      <h3 id="ending-title">The final choice</h3>
+      <div class="ending-grid">
+        ${endings.map(([name, objective, outcome]) => `
+          <details class="ending">
+            <summary>${escapeHtml(plain(name))}</summary>
+            <p>${rich(objective)}</p>
+            <p class="end-result">${rich(outcome)}</p>
+          </details>
+        `).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function castPanel(): string {
+  return `
+    <div class="exhibit-header">
+      <div><h2>Character sheets</h2><p>What each person wants and what changes by dawn.</p></div>
+      ${sourceLink(designFile, "Full character sheets")}
+    </div>
+    <figure class="cast-lineup"><img src="${cast}" alt="${artwork[2].alt}" loading="lazy"></figure>
+    <div class="cast-grid">
+      ${people.map(([name, profile, arc]) => {
+        const model = characterModels.find(({ surname }) => name.includes(surname));
+        return `
+          <article class="cast-card">
+            ${model ? `<p class="cast-role">${model.role}</p>` : ""}
+            <h3>${escapeHtml(plain(name))}</h3>
+            <p>${rich(profile)}</p>
+            <p class="cast-arc">${rich(arc)}</p>
+            ${model ? `<a class="outline-button" href="#zoo/${model.id}">Inspect model</a>` : ""}
+          </article>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function artPanel(): string {
+  return `
+    <div class="exhibit-header"><div><h2>Concept art</h2><p>Visual targets for the street, coastline, cast and vehicle states.</p></div></div>
+    <div class="art-grid">
+      ${artwork.map((work, index) => `
+        <button type="button" class="art-card" data-art="${index}">
+          <img src="${work.url}" alt="" loading="lazy">
+          <span class="art-label"><strong>${work.title}</strong><small>${work.detail}</small></span>
+        </button>
+      `).join("")}
+    </div>
+    <dialog class="art-viewer" aria-labelledby="art-title">
+      <form method="dialog"><button type="submit" class="outline-button">Close image</button></form>
+      <img alt="">
+      <h3 id="art-title"></h3>
+    </dialog>
+  `;
+}
+
+function systemsPanel(): string {
+  const controls = table(systems, "## Player and interface");
+  const damage = table(systems, "## Driving and damage");
+  return `
+    <div class="exhibit-header">
+      <div><h2>Systems exhibit</h2><p>Compare the intended behavior with the playable tests.</p></div>
+      <div class="exhibit-links"><a class="solid-button" href="#gym">Enter the gym</a>${sourceLink(systemsFile, "Full systems spec")}</div>
+    </div>
+    <div class="system-grid">
+      <article><h3>First person</h3><p>${rich(controls[0]?.[1] ?? "Review the controls in the gym")}.</p><a class="text-link" href="#gym">Try movement and cover</a></article>
+      <article><h3>Vehicle damage</h3><dl>${damage.map(([name, , consequence]) => `<div><dt>${escapeHtml(name)}</dt><dd>${rich(consequence)}</dd></div>`).join("")}</dl><a class="text-link" href="#zoo/hatchback">Inspect the hatchback</a></article>
+      <article><h3>Response and search</h3><p>Review the transition from pursuit into a timed search. Five stars set the highest pressure. Breaking contact gives the player room to recover.</p><a class="text-link" href="#gym">Try the search drill</a></article>
+    </div>
+  `;
+}
+
+const panels = { gamesheet: gamesheetPanel, plot: plotPanel, cast: castPanel, art: artPanel, systems: systemsPanel };
+
+export function mountMuseum(container: HTMLElement, section: string, fromMuseum: boolean): void {
+  const panelKey = tabs.find(([key]) => key === section)?.[0] ?? "gamesheet";
+  const panelLabel = tabs.find(([key]) => key === panelKey)![1];
+
+  container.innerHTML = `
+    <div class="museum">
+      <section class="museum-hero" aria-labelledby="museum-title">
+        <div class="hero-text">
+          <p class="hero-location"><span aria-hidden="true"></span> Copacabana, Rio de Janeiro</p>
+          <h1 id="museum-title">Last <br>Delivery<span>.</span></h1>
+          <p class="hero-description">A night courier’s final job leaves her holding a recording that could close a nightclub, expose a police unit or buy her a way out.</p>
+          <div class="hero-links"><a class="solid-button" href="#gym">Enter the gym</a><a class="outline-button" href="#zoo">Browse the zoo</a></div>
+        </div>
+        <figure class="hero-picture">
+          <img src="${street}" alt="${artwork[0].alt}" fetchpriority="high">
+          <figcaption><span>Copacabana after dark</span><small>Gameplay concept</small></figcaption>
+        </figure>
+      </section>
+      <div class="museum-exhibits" id="museum-exhibits">
+        <nav class="exhibit-nav" aria-label="Museum exhibits">
+          ${tabs.map(([key, title]) => `<a href="#museum/${key}" ${key === panelKey ? 'aria-current="true"' : ""}>${title}</a>`).join("")}
+        </nav>
+        <section class="exhibit" data-review-context="${panelLabel}">
+          ${panels[panelKey]()}
+        </section>
+      </div>
+    </div>
+  `;
+
+  if (section) {
+    container.querySelector<HTMLElement>(".museum-exhibits")!.scrollIntoView({ block: "start" });
+    if (fromMuseum) {
+      container.querySelector<HTMLAnchorElement>(".exhibit-nav [aria-current]")?.focus({ preventScroll: true });
+    }
+  }
+
+  if (panelKey === "plot") {
+    const buttons = [...container.querySelectorAll<HTMLButtonElement>("[data-mission]")];
+    const panel = container.querySelector<HTMLElement>(".mission-panel")!;
+    const exhibit = container.querySelector<HTMLElement>("[data-review-context]")!;
+    const select = (index: number) => {
+      const [title, beats, fail] = jobs[index];
+      for (const [buttonIndex, button] of buttons.entries()) button.setAttribute("aria-pressed", String(buttonIndex === index));
+      panel.innerHTML = `<h3>${escapeHtml(plain(title))}</h3><p>${rich(beats)}</p><div class="mission-retry"><h4>Failure and recovery</h4><p>${rich(fail)}</p></div>`;
+      exhibit.dataset.reviewContext = `Plot / ${plain(title)}`;
+    };
+    buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
+    if (jobs.length) select(0);
+  }
+
+  if (panelKey === "art") {
+    const viewer = container.querySelector<HTMLDialogElement>(".art-viewer")!;
+    const img = viewer.querySelector<HTMLImageElement>("img")!;
+    const title = viewer.querySelector<HTMLElement>("#art-title")!;
+    for (const button of container.querySelectorAll<HTMLButtonElement>("[data-art]")) {
+      button.addEventListener("click", () => {
+        const work = artwork[Number(button.dataset.art)];
+        img.src = work.url;
+        img.alt = work.alt;
+        title.textContent = work.title;
+        viewer.showModal();
+      });
+    }
+  }
+}

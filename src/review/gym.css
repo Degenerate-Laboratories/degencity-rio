@@ -1,0 +1,173 @@
+.gym-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 19rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+.gym-heading { grid-column: 1 / -1; margin-bottom: 0.22rem; }
+.gym-heading h1 { margin: 0; font: 800 clamp(2.3rem, 4vw, 4.25rem)/0.96 var(--display, sans-serif); letter-spacing: -0.04em; }
+.gym-heading p { margin: 0.55rem 0 0; color: var(--muted, #adbcba); }
+
+.gym-main, .gym-panel { min-width: 0; }
+
+.gym-screen {
+  position: relative;
+  height: clamp(24rem, 52vh, 40rem);
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--line, #35454a);
+  border-radius: 0.4rem;
+  background: #193336;
+}
+
+.gym-view { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.gym-view:active { cursor: grabbing; }
+.gym-view:focus-visible { outline: 2px solid var(--accent, #f3c675); outline-offset: -3px; }
+
+.gym-hud,
+.gym-prompt {
+  position: absolute;
+  left: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  pointer-events: none;
+}
+
+.gym-hud { right: 0.85rem; top: 0.85rem; justify-content: space-between; }
+.gym-prompt { bottom: 0.85rem; align-items: start; gap: 0.18rem; flex-direction: column; }
+.gym-hud-badge,
+.gym-prompt {
+  padding: 0.45rem 0.65rem;
+  background: rgb(14 32 35 / 90%);
+  border: 1px solid #e2c28560;
+  color: #fff3dd;
+  border-radius: 0.2rem;
+}
+.gym-hud-badge { display: grid; gap: 0.1rem; font-size: 0.72rem; letter-spacing: 0.025em; }
+.gym-hud-badge > span { color: #d6c6a2; text-transform: uppercase; line-height: 1.15; }
+.gym-hud-badge > strong,
+.gym-prompt > strong { letter-spacing: normal; font-size: 0.84rem; font-weight: 650; }
+.gym-heat { text-align: right; }
+.gym-heat > span { color: #ffdc88; font-size: 0.88rem; letter-spacing: 0.16em; }
+.gym-prompt > span { color: #d6c6a2; font-size: 0.74rem; }
+
+.gym-reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.31rem;
+  height: 0.31rem;
+  transform: translate(-50%, -50%);
+  background: #fff7e0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #1a2b30a0;
+  pointer-events: none;
+}
+
+.gym-is-driving .gym-reticle { visibility: hidden; }
+.gym-map {
+  position: absolute;
+  right: 0.85rem;
+  bottom: 0.85rem;
+  width: min(13vw, 10rem);
+  min-width: 6.2rem;
+  border: 1px solid #ebd3a1a0;
+  border-radius: 0.2rem;
+  background: #173235;
+  pointer-events: none;
+}
+
+.gym-overlay {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5rem;
+  background: #193336;
+  color: #fff3dd;
+}
+.gym-overlay[hidden] { display: none; }
+
+.gym-toolbar,
+.gym-drill-controls,
+.gym-tuning-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex-wrap: wrap;
+}
+
+.gym-toolbar { padding-block: 0.65rem; }
+.gym-toolbar button,
+.gym-panel button {
+  background: var(--paper, #152327);
+  color: var(--ink, #fcf1dc);
+  border: 1px solid var(--line, #35454a);
+  border-radius: 0.22rem;
+  font: inherit;
+  font-size: 0.79rem;
+  padding: 0.42rem 0.65rem;
+  cursor: pointer;
+}
+
+.gym-toolbar button:hover:not(:disabled),
+.gym-panel button:hover:not(:disabled) { border-color: var(--accent, #f3c675); }
+.gym-toolbar button:disabled,
+.gym-panel button:disabled { opacity: 0.55; cursor: default; }
+.gym-renderer {
+  margin-inline-start: auto;
+  color: var(--muted, #adbcba);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gym-controls {
+  padding: 0.7rem;
+  color: var(--muted, #adbcba);
+  background: var(--paper, #152327);
+  border: 1px solid var(--line, #35454a);
+  border-radius: 0.3rem;
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+.gym-controls p { margin: 0; }
+.gym-controls b { color: var(--ink, #fcf1dc); margin-inline-end: 0.32rem; }
+
+.gym-panel {
+  padding: 0.85rem;
+  color: var(--ink, #fcf1dc);
+  background: var(--panel, #192a2e);
+  border: 1px solid var(--line, #35454a);
+  border-radius: 0.4rem;
+}
+
+.gym-panel h2, .gym-tuning summary { margin: 0; font-size: 1.03rem; font-weight: 650; }
+.gym-panel p { min-height: 2.5em; margin: 0.5rem 0; color: var(--muted, #adbcba); font-size: 0.79rem; line-height: 1.35; }
+.gym-drill-controls { margin-bottom: 0.65rem; }
+.gym-panel .gym-aim-results { display: flex; justify-content: space-between; min-height: 0; margin: 0 0 0.45rem; }
+.gym-aim-results output { color: var(--accent, #f3c675); font-variant-numeric: tabular-nums; }
+.gym-tuning { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--line, #35454a); }
+.gym-tuning summary { cursor: pointer; }
+.gym-settings { margin-top: 0.4rem; }
+.gym-range-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.77rem;
+}
+.gym-range-label output { color: var(--accent, #f3c675); font-variant-numeric: tabular-nums; }
+.gym-panel input[type="range"] { width: 100%; margin: 0 0 0.24rem; accent-color: var(--accent, #f3c675); }
+.gym-checkbox { display: flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; }
+.gym-checkbox input { accent-color: var(--accent, #f3c675); }
+.gym-tuning-actions { margin-top: 0.65rem; }
+.gym-export { width: 100%; min-height: 7em; margin-top: 0.5rem; box-sizing: border-box; }
+
+@media (max-width: 58rem) {
+  .gym-shell { grid-template-columns: minmax(0, 1fr); }
+  .gym-screen { height: clamp(20rem, 52vh, 33rem); }
+}
