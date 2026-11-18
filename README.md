@@ -1,6 +1,6 @@
 # DegenCity Rio
 
-An original desktop-browser crime drama set in contemporary Rio. Play one night as a courier caught between a nightclub crew, a radio producer and a fictional police unit. Copacabana anchors the solo campaign and short online rounds, with compact story locations around the bay.
+An original desktop-browser crime satire set in contemporary Rio. Lia Nascimento steals a kingpin’s drug cash and sees how much of the city it can buy. Copacabana anchors the solo campaign and short online rounds, with compact story locations around the bay.
 
 This is the planning repository for OpenGame Game Jam #1. Start with the [Gamesheet](GAMESHEET.md). The local review build contains a design museum, a real-world atlas, a model zoo and a playable systems gym. The first campaign implementation is the vertical slice in the [production plan](docs/PRODUCTION.md).
 
@@ -13,7 +13,9 @@ This is the planning repository for OpenGame Game Jam #1. Start with the [Gamesh
 | [Systems](docs/SYSTEMS.md) | Controls, combat, heat, chaos, driving, checkpoints and multiplayer rules |
 | [Scripts](docs/SCRIPTS.md) | Campaign dialogue, choice callbacks, radio and multiplayer announcements |
 | [Art direction](docs/ART.md) | Visual identity, production inventory, audio and localization |
-| [Concept art](docs/concept-art/modern/README.md) | Original reference boards and asset credits |
+| [Creative brief](docs/CREATIVE-BRIEF.md) | Creative direction for people, places, criminal jobs and dialogue |
+| [Concept art](docs/concept-art/good-business/README.md) | Current photographic targets and asset credits |
+| [Character pipeline](docs/CHARACTER-PIPELINE.md) | Meshy, Blender, facial shapes, VRM and runtime acceptance |
 | [Technical design](docs/TECH.md) | WebGPU, procedural generation, networking, package and budgets |
 | [Production](docs/PRODUCTION.md) | Build order, calendar, playtests, acceptance and submission |
 | [Research](docs/RESEARCH.md) | OpenGame rules, classic GTA, Copa sources and the gameplay clip |
@@ -28,4 +30,4 @@ npm ci
 npm run review
 ```
 
-Open [the local review](http://127.0.0.1:5173/review/). `npm run check` checks TypeScript and `npm run build:review` builds the static review artifact.
+Open [the local review](http://127.0.0.1:5173/review/), go directly to [Cash Only](http://127.0.0.1:5173/review/#gym/cash-only), or inspect motion in the [Animation Gym](http://127.0.0.1:5173/review/#gym/animation). `npm run check` checks TypeScript and `npm run build:review` builds the static review artifact.

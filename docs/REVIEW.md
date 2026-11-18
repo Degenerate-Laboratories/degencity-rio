@@ -4,12 +4,16 @@ Run `npm run review` and open [localhost's review entrance](http://127.0.0.1:517
 
 | Room | What to review |
 | --- | --- |
-| Museum | Read the updated gamesheet, explore seven modern missions and three ending routes, and open each mission’s four-frame concept board. The character exhibit compares cast biographies with photographic wardrobe direction. |
+| Museum | Read the gamesheet, the seven jobs and three deals available at dawn. The art gallery links the yacht party and night effects court concepts to their playable labs. |
 | Map | Inspect the rotated 9.3 km Rio planning square, the Copa core and landmark anchors. Select a route for its distance and intended role. The road and coast are derived from OpenStreetMap. [Atlas methods and provenance](RIO-MAP.md) |
-| Zoo | Inspect realistic CC0 clothed figures, vehicles and a modular façade. Compare lighting, camera angle, metre-scale dimensions and damage. Use the local file control to load a compatible GLB or VRM from the attached SSD into the browser. [Asset rights and provenance](../src/content/realistic/README.md) |
-| Gym | Test movement, cover, aiming, search, damage and driving in a Copa street study. Switch between daylight, blue hour and night. Repeat the same drill after tuning and use **Copy tuning** to share settings. |
+| Zoo | Inspect realistic CC0 clothed figures, vehicles and a modular façade. Compare lighting, camera angle, metre-scale dimensions and damage. Use the local file control to load a compatible GLB or VRM from disk into the browser. [Asset rights and provenance](../src/content/realistic/README.md) |
+| Cash Only | Walk the Maré Alta cash court in first person, take the marked R$18,000 and try to clear the scene on foot or by car. Change the cut and retry to feel the heat and time difference. |
+| Animation | Play seven skeletal clips, scrub their timeline and inspect the 66-joint rig. Select **Keyboard gait** to preview in-place transitions with WASD, Shift, C and E. |
+| Systems | Start in third person and scroll inward for the same body at eye level. Fight two lookouts with a sidearm or carbine and use the low wall for cover. Movement, driving, search, damage, lighting and live tuning remain in this room. |
+| Explosions | Replay a grenade arc, hatchback wreck, helicopter impact or all three in sequence. The sightseeing airframe uses its original separate rotor pivots. Inspect aircraft state, slow motion and the event log. [Airframe source and license](../src/review/effects-gym/assets/README.md) |
+| Marina | Pilot the textured bowrider through two buoy gates and brake below three knots at the party yacht. Inspect the aft deck and hull using the two yacht views. A closed-cabin cruiser and tenders are moored nearby. [Vessel sources](../src/review/marina-gym/assets/README.md) |
 
-Use **Review notes** to keep a note by exhibit in this browser and copy it back to the conversation. Notes stay on the local device. For a useful comparison, record the exhibit or drill, the setting that changed and what you observed.
+Use **Review notes** to keep a note by exhibit in this browser and copy it for a review report. Notes stay on the local device. For a useful comparison, record the exhibit or drill, the setting that changed and what you observed.
 
 ## Research and design choices
 
@@ -19,16 +23,21 @@ Epic’s animation sample exposes multiple obstacle courses and a control panel 
 
 ## Architecture
 
-- **Review entry.** The Vite config builds `review/index.html` to `dist-review`. Source Markdown drives the museum. Photographic boards are loaded in the browser as planning references. [Current boards and prompts](concept-art/modern/README.md)
+- **Review entry.** The Vite config builds `review/index.html` to `dist-review`. Source Markdown drives the museum. Photographic boards are loaded in the browser as planning references. [Current boards and sources](concept-art/good-business/README.md)
 - **Geography.** The atlas bundles an attributed OSM-derived road and shore extract. Its square is a geographic reference and streaming envelope. Campaign scope targets a denser Copa core and compact authored story locations around the bay. [Map boundaries](RIO-MAP.md)
-- **Model kit.** Models share Y-up and metre-scale conventions. The static people are casting and material references. Rio-specific clothing, facial rigs and animation are production work. User-selected SSD files remain browser-local. A model’s physical visual bounds and the fixed collision rig are separate pieces of data.
+- **Model kit.** Models share Y-up and metre-scale conventions. The Zoo holds realistic static references. The Animation Gym uses a skinned review rig. Files opened from disk stay in the browser. A model’s visual bounds and its fixed collision rig are separate pieces of data. [Production character pipeline](CHARACTER-PIPELINE.md)
 - **Simulation.** Rapier owns collision and scene queries at a fixed 30 Hz. Camera, device input and UI live in the review layer. The same court can compare movement under each lighting setup. [Rapier character controller](https://rapier.rs/docs/user_guides/javascript/character_controller/), [MDN Pointer Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API)
+- **Robbery drill.** Focus the court and use WASD to move. Look with the arrow keys, a mouse drag or **Capture mouse**. Press E when the cash prompt appears. Quiet starts at two stars with 36 seconds and a closed gate. Pressure starts at four stars with 24 seconds and opens the gate on the take. The hatchback is a close exit with one extra star. Crossing the gate drops one star. Drive the hatchback in the Systems room.
+- **Systems drill.** Scroll in to reach first person, then look down to check body framing. Use 1 or 2 to select a weapon, left click to fire, right click to aim, R to reload, X to holster and Q near a cover anchor. Enter lookout range to start the drill. Test a crouched shot into the wall and a clear shot from its edge. Use **Reset court** after clearing the lookouts or losing all health.
+- **Effects drill.** Select a preset and **Run test**. Drag the scene or use arrow keys to change the inspection angle. The scenario changes are local to the lab. [Effects study](concept-art/gym-labs/README.md#night-effects-court)
+- **Marina drill.** Use WASD, the arrow keys or the on-screen helm. W accelerates and S brakes or reverses. A and D steer when moving. C cycles through Helm, Party deck and Yacht exterior. R restarts the buoy route. [Yacht study](concept-art/gym-labs/README.md#marina-da-glória-yacht-party)
 - **Renderer.** The zoo and gym lazy-load their scenes and release GPU resources on navigation. Both select WebGPU first. The query `?renderer=webgl2` forces the fallback for review. The street uses high-range environment lighting, contact shadows, separate surface channels and batched building details. The museum and atlas open without a 3D graphics context. [Three.js WebGPURenderer](https://threejs.org/manual/pages/webgpurenderer)
 - **Release boundary.** The playable street study, atlas and photographic boards are a review deliverable. The jam entry has its own build, validation and content budgets.
 
 ## Review priorities
 
-1. **Story and cast.** Compare M3’s yacht, M4’s mansion, M5’s market and the three M7 destinations. Review the character silhouettes and pick an SSD outfit or rig to test locally.
+1. **Story and cast.** Compare the club cash room, auction reserve, yacht, market and the three destinations at dawn. Review how each person’s work and money change access.
 2. **Geography.** In the atlas, toggle between the full square, north-up and the Copa core. Review the Marina and Santos Dumont corridor priorities.
-3. **Street realism.** In the gym, compare the road, mosaic tile, façade, glass, lamps and vehicle in daylight and after dark. The same controls run in each mode.
-4. **Game feel.** Walk and sprint the same lane. Try the stairs, low bar, cover cue and braking. Compare modest sensitivity and field-of-view changes on the same drill.
+3. **Street realism.** Compare the Cash Only target with the playable court. In Systems, compare materials and the car in daylight and after dark. [Prototype review](VISUAL-REVIEW.md)
+4. **Game feel.** Run both robbery cuts. In Animation, compare walk, sprint and crouch transitions at live speed and when scrubbing. In Systems, compare aim from third person and first person at the same cover edge.
+5. **Damage and water.** Compare grenade, wreck and rotorcraft timing in slow motion. Pilot the marina route, then compare the party deck camera with its visual target.

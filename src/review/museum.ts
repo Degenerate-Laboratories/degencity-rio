@@ -4,8 +4,11 @@ import systems from "../../docs/SYSTEMS.md?raw";
 import sheetFile from "../../GAMESHEET.md?url";
 import designFile from "../../docs/GAMEDOC.md?url";
 import scriptsFile from "../../docs/SCRIPTS.md?url";
+import artPlanFile from "../../docs/MISSION-ART.md?url";
+import characterPipeline from "../../docs/CHARACTER-PIPELINE.md?url";
+import artPrompts from "../../docs/concept-art/good-business/README.md?url";
 import systemsFile from "../../docs/SYSTEMS.md?url";
-import { artwork, artworkForMission, streetArt, wardrobeArt } from "./modern-art";
+import { artwork, artworkForMission, castArt, streetArt } from "./modern-art";
 
 const tabs = [
   ["gamesheet", "Gamesheet"],
@@ -16,9 +19,9 @@ const tabs = [
 ] as const;
 
 const characterModels = [
-  { surname: "Nascimento", id: "lia", role: "Night courier" },
-  { surname: "Rocha", id: "bia", role: "Radio producer" },
-  { surname: "Vale", id: "davi", role: "Club owner" },
+  { surname: "Nascimento", id: "lia", role: "Mechanic and car thief" },
+  { surname: "Rocha", id: "bia", role: "Radio host" },
+  { surname: "Vale", id: "davi", role: "Kingpin and donor" },
   { surname: "Salles", id: "renata", role: "Investigator" },
 ];
 
@@ -71,7 +74,7 @@ function plotPanel(): string {
   return `
     <div class="exhibit-header">
       <div><h2>One night across Rio</h2><p>Seven jobs, two major decisions and three endings. Contains story spoilers.</p></div>
-      <div class="exhibit-links">${sourceLink(designFile, "Full plot")}${sourceLink(scriptsFile, "Scene scripts")}</div>
+      <div class="exhibit-links">${sourceLink(designFile, "Full plot")}${sourceLink(scriptsFile, "Scene scripts")}${sourceLink(artPlanFile, "Mission art direction")}</div>
     </div>
     <section class="plot-section" aria-label="Campaign missions">
       <div class="mission-list">
@@ -101,9 +104,9 @@ function castPanel(): string {
   return `
     <div class="exhibit-header">
       <div><h2>Character sheets</h2><p>What each person wants and what changes by dawn.</p></div>
-      ${sourceLink(designFile, "Full character sheets")}
+      <div class="exhibit-links">${sourceLink(designFile, "Full character sheets")}${sourceLink(characterPipeline, "Character pipeline")}</div>
     </div>
-    <figure class="cast-lineup"><img src="${wardrobeArt.url}" alt="${wardrobeArt.alt}" loading="lazy"></figure>
+    ${castArt.map((work) => `<figure class="cast-lineup"><img src="${work.url}" alt="${work.alt}" loading="lazy"></figure>`).join("")}
     <div class="cast-grid">
       ${people.map(([name, profile, arc]) => {
         const model = characterModels.find(({ surname }) => name.includes(surname));
@@ -113,7 +116,7 @@ function castPanel(): string {
             <h3>${escapeHtml(plain(name))}</h3>
             <p>${rich(profile)}</p>
             <p class="cast-arc">${rich(arc)}</p>
-            ${model ? `<a class="outline-button" href="#zoo/${model.id}">Inspect model</a>` : ""}
+            ${model ? `<a class="outline-button" href="#zoo/${model.id}">Inspect review model</a>` : ""}
           </article>
         `;
       }).join("")}
@@ -123,7 +126,7 @@ function castPanel(): string {
 
 function artPanel(): string {
   return `
-    <div class="exhibit-header"><div><h2>Concept art</h2><p>Photographic targets for locations, wardrobe and each mission’s key beats.</p></div></div>
+    <div class="exhibit-header"><div><h2>Artwork</h2><p>Current visual targets for the robbery, cast and donor gala.</p></div><div class="exhibit-links">${sourceLink(artPlanFile, "Mission art plan")}${sourceLink(artPrompts, "Image prompts")}</div></div>
     <div class="art-grid">
       ${artwork.map((work, index) => `
         <button type="button" class="art-card" data-art="${index}">
@@ -149,9 +152,10 @@ function systemsPanel(): string {
       <div class="exhibit-links"><a class="solid-button" href="#gym">Enter the gym</a>${sourceLink(systemsFile, "Full systems spec")}</div>
     </div>
     <div class="system-grid">
-      <article><h3>First person</h3><p>${rich(controls[0]?.[1] ?? "Review the controls in the gym")}.</p><a class="text-link" href="#gym">Try movement and cover</a></article>
+      <article><h3>First person</h3><p>${rich(controls[0]?.[1] ?? "Review the controls in the gym")}.</p><a class="text-link" href="#gym/controls">Try movement and cover</a></article>
       <article><h3>Vehicle damage</h3><dl>${damage.map(([name, , consequence]) => `<div><dt>${escapeHtml(name)}</dt><dd>${rich(consequence)}</dd></div>`).join("")}</dl><a class="text-link" href="#zoo/hatchback">Inspect the hatchback</a></article>
-      <article><h3>Response and search</h3><p>Review the transition from pursuit into a timed search. Five stars set the highest pressure. Breaking contact gives the player room to recover.</p><a class="text-link" href="#gym">Try the search drill</a></article>
+      <article><h3>Response and search</h3><p>Review the transition from pursuit into a timed search. Five stars set the highest pressure. Breaking contact gives the player room to recover.</p><a class="text-link" href="#gym/controls">Run a search drill</a></article>
+      <article><h3>Animation</h3><p>Compare locomotion, crouch and interaction clips on a real skinned rig. Slow the playback and expose the bones to inspect transitions.</p><a class="text-link" href="#gym/animation">Open the animation gym</a></article>
     </div>
   `;
 }
@@ -168,13 +172,13 @@ export function mountMuseum(container: HTMLElement, section: string, fromMuseum:
       <section class="museum-hero" aria-labelledby="museum-title">
         <div class="hero-text">
           <p class="hero-location"><span aria-hidden="true"></span> Copacabana, Rio de Janeiro</p>
-          <h1 id="museum-title">Last <br>Delivery<span>.</span></h1>
-          <p class="hero-description">A courier takes a job through Rio’s waterfront nightlife. By dawn she has a missing friend, a recording, and three ways out.</p>
-          <div class="hero-links"><a class="solid-button" href="#gym">Enter the gym</a><a class="outline-button" href="#map">Explore the map</a></div>
+          <h1 id="museum-title">Good <br>Business<span>.</span></h1>
+          <p class="hero-description">A Copa mechanic steals a kingpin’s drug money. By morning the candidate he bankrolls wants her at the head table.</p>
+          <div class="hero-links"><a class="solid-button" href="#gym/cash-only">Play Cash Only</a><a class="outline-button" href="#map">Explore the map</a></div>
         </div>
         <figure class="hero-picture">
           <img src="${streetArt.url}" alt="${streetArt.alt}" fetchpriority="high">
-          <figcaption><span>${streetArt.title}</span><small>Photographic art target</small></figcaption>
+          <figcaption><span>${streetArt.title}</span><small>Visual target</small></figcaption>
         </figure>
       </section>
       <div class="museum-exhibits" id="museum-exhibits">
@@ -202,7 +206,8 @@ export function mountMuseum(container: HTMLElement, section: string, fromMuseum:
     const select = (index: number) => {
       const [title, beats, fail] = jobs[index];
       for (const [buttonIndex, button] of buttons.entries()) button.setAttribute("aria-pressed", String(buttonIndex === index));
-      const board = artworkForMission(index);
+      const [code] = plain(title).split(" · ");
+      const board = artworkForMission(code);
       panel.innerHTML = `<h3>${escapeHtml(plain(title))}</h3><p>${rich(beats)}</p><div class="mission-retry"><h4>Failure and recovery</h4><p>${rich(fail)}</p></div>${board ? `<a class="mission-art-link" href="#museum/art/${board.id}"><img src="${board.url}" alt=""><span>Open ${escapeHtml(board.title)} concept board</span></a>` : ""}`;
       exhibit.dataset.reviewContext = `Plot / ${plain(title)}`;
     };

@@ -336,3 +336,25 @@ dialog::backdrop { background: #050d12c2; }
   border: 1px solid var(--line);
   background: #121a1c;
 }
+
+.gym-room-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  padding-bottom: 1rem;
+}
+.gym-room-nav a {
+  padding: .53rem .85rem;
+  border-radius: .23rem;
+  border: 1px solid var(--line);
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--muted);
+}
+.gym-room-nav a:hover { border-color: var(--teal); color: var(--ink); }
+.gym-room-nav a[aria-current] {
+  color: var(--accent);
+  background: #302b20;
+  border-color: #9a7c4e;
+}

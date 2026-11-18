@@ -1,218 +1,207 @@
-# Campaign and radio scripts
+# Good Business · Scene scripts
 
-The scene keys and phrases are the first production text. Use Brazilian Portuguese voices, intelligible localized subtitles and place names that read naturally in Rio. A player can skip scenes and interrupt radio lines. Information required for any objective stays on the phone with the relevant waypoint and speaker. Distinct audio buses keep club music and sirens from masking dialogue.
+Draft dialogue uses English subtitle text for review. Keep the small Portuguese touches and commission a Brazilian Portuguese pass for spoken performance. Lia is terse and funny under pressure. Cida sounds like a shopkeeper with seven unpaid tabs. Davi and Vereda sound more convincing when they believe their own excuses.
 
-## Opening and onboarding
+On first launch show **Strong language, fictional violence, drugs and adult themes** with one **Play** action. Resume and Free Roam may use the ordinary menu. Keep captions and starting hints visible in silence.
 
-**Opening notice** · Fictional violence, coercion, drug references and strong language.
+## M1 · Cash Only
 
-One **Play** action leads into M1 on first visit. Free Roam and Online sit on the same menu. The opening frames local work at eye level before the story shows how Davi’s world is financed.
+**M1.01 · Oficina Sol apron.** Lia stands beside Davi’s cream hatchback in her work jacket. The first cue names the car.
 
-### M1 · Last Delivery
+- Cida · “Davi put his niece on a billboard and left your wages in a safe. Nice man.”
+- Lia · “I fixed that piece of shit twice. I’m driving it once.”
+- Cida · “Then get home before he remembers whose keys he gave you.”
 
-**M1.01 · Posto Azul, near closing.** Cida counts the register as Lia walks in. Umbrellas and plastic chair stacks show normal closings along the beachfront. Entering the hatchback appears as a short prompt when the player approaches the door.
+Objective **Steal Davi’s hatchback.** Start the drive on the normal game interact. Mark Maré Alta with its front and service approach.
 
-- Cida · “You’re late. The rain stopped before you thought of leaving.”
-- Lia · “I was hoping you’d forgotten how clocks work.”
-- Cida · “Pouch in the hatchback. Nando left it here. Maré Alta service bay.”
-- Lia · “Since when am I running for Davi again?”
-- Cida · “You’re running for Nando. He paid your petrol himself.”
+**M1.02 · Maré Alta entrance.** Resolve approach choices through the scene UI. The service route uses the staff shift cue. The front route starts a scripted armed confrontation.
 
-Objective **Take the pouch to Maré Alta.** Show the coast and inland approaches when the car starts. Start checkpoint M1.02 on arrival.
+- Nando, service · “Give my people a second to clear the landing. After that, I’m looking at the sea.”
+- Ferraz, front · “I was told the girl from the shop had a problem.”
+- Lia, front · “I had a fucking invoice.”
 
-**M1.02 · Maré Alta service bay.** A worker in a wet uniform asks for wages, sees the lookout and steps back. One crew member recognizes the hatchback. After the player regains control, begin the game pursuit.
+Objective **Reach the cash room.** The safe has one contextual **Take drug cash** action. The drug money is visible. Resolve the takings and set the escape checkpoint as one event.
 
-- Worker · “He’s closed the office again. Tell him I’m owed three nights.”
-- Lookout · “You can bring that up when you’re invited inside.”
-- Lia · “He invite you to stand in the rain, too?”
-- Lookout, after she leaves · “That’s the courier. Get Davi on the phone.”
-- Cida, over phone · “Sol’s shutter is half up. Come back when the street’s clear.”
+**M1.03 · Cash and exit.**
 
-Objective **Clear the search and reach Oficina Sol.** Use **Reach Oficina Sol on foot** after a stall or wreck. The pouch stays with Lia. Retry from the service bay exit.
+- Davi, phone · “That is my money.”
+- Lia · “Put it on the invoice. I know you’ve got a copy.”
+- Cida, radio chatter after extraction · “Eighteen thousand. Now the man remembers how to count.”
 
-**M1.03 · Oficina Sol.** A mechanic works under a lamp and slides a printed voucher across a dry bench.
+Objective **Lose the search and secure the R$18,000 at Oficina Sol.** Show two stars for the service exit and four for the front exit. If the car stalls, show the foot route. Award cash once after arriving with the search cleared.
 
-- Cida · “That first repair is on me. Bia will be upstairs for another hour.”
-- Lia · “You already know what’s in the pouch?”
-- Cida · “Nando asked me to keep it away from the club. That’s enough to know.”
+## M2 · Cover Charge
 
-### M2 · Dead Air
+**M2.01 · Staff yard.** The payout boss has closed the yard. In the distance someone is wearing Vereda’s shirt over a club uniform.
 
-**M2.01 · Rádio Horizonte, upstairs booth.** Bia places the sealed card on the desk, verifies it, then plays an excerpt. The camera stays on the two people listening.
+- Nando · “You can work double shifts or you can listen to him say we’re a family. Same hours.”
+- Payout boss · “Mr. Vale calls this a temporary hold.”
+- Lia · “So do I.”
 
-- Bia · “It’s Nando’s recording. He left a second piece beside it. The ledger dates line up.”
-- Recorded Ferraz · “It goes through Maré Alta. Start with the shipment, settle my cut on Friday.”
-- Recorded Davi · “Put the crew wages back first. They’ve started asking questions.”
-- Lia · “The guy at the club said they owed him three fucking nights.”
-- Bia · “They used his pay as leverage. I’m making an index I can read without putting names on air.”
-- Lia · “Can you get any of this out?”
-- Bia · “When I have a working relay. The spare battery is in the utility court.”
+Objective **Take the R$6,000 wage float.** Mark the scene’s cash drawer after the confrontation. Cash for this choice is separate from Lia’s balance.
 
-Objective **Recover the spare battery.** After pickup, highlight both return routes. The player can start at the service gate or take the public footpath.
+**M2.02 · Cida’s neutral marker.**
 
-**M2.02 · Radio stair and sound alcove.** On the way back from the court, Lia finds Bia outside the booth. Bia plays the excerpt once more at low volume so they can name the public issue without revealing the witness.
+- Cida · “There are six names on those pay slips. You putting yours on top?”
+- Lia, pay choice · “Pass it round. Tell them it came out of his fucking pocket.”
+- Nando, pay choice · “It came out of our shift. I’ll remember who handed it back.”
+- Lia, pocket choice · “I have my own people to pay.”
+- Nando, pocket choice · “So do I. Next time a door opens, it won’t be for you.”
 
-- Bia · “If I run this, I can talk about the money. We keep Nando out of the first broadcast.”
-- Lia · “Good. Every time somebody says his name, he has to go back to work.”
+Choices **Pay the Crew** and **Pocket the Cut** show the money and staff support consequences. Mark the choice before leaving Cida.
 
-**M2.03 · Return bench.** Bia shows a plain empty case beside a spare repair voucher. The queued option makes its effect clear before confirmation.
+## M3 · Floating Assets
 
-- Bia · “I can make a decoy, or put the rest of my petty cash toward the car. You’re the one who has to carry it.”
-- Lia, Prepare a decoy · “Build the decoy. Somebody will want to see a case before they let us pass.”
-- Lia, Take the repair voucher · “I need a car that starts when I turn the key.”
-- Bia · “I’ll carry the verified card. Renata’s waiting at the marina.”
+**M3.01 · Marina da Glória.** A charter worker sees Lia near the donor yacht. The bay and ordinary public waterfront stay visible from the choice point.
 
-Record `decoyPrepared` after confirmation. The earlier M1 voucher stays valid. Checkpoint after the choice.
+- Charter worker · “For eight grand you can buy the table. For twelve you can buy the impression you wanted to sit there.”
+- Lia · “And the boat?”
+- Charter worker · “The guests think it belongs to whoever’s on the microphone.”
 
-### M3 · Guest List
+Choices **Buy the Table · R$8,000** and **Take the Berth · 3 stars**. The first path enters the guest reception. The second starts the fictional deck encounter at the service edge.
 
-**M3.01 · Marina da Glória, public quay.** Yacht light ripples on wet water. A bouncer outside the authored yacht pocket checks an original guest-list design. Beyond the crowd, Renata walks up in street clothes.
+**M3.02 · Pledge board.**
 
-- Renata · “He brings city money and private money on board the same boat.”
-- Lia · “You bringing a warrant or just the raincoat?”
-- Renata · “A notebook. I can show you what the detail does when it loses sight of you. Listen for the change in the radio.”
+- Vereda, on the deck mic · “Every family deserves safe streets.”
+- Nando, over the radio · “Then he should pay the woman who took three buses to lay out his fucking table.”
+- Lia, on taking control · “Look who paid for that sermon.”
 
-Objective **Find Nando on the yacht.** The worker landing and ordinary guest check-in are presented as authored choices. The public quay stays legible and separate from the boat’s pocket.
+Objective **Claim a donor place and get off the yacht.** Mark the sponsor booth or service route according to the committed approach. Display Guest access on the quay.
 
-**M3.02 · Party deck and staff passage.** Iara Luz watches three guests film her in the same light. Nando is counting staff meal tickets beyond a closed interior door. The yacht stays moored.
+## M4 · Family Table
 
-- Iara · “If he asks who I came with, I came with my band.”
-- Lia · “He’s got half the city in his guest list.”
-- Iara · “Half the city owes him. He sends the photos every time one of them says no.”
-- Nando · “They moved the afterparty to Casa Vidro. He wants the same workers there. I’m still short last week.”
-- Lia, Warn Nando · “Get your people home early. Open the service door when you see me.”
-- Nando, warned · “I can do that. I’ll stay for the contractor list.”
-- Lia, Keep the shift ordinary · “Keep the shift running. I’ll come in through the foyer.”
-- Nando, ordinary shift · “I’ll keep the crew close. Say something if the plan changes.”
+**M4.01 · Casa Vidro entrance.** A camera operator frames the family-values backdrop. The garment and prop scale of staff and guests matters.
 
-Commit `warnedNando` before leaving the scene. The choice changes staffing and door state at Casa Vidro. Nando has his own reason to remain.
+- Attendant · “Donors to the left. People with an envelope to the right.”
+- Lia · “It’s the first party I’ve been to where the two queues end at the same man.”
+- Vereda, table bought, at the press mark · “Thank you for taking an interest in our work.”
+- Davi, berth taken, away from the press · “You wanted a seat. You’ve got one. Try to leave it in one piece.”
 
-**M3.03 · Dock pickup.** Response lights arrive in the fictional lane. Use the search state page to cue the change from pursuit to search.
+**M4.02 · Auction and reserve.**
 
-- Renata, over radio · “They’ve marked where they last saw you. The outline follows the report.”
-- Lia · “I need one street without his people.”
-- Renata · “You have a foot route back to the quay. Take the exit when you’re clear.”
+- Vereda, on mic · “As a father, I promise to stand up to indecency in this neighborhood.”
+- Cida, under her breath · “Every club in his donor list has a second shift. Ask him if he’s closing the first.”
+- Davi · “Those venues write checks. The candidate writes speeches. Everybody works.”
+- Lia · “Right. Where does he keep the tips?”
 
-Objective **Leave the marina after the search clears.** Exit checkpoint preserves the staff choice.
+Objective **Steal the R$24,000 auction reserve.** The player sees the reserve and the two exits. Paid staff clear their service route. Without their support, the front remains open and a valet can sell a one-use scene pass.
 
-### M4 · Glass House
+**M4.03 · Forecourt.**
 
-**M4.01 · Casa Vidro, driveway and terrace.** Valets wait under umbrellas. A long glass wall reveals party guests below a silhouette of Corcovado. Staff fold towels and pack a crate along the service edge.
+- Nando, crew paid · “I sent the kitchen home. The whole service side’s clear.”
+- Nando, crew unpaid · “I’m at work, Lia. I’m not your fucking doorbell.”
+- Davi, over the loudspeaker · “We have a minor accounting issue. Kindly continue bidding.”
 
-- Nando, warned · “Last one’s off the clock. The service steps are yours.”
-- Nando, ordinary shift · “The floor’s busy. Tell the foyer you’re here for Bia.”
-- Bia, at the terrace · “Davi knows Nando’s the source. He’s smiling like this is a business meeting.”
-- Lia, if decoy is ready · “The empty case can buy us enough time to cross the court.”
-- Davi, to his guests · “Finish your drinks. The car downstairs is included.”
+Objective **Clear the forecourt and search.** Post the reserve once at the exit marker.
 
-Objective **Find Bia and reach the departure court.** The decoy is an optional game interaction with a marked timing indicator. The two main paths converge at the departure court.
+## M5 · Public Safety
 
-**M4.02 · Departure court.** Ferraz stops the group. Play this short scene after any decoy diversion ends. His people take hold of Nando off-camera. The closed door and sudden cut complete the beat. Bia hands over the verified card. Once Ferraz leaves, return to Lia’s view before starting the escape.
+**M5.01 · Market steps.** Residents pick up food while two market workers argue about the cost of Ferraz’s sweep.
 
-- Ferraz · “Put the card on the table.”
-- Bia · “There are twenty guests who saw you come out here.”
-- Ferraz · “There’s one worker I can make disappear from the payroll.”
-- Nando · “Leave the others out of it.”
-- Ferraz, after the card changes hands · “We’ll finish talking inside.”
-- Lia, after the cut · “Bia, look at me. We’re getting the fuck out together.”
+- Cida · “He impounded the butcher’s van for blocking half a step. His own cars take the whole fucking street.”
+- Renata · “The people buying the cars are the people paying for the sweeps.”
+- Lia · “Let’s see what he calls resale.”
 
-Objective **Escort Bia to the radio contact marker.** Bia asks Lia to wait if separated. Save her escape waypoint with the checkpoint and avoid replaying the seizure.
+**M5.02 · Impound auction.** The sign reads **Pátio do Aterro · Leilão**. Ferraz hosts with a paper number pinned to his jacket.
 
-### M5 · Missing Hours
+- Ferraz · “Today’s auction funds safer streets.”
+- Lia · “You auctioned someone’s work van and made the street safe from overtime.”
+- Nando, paid, Lia chooses the van · “That’s our van. I’ll get the rest of the crew out.”
+- Nando, paid, Lia chooses the sedan · “Make his fancy car earn its keep. I’ll take the van.”
+- Nando, unpaid · “I told you I had people to pay. Get in line.”
 
-**M5.01 · Travessa do Cedro, food stall and clinic.** The market includes a cook closing her window, a delivery rider waiting out the rain and neighbors discussing a missed shift. A distant exchange establishes that drug money moves through the area. The foreground interaction remains the clinic.
+Objective **Take the work van or the premium sedan.** Finish at the chosen turn-in bay. A stalled car creates the foot finish and an outcome tag for the dawn scene.
 
-- Cida · “They put his name on the clinic list. He never walked through the door.”
-- Clinic worker · “I’ve got a bench and a blanket when you find him.”
-- Renata, over radio · “The gray van’s in the loading yard. The card is still logged in it.”
-- Lia · “I’m bringing him first. If I reach the van, I’m bringing the card too.”
+**M5.03 · Exit.**
 
-Objective **Reach the loading yard and recover the card.** Both approaches use short authored street sections.
+- Renata · “I’ve got the winning lot and the buyer’s name. Same name on the yacht.”
+- Lia · “He didn’t buy a car. He bought a fucking receipt.”
 
-**M5.02 · Loading yard and covered pickup.** Nando is upright under an overhang. He moves slowly and gets a place to sit once the player reaches the pickup. Dialogue and a blanket show distress after off-screen coercion.
+## M6 · Prime Time
 
-- Nando · “Ferraz hit me until I couldn’t hear him properly. Every time I answered, they asked for another name.”
-- Lia · “You can sit. Cida’s here.”
-- Nando · “Use what I recorded. Keep my voice out of it. Let the others decide on their own.”
-- Cida · “All right. Put the blanket on him. We can talk at the clinic.”
-- Renata · “Keep the card until morning. I can document a handoff in Flamengo.”
+**M6.01 · Rádio Horizonte.** Bia’s sponsor calls before the player reaches her desk.
 
-Objective **Get Nando to the covered pickup.** Award a repair voucher when both the card and Nando are safe. Resume from the yard approach if separated or caught. Grounded markers recover displaced evidence without repeating dialogue.
+- Bia, into the phone · “Doutor, if this were a commercial you’d be able to tell me what to say.”
+- Lia · “What’s it cost to be on after your main sponsor?”
+- Bia · “It costs me my main sponsor. Put the first statement on the desk.”
 
-### M6 · High Ground
+Objective **Keep the mic open for 60 seconds.** Two accessible console approaches support the same hold. Give the alternate control its own state and a visible sign whenever one side goes down.
 
-**M6.01 · Rádio Horizonte, stairs or fire escape.** The booth is lit. Electrical signage and roof tile stay legible through rain. Christ the Redeemer is a distant skyline reading where the roof orientation allows it.
+**M6.02 · Two statements.**
 
-- Bia · “He gave permission to use the recording. His voice stays private.”
-- Lia · “Good.”
-- Bia · “Power the relay. I need sixty seconds of a clean reading, then I can present the choices.”
-- Lia · “That’s a long minute to spend on a roof.”
+- Bia, first · “The boat fund, the auction reserve, the impound lot. Would anybody like to explain why all three receipts name the same donor?”
+- Nando, paid · “Someone took our wages. It took another fucking theft to get them back.”
+- Nando, unpaid, table bought · “The woman standing there knows what six thousand looks like. Should I ask what she paid for her table?”
+- Nando, unpaid, berth taken · “The woman standing there got on the boat for free. She could’ve done us the same fucking favor.”
+- Vereda, live call · “I reject the insinuation that my campaign accepts money from indecent businesses.”
+- Bia · “I said your donors own nightclubs. You added indecent.”
 
-Objective **Install the spare battery and hold the relay for 60 seconds.** Show the countdown on the phone and as a simple indicator on the housing. Maximum three pressure arrivals.
+**M6.03 · Three offers.** The phone shows Sponsor access. Present the cash amounts and staff consequences for the board vote, the hearing and Davi’s buyout.
 
-**M6.02 · Roof hold and return line.**
+- Lia · “I rob one man and I’m a criminal. I steal enough to cover his gala and now they call me senhora.”
 
-- Bia, halfway · “Thirty seconds. I still have you.”
-- Bia, complete · “Ready. The original stays in your hand until you decide.”
-- Renata, over radio · “I can receive the card at the covered Flamengo stop. You get a recorded receipt.”
-- Davi, voicemail · “Public arrivals. I’ll be in the car. The money will go with you and the card will stay with me.”
-- Lia · “Everyone knows the price when somebody else pays it.”
+## M7 · Good Business
 
-### M7 · Morning Tide
+### Own the Night
 
-**M7.01 · Station, before dawn.** Put the three costs beside the options. Confirming a route creates the final checkpoint.
+**M7.A1 · Casa Vidro, board chair.**
 
-- Bia · “Give it here and the city hears a verified excerpt. We’ll both be here when they start calling.”
-- Renata · “Meet me in Flamengo and it becomes evidence. I can get you out of the immediate cordon. The case will take time.”
-- Davi, voicemail · “I close the club and you leave. Bring the original or I’ll keep my money.”
-- Lia · “Play that last one again.”
+- Davi · “Sixteen thousand and we stop calling it an incident.”
+- Lia · “Give me the chair. Then I can afford to call it whatever the fuck I want.”
 
-Choice buttons read **Go live with Bia**, **Hand it to Renata** and **Take Davi’s deal**. Offer **Choose another ending** from the pause screen before the last objective succeeds.
+Objective **Commit R$16,000 and finish the board vote.** Complete the pressure window and collect the signed share. Run the handshake only after voting locks.
 
-**M7.A · Open Signal.** The two consoles use clear prompted interactions. Hold for 60 seconds in the authored radio pocket.
+- Vereda, on camera · “We welcome Ms. Nascimento’s investment in our community.”
+- Nando, paid · “I asked for timesheets, not a fucking portrait. Put it in the deal.”
+- Nando, unpaid · “She gets a chair and we get our picture taken at work.”
 
-- Bia · “Levels, then the desk. If the voice drops out, I’ll tell you which side.”
-- Lia · “You have a minute.”
-- Bia, live · “Rádio Horizonte. It’s five-oh-six. An employee of Maré Alta documented an arrangement between its owner and Captain Ferraz. The names of workers have been withheld.”
-- Bia, after air · “The calls are coming in. Some of them want to tell us what they saw.”
-- Lia · “Write down what they’re willing to say. I’m here.”
+### Open Books
 
-**M7.B · On the Record.** Renata receives the evidence at a covered public-facing fictional stop. The last playable segment is an ordinary drive along marked streets to a turnout.
+**M7.B1 · Covered Flamengo hearing.**
 
-- Renata · “The receipt has the date, the witness reference and what you handed me. Read it before you sign.”
-- Lia · “Put the staff account on the same record.”
-- Renata · “I can do that. We’ll take the public road and stop at the turnout.”
-- Renata, after arrival · “Ferraz has been relieved of the detail. They’ll open the inquiry at shift change.”
-- Lia · “Keep my copy where I can reach it.”
+- Renata · “Four thousand buys this room, a relief pool and a second hearing. People have to show up first.”
+- Lia · “Then let the people who swept up the gala take the front row.”
 
-**M7.C · Clean Exit.** Use public landside curb lighting, routine morning traffic and two people at a distinctly fictional vehicle. Leave the arrivals area by the marked public lane.
+Objective **Fund the relief pool and hold the hearing through quorum.** Advance the recorded vote after Bia reads the donor list.
 
-- Davi · “Envelope’s beside the seat.”
-- Lia · “You got your whole damn club out of this. What did Nando get?”
-- Davi · “He’s alive. I’m closing the club.”
-- Lia · “That’s the first decent thing you’ve done all night. It still belongs on the bill.”
-- Bia, after exit, by radio · “Nando is safe. Maré Alta’s sign is off. As of this morning, nobody has answered for what happened.”
+- Bia · “Names first. Fine print can call me tomorrow.”
+- Nando · “Put my name down. I’m here for the people he still hasn’t paid.”
+- Renata, after the vote · “Here’s the receipt. You’re on it too.”
 
-**M7.02 · Baía Steps, dawn.** The shared coda follows each completed route as a short scene. It shows an open kiosk, municipal street cleaning and early foot traffic. Display the selected ending and staff callback.
+### Cash Out
 
-- Nando, warned · “Everybody made it home before the cars came. Thanks for the call.”
-- Nando, ordinary shift · “The crew waited outside the clinic with me. There’ll be questions when they go back for their pay.”
-- Cida · “Coffee, Lia. I kept the first cup for you.”
+**M7.C1 · Santos Dumont, public arrivals curb.** A family loads luggage while Davi waits beside a work van.
 
-After credits offer **Free Roam**, **Replay finale**, **New Night** and **Main Menu**.
+- Davi · “Twenty-two. They get the board and you get a morning somewhere else.”
+- Lia · “Who gets the bit you promised the staff?”
+- Davi, crew paid · “The names on the list. You made a terrible habit out of that.”
+- Davi, crew unpaid · “You never put their names down. Take your money.”
 
-## Ambient, side jobs and online lines
+Objective **Accept the buyout and reach the signed exit.** The cash and earmarked staff status commit once at completion.
 
-| Trigger | Line or on-screen copy |
+### Baía Steps
+
+Show the ending card, the confirmed Cash and Access values, and who received the crew share. The final radio line changes by ending.
+
+- Cida · “I’m raising the price of coffee. If anyone asks, it’s an investment in the community.”
+- Bia, Own the Night · “That was a word from last night’s donors. Same sponsor, new name.”
+- Bia, Open Books · “Today we know who paid. Tomorrow we see who gets paid.”
+- Bia, Cash Out, crew paid · “Maré Alta calls it restructuring. Six people got a check. Somebody tell me which part needed the word.”
+- Bia, Cash Out, crew unpaid · “Maré Alta calls it restructuring. I call it six people who are still owed Friday.”
+
+Offer **Credits**, **Free Roam**, **Replay finale**, **New Night** and **Main Menu**. Replay loads the ending selection before money and local state are committed. New Night starts a fresh campaign.
+
+## Ambient and UI lines
+
+| Trigger | Line or caption |
 | --- | --- |
-| Posto Azul idle | Cida · “The chairs can wait five minutes. Somebody will want to sit with their coffee.” |
-| Calçadão traffic | Driver · “There’s room by the curb. A little room.” |
-| Station identifier | Bia · “Rádio Horizonte. Still here when the shops close.” |
-| Shoreline Sprint | “Two laps. Follow the gates. Ready in three.” |
-| Relay Check | Bia · “Battery to the roof. The rear stairs are open.” |
-| Closing Run | Cida · “One box to each shop. Either order’s fine.” |
-| Chaos starts | Bia · “Copa, give the corner some room. It’s a busy five minutes.” |
-| Chaos ends | “Run complete.” Show event, block and search points. |
-| Hold the Air | “Bring two batteries to the relay. Keep it active for one minute.” |
-| Rejoin | “Rejoining round…” then “Back in the round” or “Return to lobby”. |
-| Search clears | Lia · “I can breathe again.” Renata · “The search is over.” |
+| First successful cover | “You’re in cover. Move along it or press Q to leave.” |
+| Late shift street | “Same bus. Same damn puddle. Price went up though.” |
+| Club staff idle | “You can promise me family values when Vereda pays what he owes.” |
+| Free Roam, after a cleared search | Cida · “I heard the sirens quit. Put your indicator on like a normal person.” |
+| Right of Return complete | “Someone gets to go to work tomorrow. Imagine that.” |
+| Show Money start | Bia · “Two sponsors. One microphone. They’re paying for both opinions.” |
+| Radio station ID | “Rádio Horizonte. If you can hear the station, you can hear the ads.” |
+| Round restart | “New run. Same shoreline.” |
+
+Perform the argument before raising the volume. A few short Portuguese passes can guide casting, including “Vai me dar sermão ou pagar as horas extras?” for Nando and “Doação com recibo, por favor” for Cida. Portuguese performance and subtitle policy belong in the asset review. Each on-screen institution, person and insignia is fictional. [OpenGame rules](https://opengame.io/rules)

@@ -42,6 +42,12 @@ app.innerHTML = `
 
 type Place = "museum" | "map" | "zoo" | "gym";
 
+const gymRooms = [
+  { id: "cash-only", name: "Cash Only" },
+  { id: "animation", name: "Animation" },
+  { id: "controls", name: "Controls" },
+] as const;
+
 const main = app.querySelector<HTMLElement>("main")!;
 const dialog = app.querySelector<HTMLDialogElement>(".notes-dialog")!;
 const notes = app.querySelector<HTMLTextAreaElement>("textarea")!;
@@ -134,23 +140,31 @@ async function renderRoute(): Promise<void> {
     return;
   }
 
+  const lab = gymRooms.find(({ id }) => id === section)?.id ?? "cash-only";
   const label = { map: "Map", zoo: "Zoo", gym: "Gym" }[place];
-  main.innerHTML = `<div class="scene-message" role="status">Opening the ${label}…</div>`;
+  const gymNav = () => `<nav class="gym-room-nav" aria-label="Gym rooms">${gymRooms.map(({ id, name }) =>
+    `<a href="#gym/${id}" ${id === lab ? 'aria-current="page"' : ""}>${name}</a>`).join("")}</nav>`;
+  main.innerHTML = `${place === "gym" ? gymNav() : ""}<div data-view-body><div class="scene-message" role="status">Opening the ${label}…</div></div>`;
+  const viewBody = main.querySelector<HTMLElement>("[data-view-body]")!;
   try {
     const mount = {
       map: async () => (await import("./rio-map")).mountRioMap,
       zoo: async () => (await import("./zoo")).mountZoo,
-      gym: async () => (await import("./gym")).mountGym,
+      gym: async () => {
+        if (lab === "animation") return (await import("./animation-gym")).mountAnimationGym;
+        if (lab === "controls") return (await import("./gym")).mountGym;
+        return (await import("./cash-gym")).mountCashGym;
+      },
     };
     const mountView = await mount[place]();
     if (version !== renderVersion) return;
-    main.replaceChildren();
-    cleanup = mountView(main);
+    viewBody.replaceChildren();
+    cleanup = mountView(viewBody);
   } catch (error) {
     if (version !== renderVersion) return;
     console.error(error);
-    main.innerHTML = `<section class="scene-message"><h1>${label} unavailable</h1><p>Reload this page to retry.</p><button type="button" class="solid-button">Retry</button></section>`;
-    main.querySelector("button")!.addEventListener("click", () => void renderRoute(), { once: true });
+    viewBody.innerHTML = `<section class="scene-message"><h1>${label} unavailable</h1><p>Reload this page to retry.</p><button type="button" class="solid-button">Retry</button></section>`;
+    viewBody.querySelector("button")!.addEventListener("click", () => void renderRoute(), { once: true });
   }
 }
 
