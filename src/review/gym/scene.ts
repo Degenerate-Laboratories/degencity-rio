@@ -1,3 +1,4 @@
+import { loadCourtActors } from "./actors";
 import * as THREE from "three/webgpu";
 import { loadRealisticReviewModel, setRealisticVehicleDamage, spinRealisticVehicleWheels } from "../../content/realistic/models";
 import { addModernEnvironment } from "./environment";
@@ -104,7 +105,14 @@ export function makeGymScene() {
   let carModel: THREE.Group | undefined;
   let closed = false;
   let wheelRoll = 0;
-  const ready = Promise.allSettled([
+  let actors: Awaited<ReturnType<typeof loadCourtActors>> | undefined;
+  const actorsScene = new THREE.Scene();
+  scene.add(actorsScene);
+  const actorsReady = loadCourtActors(actorsScene).then(result => {
+    if (closed) { result.dispose(); disposeMeshes(actorsScene); }
+    else actors = result;
+  });
+  const environmentReady = Promise.allSettled([
     loadRealisticReviewModel("hatchback").then((model) => {
       if (!model) throw new Error("Missing vehicle model");
       if (closed) {
@@ -184,11 +192,12 @@ export function makeGymScene() {
   let lastUpdate = 0;
   return {
     scene,
-    ready,
+    ready: Promise.all([actorsReady, environmentReady]),
     get vehicleLoaded() { return Boolean(carModel); },
     setLight: landscape.setLight,
     setGrid(show: boolean) { grid.visible = show; },
-    update(sim: GymSimulation, seconds: number) {
+    update(sim: GymSimulation, seconds: number, yaw: number, pitch: number, first: boolean) {
+      actors?.update(sim, Math.min(0.08, seconds - lastUpdate), yaw, pitch, first);
       const pose = sim.carPose;
       car.position.set(pose.x, pose.y, pose.z);
       car.rotation.y = pose.yaw + Math.PI;
@@ -211,6 +220,7 @@ export function makeGymScene() {
     },
     destroy() {
       closed = true;
+      actors?.dispose();
       disposeMeshes(scene);
       landscape.destroy();
     },

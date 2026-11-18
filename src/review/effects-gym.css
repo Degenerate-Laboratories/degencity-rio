@@ -1,0 +1,50 @@
+.effects-gym {
+  color: #ede7dc;
+  max-width: 1560px;
+  margin: 0 auto;
+  --effects-border: #374249;
+  --effects-muted: #aebbc0;
+  --effects-accent: #ecc47d;
+}
+.effects-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .55rem 1rem; margin: 0 0 1.1rem; }
+.effects-heading a { color: var(--effects-accent); font-size: .84rem; }
+.effects-heading h1 { font-size: clamp(1.75rem, 3vw, 2.8rem); line-height: 1; margin: 0; letter-spacing: -.04em; }
+.effects-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(246px, 295px); align-items: start; gap: 1rem; }
+.effects-screen { position: relative; background: #151d26; width: 100%; height: clamp(390px, 59vw, 690px); max-height: calc(100svh - 165px); min-height: 340px; border: 1px solid var(--effects-border); }
+.effects-screen canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.effects-screen canvas:active { cursor: grabbing; }
+.effects-screen canvas:focus-visible { outline: 2px solid var(--effects-accent); outline-offset: -3px; }
+.effects-monitor { position: absolute; display: flex; gap: .55rem; pointer-events: none; bottom: .7rem; left: .7rem; font-size: .74rem; }
+.effects-monitor span { background: #10191fe8; border: 1px solid #586065; padding: .26rem .48rem; }
+.effects-monitor span:first-child { color: var(--effects-accent); }
+.effects-loading { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; background: #151d26; margin: 0; }
+.effects-loading[hidden] { display: none; }
+.effects-controls { font-size: .8rem; color: var(--effects-muted); margin: .7rem 0; }
+.effects-controls kbd { color: #eee6d6; }
+.effects-panel { background: #10181e; border: 1px solid var(--effects-border); padding: 1rem; }
+.effects-panel fieldset { margin: 0; padding: 0; border: none; min-width: 0; }
+.effects-panel legend, .effects-panel h2 { font-size: .85rem; font-weight: 700; margin: 0 0 .65rem; }
+.effects-panel button { font: inherit; font-weight: 650; font-size: .82rem; border: 1px solid #556169; color: inherit; background: #1a242b; padding: .63rem .45rem; cursor: pointer; line-height: 1.2; }
+.effects-panel button[aria-pressed="true"] { color: var(--effects-accent); border-color: #b49565; background: #332c24; }
+.effects-panel button:hover:not(:disabled) { border-color: var(--effects-accent); }
+.effects-panel button:disabled { opacity: .55; cursor: default; }
+.effects-panel button:focus-visible, .effects-panel input:focus-visible { outline: 2px solid var(--effects-accent); outline-offset: 2px; }
+.effects-presets, .effects-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.effects-panel p { font-size: .8rem; color: var(--effects-muted); line-height: 1.4; min-height: 2.3em; margin: .65rem 0 1rem; }
+.effects-intensity { display: grid; grid-template-columns: 1fr auto; font-size: .82rem; }
+.effects-intensity output { color: var(--effects-accent); font-variant-numeric: tabular-nums; }
+.effects-intensity input { grid-column: 1 / -1; width: 100%; margin: .35rem 0 .55rem; accent-color: var(--effects-accent); }
+.effects-options { display: grid; gap: .45rem; margin: .65rem 0 .95rem; font-size: .79rem; }
+.effects-options input { accent-color: var(--effects-accent); vertical-align: middle; }
+.effects-panel [data-effects-run] { background: var(--effects-accent); color: #221b13; border-color: var(--effects-accent); }
+.effects-readout { margin-top: 1rem; border-top: 1px solid var(--effects-border); padding-top: .68rem; font-size: .8rem; }
+.effects-readout dl { display: grid; gap: .42rem; margin: 0 0 .95rem; }
+.effects-readout dl div { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
+.effects-readout dt { color: var(--effects-muted); }
+.effects-readout dd { margin: 0; font-variant-numeric: tabular-nums; }
+.effects-readout ol { margin: 0; padding-left: 1.2em; color: var(--effects-muted); min-height: 3.2em; }
+.effects-readout li { margin: .23rem 0; }
+@media (max-width: 790px) {
+  .effects-grid { grid-template-columns: 1fr; }
+  .effects-screen { height: clamp(310px, 65vw, 560px); min-height: 290px; }
+}

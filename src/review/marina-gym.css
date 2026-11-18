@@ -1,0 +1,68 @@
+.marina-gym {
+  background: #142b2d;
+  color: #f2eee3;
+  padding: clamp(0.8rem, 2vw, 1.5rem);
+  border-radius: 0.6rem;
+}
+.marina-gym header, .marina-gym footer, .marina-gym footer div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.marina-gym header div, .marina-gym footer span {
+  margin-right: auto;
+}
+.marina-gym h2, .marina-gym p {
+  margin: 0.12rem 0;
+}
+.marina-gym button {
+  background: #254044;
+  color: #fff5e6;
+  border: 1px solid #829394;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  touch-action: none;
+}
+.marina-gym button:focus-visible, .marina-gym canvas:focus-visible {
+  outline: 3px solid #f7cf74;
+  outline-offset: -3px;
+}
+.marina-stage {
+  height: clamp(320px, 60vh, 680px);
+  position: relative;
+  margin: 0.8rem 0;
+  overflow: hidden;
+  border-radius: 0.35rem;
+}
+.marina-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.marina-speed, .marina-objective {
+  position: absolute;
+  background: #102525ea;
+  padding: 0.55rem 0.8rem;
+  color: #fff8e8;
+  pointer-events: none;
+}
+.marina-speed {
+  right: 0.7rem;
+  top: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+.marina-objective {
+  left: 0.7rem;
+  bottom: 0.7rem;
+  border-left: 3px solid #f2c371;
+}
+.marina-gym footer span {
+  font-size: 0.88rem;
+}
+.marina-gym header a {
+  color: #f2d19c;
+  text-underline-offset: 0.22rem;
+}

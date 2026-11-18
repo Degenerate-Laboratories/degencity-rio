@@ -7,6 +7,7 @@ import scriptsFile from "../../docs/SCRIPTS.md?url";
 import artPlanFile from "../../docs/MISSION-ART.md?url";
 import characterPipeline from "../../docs/CHARACTER-PIPELINE.md?url";
 import artPrompts from "../../docs/concept-art/good-business/README.md?url";
+import labArtPrompts from "../../docs/concept-art/gym-labs/README.md?url";
 import systemsFile from "../../docs/SYSTEMS.md?url";
 import { artwork, artworkForMission, castArt, streetArt } from "./modern-art";
 
@@ -126,7 +127,7 @@ function castPanel(): string {
 
 function artPanel(): string {
   return `
-    <div class="exhibit-header"><div><h2>Artwork</h2><p>Current visual targets for the robbery, cast and donor gala.</p></div><div class="exhibit-links">${sourceLink(artPlanFile, "Mission art plan")}${sourceLink(artPrompts, "Image prompts")}</div></div>
+    <div class="exhibit-header"><div><h2>Artwork</h2><p>Visual targets for the missions, cast and playable labs.</p></div><div class="exhibit-links">${sourceLink(artPlanFile, "Mission art plan")}${sourceLink(artPrompts, "Campaign image prompts")}${sourceLink(labArtPrompts, "Lab image prompts")}</div></div>
     <div class="art-grid">
       ${artwork.map((work, index) => `
         <button type="button" class="art-card" data-art="${index}">
@@ -139,6 +140,7 @@ function artPanel(): string {
       <form method="dialog"><button type="submit" class="outline-button">Close image</button></form>
       <img alt="">
       <h3 id="art-title"></h3>
+      <a class="text-link" data-art-gym hidden>Open playable gym</a>
     </dialog>
   `;
 }
@@ -152,10 +154,12 @@ function systemsPanel(): string {
       <div class="exhibit-links"><a class="solid-button" href="#gym">Enter the gym</a>${sourceLink(systemsFile, "Full systems spec")}</div>
     </div>
     <div class="system-grid">
-      <article><h3>First person</h3><p>${rich(controls[0]?.[1] ?? "Review the controls in the gym")}.</p><a class="text-link" href="#gym/controls">Try movement and cover</a></article>
+      <article><h3>Camera and combat</h3><p>${rich(controls[0]?.[1] ?? "Review the controls in the gym")}.</p><a class="text-link" href="#gym/controls">Try the lookout encounter</a></article>
       <article><h3>Vehicle damage</h3><dl>${damage.map(([name, , consequence]) => `<div><dt>${escapeHtml(name)}</dt><dd>${rich(consequence)}</dd></div>`).join("")}</dl><a class="text-link" href="#zoo/hatchback">Inspect the hatchback</a></article>
       <article><h3>Response and search</h3><p>Review the transition from pursuit into a timed search. Five stars set the highest pressure. Breaking contact gives the player room to recover.</p><a class="text-link" href="#gym/controls">Run a search drill</a></article>
       <article><h3>Animation</h3><p>Compare locomotion, crouch and interaction clips on a real skinned rig. Slow the playback and expose the bones to inspect transitions.</p><a class="text-link" href="#gym/animation">Open the animation gym</a></article>
+      <article><h3>Explosion effects</h3><p>Replay a game grenade, car wreck or helicopter impact. Inspect each effect in slow motion.</p><a class="text-link" href="#gym/effects">Open the explosions lab</a></article>
+      <article><h3>Marina</h3><p>Pass the buoys, slow beside the yacht and switch to the party deck camera.</p><a class="text-link" href="#gym/marina">Pilot the speedboat</a></article>
     </div>
   `;
 }
@@ -219,10 +223,14 @@ export function mountMuseum(container: HTMLElement, section: string, fromMuseum:
     const viewer = container.querySelector<HTMLDialogElement>(".art-viewer")!;
     const img = viewer.querySelector<HTMLImageElement>("img")!;
     const title = viewer.querySelector<HTMLElement>("#art-title")!;
+    const gym = viewer.querySelector<HTMLAnchorElement>("[data-art-gym]")!;
     const show = (work: (typeof artwork)[number]) => {
       img.src = work.url;
       img.alt = work.alt;
       title.textContent = work.title;
+      gym.hidden = !work.gym;
+      if (work.gym) gym.href = `#gym/${work.gym}`;
+      else gym.removeAttribute("href");
       viewer.showModal();
     };
     for (const button of container.querySelectorAll<HTMLButtonElement>("[data-art]")) {

@@ -43,9 +43,11 @@ app.innerHTML = `
 type Place = "museum" | "map" | "zoo" | "gym";
 
 const gymRooms = [
-  { id: "cash-only", name: "Cash Only" },
-  { id: "animation", name: "Animation" },
-  { id: "controls", name: "Controls" },
+  { id: "controls", name: "Systems", load: async () => (await import("./gym")).mountGym },
+  { id: "effects", name: "Explosions", load: async () => (await import("./effects-gym")).mountEffectsGym },
+  { id: "marina", name: "Marina", load: async () => (await import("./marina-gym")).mountMarinaGym },
+  { id: "cash-only", name: "Cash Only", load: async () => (await import("./cash-gym")).mountCashGym },
+  { id: "animation", name: "Animation", load: async () => (await import("./animation-gym")).mountAnimationGym },
 ] as const;
 
 const main = app.querySelector<HTMLElement>("main")!;
@@ -140,21 +142,17 @@ async function renderRoute(): Promise<void> {
     return;
   }
 
-  const lab = gymRooms.find(({ id }) => id === section)?.id ?? "cash-only";
+  const lab = gymRooms.find(({ id }) => id === section) ?? gymRooms[0];
   const label = { map: "Map", zoo: "Zoo", gym: "Gym" }[place];
   const gymNav = () => `<nav class="gym-room-nav" aria-label="Gym rooms">${gymRooms.map(({ id, name }) =>
-    `<a href="#gym/${id}" ${id === lab ? 'aria-current="page"' : ""}>${name}</a>`).join("")}</nav>`;
+    `<a href="#gym/${id}" ${id === lab.id ? 'aria-current="page"' : ""}>${name}</a>`).join("")}</nav>`;
   main.innerHTML = `${place === "gym" ? gymNav() : ""}<div data-view-body><div class="scene-message" role="status">Opening the ${label}…</div></div>`;
   const viewBody = main.querySelector<HTMLElement>("[data-view-body]")!;
   try {
     const mount = {
       map: async () => (await import("./rio-map")).mountRioMap,
       zoo: async () => (await import("./zoo")).mountZoo,
-      gym: async () => {
-        if (lab === "animation") return (await import("./animation-gym")).mountAnimationGym;
-        if (lab === "controls") return (await import("./gym")).mountGym;
-        return (await import("./cash-gym")).mountCashGym;
-      },
+      gym: lab.load,
     };
     const mountView = await mount[place]();
     if (version !== renderVersion) return;

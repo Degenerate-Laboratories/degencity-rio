@@ -77,6 +77,17 @@ export class GymSimulation {
   playerSpeed = 0;
   carSpeed = 0;
   integrity = 100;
+  readonly enemies = [-5, 8].map((home, i) => ({ home, x: home, z: 1 - i * 5, hp: 2, flash: 0, delay: 2 + i, alert: false, collider: undefined as Collider | undefined }));
+  weapon = 0;
+  holstered = false;
+  ammo = [12, 18];
+  health = 100;
+  reloadTime = 0;
+  cooldown = 0;
+  flash = 0;
+  incoming = 0;
+  engaged = false;
+  impact: Point3 | undefined;
   aimAttempts = 0;
   aimHits = 0;
   heatStars = 0;
@@ -117,6 +128,9 @@ export class GymSimulation {
     this.carBody = this.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
     this.carCollider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(0.85, 0.6, 1.92), this.carBody);
     this.carMovement = this.world.createCharacterController(collisionGap);
+    for (const enemy of this.enemies) {
+      enemy.collider = this.world.createCollider(RAPIER.ColliderDesc.capsule(0.55, 0.32).setTranslation(enemy.x, 0.88, enemy.z));
+    }
     this.reset();
   }
 
@@ -171,7 +185,7 @@ export class GymSimulation {
     if (distance < 0.001) return desired;
     const direction = { x: offset.x / distance, y: offset.y / distance, z: offset.z / distance };
     const obstruction = this.world.castRay(
-      new RAPIER.Ray(anchor, direction), distance, true, undefined, undefined, this.carCollider,
+      new RAPIER.Ray(anchor, direction), distance, true, undefined, undefined, this.driving ? this.carCollider : this.playerCollider,
     );
     if (!obstruction) return desired;
     const reach = Math.max(0, obstruction.timeOfImpact - 0.18);
@@ -179,6 +193,17 @@ export class GymSimulation {
   }
 
   reset() {
+    this.health = 100;
+    this.engaged = false;
+    this.impact = undefined;
+    this.weapon = this.flash = this.incoming = this.cooldown = this.reloadTime = 0;
+    this.holstered = false;
+    this.ammo = [12, 18];
+    this.enemies.forEach((enemy, i) => {
+      Object.assign(enemy, { x: enemy.home, hp: 2, alert: false, flash: 0, delay: 2 + i });
+      enemy.collider!.setEnabled(true);
+      enemy.collider!.setTranslation({ x: enemy.x, y: 0.88, z: enemy.z });
+    });
     this.height = standingHeight;
     this.carSpeed = 0;
     this.playerSpeed = 0;
@@ -277,13 +302,37 @@ export class GymSimulation {
     this.notice = "The doors are blocked. Move the hatchback or reset the range.";
   }
 
-  testAim(yaw: number, pitch: number) {
-    if (this.driving) return;
+  reload() {
+    if (!this.driving && this.health && !this.holstered && !this.reloadTime && this.ammo[this.weapon] < [12, 18][this.weapon]) this.reloadTime = 1.15;
+  }
+
+  sight(yaw: number, pitch: number) {
     const from = this.eye;
     const heading = forward(yaw);
     const direction = { x: heading.x * Math.cos(pitch), y: Math.sin(pitch), z: heading.z * Math.cos(pitch) };
     const hit = this.world.castRay(new RAPIER.Ray(from, direction), 35, true, undefined, undefined, this.playerCollider);
+    const reach = hit?.timeOfImpact ?? 35;
+    return { from, direction, hit, point: { x: from.x + direction.x * reach, y: from.y + direction.y * reach, z: from.z + direction.z * reach } };
+  }
+
+  testAim(yaw: number, pitch: number) {
+    if (this.driving || !this.health || this.holstered || this.reloadTime || this.cooldown > 0) return;
+    if (!this.ammo[this.weapon]) { this.notice = "Magazine empty · R to reload"; return; }
+    this.ammo[this.weapon]--;
+    this.cooldown = this.weapon ? 0.14 : 0.25;
+    this.flash = 0.14;
+    const { from, direction, hit, point } = this.sight(yaw, pitch);
+    this.impact = hit ? point : undefined;
     this.aimAttempts++;
+    const enemy = this.enemies.find(actor => actor.hp && actor.collider?.handle === hit?.collider.handle);
+    if (enemy) {
+      this.engaged = true;
+      enemy.hp--;
+      enemy.flash = 0.35;
+      if (!enemy.hp) enemy.collider!.setEnabled(false);
+      this.notice = this.enemies.every(actor => !actor.hp) ? "Court cleared · reset for another run." : enemy.hp ? "Opponent staggered." : "Opponent yielded.";
+      return;
+    }
     if (hit?.collider.handle === this.aimCollider.handle && Math.hypot(
       from.x + direction.x * hit.timeOfImpact - gymAimTarget.x,
       from.y + direction.y * hit.timeOfImpact - gymAimTarget.y,
@@ -446,7 +495,41 @@ export class GymSimulation {
     }
   }
 
+  private updateEncounter() {
+    this.flash = Math.max(0, this.flash - gymStepTime);
+    this.incoming = Math.max(0, this.incoming - gymStepTime);
+    this.cooldown = Math.max(0, this.cooldown - gymStepTime);
+    if (this.reloadTime > 0) {
+      this.reloadTime = Math.max(0, this.reloadTime - gymStepTime);
+      if (!this.reloadTime) this.ammo[this.weapon] = this.weapon ? 18 : 12;
+    }
+    for (const [index, enemy] of this.enemies.entries()) {
+      enemy.flash = Math.max(0, enemy.flash - gymStepTime);
+      enemy.alert = false;
+      if (!enemy.hp || this.driving) continue;
+      const from = { x: enemy.x, y: 1.42, z: enemy.z };
+      const eye = this.eye;
+      const dx = eye.x - from.x, dy = eye.y - from.y, dz = eye.z - from.z;
+      const distance = Math.hypot(dx, dy, dz);
+      if (distance > (this.engaged ? 30 : 10) || distance < 0.01) continue;
+      const hit = this.world.castRay(new RAPIER.Ray(from, { x: dx / distance, y: dy / distance, z: dz / distance }), distance + 0.2, true, undefined, undefined, enemy.collider);
+      if (hit?.collider.handle !== this.playerCollider.handle) { enemy.delay = Math.max(1, enemy.delay); continue; }
+      this.engaged = enemy.alert = true;
+      enemy.x = enemy.home + Math.sin(this.elapsed * 1.4 + index) * 0.85;
+      enemy.collider!.setTranslation({ x: enemy.x, y: 0.88, z: enemy.z });
+      enemy.delay -= gymStepTime;
+      if (enemy.delay <= 0 && !enemy.flash) {
+        enemy.delay = 2.7;
+        this.health = Math.max(0, this.health - 10);
+        this.incoming = 0.35;
+        this.notice = this.health ? "Taking fire · break sight behind the wall." : "Downed · reset court to retry.";
+      }
+    }
+  }
+
   step(input: GymInput) {
+    if (!this.health) return;
+    this.updateEncounter();
     this.elapsed += gymStepTime;
     this.crashDelay -= gymStepTime;
     if (input.interact) this.interact();

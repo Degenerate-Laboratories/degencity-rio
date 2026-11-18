@@ -16,7 +16,7 @@
 | Economy | Cash buys repairs and invitations. Heat changes the live response. Access opens doors. Paying the crew or pocketing its money changes which people show up later. |
 | Free Roam | Walk or drive Copa, try street jobs and race the shore loop. The five-minute Chaos run scores escapes, routes visited and resolved street events. |
 | Online | Two to four guests share Copa in Free Roam, Shoreline Sprint, Hold the Air or Chaos. Rooms and scores are session-local. |
-| Feel | First-person movement on foot, responsive chase-camera driving, useful cover, repairable damage and five-star search pressure. |
+| Feel | Third-person movement with a scroll-in body-visible first-person view, chase-camera driving, useful cover, repairable damage and five-star search pressure. |
 | Identity | Rain on limestone, black-and-white mosaic under headlights, mildew at the service door and five figures for a table at dinner. Let Rio’s working streets, class and language carry the satire. |
 | Platform | Static TypeScript and Three.js WebGPU build with WebGL 2 fallback. Offline campaign. Optional authoritative guest rooms over WebSocket. |
 | Opening | One brief mature-content notice and a Play button. Target first control within eight seconds on a cold launch. |

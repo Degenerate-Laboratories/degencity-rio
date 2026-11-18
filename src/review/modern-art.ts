@@ -4,8 +4,10 @@ import workingCast from "../../docs/concept-art/good-business/copa-working-cast.
 import donors from "../../docs/concept-art/good-business/donors-and-night-shift.png";
 import auction from "../../docs/concept-art/good-business/family-table-target.png";
 import coast from "../../docs/concept-art/modern/rio-world-reel.png";
+import marina from "../../docs/concept-art/gym-labs/marina-party.png";
+import effects from "../../docs/concept-art/gym-labs/effects-court.png";
 
-type Artwork = { id: string; title: string; detail: string; url: string; alt: string };
+type Artwork = { id: string; title: string; detail: string; url: string; alt: string; gym?: string };
 
 export const streetArt: Artwork = {
   id: "cash-only-target",
@@ -13,6 +15,7 @@ export const streetArt: Artwork = {
   detail: "Cash Only · in-engine visual target",
   url: cashCourt,
   alt: "An amber-lit cash room and cream hatchback in a narrow rain-soaked Copa court",
+  gym: "cash-only",
 };
 
 export const castArt: Artwork[] = [
@@ -40,8 +43,28 @@ const galaArt: Artwork = {
   alt: "A box of cash by a catering path that leads directly to the fundraiser terrace",
 };
 
+const marinaArt: Artwork = {
+  id: "marina-party",
+  title: "Marina da Glória yacht party",
+  detail: "Floating Assets · deck, guests and berth",
+  url: marina,
+  alt: "Adult guests and staff on a charter yacht, with a speedboat at the berth and Rio across the bay",
+  gym: "marina",
+};
+
+const effectsArt: Artwork = {
+  id: "effects-court",
+  title: "Night effects court",
+  detail: "Hatchback wreck and helicopter pad",
+  url: effects,
+  alt: "A hatchback surrounded by smoke and sparks on wet paving beside a raised helicopter pad",
+  gym: "effects",
+};
+
 export const artwork: Artwork[] = [
   streetArt,
+  marinaArt,
+  effectsArt,
   galaArt,
   ...castArt,
   {
@@ -62,6 +85,7 @@ export const artwork: Artwork[] = [
 
 export function artworkForMission(code: string): Artwork | undefined {
   if (code === "M1") return streetArt;
+  if (code === "M3") return marinaArt;
   if (code === "M4") return galaArt;
   return undefined;
 }

@@ -6,12 +6,12 @@ Numbers below are first-playtest tuning values. Keep the behavior and exit condi
 
 | Context | Default keyboard and mouse |
 | --- | --- |
-| On foot | WASD move, mouse look, Shift sprint, Space hop or vault a marked low obstacle, C crouch, E interact or board, Q enter or leave cover, M map, Esc pause or release mouse |
-| Combat | Left click fire, hold right click aim in first person, R reload, 1–2 select, X holster. Q and strafe handle cover and lean. |
+| On foot | WASD move, mouse look, wheel zoom between third person and first person, Shift sprint, Space hop or vault a marked low obstacle, C crouch, E interact or board, Q enter or leave cover, M map, Esc pause or release mouse |
+| Combat | Left click fire, hold right click aim, R reload, 1–2 select, X holster. Q and strafe handle cover and lean. |
 | Driving | WASD throttle, reverse and steer, Space brake, E exit at safe speed, B horn, V chase or hood camera, R radio channel, M route map |
 | Menu | Mouse or keyboard focus, Enter confirm, Esc back. Confirm major story choices with one clearly labeled button. |
 
-On foot, the normal view is first person. Driving defaults to a third-person chase camera. Let players tune sensitivity and FOV, invert look, remap gameplay bindings, disable camera shake and head bob, adjust subtitle size and control music, effects and voice independently. Present key actions in prompts using the current bindings. Reduce flashing from response lights in the reduced-motion setting. Camera position, roll and shake are presentation only.
+On foot, start with a shoulder camera. Scroll inward to reach the eye camera on the same animated body. The head clears the view, with the upper body, hands and feet visible from a downward look. Shorten the shoulder boom against scenery. Both views track the same aim point computed from the player’s collision-tested sight line. Driving defaults to a third-person chase camera. Let players tune sensitivity and FOV, invert look, remap gameplay bindings, disable camera shake and head bob, adjust subtitle size and control music, effects and voice independently. Present key actions in prompts using the current bindings. Reduce flashing from response lights in the reduced-motion setting. Camera position, roll and shake are presentation only.
 
 The HUD shows one objective, a bottom-right map, the five-star strip at top left, and contextual health, ammo or car status. Use shape and text along with color. Mark mission and walkable route with different waypoint icons. Expose first-person look as click-drag when the host cannot grant pointer lock. Esc opens a resume panel. Solo pauses world time. Online opens the local panel while the round continues and sends neutral input.
 
@@ -49,6 +49,12 @@ Hatchback, work van and response sedan use the same arcade controller with mass,
 | Stalled | Integrity 0–15 | Power cuts, steam cue and visible Exit prompt. Car coasts to a stop. Safe exit remains available. |
 
 Game contact impulses and scripted hits reduce capped integrity. Apply one damage event for a sustained scrape, use audio and state changes instead of rigid-body fragments, and cap hit effects. Keep car doors visually aligned with exit sockets across all damage states. Garage repair restores an occupied car in Free Roam. In campaign, pay against the optional spending cap or redeem a voucher earned from a side activity. Replace a destroyed or unreachable mission vehicle with a compatible substitute at a marked safe node, preserving objectives that were already committed. Parked traffic shells and empty cars are culled outside the active radius. Mission, player-occupied and damaged player-abandoned cars keep a stable ID for the current session. Wrecks do not trigger simulation chains.
+
+## Effects and marine vehicles
+
+- Give a game grenade, vehicle wreck and rotorcraft impact distinct event timings and silhouettes. Keep simulation damage independent of effect intensity, playback speed and camera shake. The effects lab replays preset sequences with a capped particle pool. Campaign events use authored recovery and cleanup points.
+- Give the speedboat smooth throttle and braking, speed-sensitive steering, visible wake and clear buoy gates. Mark low-speed berth entry. The starter marina drill requires two gates and an approach slower than three knots.
+- At the yacht, keep the party readable from the helm and deck cameras. Compose guests and service workers around a clear walking lane. Use a distinct staff path and sponsor gathering point for Floating Assets. [Marina visual target](concept-art/gym-labs/marina-party.png)
 
 ## Chaos
 

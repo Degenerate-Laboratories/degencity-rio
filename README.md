@@ -15,6 +15,7 @@ This is the planning repository for OpenGame Game Jam #1. Start with the [Gamesh
 | [Art direction](docs/ART.md) | Visual identity, production inventory, audio and localization |
 | [Creative brief](docs/CREATIVE-BRIEF.md) | Creative direction for people, places, criminal jobs and dialogue |
 | [Concept art](docs/concept-art/good-business/README.md) | Current photographic targets and asset credits |
+| [New lab concept art](docs/concept-art/gym-labs/README.md) | Marina yacht party and night effects court |
 | [Character pipeline](docs/CHARACTER-PIPELINE.md) | Meshy, Blender, facial shapes, VRM and runtime acceptance |
 | [Technical design](docs/TECH.md) | WebGPU, procedural generation, networking, package and budgets |
 | [Production](docs/PRODUCTION.md) | Build order, calendar, playtests, acceptance and submission |
@@ -30,4 +31,4 @@ npm ci
 npm run review
 ```
 
-Open [the local review](http://127.0.0.1:5173/review/), go directly to [Cash Only](http://127.0.0.1:5173/review/#gym/cash-only), or inspect motion in the [Animation Gym](http://127.0.0.1:5173/review/#gym/animation). `npm run check` checks TypeScript and `npm run build:review` builds the static review artifact.
+Open [the local review](http://127.0.0.1:5173/review/) or go directly to the [Systems Gym](http://127.0.0.1:5173/review/#gym/controls), [Explosions Lab](http://127.0.0.1:5173/review/#gym/effects) or [Marina Gym](http://127.0.0.1:5173/review/#gym/marina). `npm run check` checks TypeScript and `npm run build:review` builds the static review artifact.

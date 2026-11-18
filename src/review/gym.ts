@@ -10,7 +10,7 @@ import "./gym.css";
 const lookDefaults = { fov: 72, sensitivity: 0.24, invertLook: false };
 const lookScale = Math.PI / 180;
 const capturedKeys = new Set([
-  "KeyW", "KeyA", "KeyS", "KeyD", "KeyC", "KeyQ", "KeyE", "KeyH", "KeyV", "Space",
+  "Digit1", "Digit2", "KeyR", "KeyX", "KeyW", "KeyA", "KeyS", "KeyD", "KeyC", "KeyQ", "KeyE", "KeyH", "KeyV", "Space",
   "ShiftLeft", "ShiftRight", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
 ]);
 
@@ -28,12 +28,13 @@ const tuneControls = [
 
 const gymMarkup = `
   <div class="gym-shell" data-review-context="Systems gym">
-    <header class="gym-heading"><h1>Systems gym</h1><p>Walk a Copa street study, drive the review car and compare lighting and control settings.</p></header>
+    <header class="gym-heading"><h1>Systems gym</h1><p>Practice movement, cover and combat on a Copa street. Two crew lookouts hold the far side of the wall.</p></header>
     <div class="gym-main">
       <div class="gym-screen">
         <canvas class="gym-view" tabindex="0" aria-label="Interactive 3D test court. Focus the court and use WASD to move. Use arrow keys or mouse to look."></canvas>
         <div class="gym-hud">
           <div class="gym-hud-badge"><span data-gym-pose>ON FOOT</span><strong data-gym-speed>0 km/h</strong></div>
+          <div class="gym-hud-badge"><span data-gym-weapon></span><strong data-gym-health></strong></div>
           <div class="gym-hud-badge gym-heat"><span data-gym-stars>☆☆☆☆☆</span><strong data-gym-phase>Clear</strong></div>
         </div>
         <span class="gym-reticle" aria-hidden="true"></span>
@@ -52,8 +53,9 @@ const gymMarkup = `
       </div>
       <div class="gym-controls">
         <p><b>On foot</b> WASD move · Shift sprint · C crouch · Space jump · Q cover · E board</p>
+        <p><b>Combat</b> 1 sidearm · 2 carbine · R reload · X holster · approach or hit a lookout to start the encounter</p>
         <p><b>Driving</b> WASD drive · Space brake · V camera · E exit below 6 km/h</p>
-        <p><b>Camera</b> Drag or use arrow keys to look · Right click to zoom · Click to test aim · H dispatch report · Esc releases the mouse</p>
+        <p><b>Camera</b> Drag or use arrow keys to look · Scroll in for first person, out for chase · Right click to aim · Click to fire · H dispatch report · Esc releases the mouse</p>
       </div>
     </div>
     <aside class="gym-panel" aria-label="Simulation controls">
@@ -130,10 +132,14 @@ export function mountGym(container: HTMLElement): () => void {
   let yaw = 0;
   let pitch = -0.025;
   let rightButton = false;
+  let triggerHeld = false;
+  let zoom = 3.6;
+  let firstPerson = false;
+  const weapon = root.querySelector<HTMLElement>("[data-gym-weapon]")!;
+  const health = root.querySelector<HTMLElement>("[data-gym-health]")!;
   let hood = false;
   let wasDriving = false;
   let cameraReady = false;
-  let displayedEye: { x: number; y: number; z: number } | undefined;
   let drag: { pointer: number; x: number; y: number; moved: number } | undefined;
 
   function write(node: HTMLElement, string: string) {
@@ -145,11 +151,12 @@ export function mountGym(container: HTMLElement): () => void {
     taps.clear();
     drag = undefined;
     rightButton = false;
+    triggerHeld = false;
   }
 
   function look(x: number, y: number) {
     yaw = Math.atan2(Math.sin(yaw - x * settings.sensitivity * lookScale), Math.cos(yaw - x * settings.sensitivity * lookScale));
-    pitch = Math.max(-1.47, Math.min(1.47, pitch - y * settings.sensitivity * lookScale * (settings.invertLook ? -1 : 1)));
+    pitch = Math.max(-1.26, Math.min(1.47, pitch - y * settings.sensitivity * lookScale * (settings.invertLook ? -1 : 1)));
   }
 
   function updateSettings() {
@@ -182,6 +189,11 @@ export function mountGym(container: HTMLElement): () => void {
     write(stars, state.heatStars ? "★".repeat(state.heatStars) + "☆".repeat(5 - state.heatStars) : "☆☆☆☆☆");
     write(phase, state.heatPhase === "Cooling" ? `Cooling · ${Math.ceil(state.searchRemaining)}s` : state.heatPhase);
     write(notice, state.notice);
+    write(weapon, state.holstered ? "Holstered" : (state.weapon ? "Maré carbine" : "Sol sidearm") + " · " + (state.reloadTime ? "Reloading" : state.ammo[state.weapon] + " / " + (state.weapon ? 18 : 12)));
+    write(health, state.health + " HP · " + state.enemies.filter(e => e.hp > 0).length + " lookouts");
+    root.dataset.gymCamera = state.driving ? (hood ? "hood" : "chase") : firstPerson ? "first" : "third";
+    root.classList.toggle("gym-under-fire", state.health > 0 && state.incoming > 0);
+    root.classList.toggle("gym-firing", state.health > 0 && state.flash > 0);
     aimCount.value = `${state.aimHits} / ${state.aimAttempts}`;
     integrityRange.value = String(state.integrity);
     integrityValue.value = `${state.integrity} · ${vehicleCondition(state.integrity)}`;
@@ -189,7 +201,10 @@ export function mountGym(container: HTMLElement): () => void {
     root.dataset.gymHeat = state.heatPhase.toLowerCase();
     root.classList.toggle("gym-is-driving", state.driving);
 
-    if (state.driving) {
+    if (!state.health || state.enemies.every(enemy => enemy.hp === 0)) {
+      write(prompt, state.health ? "Court cleared" : "Downed");
+      write(action, "Reset court to retry");
+    } else if (state.driving) {
       write(prompt, vehicleCondition(state.integrity) === "Stalled" ? "Engine stalled" : `Review car · ${vehicleCondition(state.integrity)}`);
       write(action, state.kmh > 6 ? "Space brake" : "E exit");
     } else if (state.inCover) {
@@ -201,6 +216,9 @@ export function mountGym(container: HTMLElement): () => void {
     } else if (state.nearCar) {
       write(prompt, "Review car");
       write(action, "E board");
+    } else if (state.enemies.some(enemy => enemy.alert)) {
+      write(prompt, state.incoming > 0 ? "Taking fire" : "Spotted by the lookouts");
+      write(action, "Move behind the low wall to break sight");
     } else {
       write(prompt, "Movement court");
       write(action, document.pointerLockElement === canvas ? "H simulate dispatch" : "Drag to look");
@@ -213,10 +231,11 @@ export function mountGym(container: HTMLElement): () => void {
     clearKeys();
     yaw = 0;
     pitch = -0.025;
+    zoom = 3.6;
+    firstPerson = false;
     hood = false;
     wasDriving = false;
     cameraReady = false;
-    displayedEye = undefined;
     canvas.focus();
   }
 
@@ -307,12 +326,19 @@ export function mountGym(container: HTMLElement): () => void {
     if (!mouseLocked()) clearKeys();
   }, { signal });
   document.addEventListener("pointerlockerror", useLookFallback, { signal });
+  canvas.addEventListener("wheel", event => {
+    if (!sim || sim.driving) return;
+    event.preventDefault();
+    zoom = Math.max(0, Math.min(5.5, zoom + Math.sign(event.deltaY) * 0.9));
+    if (zoom < 0.1) zoom = 0;
+  }, { signal, passive: false });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
   canvas.addEventListener("pointerdown", (event) => {
     canvas.focus();
     if (event.button === 2) rightButton = true;
     if (event.button !== 0) return;
     if (mouseLocked()) {
+      triggerHeld = true;
       taps.add("AimProbe");
       return;
     }
@@ -328,6 +354,7 @@ export function mountGym(container: HTMLElement): () => void {
   }, { signal });
   canvas.addEventListener("lostpointercapture", () => { drag = undefined; }, { signal });
   window.addEventListener("pointerup", (event) => {
+    if (event.button === 0) triggerHeld = false;
     if (event.button === 2) rightButton = false;
     if (drag?.pointer === event.pointerId) {
       if (drag.moved < 5) taps.add("AimProbe");
@@ -341,6 +368,15 @@ export function mountGym(container: HTMLElement): () => void {
   function pushInputs(state: GymSimulation) {
     look((Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"))) * 10,
       (Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"))) * 10);
+    if (!state.driving && state.health) {
+      if (taps.has("Digit1") || taps.has("Digit2")) {
+        state.weapon = Number(taps.has("Digit2"));
+        state.holstered = false;
+        state.reloadTime = 0;
+      }
+      if (taps.has("KeyX")) state.holstered = !state.holstered;
+      if (taps.has("KeyR")) state.reload();
+    }
     if (taps.has("KeyH")) state.report();
     if (taps.has("KeyV") && state.driving) {
       hood = !hood;
@@ -359,7 +395,7 @@ export function mountGym(container: HTMLElement): () => void {
       interact: taps.has("KeyE"),
       brake: keys.has("Space"),
     });
-    if (taps.has("AimProbe")) state.testAim(yaw, pitch);
+    if (taps.has("AimProbe") || (triggerHeld && state.weapon === 1)) state.testAim(yaw, pitch);
     if (drivingBefore && !state.driving) {
       yaw = state.carPose.yaw;
       pitch = -0.025;
@@ -370,8 +406,7 @@ export function mountGym(container: HTMLElement): () => void {
   function updateCamera(state: GymSimulation, seconds: number) {
     const driving = state.driving;
     if (wasDriving !== driving) {
-      displayedEye = undefined;
-      cameraReady = false;
+        cameraReady = false;
       wasDriving = driving;
     }
     const desiredFov = driving ? settings.fov : rightButton ? settings.fov * 0.78 : settings.fov;
@@ -399,13 +434,28 @@ export function mountGym(container: HTMLElement): () => void {
       camera.lookAt(chaseTarget);
     } else {
       const eye = state.eye;
-      if (!displayedEye) displayedEye = { ...eye };
-      const alpha = 1 - Math.exp(-seconds * 25);
-      displayedEye.x += (eye.x - displayedEye.x) * alpha;
-      displayedEye.y += (eye.y - displayedEye.y) * alpha;
-      displayedEye.z += (eye.z - displayedEye.z) * alpha;
-      camera.position.set(displayedEye.x, displayedEye.y, displayedEye.z);
-      camera.rotation.set(pitch, yaw, 0);
+      const aim = state.sight(yaw, pitch).point;
+      const shoulder = Math.min(1, zoom) * 0.58;
+      chase.set(eye.x + Math.sin(yaw) * Math.cos(pitch) * zoom + Math.cos(yaw) * shoulder,
+        eye.y - Math.sin(pitch) * zoom + Math.min(1, zoom) * 0.54,
+        eye.z + Math.cos(yaw) * Math.cos(pitch) * zoom - Math.sin(yaw) * shoulder);
+      const clear = state.clipChaseCamera(eye, chase);
+      camera.position.set(clear.x, clear.y, clear.z);
+      firstPerson = camera.position.distanceTo(new Vector3(eye.x, eye.y, eye.z)) < 0.4;
+      if (firstPerson) {
+        // Lean the eye past the shoulders on steep downward looks so the legs enter the frame.
+        const down = Math.max(0, Math.min(1, (-pitch - 0.30) / 0.96));
+        const forwardX = -Math.sin(yaw);
+        const forwardZ = -Math.cos(yaw);
+        // Keep nearby floor and wall hits in front of the camera.
+        const aimDistance = (aim.x - eye.x) * forwardX + (aim.z - eye.z) * forwardZ;
+        const reach = Math.min(0.14 + 0.29 * down * down * (3 - 2 * down), Math.max(0, aimDistance - 0.04));
+        const front = state.clipChaseCamera(eye, {
+          x: eye.x + forwardX * reach, y: eye.y, z: eye.z + forwardZ * reach,
+        });
+        camera.position.copy(front);
+      }
+      camera.lookAt(aim.x, aim.y, aim.z);
     }
     cameraReady = true;
   }
@@ -463,7 +513,7 @@ export function mountGym(container: HTMLElement): () => void {
         held -= gymStepTime;
       }
       updateCamera(simulation, seconds);
-      stage!.update(simulation, now / 1000);
+      stage!.update(simulation, now / 1000, yaw, pitch, firstPerson);
       sceneRenderer.render(stage!.scene, camera);
       if (now >= hudAt) {
         updateHud(simulation);
