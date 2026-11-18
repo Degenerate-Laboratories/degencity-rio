@@ -76,10 +76,43 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #9aaca8;
+  background: #282e31;
   height: clamp(23rem, 53vh, 40rem);
   box-shadow: inset 0 0 2rem #263f382d;
 }
+
+.copa-zoo-source {
+  display: inline-block;
+  color: var(--teal, #a9c9ba);
+  font-size: 0.825rem;
+  line-height: 1.4;
+  text-underline-offset: 0.2em;
+  margin-bottom: 1rem;
+}
+
+.copa-zoo-source[hidden] { display: none; }
+
+.copa-zoo-import {
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--zoo-line);
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.copa-zoo-import label { font-weight: 700; }
+.copa-zoo-import input { width: 100%; color: var(--zoo-muted); font-size: 0.8rem; }
+.copa-zoo-import input::file-selector-button {
+  border: 1px solid #3f665a;
+  color: var(--zoo-ink);
+  background: #243a34;
+  padding: 0.38rem 0.55rem;
+  border-radius: 0.2rem;
+  margin-right: 0.45rem;
+  cursor: pointer;
+}
+.copa-zoo-import p { margin: 0; line-height: 1.45; color: var(--zoo-muted); }
 
 .copa-zoo-viewport canvas {
   width: 100%;

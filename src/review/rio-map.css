@@ -1,0 +1,223 @@
+.rio-atlas {
+  --map-paper: #152327;
+  --map-panel: #19272a;
+  --map-line: #35484a;
+  --map-text: #f7ecda;
+  --map-muted: #adbeb9;
+  --map-gold: #e2bb6d;
+  --map-teal: #74c9bd;
+  --map-coral: #eca38c;
+  padding-block: clamp(1.2rem, 2.8vw, 2.5rem) 3.4rem;
+  color: var(--map-text);
+}
+
+.rio-atlas-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.rio-atlas-head h1 {
+  margin: 0;
+  font: 800 clamp(2.55rem, 6.3vw, 4.85rem)/.97 var(--display);
+  letter-spacing: -.048em;
+}
+
+.rio-atlas-head p {
+  margin: .65rem 0 0;
+  color: var(--map-muted);
+  line-height: 1.55;
+}
+
+.rio-atlas-size {
+  text-align: right;
+  flex-shrink: 0;
+  display: grid;
+  gap: .22rem;
+  margin-bottom: .15rem;
+}
+
+.rio-atlas-size strong {
+  color: var(--map-gold);
+  font: 800 clamp(1.05rem, 2.4vw, 1.55rem)/1.1 var(--display);
+}
+
+.rio-atlas-size span {
+  color: var(--map-muted);
+  font-size: .86rem;
+}
+
+.rio-atlas-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16.2rem, 21rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+.rio-map-frame, .rio-map-inspect {
+  background: var(--map-paper);
+  border: 1px solid var(--map-line);
+  border-radius: .4rem;
+  overflow: hidden;
+}
+
+.rio-map-controls, .rio-map-tools, .rio-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  padding: .65rem .74rem;
+}
+
+.rio-map-controls { border-bottom: 1px solid var(--map-line); }
+.rio-map-tools, .rio-map-legend { border-top: 1px solid var(--map-line); }
+
+.rio-atlas button {
+  color: var(--map-text);
+  background: var(--map-panel);
+  border: 1px solid var(--map-line);
+  border-radius: .27rem;
+  font-size: .88rem;
+  line-height: 1.24;
+  min-height: 2.32rem;
+  padding: .44rem .7rem;
+  text-align: left;
+}
+
+.rio-atlas button:hover { border-color: var(--map-teal); }
+.rio-atlas button[aria-pressed="true"] {
+  color: var(--map-gold);
+  background: #363128;
+  border-color: #a48c58;
+}
+
+.rio-map-zooms { display: flex; gap: .35rem; margin-left: auto; }
+.rio-map-zooms button { min-width: 2.35rem; text-align: center; font-size: 1.05rem; }
+
+.rio-map-view {
+  position: relative;
+  aspect-ratio: 1.27;
+  background: #16282c;
+  min-height: 330px;
+  max-height: 61vh;
+  contain: layout paint;
+}
+
+.rio-map-view canvas {
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  touch-action: none;
+  cursor: grab;
+}
+
+.rio-map-view canvas:focus-visible { outline-offset: -3px; }
+.rio-map-view canvas.dragging { cursor: grabbing; }
+
+.rio-map-status {
+  position: absolute;
+  inset: auto 1rem 1rem;
+  padding: .7rem;
+  margin: 0;
+  background: var(--map-paper);
+  color: var(--map-text);
+  border: 1px solid var(--map-line);
+  border-radius: .32rem;
+  pointer-events: none;
+}
+
+.rio-map-tools { justify-content: space-between; }
+.rio-map-layers { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .9rem; }
+.rio-map-layers label {
+  font-size: .88rem;
+  color: var(--map-text);
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+}
+
+.rio-map-layers input { accent-color: var(--map-gold); }
+.rio-map-help { font-size: .84rem; color: var(--map-muted); }
+
+.rio-map-legend {
+  gap: .45rem 1rem;
+  font-size: .84rem;
+  color: var(--map-muted);
+}
+
+.rio-map-legend span { display: inline-flex; align-items: center; gap: .45rem; }
+.rio-map-swatch { display: inline-block; flex-shrink: 0; }
+.rio-map-swatch.core {
+  width: .96rem;
+  height: .72rem;
+  border: 1px dashed var(--map-gold);
+  background: #e2bb6d26;
+}
+.rio-map-swatch.corridor { width: 1rem; border-top: 2px dashed var(--map-teal); }
+.rio-map-swatch.story, .rio-map-location-dot {
+  width: .46rem;
+  height: .46rem;
+  border-radius: 50%;
+  background: var(--map-coral);
+}
+
+.rio-map-card, .rio-map-list { padding: 1rem; }
+.rio-map-card { background: #1b2b2e; }
+.rio-map-card-kind {
+  color: var(--map-teal);
+  font-size: .86rem;
+  font-weight: 700;
+  margin: 0 0 .42rem;
+}
+.rio-map-card-title {
+  margin: 0;
+  font: 800 clamp(1.45rem, 2.6vw, 1.88rem)/1.1 var(--display);
+  letter-spacing: -.02em;
+}
+.rio-map-card-detail { color: var(--map-text); line-height: 1.52; margin: .62rem 0; }
+.rio-map-card-coords { color: var(--map-muted); margin: .42rem 0 0; font-size: .875rem; }
+.rio-map-missions { display: flex; gap: .3rem; flex-wrap: wrap; }
+.rio-map-missions span {
+  color: var(--map-gold);
+  font: 700 .825rem/1.1 system-ui;
+  border: 1px solid #a48c585d;
+  border-radius: .24rem;
+  padding: .24rem .4rem;
+  margin-top: .7rem;
+}
+
+.rio-map-list { border-top: 1px solid var(--map-line); }
+.rio-map-list h3, .rio-map-list summary { margin: 0; font: 800 1.17rem/1.15 var(--display); }
+.rio-map-list summary { cursor: pointer; }
+.rio-map-route-list, .rio-map-location-list { display: grid; gap: .4rem; margin-top: .65rem; }
+.rio-atlas .rio-map-route { display: grid; gap: .18rem; }
+.rio-map-route span { display: block; color: var(--map-muted); font-size: .8rem; }
+.rio-atlas .rio-map-location { display: flex; align-items: center; gap: .5rem; }
+.rio-map-location-dot { flex: 0 0 .46rem; background: var(--map-teal); }
+.rio-map-location-dot[data-location-kind="Fictional venue"] { background: var(--map-coral); }
+.rio-map-location-dot[data-location-kind="Core district"] { background: var(--map-gold); }
+
+.rio-map-credit { margin: .75rem 0 0; color: var(--map-muted); font-size: .83rem; line-height: 1.52; }
+.rio-map-credit a { color: var(--map-teal); text-underline-offset: .2rem; }
+
+@media (max-width: 880px) {
+  .rio-atlas-layout { grid-template-columns: 1fr; }
+  .rio-map-view { max-height: 68vh; }
+  .rio-map-inspect { display: grid; grid-template-columns: 1.1fr 1fr; }
+  .rio-map-inspect details { grid-column: 1 / -1; }
+  .rio-map-inspect details[open] .rio-map-location-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rio-map-inspect .rio-map-list h3 { margin-top: -.05rem; }
+}
+
+@media (max-width: 520px) {
+  .rio-atlas-head { display: block; }
+  .rio-atlas-size { display: flex; align-items: baseline; text-align: left; gap: .6rem; margin-top: .74rem; }
+  .rio-map-view { aspect-ratio: 1; min-height: 270px; }
+  .rio-map-inspect { display: block; }
+  .rio-atlas button { padding-inline: .53rem; }
+  .rio-map-zooms button { min-width: 1.95rem; }
+}

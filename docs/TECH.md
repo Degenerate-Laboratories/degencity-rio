@@ -5,7 +5,7 @@
 | Layer | Choice |
 | --- | --- |
 | Toolchain | Node.js 26 LTS, npm lockfile, TypeScript, Vite static build |
-| Rendering | Three.js `WebGPURenderer`, TSL materials and a tested WebGL2 backend path |
+| Rendering | Three.js `WebGPURenderer`, physically based materials, TSL for original surface and coast effects, and a tested WebGL 2 backend |
 | Physics | Rapier 3D WASM, primitive colliders, character capsule and arcade vehicle movement |
 | UI and audio | DOM/CSS for accessible UI, low-frequency HUD updates, Web Audio for world and radio, in-package content |
 | Room service | Node.js process and `ws`, browser-native WebSocket, RAM-only state behind TLS |
@@ -17,6 +17,7 @@ Planned module boundaries:
 - `src/client` owns input, cameras, presentation, audio, UI, offline startup and transport.
 - `src/sim` owns rules, movement, triggers, collision inputs, timeline, heat and actor state. It accepts inputs and advances only on simulation ticks. It has no DOM or renderer imports.
 - `src/content` owns authored data, localized text keys, shared map graph, event sockets and asset metadata.
+- `src/review` owns the Museum, Zoo, Map and Gym. Vite emits their concept imagery, reference assets and debug UI to the separate review artifact.
 - `src/server` owns lobbies, room lifecycles, validation and authoritative simulation. It builds to `dist-server`.
 - `public` holds browser assets referenced by relative URLs. `dist` has the root `index.html` plus browser assets. Do not ship server source, references, concept art, tooling, source maps or a secret in the client artifact.
 
@@ -24,18 +25,28 @@ Use normal client entry points in tests. Keep a local simulation adapter and a r
 
 ## Procedural Copa
 
-**Authoritative input.** Store one local-meter description containing the curving coast, ground heights, two loop roads, centerline and sidewalk graphs, playable edges, authored interiors, points of interest, cover, approach paths and spawn sockets. Keep the six named blocks fixed. Generate facades, plant clusters, parked-car visuals and event variation inside those constraints.
+**Source and play boundaries.** The review Atlas uses a rotated, roughly 9.3 km square with Christ the Redeemer near a corner. It includes Copacabana and the public frontage of Santos Dumont. The source geography makes shoreline, roads and regional bearings comparable. The browser release fills a smaller dense Copa core, then opens original mission pockets at the marina, hill edge, Flamengo and the airport’s public frontage. Use authored routes and compact venue interiors for these transitions. Keep the wider city as backdrop and orientation. [Rio map study](RIO-MAP.md)
 
-**Compile order.**
+**Authoritative manifest.** Use one local-meter graph for curving coast, ground height, playable road and sidewalk segments, colliders, doors, cover, interactions and mission spawns. Derive that graph from independently licensed geography and original layout work. Keep source date, license, provenance, reprojection values, attribution and transformation steps with the world data. Server authority and offline solo load the same authored manifest. Parsed source geodata, review bounds and mission venue IDs remain separately inspectable in the Atlas.
 
-1. Resolve stable IDs for district, road, installation, door, spawn, cover and mission sockets. Establish ground elevations and lane/foot connectivity before visual generation.
-2. Fill each fixed block with seeded facade and prop recipes. Reserve door swings, sightlines, lanes, sidewalks, ramps, stairs, spawns, shoreline and objective space. Shared collision proxies and interactable anchors are part of the authored manifest.
-3. Use a 64 m render cell and seed variations from stable values such as world version, block ID, recipe and stable slot ID. A content seed cannot move a mission or collision anchor. Select variation by seed and stable slot order, so generation, eviction and room joins never change it.
-4. Write the static world manifest at build time. The server and browser load the same identifiers, graphs and collider descriptors. Hash the authoritative manifest and pair it with protocol version on join. Render cells can stream or rebuild without changing movement or authority. Use lightweight silhouettes at map edges and beyond the bay.
+**Compile order**
 
-**Runtime.** Keep the starter cell and its adjacent roads, collision and actors ready for Play. Prewarm the next block and needed shaders during the first conversation or travel. Nearby buildings and props use separate batches per cell with material atlases. Distant buildings collapse to low-detail shells. Pedestrian animation and avoid checks use a ring nearer the player than decorative building visibility. Bound active vehicles, foot actors and effects globally across a four-guest room, then prioritize mission and player-relevant actors. Use cheap waypoints for traffic and pedestrians. NPC paths and all failed routes remain inspectable in a local debug overlay.
+1. Assign stable IDs for district, segment, anchor, door, cover, spawn and mission socket. Verify public road and sidewalk approaches before filling blocks. Market, yacht, mansion and intervention geometry are authored fictional pockets.
+2. Reserve door swings, sightlines, lanes, ramps, stairs and playable shore setbacks. Match metric visual meshes to fixed collision proxies. Tag reference surfaces, protected witness waypoints and noninteractive skyline.
+3. Use roughly 64 m render cells and seed repeatable content slots from world version, cell, recipe and slot ID. Change signs, planter clusters and parked-car appearance independently of collision, mission anchors and navigation.
+4. Write the packaged manifest and asset placement catalog locally at build time. The same stable IDs, graphs and collider descriptors load in browser and service. Compare manifest hash and protocol version on join.
 
-**World checks.** Verify stable IDs and the manifest across build order changes. Validate that each mandatory marker can be reached on foot and by its documented driving approach, every round gate is traversable and blocked routes leave the planned alternate. Audit exits for all three car shapes. Every shore edge, street slope, doorway and staircase must be usable with high and low quality on the same collision data.
+**Runtime.** Keep the starter block and nearby playable road and sidewalk ready for Play. Prewarm adjacent cells while the player hears the opening. Batch static geometry by cell and compatible material. Keep close, medium and skyline visual levels from changing collision or objective reachability. Simulate pedestrians and vehicles on a smaller ring that follows mission or player interest. Authored pockets can stream during a short ride transition after the local objective completes. The audience sees a coherent route and the simulation spends its budget in the current encounter.
+
+**World checks.** Verify reproducible IDs, route reachability on foot and by car, both approaches to mandatory encounters and usable road edges when damage triggers a fallback. Inspect shore, roads and slope alignment from the published geographic and player cameras. Recheck after switching levels of detail and both GPU backends. Use placeholder bounds in the gym to prove the controller and keep their gameplay and art evidence separate.
+
+## Realistic art pipeline
+
+- Keep master scans, VRMs, raw imagery and high-resolution geography out of the release. Classify candidate assets by unconfirmed, review-only or cleared for redistribution. A cleared asset still needs a runtime bake and meter-scale check. Ship only the checked descendants with credits and original data attribution.
+- Start with physically based lighting and materials. Keep albedo, normal, roughness and metal response separate. Use one calibration fixture before setting nighttime exposure. Clamp high-gloss and post effect cost where headlights and wet roads overlap. The fallback uses the same restrained material contrast with simpler reflections.
+- Prefer GLB, texture sharing and geometry variants for medium/far LOD. Start with 2k close material sets and atlases for repeated facade modules. Measure mesh decompression, mip residency and first visible frame before opting into KTX2. Use lightweight kinematic physics proxies and motion hooks for car doors, tires, garment fit and cover. [Khronos glTF](https://www.khronos.org/gltf/), [KTX2 texture extension](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_texture_basisu)
+- Bring one chosen face/body rig, body-shape-correct wardrobe and natural animation through zoo and gym before multiplying variants. Keep audience-facing characters fictional and licensed. Record test photographs at playable camera distance before approving a model or level-of-detail transition.
+- Budget rendering by view during actual movement. A close story actor, nearby hero car and dense visible facade occupy most of the high-detail triangle budget. Use instancing for similar background props, baked illumination for stable surfaces and near-contact shadow cues where moving actors need them. [Art direction](ART.md#material-and-model-preparation)
 
 ## Coast, surf and environment
 
@@ -43,13 +54,13 @@ The Rio reference study informs the shoreline, layered vegetation and sky. Build
 
 | Layer | Production implementation |
 | --- | --- |
-| Shared coast profile | Sample distance and tangent from an authored curved coastal polyline. Generate a strip mesh or small local field at build time. Feed the same datum to beach materials, water mask, minimap and shore boundary checks. Keep the promenade and legal sand paths above water and preserve access to the steps. |
-| Near water | Two low-amplitude bands aligned to the coastline with an original shallow-to-deep color ramp and view-angle glint. The shore distance and wave phase derive a thin animated breaker and a damp band. Keep the crest mesh and spray cues within the water band. |
-| Bay and horizon | Broad low-detail sea mesh, a continuous sky gradient, hazy slab and hill silhouettes, and time-of-night uniforms. Keep the seam out of all playable camera pitches. Ship a static fallback with the same color gradation and surf edge. |
+| Shared coast profile | Sample distance and tangent from a coastline fit to the packaged geographic reference. Generate a strip mesh or small local field at build time. Feed the same datum to beach materials, water mask, minimap and shore boundary checks. Keep the promenade and legal sand paths above water and preserve access to the steps. |
+| Near water | Shore-aligned foaming bands, shallow-to-deep color, wet sand response and restrained glint at playable view angles. The shore distance and wave phase derive a thin animated breaker and a damp band. Keep the crest mesh and spray cues within the water band. |
+| Bay and horizon | Broad sea mesh, a continuous sky gradient, depth-aware hazy skyline and hill silhouettes, and time-of-night lighting uniforms. Keep the seam out of all playable camera pitches. Ship a static fallback with the same color gradation and surf edge. |
 | Planting | Anchor three promenade palm clusters and small hillside clumps. Vary scale and yaw by seed under path and scenery masks. Near silhouette uses simplified leaf fans. Far clumps use inexpensive upright silhouettes. |
 | Sound | One localized breaker loop along the shore and one quiet distance surf bed. Blend between street, shore and steps sound zones. Provide gain, caption equivalents for gameplay cues and predictable audio unlock. |
 
-Avoid full FFT oceans, multi-pass optical water, underwater animals, swimming and terrain simulation for this entry. Budget one water draw plus one optional shore layer on low. Spot-check beach contacts, foam clipping, night legibility and horizon continuity from the promenade at Posto Azul, moving across Calçadão, and looking over Baía Steps. Compare both backends. The coast ships with a simple readable surf pass even if the animated details hit the budget.
+Start with one water draw plus one optional shore layer on low. Spend the next performance allowance on a credible breaking edge, accurate coastline shape and lighting at eye height. Spot-check beach contacts, foam clipping, night legibility and horizon continuity from the promenade at Posto Azul, moving across Calçadão, and looking over Baía Steps. Compare both backends. The coast ships with a simple readable surf pass even if the animated details hit the budget.
 
 ## Simulation and transport
 
@@ -70,7 +81,7 @@ Avoid full FFT oceans, multi-pass optical water, underwater animals, swimming an
 | Initial compressed payload | ≤12 MB before control, target ≤60 MB whole ZIP |
 | Target desktop | 60 FPS median at 1080p on Apple M-series and Windows integrated desktop-class graphics. At least 45 FPS median at 1080p in the busy street benchmark and 30 FPS on Low at 720p on fallback hardware. |
 | Frame and memory | Near 16.7 ms median at 60 FPS. Busy street p95 ≤33 ms and no steady climb over a 20-minute loop. Target <600 MB peak on the host’s three-minute capture. |
-| Scene limits for first tuning | About 350 visible draw calls, ≤300k visible triangles, cap device pixel ratio at 1.5, pool up to 24 moving ambient cars, 32 pedestrian actors and 12 incident actors. Lower limits in Low. |
+| Scene limits for first tuning | About 350 visible draw calls, ≤300k visible triangles and a cap on device pixel ratio at 1.5. Batch repeating surfaces and cap close animated actors in the busy benchmark. Pool up to 24 cars, 32 pedestrians and 12 incident actors with lower limits in Low. |
 | Network | <50 KB/s mean downstream per player during standard rounds, server p95 simulation step <16 ms with four players per room. |
 
 Load menu and shell first, then Vite chunks and starter map assets. Keep all required resources in the upload. Async-load physics, audio, world art and optional modes in bounded stages. Large sound, outfits and interiors can finish after initial control. Gate Play on two things only, the starter block’s collision and a supported initialized renderer. Set a timeout with a plain fallback and a Retry action if initialization fails. Try WebGPU, then WebGL2. If both fail, show an actionable desktop compatibility message without starting the game. Resume after a recoverable device or context loss with the same live local visit when possible. WebGPU-only enhancements cannot affect progression. Check native pointer lock and click-drag fallback under the hosted iframe. Test `1024×640`, `1366×768`, `1920×1080`, `2560×1440` and `3440×1440` and resize during play. Host facts and thresholds come from [OpenGame rules](https://opengame.io/rules), [Three.js](https://threejs.org/manual/pages/webgpurenderer) and [Pointer Lock documentation](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API).

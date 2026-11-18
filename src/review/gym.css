@@ -171,3 +171,19 @@
   .gym-shell { grid-template-columns: minmax(0, 1fr); }
   .gym-screen { height: clamp(20rem, 52vh, 33rem); }
 }
+
+.gym-light-control {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  color: var(--muted);
+  font-size: .86rem;
+}
+.gym-light-control select {
+  min-height: 2rem;
+  padding: .26rem .42rem;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: .2rem;
+}

@@ -5,10 +5,7 @@ import sheetFile from "../../GAMESHEET.md?url";
 import designFile from "../../docs/GAMEDOC.md?url";
 import scriptsFile from "../../docs/SCRIPTS.md?url";
 import systemsFile from "../../docs/SYSTEMS.md?url";
-import street from "../../docs/concept-art/copa-gameplay.png";
-import coast from "../../docs/concept-art/copa-coast.png";
-import cast from "../../docs/concept-art/copa-cast.png";
-import cars from "../../docs/concept-art/copa-vehicles.png";
+import { artwork, artworkForMission, streetArt, wardrobeArt } from "./modern-art";
 
 const tabs = [
   ["gamesheet", "Gamesheet"],
@@ -17,13 +14,6 @@ const tabs = [
   ["art", "Concept art"],
   ["systems", "Systems"],
 ] as const;
-
-const artwork = [
-  { title: "Copa at blue hour", detail: "Street readability and the driving camera", url: street, alt: "A hatchback on a wet Copacabana street at blue hour, beside a lit kiosk and tiled shops" },
-  { title: "Baía Steps at dawn", detail: "Coastline, surf and planting", url: coast, alt: "Palm trees and wave-pattern paving above a curving beach at dawn with breakers and hills" },
-  { title: "The night shift", detail: "Lia, Bia, Davi and Renata", url: cast, alt: "A full-height character lineup of Lia, Bia, Davi and Renata in original stylized designs" },
-  { title: "Hatchback and street kit", detail: "Damage silhouettes, kiosk and planter", url: cars, alt: "Three hatchback damage states alongside a kiosk and a planter" },
-];
 
 const characterModels = [
   { surname: "Nascimento", id: "lia", role: "Night courier" },
@@ -80,7 +70,7 @@ function gamesheetPanel(): string {
 function plotPanel(): string {
   return `
     <div class="exhibit-header">
-      <div><h2>One night in Copa</h2><p>Seven jobs, two major decisions and three endings. Contains story spoilers.</p></div>
+      <div><h2>One night across Rio</h2><p>Seven jobs, two major decisions and three endings. Contains story spoilers.</p></div>
       <div class="exhibit-links">${sourceLink(designFile, "Full plot")}${sourceLink(scriptsFile, "Scene scripts")}</div>
     </div>
     <section class="plot-section" aria-label="Campaign missions">
@@ -113,7 +103,7 @@ function castPanel(): string {
       <div><h2>Character sheets</h2><p>What each person wants and what changes by dawn.</p></div>
       ${sourceLink(designFile, "Full character sheets")}
     </div>
-    <figure class="cast-lineup"><img src="${cast}" alt="${artwork[2].alt}" loading="lazy"></figure>
+    <figure class="cast-lineup"><img src="${wardrobeArt.url}" alt="${wardrobeArt.alt}" loading="lazy"></figure>
     <div class="cast-grid">
       ${people.map(([name, profile, arc]) => {
         const model = characterModels.find(({ surname }) => name.includes(surname));
@@ -133,7 +123,7 @@ function castPanel(): string {
 
 function artPanel(): string {
   return `
-    <div class="exhibit-header"><div><h2>Concept art</h2><p>Visual targets for the street, coastline, cast and vehicle states.</p></div></div>
+    <div class="exhibit-header"><div><h2>Concept art</h2><p>Photographic targets for locations, wardrobe and each mission’s key beats.</p></div></div>
     <div class="art-grid">
       ${artwork.map((work, index) => `
         <button type="button" class="art-card" data-art="${index}">
@@ -169,7 +159,8 @@ function systemsPanel(): string {
 const panels = { gamesheet: gamesheetPanel, plot: plotPanel, cast: castPanel, art: artPanel, systems: systemsPanel };
 
 export function mountMuseum(container: HTMLElement, section: string, fromMuseum: boolean): void {
-  const panelKey = tabs.find(([key]) => key === section)?.[0] ?? "gamesheet";
+  const [requested, artworkId] = section.split("/");
+  const panelKey = tabs.find(([key]) => key === requested)?.[0] ?? "gamesheet";
   const panelLabel = tabs.find(([key]) => key === panelKey)![1];
 
   container.innerHTML = `
@@ -178,12 +169,12 @@ export function mountMuseum(container: HTMLElement, section: string, fromMuseum:
         <div class="hero-text">
           <p class="hero-location"><span aria-hidden="true"></span> Copacabana, Rio de Janeiro</p>
           <h1 id="museum-title">Last <br>Delivery<span>.</span></h1>
-          <p class="hero-description">A night courier’s final job leaves her holding a recording that could close a nightclub, expose a police unit or buy her a way out.</p>
-          <div class="hero-links"><a class="solid-button" href="#gym">Enter the gym</a><a class="outline-button" href="#zoo">Browse the zoo</a></div>
+          <p class="hero-description">A courier takes a job through Rio’s waterfront nightlife. By dawn she has a missing friend, a recording, and three ways out.</p>
+          <div class="hero-links"><a class="solid-button" href="#gym">Enter the gym</a><a class="outline-button" href="#map">Explore the map</a></div>
         </div>
         <figure class="hero-picture">
-          <img src="${street}" alt="${artwork[0].alt}" fetchpriority="high">
-          <figcaption><span>Copacabana after dark</span><small>Gameplay concept</small></figcaption>
+          <img src="${streetArt.url}" alt="${streetArt.alt}" fetchpriority="high">
+          <figcaption><span>${streetArt.title}</span><small>Photographic art target</small></figcaption>
         </figure>
       </section>
       <div class="museum-exhibits" id="museum-exhibits">
@@ -211,7 +202,8 @@ export function mountMuseum(container: HTMLElement, section: string, fromMuseum:
     const select = (index: number) => {
       const [title, beats, fail] = jobs[index];
       for (const [buttonIndex, button] of buttons.entries()) button.setAttribute("aria-pressed", String(buttonIndex === index));
-      panel.innerHTML = `<h3>${escapeHtml(plain(title))}</h3><p>${rich(beats)}</p><div class="mission-retry"><h4>Failure and recovery</h4><p>${rich(fail)}</p></div>`;
+      const board = artworkForMission(index);
+      panel.innerHTML = `<h3>${escapeHtml(plain(title))}</h3><p>${rich(beats)}</p><div class="mission-retry"><h4>Failure and recovery</h4><p>${rich(fail)}</p></div>${board ? `<a class="mission-art-link" href="#museum/art/${board.id}"><img src="${board.url}" alt=""><span>Open ${escapeHtml(board.title)} concept board</span></a>` : ""}`;
       exhibit.dataset.reviewContext = `Plot / ${plain(title)}`;
     };
     buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
@@ -222,14 +214,16 @@ export function mountMuseum(container: HTMLElement, section: string, fromMuseum:
     const viewer = container.querySelector<HTMLDialogElement>(".art-viewer")!;
     const img = viewer.querySelector<HTMLImageElement>("img")!;
     const title = viewer.querySelector<HTMLElement>("#art-title")!;
+    const show = (work: (typeof artwork)[number]) => {
+      img.src = work.url;
+      img.alt = work.alt;
+      title.textContent = work.title;
+      viewer.showModal();
+    };
     for (const button of container.querySelectorAll<HTMLButtonElement>("[data-art]")) {
-      button.addEventListener("click", () => {
-        const work = artwork[Number(button.dataset.art)];
-        img.src = work.url;
-        img.alt = work.alt;
-        title.textContent = work.title;
-        viewer.showModal();
-      });
+      button.addEventListener("click", () => show(artwork[Number(button.dataset.art)]));
     }
+    const requestedArt = artwork.find(({ id }) => id === artworkId);
+    if (requestedArt) show(requestedArt);
   }
 }

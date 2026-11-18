@@ -318,3 +318,21 @@ dialog::backdrop { background: #050d12c2; }
   .art-label { padding: .7rem; }
   .notes-heading h2 { font-size: 1.5rem; }
 }
+
+.review-content[data-place="map"] { padding-block: clamp(1.1rem, 2.8vw, 2.6rem); }
+.mission-art-link {
+  display: grid;
+  gap: .7rem;
+  margin-top: 1.4rem;
+  color: var(--accent);
+  font-weight: 650;
+  text-underline-offset: .25rem;
+}
+.mission-art-link img {
+  width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+  object-position: left;
+  border: 1px solid var(--line);
+  background: #121a1c;
+}

@@ -2,23 +2,23 @@
 
 **OpenGame Game Jam #1 · Action & adventure · Desktop browser · Solo and online**
 
-**Pitch.** A last delivery leaves a Copa courier holding the one recording that could close a nightclub, expose a police unit or buy her a way out. Drive the beachfront, cut through the blocks you know, then decide who gets to tell the story at dawn.
+**Pitch.** A Copacabana courier takes a routine job and ends up carrying the recording that ties a nightclub owner, a celebrity party and a corrupt police captain to the same debt. Follow the money from the beachfront to the marina, get a witness home and decide who gets to hear the evidence at dawn.
 
 | | |
 | --- | --- |
-| Player fantasy | Know six city blocks better than the people chasing you. Get from a busted hatchback to a doorway on foot and keep the job alive. |
-| Player | Lia Nascimento, an adult night courier and former club runner |
-| Place | One fictionalized slice of Copacabana. A wave-paved promenade, inland shops and a short rise from the bay. |
-| Time | One wet evening through sunrise. A first run aims for 120–180 minutes. |
-| Rhythm | Briefing → choose an approach → drive or move on foot → deal with any trouble → deliver or recover → see the result. |
-| Campaign | Seven mostly sequential jobs, three reusable side activities, two choices with mechanical consequences, and three playable endings. |
-| Endings | **Open Signal** goes public. **On the Record** puts the evidence into a protected official channel. **Clean Exit** trades it for Davi’s exit money. |
-| Free Roam | Explore Copa and play short street events, with an optional Chaos director and a five-minute scoring run. |
-| Online | Two to four guests share the same map in Free Roam, competitive Shoreline Sprint and cooperative Hold the Air or Chaos. Round results are session-only. |
-| Feel | Compact street routes, responsive arcade driving, first-person aiming, readable cover, five-star escalation and vehicle degradation with obvious feedback. |
-| Identity | Early-2000s low-poly craft, Portuguese-first street identity, warm interior light against wet blue streets and a fictional neighborhood radio station. |
-| Platform | Static TypeScript and Three.js WebGPU build, WebGL2 fallback, optional authoritative WebSocket rooms, keyboard and mouse. |
-| Opening | Brief mature-content notice integrated into the menu with one Play action. Target first control within eight seconds of a cold launch with immediate Play. |
-| Pitch to judges | Play the first delivery, then start a five-minute Chaos run from the menu to see the city’s systems interact. The full campaign starts and completes offline. |
+| Player fantasy | Know the streets, the staff doors and the people who work while the city parties. Trade a damaged car for a quick route on foot and finish the job. |
+| Player | Lia Nascimento, an adult night courier who used to run errands for Maré Alta |
+| Place | Contemporary Rio de Janeiro. Copacabana is the dense playable core. Marina da Glória, Flamengo and the Santos Dumont public frontage anchor limited mission pockets. Corcovado and Christ the Redeemer orient the map and skyline. |
+| Time | One humid, rain-cleared night through sunrise. Target 120–180 minutes for a first campaign. |
+| Rhythm | Brief, choose an approach, drive or move on foot, deal with pressure, then see who bears the consequences. |
+| Campaign | Seven mostly sequential jobs across nightclubs, a charter yacht, a hillside mansion, a market and a radio station. Two choices change later encounters and three routes lead to playable endings. |
+| Endings | **Open Signal** publishes a verified excerpt. **On the Record** hands over a protected copy. **Clean Exit** trades the corroborated evidence for a way out. |
+| Free Roam | Explore the Copa core, play short street events or opt into a five-minute Chaos run. The scenario director favors intervention, escape and route choices. |
+| Online | Two to four guests share the Copa map in Free Roam, Shoreline Sprint, Hold the Air or Chaos. Progress and results belong to the session. |
+| Feel | Responsive urban driving with readable damage, first-person movement and aiming, believable cover and five-star search pressure. Story pressure comes from the people caught in it. |
+| Identity | Photoreal contemporary Rio. Realistic adult proportions, Rio wardrobe and materials, properly scaled vehicles, Portuguese signage, working street life and a wired radio booth. Copa pavement, Guanabara boat lights and a recognizable dawn skyline tie the locations together. |
+| Platform | Static TypeScript and Three.js WebGPU build with WebGL 2 fallback, optional authoritative WebSocket rooms, keyboard and mouse. The campaign can be completed offline. |
+| Opening | A brief mature-content notice and one Play action. Target first control within eight seconds of a cold launch with immediate Play. |
+| Pitch to judges | Finish the first job on the waterfront, then try a five-minute Chaos run. The full story and all three endings are accessible from the offline campaign. |
 
-Ship criteria and work order are in the [production plan](docs/PRODUCTION.md). The [game design](docs/GAMEDOC.md) owns the story and scope. The [systems spec](docs/SYSTEMS.md) owns how they play.
+The [game design](docs/GAMEDOC.md) owns campaign scope. The [systems spec](docs/SYSTEMS.md) owns how the shared controls play. The [mission art brief](docs/MISSION-ART.md) identifies the camera, props and continuity needed for each scene. Work order and acceptance are in the [production plan](docs/PRODUCTION.md).

@@ -1,15 +1,16 @@
 import * as THREE from "three/webgpu";
-import { createReviewModel, setReviewModelDamage } from "../../content/review-models";
-import { gymAimTarget, gymBounds, gymBuildings, gymCover, gymObserver, gymSolids, type GymSolid } from "../../sim/gym-layout";
+import { loadRealisticReviewModel, setRealisticVehicleDamage, spinRealisticVehicleWheels } from "../../content/realistic/models";
+import { addModernEnvironment } from "./environment";
+import { gymAimTarget, gymBounds, gymBuildings, gymCarSpawn, gymCover, gymObserver, gymSolids, type GymSolid } from "../../sim/gym-layout";
 import type { GymSimulation } from "../../sim/gym";
 
 const solidColors: Record<GymSolid["surface"], number> = {
-  wall: 0xbdc4ad,
-  cover: 0xc1774b,
-  impact: 0x354e50,
-  step: 0xa5b39f,
-  gate: 0x566e63,
-  building: 0xc2bba3,
+  wall: 0xa5a099,
+  cover: 0x807b72,
+  impact: 0x42494b,
+  step: 0x92887d,
+  gate: 0x4b5052,
+  building: 0x9d9590,
 };
 
 function material(color: number) {
@@ -63,24 +64,19 @@ function badge(scene: THREE.Scene, color: number, x: number, z: number) {
 
 export function makeGymScene() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#a4bfc0");
-  scene.fog = new THREE.Fog("#a4bfc0", 43, 100);
-  scene.add(new THREE.HemisphereLight(0xebf7ff, 0xb6a17d, 2.4));
-  const sun = new THREE.DirectionalLight(0xffe0b8, 2);
-  sun.position.set(8, 16, 8);
-  scene.add(sun);
+  const landscape = addModernEnvironment(scene);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), material(0x647b78));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), material(0x717374));
   ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
   scene.add(ground);
-  floorLine(scene, 13.5, 0, 37.5, 54.6, 0xaca98f);
-  floorLine(scene, -9, 0, 9, 54.8, 0x455551);
   floorLine(scene, -13.48, 0, 0.12, 54.8, 0xdad4ad);
   floorLine(scene, -4.52, 0, 0.12, 54.8, 0xdad4ad);
   for (let z = -24; z <= 24; z += 4) floorLine(scene, -9, z, 0.095, 1.63, 0xd8c48e);
 
   const grid = new THREE.GridHelper(70, 35, 0xbec2a9, 0xc9cab2);
-  grid.position.y = 0.018;
+  grid.position.y = 0.019;
+  grid.visible = false;
   grid.material.transparent = true;
   grid.material.opacity = 0.16;
   scene.add(grid);
@@ -90,6 +86,8 @@ export function makeGymScene() {
     const { center, size, surface } = solid;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), material(solidColors[surface]));
     mesh.position.set(center.x, center.y, center.z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     scene.add(mesh);
     if (surface === "cover" || surface === "impact" || surface === "gate") {
       const trim = new THREE.Mesh(
@@ -101,28 +99,48 @@ export function makeGymScene() {
     }
   }
 
-  for (const building of gymBuildings) {
-    const model = createReviewModel(building.id);
-    model.position.set(building.x, 0, building.z);
-    scene.add(model);
-  }
-
-  const skyline = [5.1, 8.2, 10.6, 7.5, 4.3, 10.1, 7.3, 5.4, 9.2, 6.3, 7.5, 10.1, 5.4];
-  const skylineMaterial = material(0x748882);
-  for (const [index, height] of skyline.entries()) {
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(3.9, height, 3.4), skylineMaterial);
-    tower.position.set((index - 6) * 5, height / 2, -33 - index % 3);
-    scene.add(tower);
-  }
-
-  const shadow = flatMesh(new THREE.CircleGeometry(1, 40), 0x333f3b);
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.scale.set(1.1, 2.15, 1);
-  scene.add(shadow);
-  const car = createReviewModel("hatchback");
+  const car = new THREE.Group();
   scene.add(car);
-  const tires: THREE.Object3D[] = [];
-  car.traverse((part) => { if (part.name === "tire-pivot") tires.push(part); });
+  let carModel: THREE.Group | undefined;
+  let closed = false;
+  let wheelRoll = 0;
+  const ready = Promise.allSettled([
+    loadRealisticReviewModel("hatchback").then((model) => {
+      if (!model) throw new Error("Missing vehicle model");
+      if (closed) {
+        disposeMeshes(model);
+        return;
+      }
+      model.traverse(addShadows);
+      const size = new THREE.Box3().setFromObject(model, true).getSize(new THREE.Vector3());
+      model.scale.setScalar(Math.min(1.89 / size.x, 4.08 / size.z));
+      car.add(model);
+      carModel = model;
+    }),
+    loadRealisticReviewModel("radio-horizonte").then((model) => {
+      if (!model) throw new Error("Missing radio block model");
+      if (closed) {
+        disposeMeshes(model);
+        return;
+      }
+      const radio = gymBuildings.find(({ id }) => id === "radio-horizonte")!;
+      model.position.set(radio.x, 0, radio.z);
+      model.traverse(addShadows);
+      scene.add(model);
+    }),
+  ]).then((results) => {
+    if (closed) return;
+    for (const result of results) {
+      if (result.status === "rejected") console.warn("A Rio review asset could not load", result.reason);
+    }
+    if (!carModel) {
+      const fixture = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.2, 3.84), material(0x536369));
+      fixture.position.y = .6;
+      fixture.name = "Vehicle collision marker";
+      addShadows(fixture);
+      car.add(fixture);
+    }
+  });
 
   const target = new THREE.Mesh(new THREE.BoxGeometry(1.07, 1.07, 0.09), material(0x264e50));
   target.position.set(gymAimTarget.x, gymAimTarget.y, gymAimTarget.z);
@@ -155,30 +173,32 @@ export function makeGymScene() {
   label(scene, "IMPACT BUMPER", "Drive into this barrier", -8, -11.63, 0.60, 3.75);
   label(scene, "AIM PROBE", "Center reticle · click", gymAimTarget.x, gymAimTarget.z, 2.26, 1.58);
   label(scene, "DISPATCH BEACON", "H · simulate a report", 0, -10.05, 2.08, 3.3);
-  label(scene, "HATCHBACK", "E · board beside a door", -8, 9.8, 1.15, 2.65);
+  label(scene, "REVIEW CAR", "E · board beside a door", -10.65, 7.8, 0.86, 2.35);
   badge(scene, 0xe9a864, 0, gymCover.z + 0.27);
   badge(scene, 0xe4dbab, 9, 17.25);
   badge(scene, 0xe4dbab, 14, 11);
   badge(scene, 0xe4dbab, 9, 6.5);
-  badge(scene, 0xe9a864, -8, 14);
+  badge(scene, 0xe9a864, gymCarSpawn.x, gymCarSpawn.z);
 
   let lastIntegrity = 100;
   let lastUpdate = 0;
   return {
     scene,
+    ready,
+    get vehicleLoaded() { return Boolean(carModel); },
+    setLight: landscape.setLight,
+    setGrid(show: boolean) { grid.visible = show; },
     update(sim: GymSimulation, seconds: number) {
       const pose = sim.carPose;
       car.position.set(pose.x, pose.y, pose.z);
       car.rotation.y = pose.yaw + Math.PI;
       if (lastUpdate) {
-        const spin = sim.carSpeed * Math.min(0.05, seconds - lastUpdate) / 0.29;
-        for (const tire of tires) tire.rotation.x += spin;
+        wheelRoll += sim.carSpeed * Math.min(0.05, seconds - lastUpdate) / 0.29;
+        if (carModel) spinRealisticVehicleWheels(carModel, wheelRoll);
       }
       lastUpdate = seconds;
-      shadow.position.set(pose.x, 0.03, pose.z);
-      shadow.rotation.z = -pose.yaw;
-      if (sim.integrity !== lastIntegrity) {
-        setReviewModelDamage(car, 1 - sim.integrity / 100);
+      if (carModel && sim.integrity !== lastIntegrity) {
+        setRealisticVehicleDamage(carModel, 1 - sim.integrity / 100);
         lastIntegrity = sim.integrity;
       }
       observer.rotation.y = seconds * 0.65;
@@ -190,24 +210,38 @@ export function makeGymScene() {
       }
     },
     destroy() {
-      const geometries = new Set<THREE.BufferGeometry>();
-      const materials = new Set<THREE.Material>();
-      const maps = new Set<THREE.Texture>();
-      scene.traverse((object) => {
-        if (object instanceof THREE.InstancedMesh) object.dispose();
-      if (!(object instanceof THREE.Mesh) && !(object instanceof THREE.LineSegments)) return;
-        geometries.add(object.geometry);
-        const list = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of list) materials.add(material);
-      });
-      for (const material of materials) {
-        if ("map" in material && material.map instanceof THREE.Texture) maps.add(material.map);
-        material.dispose();
-      }
-      for (const map of maps) map.dispose();
-      for (const geometry of geometries) geometry.dispose();
+      closed = true;
+      disposeMeshes(scene);
+      landscape.destroy();
     },
   };
+}
+
+function addShadows(object: THREE.Object3D) {
+  if (!(object instanceof THREE.Mesh)) return;
+  object.castShadow = true;
+  object.receiveShadow = true;
+}
+
+function disposeMeshes(root: THREE.Object3D) {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+  const maps = new Set<THREE.Texture>();
+  root.traverse((object) => {
+    if (object instanceof THREE.InstancedMesh) object.dispose();
+    if (!(object instanceof THREE.Mesh) && !(object instanceof THREE.LineSegments)) return;
+    geometries.add(object.geometry);
+    const list = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of list) materials.add(material);
+  });
+  for (const material of materials) {
+    for (const entry of Object.values(material)) {
+      if (entry instanceof THREE.Texture) maps.add(entry);
+    }
+    material.dispose();
+  }
+  for (const map of maps) map.dispose();
+  for (const geometry of geometries) geometry.dispose();
 }
 
 export function paintGymMap(canvas: HTMLCanvasElement, sim: GymSimulation, yaw: number) {

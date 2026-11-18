@@ -12,6 +12,7 @@ app.innerHTML = `
       </a>
       <nav class="main-nav" aria-label="Review areas">
         <a href="#museum" data-place="museum">Museum</a>
+        <a href="#map" data-place="map">Map</a>
         <a href="#zoo" data-place="zoo">Zoo</a>
         <a href="#gym" data-place="gym">Gym</a>
       </nav>
@@ -39,7 +40,7 @@ app.innerHTML = `
   </dialog>
 `;
 
-type Place = "museum" | "zoo" | "gym";
+type Place = "museum" | "map" | "zoo" | "gym";
 
 const main = app.querySelector<HTMLElement>("main")!;
 const dialog = app.querySelector<HTMLDialogElement>(".notes-dialog")!;
@@ -107,8 +108,9 @@ app.querySelector<HTMLButtonElement>("#copy-note")!.addEventListener("click", as
 });
 
 function route(): [Place, string] {
-  const [name, section = ""] = location.hash.slice(1).split("/");
-  if (name === "zoo" || name === "gym") return [name, section];
+  const [name, ...parts] = location.hash.slice(1).split("/");
+  const section = parts.join("/");
+  if (name === "map" || name === "zoo" || name === "gym") return [name, section];
   return ["museum", section];
 }
 
@@ -132,13 +134,18 @@ async function renderRoute(): Promise<void> {
     return;
   }
 
-  const label = place === "zoo" ? "Zoo" : "Gym";
+  const label = { map: "Map", zoo: "Zoo", gym: "Gym" }[place];
   main.innerHTML = `<div class="scene-message" role="status">Opening the ${label}…</div>`;
   try {
-    const mount = place === "zoo" ? (await import("./zoo")).mountZoo : (await import("./gym")).mountGym;
+    const mount = {
+      map: async () => (await import("./rio-map")).mountRioMap,
+      zoo: async () => (await import("./zoo")).mountZoo,
+      gym: async () => (await import("./gym")).mountGym,
+    };
+    const mountView = await mount[place]();
     if (version !== renderVersion) return;
     main.replaceChildren();
-    cleanup = mount(main);
+    cleanup = mountView(main);
   } catch (error) {
     if (version !== renderVersion) return;
     console.error(error);

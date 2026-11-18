@@ -1,9 +1,10 @@
-import { PerspectiveCamera, Vector3 } from "three/webgpu";
+import { ACESFilmicToneMapping, PerspectiveCamera, Vector3 } from "three/webgpu";
 import type { WebGPURenderer } from "three/webgpu";
 import { vehicleCondition } from "../content/vehicle-damage";
 import { GymSimulation, gymDefaults, gymStepTime, idleGymInput } from "../sim/gym";
 import { createReviewRenderer, rendererLabel } from "./renderer";
 import { makeGymScene, paintGymMap } from "./gym/scene";
+import type { RioLight } from "./gym/environment";
 import "./gym.css";
 
 const lookDefaults = { fov: 72, sensitivity: 0.24, invertLook: false };
@@ -27,7 +28,7 @@ const tuneControls = [
 
 const gymMarkup = `
   <div class="gym-shell" data-review-context="Systems gym">
-    <header class="gym-heading"><h1>Systems gym</h1><p>Walk the court, drive the hatchback and tune how both feel.</p></header>
+    <header class="gym-heading"><h1>Systems gym</h1><p>Walk a Copa street study, drive the review car and compare lighting and control settings.</p></header>
     <div class="gym-main">
       <div class="gym-screen">
         <canvas class="gym-view" tabindex="0" aria-label="Interactive 3D test court. Focus the court and use WASD to move. Use arrow keys or mouse to look."></canvas>
@@ -43,6 +44,10 @@ const gymMarkup = `
       <div class="gym-toolbar" aria-label="Court controls">
         <button type="button" data-gym-command="capture" disabled>Capture mouse</button>
         <button type="button" data-gym-command="reset" disabled>Reset court</button>
+        <label class="gym-light-control">Lighting
+          <select id="gym-light" disabled><option value="day">Daylight</option><option value="dusk" selected>Blue hour</option><option value="night">Night</option></select>
+        </label>
+        <label class="gym-light-control gym-grid-control"><input id="gym-grid" type="checkbox" disabled> Show grid</label>
         <span data-gym-renderer class="gym-renderer">Checking GPU</span>
       </div>
       <div class="gym-controls">
@@ -100,6 +105,8 @@ export function mountGym(container: HTMLElement): () => void {
   const action = root.querySelector<HTMLElement>("[data-gym-action]")!;
   const notice = root.querySelector<HTMLElement>("[data-gym-notice]")!;
   const rendererStatus = root.querySelector<HTMLElement>("[data-gym-renderer]")!;
+  const lightSelect = root.querySelector<HTMLSelectElement>("#gym-light")!;
+  const gridToggle = root.querySelector<HTMLInputElement>("#gym-grid")!;
   const integrityRange = root.querySelector<HTMLInputElement>("#gym-integrity")!;
   const integrityValue = root.querySelector<HTMLOutputElement>("#gym-integrity-value")!;
   const invertLook = root.querySelector<HTMLInputElement>("#gym-invert-look")!;
@@ -183,7 +190,7 @@ export function mountGym(container: HTMLElement): () => void {
     root.classList.toggle("gym-is-driving", state.driving);
 
     if (state.driving) {
-      write(prompt, vehicleCondition(state.integrity) === "Stalled" ? "Engine stalled" : `Hatchback · ${vehicleCondition(state.integrity)}`);
+      write(prompt, vehicleCondition(state.integrity) === "Stalled" ? "Engine stalled" : `Review car · ${vehicleCondition(state.integrity)}`);
       write(action, state.kmh > 6 ? "Space brake" : "E exit");
     } else if (state.inCover) {
       write(prompt, "Move along the wall");
@@ -192,7 +199,7 @@ export function mountGym(container: HTMLElement): () => void {
       write(prompt, "Low wall");
       write(action, "Q enter cover");
     } else if (state.nearCar) {
-      write(prompt, "Cream hatchback");
+      write(prompt, "Review car");
       write(action, "E board");
     } else {
       write(prompt, "Movement court");
@@ -273,6 +280,11 @@ export function mountGym(container: HTMLElement): () => void {
     }, { signal });
   }
 
+  lightSelect.addEventListener("change", () => {
+    stage?.setLight(lightSelect.value as RioLight);
+    root.dataset.gymLight = lightSelect.value;
+  }, { signal });
+  gridToggle.addEventListener("input", () => stage?.setGrid(gridToggle.checked), { signal });
   root.querySelector(".gym-settings")!.addEventListener("input", readSettings, { signal });
   integrityRange.addEventListener("input", () => {
     if (!sim) return;
@@ -372,7 +384,7 @@ export function mountGym(container: HTMLElement): () => void {
       const directionX = -Math.sin(car.yaw);
       const directionZ = -Math.cos(car.yaw);
       if (hood) {
-        chase.set(car.x + directionX * 0.7, 1.48, car.z + directionZ * 0.7);
+        chase.set(car.x + directionX * 1.1, 1.59, car.z + directionZ * 1.1);
         chaseTarget.set(car.x + directionX * 12, 1.42, car.z + directionZ * 12);
       } else {
         chase.set(car.x - directionX * 5.4, 3.65, car.z - directionZ * 5.4);
@@ -417,7 +429,15 @@ export function mountGym(container: HTMLElement): () => void {
       return;
     }
 
+    sceneRenderer.shadowMap.enabled = true;
+    sceneRenderer.toneMapping = ACESFilmicToneMapping;
+    sceneRenderer.toneMappingExposure = 1.04;
+    overlay.textContent = "Loading street materials and vehicle…";
     stage = makeGymScene();
+    await stage.ready;
+    if (signal.aborted) return;
+    root.dataset.gymVehicle = stage.vehicleLoaded ? "loaded" : "collision-marker";
+    root.dataset.gymLight = lightSelect.value;
     const updateSize = () => {
       const { width, height } = screen.getBoundingClientRect();
       if (width < 1 || height < 1) return;
@@ -455,7 +475,7 @@ export function mountGym(container: HTMLElement): () => void {
     updateHud(simulation);
     root.dataset.gymReady = "true";
     overlay.hidden = true;
-    for (const input of root.querySelectorAll<HTMLInputElement | HTMLButtonElement>("input, button")) input.disabled = false;
+    for (const input of root.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLSelectElement>("input, button, select")) input.disabled = false;
   }
 
   void start().catch((error: unknown) => {

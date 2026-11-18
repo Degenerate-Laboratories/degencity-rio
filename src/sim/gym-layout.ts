@@ -17,7 +17,7 @@ function solid(id: string, x: number, z: number, width: number, height: number, 
 
 export const gymBounds = { halfWidth: 35, halfDepth: 28 };
 export const gymSpawn: Readonly<Point3> = { x: 0, y: 0.04, z: 17 };
-export const gymCarSpawn: Readonly<Point3> = { x: -8, y: 0.66, z: 14 };
+export const gymCarSpawn: Readonly<Point3> = { x: -7, y: 0.66, z: 7 };
 export const gymAimTarget = { x: 4.4, y: 1.5, z: 0.5, radius: 0.5 } as const;
 export const gymObserver: Readonly<Point3> = { x: 0, y: 1.48, z: -10 };
 export const gymCover = { x: 0, z: 5.92, halfWidth: 2.16, range: 1.2 };

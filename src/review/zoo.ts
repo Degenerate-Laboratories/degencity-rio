@@ -1,4 +1,5 @@
 import {
+  ACESFilmicToneMapping,
   Box3,
   BufferGeometry,
   Color,
@@ -11,6 +12,7 @@ import {
   Material,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
@@ -18,17 +20,15 @@ import {
 } from "three/webgpu";
 import type { Group, Object3D, Texture } from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import {
-  createReviewModel,
-  modelCatalog,
-  setReviewModelDamage,
-  vehicleDamageThresholds,
-} from "../content/review-models";
+import { modelCatalog, vehicleDamageThresholds } from "../content/review-models";
+import { getRealisticReviewAsset, loadRealisticReviewModel, setRealisticVehicleDamage } from "../content/realistic/models";
+import { loadReviewEnvironment } from "../content/realistic/lighting";
 import { createReviewRenderer, rendererLabel } from "./renderer";
 import "./zoo.css";
 
 type Asset = (typeof modelCatalog)[number];
 type Renderer = Awaited<ReturnType<typeof createReviewRenderer>>;
+const reviewCatalog = modelCatalog.filter((entry) => getRealisticReviewAsset(entry.id));
 
 const views = {
   oblique: new Vector3(0.82, 0.38, 1).normalize(),
@@ -125,7 +125,7 @@ function damageState(percent: number) {
 
 export function mountZoo(container: HTMLElement): () => void {
   const initialAssetId = location.hash.split("/")[1];
-  let selected = modelCatalog.find((entry) => entry.id === initialAssetId) ?? modelCatalog[0];
+  let selected: Asset | undefined = reviewCatalog.find((entry) => entry.id === initialAssetId) ?? reviewCatalog[0];
   let category = selected?.kind ?? "Character";
 
   container.innerHTML = `
@@ -159,9 +159,15 @@ export function mountZoo(container: HTMLElement): () => void {
           <h2>Collection</h2>
           <div class="copa-zoo-categories" role="group" aria-label="Model families"></div>
           <div class="copa-zoo-assets" aria-label="Models"></div>
+          <div class="copa-zoo-import">
+            <label for="copa-zoo-file">Open a local GLB or VRM</label>
+            <input id="copa-zoo-file" type="file" accept=".glb,.vrm,model/gltf-binary" disabled>
+            <p>The file opens in this browser and stays on your device.</p>
+          </div>
         </div>
         <div class="copa-zoo-specimen">
           <p class="copa-zoo-description" data-zoo-description></p>
+          <a class="copa-zoo-source" data-zoo-source target="_blank" rel="noreferrer"></a>
           <dl class="copa-zoo-measurements">
             <div><dt>Width</dt><dd data-zoo-width>—</dd></div>
             <div><dt>Height</dt><dd data-zoo-height>—</dd></div>
@@ -169,7 +175,7 @@ export function mountZoo(container: HTMLElement): () => void {
           </dl>
           <div class="copa-zoo-wear" data-zoo-wear hidden>
             <div class="copa-zoo-wear-heading">
-              <label for="copa-zoo-damage">Vehicle damage</label>
+              <label for="copa-zoo-damage">Damage preview</label>
               <output for="copa-zoo-damage" data-zoo-damage-state>Intact</output>
             </div>
             <input type="range" id="copa-zoo-damage" min="0" max="100" value="0" step="1" />
@@ -189,6 +195,8 @@ export function mountZoo(container: HTMLElement): () => void {
   const heading = container.querySelector<HTMLElement>("[data-zoo-name]")!;
   const kindLabel = container.querySelector<HTMLElement>("[data-zoo-kind]")!;
   const description = container.querySelector<HTMLElement>("[data-zoo-description]")!;
+  const source = container.querySelector<HTMLAnchorElement>("[data-zoo-source]")!;
+  const localInput = container.querySelector<HTMLInputElement>("#copa-zoo-file")!;
   const backend = container.querySelector<HTMLElement>("[data-zoo-backend]")!;
   const feedback = container.querySelector<HTMLElement>("[data-zoo-feedback]")!;
   const status = container.querySelector<HTMLElement>("[data-zoo-status]")!;
@@ -202,21 +210,21 @@ export function mountZoo(container: HTMLElement): () => void {
   const damageButtons = Array.from(container.querySelectorAll<HTMLButtonElement>("[data-zoo-damage]"));
 
   const scene = new Scene();
-  scene.background = new Color(0x9aaca8);
-  scene.fog = new Fog(0x9aaca8, 22, 67);
+  scene.background = new Color(0x282e31);
+  scene.fog = new Fog(0x282e31, 22, 67);
   const camera = new PerspectiveCamera(43, 1, 0.05, 130);
-  const lighting = new HemisphereLight(0xebf8ff, 0xa58465, 2.05);
-  const key = new DirectionalLight(0xffedce, 2.1);
+  const lighting = new HemisphereLight(0xe0eeff, 0x7e695d, 0.78);
+  const key = new DirectionalLight(0xffedce, 2.25);
   key.position.set(-4, 8, 5);
-  const rim = new DirectionalLight(0xcee8f1, 0.95);
+  const rim = new DirectionalLight(0xc5e0ff, 1.28);
   rim.position.set(5, 4, -5);
-  const floor = new Mesh(new PlaneGeometry(200, 200), new MeshBasicMaterial({ color: 0xb9bcb1 }));
+  const floor = new Mesh(new PlaneGeometry(200, 200), new MeshStandardMaterial({ color: 0x393d3b, roughness: 0.86, metalness: 0.04 }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.022;
-  const grid = new GridHelper(80, 80, 0x526d68, 0x798e84);
+  const grid = new GridHelper(80, 80, 0x778987, 0x596360);
   grid.position.y = -0.018;
   grid.material.transparent = true;
-  grid.material.opacity = 0.37;
+  grid.material.opacity = 0.58;
   const shadow = contactShadow();
   scene.add(lighting, key, rim, floor, grid, shadow);
 
@@ -232,11 +240,16 @@ export function mountZoo(container: HTMLElement): () => void {
   let pendingFrame = 0;
   let closing = false;
   let booting = false;
+  let currentLoad = 0;
+  let loadingModel = true;
+  let assetFailed = false;
+  let localFile: File | undefined;
   const wearByAsset = new Map<string, number>();
 
   function showStatus(message: string, canRetry = false) {
     status.textContent = message;
     feedback.hidden = false;
+    retry.textContent = "Retry viewer";
     retry.hidden = !canRetry;
     backend.hidden = true;
   }
@@ -251,6 +264,7 @@ export function mountZoo(container: HTMLElement): () => void {
     oldRenderer?.dispose();
     canvas?.remove();
     canvas = undefined;
+    localInput.disabled = true;
     cameraButtons.forEach((button) => { button.disabled = true; });
   }
 
@@ -265,7 +279,7 @@ export function mountZoo(container: HTMLElement): () => void {
       pendingFrame = 0;
       try {
         renderer?.render(scene, camera);
-        feedback.hidden = true;
+        if (!loadingModel && !assetFailed) feedback.hidden = true;
       } catch (error) {
         console.error("Zoo rendering failed", error);
         failedToRender("The 3D viewer stopped rendering.");
@@ -317,23 +331,33 @@ export function mountZoo(container: HTMLElement): () => void {
     damageButtons.forEach((button) => {
       button.setAttribute("aria-pressed", String(damageState(Number(button.dataset.zooDamage)) === state));
     });
-    if (model) setReviewModelDamage(model, value / 100);
+    if (model) setRealisticVehicleDamage(model, value / 100);
     scheduleFrame();
   }
 
-  function selectAsset(entry: Asset) {
+  function resetStage() {
+    const request = ++currentLoad;
     if (model) {
       scene.remove(model);
       disposeObjects(model);
+      model = undefined;
     }
 
-    selected = entry;
-    heading.textContent = entry.name;
-    heading.dataset.reviewContext = entry.name;
-    kindLabel.textContent = entry.kind;
-    description.textContent = entry.description;
-    wear.hidden = entry.kind !== "Vehicle";
-    const nextModel = createReviewModel(entry.id);
+    loadingModel = true;
+    assetFailed = false;
+    status.textContent = "Loading 3D reference…";
+    feedback.hidden = false;
+    retry.hidden = true;
+    shadow.visible = false;
+    for (const measurement of measurements) measurement.textContent = "—";
+    return request;
+  }
+
+  function adoptModel(nextModel: Group, request: number) {
+    if (closing || request !== currentLoad) {
+      disposeObjects(nextModel);
+      return;
+    }
     model = nextModel;
     scene.add(nextModel);
     bounds.setFromObject(nextModel, true);
@@ -342,15 +366,73 @@ export function mountZoo(container: HTMLElement): () => void {
     shadow.position.x = target.x;
     shadow.position.z = target.z;
     shadow.scale.set(Math.max(0.9, size.x * 1.65), Math.max(0.75, size.z * 1.4), 1);
+    shadow.visible = true;
     const formatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
     [size.x, size.y, size.z].forEach((measure, index) => {
       measurements[index]!.textContent = `${formatter.format(measure)} m`;
     });
-    setWear(wearByAsset.get(entry.id) ?? 0);
+    loadingModel = false;
+    if (selected) setWear(wearByAsset.get(selected.id) ?? 0);
     frame("oblique");
+  }
+
+  function rejectModel(message: string, request: number) {
+    if (closing || request !== currentLoad) return;
+    loadingModel = false;
+    assetFailed = true;
+    status.textContent = message;
+    feedback.hidden = false;
+    retry.textContent = "Retry model";
+    retry.hidden = false;
+  }
+
+  function selectAsset(entry: Asset) {
+    const asset = getRealisticReviewAsset(entry.id);
+    if (!asset) return;
+    const request = resetStage();
+    localFile = undefined;
+    localInput.value = "";
+    selected = entry;
+    heading.textContent = asset.name;
+    heading.dataset.reviewContext = asset.name;
+    kindLabel.textContent = entry.kind;
+    description.textContent = asset.description;
+    source.hidden = false;
+    source.textContent = asset.credit;
+    source.href = asset.source;
+    wear.hidden = entry.kind !== "Vehicle";
+    setWear(wearByAsset.get(entry.id) ?? 0);
     assets.querySelectorAll<HTMLButtonElement>("[data-zoo-model]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.zooModel === entry.id));
     });
+    void loadRealisticReviewModel(entry.id).then((nextModel) => {
+      if (!nextModel) throw new Error(`Missing review asset: ${entry.id}`);
+      adoptModel(nextModel, request);
+    }).catch((error: unknown) => {
+      console.error("Zoo reference failed to load", error);
+      rejectModel("The 3D reference could not load.", request);
+    });
+  }
+
+  function selectLocal(file: File) {
+    const device = renderer;
+    if (!device) return;
+    const request = resetStage();
+    localFile = file;
+    selected = undefined;
+    heading.textContent = file.name;
+    heading.dataset.reviewContext = "Local model";
+    kindLabel.textContent = "Local model";
+    description.textContent = "Neutral-pose inspection of the embedded mesh and materials. This file remains separate from the project collection.";
+    source.hidden = true;
+    wear.hidden = true;
+    assets.querySelectorAll<HTMLButtonElement>("[data-zoo-model]").forEach((button) => {
+      button.setAttribute("aria-pressed", "false");
+    });
+    void import("../content/realistic/local-model")
+      .then(({ loadLocalReviewModel }) => loadLocalReviewModel(file, device))
+      .then((nextModel) => adoptModel(nextModel, request))
+      .catch((error: unknown) => rejectModel(error instanceof Error ? error.message : "This file could not be previewed.", request));
   }
 
   function showCategory(nextCategory: Asset["kind"]) {
@@ -359,13 +441,13 @@ export function mountZoo(container: HTMLElement): () => void {
       button.setAttribute("aria-pressed", String(button.dataset.zooCategory === category));
     });
 
-    const entries = modelCatalog.filter((entry) => entry.kind === category);
+    const entries = reviewCatalog.filter((entry) => entry.kind === category);
     assets.replaceChildren(...entries.map((entry) => {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.zooModel = entry.id;
       button.className = "copa-zoo-asset";
-      button.textContent = entry.name;
+      button.textContent = getRealisticReviewAsset(entry.id)!.name;
       button.setAttribute("aria-pressed", String(entry.id === selected?.id));
       button.addEventListener("click", () => {
         if (entry.id !== selected?.id) selectAsset(entry);
@@ -410,6 +492,8 @@ export function mountZoo(container: HTMLElement): () => void {
         return;
       }
       renderer = nextRenderer;
+      renderer.toneMapping = ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
       renderer.onDeviceLost = () => {
         if (!closing && renderer === nextRenderer) failedToRender("The graphics device was disconnected.");
       };
@@ -425,6 +509,14 @@ export function mountZoo(container: HTMLElement): () => void {
       cameraButtons.forEach((button) => { button.disabled = false; });
       backend.textContent = rendererLabel(renderer);
       backend.hidden = false;
+      localInput.disabled = false;
+      if (assetFailed) {
+        status.textContent = "The 3D reference could not load.";
+        retry.textContent = "Retry model";
+        retry.hidden = false;
+      } else if (loadingModel) {
+        status.textContent = "Loading 3D reference…";
+      }
     } catch (error) {
       if (closing) return;
       console.error("Zoo initialization failed", error);
@@ -453,13 +545,32 @@ export function mountZoo(container: HTMLElement): () => void {
     button.addEventListener("click", () => setWear(Number(button.dataset.zooDamage)), { signal });
   });
   slider.addEventListener("input", () => setWear(slider.valueAsNumber), { signal });
-  retry.addEventListener("click", () => { void startRenderer(); }, { signal });
+  localInput.addEventListener("change", () => {
+    const file = localInput.files?.[0];
+    if (file) selectLocal(file);
+  }, { signal });
+  retry.addEventListener("click", () => {
+    if (renderer && localFile) selectLocal(localFile);
+    else if (renderer && selected) selectAsset(selected);
+    else void startRenderer();
+  }, { signal });
 
   showCategory(category);
   if (selected) selectAsset(selected);
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(stage);
   void startRenderer();
+  void loadReviewEnvironment().then((environment) => {
+    if (closing) {
+      environment.dispose();
+      return;
+    }
+    scene.environment = environment;
+    scene.environmentIntensity = 0.64;
+    scheduleFrame();
+  }).catch((error: unknown) => {
+    if (!closing) console.warn("Zoo light probe unavailable", error);
+  });
 
   return () => {
     closing = true;
@@ -467,5 +578,6 @@ export function mountZoo(container: HTMLElement): () => void {
     resizeObserver.disconnect();
     releaseRenderer();
     disposeObjects(scene);
+    scene.environment?.dispose();
   };
 }
