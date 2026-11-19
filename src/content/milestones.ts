@@ -13,6 +13,35 @@ interface Milestone {
 
 export const milestones: Milestone[] = [
   {
+    id: 'walking-under-the-lapa-arches',
+    date: '2026-11-19',
+    title: 'Walking under the Lapa arches',
+    topic: 'World building',
+    excerpt: 'A building stood where the aqueduct belonged, and a gap opened between the quay and the water. Both looked plausible on a map. A walk through the city showed us where the generator had gone wrong.',
+    cover: {
+      file: 'lapa-arches.jpg',
+      alt: 'A yellow tram crosses two tiers of white arches above pedestrians in the Lapa plaza',
+      caption: 'Gameplay capture from the plaza at Arcos da Lapa.',
+    },
+    captures: [
+      { file: 'atlantica-street.jpg', alt: 'Traffic follows Avenida Atlântica between apartment fronts, a planted median and the beach promenade', caption: 'Gameplay capture from Avenida Atlântica, looking along the beach.' },
+      { file: 'gloria-berth.jpg', alt: 'A boarding ramp connects the promenade to a yacht in the marina', caption: 'Gameplay capture from the charter berth at Marina da Glória.' },
+    ],
+    sections: [
+      { heading: 'Leave room under the tram', paragraphs: [
+        'From the plaza, the old façade put windows where you should see the street through the arches. We reserved the aqueduct before placing ordinary buildings. Its piers now carry the tram across the square, and a build check traces all 39 passages between them to catch anything that fills one in.',
+      ] },
+      { heading: 'Give the quay one edge', paragraphs: [
+        'At Marina da Glória, the paving ended on one line and the water began on another. We used one shoreline to shape the terrain, seawall and water, then moved the charter yacht to a berth with room for its hull. We checked the join at 1,427 points and walked from the promenade across both boarding ramps onto the yacht.',
+      ] },
+      { heading: 'Look down Avenida Atlântica', paragraphs: [
+        'Too many buildings along the beach had the same silhouette. Rio’s municipal survey supplied 175 of the 179 missing heights in the Copacabana district. Shops and balconies now go on walls that face a street and have room for them. Upper-floor windows still repeat along the longer blocks.',
+        'We also wanted the streets between landmarks to hold up from the driver’s seat. The hatchback now follows the same pavement you see on screen. In a test with ambient traffic switched off, it drove 5.25 km from Lapa to the marina without a recovery reverse.',
+      ] },
+    ],
+    links: [{ label: 'Explore the city', href: '/play/' }],
+  },
+  {
     id: 'from-the-cash-court-to-the-marina',
     date: '2026-11-18',
     title: 'From the cash court to the marina',
