@@ -6,8 +6,8 @@ import designFile from "../../docs/GAMEDOC.md?url";
 import scriptsFile from "../../docs/SCRIPTS.md?url";
 import artPlanFile from "../../docs/MISSION-ART.md?url";
 import characterPipeline from "../../docs/CHARACTER-PIPELINE.md?url";
-import artPrompts from "../../docs/concept-art/good-business/README.md?url";
-import labArtPrompts from "../../docs/concept-art/gym-labs/README.md?url";
+import campaignArtNotes from "../../docs/concept-art/good-business/README.md?url";
+import labArtNotes from "../../docs/concept-art/gym-labs/README.md?url";
 import systemsFile from "../../docs/SYSTEMS.md?url";
 import { artwork, artworkForMission, castArt, streetArt } from "./modern-art";
 
@@ -75,7 +75,7 @@ function plotPanel(): string {
   return `
     <div class="exhibit-header">
       <div><h2>One night across Rio</h2><p>Seven jobs, two major decisions and three endings. Contains story spoilers.</p></div>
-      <div class="exhibit-links">${sourceLink(designFile, "Full plot")}${sourceLink(scriptsFile, "Scene scripts")}${sourceLink(artPlanFile, "Mission art direction")}</div>
+      <div class="exhibit-links">${sourceLink(designFile, "Full plot")}${sourceLink(scriptsFile, "Scene scripts")}${sourceLink(artPlanFile, "Mission art plan")}</div>
     </div>
     <section class="plot-section" aria-label="Campaign missions">
       <div class="mission-list">
@@ -127,7 +127,7 @@ function castPanel(): string {
 
 function artPanel(): string {
   return `
-    <div class="exhibit-header"><div><h2>Artwork</h2><p>Visual targets for the missions, cast and playable labs.</p></div><div class="exhibit-links">${sourceLink(artPlanFile, "Mission art plan")}${sourceLink(artPrompts, "Campaign image prompts")}${sourceLink(labArtPrompts, "Lab image prompts")}</div></div>
+    <div class="exhibit-header"><div><h2>Artwork</h2><p>Visual targets for the missions, cast and playable labs.</p></div><div class="exhibit-links">${sourceLink(artPlanFile, "Mission art plan")}${sourceLink(campaignArtNotes, "Campaign art credits")}${sourceLink(labArtNotes, "Lab art credits")}</div></div>
     <div class="art-grid">
       ${artwork.map((work, index) => `
         <button type="button" class="art-card" data-art="${index}">
@@ -140,7 +140,7 @@ function artPanel(): string {
       <form method="dialog"><button type="submit" class="outline-button">Close image</button></form>
       <img alt="">
       <h3 id="art-title"></h3>
-      <a class="text-link" data-art-gym hidden>Open playable gym</a>
+      <a class="text-link" data-art-gym hidden>Open development lab</a>
     </dialog>
   `;
 }
@@ -178,7 +178,7 @@ export function mountMuseum(container: HTMLElement, section: string, fromMuseum:
           <p class="hero-location"><span aria-hidden="true"></span> Copacabana, Rio de Janeiro</p>
           <h1 id="museum-title">Good <br>Business<span>.</span></h1>
           <p class="hero-description">A Copa mechanic steals a kingpin’s drug money. By morning the candidate he bankrolls wants her at the head table.</p>
-          <div class="hero-links"><a class="solid-button" href="#gym/cash-only">Play Cash Only</a><a class="outline-button" href="#map">Explore the map</a></div>
+          <div class="hero-links"><a class="solid-button" href="#gym/cash-only">Run Cash Only drill</a><a class="outline-button" href="#map">Explore the map</a></div>
         </div>
         <figure class="hero-picture">
           <img src="${streetArt.url}" alt="${streetArt.alt}" fetchpriority="high">

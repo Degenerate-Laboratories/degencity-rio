@@ -2,6 +2,8 @@ interface Milestone {
   id: string
   date: string
   title: string
+  topic: string
+  legacyMilestone?: true
   excerpt: string
   cover: { file: string; alt: string; caption: string }
   captures: { file: string; alt: string; caption: string }[]
@@ -14,7 +16,9 @@ export const milestones: Milestone[] = [
     id: 'from-the-cash-court-to-the-marina',
     date: '2026-11-18',
     title: 'From the cash court to the marina',
-    excerpt: 'Take R$18,000 from a Copacabana cash room, then try docking a bowrider at a yacht party. Our first playable milestone puts both ends of Lia’s night in your hands.',
+    topic: 'Milestone',
+    legacyMilestone: true,
+    excerpt: 'The first development labs isolate two moments from Lia’s night. One tests the escape with R$18,000. The other tests how slowly a bowrider has to approach a party yacht.',
     cover: {
       file: 'marina-party.jpg',
       alt: 'Guests gather on a yacht at blue hour with the Rio skyline across the water',
@@ -30,7 +34,7 @@ export const milestones: Milestone[] = [
         heading: 'One wet night in Copacabana',
         paragraphs: [
           'Lia Nascimento is a mechanic whose crew stopped getting paid. In DegenCity Rio · Good Business, stealing the boss’s cash is the easy decision. By dawn the people who sent men after her want to offer her a seat on a charity board.',
-          'We started with two moments we could put on a clock. In Cash Only, take the marked R$18,000 and choose an exit. At Marina da Glória, steer through two buoy gates and ease alongside the yacht at under three knots. Both drills can now be played, finished and restarted in a desktop browser.',
+          'We started with two moments we could put on a clock. In Cash Only, take the marked R$18,000 and choose an exit. At Marina da Glória, steer through two buoy gates and ease alongside the yacht at under three knots. We can finish and restart each drill independently while the connected campaign is in development.',
         ],
       },
       {
@@ -41,7 +45,7 @@ export const milestones: Milestone[] = [
         ],
       },
       {
-        heading: 'What this build covers',
+        heading: 'What the labs cover',
         paragraphs: [
           'These are individual prototype rooms. The Museum lays out seven planned chapters and three possible endings. The connected solo campaign and online guest rooms are still in development, and the figures on the party deck are stand-ins for the cast.',
           'The labs run on TypeScript, Three.js and Rapier physics. We checked the marina route and helicopter sequence in Chrome with WebGPU and the WebGL 2 fallback.',
@@ -49,10 +53,80 @@ export const milestones: Milestone[] = [
       },
     ],
     links: [
-      { label: 'Play Cash Only', href: '/rio/review/#gym/cash-only' },
+      { label: 'Cash Only development lab', href: '/rio/review/#gym/cash-only' },
       { label: 'Try the Systems court', href: '/rio/review/#gym/controls' },
       { label: 'Replay the effects', href: '/rio/review/#gym/effects' },
-      { label: 'Pilot the bowrider', href: '/rio/review/#gym/marina' },
+      { label: 'Marina development lab', href: '/rio/review/#gym/marina' },
+    ],
+  },
+  {
+    id: 'writing-cash-only',
+    date: '2026-11-18',
+    title: 'Writing Cash Only, from pitch to retry',
+    topic: 'Game docs',
+    excerpt: '“Steal the boss’s cash” fits on the game sheet. The mission brief also has to answer what happens to the money when Lia fails an escape.',
+    cover: { file: 'systems-preview.jpg', alt: 'Third-person view of the Copa systems test court', caption: 'Systems Gym · Development capture of the street test court' },
+    captures: [],
+    sections: [
+      { heading: 'Follow the R$18,000', paragraphs: [
+        'Our game sheet gives Lia a reason to take the money. She worked for Maré Alta and her crew went unpaid. The campaign document follows that premise into seven jobs and three possible deals at dawn. The scene scripts bring the first job down to actions someone can rehearse on one block.',
+        'For Cash Only, we wrote the finish condition around extraction. Taking the bundle starts the escape. Getting it back to Oficina Sol is the planned payout. The production check asks for exactly R$18,000 once, including after a retry. That gives us a specific bug to look for when we connect the court to campaign saves.',
+      ] },
+      { heading: 'Put the brief where the team can read it', paragraphs: [
+        'The Museum imports the Markdown game sheet, campaign design and systems tables when we build the review site. Select a job in Plot and its beats appear beside the failure and recovery notes. A writer can change the mission table and see that change in the next review build.',
+        'The current cash court isolates the take and two ways out. The longer approach, return to the garage and persistent payout belong to the connected mission plan. We can already ask whether the player recognises the cash and finds an exit before committing to the rest of that route.',
+      ] },
+    ],
+    links: [
+      { label: 'Read the game sheet in the Museum', href: '/rio/review/#museum/gamesheet' },
+      { label: 'Inspect the mission briefs', href: '/rio/review/#museum/plot' },
+    ],
+  },
+  {
+    id: 'what-the-marina-gym-measures',
+    date: '2026-11-18',
+    title: 'How slow is slow enough to dock?',
+    topic: 'Gyms and Museum',
+    excerpt: 'The Museum shows the party Lia needs to reach. Two buoy gates, a speed display and a restart button let us test the last few metres.',
+    cover: { file: 'yacht-preview.jpg', alt: 'Modeled party yacht in the Marina Gym', caption: 'Marina Gym · Yacht exterior in the development scene' },
+    captures: [{ file: 'marina-party.jpg', alt: 'Party guests on a yacht at blue hour', caption: 'Museum · Concept art for the planned reception' }],
+    sections: [
+      { heading: 'Read the approach from the helm', paragraphs: [
+        'On the concept board, guests and the lit deck draw the eye across the water. From the helm of a moving bowrider, we have a different question. Can the driver recognise where to come alongside in time to brake? The Marina Gym puts the board one click away from the route so we can compare the same approach from both viewpoints.',
+        'The drill asks the driver to clear two buoy gates in order and arrive alongside the yacht under three knots. A speed readout makes the last condition visible. Restart returns us to the beginning so we can try a later braking point. Switching to the party deck or exterior view lets us inspect the arrival from the other side.',
+      ] },
+      { heading: 'Keep the test small enough to repeat', paragraphs: [
+        'In the Cash Only gym we apply the same idea to a decision on foot. The quiet cut gives Lia 36 seconds and starts at two stars. The pressure cut starts at four stars, gives her 24 seconds and opens the gate when she takes the money. Trying the same exit twice makes the cost of each cut easier to feel.',
+        'The Museum holds the campaign context for both drills. We can revise how a boat stops or how an exit reads without running the preceding chapters to reach that moment again.',
+      ] },
+    ],
+    links: [
+      { label: 'Inspect the marina development lab', href: '/rio/review/#gym/marina' },
+      { label: 'See the yacht concept in the Museum', href: '/rio/review/#museum/art/marina-party' },
+    ],
+  },
+  {
+    id: 'measuring-the-hatchback',
+    date: '2026-11-18',
+    title: 'Measuring Lia’s hatchback in the Zoo',
+    topic: 'Zoo',
+    excerpt: 'A car can fill the camera at almost any size. Our asset inspection room puts it on a grid and reports its dimensions before we take it into the street.',
+    cover: { file: 'systems-preview.jpg', alt: 'The Copa street court from the third-person camera', caption: 'Systems Gym · The street setting where vehicle scale has to read from a player’s viewpoint' },
+    captures: [],
+    sections: [
+      { heading: 'Read the dimensions before the silhouette', paragraphs: [
+        'The Zoo fits the camera around each exhibit, from a standing figure to a three-storey façade. That makes inspection comfortable, but a close crop can hide a scale error. The room provides a floor grid and reports width, height and depth in metres. The models share an up axis, and the review hatchback is aligned to face forward along positive Z.',
+        'On the hatchback we apply cream paint and reversible wear at runtime. An alley lighting probe gives the paint something to reflect. Moving between the intact, dented, limping and stalled presets from one camera angle lets us see where a change in condition becomes legible. Driving and handling have their own test in Systems.',
+      ] },
+      { heading: 'Keep a source record with the model', paragraphs: [
+        'The unmarked five-door is an Innerscene CC0 model. Our review asset record identifies the original model and the changes applied at runtime. For the façade, the record credits James Ray Cock’s Poly Haven apartment kit and describes the assembly of its doorway, windows and cornice. Those details let us trace the meshes and materials back to their sources.',
+        'The Zoo also opens a local GLB or VRM in browser memory. That lets an artist inspect an outfit before adding it to the build. For a production character we check the body and every garment for permission to modify and distribute them in a browser game. The static clothed figures currently on display establish wardrobe and scale while the production cast is developed.',
+      ] },
+    ],
+    links: [
+      { label: 'Inspect the hatchback in the Zoo', href: '/rio/review/#zoo/hatchback' },
+      { label: 'Original five-door model', href: 'https://www.innerscene.com/tools/library/3d-parts/blue-five-door-compact-hatchback-5b95b2a0' },
+      { label: 'Original apartment modules', href: 'https://polyhaven.com/a/modular_urban_apartments_facade' },
     ],
   },
 ]
