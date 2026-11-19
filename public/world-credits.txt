@@ -1,0 +1,139 @@
+DegenCity Rio · World build
+
+Geographic data © OpenStreetMap contributors, ODbL 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+The complete machine-readable map extract is available in the game's Map under Controls & credits.
+Terrain data via Mapzen / AWS Terrain Tiles, SRTM courtesy of the USGS, NASA and NGA. ETOPO1 courtesy of NOAA.
+https://registry.opendata.aws/terrain-tiles/
+Additional building heights are adapted from Edificações (2013), Instituto Municipal de Urbanismo Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, CC BY 4.0. Roof outlines were matched to the game footprints. Buildings without a match use inferred heights.
+https://www.arcgis.com/home/item.html?id=124f1607b57d4292af5c0dfc2ff8572c
+https://creativecommons.org/licenses/by/4.0/
+Architectural details, boulevard planting, estate, party yacht and terminal scene are authored interpretations.
+
+Blue five-door compact hatchback by Innerscene, CC0 1.0.
+https://www.innerscene.com/tools/library/3d-parts/blue-five-door-compact-hatchback-5b95b2a0
+Loading illustrations supplied by the project creator for this game.
+
+Meshoptimizer decoder, Copyright (C) 2016–2026 Arseny Kapoulkine, MIT (terms below).
+
+Three.js and addons (MIT)
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+Copyright (c) 2019-2026 pixiv Inc.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Ocean rendering, marine geometry and coastal wildlife animation. Rio supplies the coordinate binding, swell fallback and habitat placement.
+MIT License
+
+Copyright (c) 2026 DRG Software Solutions LLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Coastal daylight and water reflection from Kloofendal 48d Partly Cloudy (Pure Sky), Greg Zaal and Jarod Guest, CC0.
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+Additional ambient vehicle models from Innerscene, CC0. Low-detail meshes locally prepared from the original unbranded vehicles.
+https://www.innerscene.com/tools/library/3d-parts/graphite-four-door-sedan-eed96d12
+https://www.innerscene.com/tools/library/3d-parts/delivery-van-131990b3
+
+Coastal recordings, CC0 1.0. The game bundles local Opus loops and individual calls.
+Surf bed, chris_dagorne, https://freesound.org/people/chris_dagorne/sounds/426074/
+Near-shore wash, Alex_hears_things, https://freesound.org/people/Alex_hears_things/sounds/352356/
+Dock water, richardemoore, https://freesound.org/people/richardemoore/sounds/260263/
+Gull calls, squashy555 and Soojay, https://freesound.org/people/squashy555/sounds/353416/ and https://freesound.org/people/Soojay/sounds/462462/
+
+Praça Cardeal Câmara visitors use Innerscene’s CC0 Looking Upward and Thoughtful Stance figures, built from MakeHuman/MPFB components. Local background LODs retain the published poses, with simplified geometry and 384-pixel WebP maps. The figures represent anonymous plaza visitors.
+https://www.innerscene.com/tools/library/3d-parts/looking-upward-3d-person-standing-fbf49423
+https://www.innerscene.com/tools/library/3d-parts/thoughtful-stance-3d-person-standing-4ac99d5a
+https://creativecommons.org/publicdomain/zero/1.0/
+Street palms and broadleaf branch geometry use PlantGeometry.js and GeoBuilder.js from the MIT-licensed coastal geometry library credited above. Rio supplies placement, materials and the original leaf coverage atlas.
+
+COPACABANA WATERFRONT AND VENUE SURFACES
+Beach, promenade, cycleway, public facility and marina pier positions are derived from
+© OpenStreetMap contributors, ODbL 1.0, in the regional Geofabrik snapshot. The joined
+Copacabana shore uses relation 5514745. Original street furniture and leisure arrangements
+are artistic interpretations. The downloadable geography includes the source-derived plans.
+
+Poly Haven CC0-1.0 scanned material assets (local WebP derivatives):
+Leafy Grass — Charlotte Baglioni. https://polyhaven.com/a/leafy_grass
+Coast Sand 01 — Rob Tuytel, https://polyhaven.com/a/coast_sand_01
+Damp Beach Sand — Dimitrios Savva, https://polyhaven.com/a/damp_beach_sand
+Teak Veneer — Jenelle van Heerden, https://polyhaven.com/a/teak_veneer
+Terrazzo Tiles — Amal Kumar, https://polyhaven.com/a/terrazzo_tiles
+Granite Tile 02 — Charlotte Baglioni, https://polyhaven.com/a/granite_tile_02
+Asset terms: https://polyhaven.com/license
+
+PROMENADE PEDESTRIANS
+Anonymous animated visitors use a local derivative of Innerscene’s Sam Locomotion
+Collection (MakeHuman/MPFB CC0 assets and original Innerscene motion), CC0 1.0.
+https://www.innerscene.com/tools/library/3d-parts/locomotion-collection-sam-3d-person-animated-dc23800f
+Reduced geometry, embedded WebP textures, selected animations and clothing variations.
+
+Contains modified Copernicus Sentinel data 2025.
+Terrain where used: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and
+© Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the
+European Union and ESA; all rights reserved.
+
+SANTA MARTA AND LAPA STREET ART
+Four additional fictional residential and workshop facade bays for Santa Marta were generated
+for this game and adapted to local metre-scale geometry. The entrance shops and their stock,
+public-lane treads, railings, retaining masonry, house landings and roof assemblies are original
+game geometry. Scanned materials are Poly Haven CC0-1.0: Plaster Stone Wall 02 (Charlotte
+Baglioni, https://polyhaven.com/a/plaster_stone_wall_02) and Worn Corrugated Iron (Jenelle van
+Heerden and Dimitrios Savva, https://polyhaven.com/a/worn_corrugated_iron). Material source and
+input hashes are listed in the development manifest.

@@ -1,5 +1,7 @@
 # Good Business · Scene scripts
 
+> The world-first rebuild supersedes the *Good Business* campaign and its milestone schedule. The material below records the earlier design and review work. [Current game sheet](../GAMESHEET.md) · [Playable world](WORLD.md)
+
 Draft dialogue uses English subtitle text for review. Keep the small Portuguese touches and commission a Brazilian Portuguese pass for spoken performance. Lia is terse and funny under pressure. Cida sounds like a shopkeeper with seven unpaid tabs. Davi and Vereda sound more convincing when they believe their own excuses.
 
 On first launch show **Strong language, fictional violence, drugs and adult themes** with one **Play** action. Resume and Free Roam may use the ordinary menu. Keep captions and starting hints visible in silence.

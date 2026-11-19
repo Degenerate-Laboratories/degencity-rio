@@ -1,0 +1,74 @@
+[
+  {
+    "id": "lia",
+    "label": "Lia Nascimento",
+    "source": "Lia Nascimento_ Rio Mechanic.png",
+    "sha256": "0f55d495756838e06df264d0c1ac5550f756e0c6794184d77707f3ca34667e7b",
+    "frontLeft": 814,
+    "backLeft": 1146
+  },
+  {
+    "id": "davi",
+    "label": "Davi Vale",
+    "source": "Davi Vale Character Reference Sheet-1.png",
+    "sha256": "fd3d5bb226161f68fb2b141c028357c2f17dc9e24aad397c8c17aee04a4fa83b",
+    "frontLeft": 791,
+    "backLeft": 1148
+  },
+  {
+    "id": "ferraz",
+    "label": "Captain Ferraz",
+    "source": "Captain Ferraz Night Detail Character Sheet-2.png",
+    "sha256": "cd4f61093c2e4ea76b0e17c6bbf214e6070beb4ae7722743593bf8d9b5981c7e",
+    "frontLeft": 773,
+    "backLeft": 1140
+  },
+  {
+    "id": "beatriz",
+    "label": "Beatriz Rocha",
+    "source": "Beatriz Rocha beach radio reference sheet-3.png",
+    "sha256": "34e363d26d7e617483f1da107989ab3e9f3b2f712c076ee76319fe52774cacf4",
+    "frontLeft": 789,
+    "backLeft": 1136
+  },
+  {
+    "id": "copa-yellow-green",
+    "label": "Copa regular · Yellow-green",
+    "source": "Copa Regular_ Yellow-Green Character Reference Sheet-4.png",
+    "sha256": "fc72999de305c1e98956ff0d239ebef2a533dfa32feaad9409200f1a9cf538f5",
+    "frontLeft": 791,
+    "backLeft": 1138
+  },
+  {
+    "id": "nando",
+    "label": "Nando Lima",
+    "source": "Nando Lima_ Nightclub Shift Lead-5.png",
+    "sha256": "61742fde27a610a8ee240e893521c91262e4280084e0fddb0790060e0faf8fc8",
+    "frontLeft": 780,
+    "backLeft": 1145
+  },
+  {
+    "id": "copa-green-floral",
+    "label": "Copa regular · Green floral",
+    "source": "Copa Regular Green Floral Reference Sheet-6.png",
+    "sha256": "210901cb90d105f8ab9676018b63db16d948dc2318316d4466a218c3a4e6cd40",
+    "frontLeft": 790,
+    "backLeft": 1132
+  },
+  {
+    "id": "copa-olive",
+    "label": "Copa regular · Olive",
+    "source": "Copa Regular_ Olive String Character Sheet-7.png",
+    "sha256": "9d9eedc8adba7fe18a2b87724edb97d80f81849f1f05ed46c327739e68f17741",
+    "frontLeft": 788,
+    "backLeft": 1130
+  },
+  {
+    "id": "copa-rider",
+    "label": "Copa rider",
+    "source": "Copa Rider_ Rio street rider-8.png",
+    "sha256": "d2fee677a0c3fcfe9fb73be2de9a2cd7d01bbe107d6d986d6f56ee14d1a55ee7",
+    "frontLeft": 766,
+    "backLeft": 1138
+  }
+]

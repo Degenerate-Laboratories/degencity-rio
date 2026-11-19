@@ -1,5 +1,7 @@
 # WebGPU and multiplayer engineering
 
+> The world-first rebuild supersedes the *Good Business* campaign and its milestone schedule. The material below records the earlier design and review work. [Current game sheet](../GAMESHEET.md) · [Playable world](WORLD.md)
+
 ## Stack and repository
 
 | Layer | Choice |
@@ -25,7 +27,7 @@ Use normal client entry points in tests. Keep a local simulation adapter and a r
 
 ## Procedural Copa
 
-**Source and play boundaries.** The review Atlas uses a rotated, roughly 9.3 km square with Christ the Redeemer near a corner. It includes Copacabana and the public frontage of Santos Dumont. The source geography makes shoreline, roads and regional bearings comparable. The browser release fills a smaller dense Copa core, then opens original mission pockets at the marina, hill edge, Flamengo and the airport’s public frontage. Use authored routes and compact venue interiors for these transitions. Keep the wider city as backdrop and orientation. [Rio map study](RIO-MAP.md)
+**Source and play boundaries.** The review Atlas uses a rotated, roughly 9.3 km square with Christ the Redeemer near a corner. It includes Copacabana and the public frontage of Santos Dumont. The source geography makes shoreline, roads and regional bearings comparable. The browser release fills a smaller dense Copa core, then opens original mission pockets at the marina, hill edge, Flamengo and the airport’s public frontage. Use authored routes and compact venue interiors for these transitions. Keep the wider city as backdrop and orientation. [Rio map](RIO-MAP.md)
 
 **Authoritative manifest.** Use one local-meter graph for curving coast, ground height, playable road and sidewalk segments, colliders, doors, cover, interactions and mission spawns. Derive that graph from independently licensed geography and original layout work. Keep source date, license, provenance, reprojection values, attribution and transformation steps with the world data. Server authority and offline solo load the same authored manifest. Parsed source geodata, review bounds and mission venue IDs remain separately inspectable in the Atlas.
 
@@ -50,7 +52,7 @@ Use normal client entry points in tests. Keep a local simulation adapter and a r
 
 ## Coast, surf and environment
 
-The Rio reference study informs the shoreline, layered vegetation and sky. Build a small original scene for views from the ground. [Reference findings](RESEARCH.md#degencitys-rio-map-and-waterpro-v2-environment)
+At the shoreline, compare the waterline, vegetation and distant hills from the walking camera. [Coast and terrain](WORLD.md#geography-and-movement)
 
 | Layer | Production implementation |
 | --- | --- |

@@ -1,0 +1,79 @@
+[
+  {
+    "file": "rio-distant-388-578.png",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/10/388/578.png",
+    "sha256": "61f7ef577b1209f26d5679e24105fbc2719208876ae9b8b1d5f748bebae0c280"
+  },
+  {
+    "file": "rio-distant-388-579.png",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/10/388/579.png",
+    "sha256": "2e94e40f1184856b674bfea592dc6b9091cb0f6f86da49d2635fecdfd661697c"
+  },
+  {
+    "file": "rio-distant-389-578.png",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/10/389/578.png",
+    "sha256": "7a341dfd202a6a823ff93391295694f301b721f7a62ac0c50cc3609f7ba15b04"
+  },
+  {
+    "file": "rio-distant-389-579.png",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/10/389/579.png",
+    "sha256": "672dc8bc966694c055d4cd12baa70c20498aa17054a7376436a89351fb544944"
+  },
+  {
+    "district": "lapa",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-43.1823,-22.9178,-43.1760,-22.9120",
+    "file": "rio-lapa-osm-20261118.xml",
+    "sha256": "9da9d2f2f3d8f273b73645064d20b45f87e0ba7b1355a81f8af3d9a1fd6db5d4",
+    "retrievedLocalDate": "2026-11-18"
+  },
+  {
+    "district": "copa",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-43.1923,-22.9804,-43.1828,-22.9722",
+    "file": "rio-copa-osm-20261118.xml",
+    "sha256": "4c8fc31dd28e1fc03a979c24d4c6c85733fd5517b0f0a11670d324cbc3c1c51c",
+    "retrievedLocalDate": "2026-11-18"
+  },
+  {
+    "district": "marina",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-43.1762,-22.9250,-43.1666,-22.9169",
+    "file": "rio-marina-osm-20261118.xml",
+    "sha256": "dbebdd21d8c36f2b47ccafb8f83babef26df136cbd3152b088f21651d523eab2",
+    "retrievedLocalDate": "2026-11-18"
+  },
+  {
+    "district": "estate",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-43.1888,-22.9270,-43.1820,-22.9200",
+    "file": "rio-estate-osm-20261118.xml",
+    "sha256": "79c56750e71ac1663dbb2b6085f20c5089b43d8666852f4734de1dcf9c19976b",
+    "retrievedLocalDate": "2026-11-18"
+  },
+  {
+    "district": "airport",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-43.1725,-22.9151,-43.1649,-22.9071",
+    "file": "rio-airport-osm-20261118.xml",
+    "sha256": "35dfcebb610b1005acef2445566db6be3d448bd4330b27bac18c28b2559d0484",
+    "retrievedLocalDate": "2026-11-18"
+  },
+  {
+    "district": "hillside",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-43.1973,-22.9508,-43.1901,-22.9438",
+    "file": "rio-hillside-osm-20261118.xml",
+    "sha256": "065cea2bbbfac5632613d250cc5045bda616435010b74ba0dfc2907188840ff6",
+    "retrievedLocalDate": "2026-11-18"
+  },
+  {
+    "file": "rio-elevation-4631.png",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/3113/4631.png",
+    "sha256": "f80bba0001ea3a7205b7d31157a0123359ea1d5582625b67756d18ce47ebf744"
+  },
+  {
+    "file": "rio-elevation-4632.png",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/3113/4632.png",
+    "sha256": "968766e75d9e1bf8a384661148c0347578b5357a48559885990912a5bc0f4740"
+  },
+  {
+    "file": "rio-elevation-4633.png",
+    "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/3113/4633.png",
+    "sha256": "c0b1e01dcb42f0dc1441af1ae2dd603545108c0ed8b507413eaf0a8615e0dd45"
+  }
+]

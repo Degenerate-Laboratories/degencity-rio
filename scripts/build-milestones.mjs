@@ -68,7 +68,7 @@ function page({ title, description, path, cover, body, active, article = false }
     <nav class="wrap" aria-label="Site navigation">
       <a class="wordmark" href="${home}" aria-label="DegenCity Rio home">DEGENCITY <span>RIO</span></a>
       <div class="nav-links">
-        <a href="${play}"${active === "play" ? ' aria-current="page"' : ""}>Play</a>
+        <a href="${play}${path===home?"?start=1":""}"${active === "play" ? ' aria-current="page"' : ""}>Play</a>
         <a href="${journal}"${active === "devblog" ? ' aria-current="page"' : ""}>Devblog</a>
       </div>
     </nav>
@@ -103,7 +103,7 @@ const overview = {
 files.add(overview.file);
 
 writePage("index.html", page({
-  title: "DegenCity Rio · Good Business",
+  title: "DegenCity Rio",
   description: "An original browser crime game set in Copacabana. Follow the development of DegenCity Rio for OpenGame Game Jam #1.",
   path: home,
   cover: overview,
@@ -112,40 +112,22 @@ writePage("index.html", page({
       <div class="launch-copy">
         <p class="eyebrow">OpenGame Game Jam #1</p>
         <h1 id="launch-title">DegenCity Rio<span>.</span></h1>
-        <p class="subtitle">Good Business</p>
-        <p>A Copacabana mechanic takes a kingpin’s cash. By dawn, the people who came after her want her at the head table.</p>
+
+        <p>Explore Lapa, coastal avenues, hillside lanes and the bay on foot or by car. Contains mature themes.</p>
         <div class="launch-actions">
-          <a class="button primary" href="${play}">Play <span class="button-status">Coming soon</span></a>
+          <a class="button primary" href="${play}?start=1">Play</a>
           <a class="button" href="${journal}">Devblog <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <figure class="map-preview">
-        <img src="${media(overview.file)}" alt="${escape(overview.alt)}" width="1800" height="1440" fetchpriority="high">
-        <figcaption>Rio planning overview <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></figcaption>
+      <figure class="launch-cast" data-montage>
+        <img id="slide" src="${play}loading/lia.webp" alt="Lia Nascimento" data-slide="lia" width="1280" height="853" fetchpriority="high">
       </figure>
+      <script defer src="${play}loading/montage.js"></script>
     </section>
     <section class="launch-news" aria-labelledby="launch-news-title">
       <h2 id="launch-news-title">From the Devblog</h2>
       <ul>${ordered.filter((post) => !post.legacyMilestone).slice(0, 3).map((post) => `
         <li><span>${escape(post.topic)}</span><a href="${fullPost(post)}">${escape(post.title)}</a></li>`).join("")}</ul>
-    </section>`,
-}));
-
-writePage("play/index.html", page({
-  title: "Play · DegenCity Rio",
-  description: "DegenCity Rio: Good Business is in development. Follow the Devblog for release milestones.",
-  path: play,
-  cover: overview,
-  active: "play",
-  body: `
-    <section class="release" aria-labelledby="release-title">
-      <div>
-        <p class="eyebrow">DegenCity Rio · Good Business</p>
-        <h1 id="release-title">Coming soon<span>.</span></h1>
-        <p>A browser action game set over one night in Copacabana. The connected campaign is in development.</p>
-        <a class="button" href="${journal}">Follow the Devblog <span aria-hidden="true">↗</span></a>
-      </div>
-      <img src="${media(overview.file)}" alt="" width="1800" height="1440" fetchpriority="high">
     </section>`,
 }));
 

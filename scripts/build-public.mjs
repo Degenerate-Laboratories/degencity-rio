@@ -50,6 +50,11 @@ try {
     cwd: root,
     stdio: "inherit",
   });
+  await build({
+    root,
+    configFile: join(root, "vite.config.ts"),
+    build: { outDir: join(rio, "play"), emptyOutDir: true, sourcemap: false },
+  });
   for (const entry of ["index.html", "play/index.html", "devblog/index.html", "review/index.html"]) {
     if (!(await stat(join(rio, entry))).isFile()) {
       throw new Error(`Missing public entry: rio/${entry}`);

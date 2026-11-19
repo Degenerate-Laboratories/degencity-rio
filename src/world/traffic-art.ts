@@ -1,0 +1,124 @@
+import {
+  BoxGeometry,CanvasTexture,Color,DynamicDrawUsage,Group,InstancedMesh,Matrix4,MeshBasicMaterial,MeshStandardMaterial,
+  Object3D,PlaneGeometry,Quaternion,SphereGeometry,SRGBColorSpace,Vector3,type BufferGeometry,type Material,
+} from "three";
+import {dimensions,type BodyType,type TrafficPose} from "./traffic-fleet";
+import {trafficModel} from "./traffic-model";
+
+const local=(x:number,y:number,z:number,w=1,h=1,d=1)=>new Matrix4().makeScale(w,h,d).setPosition(x,y,z);
+const bodyTypes=Object.keys(dimensions) as BodyType[];
+type Batch={mesh:InstancedMesh;filter:(v:TrafficPose)=>boolean;local:Matrix4;wheel?:Vector3;front:boolean;paint:boolean;count:number};
+export function contactShadow() {
+  const canvas=document.createElement("canvas");canvas.width=64;canvas.height=128;
+  const ctx=canvas.getContext("2d")!;
+  ctx.scale(32,64);ctx.translate(1,1);
+  const gradient=ctx.createRadialGradient(0,0,.31,0,0,1);
+  gradient.addColorStop(0,"rgba(23,23,24,.56)");gradient.addColorStop(.68,"rgba(26,26,28,.31)");gradient.addColorStop(1,"rgba(26,26,27,0)");
+  ctx.fillStyle=gradient;ctx.fillRect(-1,-1,2,2);
+  return new CanvasTexture(canvas);
+}
+function displayTexture(destination:string) {
+  const c=document.createElement("canvas");c.width=256;c.height=38;
+  const ctx=c.getContext("2d")!;
+  ctx.fillStyle="#161c1a";ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle="#edb55c";ctx.font="bold 25px monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(destination,128,20);
+  for(let x=0;x<c.width;x+=3){ctx.fillStyle="rgba(21,25,22,.21)";ctx.fillRect(x,0,1,c.height);}
+  const tex=new CanvasTexture(c);tex.colorSpace=SRGBColorSpace;return tex;
+}
+
+export function createTrafficArt(max:number) {
+  const group=new Group();group.name="Ambient road traffic";
+  const batches:Batch[]=[], ownedMaterials:Material[]=[];
+  const box=new BoxGeometry(1,1,1),sphere=new SphereGeometry(1,12,8),board=new PlaneGeometry(1,1),ground=new PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  const shadowTex=contactShadow(),busDisplays=["CENTRO","COPACABANA","BOTAFOGO"].map(displayTexture);
+  const shadow=new MeshBasicMaterial({transparent:true,map:shadowTex,depthWrite:false,toneMapped:false});
+  const paint=new MeshStandardMaterial({roughness:.39,metalness:.33});
+  const window=new MeshStandardMaterial({color:0x4b616b,roughness:.25,metalness:.39});
+  const navy=new MeshStandardMaterial({color:0x20345e,roughness:.43});
+  const taxiLamp=new MeshStandardMaterial({color:0xf6d893,roughness:.36});
+  const frontLamp=new MeshStandardMaterial({color:0xe6e5d7,emissive:0xfff0d3,emissiveIntensity:.29,roughness:.17});
+  const stopLamp=new MeshBasicMaterial({color:0xff4027,toneMapped:false});
+  const amber=new MeshBasicMaterial({color:0xffb036,toneMapped:false});
+  const helmet=new MeshStandardMaterial({color:0x545c61,metalness:.28,roughness:.33});
+  const visor=new MeshStandardMaterial({color:0x182530,metalness:.53,roughness:.16});
+  ownedMaterials.push(paint,window,navy,taxiLamp,frontLamp,stopLamp,amber,helmet,visor,shadow);
+  let disposed=false;
+
+  function batch(name:string,geo:BufferGeometry,mat:Material,at:Matrix4,filter:Batch["filter"],tint=false,wheel?:Vector3,front=false) {
+    const mesh=new InstancedMesh(geo,mat,max);mesh.name=name;
+    mesh.count=0;mesh.castShadow=geo!==ground && mat!==frontLamp && mat!==stopLamp&&mat!==amber;mesh.receiveShadow=geo!==ground;
+    mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(DynamicDrawUsage);group.add(mesh);
+    const b={mesh,filter,local:at,wheel,front,paint:tint,count:0};
+    batches.push(b);return b;
+  }
+  for(const kind of bodyTypes){
+    const accepts=(v:TrafficPose)=>v.type===kind;
+    const {width,length}=dimensions[kind],bike=kind==="bike",bus=kind==="bus",van=kind==="van";
+    const proxies=[
+      batch(kind+" proxy body",box,paint,local(0,bus?1.25:.54,0,width*.94,bus?2.3:.68,length*.96),accepts,true),
+      batch(kind+" proxy glass",box,window,local(0,bus?2.02:1.09,.03,width*.82,bus?.79:van?.88:.54,length*(bus?.95:.52)),accepts),
+    ];
+    trafficModel(kind).then(parts=>{
+      if(disposed)return;
+      for(const p of parts)batch(kind+" "+p.role,p.geometry,p.material,p.local,accepts,p.role==="coachwork",p.pivot,p.role.startsWith("wheel-F"));
+      for(const proxy of proxies){proxy.mesh.removeFromParent();proxy.mesh.dispose();batches.splice(batches.indexOf(proxy),1);}
+    }).catch(()=>{ /* The instance proxies keep the road populated during an asset error. */ });
+    batch(kind+" contact",ground,shadow,local(0,.087,0,width*1.7,1,length*1.25),accepts).mesh.renderOrder=1;
+    const lampY=bike?.93:bus?.86:van?.72:.57;
+    const lampWidth=bike?.16:bus?.27:.22;
+    const front=bike?.683:bus?5.968:length*.485;
+    for(const sign of bike?[0]:[-1,1]){
+      batch(kind+" headlamp",box,frontLamp,local(width*.346*sign,lampY,front,lampWidth,bike?.13:.065,.035),accepts);
+      batch(kind+" stop lamp",box,stopLamp,local(width*.35*sign,bike?.73:lampY,-length*.491,lampWidth,.073,.027),v=>accepts(v)&&v.braking);
+    }
+    for(const sign of [-1,1]){
+      const x=-sign*width*(bike?.32:.445),show=(v:TrafficPose)=>accepts(v)&&v.signal===sign;
+      batch(kind+" front indicator",box,amber,local(x,lampY,front,bike?.055:.087,.068,.037),show);
+      batch(kind+" rear indicator",box,amber,local(x,bike?.72:lampY,-length*.49,bike?.055:.087,.068,.037),show);
+    }
+  }
+  const taxi=(v:TrafficPose)=>v.taxi;
+  batch("Taxi roof light",box,taxiLamp,local(0,1.54,0,.47,.145,.22),taxi);
+  for(const side of [-1,1])batch("Taxi door stripe",box,navy,local(side*.88,.78,-.03,.023,.072,2.24),taxi);
+  for(const [i,tex] of busDisplays.entries()){
+    const mat=new MeshBasicMaterial({map:tex});ownedMaterials.push(mat);
+    batch("Destination "+i,board,mat,local(0,2.71,5.963,1.65,.25,1),v=>v.type==="bus"&&v.badge===i);
+  }
+  const bike=(v:TrafficPose)=>v.type==="bike";
+  trafficModel("rider").then(parts=>{
+    if(!disposed)for(const p of parts)batch("Seated rider",p.geometry,p.material,p.local,bike);
+  }).catch(()=>{});
+  batch("Rider full-face helmet",sphere,helmet,local(0,1.488,.255,.123,.147,.156),bike);
+  batch("Rider visor",sphere,visor,local(0,1.488,.324,.112,.081,.105),bike);
+  const transform=new Object3D(),wheel=new Object3D(),world=new Matrix4(),color=new Color();
+  const yaw=new Quaternion(),spin=new Quaternion(),axisX=new Vector3(1,0,0),axisY=new Vector3(0,1,0);
+  return {group,update(cars:readonly TrafficPose[]){
+    for(const b of batches)b.count=0;
+    for(const car of cars){
+      transform.position.set(car.x,car.y+.026,car.z);
+      transform.rotation.set(car.pitch,Math.PI-car.yaw,car.roll,"YXZ");transform.updateMatrix();
+      spin.setFromAxisAngle(axisX,car.wheelAngle);yaw.setFromAxisAngle(axisY,-car.steer);
+      for(const b of batches){
+        if(!b.filter(car))continue;
+        let local=b.local;
+        if(b.wheel){
+          wheel.position.copy(b.wheel);wheel.quaternion.copy(spin);if(b.front)wheel.quaternion.premultiply(yaw);
+          wheel.updateMatrix();local=wheel.matrix;
+        }
+        b.mesh.setMatrixAt(b.count,world.multiplyMatrices(transform.matrix,local));
+        if(b.paint)b.mesh.setColorAt(b.count,color.setHex(car.paint));
+        b.count++;
+      }
+    }
+    for(const b of batches){
+      b.mesh.count=b.count;b.mesh.visible=b.count>0;b.mesh.instanceMatrix.needsUpdate=true;
+      if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;
+    }
+  },dispose(){
+    disposed=true;group.removeFromParent();
+    for(const b of batches)b.mesh.dispose();
+    for(const geo of [box,sphere,board,ground])geo.dispose();
+    for(const mat of ownedMaterials)mat.dispose();
+    shadowTex.dispose();for(const tex of busDisplays)tex.dispose();
+  }};
+}

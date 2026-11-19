@@ -1,5 +1,7 @@
 # Gameplay systems
 
+> The world-first rebuild supersedes the *Good Business* campaign and its milestone schedule. The material below records the earlier design and review work. [Current game sheet](../GAMESHEET.md) · [Playable world](WORLD.md)
+
 Numbers below are first-playtest tuning values. Keep the behavior and exit conditions stable while tuning them.
 
 ## Player and interface

@@ -1,0 +1,121 @@
+import { getDistrict, type District, type Point } from "../world/geography";
+import { beachView } from "../world/coastal-sites";
+import type { ControllerState } from "../world/controller";
+
+const charts = new WeakMap<District,HTMLCanvasElement>();
+
+function chart(district: District) {
+  const cached = charts.get(district);
+  if (cached) return cached;
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 960;
+  const ctx = tile.getContext("2d")!;
+  ctx.fillStyle = "#233d33";
+  ctx.fillRect(0,0,tile.width,tile.height);
+  const factor = tile.width/(2*district.map.extent);
+  ctx.translate(tile.width/2,tile.height/2);
+  ctx.scale(factor,factor);
+  function area(rings:Point[][],color:string) {
+    ctx.beginPath();
+    for (const ring of rings) {
+      ring.forEach(([x,z],i)=>i===0 ? ctx.moveTo(x,z) : ctx.lineTo(x,z));
+      ctx.closePath();
+    }
+    ctx.fillStyle=color;
+    ctx.fill("evenodd");
+  }
+  for (const rings of district.map.greens) area(rings,"#36553a");
+  for (const rings of district.map.sands) area(rings,"#bcb087");
+  for (const rings of district.map.water) area(rings,"#224b57");
+  for (const building of district.map.buildings) area(building.rings,"#526457");
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  for (const road of district.roads) {
+    ctx.beginPath();
+    road.points.forEach(([x,z],i)=> i===0 ? ctx.moveTo(x,z) : ctx.lineTo(x,z));
+    ctx.strokeStyle=road.width<4 ? "#a4ad8b" : "#d2d4ba";
+    ctx.lineWidth=Math.max(.7,road.width*.5);
+    ctx.stroke();
+  }
+  charts.set(district,tile);
+  return tile;
+}
+
+import {region} from "../world/regional";
+import {archesView} from "../world/lapa-aqueduct";
+import {landmarks,type MapStop} from "./destinations";
+export const stopPose=(id:MapStop)=>id==="arches"?archesView:id==="beach"?beachView:region.spawn(id);
+
+let atlas:HTMLCanvasElement|undefined;
+const bounds=region.bounds;
+const areaWidth=bounds.maxX-bounds.minX, areaHeight=bounds.maxZ-bounds.minZ;
+function regionalChart() {
+  if(atlas)return atlas;
+  atlas=document.createElement("canvas");
+  const density=2048/Math.max(areaWidth,areaHeight);
+  atlas.width=Math.ceil(areaWidth*density);atlas.height=Math.ceil(areaHeight*density);
+  const ctx=atlas.getContext("2d")!;
+  ctx.scale(density,density);ctx.translate(-bounds.minX,-bounds.minZ);
+  function polygon(rings:Point[][],fill:string) {
+    ctx.beginPath();for(const ring of rings){ring.forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));ctx.closePath();}
+    ctx.fillStyle=fill;ctx.fill("evenodd");
+  }
+  polygon([region.boundary],"#3d5348");
+  for(const p of region.green)polygon(p,"#536d50");
+  for(const p of region.water)polygon(p,"#245160");
+  for(const road of region.roads) {
+    ctx.beginPath();road.points.forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));
+    ctx.strokeStyle=road.width>=9?"#e1d5ae":road.width>=4?"#a1ac94":"#738875";
+    ctx.lineWidth=Math.max(3,road.width*.88);ctx.stroke();
+  }
+  return atlas;
+}
+
+const labelShift:Record<MapStop,Point>={lapa:[-30,7],arches:[-30,-18],marina:[28,5],airport:[20,-8],hillside:[-26,5],estate:[-33,-8],copa:[-24,-4],beach:[21,13]};
+const hits:{id:MapStop;x:number;y:number}[]=[];
+export function hitStop(canvas:HTMLCanvasElement,event:MouseEvent) {
+  const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*canvas.width/rect.width,py=(event.clientY-rect.top)*canvas.height/rect.height;
+  return hits.filter(m=>Math.hypot(px-m.x,py-m.y)<20).sort((a,b)=>Math.hypot(px-a.x,py-a.y)-Math.hypot(px-b.x,py-b.y))[0]?.id;
+}
+export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = []) {
+  const ctx=canvas.getContext("2d")!,w=canvas.width,h=canvas.height,overview=!!selected;
+  const scale=overview?Math.min((w-46)/areaWidth,(h-30)/areaHeight):1.24;
+  const x=overview?(bounds.maxX+bounds.minX)/2:state.x,z=overview?(bounds.maxZ+bounds.minZ)/2:state.z;
+  const px=(wx:number)=>w/2+(wx-x)*scale,pz=(wz:number)=>h/2+(wz-z)*scale;
+  ctx.fillStyle="#192f2c";ctx.fillRect(0,0,w,h);
+  ctx.drawImage(regionalChart(),px(bounds.minX),pz(bounds.minZ),areaWidth*scale,areaHeight*scale);
+  if(!overview){
+    const id=region.districtAt(x,z);
+    if(id){const off=region.offset(id),district=getDistrict(id),ext=district.map.extent;
+      ctx.drawImage(chart(district),px(off.x-ext),pz(off.z-ext),2*ext*scale,2*ext*scale);}
+    else {
+      const seen=new Set();
+      ctx.strokeStyle="#c1c6ad";ctx.lineCap="round";
+      for(let rx=x-110;rx<=x+150;rx+=45)for(let rz=z-85;rz<=z+130;rz+=45)for(const seg of region.segmentsAt(rx,rz)){
+        if(seen.has(seg))continue;seen.add(seg);
+        ctx.lineWidth=Math.max(1.5,seg.road.width*.6*scale);ctx.beginPath();ctx.moveTo(px(seg.a[0]),pz(seg.a[1]));ctx.lineTo(px(seg.b[0]),pz(seg.b[1]));ctx.stroke();
+      }
+    }
+  }else{
+    ctx.beginPath();route.forEach(([a,b],i)=>i?ctx.lineTo(px(a),pz(b)):ctx.moveTo(px(a),pz(b)));
+    ctx.lineWidth=3;ctx.lineJoin="round";ctx.strokeStyle="#ffbd61";ctx.stroke();
+    hits.length=0;ctx.font="600 15px system-ui";ctx.lineWidth=3;
+    for(const place of landmarks) {
+      const p=stopPose(place.id),sx=px(p.x),sz=pz(p.z),[dx,dz]=labelShift[place.id];
+      const color=place.id===selected?"#ffcd77":"#f3edd3";
+      ctx.beginPath();ctx.moveTo(sx,sz);ctx.lineTo(sx+dx,sz+dz);ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();
+      ctx.beginPath();ctx.arc(sx,sz,place.id===selected?5:3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+      ctx.textAlign=dx<0?"right":"left";ctx.textBaseline="middle";ctx.strokeStyle="#192f2c";ctx.lineWidth=4;
+      const tx=sx+dx+(dx<0?-3:3),tz=sz+dz;
+      ctx.strokeText(place.name,tx,tz);ctx.fillText(place.name,tx,tz);
+      hits.push({id:place.id,x:sx,y:sz},{id:place.id,x:tx+(dx<0?-1:1)*ctx.measureText(place.name).width/2,y:tz});
+    }
+    ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  }
+  if(state.mode!=="drive"){
+    ctx.strokeStyle="#8de8ed";ctx.lineWidth=2;ctx.strokeRect(px(state.carX)-3.5,pz(state.carZ)-2.5,7,5);
+  }
+  ctx.save();ctx.translate(px(state.x),pz(state.z));ctx.rotate(state.heading);
+  ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(0,4);ctx.lineTo(-5,6);ctx.closePath();ctx.fillStyle="#ffca73";ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle="#152d29";ctx.stroke();ctx.restore();
+  ctx.fillStyle="#e4e6d4";ctx.font="bold 13px system-ui";ctx.fillText("N",9,18);
+  if(overview){const measure=1000*scale;ctx.fillRect(12,h-14,measure,2);ctx.fillText("1 km",12,h-21);}
+}

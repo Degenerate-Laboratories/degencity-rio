@@ -1,5 +1,7 @@
 # Production and submission plan
 
+> The world-first rebuild supersedes the *Good Business* campaign and its milestone schedule. The material below records the earlier design and review work. [Current game sheet](../GAMESHEET.md) · [Playable world](WORLD.md)
+
 The schedule uses Central time for work sessions. The hard public upload deadline is **Dec 18, 2026 at 11:59 p.m. PT** or **Dec 19 at 1:59 a.m. CT**. Aim for the first complete build a week before close and a reviewed submission at least 48 hours early. The individual creator owns release and submission. [OpenGame official rules](https://opengame.io/rules)
 
 ## Work order

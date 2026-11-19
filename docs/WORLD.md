@@ -1,0 +1,41 @@
+# Playable Rio world
+
+The standalone entry is the repository root. Run `npm run dev` to play, `npm run build` to produce the self-contained static package at `dist/`, and `npm run preview` to serve that package locally. `npm run build:public` also places it under `dist-public/play/` beside the devblog and review. For artist tools use `npm run review`.
+
+## Geography and movement
+
+The playable world covers the planning atlas’s rotated 9.3 km square and an extension around Lapa’s public plazas. OSM ways connect Lapa, Santa Teresa, Santa Marta, Copacabana, Marina da Glória and Santos Dumont. The player and the hatchback keep their world position when crossing a district boundary. A regional map shows the road network, bay, current position and named destinations. Selecting a destination plots a driving route and offers fast travel. The tile loader draws nearby buildings from source footprint rings and shares their colliders with the controller. [Geography compiler](../tools/world/) · [Planning atlas](RIO-MAP.md)
+
+The Arcos da Lapa is its own architectural asset. The mapped tram alignment, structural members, ground elevation and plaza establish the world placement. Two tiers of masonry vaults, round openings, rails and the moving bonde supply the recognizable silhouette. Only the piers and abutments occupy the ground. Use **M → Arcos da Lapa → Fast travel** to enter the square. [Art-direction brief and photographic references](LAPA-ART-DIRECTION.md)
+
+**Copacabana Beach** places the player on the sand for a close view of the Atlantic. The regional ocean uses four 256-point FFT cascades with a moving 256 × 256 shore simulation window, advected lace foam, variable surface roughness, optical refraction and screen-space reflections on WebGPU near the coast. A distance field baked from the mapped coastline shapes the waves. WebGL 2 uses directionally layered swells, foam, sky reflection and the same distance-dependent grid and shoreline. Gulls and terns use coastal bird flight dynamics. Near-shore mullet schools use fish geometry from the marine library. The cloud panorama, surf, vehicle models and animation data all ship locally. [Coastal library license](../vendor/coast/LICENSE)
+
+Ambient hatchbacks, sedans and delivery vans circulate on directed road lanes. The simulator follows traffic near the player, yields at junctions, avoids occupied space and streams vehicle bodies as the player travels. Authored venue decks, rooms, residents and encounters use the local coordinate frame of their host district.
+
+The district defines the road and pedestrian polylines, footprint rings, terrain, resident placement, car and foot spawns. The city renderer builds surfaces and façades from those records. The venue supplies detailed local geometry, walkable heights, solid boundaries and stable named anchors. The controller queries the combined surfaces for a person or a car. Changes to activity at a venue can use the same anchor across visual revisions. Add another district to the data/compiler, geography definitions and client destination list. Add local venue detail independently.
+
+At ground level, adjoining roads share a paved surface through junctions and district boundaries. The car samples the triangles drawn under its wheels. Curbs end at junctions, crossing paint stays on asphalt and the façade generator checks a bay’s clearance before adding an awning or shop window. Missing heights use matched municipal roof surveys, then nearby buildings of similar size. Pedestrians follow connected public paths and sidewalks, with the route split wherever an obstacle or grade change would interrupt a step. Curbside lamp placements between districts leave a clear walking line. Avenida Atlântica has 33 planted median beds fitted between the opposing carriageways, with gaps for public footpaths and crossings.
+
+At Marina da Glória the terrain edge, water surface and seawall share a bank outline. The charter berth sits in mapped water. The sloping gangways connect the promenade to the floating decks. The stable yacht anchors travel with the berth.
+
+Both production build commands run `npm run check:worldgen`. This checks the baked roads, paint, tile joins, coastline, boarding surfaces, street-facing façades, pedestrian paths, reserved aqueduct and the 30 directed drives between district parking places. The reproducible geography package is available in map credits. [World generation tools](../tools/world/README.md)
+
+Walk with WASD, use Shift to run and C to crouch. Drag to look, click the view for mouse capture, or use the arrow keys to turn. E boards a nearby hatchback or leaves it once stopped. W accelerates, S brakes and then reverses, A/D steer and Space applies the handbrake. The map shows car speed or on-foot status. M opens travel, restart, sound and credits.
+
+## Street and architectural references
+
+Street geography sets the position of paths and footprints. A photograph can show the height of a threshold, how a handrail meets its wall, or the depth of a shop awning. Apply those details to comparable places. [Selarón stairway photographs](https://riotur.rio/que_fazer/escadariaselaron/) · [Riotur on Rio communities](https://riotur.rio/que_fazer/roles-nas-favelas-cariocas/) · [Santa Marta street photograph](https://americalatina2014.over-blog.com/la-favela-de-santa-marta-a-rio-bresil)
+
+The hillside study establishes visual targets for a stair landing, terraced door heights, a shop awning, water tanks and domestic planting. It depicts an invented street and stays in development references. [Hillside art study](concept-art/rio-hillside-lane.png)
+
+## Writer and character handoff
+
+The ordered encounters in `public/campaign/index.json` run sequentially within one session. Its empty list leaves the world open for exploration until authored performances arrive. Staging lives alongside the game as static files. Each entry uses `district`, a venue `anchor`, a relative VRM `actor` path, a relative packed `chapter` manifest, a `line` ID and optional actor `yaw` in radians. Paths resolve relative to the campaign index. Store each cast VRM once and reuse the same URL across chapters. Models use embedded textures (PNG/JPEG/WebP) and glTF buffers, with optional meshopt compression. Both backends render the embedded glTF PBR or unlit materials. Check that fallback material on the final model during VRM export. Character files and chapter outputs must be present before running the static build.
+
+Use stable locations such as `marina.yacht.reception`, `marina.yacht.salon`, `estate.terrace` and `estate.reception`. The next speaker loads on arrival in their district. Approach on foot and press F to talk. The chapter advances when the audio ends. Opening the map stops a line and restores the face for replay. A fresh page starts the sequence again. For content beyond dialogue, extend the session’s encounter progression separately from geometry.
+
+Use the source sheet and prepared multiview inputs for casting. Confirm distinct head topology, mouth interiors, left/right blinks and phoneme shapes on each character before releasing a talking role. Record approved lines during production and run the chosen master through STT review, a matching Claire bake and the chapter packer. The game plays the local audio and names the matching face channels. The built-in cache covers the finished static directory, including dialogue media, models and nonstarting chapters. On localhost or HTTPS the map’s credits show offline readiness after the full installation. [Character pipeline](CHARACTER-PIPELINE.md) · [Voice authoring](VOICE-RECORDING.md) · [Dialogue packaging](OFFLINE-VOICE.md)
+
+## Surface and ambient art
+
+Street and botanical assets load from the local package. Detailed frontage materials were generated for this game. Distant buildings use a simpler mesh until the near geometry is ready. Regional topography continues beyond the playable boundary for distant ridges. The water and the city use the same CC0 sky panorama. The coast audio mixes recorded distant surf, beach wash, dock water and seabird calls by distance to shore. Geographic source downloads and the ODbL notice are available under the map credits. [World credits](../public/world-credits.txt)

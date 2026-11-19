@@ -14,3 +14,4 @@ dist-review/
 dist-public/
 .wrangler/
 
+__pycache__/

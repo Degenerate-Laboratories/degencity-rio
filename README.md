@@ -1,10 +1,8 @@
 # DegenCity Rio
 
-An original desktop-browser crime satire set in contemporary Rio. Lia Nascimento steals a kingpin’s drug cash and sees how much of the city it can buy. Copacabana anchors the solo campaign and short online rounds, with compact story locations around the bay.
+An original offline desktop-browser world set in Rio. Walk from the Selarón steps to the arches, drive through traffic from Lapa to Copacabana and visit the hillside, yacht, estate and public airport forecourt. The regional map includes a fast-travel stop on the sand.
 
-This is the planning repository for OpenGame Game Jam #1. Start with the [Gamesheet](GAMESHEET.md). The local review build contains a design museum, a real-world atlas, a model zoo and a playable systems gym. The first campaign implementation is the vertical slice in the [production plan](docs/PRODUCTION.md).
-
-The [DegenCity Rio site](https://degencity.ai/) opens on the city overview. [Play](https://degencity.ai/rio/play/) is Coming Soon. The [Devblog](https://degencity.ai/rio/devblog/) publishes dated technical posts and links to the development review. Add the next entry through the [publication workflow](docs/HACKATHON-HOSTING.md#add-a-milestone).
+Run `npm ci` and `npm run dev` for the main game. `npm run build` creates the standalone static package in `dist/`. The public-site build also emits the playable entry at `/rio/play/`. The regional atlas, museum and systems gyms are separate development tools. [Gamesheet](GAMESHEET.md) · [Current world and authoring handoff](docs/WORLD.md)
 
 | Document | Contents |
 | --- | --- |

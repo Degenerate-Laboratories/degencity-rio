@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
+    "@pixiv/three-vrm": "3.5.5",
     "three": "0.187.0",
     "ws": "8.23.0"
   },
@@ -25,6 +26,12 @@
     "build:review": "vite build --config vite.review.config.ts",
     "build:public": "node scripts/build-public.mjs",
     "preview:review": "vite preview --config vite.review.config.ts --host 127.0.0.1",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "check:worldgen": "node scripts/check-frontages.mjs && node scripts/check-streets.mjs && node scripts/check-marina.mjs && node scripts/check-walks.mjs && node scripts/check-boulevard.mjs && node scripts/check-aqueduct.mjs && node tools/world/check-routes.mjs && node tools/world/prepare-city-walks.mjs --check",
+    "prebuild": "npm run check:worldgen",
+    "prebuild:public": "npm run check:worldgen",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
   }
 }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#131c1a"><link rel="icon" href="data:,">
+<title>DegenCity Rio</title><link rel="stylesheet" href="/src/client/world.css">
+</head>
+<body>
+<main id="game">
+<canvas id="view" tabindex="-1" aria-label="Explore Rio de Janeiro"></canvas>
+<section id="entry" aria-labelledby="title"><div class="montage" data-montage><img id="slide" src="./loading/lia.webp" data-slide="lia" alt="Lia Nascimento character reference" fetchpriority="high"></div><div class="intro"><h1 id="title">DegenCity <i>Rio</i></h1><p>Contains mature themes.</p><button id="play">Play</button><span id="load" role="status"></span></div></section>
+<div id="hud" hidden>
+  <div class="location"><strong id="place"></strong><span id="street"></span></div>
+  <div id="travel"><button id="map-button" title="Map and travel (M)">Map <kbd>M</kbd></button></div>
+  <div class="nav"><canvas id="radar" width="192" height="146" aria-label="Local street map, north up"></canvas><div id="car-state"></div></div>
+  <div id="subtitles" aria-live="polite"></div><div id="hint"></div>
+</div>
+<dialog id="map" aria-labelledby="map-title"><div class="sheet">
+  <header><h2 id="map-title">Rio de Janeiro</h2><button id="resume">Resume</button></header>
+  <div class="sheet-body"><nav id="places" aria-label="Travel to district"></nav>
+  <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive">Travel here</button></div></div>
+  <footer><button id="restart">Restart district</button><button id="sound" aria-pressed="true">Sound on</button>
+  <details><summary>Controls &amp; credits</summary><p>WASD to move or drive. Mouse or arrow keys to look on foot. Shift to run. E to enter or leave a stopped car. Space to handbrake. M to open or close the map.</p><p id="credits"></p><p id="offline"></p></details></footer>
+</div></dialog>
+</main><script defer src="./loading/montage.js"></script><script type="module" src="/src/client/loading.ts"></script></body></html>

@@ -1,0 +1,295 @@
+import {isSurfaceStreet} from "./street-plan";
+import * as THREE from "three/webgpu";
+import { createStreetDetails, type StreetFrontage } from "./street-detail";
+import { shopSignAtlas, streetTexture } from "./street-detail-materials";
+import {buildingShell, frontagePlan} from "./building-frontages";
+import { inOpenPlaza } from "./street-detail-plaza";
+import { addPlazaVisitors } from "./street-detail-visitors";
+import { createStreetTrees, type StreetTree } from "./street-detail-botany";
+import {hillsideBuilding} from "./hillside-buildings";
+import {pbrSurface} from "./surfaces";
+import {createMarinaQuay} from "./marina-quay";
+import hillsideMesh from "./data/santa-marta-ground.json";
+import waterfront from "./data/waterfront.json";
+import { District, hash, insideShape, pedestrianRoads, type Point, type Road } from "./geography";
+import { glazingTexture, facadeTexture, roadTexture, sidewalkTexture, waveTexture } from "./city-materials";
+
+type Vertex = [number,number,number];
+type Box = [number,number,number,number,number,number,number,number]; // centre, dimensions, yaw, tint
+const white=0xffffff, color=new THREE.Color();
+
+class Batch {
+  pos:number[]=[]; uv:number[]=[]; rgb:number[]=[];
+  tri(a:Vertex,b:Vertex,c:Vertex,tint:number,uv?:number[]) {
+    this.pos.push(...a,...b,...c); color.setHex(tint);
+    for (let i=0;i<3;i++) this.rgb.push(color.r,color.g,color.b);
+    this.uv.push(...(uv ?? [a[0]/4,a[2]/4,b[0]/4,b[2]/4,c[0]/4,c[2]/4]));
+  }
+  quad(a:Vertex,b:Vertex,c:Vertex,d:Vertex,tint:number,w=1,h=1) {
+    this.tri(a,b,c,tint,[0,0,w,0,w,h]); this.tri(a,c,d,tint,[0,0,w,h,0,h]);
+  }
+  addTo(group:THREE.Group,mat:THREE.Material,name:string) {
+    if(!this.pos.length) { mat.dispose(); return; }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(this.pos,3));
+    geo.setAttribute("color",new THREE.Float32BufferAttribute(this.rgb,3));
+    geo.setAttribute("uv",new THREE.Float32BufferAttribute(this.uv,2));
+    geo.computeVertexNormals(); geo.computeBoundingSphere();
+    const mesh=new THREE.Mesh(geo,mat); mesh.name=name;mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);
+    return mesh;
+  }
+}
+
+function standard(options:THREE.MeshStandardMaterialParameters={}) {
+  return new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84,side:THREE.DoubleSide,...options});
+}
+
+function instanced(group:THREE.Group,items:Box[],geo:THREE.BufferGeometry,label:string) {
+  if(!items.length) {geo.dispose(); return;}
+  const mesh=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.8}),items.length);
+  mesh.name=label;
+  const pose=new THREE.Object3D(), tint=new THREE.Color();
+  for(const [i,[x,y,z,w,h,d,angle,hex]] of items.entries()){
+    pose.position.set(x,y,z);pose.rotation.y=angle;pose.scale.set(w,h,d);pose.updateMatrix();
+    mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,tint.setHex(hex));
+  }
+  mesh.receiveShadow=true;mesh.castShadow=true;mesh.computeBoundingSphere();group.add(mesh);
+}
+
+function fillPolygon(batch:Batch,rings:Point[][],top:(x:number,z:number)=>number,tint:number) {
+  const vectors=rings.map(ring=>ring.map(p=>new THREE.Vector2(...p)));
+  const faces=THREE.ShapeUtils.triangulateShape(vectors[0],vectors.slice(1));
+  const pts=rings.flat().map(([x,z]):Vertex=>[x,top(x,z),z]);
+  for(const [i,j,k] of faces) batch.tri(pts[k],pts[j],pts[i],tint);
+}
+
+function terrain(district:District,ground:Batch,sea:Batch,quay:Batch,group:THREE.Group) {
+  const {extent,water,greens}=district.map;
+  if(district.id==="marina"){
+    group.add(createMarinaQuay(district));
+    for(const rings of water)fillPolygon(sea,rings,()=>-.05,0x548f94);
+    return;
+  }
+  if(district.hillside){
+    const from64=(text:string)=>Uint8Array.from(atob(text),c=>c.charCodeAt(0)).buffer;
+    const coords=new Int16Array(from64(hillsideMesh.xy)),indices=new Uint16Array(from64(hillsideMesh.tri));
+    const vertices:Vertex[]=[];
+    for(let i=0;i<coords.length;i+=2){
+      const x=coords[i]/100,z=coords[i+1]/100;
+      vertices.push([x,district.terrainHeight(x,z)-.12,z]);
+    }
+    for(let i=0;i<indices.length;i+=3){
+      const a=vertices[indices[i]],b=vertices[indices[i+1]],c=vertices[indices[i+2]];
+      const x=(a[0]+b[0]+c[0])/3,z=(a[2]+b[2]+c[2])/3;
+      const near=district.hillside.project(x,z),green=greens.some(r=>insideShape(x,z,r));
+      ground.tri(a,b,c,green?0x9b977a:near && near.distance<near.section.half+2.4?0xb3a993:0xb5a285);
+    }
+    return;
+  }
+  if(district.id==="copa"){
+    const {vertices,indices}=waterfront.copaGround;
+    const points:Vertex[]=vertices.map(([qx,qz])=>{
+      const x=qx*.25,z=qz*.25;
+      return [x,district.groundHeight(x,z)-.09,z];
+    });
+    for(let i=0;i<indices.length;i+=3) {
+      const a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
+      const x=(a[0]+b[0]+c[0])/3,z=(a[2]+b[2]+c[2])/3;
+      const natural=greens.some(r=>insideShape(x,z,r));
+      const layer=natural?ground:quay;
+      if((b[2]-a[2])*(c[0]-a[0])>(b[0]-a[0])*(c[2]-a[2]))layer.tri(a,b,c,natural?0x8a9564:0xe8e4d9);
+      else layer.tri(a,c,b,natural?0x8a9564:0xe8e4d9);
+    }
+    return;
+  }
+  const n=Math.ceil(2*extent/7.5),step=2*extent/n;
+  const lines=Array.from({length:n+1},(_,i)=>i*step-extent);
+  const xs=lines,zs=lines;
+  const groundY=(x:number,z:number)=>district.groundHeight(x,z)-.10;
+  for(let j=1;j<zs.length;j++)for(let i=1;i<xs.length;i++){
+    const x=xs[i-1],z=zs[j-1],x1=xs[i],z1=zs[j],cx=(x+x1)/2,cz=(z+z1)/2;
+    const natural=greens.some(r=>insideShape(cx,cz,r));
+    const cityPaved=!natural && district.id==="lapa";
+    const base=cityPaved?0xe8e4d9:natural?0x8a9564:district.id==="hillside"?0x9e8870:0xc3bdb0;
+    const target=cityPaved?quay:ground;
+    const corners:Point[]=[[x,z],[x,z1],[x1,z1],[x1,z]];
+    // Only continental cells need the shoreline test. Clip crossed edges to the mapped
+    // water boundary so a grid square cannot protrude above the water in a marina or bay.
+    const flags=corners.map(p=>water.some(r=>insideShape(...p,r)));
+    if(flags.every(Boolean))continue;
+    const polygon:Point[]=[];
+    for(let k=0;k<4;k++){
+      const a=corners[k],b=corners[(k+1)%4];
+      if(!flags[k])polygon.push(a);
+      if(flags[k]!==flags[(k+1)%4]){
+        let lo=0,hi=1;
+        for(let q=0;q<7;q++){
+          const t=(lo+hi)/2;
+          if(water.some(r=>insideShape(a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1]),r))===flags[k])lo=t;
+          else hi=t;
+        }
+        const t=(lo+hi)/2;polygon.push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);
+      }
+    }
+    const verts=polygon.map(([px,pz]):Vertex=>[px,groundY(px,pz),pz]);
+    for(let k=1;k<verts.length-1;k++)target.tri(verts[0],verts[k],verts[k+1],base);
+  }
+  // A subdivided water surface shares the same relief as the terrain along the edge.
+  for(const rings of water)fillPolygon(sea,rings,()=>-.25,0x548f94);
+}
+
+
+function roadSurface(d:District,road:Road,sidewalk:Batch,paving:Batch,waves:Batch,paint:Batch,props:Box[],sharedDeck:boolean) {
+  if(d.hillside && ["steps","footway","path","pedestrian"].includes(road.kind))return;
+  const pedestrian=pedestrianRoads.has(road.kind),walk=road.kind==="steps", beach=d.id==="copa" && /Calçadão|Orla/i.test(road.name);
+  const width=beach?6:road.width;
+  const pts = road.points;
+  if(pts.length<2)return;
+  const curb = !pedestrian && road.kind!=="service" ? 1.1 : 0;
+
+  let station=0;
+  for(let index=1;index<pts.length;index++){
+    const a=pts[index-1],b=pts[index], dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz);
+    if(len<.1)continue;
+    const ux=dx/len,uz=dz/len, nx=-uz,nz=ux;
+    // Shared miter vectors close the angular gaps where consecutive street ribbons meet.
+    const join=(i:number):Point=>{
+      if(i===0 || i===pts.length-1)return [nx,nz];
+      const prev=pts[i-1], here=pts[i], next=pts[i+1];
+      const lx=here[0]-prev[0], lz=here[1]-prev[1], rx=next[0]-here[0],rz=next[1]-here[1];
+      const ll=Math.hypot(lx,lz)||1,rl=Math.hypot(rx,rz)||1;
+      const mx=-lz/ll-rz/rl,mz=lx/ll+rx/rl,mag=Math.hypot(mx,mz);
+      if(mag<.1)return [nx,nz];
+      const scale=Math.min(1.75,1/Math.max(.15,(mx*nx+mz*nz)/mag));
+      return [mx/mag*scale,mz/mag*scale];
+    };
+    const start=join(index-1),end=join(index);
+    function edge(t:number,w:number,h:number):Vertex{
+      const f=t/len;
+      const x=a[0]+ux*t+(start[0]+(end[0]-start[0])*f)*w;
+      const z=a[1]+uz*t+(start[1]+(end[1]-start[1])*f)*w;
+      return [x,d.groundHeight(x,z)+h,z];
+    }
+    const cuts=Math.ceil(len/(walk?1.3:5.0));
+    const type=beach?waves:pedestrian?sidewalk:paving;
+    const paved=beach?0xf1e8cd:walk?0xcec3ae:pedestrian?0xd1c9b8:0xb9b8b6;
+    // All at-grade carriageways and their curb islands come from one continuous regional mesh.
+    if(!sharedDeck || !isSurfaceStreet(road)) for(let j=0;j<cuts;j++){
+      const t0=len*j/cuts,t1=len*(j+1)/cuts,mid=(t0+t1)*.5;
+      const x=a[0]+ux*mid,z=a[1]+uz*mid;
+      if(d.isReserved(x,z))continue;
+      const y=beach?.12:pedestrian?.105:.072;
+      if(curb) for(const side of [-1,1]) {
+        const inner=side*width/2, outer=side*(width/2+curb);
+        const neighbor=d.nearestRoad(x+nx*outer,z+nz*outer,true);
+        if(neighbor.road && neighbor.road.id!==road.id && neighbor.distance<neighbor.road.width/2) continue;
+        sidewalk.quad(edge(t0,inner,.11),edge(t1,inner,.11),edge(t1,outer,.11),edge(t0,outer,.11),0xadac9f);
+        sidewalk.quad(edge(t0,inner,.052),edge(t1,inner,.052),edge(t1,inner,.11),edge(t0,inner,.11),0x92958b);
+      }
+      const p=edge(t0,-width/2,y),q=edge(t1,-width/2,y),r=edge(t1,width/2,y),s=edge(t0,width/2,y);
+      const texW=beach?4:pedestrian?2.4:3;
+      type.tri(p,q,r,paved,[(station+t0)/texW,0,(station+t1)/texW,0,(station+t1)/texW,width/texW]);
+      type.tri(p,r,s,paved,[(station+t0)/texW,0,(station+t1)/texW,width/texW,(station+t0)/texW,width/texW]);
+      if(walk && j%2===0) paint.quad(edge(t0,-width*.49,.129),edge(t0+.11,-width*.49,.129),edge(t0+.11,width*.49,.129),edge(t0,width*.49,.129),0xa5947e);
+      if(!pedestrian && width>=6.1 && Math.floor((station+mid)/6)%2===0)
+        paint.quad(edge(t0,-.057,.116),edge(t1,-.057,.116),edge(t1,.057,.116),edge(t0,.057,.116),0xd5bf84);
+    }
+    // Posts follow the measured carriageway. Position and orientation persist across revisits.
+    if(!pedestrian && width>=6 && len>18) {
+      for(let t=12+(hash(road.id)%9);t<len-4;t+=42){
+        const p=edge(t,width/2+.7,0);
+        if(d.isReserved(p[0],p[2]) || (d.id==="lapa" && inOpenPlaza(p[0],p[2],1.5)) || !d.canMove(p[0],p[2],.12)) continue;
+        const h=5.6,rot=-Math.atan2(uz,ux);
+        props.push([p[0],p[1]+h/2,p[2],.13,h,.13,0,0x707872]);
+        props.push([p[0]-.43*nx,p[1]+h,p[2]-.43*nz,.13,.13,1.0,rot,0x6e7471]);
+        props.push([p[0]-.88*nx,p[1]+h-.05,p[2]-.88*nz,.61,.12,.31,rot,0xe2d9b2]);
+      }
+    }
+    station+=len;
+  }
+}
+
+function greenery(d:District,trees:StreetTree[]) {
+  const makeTree=(x:number,z:number,seed:number,palm:boolean)=>{
+    if(!d.canMove(x,z,.24)||d.isReserved(x,z)||d.isWater(x,z) || (d.id==="lapa" && inOpenPlaza(x,z,6)))return;
+    const h=palm?6.4+seed%4:5.2+seed%4;
+    trees.push({x,y:d.groundHeight(x,z),z,seed,height:h,palm});
+  };
+  for(const [i,green] of d.map.greens.entries()){
+    const ring=green[0]; if(!ring.length)continue;
+    const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]);
+    for(let x=Math.min(...xs)+4;x<Math.max(...xs);x+=17)for(let z=Math.min(...zs)+4;z<Math.max(...zs);z+=15){
+      const seed=hash(i+"/"+x+"/"+z);
+      const a=x+seed%7,b=z+(seed%13)*.4;
+      if(insideShape(a,b,green) && d.nearestRoad(a,b).distance>4)makeTree(a,b,seed,d.id==="marina"&&seed%4===0);
+    }
+  }
+
+}
+
+function backdrop(d:District,group:THREE.Group) {
+  const batch=new Batch(), profile=d.map.skyline,r=d.map.extent*1.8;
+  for(let i=0;i<profile.length;i++){
+    const j=(i+1)%profile.length,a=Math.PI*2*i/profile.length,b=Math.PI*2*j/profile.length;
+    const x=r*Math.sin(a),z=-r*Math.cos(a),x2=r*Math.sin(b),z2=-r*Math.cos(b);
+    batch.quad([x,-650,z],[x2,-650,z2],[x2,r*profile[j]-1,z2],[x,r*profile[i]-1,z],0x78918a);
+  }
+  batch.addTo(group,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),"Measured distant relief");
+}
+
+export function createCity(district:District, standalone=true):THREE.Group {
+  const group=new THREE.Group();group.name=district.name;
+  const ground=new Batch(),water=new Batch(),paving=new Batch(),sidewalk=new Batch(),waves=new Batch(),paint=new Batch();
+  const walls=Array.from({length:district.hillside?8:4},()=>new Batch()),roofs=new Batch(),leaves=new Batch();
+  const props:Box[]=[],trees:StreetTree[]=[],fronts:StreetFrontage[]=[];
+  const quay=new Batch();
+  terrain(district,ground,water,quay,group);
+  for(const road of district.roads)roadSurface(district,road,sidewalk,paving,waves,paint,props,!standalone);
+  if(district.hillside){
+    const iron=new Batch(),bases=new Batch();
+    for(const b of district.map.buildings)hillsideBuilding(district,b,walls,roofs,iron,bases,fronts);
+    const sheet=pbrSurface("worn_corrugated_iron",0xe4e2d4,.68);
+    sheet.vertexColors=true;sheet.side=THREE.DoubleSide;sheet.metalness=.44;
+    const sheetRoof=iron.addTo(group,sheet,"Folded zinc roofs");if(sheetRoof)sheetRoof.castShadow=true;
+    const stone=pbrSurface("plaster_stone_wall_02",0xeee7d8,.64);stone.vertexColors=true;stone.side=THREE.DoubleSide;
+    bases.addTo(group,stone,"Terraced masonry foundations");
+  }else {
+    const display=new Batch(),glass=new Batch(),sign=new Batch();
+    const surfaces={walls,masonry:roofs,display,glass,sign};
+    const grade=(x:number,z:number)=>district.groundHeight(x,z);
+    for(const [index,building] of district.map.buildings.entries()){
+      const id=Number(building.id.split("/")[1]),plan=frontagePlan("@"+district.id,index,id);
+      const seed=hash(building.id);
+      const roof=buildingShell(surfaces,building.rings,district.id,seed,building.height,plan,grade,true,building.type);
+      fillPolygon(roofs,building.rings,()=>roof,[0xa69d8d,0xb8aa98,0x969790][seed%3]);
+    }
+    if(display.pos.length)display.addTo(group,standard({map:streetTexture("storefront"),roughness:.68}),"Recessed display windows");
+    if(sign.pos.length)sign.addTo(group,standard({map:shopSignAtlas()}),"Shop fascias");
+    if(glass.pos.length)glass.addTo(group,standard({map:glazingTexture(),roughness:.29,metalness:.24}),"Glazed balconies and window bands");
+  }
+  greenery(district,trees);
+  ground.addTo(group,standard({map:streetTexture("concrete")}),"Terrain and shoreline");
+  if(quay.pos.length){
+    const stones=sidewalkTexture();stones.repeat.set(1.9,1.9);
+    quay.addTo(group,standard({map:stones}),"Paved urban ground and quay");
+  }
+  if(standalone) water.addTo(group,standard({roughness:.23,metalness:.15}),"Bay");
+  // Fixed depth priorities keep the overlapping road joins continuous on steep streets.
+  const overlay=(settings:THREE.MeshStandardMaterialParameters,depth:number)=>standard({...settings,polygonOffset:true,polygonOffsetFactor:-depth,polygonOffsetUnits:-depth});
+  sidewalk.addTo(group,overlay({map:sidewalkTexture()},1),"Footways and sidewalks");
+  paving.addTo(group,overlay({map:roadTexture()},2),"Road carriageways");
+  waves.addTo(group,overlay({map:waveTexture()},3),"Calçadão mosaic");
+  paint.addTo(group,overlay({},4),"Street markings");
+  for(const [i,wall] of walls.entries()) {
+    if(!wall.pos.length)continue;
+    const mesh=wall.addTo(group,standard({map:facadeTexture(i)}),"Mapped façades "+(i+1));if(mesh)mesh.castShadow=true;
+  }
+  group.add(createStreetDetails(district,fronts));
+  if(district.id==="lapa")addPlazaVisitors(group,district);
+  const roof=roofs.addTo(group,standard(district.hillside?{map:streetTexture("concrete")} : {}),"Mapped roofs");if(roof)roof.castShadow=true;
+  leaves.addTo(group,standard(),"Palm crowns");
+  instanced(group,props,new THREE.BoxGeometry(1,1,1),"Doors, awnings, balconies and street furniture");
+  createStreetTrees(group,trees);
+  if(standalone) backdrop(district,group);
+  return group;
+}

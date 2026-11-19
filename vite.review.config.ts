@@ -4,6 +4,7 @@ const hiddenDocument = "\0review:private-document";
 
 export default defineConfig(({ mode }) => ({
   base: "./",
+  publicDir: false,
   plugins: mode === "public" ? [{
     name: "public-review-documents",
     enforce: "pre",

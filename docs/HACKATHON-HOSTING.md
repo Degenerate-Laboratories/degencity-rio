@@ -1,6 +1,6 @@
 # Hackathon site hosting
 
-The apex `https://degencity.ai/` opens the city overview at `/rio/`. The Play page at `/rio/play/` displays Coming Soon. The technical archive lives at `/rio/devblog/` and links into the [development review](https://degencity.ai/rio/review/).
+The apex `https://degencity.ai/` opens the city overview at `/rio/`. The locally built Play entry at `/rio/play/` serves the standalone world. The technical archive lives at `/rio/devblog/` and links into the [development review](https://degencity.ai/rio/review/).
 
 ## Add a milestone
 
@@ -30,7 +30,7 @@ wrangler deploy --config wrangler.jsonc
 
 The Worker attaches to `degencity.ai/*`. The apex root and `/rio` redirect to `/rio/`. The old game links at `/play`, `/rio.html`, and under `/cities/rio` redirect to `/rio/play/` with their query strings intact. Cloudflare serves matching static assets directly, including review exhibits, the devblog and milestone permalinks. Missing paths return HTTP 404 and unsupported methods on legacy paths return HTTP 405. [Cloudflare static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
 
-After deployment, check the apex redirect, a query-bearing `/rio` redirect, the Rio landing page, a Devblog post, Coming Soon, the development review and a legacy path. Check that missing files and unknown apex paths return 404. Record the Worker version and public smoke-test results in the devlog.
+After deployment, check the apex redirect, a query-bearing `/rio` redirect, the Rio landing page, a Devblog post, the loading montage and world Play action, the development review and a legacy path. Check that missing files and unknown apex paths return 404. Record the Worker version and public smoke-test results in the devlog.
 
 ## Roll back the apex cutover
 

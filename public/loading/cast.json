@@ -1,0 +1,65 @@
+[
+  {
+    "id": "lia",
+    "label": "Lia Nascimento",
+    "src": "loading/lia.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
+    "id": "davi",
+    "label": "Davi Vale",
+    "src": "loading/davi.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
+    "id": "ferraz",
+    "label": "Captain Ferraz",
+    "src": "loading/ferraz.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
+    "id": "beatriz",
+    "label": "Beatriz Rocha",
+    "src": "loading/beatriz.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
+    "id": "copa-yellow-green",
+    "label": "Copa regular · Yellow-green",
+    "src": "loading/copa-yellow-green.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
+    "id": "nando",
+    "label": "Nando Lima",
+    "src": "loading/nando.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
+    "id": "copa-green-floral",
+    "label": "Copa regular · Green floral",
+    "src": "loading/copa-green-floral.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
+    "id": "copa-olive",
+    "label": "Copa regular · Olive",
+    "src": "loading/copa-olive.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
+    "id": "copa-rider",
+    "label": "Copa rider",
+    "src": "loading/copa-rider.webp",
+    "width": 1280,
+    "height": 853
+  }
+]

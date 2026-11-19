@@ -1,0 +1,63 @@
+import {decodeRelief} from "./regional-landscape";
+import * as T from "three/webgpu";
+import cityFile from "./data/regional-skyline.bin?url";
+import reliefFile from "./data/regional-relief.bin?url";
+import { facadeTexture } from "./city-materials";
+import {region} from "./regional";
+import {getDistrict,type DistrictId,type Point} from "./geography";
+
+function positionMesh(xyz:number[],rgb:number[],material:T.Material,name:string,uv?:number[]){
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+  g.setAttribute("color",new T.Float32BufferAttribute(rgb,3));
+  if(uv)g.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  g.computeVertexNormals();g.computeBoundingSphere();
+  const mesh=new T.Mesh(g,material);mesh.name=name;return mesh;
+}
+function decodeCity(bytes:ArrayBuffer,material:T.Material){
+  const view=new DataView(bytes),array=new Uint8Array(bytes),decoder=new TextDecoder();
+  if(decoder.decode(array.subarray(0,4))!=="RIO1")throw new Error("Unknown Rio skyline format");
+  const groups=new Map<string,T.Mesh>(),n=view.getUint16(4,true),color=new T.Color();
+  const colors=[0xd4cbb8,0xd4c5b2,0xe2d9c3,0xcc9f87,0xaab9af,0xc7cbca,0xb8ad9f];
+  let cursor=6;
+  for(let tile=0;tile<n;tile++){
+    const keyLength=view.getUint8(cursor),length=view.getUint32(cursor+1,true);cursor+=5;
+    const key=decoder.decode(array.subarray(cursor,cursor+keyLength));cursor+=keyLength;
+    const end=cursor+length,xyz:number[]=[],rgb:number[]=[],uv:number[]=[];
+    while(cursor<end){
+      const y=view.getInt16(cursor,true),top=view.getInt16(cursor+2,true),style=view.getUint8(cursor+4),size=view.getUint8(cursor+5);
+      cursor+=6;const ring:Point[]=[];
+      for(let i=0;i<size;i++){ring.push([view.getInt16(cursor,true),view.getInt16(cursor+2,true)]);cursor+=4;}
+      color.setHex(colors[style]);
+      const vert=(p:Point,height:number,mul:number,u:number,v:number)=>{xyz.push(p[0],height,p[1]);rgb.push(color.r*mul,color.g*mul,color.b*mul);uv.push(u,v);};
+      for(let i=0;i<size;i++){
+        const a=ring[i],b=ring[(i+1)%size];
+        const u=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6.7)),v=Math.max(1,Math.round((top-y)/3.1));
+        vert(a,y,.83,0,0);vert(b,y,.83,u,0);vert(b,top,1,u,v);vert(a,y,.83,0,0);vert(b,top,1,u,v);vert(a,top,1,0,v);
+      }
+      for(const [i,j,k] of T.ShapeUtils.triangulateShape(ring.map(p=>new T.Vector2(...p)),[])){
+        vert(ring[k],top,1.01,.015,.018);vert(ring[j],top,1.01,.015,.018);vert(ring[i],top,1.01,.015,.018);
+      }
+    }
+    groups.set(key,positionMesh(xyz,rgb,material,"Distant massing "+key,uv));
+  }
+  return groups;
+}
+export function loadSkyline(group:T.Group,land:T.Material){
+  const ctrl=new AbortController();
+  const facade=facadeTexture(0),cityMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:facade});
+  const volumes=new Map<string,T.Mesh>(),hidden=new Set<string>();
+  let alive=true,cx=Infinity,cz=Infinity;
+  const load=async(url:string)=>{const r=await fetch(url,{signal:ctrl.signal});if(!r.ok)throw Error("Skyline asset "+r.status);return r.arrayBuffer();};
+  function near(key:string){if(key[0]!=="@")return hidden.has(key);
+    const id=key.slice(1) as DistrictId,o=region.offset(id);
+    return Math.max(Math.abs(cx-o.x),Math.abs(cz-o.z))-getDistrict(id).map.extent<470;}
+  function handleError(e:unknown){if(alive)console.warn("Distant scenery unavailable",e);}
+  void load(cityFile).then(bytes=>{if(!alive)return;for(const [key,m] of decodeCity(bytes,cityMat)){m.visible=!near(key);volumes.set(key,m);group.add(m);}}).catch(handleError);
+  void load(reliefFile).then(bytes=>{if(alive){const m=decodeRelief(bytes,land);volumes.set("relief",m);group.add(m);}}).catch(handleError);
+  return {
+    focus(x:number,z:number){cx=x;cz=z;for(const id of region.detailIds){const key="@"+id,m=volumes.get(key);if(m)m.visible=!near(key);}},
+    nearReady(key:string,ready:boolean){if(ready)hidden.add(key);else hidden.delete(key);const m=volumes.get(key);if(m)m.visible=!ready;},
+    dispose(){alive=false;ctrl.abort();for(const m of volumes.values()){m.removeFromParent();m.geometry.dispose();m.dispose();}cityMat.dispose();facade.dispose();},
+  };
+}

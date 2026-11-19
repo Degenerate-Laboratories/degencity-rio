@@ -1,5 +1,7 @@
 # DegenCity Rio game design
 
+> The world-first rebuild supersedes the *Good Business* campaign and its milestone schedule. The material below records the earlier design and review work. [Current game sheet](../GAMESHEET.md) · [Playable world](WORLD.md)
+
 **Good Business · 2026-11-18**
 
 ## People
@@ -19,7 +21,7 @@ Keep the people playable at street height and human in a close-up. Clothes revea
 
 ## Places
 
-The rotated Rio study square places Christ the Redeemer near a corner and spans Copa, Flamengo, Glória and Santos Dumont. Concentrate traffic, sidewalks and repeatable events in Copacabana. Maintain a continuous coast route and inland route through the playable core. Beyond it, compact mission scenes sit on the geographic spine. Use real landmarks for bearings and original venues for the story. [Rio map study](RIO-MAP.md)
+The rotated Rio study square places Christ the Redeemer near a corner and spans Copa, Flamengo, Glória and Santos Dumont. Concentrate traffic, sidewalks and repeatable events in Copacabana. Maintain a continuous coast route and inland route through the playable core. Beyond it, compact mission scenes sit on the geographic spine. Use real landmarks for bearings and original venues for the story. [Rio map](RIO-MAP.md)
 
 | Block and landmark | Function | Outline and approach |
 | --- | --- | --- |
