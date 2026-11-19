@@ -1,7 +1,10 @@
 import { loadRealisticReviewModel } from "../content/realistic/models";
 import * as T from "three/webgpu";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { createReviewRenderer, rendererLabel } from "./renderer";
 import { batch, box, clearFinishes, guest, oval, pole, speedboat, yacht } from "./marina-gym/models";
+import { loadMarinaVessel } from "./marina-gym/vessels";
+import skyFile from "./gym/surfaces/sky-light.hdr?url";
 import "./marina-gym.css";
 
 const stops = [{ x: -9, z: 15, label: "Pass the outer channel buoys" }, {
@@ -11,47 +14,47 @@ const stops = [{ x: -9, z: 15, label: "Pass the outer channel buoys" }, {
 }, { x: 7, z: -24, label: "Ease alongside the party yacht below 3 knots" }];
 export function mountMarinaGym(container: HTMLElement): () => void {
   container.innerHTML =
-    `<section class="marina-gym"><header><div><h2>Marina Gym</h2><p>Marina da Glória · Guanabara Bay</p></div><a href="#museum/art/marina-party">View visual target</a><button data-view>Party camera</button><button data-reset>Restart</button></header><div class="marina-stage"><canvas tabindex="0" aria-label="Speedboat helm. W or up arrow accelerates, S or down arrow brakes or reverses, A and D steer, C changes camera, R restarts."></canvas><span class="marina-speed">0 kn</span><div class="marina-objective" role="status">Preparing the bay…</div></div><footer><span>W/S throttle &amp; brake · A/D steer · C camera · R restart</span><div aria-label="Helm controls"><button data-key="a" aria-label="Steer port">←</button><button data-key="w">Throttle</button><button data-key="s">Brake / reverse</button><button data-key="d" aria-label="Steer starboard">→</button></div></footer></section>`;
+    `<section class="marina-gym" data-review-context="Marina"><header><div><h2>Marina Gym</h2><p>Marina da Glória · Guanabara Bay</p></div><a href="#museum/art/marina-party">View visual target</a><button data-view>Party camera</button><button data-reset>Restart</button></header><div class="marina-stage"><canvas tabindex="0" aria-label="Speedboat helm. W or up arrow accelerates, S or down arrow brakes or reverses, A and D steer, C changes camera, R restarts."></canvas><span class="marina-speed">0 kn</span><div class="marina-objective" role="status">Preparing the bay…</div></div><footer><span>W/S throttle &amp; brake · A/D steer · C camera · R restart</span><div aria-label="Helm controls"><button data-key="a" aria-label="Steer port">←</button><button data-key="w">Throttle</button><button data-key="s">Brake / reverse</button><button data-key="d" aria-label="Steer starboard">→</button></div></footer></section>`;
   const get = <E extends HTMLElement>(s: string) => container.querySelector<E>(s)!;
   const canvas = get<HTMLCanvasElement>("canvas"),
     status = get(".marina-objective"),
     speedLabel = get(".marina-speed"),
     view = get("button[data-view]");
   const scene = new T.Scene();
-  scene.fog = new T.FogExp2(0xc1c9bc, .0062);
-  const camera = new T.PerspectiveCamera(54, 1, .15, 650);
+  scene.fog = new T.FogExp2(0x8297a3, .0051);
+  const camera = new T.PerspectiveCamera(51, 1, .15, 650);
   const skyCanvas = document.createElement("canvas");
   skyCanvas.width = 128;
   skyCanvas.height = 64;
   const ctx = skyCanvas.getContext("2d")!, gradient = ctx.createLinearGradient(0, 0, 0, 64);
-  gradient.addColorStop(0, "#628996");
-  gradient.addColorStop(.61, "#cbd1be");
-  gradient.addColorStop(1, "#edc69c");
+  gradient.addColorStop(0, "#4d6c92");
+  gradient.addColorStop(.59, "#98aeb9");
+  gradient.addColorStop(1, "#d1ac96");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 128, 64);
   const sky = new T.CanvasTexture(skyCanvas);
   sky.colorSpace = T.SRGBColorSpace;
   scene.background = sky;
-  scene.add(new T.HemisphereLight(0xfff5de, 0x93acaa, 1.85));
-  const sun = new T.DirectionalLight(0xffdfb3, 2.5);
-  sun.position.set(-55, 48, -30);
+  scene.add(new T.HemisphereLight(0xd7e6fb, 0x819297, .92));
+  const sun = new T.DirectionalLight(0xffdcbb, 2.2);
+  sun.position.set(-55, 31, -30);
   scene.add(sun);
   const ripples = windRippleTexture();
   const reflectedSky = sky.clone();
   reflectedSky.mapping = T.EquirectangularReflectionMapping;
   reflectedSky.needsUpdate = true;
+  scene.environment = reflectedSky;
+  scene.environmentIntensity = .48;
   const waterGeo = new T.PlaneGeometry(480, 480, 80, 80);
   waterGeo.rotateX(-Math.PI / 2);
   const sea = new T.Mesh(
     waterGeo,
     new T.MeshStandardMaterial({
-      color: 0x356168,
-      roughness: .26,
-      metalness: .29,
+      color: 0x24444d,
+      roughness: .33,
+      metalness: .23,
       normalMap: ripples,
-      normalScale: new T.Vector2(.66, .66),
-      envMap: reflectedSky,
-      envMapIntensity: .88,
+      normalScale: new T.Vector2(.42, .42),
     }),
   );
   scene.add(sea);
@@ -88,17 +91,35 @@ export function mountMarinaGym(container: HTMLElement): () => void {
   box(world, 0x948c75, -51, .78, -9, 16, 1.6, 152);
   for (let i = 0; i < 20; i++) {
     const h = 5 + (Math.sin(i * 34.12) + 1) * 4, z = 56 - i * 6.3;
-    box(world, [0xc6beb0, 0xd0cec2, 0xa4aaa1][i % 3], -54 - i % 3 * 2, h / 2, z, 7, h, 5);
-    for (let j = 2; j < h; j += 2.4) box(world, 0x637675, -50.46 - i % 3 * 2, j, z, .12, .75, 4.4);
+    const facade = -50.5 - i % 3 * 2;
+    const cladding = [0xb8b0a4, 0xb3babe, 0x9c9e94][i % 3];
+    box(world, cladding, facade - 3.5, h / 2, z, 7, h, 5);
+    box(world, cladding, facade - 3.5, h, z, 7.15, .19, 5.12);
+    for (let floor = 2, row = 0; floor < h - .6; floor += 2.4, row++) {
+      for (let bay = -1; bay <= 1; bay++) {
+        const offset = z + bay * 1.39;
+        const lit = (i * 13 + row * 7 + bay) % 31 < 4;
+        box(world, lit ? 0xb89b76 : 0x536b73, facade + .035, floor, offset, .09, 1.03, .99);
+        box(world, 0x848884, facade + .11, floor - .55, offset, .26, .095, 1.17);
+      }
+      if (i % 3 !== 2) {
+        box(world, cladding, facade + .31, floor - .68, z, .66, .14, 4.8);
+        box(world, 0x6a7778, facade + .65, floor - .3, z, .05, .05, 4.8);
+      }
+    }
   }
+  const tenderDocks: T.Group[] = [];
   for (let i = 0; i < 4; i++) {
     const z = 26 - i * 17;
     box(world, 0xa48867, -34, .8, z, 19, .36, 1.6);
     for (const x of [-42, -34, -26]) pole(world, 0x504c3f, x, .48, z, .19, 1.65);
-    const tender = speedboat(i % 2 ? 0x7c4137 : 0x345766);
+    const tender = new T.Group();
+    tender.add(speedboat(i % 2 ? 0x7c4137 : 0x345766));
+    tender.scale.setScalar(.89);
     tender.position.set(-31, 0, z - 2.25);
     tender.rotation.y = Math.PI / 2;
     scene.add(tender);
+    tenderDocks.push(tender);
   }
   for (const stop of stops.slice(0, 2)) {
     for (const side of [-1, 1]) {
@@ -111,8 +132,10 @@ export function mountMarinaGym(container: HTMLElement): () => void {
   const party = yacht();
   party.position.set(0, 0, -29);
   scene.add(party);
-  const moored = yacht();
-  moored.scale.setScalar(.77);
+  const moored = new T.Group();
+  const mooredProxy = yacht();
+  mooredProxy.scale.setScalar(.77);
+  moored.add(mooredProxy);
   moored.rotation.y = .32;
   moored.position.set(29, 0, -42);
   scene.add(moored);
@@ -120,7 +143,7 @@ export function mountMarinaGym(container: HTMLElement): () => void {
     const person = guest(i);
     person.g.position.set(i - 1, 1.65, 4 + (i % 2) * 1.5);
     person.g.rotation.y = .5 + i * 1.9;
-    moored.add(person.g);
+    mooredProxy.add(person.g);
     return person;
   });
   const table = new T.Group();
@@ -141,35 +164,81 @@ export function mountMarinaGym(container: HTMLElement): () => void {
   practical.position.set(-1.7, 4.25, 5);
   party.add(practical);
 
-  const boat = speedboat();
+  const boat = new T.Group();
+  boat.add(speedboat());
   scene.add(boat);
+  const shade = waterContactTexture();
+  const contact = [
+    { vessel: boat, beam: 4, length: 8 },
+    { vessel: party, beam: 9.4, length: 24 },
+    { vessel: moored, beam: 5.2, length: 13 },
+  ].map(({ vessel, beam, length }) => {
+    const geometry = new T.PlaneGeometry(beam, length, 6, 12);
+    geometry.rotateX(-Math.PI / 2);
+    const patch = new T.Mesh(geometry, new T.MeshBasicMaterial({
+      color: 0x071822, map: shade, depthWrite: false, transparent: true, opacity: .34,
+    }));
+    scene.add(patch);
+    return { vessel, patch };
+  });
   const marker = new T.Mesh(
     new T.TorusGeometry(2.3, .1, 8, 48),
     new T.MeshBasicMaterial({ color: 0xffcc65 }),
   );
   marker.rotation.x = Math.PI / 2;
   scene.add(marker);
+  const foam = wakeFoamTexture();
+  const wakeGeo = new T.PlaneGeometry(1, 1);
   const wakePool = Array.from({ length: 38 }, () => {
     const m = new T.Mesh(
-      new T.PlaneGeometry(1, 1),
-      new T.MeshBasicMaterial({ color: 0xe8f6ec, transparent: true, opacity: 0, depthWrite: false }),
+      wakeGeo,
+      new T.MeshBasicMaterial({ color: 0xdcf0ef, map: foam, transparent: true, opacity: 0, depthWrite: false }),
     );
     m.rotation.order = "YXZ";
     m.rotation.x = -Math.PI / 2;
     scene.add(m);
-    return { m, age: 9, side: 1, angle: 0 };
+    return { m, age: 9, side: 1, angle: 0, force: 0 };
   });
   let speed = 0,
     heading = 0,
     step = 0,
-    partyCam = false,
+    cameraIndex = 0,
     t = 0,
     last = 0,
     trail = 0,
     wakeIdx = 0,
-    dead = false,
-    backend = "";
+    dead = false;
   let castCount = 0;
+  void new HDRLoader().loadAsync(skyFile).then((texture) => {
+    if (dead) {
+      texture.dispose();
+      return;
+    }
+    texture.mapping = T.EquirectangularReflectionMapping;
+    scene.environment = texture;
+  }).catch(() => { /* The colored sky remains available for reflections. */ });
+  void loadMarinaVessel("speedboat").then((model) => {
+    if (dead) {
+      releaseModel(model);
+      return;
+    }
+    for (const anchor of tenderDocks) {
+      anchor.children[0].visible = false;
+      anchor.add(model.clone(true));
+    }
+    boat.children[0].visible = false;
+    boat.add(model);
+    canvas.dataset.speedboat = "loaded";
+  }).catch(() => { canvas.dataset.speedboat = "fallback"; });
+  void loadMarinaVessel("cruiser").then((model) => {
+    if (dead) {
+      releaseModel(model);
+      return;
+    }
+    mooredProxy.visible = false;
+    moored.add(model);
+    canvas.dataset.cruiser = "loaded";
+  }).catch(() => { canvas.dataset.cruiser = "fallback"; });
   canvas.dataset.partyCast = "0";
   for (const slot of partyCast) {
     const { pivot } = slot;
@@ -198,10 +267,14 @@ export function mountMarinaGym(container: HTMLElement): () => void {
     marker.visible = !!stop;
     if (stop) marker.position.set(stop.x, .24, stop.z);
   }
+  const cameras = ["Helm camera", "Party camera", "Yacht exterior"];
+  function setView(index: number) {
+    cameraIndex = index % cameras.length;
+    view.textContent = cameras[(cameraIndex + 1) % cameras.length];
+    canvas.dataset.camera = ["helm", "party", "yacht"][cameraIndex];
+  }
   function switchView() {
-    partyCam = !partyCam;
-    view.textContent = partyCam ? "Helm camera" : "Party camera";
-    view.setAttribute("aria-pressed", String(partyCam));
+    setView(cameraIndex + 1);
   }
   function reset() {
     boat.position.set(-15, 0, 35);
@@ -214,7 +287,7 @@ export function mountMarinaGym(container: HTMLElement): () => void {
       w.age = 9;
       w.m.visible = false;
     });
-    if (partyCam) switchView();
+    setView(0);
     objective();
     camera.position.set(-18, 5, 44);
     camera.lookAt(boat.position);
@@ -277,7 +350,7 @@ export function mountMarinaGym(container: HTMLElement): () => void {
       Math.abs(x - 29) < 4.5 && Math.abs(z + 42) < 10 || x < -24 || Math.abs(x) > 71 || z < -77 ||
       z > 58;
     if (blocked) speed *= -.22;
-    else boat.position.set(x, Math.sin(t * 2.5) * .04, z);
+    else boat.position.set(x, swellHeight(x, z, t), z);
     boat.rotation.set(Math.sin(t * 2.5) * .008 + speed * .004, heading, -steer * speed * .011, "YXZ");
     const stop = stops[step];
     if (
@@ -291,6 +364,7 @@ export function mountMarinaGym(container: HTMLElement): () => void {
     marker.position.y = .26 + Math.sin(t * 3) * .05;
     speedLabel.textContent = `${Math.round(Math.abs(speed) * 1.944)} kn`;
     party.rotation.z = .009 * Math.sin(t * .72);
+    party.position.y = swellHeight(party.position.x, party.position.z, t) * .65;
     moored.rotation.z = .012 * Math.cos(t * .67);
     partyCast.forEach(({ pivot, yaw }, i) => {
       const phase = t * 1.13 + i * 1.7;
@@ -319,6 +393,19 @@ export function mountMarinaGym(container: HTMLElement): () => void {
     }
     pos.needsUpdate = true;
     normals.needsUpdate = true;
+    for (const { vessel, patch } of contact) {
+      const { x, z } = vessel.position;
+      const yaw = vessel.rotation.y;
+      const sine = Math.sin(yaw), cosine = Math.cos(yaw);
+      patch.position.set(x, 0, z);
+      patch.rotation.y = yaw;
+      const points = patch.geometry.attributes.position;
+      for (let i = 0; i < points.count; i++) {
+        const u = points.getX(i), v = points.getZ(i);
+        points.setY(i, swellHeight(x + u * cosine + v * sine, z - u * sine + v * cosine, t) + .088);
+      }
+      points.needsUpdate = true;
+    }
     trail += dt;
     if (trail > .105 && Math.abs(speed) > 1) {
       trail = 0;
@@ -327,10 +414,11 @@ export function mountMarinaGym(container: HTMLElement): () => void {
         w.age = 0;
         w.side = side;
         w.angle = heading;
+        w.force = Math.min(1, Math.abs(speed) / 7);
         w.m.position.set(
-          boat.position.x + Math.sin(heading) * 2.25 + side * .65 * Math.cos(heading),
-          .2,
-          boat.position.z + Math.cos(heading) * 2.25 - side * .65 * Math.sin(heading),
+          boat.position.x + Math.sin(heading) * 2.94 + side * .65 * Math.cos(heading),
+          .12,
+          boat.position.z + Math.cos(heading) * 2.94 - side * .65 * Math.sin(heading),
         );
         w.m.rotation.y = heading + side * .43;
       }
@@ -341,14 +429,19 @@ export function mountMarinaGym(container: HTMLElement): () => void {
       if (!w.m.visible) continue;
       w.m.position.x += dt * w.side * Math.cos(w.angle);
       w.m.position.z -= dt * w.side * Math.sin(w.angle);
-      w.m.scale.set(.28 + w.age * .45, 1 + w.age * .48, 1);
-      w.m.material.opacity = .7 * (1 - w.age / 1.72);
+      w.m.position.y = swellHeight(w.m.position.x, w.m.position.z, t) + .063;
+      w.m.scale.set(.82 + w.age * .69, 2.15 + w.age * .85, 1);
+      w.m.material.opacity = .78 * w.force * (1 - w.age / 1.72);
     }
-    if (partyCam) {
-      desired.set(2.95, 3.63, -17.7);
-      look.set(-.1, 2.84, -21.85);
+    if (cameraIndex === 1) {
+      desired.set(3.33, 3.61, -17.8);
+      look.set(0, 2.95, -22.0);
+    } else if (cameraIndex === 2) {
+      desired.set(17, 5.5, -13.3);
+      look.set(.2, 2, -29);
     } else {
-      desired.set(boat.position.x + Math.sin(heading) * 8, 4.3, boat.position.z + Math.cos(heading) * 8);
+      desired.set(boat.position.x + Math.sin(heading) * 8 + Math.cos(heading) * 2.15, 3.9,
+        boat.position.z + Math.cos(heading) * 8 - Math.sin(heading) * 2.15);
       look.set(boat.position.x - Math.sin(heading) * 4, 1, boat.position.z - Math.cos(heading) * 4);
     }
     camera.position.lerp(desired, 1 - Math.exp(-dt * 5));
@@ -371,8 +464,9 @@ export function mountMarinaGym(container: HTMLElement): () => void {
       return;
     }
     renderer = r;
-    backend = rendererLabel(r);
-    canvas.dataset.renderer = backend;
+    r.toneMapping = T.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.06;
+    canvas.dataset.renderer = rendererLabel(r);
     canvas.dataset.ready = "true";
     resize();
     last = performance.now();
@@ -392,9 +486,49 @@ export function mountMarinaGym(container: HTMLElement): () => void {
     }
     releaseModel(scene);
     clearFinishes();
+    if (scene.environment !== reflectedSky) scene.environment?.dispose();
+    reflectedSky.dispose();
     sky.dispose();
     container.replaceChildren();
   };
+}
+
+function swellHeight(x: number, z: number, time: number) {
+  return .11 * Math.sin(x * .16 + z * .21 + time * .85) +
+    .065 * Math.sin(x * .27 - z * .12 + time * 1.03);
+}
+
+function waterContactTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(32, 32, 12, 32, 32, 32);
+  gradient.addColorStop(0, "#ffffff");
+  gradient.addColorStop(.63, "#ffffff78");
+  gradient.addColorStop(1, "#ffffff00");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  return new T.CanvasTexture(canvas);
+}
+
+function wakeFoamTexture() {
+  const size = 96;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = (2 * x - size) / size;
+      const v = (2 * y - size) / size;
+      const wash = Math.max(0, 1 - Math.hypot(u * 1.12 + .19 * Math.sin(v * 7), v));
+      const streak = .53 + .47 * Math.sin(x * 1.39 + Math.sin(y * .39) * 2.4);
+      const i = (y * size + x) * 4;
+      pixels.set([255, 255, 255, Math.round(255 * wash * wash * streak)], i);
+    }
+  }
+  const texture = new T.DataTexture(pixels, size, size);
+  texture.magFilter = T.LinearFilter;
+  texture.minFilter = T.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 function releaseModel(root: T.Object3D) {
@@ -429,7 +563,7 @@ function windRippleTexture() {
       const cross = Math.cos(4 * u - 9 * v + .6 * Math.sin(3 * u - v));
       const fine = Math.cos(5 * u + 16 * v + Math.sin(u - v));
       const nx = .1 * wind + .13 * cross + .055 * fine;
-      const ny = .46 * wind - .23 * cross + .19 * fine;
+      const ny = .27 * wind - .22 * cross + .18 * fine;
       const length = Math.hypot(nx, ny, 1), i = (y * size + x) * 4;
       pixels[i] = 127.5 + 127.5 * nx / length;
       pixels[i + 1] = 127.5 + 127.5 * ny / length;

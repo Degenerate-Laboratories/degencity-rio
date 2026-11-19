@@ -2,10 +2,13 @@ import {
   AmbientLight, BoxGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, FogExp2, Group,
   HemisphereLight, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
   PointLight, RepeatWrapping, RingGeometry, Scene, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, type Material,
+  type Object3D,
 } from "three/webgpu";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import concreteAlbedo from "../gym/surfaces/concrete-albedo.jpg";
 import concreteRoughness from "../gym/surfaces/concrete-roughness.jpg";
 import { loadRealisticReviewModel, setRealisticVehicleDamage } from "../../content/realistic/models";
+import helicopterModel from "./assets/lofted-helicopter.glb?url";
 
 export type EffectPreset = "grenade" | "hatchback" | "helicopter" | "cascade";
 export const effectNames: Record<EffectPreset, string> = {
@@ -140,35 +143,37 @@ export function makeEffectsScene() {
 
   const aircraft = new Group();
   scene.add(aircraft);
+  const aircraftProxy = new Group();
+  aircraft.add(aircraftProxy);
   const shell = paint(0x60716b, .46);
   const body = new Mesh(new SphereGeometry(1, 20, 14), shell);
   body.scale.set(.81, .77, 1.64);
-  aircraft.add(body);
+  aircraftProxy.add(body);
   const cockpit = new Mesh(new SphereGeometry(1, 20, 12), gloss);
   cockpit.scale.set(.76, .59, .83);
   cockpit.position.set(0, .13, .98);
-  aircraft.add(cockpit);
-  box(aircraft, shell, .065, .32, .72, 0, .58, 1.11);
+  aircraftProxy.add(cockpit);
+  box(aircraftProxy, shell, .065, .32, .72, 0, .58, 1.11);
   const boom = new Mesh(new CylinderGeometry(.12, .28, 2.54, 10), shell);
   boom.position.set(0, .11, -2.23);
   boom.rotation.x = -1.72;
-  aircraft.add(boom);
+  aircraftProxy.add(boom);
   const fin = new Mesh(new ConeGeometry(.39, .96, 4), shell);
   fin.position.set(0, .48, -3.35);
-  aircraft.add(fin);
+  aircraftProxy.add(fin);
   for (const side of [-1, 1]) {
     const x = side * .7;
-    box(aircraft, dark, .08, .08, 2.8, x, -.9, .04);
-    for (const z of [-.62, .62]) box(aircraft, dark, .08, .52, .08, x, -.72, z).rotation.z = side * .43;
-    box(aircraft, yellow, .07, .22, .89, side * .78, -.14, -.18);
+    box(aircraftProxy, dark, .08, .08, 2.8, x, -.9, .04);
+    for (const z of [-.62, .62]) box(aircraftProxy, dark, .08, .52, .08, x, -.72, z).rotation.z = side * .43;
+    box(aircraftProxy, yellow, .07, .22, .89, side * .78, -.14, -.18);
   }
   const nav = new Mesh(new SphereGeometry(.09, 8, 7), new MeshBasicMaterial({ color: 0xff5448 }));
   nav.position.set(-.8, -.1, -.06);
   aircraft.add(nav);
   const rotor = new Group();
   rotor.position.y = 1.06;
-  aircraft.add(rotor);
-  box(aircraft, dark, .14, .43, .14, 0, .92, 0);
+  aircraftProxy.add(rotor);
+  box(aircraftProxy, dark, .14, .43, .14, 0, .92, 0);
   for (const rotation of [0, Math.PI / 2]) {
     const blade = new Group();
     blade.rotation.y = rotation;
@@ -178,9 +183,27 @@ export function makeEffectsScene() {
   }
   const tail = new Group();
   tail.position.set(.13, .38, -3.42);
-  aircraft.add(tail);
+  aircraftProxy.add(tail);
   box(tail, dark, .055, .8, .092, 0, 0, 0);
   box(tail, dark, .055, .092, .8, 0, 0, 0);
+  let detailedRotors: { main: Object3D; tail: Object3D } | undefined;
+  if (typeof document !== "undefined") {
+    void new GLTFLoader().loadAsync(helicopterModel).then(({ scene: model }) => {
+      const main = model.getObjectByName("MainRotor");
+      const tailRotor = model.getObjectByName("TailRotor");
+      if (disposed || !main || !tailRotor) {
+        disposeGroup(model);
+        return;
+      }
+      model.scale.setScalar(.72);
+      model.position.y = -.92;
+      main.rotation.y = rotor.rotation.y;
+      tailRotor.rotation.x = tail.rotation.x;
+      aircraft.add(model);
+      detailedRotors = { main, tail: tailRotor };
+      aircraftProxy.visible = false;
+    }).catch(() => { /* Keep the local rotorcraft proxy active. */ });
+  }
   const vehicleShadow = new Mesh(new PlaneGeometry(2, 3.9), new MeshBasicMaterial({ color: 0x14181a, transparent: true, opacity: .27, depthWrite: false }));
   vehicleShadow.rotation.x = -Math.PI / 2;
   vehicleShadow.rotation.z = -.48;
@@ -317,6 +340,10 @@ export function makeEffectsScene() {
     aircraft.rotation.set(.31 * Math.sin(glide * Math.PI) + .14 * glide, -.56 + .43 * glide, -.72 * glide);
     rotor.rotation.y += dt * (24 * Math.max(0, 1 - flight) + (flight ? 0 : .6));
     tail.rotation.x += dt * 37 * Math.max(0, 1 - flight);
+    if (detailedRotors) {
+      detailedRotors.main.rotation.y = rotor.rotation.y;
+      detailedRotors.tail.rotation.x = tail.rotation.x;
+    }
     nav.visible = flight < 1 && time % 1.2 < .55;
     aircraftShadow.position.set(aircraft.position.x, .025, aircraft.position.z);
     aircraftShadow.material.opacity = .18 + .18 * glide;
