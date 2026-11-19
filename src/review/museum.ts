@@ -51,7 +51,7 @@ function plain(value: string): string {
 }
 
 function sourceLink(url: string, label: string): string {
-  return `<a class="outline-button" href="${url}" target="_blank" rel="noreferrer">${label}</a>`;
+  return url ? `<a class="outline-button" href="${url}" target="_blank" rel="noreferrer">${label}</a>` : "";
 }
 
 const sheet = table(gamesheet);

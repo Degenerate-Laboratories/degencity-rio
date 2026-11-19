@@ -2,6 +2,7 @@ import "./shell.css";
 import { mountMuseum } from "./museum";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
+const publicReview = import.meta.env.MODE === "public";
 
 app.innerHTML = `
   <a class="skip-link" href="#review-content">Skip to content</a>
@@ -15,13 +16,14 @@ app.innerHTML = `
         <a href="#map" data-place="map">Map</a>
         <a href="#zoo" data-place="zoo">Zoo</a>
         <a href="#gym" data-place="gym">Gym</a>
+        ${publicReview ? '<a href="/rio/">Journal</a>' : ""}
       </nav>
       <button class="notes-open" type="button">Review notes</button>
     </div>
   </header>
   <main id="review-content" class="review-content" tabindex="-1"></main>
   <footer class="site-footer">
-    <div><strong>DegenCity Rio</strong><span>Local preproduction review</span></div>
+    <div><strong>DegenCity Rio</strong><span>${publicReview ? "Hackathon prototype" : "Local preproduction review"}</span></div>
     <a href="https://rystorm.com/blog/gyms-zoos-museums-your-documentation-should-be-in-game" target="_blank" rel="noreferrer">Museum, zoo and gym reference</a>
   </footer>
   <dialog class="notes-dialog" aria-labelledby="notes-title">

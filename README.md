@@ -4,6 +4,8 @@ An original desktop-browser crime satire set in contemporary Rio. Lia Nascimento
 
 This is the planning repository for OpenGame Game Jam #1. Start with the [Gamesheet](GAMESHEET.md). The local review build contains a design museum, a real-world atlas, a model zoo and a playable systems gym. The first campaign implementation is the vertical slice in the [production plan](docs/PRODUCTION.md).
 
+The [hackathon journal](https://degencity.ai/rio/) publishes dated milestones and links to the [playable prototype](https://degencity.ai/rio/review/). Add the next post through the [milestone workflow](docs/HACKATHON-HOSTING.md#add-a-milestone).
+
 | Document | Contents |
 | --- | --- |
 | [Local review](docs/REVIEW.md) | Setup, museum, model zoo and playable gym |

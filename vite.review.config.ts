@@ -1,7 +1,19 @@
 import { defineConfig } from "vite";
 
-export default defineConfig({
+const hiddenDocument = "\0review:private-document";
+
+export default defineConfig(({ mode }) => ({
   base: "./",
+  plugins: mode === "public" ? [{
+    name: "public-review-documents",
+    enforce: "pre",
+    resolveId(source) {
+      if (source.endsWith(".md?url")) return hiddenDocument;
+    },
+    load(id) {
+      if (id === hiddenDocument) return 'export default "";';
+    },
+  }] : [],
   server: {
     host: "127.0.0.1",
     port: 5173,
@@ -13,4 +25,4 @@ export default defineConfig({
       input: "review/index.html",
     },
   },
-});
+}));

@@ -1,0 +1,15 @@
+{
+  "name": "degencity-rio-hackathon",
+  "compatibility_date": "2026-01-14",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "degencity.ai/rio", "zone_name": "degencity.ai" },
+    { "pattern": "degencity.ai/rio/*", "zone_name": "degencity.ai" }
+  ],
+  "assets": {
+    "directory": "./dist-public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}

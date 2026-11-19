@@ -1,0 +1,65 @@
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "vite";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const output = join(root, "dist-public");
+const maxAssetBytes = 25 * 1024 * 1024;
+const forbiddenSource = /\.(?:md|mdx|map|ts|tsx)$/i;
+const privateLogSignature = "This is the append-only record for the jam entry.";
+
+async function validateAssets(directory, packageRoot) {
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    const asset = relative(packageRoot, path);
+    if (entry.name.startsWith(".") || forbiddenSource.test(entry.name)) {
+      throw new Error(`Private source in the public package: ${asset}`);
+    }
+    if (entry.isDirectory()) {
+      await validateAssets(path, packageRoot);
+      continue;
+    }
+    if (!entry.isFile()) {
+      throw new Error(`Expected a regular public asset: ${asset}`);
+    }
+    if ((await stat(path)).size > maxAssetBytes) {
+      throw new Error(`Public asset exceeds the Cloudflare 25 MiB limit: ${asset}`);
+    }
+    if (/\.(?:html|js|json|txt)$/i.test(entry.name)) {
+      const content = await readFile(path, "utf8");
+      if (content.includes(privateLogSignature) || content.includes("sourceMappingURL=")) {
+        throw new Error(`Private source embedded in the public package: ${asset}`);
+      }
+    }
+  }
+}
+
+const staging = await mkdtemp(join(root, "node_modules", ".rio-public-"));
+const rio = join(staging, "rio");
+try {
+  await build({
+    root,
+    configFile: join(root, "vite.review.config.ts"),
+    mode: "public",
+    publicDir: false,
+    build: { outDir: rio, emptyOutDir: true, sourcemap: false },
+  });
+  execFileSync(process.execPath, [join(root, "scripts", "build-milestones.mjs"), rio], {
+    cwd: root,
+    stdio: "inherit",
+  });
+  for (const entry of ["index.html", "review/index.html"]) {
+    if (!(await stat(join(rio, entry))).isFile()) {
+      throw new Error(`Missing public entry: rio/${entry}`);
+    }
+  }
+  await validateAssets(staging, staging);
+
+  await rm(output, { recursive: true, force: true });
+  await rename(staging, output);
+  console.log("Public build ready in dist-public/rio");
+} finally {
+  await rm(staging, { recursive: true, force: true });
+}

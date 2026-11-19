@@ -11,4 +11,6 @@ artifacts/
 .DS_Store
 *.local
 dist-review/
+dist-public/
+.wrangler/
 

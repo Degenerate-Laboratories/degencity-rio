@@ -23,6 +23,7 @@
   "scripts": {
     "review": "vite --config vite.review.config.ts",
     "build:review": "vite build --config vite.review.config.ts",
+    "build:public": "node scripts/build-public.mjs",
     "preview:review": "vite preview --config vite.review.config.ts --host 127.0.0.1",
     "check": "tsc --noEmit"
   }
