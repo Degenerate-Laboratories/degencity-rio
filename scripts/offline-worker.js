@@ -2,6 +2,7 @@
 const scope = self.registration.scope;
 const prefix = "degencity-rio/" + scope + "/";
 const cacheName = prefix + revision;
+const entryKey = new URL("index.html",scope).href;
 const inventory = new Set(files.map(file => new URL(file,scope).href));
 self.addEventListener("install",event => {
   event.waitUntil((async () => {
@@ -10,7 +11,14 @@ self.addEventListener("install",event => {
     const copy = async () => {
       while (queue.length) {
         const url = queue.pop();
-        await cache.add(new Request(url,{cache:"reload"}));
+        if (url === entryKey) {
+          // Directory-index hosts redirect index.html. Offline navigation needs a response fetched directly.
+          const page = await fetch(scope,{cache:"reload",redirect:"error"});
+          if (!page.ok) throw new Error("Could not cache the game entry: "+page.status);
+          await cache.put(entryKey,page);
+        } else {
+          await cache.add(new Request(url,{cache:"reload"}));
+        }
       }
     };
     try {
@@ -34,7 +42,7 @@ self.addEventListener("fetch",event => {
   const target = new URL(request.url);
   target.search = "";
   let key = target.href;
-  if (key === scope) key = new URL("index.html",scope).href;
+  if (key === scope) key = entryKey;
   if (!inventory.has(key)) {
     if (key.startsWith(new URL("assets/",scope).href)) event.respondWith((async()=>{
       for(const name of (await caches.keys()).filter(n=>n.startsWith(prefix)&&n!==cacheName)){

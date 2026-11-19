@@ -16,7 +16,7 @@ app.innerHTML = `
         <a href="#map" data-place="map">Map</a>
         <a href="#zoo" data-place="zoo">Zoo</a>
         <a href="#gym" data-place="gym">Gym</a>
-        ${publicReview ? '<a href="/rio/devblog/">Devblog</a>' : ""}
+        ${publicReview ? '<a href="/devblog/">Devblog</a>' : ""}
       </nav>
       <button class="notes-open" type="button">Review notes</button>
     </div>

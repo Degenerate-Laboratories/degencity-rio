@@ -1,6 +1,6 @@
 # Hackathon site hosting
 
-The apex `https://degencity.ai/` opens the city overview at `/rio/`. The locally built Play entry at `/rio/play/` serves the standalone world. The technical archive lives at `/rio/devblog/` and links into the [development review](https://degencity.ai/rio/review/).
+The apex serves the city overview directly at `https://degencity.ai/`. The Play button opens the standalone world at `/play/`. The technical archive lives at `/devblog/` and links to the [development review](https://degencity.ai/review/).
 
 ## Add a milestone
 
@@ -15,7 +15,7 @@ npm run build:public
 wrangler dev --config wrangler.jsonc --ip 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8787/` and follow Play and Devblog from the landing page. Check a post permalink and a review exhibit. The WebGL 2 review fallback is at `/rio/review/?renderer=webgl2`. The build stages the public development review and the generated site pages under `rio/`, then validates the entry points and asset limits before replacing `dist-public`.
+Open `http://127.0.0.1:8787/` and follow Play and Devblog from the landing page. Check a post permalink and a review exhibit. The WebGL 2 review fallback is at `/review/?renderer=webgl2`. The build stages the overview at the root and checks entry points and asset sizes before replacing `dist-public`.
 
 ## Deploy
 
@@ -28,10 +28,10 @@ wrangler deploy --config wrangler.jsonc --dry-run
 wrangler deploy --config wrangler.jsonc
 ```
 
-The Worker attaches to `degencity.ai/*`. The apex root and `/rio` redirect to `/rio/`. The old game links at `/play`, `/rio.html`, and under `/cities/rio` redirect to `/rio/play/` with their query strings intact. Cloudflare serves matching static assets directly, including review exhibits, the devblog and milestone permalinks. Missing paths return HTTP 404 and unsupported methods on legacy paths return HTTP 405. [Cloudflare static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
+The Worker handles `degencity.ai/*`. Existing bookmarks under `/rio/` lead to their corresponding root paths and preserve query strings. Old game links at `/rio.html` and under `/cities/rio` lead to `/play/`. Cloudflare serves the published assets, including review exhibits, the devblog and milestone permalinks. Missing paths return HTTP 404 and unsupported methods on legacy paths return HTTP 405. [Cloudflare static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
 
-After deployment, check the apex redirect, a query-bearing `/rio` redirect, the Rio landing page, a Devblog post, the loading montage and world Play action, the development review and a legacy path. Check that missing files and unknown apex paths return 404. Record the Worker version and public smoke-test results in the devlog.
+After deployment, run `node scripts/check-hosting.mjs https://degencity.ai/` to check the direct apex response, public entries, legacy bookmarks and missing pages. In the browser, follow Play through the montage, travel to another district, then reload offline after installation. Record the Worker version and public smoke-test results in the local devlog.
 
-## Roll back the apex cutover
+## Roll back a deployment
 
-Restore the saved apex route assignments and the original `/rio` and `/rio/*` routes for the hackathon Worker. If the apex catch-all was added during cutover, remove it. Restore the previous hackathon deployment if the prior `/rio` build is also needed. Verify the legacy apex and Rio routes independently. [Cloudflare version rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
+Record the active Worker version before deploying. To restore that release, use `wrangler rollback <previous-version-id> --config wrangler.jsonc` and verify the landing page and Play entry for that version. The root-hosting change uses the existing `degencity.ai/*` Worker route. [Cloudflare version rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)

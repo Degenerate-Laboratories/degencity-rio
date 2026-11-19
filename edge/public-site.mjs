@@ -1,38 +1,37 @@
 const redirects = new Map([
-  ["/", "/rio/"],
-  ["/index.html", "/rio/"],
-  ["/rio", "/rio/"],
-  ["/cities", "/rio/"],
-  ["/cities/", "/rio/"],
-  ["/cities/rio", "/rio/play/"],
-  ["/play", "/rio/play/"],
-  ["/play/", "/rio/play/"],
-  ["/rio.html", "/rio/play/"],
-  ["/rio/play", "/rio/play/"],
+  ["/index.html", "/"],
+  ["/rio", "/"],
+  ["/rio/", "/"],
+  ["/cities", "/"],
+  ["/cities/", "/"],
+  ["/cities/rio", "/play/"],
+  ["/play", "/play/"],
+  ["/rio.html", "/play/"],
 ]);
 
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") {
-      return new Response(null, {
-        status: 405,
-        headers: { Allow: "GET, HEAD" },
-      });
+      return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
 
     const url = new URL(request.url);
-    const destination = url.pathname.startsWith("/cities/rio/")
-      ? "/rio/play/"
-      : redirects.get(url.pathname);
-    if (destination) {
-      url.pathname = destination;
+    const legacy = url.pathname.startsWith("/cities/rio/") ? "/play/" : redirects.get(url.pathname);
+    if (legacy) {
+      url.pathname = legacy;
       return Response.redirect(url, 307);
     }
 
     if (url.pathname.startsWith("/rio/")) {
-      return env.ASSETS.fetch(request);
+      // Let the asset service resolve directory indexes and keep missing legacy URLs a 404.
+      url.pathname = url.pathname.slice("/rio".length);
+      const asset = await env.ASSETS.fetch(new Request(url, { method: "HEAD", redirect: "manual" }));
+      const location = asset.headers.get("Location");
+      if (location) url.pathname = new URL(location, url).pathname;
+      if (asset.ok || location) return Response.redirect(url, 307);
+      return new Response(null, { status: asset.status });
     }
 
-    return new Response(null, { status: 404 });
+    return env.ASSETS.fetch(request);
   },
 };

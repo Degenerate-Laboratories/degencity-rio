@@ -53,10 +53,10 @@ export const milestones: Milestone[] = [
       },
     ],
     links: [
-      { label: 'Cash Only development lab', href: '/rio/review/#gym/cash-only' },
-      { label: 'Try the Systems court', href: '/rio/review/#gym/controls' },
-      { label: 'Replay the effects', href: '/rio/review/#gym/effects' },
-      { label: 'Marina development lab', href: '/rio/review/#gym/marina' },
+      { label: 'Cash Only development lab', href: '/review/#gym/cash-only' },
+      { label: 'Try the Systems court', href: '/review/#gym/controls' },
+      { label: 'Replay the effects', href: '/review/#gym/effects' },
+      { label: 'Marina development lab', href: '/review/#gym/marina' },
     ],
   },
   {
@@ -78,8 +78,8 @@ export const milestones: Milestone[] = [
       ] },
     ],
     links: [
-      { label: 'Read the game sheet in the Museum', href: '/rio/review/#museum/gamesheet' },
-      { label: 'Inspect the mission briefs', href: '/rio/review/#museum/plot' },
+      { label: 'Read the game sheet in the Museum', href: '/review/#museum/gamesheet' },
+      { label: 'Inspect the mission briefs', href: '/review/#museum/plot' },
     ],
   },
   {
@@ -101,8 +101,8 @@ export const milestones: Milestone[] = [
       ] },
     ],
     links: [
-      { label: 'Inspect the marina development lab', href: '/rio/review/#gym/marina' },
-      { label: 'See the yacht concept in the Museum', href: '/rio/review/#museum/art/marina-party' },
+      { label: 'Inspect the marina development lab', href: '/review/#gym/marina' },
+      { label: 'See the yacht concept in the Museum', href: '/review/#museum/art/marina-party' },
     ],
   },
   {
@@ -124,7 +124,7 @@ export const milestones: Milestone[] = [
       ] },
     ],
     links: [
-      { label: 'Inspect the hatchback in the Zoo', href: '/rio/review/#zoo/hatchback' },
+      { label: 'Inspect the hatchback in the Zoo', href: '/review/#zoo/hatchback' },
       { label: 'Original five-door model', href: 'https://www.innerscene.com/tools/library/3d-parts/blue-five-door-compact-hatchback-5b95b2a0' },
       { label: 'Original apartment modules', href: 'https://polyhaven.com/a/modular_urban_apartments_facade' },
     ],

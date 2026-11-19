@@ -5,13 +5,13 @@ import { milestones } from "../src/content/milestones.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const destination = process.argv[2];
-if (!destination) throw new Error("Pass the build directory that will serve /rio/.");
+if (!destination) throw new Error("Pass the public site build directory.");
 const output = resolve(destination);
 const site = "https://degencity.ai";
-const home = "/rio/";
-const journal = "/rio/devblog/";
-const play = "/rio/play/";
-const prototype = "/rio/review/";
+const home = "/";
+const journal = "/devblog/";
+const play = "/play/";
+const prototype = "/review/";
 const ordered = [...milestones].sort((a, b) =>
   b.date.localeCompare(a.date) || Number(Boolean(a.legacyMilestone)) - Number(Boolean(b.legacyMilestone)),
 );

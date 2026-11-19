@@ -37,34 +37,33 @@ async function validateAssets(directory, packageRoot) {
 }
 
 const staging = await mkdtemp(join(root, "node_modules", ".rio-public-"));
-const rio = join(staging, "rio");
 try {
   await build({
     root,
     configFile: join(root, "vite.review.config.ts"),
     mode: "public",
     publicDir: false,
-    build: { outDir: rio, emptyOutDir: true, sourcemap: false },
+    build: { outDir: staging, emptyOutDir: true, sourcemap: false },
   });
-  execFileSync(process.execPath, [join(root, "scripts", "build-milestones.mjs"), rio], {
+  execFileSync(process.execPath, [join(root, "scripts", "build-milestones.mjs"), staging], {
     cwd: root,
     stdio: "inherit",
   });
   await build({
     root,
     configFile: join(root, "vite.config.ts"),
-    build: { outDir: join(rio, "play"), emptyOutDir: true, sourcemap: false },
+    build: { outDir: join(staging, "play"), emptyOutDir: true, sourcemap: false },
   });
   for (const entry of ["index.html", "play/index.html", "devblog/index.html", "review/index.html"]) {
-    if (!(await stat(join(rio, entry))).isFile()) {
-      throw new Error(`Missing public entry: rio/${entry}`);
+    if (!(await stat(join(staging, entry))).isFile()) {
+      throw new Error(`Missing public entry: /${entry}`);
     }
   }
   await validateAssets(staging, staging);
 
   await rm(output, { recursive: true, force: true });
   await rename(staging, output);
-  console.log("Public build ready in dist-public/rio");
+  console.log("Public build ready in dist-public");
 } finally {
   await rm(staging, { recursive: true, force: true });
 }

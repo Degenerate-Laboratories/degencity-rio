@@ -2,7 +2,7 @@
 
 An original offline desktop-browser world set in Rio. Walk from the Selarón steps to the arches, drive through traffic from Lapa to Copacabana and visit the hillside, yacht, estate and public airport forecourt. The regional map includes a fast-travel stop on the sand.
 
-Run `npm ci` and `npm run dev` for the main game. `npm run build` creates the standalone static package in `dist/`. The public-site build also emits the playable entry at `/rio/play/`. The regional atlas, museum and systems gyms are separate development tools. [Gamesheet](GAMESHEET.md) · [Current world and authoring handoff](docs/WORLD.md)
+Run `npm ci` and `npm run dev` for the main game. `npm run build` creates the standalone static package in `dist/`. The public site serves the overview at `/` and the playable world at `/play/`. The regional atlas, museum and systems gyms are separate development tools. [Gamesheet](GAMESHEET.md) · [Current world and authoring handoff](docs/WORLD.md)
 
 | Document | Contents |
 | --- | --- |

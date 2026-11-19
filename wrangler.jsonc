@@ -10,7 +10,7 @@
   "assets": {
     "directory": "./dist-public",
     "binding": "ASSETS",
-    "run_worker_first": ["/rio", "/rio.html", "/rio/play"],
+    "run_worker_first": ["/", "/index.html", "/play", "/play/", "/rio", "/rio/*", "/rio.html", "/cities", "/cities/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   }
