@@ -1,0 +1,291 @@
+// Traffic cars near the race car as solid bodies in its physics world. Each is a kinematic box that follows its
+// driver's pose step by step, so the race car meets something solid while the driver keeps its lane. Before each
+// step the race car's sweep is run against them: when a hard hit is coming, the box turns dynamic first, with the
+// car's own speed, so the race car never strikes an immovable box at speed. A knocked car that comes to rest
+// upright beside a lane running its way drives on; a wrecked one stays where it lies.
+import RAPIER, { type RigidBody } from "@dimforge/rapier3d-compat";
+import * as T from "three/webgpu";
+import { carTuning } from "../drive/car";
+import type { CityDrive } from "../drive/city";
+import { BODY, CAR, GROUND, PROP, WALL, groups, yawQuat } from "../drive/math";
+import { SLAB, STEP } from "../drive/sim";
+import { sweeps } from "../drive/street";
+import { region } from "../world/regional";
+import type { TrafficCar, TrafficEvent } from "../world/traffic";
+import { dimensions, type BodyType } from "../world/traffic-fleet";
+
+/** Cars within this many metres of the race car get a body. */
+const BIND_RADIUS = 60;
+/** A following body is dropped once its car is this far away. */
+const DROP_RADIUS = 75;
+/** At most this many following bodies at once. */
+const MAX_BODIES = 20;
+/** Closing speed in m/s under which a contact is a bump: the car keeps its lane and nothing is wrecked. */
+const BUMP_BELOW = 3;
+/** Closing speed in m/s from which a contact wrecks the car for good. Between the two it is knocked loose. */
+const WRECK_FROM = 7;
+/** Closing speed in m/s under which a touch does not even annoy the driver. */
+const ANNOY_FROM = 0.3;
+/** Seconds ahead the hit prediction looks: three fixed steps. */
+const LOOKAHEAD = 3 * STEP;
+/** Metres of gap still counted as contact by the prediction. */
+const CONTACT_GAP = 0.05;
+/** Kilograms of each kind against the 3,800 kg race car. Kinds not named here use `MASS_OTHER`. */
+const MASS: Partial<Record<BodyType, number>> = { hatch: 1100, sedan: 1300, van: 1900, bike: 190, viatura: 1500, cunha: 2300 };
+/** Kilograms of the supercars. */
+const MASS_OTHER = 1450;
+/** Vehicles over this mass in the fleet table (buses, lorries, armoured units, the tank) never come loose from a hit. */
+const FIXED_ABOVE = 3000;
+/** Heat for knocking a car out of its lane. A wreck adds 4, a responder 8, as before. */
+const KNOCK_HEAT = 1;
+/** A knocked car is at rest under this speed in m/s and spin in rad/s, and upright within this many radians. */
+const REST_SPEED = 0.5, REST_SPIN = 0.5, UPRIGHT = 0.3;
+/** Seconds at rest before a knocked car drives on. */
+const REST_SECONDS = 1;
+/** Metres the race car must be from a knocked car for it to drive on. */
+const REJOIN_CLEAR = 8;
+/** Seconds after a knock that a car still not back in a lane stays a wreck. */
+const GIVE_UP = 10;
+/** Loose cars kept simulating before the oldest is retired. */
+const LOOSE_CAP = 14;
+/** Seconds a driver stays annoyed before another bump counts again. */
+const BUMP_COOLDOWN = 2;
+/** Seconds with no frame after which the sim is taken to have stopped (a story ride) and following bodies are rebuilt. */
+const STALE = 0.3;
+/** Metres a following body may be asked to move in one frame. Further, its car has jumped and the body is rebuilt. */
+const JUMP = 3;
+/**
+ * Metres the ground slab under a loose car reaches past its box on each side. It is laid under the car every frame,
+ * centred where the car will be half a frame on, so this covers a frame's slide and a little tumble.
+ */
+const SLAB_MARGIN = 0.5;
+/**
+ * A hit costs heat only when the player's car carries more than this share of the closing speed: it drove into the
+ * other car. Traffic that drives into a stopped or slower race car is knocked or wrecked all the same, at no heat.
+ */
+const FAULT_SHARE = 0.5;
+/** m/s of the race car's own speed toward a car that makes a hit its fault whatever the other car was doing, so a head-on ram costs heat. */
+const FAULT_DRIVE = 3;
+/**
+ * Metres the box is inset from the car's length and width. The gun tests traffic against the full box after its
+ * physics ray, so the collider must sit inside it for a shot to reach the car rather than stop at its body.
+ */
+const INSET = 0.03;
+
+/** What this layer needs of the traffic. */
+export interface TrafficHooks {
+  near(x: number, z: number, radius: number): TrafficCar[];
+  seize(car: TrafficCar): void;
+  retire(car: TrafficCar): void;
+  release(car: TrafficCar, at: { x: number; y: number; z: number; yaw: number }): boolean;
+  events: TrafficEvent[];
+}
+/** A box on the ground plane: centre, unit nose direction, half length and width, velocity. */
+interface Box { x: number; z: number; fx: number; fz: number; hl: number; hw: number; vx: number; vz: number }
+interface Bound {
+  car: TrafficCar; body: RigidBody; half: { x: number; y: number; z: number };
+  mode: "follow" | "knock" | "wreck";
+  /** Where a following body starts this frame and where it is to end, as position and rotation. */
+  from: { p: T.Vector3; q: T.Quaternion }; to: { p: T.Vector3; q: T.Quaternion };
+  /** Fallback ground under a loose car. */
+  slab?: RigidBody;
+  /** Whether the player set this car loose, so that pushing it into another car is the player's doing too. */
+  fault: boolean;
+  rest: number; since: number; annoyed: number;
+}
+
+export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, mayhem?: (points: number) => void) {
+  const sim = drive.sim, world = sim.world, bound = new Map<TrafficCar, Bound>(), loose: Bound[] = [];
+  // The city draws its cars nose to +Z at a heading; a body's nose is -Z.
+  const flip = new T.Quaternion().setFromAxisAngle(T.Object3D.DEFAULT_UP, Math.PI), euler = new T.Euler(), q = new T.Quaternion(), p = new T.Vector3();
+  let lastFrame = -Infinity, time = 0, stepMs = 0, steps = 0;
+  const massOf = (t: TrafficCar) => MASS[t.type] ?? MASS_OTHER;
+  const note = (type: TrafficEvent["type"], t: TrafficCar, closing: number) => {
+    traffic.events.push({ type, car: t, at: { x: t.x, z: t.z }, closing });
+    if (traffic.events.length > 32) traffic.events.shift();
+  };
+  /** The body's centre and heading for a car's pose, `ahead` seconds along its lane at its speed. Level, so it stays inside the gun's box on a hill. */
+  function poseOf(b: Bound, ahead: number, out: { p: T.Vector3; q: T.Quaternion }) {
+    const t = b.car, fx = Math.sin(t.yaw), fz = -Math.cos(t.yaw), s = t.speed * ahead, r = yawQuat(t.yaw);
+    out.p.set(t.x + fx * s, t.y + 0.14 + b.half.y, t.z + fz * s);
+    out.q.set(r.x, r.y, r.z, r.w);
+  }
+  /** Copy a loose body's pose back onto its car, which the city draws. */
+  function readBack(b: Bound) {
+    const t = b.body.translation(), r = b.body.rotation();
+    euler.setFromQuaternion(q.set(r.x, r.y, r.z, r.w).multiply(flip), "YXZ");
+    Object.assign(b.car, { x: t.x, y: t.y - b.half.y - 0.14, z: t.z, yaw: Math.PI - euler.y, pitch: euler.x, roll: euler.z });
+  }
+
+  function bind(t: TrafficCar) {
+    const d = dimensions[t.type], half = { x: d.width / 2 - INSET, y: d.height / 2 - 0.12, z: d.length / 2 - INSET };
+    const b: Bound = { car: t, body: undefined as unknown as RigidBody, half, mode: "follow", from: { p: new T.Vector3(), q: new T.Quaternion() },
+      to: { p: new T.Vector3(), q: new T.Quaternion() }, fault: false, rest: 0, since: 0, annoyed: -Infinity };
+    poseOf(b, 0, b.to);
+    b.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(b.to.p.x, b.to.p.y, b.to.p.z).setRotation(b.to.q)
+      .setGravityScale(t.type === "bike" ? 1 : carTuning.gravity).setLinearDamping(0.35).setAngularDamping(0.5));
+    world.createCollider(RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setMass(massOf(t)).setFriction(0.7).setRestitution(0.2)
+      .setCollisionGroups(groups(CAR | SLAB, GROUND | WALL | CAR | PROP | BODY | SLAB)), b.body);
+    bound.set(t, b);
+    return b;
+  }
+  function drop(b: Bound) {
+    world.removeRigidBody(b.body);
+    if (b.slab) world.removeRigidBody(b.slab);
+    bound.delete(b.car);
+    const i = loose.indexOf(b);
+    if (i >= 0) loose.splice(i, 1);
+  }
+  /** The car leaves its driver's hands: the same body turns dynamic, moving as the car was. */
+  function loosen(b: Bound, mode: "knock" | "wreck", fault: boolean) {
+    const t = b.car, fx = Math.sin(t.yaw), fz = -Math.cos(t.yaw), speed = t.speed;
+    traffic.seize(t);
+    if (b.mode === "follow") {
+      b.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+      b.body.enableCcd(true);
+      b.body.setLinvel({ x: fx * speed, y: 0, z: fz * speed }, true);
+      b.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      b.slab = sim.addMovingGround(b.half.x + SLAB_MARGIN, b.half.z + SLAB_MARGIN, true);
+      placeSlab(b, 0);
+      loose.push(b);
+    }
+    b.mode = mode; b.rest = 0; b.since = 0; b.fault ||= fault;
+    // Past the cap the oldest wreck goes, else the oldest knock; never this one, which the caller may still push.
+    while (loose.length > LOOSE_CAP) { const old = loose.find(l => l !== b && l.mode === "wreck") ?? loose.find(l => l !== b)!; drop(old); traffic.retire(old.car); }
+  }
+  /**
+   * Ground of its own under a loose car wherever it lies, so a car knocked off the street mesh does not fall through:
+   * its footprint along its heading, where it will be `dt / 2` seconds on. Only loose cars collide with it.
+   */
+  function placeSlab(b: Bound, dt: number) {
+    const at = b.body.translation(), v = b.body.linvel();
+    drive.underlay(at.x + v.x * dt / 2, at.z + v.z * dt / 2, at.y, (x, z, from) => region.groundHeight(x, z, from), true, b.slab, yawQuat(b.car.yaw));
+  }
+  /**
+   * Gap between two boxes on the ground plane and how fast it is closing, from the separating axis between them:
+   * negative gap is overlap. `own` is the part of the closing speed carried by `a`'s own motion toward `b`.
+   */
+  function approach(a: Box, b: Box) {
+    const dx = b.x - a.x, dz = b.z - a.z, rvx = b.vx - a.vx, rvz = b.vz - a.vz;
+    let gap = -Infinity, closing = 0, own = 0;
+    for (const [ax, az] of [[a.fx, a.fz], [-a.fz, a.fx], [b.fx, b.fz], [-b.fz, b.fx]]) {
+      const along = dx * ax + dz * az, sign = along < 0 ? -1 : 1;
+      const reach = a.hl * Math.abs(a.fx * ax + a.fz * az) + a.hw * Math.abs(a.fz * ax - a.fx * az) + b.hl * Math.abs(b.fx * ax + b.fz * az) + b.hw * Math.abs(b.fz * ax - b.fx * az);
+      const g = Math.abs(along) - reach;
+      if (g > gap) { gap = g; closing = -sign * (rvx * ax + rvz * az); own = sign * (a.vx * ax + a.vz * az); }
+    }
+    return { gap, closing, own };
+  }
+  function raceBox(): Box {
+    const c = drive.car, s = c.spec, n = Math.hypot(c.forward.x, c.forward.z) || 1;
+    return { x: c.pos.x, z: c.pos.z, fx: c.forward.x / n, fz: c.forward.z / n, hl: s.length / 2 - 0.05, hw: s.width / 2, vx: c.vel.x, vz: c.vel.z };
+  }
+  /** A loose car's box as it lies now: nose along its body's -Z. */
+  function looseBox(b: Bound): Box {
+    const t = b.body.translation(), r = b.body.rotation(), v = b.body.linvel();
+    const fx = -2 * (r.x * r.z + r.w * r.y), fz = -(1 - 2 * (r.x * r.x + r.y * r.y)), n = Math.hypot(fx, fz) || 1;
+    return { x: t.x, z: t.z, fx: fx / n, fz: fz / n, hl: b.half.z, hw: b.half.x, vx: v.x, vz: v.z };
+  }
+  /**
+   * Something is about to meet a following car at `closing` m/s. Hard enough, and not one of the heavy vehicles, it
+   * comes loose now, before the solver meets an immovable box. `fault` says the player's side did the hitting, which
+   * is what costs heat. Returns whether it came loose.
+   */
+  function strike(b: Bound, closing: number, fault: boolean) {
+    const t = b.car;
+    if (closing < BUMP_BELOW || dimensions[t.type].mass > FIXED_ABOVE) {
+      if (closing >= ANNOY_FROM && time - b.annoyed > BUMP_COOLDOWN) { b.annoyed = time; note("bump", t, closing); }
+      return false;
+    }
+    const wreck = closing >= WRECK_FROM;
+    loosen(b, wreck ? "wreck" : "knock", fault);
+    if (fault) mayhem?.(wreck ? (t.chase ? 8 : 4) : KNOCK_HEAT);
+    note(wreck ? "wreck" : "knock", t, closing);
+    return true;
+  }
+
+  drive.beforeStep = (step, count) => {
+    const started = performance.now();
+    // The sim did not step for a while, as through a story ride: the cars drove on without their bodies.
+    if (step === 0 && started - lastFrame > STALE * 1000) for (const b of [...bound.values()]) if (b.mode === "follow") drop(b);
+    const c = drive.car, f = (step + 1) / count, race = raceBox(), knocked = loose.map(l => ({ l, box: looseBox(l) }));
+    for (const b of [...bound.values()]) {
+      if (b.mode !== "follow") continue;
+      if (step === 0) {
+        const r = b.body.translation(), o = b.body.rotation();
+        b.from.p.set(r.x, r.y, r.z); b.from.q.set(o.x, o.y, o.z, o.w);
+        poseOf(b, count * STEP, b.to);
+        if (b.from.p.distanceTo(b.to.p) > JUMP) { drop(b); continue; }
+      }
+      p.lerpVectors(b.from.p, b.to.p, f); q.slerpQuaternions(b.from.q, b.to.q, f);
+      // Predict contact with the race car, and with the cars it has knocked loose, before the solver sees it.
+      const t = b.car, d = dimensions[t.type], fx = Math.sin(t.yaw), fz = -Math.cos(t.yaw), spots = t.type === "bike" ? [0] : [-d.length * 0.27, d.length * 0.27];
+      const box: Box = { x: p.x, z: p.z, fx, fz, hl: b.half.z, hw: b.half.x, vx: fx * t.speed, vz: fz * t.speed };
+      let struck = false;
+      if (spots.some(o => sweeps(c, p.x + fx * o, t.y, p.z + fz * o, d.width * 0.6, d.height, LOOKAHEAD))) {
+        const { gap, closing, own } = approach(race, box);
+        if (gap - Math.max(0, closing) * LOOKAHEAD < CONTACT_GAP) { struck = strike(b, closing, own > closing * FAULT_SHARE || own >= FAULT_DRIVE); if (!struck) drive.held(); }
+      }
+      for (const { l, box: other } of knocked) {
+        if (struck || Math.abs(l.car.y - t.y) > 2.6 || (other.x - p.x) ** 2 + (other.z - p.z) ** 2 > 100) continue;
+        // A car the player set loose, sliding into this one, passes the blame on; one this car drives into does not.
+        const { gap, closing, own } = approach(other, box);
+        if (gap - Math.max(0, closing) * LOOKAHEAD < CONTACT_GAP) struck = strike(b, closing, l.fault && own > closing * FAULT_SHARE);
+      }
+      if (!struck) { b.body.setNextKinematicTranslation(p); b.body.setNextKinematicRotation(q); }
+    }
+    stepMs += performance.now() - started; steps++;
+  };
+
+  return {
+    /** Following, knocked and wrecked bodies, and the hook's total cost in ms over all the steps it has run. */
+    counts: () => ({ follow: bound.size - loose.length, knocked: loose.filter(b => b.mode === "knock").length, wrecks: loose.filter(b => b.mode === "wreck").length, hookMs: stepMs, steps }),
+    /** The bodies by car, for browser checks. */
+    bound,
+    /** A car is wrecked outright, as by a shot: the body it has, or a new one, comes loose and is returned. */
+    wreck(t: TrafficCar) {
+      const b = bound.get(t) ?? bind(t);
+      if (b.mode === "follow") mayhem?.(t.chase ? 8 : 4);
+      loosen(b, "wreck", true);
+      note("wreck", t, 0);
+      return b.body;
+    },
+    update(dt: number) {
+      lastFrame = performance.now(); time += dt;
+      const c = drive.car;
+      for (const b of [...bound.values()]) {
+        const far = Math.hypot(b.car.x - c.pos.x, b.car.z - c.pos.z);
+        if (b.mode === "follow") { if (b.car.done || b.car.seized || far > DROP_RADIUS) drop(b); continue; }
+        readBack(b);
+        const at = b.body.translation();
+        if (b.car.done || far > 230 || at.y < c.pos.y - 25) { drop(b); traffic.retire(b.car); continue; }
+        placeSlab(b, dt);
+        if (b.mode !== "knock") continue;
+        b.since += dt;
+        const v = b.body.linvel(), w = b.body.angvel(), r = b.body.rotation(), up = 1 - 2 * (r.x * r.x + r.z * r.z);
+        b.rest = Math.hypot(v.x, v.y, v.z) < REST_SPEED && Math.hypot(w.x, w.y, w.z) < REST_SPIN && up > Math.cos(UPRIGHT) ? b.rest + dt : 0;
+        if (b.rest > REST_SECONDS && far > REJOIN_CLEAR && traffic.release(b.car, b.car)) {
+          // Back in its driver's hands: kinematic again, eased from where it lies onto the lane next frame.
+          b.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+          b.body.enableCcd(false);
+          world.removeRigidBody(b.slab!); b.slab = undefined;
+          loose.splice(loose.indexOf(b), 1);
+          b.mode = "follow"; b.fault = false;
+          note("rejoin", b.car, 0);
+        } else if (b.since > GIVE_UP) b.mode = "wreck";
+      }
+      const near = traffic.near(c.pos.x, c.pos.z, BIND_RADIUS).sort((a, b) => Math.hypot(a.x - c.pos.x, a.z - c.pos.z) - Math.hypot(b.x - c.pos.x, b.z - c.pos.z));
+      let following = bound.size - loose.length;
+      for (const t of near) {
+        if (following >= MAX_BODIES) break;
+        if (bound.has(t)) continue;
+        // Not inside the race car, as after a teleport: it waits until the car has moved off.
+        const b = bind(t);
+        const fx = Math.sin(t.yaw), fz = -Math.cos(t.yaw);
+        if (approach(raceBox(), { x: t.x, z: t.z, fx, fz, hl: b.half.z, hw: b.half.x, vx: 0, vz: 0 }).gap < 0.3) { drop(b); continue; }
+        following++;
+      }
+    },
+    dispose() { drive.beforeStep = undefined; for (const b of [...bound.values()]) drop(b); },
+  };
+}

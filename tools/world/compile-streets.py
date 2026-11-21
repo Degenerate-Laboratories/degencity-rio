@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sg
 from shapely.geometry import LineString, Polygon, Point, box
+from lane_rules import lane_count
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "src/world/data"
@@ -66,17 +67,23 @@ def streets(region, districts, offsets):
             not (r.get("bridge") or r.get("tunnel") or r.get("layer")) and len(r["points"]) >= 2]
 
 
+# Paving runs from the kerb to the building line wherever a building stands within FRONT metres of the kerb.
+# CLOSE is how far a building's paving reaches out to meet the kerbside strip.
+FRONT, CLOSE = 10, 7
+
+
 def outlines(roads):
-    asphalt, sidewalks = [], []
+    asphalt, sidewalks, fronts = [], [], []
     for r in roads:
         path = LineString(r["points"])
         radius = r["width"] / 2
         asphalt.append(path.buffer(radius, quad_segs=3))
         # Even the narrow service entrances cut openings all the way through the adjoining curb.
         if r["kind"] in URBAN:
-            walk = 2.5 if r["kind"] in ARTERIAL else 1.65
+            walk = 3.0 if r["kind"] in ARTERIAL else 2.2
             sidewalks.append(path.buffer(radius + walk, quad_segs=3))
-    return asphalt, sidewalks
+            fronts.append(path.buffer(radius + FRONT, quad_segs=3))
+    return asphalt, sidewalks, fronts
 
 
 def road_markings(roads, controls):
@@ -107,8 +114,7 @@ def road_markings(roads, controls):
             continue
         width = road["width"]
         one_way = bool(road.get("oneway"))
-        lanes = int(road.get("lanes") or max(1, round(width / 3.45)))
-        lanes = max(1, min(lanes, int(width / 2.6)))
+        lanes = lane_count(width, road.get("lanes"))
         junctions = []
         for pos, key in visits[idx]:
             arms = nodes[key]
@@ -170,7 +176,7 @@ class GeometryIndex:
         return self.tree.geometries.take(self.tree.query(bounds, predicate="intersects"))
 
 
-def mesh_tile(ix, iz, cell, roads, walks, whites, yellows, obstacles, reserved):
+def mesh_tile(ix, iz, cell, roads, walks, whites, yellows, obstacles, reserved, fronts, buildings):
     x, z = ix*cell, iz*cell
     tile = box(x, z, x+cell, z+cell)
     selected = roads.at(tile.buffer(4, join_style="mitre"))
@@ -179,7 +185,12 @@ def mesh_tile(ix, iz, cell, roads, walks, whites, yellows, obstacles, reserved):
     # Work beyond the tile edge so no synthetic curb or capped road can form at a stream seam.
     apron = tile.buffer(3, join_style="mitre")
     pavement = sg.union_all(selected).intersection(apron).difference(reserved)
-    walk = sg.union_all(walks.at(apron)).intersection(apron).difference(pavement).difference(reserved)
+    walk = sg.union_all(walks.at(apron))
+    # Each building's reach is buffered on its own, so the paving is cut identically on both sides of a tile seam.
+    facades = buildings.at(apron)
+    if len(facades):
+        walk = walk.union(sg.union_all(fronts.at(apron)).intersection(sg.union_all(facades)))
+    walk = walk.intersection(apron).difference(pavement).difference(reserved)
     if not walk.is_empty:
         walk = walk.difference(sg.union_all(obstacles.at(apron)))
     walk = sg.union_all(list(parts(walk, "Polygon")))
@@ -242,7 +253,7 @@ def main():
     east = 111320*math.cos(math.radians(lat))
     offsets = {k: ((v["origin"][0]-lon)*east, (lat-v["origin"][1])*110760) for k,v in districts.items()}
     roads = streets(region, districts, offsets)
-    asphalt, walks = outlines(roads)
+    asphalt, walks, fronts = outlines(roads)
     whites, yellows, crossings = road_markings(roads, load("traffic-controls.json"))
     cell = region["cellSize"]
     buildings = []
@@ -260,12 +271,13 @@ def main():
                 buildings.append(sg.make_valid(Polygon(rings[0],rings[1:])))
     water = [sg.make_valid(Polygon(r[0], r[1:])) for r in region["water"]]
     indexes = [GeometryIndex(shapes) for shapes in (asphalt, walks, whites, yellows, buildings+water)]
+    front_index, building_index = GeometryIndex(fronts), GeometryIndex([b.buffer(CLOSE, quad_segs=2) for b in buildings])
     bounds = sg.total_bounds(asphalt)
     reserved = reserve(offsets)
     tiles = []
     for iz in range(math.floor(bounds[1]/cell), math.floor(bounds[3]/cell)+1):
         for ix in range(math.floor(bounds[0]/cell), math.floor(bounds[2]/cell)+1):
-            tile = mesh_tile(ix, iz, cell, *indexes, reserved)
+            tile = mesh_tile(ix, iz, cell, *indexes, reserved, front_index, building_index)
             if tile:
                 tiles.append(tile)
     payload = struct.pack("<4sHHI", b"RST1", cell, Q, len(tiles)) + b"".join(tiles)

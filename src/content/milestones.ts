@@ -13,6 +13,30 @@ interface Milestone {
 
 export const milestones: Milestone[] = [
   {
+    id: 'stars-a-helicopter-and-a-phone',
+    date: '2026-11-19',
+    title: 'Stars, a helicopter and a phone',
+    topic: 'Gameplay',
+    excerpt: 'The race car stopped dead on planted medians, the police circled at a distance and the HUD had little to show. We added a search you can escape, a helicopter with a door gun, a weapon wheel, a phone and a day that turns to night.',
+    cover: { file: 'heat-officers.jpg', alt: 'A white patrol car has stopped on Avenida Atlântica and two officers stand beside it, three stars lit at top right', caption: 'Gameplay capture at three stars on Avenida Atlântica.' },
+    captures: [
+      { file: 'night-atlantica.jpg', alt: 'The red race car at night on the Copacabana promenade, tail lamps lit and neon under passing cars', caption: 'Gameplay capture at 22:00. The neon and lamp flares only come on after dark.' },
+      { file: 'phone-home.jpg', alt: 'A phone on the right of the screen shows the time and four apps: contacts, map, weather and sound', caption: 'Gameplay capture of the phone, with a contact list that calls in favours.' },
+    ],
+    sections: [
+      { heading: 'Hop the kerb', paragraphs: [
+        'The car treated every planted median as a wall, because its solid test borrowed the walking rule. A median is now ground 18 cm up that the car climbs onto; only the tree in it stops you. Street furniture gives way at a crawl, and a car that is asked to move and cannot is lifted free after half a second. From the Copacabana start, a crawl in eight directions crossed the kerb, the promenade and the sand without sticking once.',
+      ] },
+      { heading: 'Lose them to lose the stars', paragraphs: [
+        'Stars now only fall while nobody can see you, and responders drive to where you were last seen. The strip flashes while they search. A unit that circles without closing in is replaced from nearer by. From three stars a helicopter comes out, circles about 35 m up and fires bursts from a door gun. It can be shot down.',
+      ] },
+      { heading: 'Hear the street', paragraphs: [
+        'The old engine was a single quiet tone. The car now uses the driving gym’s synthesised engine, turbo, wind, tyres and impacts. Responders have sirens, the helicopter has a rotor, other drivers honk when you hold them up, and people on the pavement shout through the browser’s own speech voice.',
+      ] },
+    ],
+    links: [],
+  },
+  {
     id: 'walking-under-the-lapa-arches',
     date: '2026-11-19',
     title: 'Walking under the Lapa arches',

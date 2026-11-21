@@ -11,6 +11,11 @@ import {pbrSurface} from "./surfaces";
 import {createMarinaQuay} from "./marina-quay";
 import hillsideMesh from "./data/santa-marta-ground.json";
 import waterfront from "./data/waterfront.json";
+import copaTrees from "./data/copa-trees.json";
+import hillsideTrees from "./data/hillside-trees.json";
+import copaRoofs from "./data/copa-roofs.json";
+import hillsideRoofs from "./data/hillside-roofs.json";
+import {broadleafCrown,mixers} from "./forest-crown";
 import { District, hash, insideShape, pedestrianRoads, type Point, type Road } from "./geography";
 import { glazingTexture, facadeTexture, roadTexture, sidewalkTexture, waveTexture } from "./city-materials";
 
@@ -63,6 +68,9 @@ function fillPolygon(batch:Batch,rings:Point[][],top:(x:number,z:number)=>number
   for(const [i,j,k] of faces) batch.tri(pts[k],pts[j],pts[i],tint);
 }
 
+// Ten-metre cells under the favela's surrounding forest, so the ground there is leaf litter and not bare earth.
+const forestFloor=new Set(hillsideTrees.map(([x,z])=>Math.floor(x/10)+","+Math.floor(z/10)));
+
 function terrain(district:District,ground:Batch,sea:Batch,quay:Batch,group:THREE.Group) {
   const {extent,water,greens}=district.map;
   if(district.id==="marina"){
@@ -82,7 +90,8 @@ function terrain(district:District,ground:Batch,sea:Batch,quay:Batch,group:THREE
       const a=vertices[indices[i]],b=vertices[indices[i+1]],c=vertices[indices[i+2]];
       const x=(a[0]+b[0]+c[0])/3,z=(a[2]+b[2]+c[2])/3;
       const near=district.hillside.project(x,z),green=greens.some(r=>insideShape(x,z,r));
-      ground.tri(a,b,c,green?0x9b977a:near && near.distance<near.section.half+2.4?0xb3a993:0xb5a285);
+      const wooded=forestFloor.has(Math.floor(x/10)+","+Math.floor(z/10));
+      ground.tri(a,b,c,wooded?0x5f7d3e:green?0x9b977a:near && near.distance<near.section.half+2.4?0xb3a993:0xb5a285);
     }
     return;
   }
@@ -102,7 +111,8 @@ function terrain(district:District,ground:Batch,sea:Batch,quay:Batch,group:THREE
     }
     return;
   }
-  const n=Math.ceil(2*extent/7.5),step=2*extent/n;
+  // The 4 m of the open ground outside the district: close enough to follow the cut or bank beside a graded road.
+  const n=Math.ceil(2*extent/4),step=2*extent/n;
   const lines=Array.from({length:n+1},(_,i)=>i*step-extent);
   const xs=lines,zs=lines;
   const groundY=(x:number,z:number)=>district.groundHeight(x,z)-.10;
@@ -210,9 +220,9 @@ function roadSurface(d:District,road:Road,sidewalk:Batch,paving:Batch,waves:Batc
 }
 
 function greenery(d:District,trees:StreetTree[]) {
-  const makeTree=(x:number,z:number,seed:number,palm:boolean)=>{
+  const makeTree=(x:number,z:number,seed:number,palm:boolean,height?:number)=>{
     if(!d.canMove(x,z,.24)||d.isReserved(x,z)||d.isWater(x,z) || (d.id==="lapa" && inOpenPlaza(x,z,6)))return;
-    const h=palm?6.4+seed%4:5.2+seed%4;
+    const h=height??(palm?6.4+seed%4:5.2+seed%4);
     trees.push({x,y:d.groundHeight(x,z),z,seed,height:h,palm});
   };
   for(const [i,green] of d.map.greens.entries()){
@@ -224,7 +234,31 @@ function greenery(d:District,trees:StreetTree[]) {
       if(insideShape(a,b,green) && d.nearestRoad(a,b).distance>4)makeTree(a,b,seed,d.id==="marina"&&seed%4===0);
     }
   }
+  // Street trees read from the 2024 municipal aerial photo (cityscan/trees.py): x, z, crown radius.
+  if(d.id==="copa")for(const [tx,tz,r] of copaTrees){
+    // A crown that overhangs the street has its centre above the asphalt. Stand the trunk on the nearest kerb.
+    const spot=[0,2.5,4.5].flatMap(k=>k?[0,1,2,3,4,5,6,7].map(i=>[tx+k*Math.cos(i*Math.PI/4),tz+k*Math.sin(i*Math.PI/4)]):[[tx,tz]])
+      .find(([x,z])=>{const n=d.nearestRoad(x,z,true);return !n.road || n.distance>n.road.width/2+.5;});
+    if(spot && !d.map.greens.some(g=>insideShape(spot[0],spot[1],g)))makeTree(spot[0],spot[1],hash("tree/"+tx+"/"+tz),false,Math.min(13,4.5+r*1.5));
+  }
 
+}
+
+// The regional woodland stops at a district's edge. Inside, the forest stands where the aerial photo shows canopy
+// and uses the same crown, so the join does not show.
+function forest(d:District,group:THREE.Group,rows:number[][]) {
+  const spots=rows.filter(([x,z])=>!d.isReserved(x,z) && d.nearestRoad(x,z).distance>3);
+  const crowns=new THREE.InstancedMesh(broadleafCrown(),new THREE.MeshLambertMaterial({vertexColors:true}),spots.length);
+  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.27,.49,1,5),new THREE.MeshLambertMaterial({color:0x685c46}),spots.length);
+  const o=new THREE.Object3D(),tint=new THREE.Color();
+  spots.forEach(([x,z,r],n)=>{
+    const seed=hash(x+"/"+z),y=d.terrainHeight(x,z),height=3.5+r*.6+seed%3,radius=Math.max(4.6,r*1.3)*(.9+seed%7*.04);
+    o.position.set(x,y+height+radius*.4,z);o.rotation.set(0,seed*.16,0);o.scale.set(radius,radius*1.05,radius);o.updateMatrix();
+    crowns.setMatrixAt(n,o.matrix);crowns.setColorAt(n,tint.setHex(mixers[seed%mixers.length]));
+    o.position.y=y+height*.5;o.scale.set(.9,height+1,.9);o.updateMatrix();trunks.setMatrixAt(n,o.matrix);
+  });
+  crowns.name="District forest canopy";trunks.name="District forest trunks";
+  crowns.computeBoundingSphere();trunks.computeBoundingSphere();group.add(crowns,trunks);
 }
 
 function backdrop(d:District,group:THREE.Group) {
@@ -237,7 +271,8 @@ function backdrop(d:District,group:THREE.Group) {
   batch.addTo(group,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),"Measured distant relief");
 }
 
-export function createCity(district:District, standalone=true):THREE.Group {
+/** `handTrees` receives the street trees for a shared botanical renderer; without it the district draws its own. */
+export function createCity(district:District, standalone=true, handTrees?:(trees:StreetTree[])=>void):THREE.Group {
   const group=new THREE.Group();group.name=district.name;
   const ground=new Batch(),water=new Batch(),paving=new Batch(),sidewalk=new Batch(),waves=new Batch(),paint=new Batch();
   const walls=Array.from({length:district.hillside?8:4},()=>new Batch()),roofs=new Batch(),leaves=new Batch();
@@ -247,7 +282,8 @@ export function createCity(district:District, standalone=true):THREE.Group {
   for(const road of district.roads)roadSurface(district,road,sidewalk,paving,waves,paint,props,!standalone);
   if(district.hillside){
     const iron=new Batch(),bases=new Batch();
-    for(const b of district.map.buildings)hillsideBuilding(district,b,walls,roofs,iron,bases,fronts);
+    for(const [i,b] of district.map.buildings.entries())hillsideBuilding(district,b,walls,roofs,iron,bases,fronts,hillsideRoofs[i]);
+    if(!handTrees)forest(district,group,hillsideTrees);
     const sheet=pbrSurface("worn_corrugated_iron",0xe4e2d4,.68);
     sheet.vertexColors=true;sheet.side=THREE.DoubleSide;sheet.metalness=.44;
     const sheetRoof=iron.addTo(group,sheet,"Folded zinc roofs");if(sheetRoof)sheetRoof.castShadow=true;
@@ -261,7 +297,7 @@ export function createCity(district:District, standalone=true):THREE.Group {
       const id=Number(building.id.split("/")[1]),plan=frontagePlan("@"+district.id,index,id);
       const seed=hash(building.id);
       const roof=buildingShell(surfaces,building.rings,district.id,seed,building.height,plan,grade,true,building.type);
-      fillPolygon(roofs,building.rings,()=>roof,[0xa69d8d,0xb8aa98,0x969790][seed%3]);
+      fillPolygon(roofs,building.rings,()=>roof,district.id==="copa"?copaRoofs[index]:[0xa69d8d,0xb8aa98,0x969790][seed%3]);
     }
     if(display.pos.length)display.addTo(group,standard({map:streetTexture("storefront"),roughness:.68}),"Recessed display windows");
     if(sign.pos.length)sign.addTo(group,standard({map:shopSignAtlas()}),"Shop fascias");
@@ -286,10 +322,11 @@ export function createCity(district:District, standalone=true):THREE.Group {
   }
   group.add(createStreetDetails(district,fronts));
   if(district.id==="lapa")addPlazaVisitors(group,district);
-  const roof=roofs.addTo(group,standard(district.hillside?{map:streetTexture("concrete")} : {}),"Mapped roofs");if(roof)roof.castShadow=true;
+  // Roof colours come from the aerial photo, so the roof carries no texture that would shift them.
+  const roof=roofs.addTo(group,standard(),"Mapped roofs");if(roof)roof.castShadow=true;
   leaves.addTo(group,standard(),"Palm crowns");
   instanced(group,props,new THREE.BoxGeometry(1,1,1),"Doors, awnings, balconies and street furniture");
-  createStreetTrees(group,trees);
+  if(handTrees)handTrees(trees);else createStreetTrees(group,trees);
   if(standalone) backdrop(district,group);
   return group;
 }

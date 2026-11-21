@@ -12,33 +12,100 @@ import {createBeachSurface} from "../world/beach-surface";
 import {createFauna} from "../world/coastal-fauna";
 import {createTraffic} from "../world/traffic";
 import {createWorldController} from "../world/controller";
+import {createRaceCar} from "./race-car";
+import {createHeat} from "./heat";
+import {createCityGun} from "./city-gun";
+import {createPreviewLap} from "./preview-lap";
+import {circuits} from "../world/circuits";
+import {startForest} from "../world/forest";
 import {createDistrictScenes,disposeGroup} from "./district-scenes";
-import {landmarks,stopDistrict,type MapStop} from "./destinations";
+import {landmarks,raceAt,stopDistrict,type MapStop} from "./destinations";
+import {createRaceVenues} from "../world/race-venues";
+import {bedHeight,blocksBedTree,inBoulevardBed} from "../world/boulevard-plan";
 import { lightWorld } from "./light";
 import { Encounters } from "./encounters";
 import { Ambience } from "./ambience";
+import {createSoundscape} from "./soundscape";
 import {drawRegionMap,hitStop,stopPose} from "./map";
+import {createHud,type Contact} from "./hud";
+import {createCitySound} from "./city-sound";
+import {createTrafficSound} from "./traffic-sound";
+import {cityOutput,unlockAudio} from "./audio-context";
+import {createChopper} from "./chopper";
+import {createStory,type Story,type StoryWorld} from "../story";
+import {rideEngine} from "../story/ride-engine";
 
 function el<K extends HTMLElement = HTMLElement>(id: string) { return document.getElementById(id) as K; }
+
+/** Bring the player's car to the kerb beside them: the first clear spot to either side or ahead. */
+function bringCar() {
+  const s=controller.state,yaw=s.heading,rx=Math.cos(yaw),rz=Math.sin(yaw),fx=Math.sin(yaw),fz=-Math.cos(yaw);
+  for(const [a,b] of [[3.4,1],[-3.4,1],[0,6],[3.4,-3],[-3.4,-3],[6,0],[-6,0]]){
+    const x=s.x+rx*a+fx*b,z=s.z+rz*a+fz*b;
+    if(!(globalThis as {__carBlocked?:(x:number,z:number,r:number)=>boolean}).__carBlocked?.(x,z,1.3)){controller.reset({x:s.x,z:s.z,yaw},{x,z,yaw});return true;}
+  }
+  return false;
+}
+let favour=-Infinity;
+// Phone contacts. Fictional people and services; the cast's own numbers go to voicemail until the writer gives them lines.
+const contacts:Contact[]=[
+  {name:"Beto",note:"Oficina · traz o carro",call:()=>controller.state.mode==="drive"?"Você já tá no carro, parceiro.":bringCar()?"Teu carro tá aí do lado. Cuida dele.":"Não consigo chegar aí. Vai pra rua que eu levo."},
+  {name:"Dona Célia",note:"Advogada · uma estrela a menos",call:()=>{
+    if(!heat?.stars)return "Tá tudo limpo, querido. Me liga quando precisar.";
+    if(performance.now()-favour<120000)return "Já te ajudei hoje. Se vira um pouco.";
+    favour=performance.now();heat.drop();return "Deixa comigo. Some por um tempo.";}},
+  {name:"Táxi Mar Azul",note:"Viagem rápida pelo mapa",call:()=>{setTimeout(openMap,900);return "Pra onde, chefe? Escolhe no mapa.";}},
+  {name:"Disque-Bagunça",note:"Chama a polícia",call:()=>{heat?.add(14);return "Quer barulho? Já liguei pra eles.";}},
+  ...["Lia Nascimento","Davi Vale","Beatriz Rocha","Nando Lima"].map(name=>({name,note:"Caixa postal",call:()=>`Caixa postal de ${name}. Deixe seu recado após o sinal.`})),
+];
+const hudView=createHud({
+  weapons:()=>gun?.weapons()??[{id:"unarmed",name:"Desarmado"}],
+  current:()=>gun?.held??0,
+  equip:i=>gun?.equip(i),
+  contacts,
+  openMap:()=>openMap(),
+  sound:()=>ambience.enabled,
+  toggleSound:()=>{el("sound").click();return ambience.enabled;},
+  weather:()=>lighting.clock,
+  setWeather:w=>lighting.setWeather(w),
+  setHour:h=>lighting.setHour(h),
+  caption:text=>{el("subtitles").textContent=text;},
+});
 const canvas = el<HTMLCanvasElement>("view");
 const profile=new URLSearchParams(location.search).has("profile");
+const lap=circuits.find(c=>c.id===new URLSearchParams(location.search).get("lap"))?.id;
+// ?story=<scene id> plays the screenplay from that scene, e.g. ?story=1.01; &outcome=lose takes the losing race.
+const storyStart=new URLSearchParams(location.search).get("story")??undefined;
+let story:Story|undefined;
+const rideSound=rideEngine();
+// ?eye=<metres up>,<radians down>,<metres ahead> moves the review camera off the player: &eye=150,1 for an aerial view,
+// &eye=-2,0,70 to look from under the sea ahead of the beach stop.
+const eye=new URLSearchParams(location.search).get("eye")?.split(",").map(Number);
 const map = el<HTMLDialogElement>("map");
 const play = el<HTMLButtonElement>("play");
 const arrive = el<HTMLButtonElement>("arrive");
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(68,1,.12,21000);
-const ambience = new Ambience();
+const ambience = new Ambience(),soundscape=createSoundscape(),citySound=createCitySound();
+// Made on the Play gesture, so no audio context exists before one.
+let trafficSound:ReturnType<typeof createTrafficSound>|undefined;
 const encounters = new Encounters(scene,text=>{ el("subtitles").textContent=text; });
 let renderer: T.WebGPURenderer;
 let controller: ReturnType<typeof createWorldController>;
 let details:ReturnType<typeof createDistrictScenes>, regional:Awaited<ReturnType<typeof createRegionalCity>>;
+let lastX=0,lastZ=0,groundHeightAt=(_x:number,_z:number,_from?:number)=>0;
+let heat:ReturnType<typeof createHeat>|undefined,gun:Awaited<ReturnType<typeof createCityGun>>|undefined;
+let cityCar:Awaited<ReturnType<typeof createRaceCar>>|undefined,chopper:ReturnType<typeof createChopper>|undefined;
+let honkWait=2,nearShout=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let publicWalkers:ReturnType<typeof createPublicWalkers>;
+let forest:ReturnType<typeof startForest>|undefined;
 let streetLights:ReturnType<typeof createRoadLighting>;
 let harbour:ReturnType<typeof createHarbour>;
 let waterfront:ReturnType<typeof createWaterfront>;
 let beachSurface:Awaited<ReturnType<typeof createBeachSurface>>;
 let aqueduct:ReturnType<typeof createAqueduct>;
+let raceVenues:ReturnType<typeof createRaceVenues>;
 const roadUsers:{x:number;y:number;z:number}[]=[];
 let worldTime=0;
 let district:DistrictId="lapa",staging:DistrictId|null=null,selected:MapStop="lapa",arrival:MapStop="lapa";
@@ -59,9 +126,11 @@ function track(x:number,z:number) {
 }
 
 function travel(stop:MapStop) {
-  const id=stopDistrict(stop),pose=stopPose(stop);
+  const id=stopDistrict(stop),pose=stopPose(stop),race=raceAt(stop);
+  // At a race start the car waits on the first grid slot, pointing down the course.
+  const car=race?{x:race.x-race.fx*6+race.fz*race.half*.45,z:race.z-race.fz*6-race.fx*race.half*.45,yaw:race.yaw}:region.car(id);
   details.stream(pose.x,pose.z);regional.update(pose.x,pose.z);
-  traffic.reset(pose,region.car(id));controller.reset(pose,region.car(id));arrival=stop;
+  traffic.reset(pose,car);controller.reset(pose,car);arrival=stop;
   track(pose.x,pose.z);lastHud=-1;
 }
 
@@ -70,36 +139,102 @@ function hud(time: number) {
   const driving = s.mode === "drive";
   const streetName = region.roadName(s.x,s.z);
   el("street").textContent = streetName===el("place").textContent?"":streetName;
-  el("car-state").textContent = driving ? Math.round(s.speedKmh) + " km/h" : "On foot";
+  el("car-state").textContent = driving ? "" : gun ? "" : "On foot";
+  el("car-state").hidden = !!gun || driving;
+  el("aim").hidden = driving || !gun || gun.held===0;
+  const car=cityCar?.city.car;
+  hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:0);
+  const held=gun?.weapons()[gun.held];
+  hudView.weapon(!driving&&held?held:undefined);
+  hudView.clock(lighting.clock.hour,lighting.clock.weather);
+  if(heat)hudView.heat(heat.stars,heat.searching);
+  // Responders flash red and blue on the radar; the helicopter is a larger white dot.
+  cellRadar.length=0;
+  const flash=Math.floor(time/300)%2;
+  for(const u of heat?.unitList??[])cellRadar.push({x:u.x,z:u.z,color:u.type==="viatura"||u.type==="blindado"?(flash?"#ff4040":"#4a7dff"):u.type==="bombeiro"?"#ff8a3a":"#c8d05a"});
+  const air=chopper?.position;if(air)cellRadar.push({x:air.x,z:air.z,color:"#ffffff",size:5.5});
   canvas.dataset.mode = s.mode;
   el("hint").textContent = !driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : s.canEnter ? "E  ·  Enter car" : driving ? (s.canExit ? "E  ·  Leave car" : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "";
-  drawRegionMap(el<HTMLCanvasElement>("radar"),s);
+  drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,[],cellRadar);
   canvas.dataset.traffic=String(traffic.group.userData.activeCars);
   canvas.dataset.movingTraffic=String(traffic.group.userData.movingCars);
   canvas.dataset.x=s.x.toFixed(2);canvas.dataset.z=s.z.toFixed(2);
-  ambience.update(started && !map.open && !document.hidden,ocean.shoreDistance,district!=="copa",driving,s.speedKmh);
+  // The race car sounds its own engine; the old tone stays for the planar hatchback.
+  ambience.update(started && !map.open && !document.hidden,driving&&!cityCar,s.speedKmh);
+}
+
+/**
+ * Other people on the street answer the player: drivers held up behind or beside the player's car honk, walkers
+ * shout as a fast car passes close or someone is hit, and the crowd shouts at gunfire.
+ */
+function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number) {
+  if(!cityCar)return;
+  const street=cityCar.city.sim.street;
+  for(const e of cityCar.city.events){
+    if(e.type==="pedHit")citySound.shout(e.at,"hit");
+    if(e.type==="wreck"||e.type==="crash"&&e.force>cityCar.city.car.spec.mass*60){
+      const other=traffic.near(e.at.x,e.at.z,30).find(c=>!c.chase);if(other)citySound.honk(other,true);
+    }
+  }
+  if((honkWait-=dt)<=0){
+    honkWait=1.2+Math.random()*2.2;
+    const held=traffic.near(x,z,14).find(c=>!c.chase&&c.speed<.6&&Math.hypot(c.x-x,c.z-z)<11);
+    if(held&&(inCar?speed<4:Math.random()<.4))citySound.honk(held,Math.random()<.3);
+  }
+  if(inCar&&speed>9&&(nearShout-=dt)<=0){
+    const near=street.peds.find(p=>p.state==="walk"&&Math.hypot(p.x-x,p.z-z)<7);
+    if(near){citySound.shout(near,"near");nearShout=2.5;}
+  }
 }
 
 function frame(time: number) {
-  const dt = last ? Math.min(.1,(time-last)/1000) : 0;
+  // Time slows while the weapon wheel is open.
+  const dt = (last ? Math.min(.1,(time-last)/1000) : 0)*hudView.slow;
   last = time;
   if (!started || document.hidden || map.open) return;
   controller.update(dt);
-  const {x,z}=controller.state;
+  gun?.update(dt,controller.state.mode==="foot");
+  story?.update(dt);
+  if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
+  const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
-  details.update(dt);publicWalkers.update(dt,x,z);
+  details.update(dt);publicWalkers.update(dt,x,z);raceVenues.update(dt,x,z);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);
-  traffic.update(dt,controller.state,roadUsers);fauna.update(dt,x,z);encounters.update(dt);
+  if(!lap){
+    traffic.update(dt,focus,roadUsers,camera);
+    const inCar=controller.state.mode==="drive";
+    const chest=inCar?{x,y:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
+    if(!story?.quiet)heat?.update(dt,chest,speed,inCar);
+    if(heat&&chopper&&!story?.quiet){
+      chopper.update(dt,chest,heat.stars,speed,inCar,lighting.clock.night);
+      if(chopper.spotted)heat.spot();
+      if(chopper.firing&&chopper.position)citySound.gatling(chopper.position,14);
+    }
+    lastX=x;lastZ=z;
+    if(!story?.quiet)streetReactions(dt,x,z,inCar,speed);
+  }
+  fauna.update(dt,x,z);encounters.update(dt);
+  lighting.tick(dt,camera);
+  if(cityCar){cityCar.view.night=lighting.clock.night;cityCar.audio.running=controller.state.mode==="drive"||story?.focus?1:0;cityCar.audio.muted=!ambience.enabled;}
+  // A story ride plays the race car's engine voice from the story car's speed.
+  if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
+  citySound.muted=!ambience.enabled||map.open;
+  citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
+  citySound.sirens(heat?.unitList??[]);citySound.rotor(chopper?.position);
+  trafficSound?.update(dt,traffic.near(camera.position.x,camera.position.z,150),{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0])},!ambience.enabled||map.open);
   if(time-lastHud>150 || lastHud<0) {hud(time);lastHud=time;}
   worldTime+=dt;aqueduct.update(worldTime);harbour.update(worldTime,x,z);
   lighting.follow(camera,time);
   canvas.dataset.ocean=ocean.update(dt,camera);
-  renderer.render(scene,camera);
+  soundscape.update(dt,camera,ocean.coast,ocean.waterHeight,district==="copa",district==="marina",ambience.enabled,lighting.clock.hour);
+  ocean.render(dt);
   if(profile){
     const r=renderer.info.render,m=renderer.info.memory;
     canvas.dataset.profile=JSON.stringify({draws:r.drawCalls,triangles:r.triangles,geometries:m.geometries,
       textures:m.textures,programs:m.programs,targets:m.renderTargets,bytes:m.total});
+    if(forest)canvas.dataset.forest=JSON.stringify(forest.stats);
+    canvas.dataset.sound=JSON.stringify(soundscape.stats);canvas.dataset.water=JSON.stringify(ocean.stats);
   }
 }
 
@@ -126,17 +261,17 @@ for (const dest of landmarks) {
 }
 function openMap() {
   if (!started || map.open) return;
-  encounters.stop();
+  encounters.stop();hudView.close();
   controller.setActive(false);
-  ambience.update(false,Infinity,false,false,0);
+  ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);
   map.showModal(); select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
 }
 function resume() { if (map.open) map.close(); }
-map.addEventListener("close",() => { controller.setActive(true); canvas.focus(); last = 0; });
+map.addEventListener("close",() => { controller.setActive(!story?.watching); canvas.focus(); last = 0; });
 map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
 arrive.onclick = () => { travel(selected); resume(); };
-el("restart").onclick = () => { travel(stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
+el("restart").onclick = () => { travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
 el("sound").onclick = () => {
   ambience.enabled = !ambience.enabled;
   el("sound").setAttribute("aria-pressed",String(ambience.enabled)); el("sound").textContent = ambience.enabled ? "Sound on" : "Sound off";
@@ -146,11 +281,13 @@ window.addEventListener("keydown",event => {
   if (!map.open && event.code === "KeyF" && controller.state.mode==="foot") {
     void encounters.speak(controller.state.x,controller.state.z);
   }
+  if (event.code === "KeyB" && controller.state.mode==="drive") cityCar?.audio.horn(true);
   if (event.code === "KeyM" || event.code === "Escape") {
     event.preventDefault();
     if (map.open) resume(); else openMap();
   }
 });
+window.addEventListener("keyup",event => { if (event.code === "KeyB") cityCar?.audio.horn(false); });
 document.addEventListener("visibilitychange",() => { if (document.hidden) openMap(); });
 el<HTMLCanvasElement>("street-plan").onclick=event=>{const id=hitStop(el("street-plan"),event);if(id)select(id);};
 const credits = el("credits");
@@ -161,16 +298,33 @@ function begin() {
   if (!ready) { play.disabled = true; el("load").textContent = "Loading Lapa…"; return; }
   started = true; startedAt=performance.now();
   el("entry").hidden=true; el("hud").hidden=false;
-  controller.setActive(true); canvas.focus(); hud(startedAt);
+  controller.setActive(true); canvas.focus(); hud(startedAt); hudView.start();
+  if(storyStart!==undefined && !story) story=createStory(storyWorld(),{start:storyStart||undefined,outcome:new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined});
+}
+
+/** What the story may do to the game. The story owns nothing else. */
+function storyWorld():StoryWorld {
+  return {
+    scene,camera,lighting,ground:(x,z,from)=>groundHeightAt(x,z,from),
+    controller:{get state(){return controller.state;},reset:(foot,car)=>controller.reset(foot,car),setActive:on=>controller.setActive(on),ride:()=>controller.ride()},
+    moveTo(foot,car){details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;},
+    stream(x,z){details.stream(x,z);regional.update(x,z);},
+    settle:async()=>{await regional.waitForTiles();},
+    hud(show){el("hud").hidden=!show;},
+    disarm(){gun?.equip(0);},
+    playerCar(show){if(cityCar)cityCar.view.group.visible=show;},
+  };
 }
 play.onclick = () => {
   if (failed) { location.reload(); return; }
-  try { ambience.start(); } catch { ambience.enabled = false; }
+  try { ambience.start();soundscape.resume();citySound.start();trafficSound??=createTrafficSound();if(cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput()); } catch { ambience.enabled = false; }
   begin();
 };
 
 async function boot() {
-  renderer = new T.WebGPURenderer({canvas,antialias:true,forceWebGL:new URLSearchParams(location.search).get("renderer")==="webgl2"});
+  const forceWebGL=new URLSearchParams(location.search).get("renderer")==="webgl2",webgpu=!forceWebGL && "gpu" in navigator;
+  // WebGPU draws through the coastal library's scene passes: reversed float depth, and temporal anti-aliasing in place of MSAA.
+  renderer = new T.WebGPURenderer({canvas,antialias:!webgpu,forceWebGL,reversedDepthBuffer:webgpu});
   await renderer.init();
   canvas.dataset.renderer = "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2";
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -178,28 +332,89 @@ async function boot() {
   renderer.shadowMap.enabled=true;
   lighting = await lightWorld(scene);
   const native=canvas.dataset.renderer==="WebGPU";
+  // WebGPU draws forest and street trees with the botanical renderer. WebGL 2 keeps the simpler trees.
+  if(native)forest=startForest(scene,renderer);
   details=createDistrictScenes(scene);regional=await createRegionalCity();scene.add(regional.group);
   streetLights=createRoadLighting();scene.add(streetLights.group);
   aqueduct=createAqueduct();aqueduct.update(0);scene.add(aqueduct.group);
   harbour=createHarbour();scene.add(harbour.group);
   waterfront=createWaterfront();publicWalkers=createPublicWalkers();scene.add(waterfront.group,publicWalkers.group);
+  raceVenues=createRaceVenues();scene.add(raceVenues.group);
   const start=region.spawn("lapa");details.stream(start.x,start.z);
   traffic=createTraffic(region,details.surface,start,region.car("lapa"));scene.add(traffic.group);
+  // The city car is one of the driving gym's race cars on real physics: /?car=<id> picks which, /?car=hatch keeps
+  // the original hatchback with no physics world, street life, gun or heat.
+  const wanted=new URLSearchParams(location.search).get("car")??"trovao",raceId=wanted==="hatch"?null:wanted;
+  // ?lap=<circuit id> plays a preview lap: the hatchback drives the circuit by itself on closed roads.
+  cityCar=!lap&&raceId?await createRaceCar(scene,raceId,region.car("lapa"),{knockLamp:(x,z)=>streetLights.knock(x,z),traffic,mayhem:n=>heat?.add(n)}):undefined;
+  // Play clicked while the world loaded ran before the race car existed: start its engine now.
+  if(requested&&cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput());
+  const raceCar=lap?createPreviewLap(scene,lap):cityCar;
+  const groundHeight=(x:number,z:number,from?:number)=>harbourDeck(x,z)??raceVenues.heightAt(x,z)??details.surface.groundHeight(x,z,from)+(inBoulevardBed(x,z)?bedHeight:0);
+  // What stops a race car or a shot outright: buildings, walls, venue structures and the waterfront. Lamps, street
+  // furniture and traffic are left to the physics world, so they can be hit.
+  // A planted island is a kerb the car hops onto (its ground stands 0.18 m up); only its tree is solid.
+  const carBlocked=(x:number,z:number,r:number)=>!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r);
+  // Which rule stops a car at a point, for review in the console.
+  const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)?"venue":"";
+  // On foot the player carries the combat gym's sidearm, firing into the same physics world the car drives in.
+  const drive=cityCar;
+  if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
+    boom:at=>{drive.life.boom(at);citySound.boom(at);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
+  if(drive)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,traffic,wreck:drive.life.wreck,solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
+    air:chopper,fired:at=>{const p=drive.city.sim.street.peds.find(q=>q.state==="walk"&&Math.hypot(q.x-at.x,q.z-at.z)<30);if(p&&Math.random()<.5)citySound.shout(p,"gun");}});
+  groundHeightAt=groundHeight;
+  // Police heat exists once there is a car and a gun that can do real damage.
+  if(cityCar&&gun){
+    const armed=gun;
+    const drive=cityCar;
+    heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>armed.incoming(from,to),boom:at=>{drive.life.boom(at);citySound.boom(at);},
+      shout:at=>citySound.shout(at,"cop"),
+      show(stars,health){
+        canvas.dataset.heat=String(stars);canvas.dataset.health=String(Math.round(health));
+        hudView.heat(stars,heat?.searching??false);hudView.health(health);
+        if(stars>lastStars)hudView.toast(stars>=3&&lastStars<3?"Procurado · helicóptero a caminho":`Procurado · ${stars} ${stars>1?"estrelas":"estrela"}`);
+        else if(stars<lastStars)hudView.toast(stars?"Perderam sua pista · uma estrela a menos":"Livre · a polícia desistiu");
+        lastStars=stars;
+      },
+      down(){
+        // Knocked down: a beat to take it in, then back to the district's start with a clean slate.
+        el("down").hidden=false;
+        setTimeout(()=>{el("down").hidden=true;heat?.clear();chopper?.clear();travel(district);},2600);
+      }});
+  }
+  Object.assign(globalThis,{__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight});
   controller=createWorldController(scene,camera,canvas,{
-    groundHeight:(x,z)=>harbourDeck(x,z)??details.surface.groundHeight(x,z),
+    waterLevel:()=>ocean?.waterHeight??0,
+    groundHeight,carBlocked,
     canMove:(x,z,r,drive=false)=>(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
-      !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)
-  },start,region.car("lapa"));
+      !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)
+  },start,region.car("lapa"),raceCar);
+  Object.assign(globalThis,{__controller:controller,__camera:camera});
   fauna=createFauna(region,native);scene.add(fauna.group);
   beachSurface=await createBeachSurface();scene.add(beachSurface.mesh);
-  ocean=await createOcean(renderer,scene,region,native,lighting,beachSurface);
+  ocean=await createOcean(renderer,scene,region,native,lighting,beachSurface,camera);lighting.attachOcean(ocean);
   track(start.x,start.z);controller.setActive(false);
+  // ?at=<map stop> opens the world there, for review links such as /?start=1&at=copa.
+  const at=new URLSearchParams(location.search).get("at");
+  if(landmarks.some(d=>d.id===at))travel(at as MapStop);
+  if(lap){travel(("race-"+lap) as MapStop);controller.ride();traffic.group.visible=false;requested=true;}
+  // The preview may start part-way round. Bring the city in around the car before the first frame.
+  if(lap){const s=controller.state;details.stream(s.x,s.z);regional.update(s.x,s.z);track(s.x,s.z);}
+  // ?pos=<x>,<z>[,<yaw>] puts the car at any world point with the player beside it, for road review links.
+  const pos=new URLSearchParams(location.search).get("pos")?.split(",").map(Number);
+  if(pos && pos.length>=2 && pos.every(Number.isFinite)){
+    const yaw=pos[2]||0,car={x:pos[0],z:pos[1],yaw},foot={x:pos[0]+2.6*Math.cos(yaw),z:pos[1]+2.6*Math.sin(yaw),yaw};
+    details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;
+  }
   await regional.waitForTiles();
+  // Bake the leaf and impostor atlases behind the loading screen: one render per step.
+  for(let i=0;forest && !forest.ready && i<600;i++){forest.update(camera,0);await new Promise(r=>setTimeout(r));}
   details.update(0);
   lighting.follow(camera,0);
   canvas.dataset.ocean=ocean.update(0,camera);
-  await renderer.compileAsync(scene,camera);
-  renderer.render(scene,camera);
+  await ocean.compile();
+  ocean.render(0);
   const gpu = renderer.backend as {device?: {queue: {onSubmittedWorkDone():Promise<void>}}};
   await gpu.device?.queue.onSubmittedWorkDone();
   window.addEventListener("resize",resize);
@@ -219,8 +434,8 @@ void boot().catch(error => {
 });
 window.addEventListener("pagehide",e => {
   if (e.persisted) return;
-  encounters.clear();
+  encounters.clear();story?.dispose();
   streetLights?.dispose();
-  void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
-  if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); renderer?.dispose();
+  void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); raceVenues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
+  if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();
 });

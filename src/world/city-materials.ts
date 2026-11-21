@@ -9,7 +9,26 @@ export function roadTexture(){
   texture.repeat.set(5,5);
   return texture;
 }
-export const sidewalkTexture=()=>streetTexture("calcada");
+/** Pedra portuguesa: small pale limestone setts with a lattice of black basalt bands, as on Rio's sidewalks.
+ * One tile is 1.8 m, the pitch every sidewalk batch already uses. Drawn here, so it ships with no image. */
+export function sidewalkTexture(){
+  const size=512,stone=16,canvas=document.createElement("canvas");canvas.width=canvas.height=size;
+  const c=canvas.getContext("2d")!;
+  c.fillStyle="#8d877b";c.fillRect(0,0,size,size);
+  let seed=7919;const rnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+  for(let j=0;j<size/stone;j++)for(let i=0;i<size/stone;i++){
+    const x=i*stone,y=j*stone,across=(x+y+stone)%size,along=((x-y)%size+size)%size;
+    // Two diagonal bands, one sett wide, cross once in every tile and make a diamond lattice across tiles.
+    const dark=Math.min(across,size-across)<stone*.6||Math.min(along,size-along)<stone*.6;
+    const shade=(dark?46:214)+Math.round((rnd()-.5)*(dark?22:30)),warm=dark?2:8;
+    c.fillStyle=`rgb(${shade+warm},${shade+warm*.6},${shade-warm})`;
+    const inset=1+rnd()*1.6,w=stone-inset-rnd()*1.4,h=stone-inset-rnd()*1.4;
+    c.beginPath();c.roundRect(x+inset*.5+(rnd()-.5),y+inset*.5+(rnd()-.5),w,h,2.5);c.fill();
+  }
+  const texture=new T.CanvasTexture(canvas);
+  texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=8;
+  return texture;
+}
 export const waveTexture=()=>streetTexture("shore");
 
 // Eight different two-pane apartment windows across one repeating strip. The

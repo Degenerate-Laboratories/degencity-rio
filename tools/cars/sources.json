@@ -1,0 +1,195 @@
+{
+  "note": "Licence for every source: CC0 from CGTrader, as stated by the project owner on 2026-11-19. No page links are on record. Badges, logos and number plates are dropped during conversion and the cars carry fictional names. Trovão and Maré keep higher triangle budgets because their bodies dent visibly when decimated further.",
+  "cars": [
+    {
+      "id": "trovao",
+      "source": "Sport_Car.blend",
+      "sha256": "cc0832510555eab0",
+      "config": {
+        "length": 4.8,
+        "nose": "-y",
+        "tris": 110000,
+        "drop": "NumberPlate|Number_Plater"
+      }
+    },
+    {
+      "id": "vibora",
+      "source": "Lamborghini+Huracan+LP6401.zip (Lamborghini Huracan LP6401.fbx)",
+      "sha256": "80c225407412cda0",
+      "config": {
+        "length": 4.46,
+        "nose": "-x",
+        "tris": 30000,
+        "subdivide": 1,
+        "drop": "Cube.001|Material.006",
+        "paint": "auto"
+      }
+    },
+    {
+      "id": "onca",
+      "source": "GTR+35.blend",
+      "sha256": "6cf32d0f97cc04d8",
+      "config": {
+        "length": 4.69,
+        "nose": "-y",
+        "tris": 45000,
+        "drop": "WGT-|^plate$|redlogo",
+        "paint": "CarpaintMetallicBlack",
+        "glass": "windshield|^PlasticGlassWhite$"
+      }
+    },
+    {
+      "id": "brasa",
+      "source": "Mustang.zip (Mustang/Mustang.blend)",
+      "sha256": "8c70f0255531cd13",
+      "config": {
+        "length": 4.76,
+        "nose": "+x",
+        "tris": 40000,
+        "subsurf": 1,
+        "drop": "Logo|IntakeText|Ground|Studio|Backdrop|Plane",
+        "paint": "M_Paintjob1|M_PaintJob2"
+      }
+    },
+    {
+      "id": "mare",
+      "source": "audi.zip (audi/Blend/audirs8.blend)",
+      "sha256": "6862397f3cafa0a9",
+      "config": {
+        "length": 5.0,
+        "nose": "-x",
+        "tris": 80000,
+        "subsurf": 2,
+        "textures": false,
+        "drop": "Plane|Logo|Plate|Digis",
+        "paint": "Car-Paint"
+      }
+    },
+    {
+      "id": "formula",
+      "source": "mclaren_mp45_4k.blend",
+      "config": {
+        "length": 4.4,
+        "nose": "-y",
+        "tris": 28000,
+        "wheelTris": 2000,
+        "drop": "^floor$",
+        "paint": "body_mat",
+        "glass": "glass_details_mat"
+      }
+    },
+    {
+      "id": "relampago",
+      "source": "GT40.blend",
+      "config": {
+        "length": 4.06,
+        "nose": "+x",
+        "tris": 30000,
+        "wheelTris": 2000,
+        "subsurf": 1,
+        "drop": "Screws|Engine|Seat|Pedal|Speedometer|RPM|Stick|Steer|Button|Interior|GearSign|Fuel|Logo|Number",
+        "paint": "auto"
+      }
+    },
+    {
+      "id": "rubi",
+      "source": "la+ferrari.rar (la ferrari/la ferrari.blend)",
+      "config": {
+        "length": 4.7,
+        "nose": "-y",
+        "tris": 25000,
+        "wheelTris": 2000,
+        "subsurf": 1,
+        "drop": "^Plane$|^Plane\\.005$|^Plane\\.012$|^Plane\\.013$",
+        "paint": "auto"
+      }
+    },
+    {
+      "id": "cunha",
+      "source": "Tesla_Cybertruck.blend",
+      "config": {
+        "length": 5.68,
+        "nose": "-y",
+        "tris": 22000,
+        "wheelTris": 2000,
+        "drop": "^interior$",
+        "paint": "car_paint_mat",
+        "glass": "glass_windows_mat|glass_light_mat"
+      }
+    },
+    {
+      "id": "bombeiro",
+      "source": "Cape+Town+Fire+Engine_FreeDownload.blend",
+      "config": {
+        "length": 8.0,
+        "nose": "-y",
+        "tris": 25000,
+        "wheelTris": 2000,
+        "subsurf": 1,
+        "drop": "^Plane$|gmail|Interieur",
+        "paint": "FE-Body",
+        "glass": "FE-Window"
+      }
+    },
+    {
+      "id": "tanque",
+      "source": "Tank.zip (Tank/Tank.blend)",
+      "config": {
+        "length": 9.0,
+        "nose": "-x",
+        "tris": 40000,
+        "wheels": false
+      }
+    },
+    {
+      "id": "blindado",
+      "source": "blend.blend",
+      "config": {
+        "length": 6.2,
+        "nose": "-x",
+        "tris": 35000,
+        "wheelTris": 2000,
+        "drop": "Trailer|^Plane|^Circle|WGT-"
+      }
+    },
+    {
+      "id": "carreta",
+      "source": "truck+pack.blend1 (Truck 2)",
+      "config": {
+        "length": 16.5,
+        "nose": "-y",
+        "tris": 7000,
+        "wheelTris": 600,
+        "root": "Truck 2",
+        "paint": "auto",
+        "wheels": false
+      }
+    },
+    {
+      "id": "bau",
+      "source": "truck+pack.blend1 (Truck 8)",
+      "config": {
+        "length": 16.5,
+        "nose": "-y",
+        "tris": 7000,
+        "wheelTris": 600,
+        "root": "Truck 8",
+        "paint": "auto",
+        "wheels": false
+      }
+    },
+    {
+      "id": "cavalo",
+      "source": "truck+pack.blend1 (Truck 5)",
+      "config": {
+        "length": 6.0,
+        "nose": "-y",
+        "tris": 5000,
+        "wheelTris": 600,
+        "root": "Truck 5",
+        "paint": "auto",
+        "wheels": false
+      }
+    }
+  ]
+}

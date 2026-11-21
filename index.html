@@ -10,9 +10,16 @@
 <canvas id="view" tabindex="-1" aria-label="Explore Rio de Janeiro"></canvas>
 <section id="entry" aria-labelledby="title"><div class="montage" data-montage><img id="slide" src="./loading/lia.webp" data-slide="lia" alt="Lia Nascimento character reference" fetchpriority="high"></div><div class="intro"><h1 id="title">DegenCity <i>Rio</i></h1><p>Contains mature themes.</p><button id="play">Play</button><span id="load" role="status"></span></div></section>
 <div id="hud" hidden>
-  <div class="location"><strong id="place"></strong><span id="street"></span></div>
+  <div id="hurt"></div>
+  <div class="location"><strong id="place"></strong><span id="street"></span><span id="clock"></span></div>
+  <div id="toasts" aria-live="polite"></div>
   <div id="travel"><button id="map-button" title="Map and travel (M)">Map <kbd>M</kbd></button></div>
-  <div class="nav"><canvas id="radar" width="192" height="146" aria-label="Local street map, north up"></canvas><div id="car-state"></div></div>
+  <div class="status"><div id="weapon" hidden></div><div id="heat" aria-label="Police heat" hidden></div></div>
+  <div class="nav"><canvas id="radar" width="192" height="146" aria-label="Local street map, north up"></canvas><div id="health" aria-label="Health"></div><div id="car-state"></div></div>
+  <div id="speedo" hidden><div class="dial"><b>0</b><span>km/h</span><i>1</i></div><div class="nos"></div></div>
+  <div id="aim" hidden></div><div id="down" hidden>DERRUBADO</div>
+  <div id="wheel" hidden></div>
+  <div id="phone" aria-label="Phone"><div class="bar"><span id="phone-time"></span><span>Rio ▮▮▮</span></div><div id="phone-screen"></div><div class="keys">↑↓←→ · Enter · ⌫ · P</div></div>
   <div id="subtitles" aria-live="polite"></div><div id="hint"></div>
 </div>
 <dialog id="map" aria-labelledby="map-title"><div class="sheet">
@@ -20,6 +27,6 @@
   <div class="sheet-body"><nav id="places" aria-label="Travel to district"></nav>
   <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive">Travel here</button></div></div>
   <footer><button id="restart">Restart district</button><button id="sound" aria-pressed="true">Sound on</button>
-  <details><summary>Controls &amp; credits</summary><p>WASD to move or drive. Mouse or arrow keys to look on foot. Shift to run. E to enter or leave a stopped car. Space to handbrake. M to open or close the map.</p><p id="credits"></p><p id="offline"></p></details></footer>
+  <details><summary>Controls &amp; credits</summary><p>WASD to move or drive. Mouse or arrow keys to look on foot. Shift to run, or nitro in a car. E to enter or leave a stopped car. Space to handbrake. B to sound the horn. Click to aim and fire, right button to aim down the sights, R to reload. Hold Tab for the weapon wheel, or 1–3 and the scroll wheel. P for the phone. M to open or close the map.</p><p id="credits"></p><p id="offline"></p></details></footer>
 </div></dialog>
 </main><script defer src="./loading/montage.js"></script><script type="module" src="/src/client/loading.ts"></script></body></html>

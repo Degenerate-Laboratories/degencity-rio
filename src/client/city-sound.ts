@@ -1,0 +1,130 @@
+// The street's own sounds, synthesised in the page: responders' sirens, other drivers' horns, the police helicopter's
+// rotor and door gun, explosions, and people shouting. Each is placed by distance and side from the camera.
+// Shouts use the browser's speech voices (a Portuguese one when the system has it), so they need no recordings.
+// ponytail: synthesised sirens and a speech-voice crowd. Swap in recorded loops and barks once some are licensed.
+import { cityOutput, unlockAudio } from "./audio-context";
+
+type Spot = { x: number; z: number };
+export type Shout = "near" | "hit" | "gun" | "cop";
+const lines: Record<Shout, string[]> = {
+  near: ["Ei!", "Cuidado!", "Tá maluco?", "Olha o carro!", "Devagar!", "Opa!"],
+  hit: ["Ai!", "Socorro!", "Me ajuda!", "Ai, minha perna!"],
+  gun: ["Ele tá armado!", "Corre!", "Socorro!", "Abaixa!", "Sai daí!"],
+  cop: ["Parado!", "Mão na cabeça!", "Larga a arma!", "Polícia! Parado!"],
+};
+/** Siren characters: base pitch, sweep and sweep rate for a patrol car's wail, the armoured unit's yelp and the fire engine's two-tone. */
+const sirenVoice: Record<string, [number, number, number, OscillatorType]> = {
+  viatura: [960, 380, 0.32, "sine"], blindado: [900, 320, 3.2, "sine"], bombeiro: [640, 110, 0.85, "square"], tanque: [0, 0, 0, "sine"],
+};
+
+export function createCitySound() {
+  let ctx: AudioContext | undefined, master: GainNode | undefined, noise: AudioBuffer | undefined;
+  let listener = { x: 0, z: 0, yaw: 0 }, lastShout = 0;
+  const sirens: { osc: OscillatorNode; lfo: OscillatorNode; depth: GainNode; gain: GainNode; pan: StereoPannerNode; type: string }[] = [];
+  let rotor: { gain: GainNode; pan: StereoPannerNode } | undefined;
+  const voices = () => speechSynthesis.getVoices();
+  const portuguese = () => voices().find(v => v.lang.startsWith("pt-BR")) ?? voices().find(v => v.lang.startsWith("pt"));
+
+  /** Gain and stereo side for a sound at a point. */
+  function place(at: Spot, reach: number) {
+    const dx = at.x - listener.x, dz = at.z - listener.z, far = Math.hypot(dx, dz);
+    const rx = Math.cos(listener.yaw), rz = Math.sin(listener.yaw);
+    return { level: Math.max(0, 1 - far / reach) ** 1.6, side: far < 1 ? 0 : Math.max(-1, Math.min(1, (dx * rx + dz * rz) / far)) };
+  }
+  function burst(at: Spot, reach: number, duration: number, frequency: number, volume: number, type: BiquadFilterType = "lowpass", when = 0) {
+    if (!ctx || !master || !noise) return;
+    const { level, side } = place(at, reach);
+    if (level < 0.01) return;
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain(), pan = ctx.createStereoPanner(), now = ctx.currentTime + when;
+    source.buffer = noise; filter.type = type; filter.frequency.value = frequency; pan.pan.value = side;
+    gain.gain.setValueAtTime(volume * level, now); gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    source.connect(filter).connect(gain).connect(pan).connect(master);
+    source.start(now, Math.random()); source.stop(now + duration);
+  }
+
+  return {
+    muted: false,
+    /** On the Play gesture, as browsers require. */
+    start() {
+      if (ctx) return;
+      ctx = unlockAudio(); master = ctx.createGain(); master.gain.value = 0.7; master.connect(cityOutput());
+      noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < 4; i++) {
+        const osc = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain(), gain = ctx.createGain(), pan = ctx.createStereoPanner(), filter = ctx.createBiquadFilter();
+        filter.type = "lowpass"; filter.frequency.value = 2600; gain.gain.value = 0;
+        lfo.connect(depth).connect(osc.frequency); osc.connect(filter).connect(gain).connect(pan).connect(master);
+        osc.start(); lfo.start();
+        sirens.push({ osc, lfo, depth, gain, pan, type: "" });
+      }
+      // Rotor: low noise chopped by a square wave at blade-pass rate.
+      const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), chop = ctx.createGain(), blade = ctx.createOscillator(), bladeDepth = ctx.createGain(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
+      source.buffer = noise; source.loop = true; filter.type = "lowpass"; filter.frequency.value = 320;
+      chop.gain.value = 0.55; blade.type = "square"; blade.frequency.value = 17; bladeDepth.gain.value = 0.45;
+      blade.connect(bladeDepth).connect(chop.gain); gain.gain.value = 0;
+      source.connect(filter).connect(chop).connect(gain).connect(pan).connect(master);
+      source.start(); blade.start();
+      rotor = { gain, pan };
+      speechSynthesis.getVoices();
+    },
+    /** Each frame: where the camera is and which way it faces. */
+    listen(x: number, z: number, yaw: number) {
+      listener = { x, z, yaw };
+      if (master && ctx) master.gain.setTargetAtTime(this.muted ? 0 : 0.7, ctx.currentTime, 0.05);
+    },
+    /** Each frame: the responders on a call. The nearest four that carry a siren sound it. */
+    sirens(units: readonly (Spot & { type: string })[]) {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const loud = units.filter(u => sirenVoice[u.type]?.[0]).sort((a, b) => Math.hypot(a.x - listener.x, a.z - listener.z) - Math.hypot(b.x - listener.x, b.z - listener.z));
+      sirens.forEach((voice, i) => {
+        const unit = loud[i];
+        if (!unit) { voice.gain.gain.setTargetAtTime(0, now, 0.2); return; }
+        const [base, sweep, rate, shape] = sirenVoice[unit.type], { level, side } = place(unit, 320);
+        if (voice.type !== unit.type) {
+          voice.type = unit.type; voice.osc.type = shape; voice.osc.frequency.value = base;
+          voice.lfo.type = unit.type === "bombeiro" ? "square" : "triangle"; voice.lfo.frequency.value = rate * (0.95 + i * 0.04); voice.depth.gain.value = sweep;
+        }
+        voice.gain.gain.setTargetAtTime(0.11 * level, now, 0.1);
+        voice.pan.pan.setTargetAtTime(side, now, 0.1);
+      });
+    },
+    /** Each frame: the helicopter, or nothing. */
+    rotor(at?: Spot) {
+      if (!ctx || !rotor) return;
+      const { level, side } = at ? place(at, 420) : { level: 0, side: 0 };
+      rotor.gain.gain.setTargetAtTime(0.55 * Math.sqrt(level), ctx.currentTime, 0.2);
+      rotor.pan.pan.setTargetAtTime(side, ctx.currentTime, 0.2);
+    },
+    honk(at: Spot, long = false) {
+      if (!ctx || !master) return;
+      const { level, side } = place(at, 140);
+      if (level < 0.02) return;
+      const now = ctx.currentTime, gain = ctx.createGain(), pan = ctx.createStereoPanner(), filter = ctx.createBiquadFilter(), span = long ? 0.9 : 0.28;
+      filter.type = "lowpass"; filter.frequency.value = 2000; pan.pan.value = side;
+      gain.gain.setValueAtTime(0, now); gain.gain.linearRampToValueAtTime(0.13 * level, now + 0.02);
+      gain.gain.setValueAtTime(0.13 * level, now + span); gain.gain.linearRampToValueAtTime(0, now + span + 0.05);
+      filter.connect(gain).connect(pan).connect(master);
+      const pitch = 0.85 + Math.random() * 0.4;
+      for (const f of [350, 440]) { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f * pitch; o.connect(filter); o.start(now); o.stop(now + span + 0.1); }
+    },
+    /** A burst from the helicopter's door gun: `rounds` reports at 18 a second. */
+    gatling(at: Spot, rounds: number) {
+      for (let i = 0; i < rounds; i++) { burst(at, 380, 0.07, 1500, 0.35, "bandpass", i / 18); burst(at, 380, 0.09, 180, 0.3, "lowpass", i / 18); }
+    },
+    boom(at: Spot) { burst(at, 600, 1.4, 260, 1); burst(at, 600, 0.5, 1200, 0.4, "bandpass"); },
+    /** Someone shouts. At most one voice at a time, and not more than about one a second. */
+    shout(at: Spot, kind: Shout) {
+      if (this.muted || !("speechSynthesis" in window)) return;
+      const { level } = place(at, 45), now = performance.now();
+      if (level < 0.05 || now - lastShout < 1100) return;
+      lastShout = now;
+      const say = new SpeechSynthesisUtterance(lines[kind][Math.floor(Math.random() * lines[kind].length)]);
+      const voice = portuguese();
+      say.lang = "pt-BR"; if (voice) say.voice = voice;
+      say.volume = Math.min(1, 0.35 + level); say.rate = 1.15 + Math.random() * 0.35; say.pitch = kind === "cop" ? 0.7 + Math.random() * 0.2 : 0.8 + Math.random() * 0.8;
+      speechSynthesis.cancel(); speechSynthesis.speak(say);
+    },
+  };
+}

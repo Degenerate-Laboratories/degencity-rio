@@ -17,6 +17,17 @@ export interface ControllerState {
   canExit: boolean;
 }
 
+/**
+ * A physical car that takes over from the planar one: the driving sim's race car on the same streets. It runs
+ * its own fixed step, so the controller hands it inputs and a frame's time and reads back where it is.
+ */
+export interface RaceCar {
+  place(pose: WorldPose, y: number): void;
+  drive(input: { throttle: number; brake: number; steer: number; handbrake: number; nos: number }): void;
+  update(dt: number, blocked: (x: number, z: number, radius: number) => boolean, ground: (x: number, z: number, from?: number) => number): void;
+  readonly pose: { x: number; y: number; z: number; yaw: number; vx: number; vz: number; forwardSpeed: number };
+}
+
 const step = 1 / 90;
 const personRadius = 0.29;
 const keysUsed = new Set([
@@ -29,10 +40,15 @@ function typingTarget(target: EventTarget | null) {
     (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(target.tagName));
 }
 
+const swimDepth = 1.25; // metres of water at which a person stops wading and floats
+
 export function createWorldController(scene: Object3D, camera: PerspectiveCamera, canvas: HTMLCanvasElement,
-  surface: DrivingSurface, spawn: WorldPose, carSpawn: WorldPose) {
+  surface: DrivingSurface & {waterLevel?(): number; carBlocked?(x: number, z: number, radius: number): boolean}, spawn: WorldPose, carSpawn: WorldPose, raceCar?: RaceCar) {
   const art = createCarArt();
   scene.add(art.group);
+  // With a race car the hatchback's model stays hidden: the race car draws itself.
+  art.group.visible = !raceCar;
+  raceCar?.place(carSpawn, surface.groundHeight(carSpawn.x, carSpawn.z));
   const events = new AbortController();
   const options = { signal: events.signal };
   const keys = new Set<string>();
@@ -44,6 +60,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   let footVX = 0, footVZ = 0;
   let pitch = 0.035;
   let eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
+  // Where roads are stacked, the car and the walker stay on the level they are already on.
+  let carLevel = surface.groundHeight(car.x, car.z);
+  const road: DrivingSurface = { groundHeight: (x, z) => surface.groundHeight(x, z, carLevel), canMove: (x, z, r, d) => surface.canMove(x, z, r, d) };
+  const footLevel = () => eyeY - 1.65;
   let cameraYaw = foot.yaw;
   let active = true, driving = false, crouched = false;
   let accumulator = 0;
@@ -69,7 +89,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
 
   function canEnterCar() {
     if (Math.hypot(foot.x - car.x, foot.z - car.z) > 3.9) return false;
-    if (Math.abs(surface.groundHeight(foot.x, foot.z) - surface.groundHeight(car.x, car.z)) > 0.85) return false;
+    if (Math.abs(surface.groundHeight(foot.x, foot.z, footLevel()) - road.groundHeight(car.x, car.z)) > 0.85) return false;
     for (const side of [-1, 1]) {
       const door = doorPosition(side, 0.2);
       if (Math.hypot(foot.x - door.x, foot.z - door.z) > 2.9) continue;
@@ -87,11 +107,11 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
 
   function exitPosition() {
     if (Math.hypot(car.vx, car.vz) > 1.1) return undefined;
-    const y = surface.groundHeight(car.x, car.z);
+    const y = road.groundHeight(car.x, car.z);
     for (const offset of [0.2, -0.55]) {
       for (const side of [-1, 1]) {
         const p = doorPosition(side, offset);
-        if (canStand(p.x, p.z) && Math.abs(surface.groundHeight(p.x, p.z) - y) < 0.75) return p;
+        if (canStand(p.x, p.z) && Math.abs(surface.groundHeight(p.x, p.z, y) - y) < 0.75) return p;
       }
     }
     return undefined;
@@ -103,7 +123,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       if (!spot) return;
       foot = { ...spot, yaw: car.yaw };
       car = { ...parkedCar(car), distance: car.distance };
-      eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
+      eyeY = surface.groundHeight(foot.x, foot.z, carLevel) + 1.65;
       pitch = 0;
     } else {
       if (!canEnterCar()) return;
@@ -166,15 +186,16 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   function walk(forward: number, strafe: number) {
     const s = Math.sin(foot.yaw), c = Math.cos(foot.yaw);
     const length = Math.max(1, Math.hypot(forward, strafe));
-    const speed = crouched ? 1.55 : keys.has("ShiftLeft") || keys.has("ShiftRight") ? 6.35 : 3.85;
+    const sea = -surface.groundHeight(foot.x, foot.z, footLevel()); // metres of sea over the ground here; sea level is 0
+    const speed = (crouched ? 1.55 : keys.has("ShiftLeft") || keys.has("ShiftRight") ? 6.35 : 3.85) * (sea > swimDepth ? .5 : sea > .3 ? .7 : 1);
     const response = 1 - Math.exp(-step * (forward || strafe ? 13 : 24));
     footVX += ((s * forward + c * strafe) * speed / length - footVX) * response;
     footVZ += ((-c * forward + s * strafe) * speed / length - footVZ) * response;
     if (Math.abs(footVX) + Math.abs(footVZ) < 0.002) return;
     const x = foot.x + footVX * step, z = foot.z + footVZ * step;
-    const ground = surface.groundHeight(foot.x, foot.z);
+    const ground = surface.groundHeight(foot.x, foot.z, footLevel());
     function legal(tx: number, tz: number) {
-      return canStand(tx, tz) && Math.abs(surface.groundHeight(tx, tz) - ground) < 0.56;
+      return canStand(tx, tz) && Math.abs(surface.groundHeight(tx, tz, ground) - ground) < 0.56;
     }
     if (legal(x, z)) { foot.x = x; foot.z = z; }
     else if (legal(x, foot.z)) { foot.x = x; footVZ = 0; }
@@ -189,7 +210,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     const horizontal = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
     if (driving) {
       const steer = Math.max(-1, Math.min(1, horizontal + rightArrow - leftArrow));
-      stepCar(car, {forward, reverse, steer, handbrake: keys.has("Space")}, surface, step);
+      if (raceCar) raceCar.drive({ throttle: +forward, brake: +reverse, steer, handbrake: +keys.has("Space"), nos: +(keys.has("ShiftLeft") || keys.has("ShiftRight")) });
+      else stepCar(car, {forward, reverse, steer, handbrake: keys.has("Space")}, road, step);
     } else {
       foot.yaw += (rightArrow - leftArrow) * step * 1.85;
       walk(Number(forward) - Number(reverse), horizontal);
@@ -197,7 +219,16 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   }
 
   function sync(dt: number) {
-    art.update(car, surface, dt);
+    if (raceCar) {
+      // The race car is the source of truth. Mirror it into the planar record everything else here reads.
+      const p = raceCar.pose;
+      car.distance += Math.hypot(p.x - car.x, p.z - car.z);
+      Object.assign(car, { x: p.x, z: p.z, yaw: p.yaw, vx: p.vx, vz: p.vz, forwardSpeed: p.forwardSpeed });
+      carLevel = p.y - 0.5;
+    } else {
+      carLevel = road.groundHeight(car.x, car.z);
+      art.update(car, road, dt);
+    }
     const pose = driving ? car : foot;
     state.mode = driving ? "drive" : "foot";
     state.heading = pose.yaw;
@@ -214,7 +245,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       const yawDelta = Math.atan2(Math.sin(car.yaw - cameraYaw), Math.cos(car.yaw - cameraYaw));
       cameraYaw += yawDelta * blend;
       const fx = Math.sin(cameraYaw), fz = -Math.cos(cameraYaw);
-      const baseY = art.group.position.y;
+      const baseY = raceCar ? raceCar.pose.y - 0.5 : art.group.position.y;
       const distance = 5.25 + Math.min(2.0, Math.abs(car.forwardSpeed) * 0.075);
       // Sweep towards the desired boom so a tight street shortens the chase view.
       let boom = 0.45;
@@ -224,12 +255,15 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
         boom = reach;
       }
       cameraGoal.set(car.x - fx * boom, baseY + 1.85 + boom * 0.225, car.z - fz * boom);
-      cameraGoal.y = Math.max(cameraGoal.y, surface.groundHeight(cameraGoal.x, cameraGoal.z) + 0.38);
+      cameraGoal.y = Math.max(cameraGoal.y, surface.groundHeight(cameraGoal.x, cameraGoal.z, cameraGoal.y) + 0.38);
       camera.position.copy(cameraGoal);
       cameraTarget.set(car.x + fx * 2.5, baseY + 0.90, car.z + fz * 2.5);
       camera.lookAt(cameraTarget);
     } else {
-      const targetEye = surface.groundHeight(foot.x, foot.z) + (crouched ? 1.12 : 1.65);
+      const ground = surface.groundHeight(foot.x, foot.z, footLevel());
+      // Past chest depth the body floats with the eyes just above the surface. C dives along the bottom.
+      const sea = surface.waterLevel?.() ?? 0; // the live wave surface, so a floating swimmer rides the swell
+      const targetEye = ground < -swimDepth ? (crouched ? Math.max(ground + .6, sea - 2.6) : sea + .16) : ground + (crouched ? 1.12 : 1.65);
       eyeY += (targetEye - eyeY) * blend;
       camera.position.set(foot.x, eyeY, foot.z);
       camera.rotation.set(pitch, -foot.yaw, 0, "YXZ");
@@ -249,6 +283,13 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       const elapsed = Math.min(0.12, dt);
       accumulator += elapsed;
       while (accumulator >= step) { advance(); accumulator -= step; }
+      if (raceCar) {
+        // Parked, it holds itself on the handbrake. The race car goes wherever a person can: off the asphalt, over
+        // kerbs, across forecourts and the sand. Buildings and walls stop it, and so does water over its sills.
+        if (!driving) raceCar.drive({ throttle: 0, brake: 0, steer: 0, handbrake: 1, nos: 0 });
+        const solid = surface.carBlocked ?? ((x: number, z: number, radius: number) => !surface.canMove(x, z, radius, false));
+        raceCar.update(elapsed, (x, z, radius) => solid(x, z, radius) || surface.groundHeight(x, z, carLevel) < -0.8, surface.groundHeight);
+      }
       sync(elapsed);
     },
     reset(nextSpawn: WorldPose, nextCar: WorldPose) {
@@ -256,9 +297,17 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       driving = crouched = false;
       foot = { ...nextSpawn };
       eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
+      carLevel = surface.groundHeight(nextCar.x, nextCar.z);
       pitch = 0.035;
       cameraYaw = foot.yaw;
       car = parkedCar(nextCar);
+      raceCar?.place(nextCar, surface.groundHeight(nextCar.x, nextCar.z));
+      sync(0);
+    },
+    /** Seat the player in the car wherever they stand, for a preview lap that drives itself. */
+    ride() {
+      driving = true; crouched = false; cameraYaw = car.yaw;
+      footVX = footVZ = accumulator = 0; keys.clear();
       sync(0);
     },
     setActive(next: boolean) {

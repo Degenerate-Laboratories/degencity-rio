@@ -42,8 +42,15 @@ function chart(district: District) {
 
 import {region} from "../world/regional";
 import {archesView} from "../world/lapa-aqueduct";
-import {landmarks,type MapStop} from "./destinations";
-export const stopPose=(id:MapStop)=>id==="arches"?archesView:id==="beach"?beachView:region.spawn(id);
+import {landmarks,raceAt,type MapStop} from "./destinations";
+import {circuits,circuitCourse} from "../world/circuits";
+import type {DistrictId} from "../world/geography";
+/** Where a traveller arrives. At a race start that is on the forecourt side of the road, level with the line. */
+export const stopPose=(id:MapStop)=>{
+  const race=raceAt(id);
+  if(race)return {x:race.x-race.fz*race.side*(race.half+3),z:race.z+race.fx*race.side*(race.half+3),yaw:race.yaw};
+  return id==="arches"?archesView:id==="beach"?beachView:region.spawn(id as DistrictId);
+};
 
 let atlas:HTMLCanvasElement|undefined;
 const bounds=region.bounds;
@@ -67,16 +74,26 @@ function regionalChart() {
     ctx.strokeStyle=road.width>=9?"#e1d5ae":road.width>=4?"#a1ac94":"#738875";
     ctx.lineWidth=Math.max(3,road.width*.88);ctx.stroke();
   }
+  // Race circuits, each in its own colour.
+  circuits.forEach((c,i)=>{
+    try{
+      const plan=circuitCourse(c.id);
+      ctx.beginPath();plan.points.forEach((p,k)=>k?ctx.lineTo(p.x,p.z):ctx.moveTo(p.x,p.z));if(plan.closed)ctx.closePath();
+      ctx.strokeStyle=["#ff6b5e","#5ed1ff","#ffd24a","#7dea8b"][i%4];ctx.lineWidth=12;ctx.lineJoin="round";ctx.globalAlpha=.85;ctx.stroke();ctx.globalAlpha=1;
+    }catch(error){console.warn("Circuit unavailable",c.id,error);}
+  });
   return atlas;
 }
 
-const labelShift:Record<MapStop,Point>={lapa:[-30,7],arches:[-30,-18],marina:[28,5],airport:[20,-8],hillside:[-26,5],estate:[-33,-8],copa:[-24,-4],beach:[21,13]};
+const labelShift:Record<string,Point>={lapa:[-30,7],arches:[-30,-18],marina:[28,5],airport:[20,-8],hillside:[-26,5],estate:[-33,-8],copa:[-24,-4],beach:[21,13],
+  "race-tuneis":[24,-12],"race-reboucas":[-24,14],"race-aterro":[26,4],"race-atlantica":[-26,10]};
 const hits:{id:MapStop;x:number;y:number}[]=[];
 export function hitStop(canvas:HTMLCanvasElement,event:MouseEvent) {
   const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*canvas.width/rect.width,py=(event.clientY-rect.top)*canvas.height/rect.height;
   return hits.filter(m=>Math.hypot(px-m.x,py-m.y)<20).sort((a,b)=>Math.hypot(px-a.x,py-a.y)-Math.hypot(px-b.x,py-b.y))[0]?.id;
 }
-export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = []) {
+/** `blips` mark responders and the helicopter on the radar, in their own colours. */
+export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = [],blips:{x:number;z:number;color:string;size?:number}[]=[]) {
   const ctx=canvas.getContext("2d")!,w=canvas.width,h=canvas.height,overview=!!selected;
   const scale=overview?Math.min((w-46)/areaWidth,(h-30)/areaHeight):1.24;
   const x=overview?(bounds.maxX+bounds.minX)/2:state.x,z=overview?(bounds.maxZ+bounds.minZ)/2:state.z;
@@ -100,7 +117,7 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
     ctx.lineWidth=3;ctx.lineJoin="round";ctx.strokeStyle="#ffbd61";ctx.stroke();
     hits.length=0;ctx.font="600 15px system-ui";ctx.lineWidth=3;
     for(const place of landmarks) {
-      const p=stopPose(place.id),sx=px(p.x),sz=pz(p.z),[dx,dz]=labelShift[place.id];
+      const p=stopPose(place.id),sx=px(p.x),sz=pz(p.z),[dx,dz]=labelShift[place.id]??[22,-10];
       const color=place.id===selected?"#ffcd77":"#f3edd3";
       ctx.beginPath();ctx.moveTo(sx,sz);ctx.lineTo(sx+dx,sz+dz);ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();
       ctx.beginPath();ctx.arc(sx,sz,place.id===selected?5:3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
@@ -113,6 +130,11 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
   }
   if(state.mode!=="drive"){
     ctx.strokeStyle="#8de8ed";ctx.lineWidth=2;ctx.strokeRect(px(state.carX)-3.5,pz(state.carZ)-2.5,7,5);
+  }
+  for(const b of blips){
+    // Off the edge of the radar a blip sits on the rim, pointing the way.
+    const bx=Math.max(5,Math.min(w-5,px(b.x))),bz=Math.max(5,Math.min(h-5,pz(b.z)));
+    ctx.beginPath();ctx.arc(bx,bz,b.size??4,0,Math.PI*2);ctx.fillStyle=b.color;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle="#0b1513";ctx.stroke();
   }
   ctx.save();ctx.translate(px(state.x),pz(state.z));ctx.rotate(state.heading);
   ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(0,4);ctx.lineTo(-5,6);ctx.closePath();ctx.fillStyle="#ffca73";ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle="#152d29";ctx.stroke();ctx.restore();

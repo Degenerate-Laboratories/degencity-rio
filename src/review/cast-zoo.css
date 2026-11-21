@@ -1,0 +1,55 @@
+.cast-zoo-group {
+  margin: 2.2rem 0 .8rem;
+  font: 800 1.5rem/1.1 var(--display);
+  color: var(--accent);
+}
+.cast-zoo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: .9rem;
+  align-items: start;
+}
+.cast-zoo-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: .3rem;
+  overflow: hidden;
+}
+.cast-zoo-grid[data-group="Playable"] .cast-zoo-card { border-color: #9a7c4e; }
+.cast-zoo-art { display: block; aspect-ratio: 3 / 2; background: #121a1c; }
+.cast-zoo-art img { width: 100%; height: 100%; object-fit: cover; }
+.cast-zoo-missing {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  border-bottom: 1px dashed var(--line);
+  font-weight: 650;
+}
+.cast-zoo-body { padding: 1rem; }
+.cast-zoo-body p { margin: .6rem 0 0; line-height: 1.55; }
+.cast-zoo-body .cast-zoo-role { margin: 0 0 .4rem; color: var(--teal); font-size: .85rem; font-weight: 700; }
+.cast-zoo-body h3 { margin: 0; font: 800 1.45rem/1.15 var(--display); }
+.cast-zoo-body h3 span { color: var(--muted); font-weight: 600; }
+.cast-zoo-body .cast-zoo-look { color: var(--muted); }
+.cast-zoo-body dl { margin: .8rem 0 0; display: grid; gap: .35rem; font-size: .92rem; line-height: 1.45; }
+.cast-zoo-body dl div { display: grid; grid-template-columns: 3.2rem 1fr; gap: .6rem; }
+.cast-zoo-body dt { color: var(--teal); font-weight: 700; }
+.cast-zoo-body dd { margin: 0; }
+.cast-zoo-body .cast-zoo-proposed {
+  padding: .55rem .7rem;
+  border-left: 3px solid var(--accent);
+  background: #302b20;
+  font-size: .92rem;
+}
+.cast-zoo-pipeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: .78rem;
+  font-weight: 650;
+}
+.cast-zoo-pipeline li { padding: .22rem .5rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--muted); }
+.cast-zoo-pipeline li[data-done] { color: var(--accent-ink); background: var(--teal); border-color: var(--teal); }

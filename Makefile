@@ -1,0 +1,104 @@
+# Thin wrappers over the package.json scripts.
+.PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev
+
+help:
+	@echo "make install | check | dev | review | build | build-review | build-public | preview | preview-review"
+
+install:
+	npm ci
+
+check:
+	npm run check
+
+check-worldgen:
+	npm run check:worldgen
+
+dev:
+	npm run dev
+
+review:
+	npm run review
+
+build:
+	npm run build
+
+build-review:
+	npm run build:review
+
+build-public:
+	npm run build:public
+
+preview:
+	npm run preview
+
+preview-review:
+	npm run preview:review
+
+# Standalone gyms are served by the review dev server at /gyms/<name>/.
+.PHONY: check-combat check-driving check-city-drive roads
+check-combat:
+	node scripts/check-combat-sim.mjs
+
+check-driving:
+	node scripts/check-driving-sim.mjs
+
+# The gym's car on the city's own streets: ground streaming and a drive down Avenida Atlântica.
+check-city-drive:
+	node scripts/check-city-drive.mjs
+
+# Drives the gym's car round every race circuit and reports what the road does to it.
+roads:
+	node scripts/check-drive-city.mjs
+
+# Compiles game-content/story/screenplay.md into src/story/acts/act-<n>.json. Run it after editing the screenplay.
+.PHONY: story
+story:
+	node scripts/build-story.mjs
+
+# Publishes dist-public to degencity.ai. Run `make build-public` first and note the live version for rollback.
+.PHONY: deploy deployments
+deployments:
+	wrangler deployments list --config wrangler.jsonc
+
+deploy:
+	wrangler deploy --config wrangler.jsonc
+
+# Local blog preview with draft posts and their X threads, beside the current public build. Serves on 127.0.0.1:4180.
+.PHONY: blog-preview
+blog-preview:
+	rm -rf dist-preview && cp -R dist-public dist-preview
+	BLOG_DRAFTS=1 node scripts/build-milestones.mjs dist-preview
+	cd dist-preview && python3 -m http.server 4180 --bind 127.0.0.1
+
+# Story: compile the screenplay, then play it in the running game (dev server on 5174) and check the staging.
+.PHONY: check-story
+check-story:
+	node scripts/build-story.mjs --check
+	node scripts/check-story-places.mjs
+	node scripts/check-story.mjs
+
+# Ambient traffic in the running game (dev server on 5174): Lapa 180 s and Copacabana 120 s on foot. Fails on
+# jams (under 20 moving cars), cars driving through each other (over 100 overlap samples a minute) or cost.
+.PHONY: check-traffic
+check-traffic:
+	node scripts/check-traffic.mjs
+
+# Traffic cars as solid bodies in the running game (dev server on 5174): drives the race car into stopped cars at
+# 1.5, 5 and 14 m/s from behind and from the side. Fails when a bump wrecks or gives heat, a knock or wreck does not
+# happen, a wreck loses its momentum or a traffic car falls through the ground.
+.PHONY: check-collide
+check-collide:
+	node scripts/check-collide.mjs
+
+# Traffic lane graph: compiles src/world/data/lanes.bin from regional.json, traffic-controls.json and the cached,
+# checksummed Geofabrik PBF (no download). WORLD_PY is the build venv with pyosmium and shapely.
+WORLD_PY ?= /Volumes/DQ-External/degen-labs/degencity/.venv/bin/python
+OSM_CACHE ?= /Volumes/DQ-External/degen-labs/degencity/.cache
+.PHONY: lanes check-lanes
+lanes:
+	$(WORLD_PY) tools/world/compile-lanes.py $(OSM_CACHE)/sudeste-261108.osm.pbf --node-index $(OSM_CACHE)/southeast-node-locations.idx
+
+# Checks lanes.bin offline and in the running game (dev server on 5174): size, connectivity, signals, connectors on
+# drivable ground, load time and the level-aware lookup. Add ARGS="--images <dir>" for debug maps of Copacabana and Lapa.
+check-lanes:
+	node scripts/check-lanes.mjs $(ARGS)

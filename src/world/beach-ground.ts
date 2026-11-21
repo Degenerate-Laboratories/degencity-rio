@@ -59,6 +59,14 @@ export function sandElevation(shore:number) {
   return Math.min(3.55,shore*.049) + .12*Math.exp(-(((shore-33)/12)**2));
 }
 
+/** Sea floor off the Atlantic beach, out to 300 m, where a person may wade and swim. Undefined elsewhere.
+ * The slope matches the nearshore shelf the ocean draws. The caller checks the point is water. */
+export function seaFloor(x:number,z:number) {
+  if (z<5050 || z>7990 || x < -1230 || x>1660) return undefined;
+  const shore=shoreline.at(x,z).distance;
+  return Number.isFinite(shore) && shore<300 ? -shore*.065-.06 : undefined;
+}
+
 export function beachElevation(x:number,z:number,fallback:number) {
   if (z<5050 || z>7990 || x < -1230 || x>1660) return fallback;
   const path=promenade.at(x,z);

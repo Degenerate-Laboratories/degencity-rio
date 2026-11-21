@@ -16,3 +16,6 @@ dist-public/
 
 __pycache__/
 /DEVLOG.md
+dist-preview/
+# Reference car pack: no licence or provenance on record. Local only until cleared.
+/src/gyms/driving/assets/ref/

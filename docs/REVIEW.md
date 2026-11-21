@@ -2,9 +2,11 @@
 
 Run `npm run review` and open [localhost's review entrance](http://127.0.0.1:5173/review/). The development server binds to loopback. Run `npm run check` for the TypeScript check or `npm run build:review` to produce the static review build in `dist-review`. `npm run preview:review` serves that build at [the local static preview](http://127.0.0.1:4173/review/).
 
+Use the [gym register](GYMS.md) for direct links, first build dates and planned standalone gyms. The [gameplay handoff](HANDOFF.md) defines the next driving and combat tests.
+
 | Room | What to review |
 | --- | --- |
-| Museum | Read the gamesheet, the seven jobs and three deals available at dawn. The art gallery links the yacht party and night effects court concepts to their playable labs. |
+| Museum | Read the current game sheet and tour the earlier campaign prototypes. The art gallery links the yacht party and night effects court concepts to their playable labs. |
 | Map | Inspect the rotated 9.3 km Rio planning square, the Copa core and landmark anchors. Select a route for its distance and intended role. The road and coast are derived from OpenStreetMap. [Atlas methods and provenance](RIO-MAP.md) |
 | Zoo | Inspect realistic CC0 clothed figures, vehicles and a modular façade. Compare lighting, camera angle, metre-scale dimensions and damage. Use the local file control to load a compatible GLB or VRM from disk into the browser. [Asset rights and provenance](../src/content/realistic/README.md) |
 | Cash Only | Walk the Maré Alta cash court in first person, take the marked R$18,000 and try to clear the scene on foot or by car. Change the cut and retry to feel the heat and time difference. |
@@ -36,8 +38,6 @@ Epic’s animation sample exposes multiple obstacle courses and a control panel 
 
 ## Review priorities
 
-1. **Story and cast.** Compare the club cash room, auction reserve, yacht, market and the three destinations at dawn. Review how each person’s work and money change access.
-2. **Geography.** In the atlas, toggle between the full square, north-up and the Copa core. Review the Marina and Santos Dumont corridor priorities.
-3. **Street realism.** Compare the Cash Only target with the playable court. In Systems, compare materials and the car in daylight and after dark. [Prototype review](VISUAL-REVIEW.md)
-4. **Game feel.** Run both robbery cuts. In Animation, compare walk, sprint and crouch transitions at live speed and when scrubbing. In Systems, compare aim from third person and first person at the same cover edge.
-5. **Damage and water.** Compare grenade, wreck and rotorcraft timing in slow motion. Pilot the marina route, then compare the party deck camera with its visual target.
+1. **Driving.** Use the Systems hatchback as an exhibit baseline and drive the current Rio hatchback through a bend and a grade change. Record which controller and build you are using.
+2. **Combat and animation.** Compare both Systems cameras at the same cover edge. In Animation, inspect starts, stops and gait changes at play speed and when scrubbing. Record what the existing hit and defeat feedback communicates.
+3. **World and prototypes.** Use the atlas for geography, Cash Only for encounter and retry structure, and Explosions and Marina for their specific timing and handling drills. [Visual review](VISUAL-REVIEW.md)

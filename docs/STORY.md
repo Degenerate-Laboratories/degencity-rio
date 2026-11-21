@@ -1,0 +1,45 @@
+# Story system
+
+The screenplay is the program. `make story` compiles [the screenplay](../game-content/story/screenplay.md) into `src/story/acts/`, and the director plays each scene's rows in order in the city. A scene that has only been written already plays, as captions over the real streets. Staging, the race, the cast models and recorded lines are added scene by scene on top. [Contract](../src/story/types.ts) · [Act I staging](../src/story/stage/act-1.ts)
+
+## Play it
+
+| Link | What it plays |
+| --- | --- |
+| `/?story=1.01` | Act I from the prologue |
+| `/?story=1.07` | From any scene |
+| `/?story=1.11&outcome=lose` | The losing takes after the race |
+
+Space or Enter ends a line early in a watched scene. N skips to the next scene. Without `?story` the game opens in free roam as before.
+
+## Add a scene
+
+1. Write it in the screenplay in the existing format: a `### 1.15 · Title` heading, the bold mode and slug line, then line and `EVENT` rows. Run `make story`. It names the screenplay line of any row it cannot read.
+2. Stage it in `src/story/stage/act-<n>.ts`: where it happens (`at`, `car`), the hour, the route for a ride or drive, the opening shot, who sits where, and the marks for its `marker` rows. Everything is optional; an unstaged scene still plays its lines where the last one ended.
+3. Run `make check-story` with the game dev server up. It plays every scene, fails on any page error and checks that rides move.
+
+An `EVENT` row does what its family does by default. A scene that needs something else gives a beat for it in `on`, keyed `family:arg` or `family`.
+
+| Family | Default |
+| --- | --- |
+| `route:N%` | On a ride, a jump cut: the car skips ahead to N percent of its route if the lines got there first. `route:100%` lets it arrive. In a drive, waits until the player has come that far. |
+| `marker:name` | Waits until the player reaches the mark. On a ride, the car arrives there. A note starting "STORY from here" turns a played scene into a watched one. |
+| `objective` | Shows the bold phrase as the objective and waits for the stage's `objective` test, handing the player the controls if they were watching. "Mission title: X." shows a title. |
+| `cut:black` | Fades out and shows the note's "Title:" and "Card:" pieces as a card. |
+| `race:…` | A stand-in until the city race is wired in: each split takes six seconds and the result is `&outcome`. |
+| anything else | A short beat. |
+
+## Rides and real distances
+
+The city is at real scale, so a ride is far longer than its conversation. The world stays as it is and the screenplay's `route:N%` rows are the edit points: when the lines reach one, the car cuts ahead to that point. Put a `route:N%` row wherever a conversation would otherwise run out of road.
+
+## Polish the world along the story's path
+
+The staging check in `scripts/check-story-places.mjs` builds every route, measures every step of road height along it and checks every place a person or car stands. When it reports a bad stretch, fix the cause in the world rather than routing round it, as was done for Avenida Augusto Severo, and rerun the story check. Record each fix in the devlog.
+
+## What is a stand-in
+
+- The cabin is empty and unlit, so a speaker's seat cuts to an outside camera. `CABIN` in `src/story/director.ts` switches to the inside mounts once the cast is seated.
+- Lines are timed captions. Recorded lines replace them through the dialogue player once the voices are approved.
+- The player's car is the physics race car, not the green hatchback, and rides use a separate hatchback.
+- The race is timed, not run.

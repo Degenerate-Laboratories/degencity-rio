@@ -78,7 +78,7 @@ export function busRoad(lane:Lane) {
   return lane.road.width>=6.5 && /^(primary|secondary|tertiary|trunk|motorway)/.test(lane.road.kind);
 }
 
-export function planTurn(current:Lane,random:()=>number,bus=false):Turn|undefined {
+export function planTurn(current:Lane,random:()=>number,bus=false,toward?:{x:number;z:number}):Turn|undefined {
   const exits=bus?current.end.exits.filter(e=>busRoad(e)&&current.dx*e.dx+current.dz*e.dz>-.50):current.end.exits;
   const options=exits.filter(e=>e.end!==current.start);
   const choices=options.length?options:bus?[]:exits;
@@ -86,6 +86,11 @@ export function planTurn(current:Lane,random:()=>number,bus=false):Turn|undefine
   const weights=choices.map(e=>{
     const dot=current.dx*e.dx+current.dz*e.dz;
     const priority=e.road.kind==="service"&&current.road.kind!=="service" ? .23 : 1;
+    // A driver heading somewhere takes the exit that points most nearly at it.
+    if(toward){
+      const tx=toward.x-current.endX,tz=toward.z-current.endZ,far=Math.hypot(tx,tz)||1;
+      return Math.exp(5*(e.dx*tx+e.dz*tz)/far);
+    }
     return priority*(.38+Math.max(0,dot)*1.4+(current.road.name&&current.road.name===e.road.name?1:0));
   });
   let sample=random()*weights.reduce((a,b)=>a+b,0),i=0;

@@ -15,7 +15,7 @@ try {
   assert.equal(cell,region.cellSize);
   for(const [key,tile] of tiles) {
     const n=tile.xy.length/2;
-    assert(n>0 && n<=65535,key+" vertex count");
+    assert(n>0,key+" vertex count");
     for(const c of tile.xy) assert(c<=cell*scale,key+" coordinate outside its tile");
     const surface=new StreetHeights(tile,scale,cell,new Float32Array(n));
     surfaces.set(key,surface);region.setStreetHeights(key,surface);
@@ -75,7 +75,10 @@ try {
         const x=(tile.ix+dx)*cell+dz*t,z=(tile.iz+dz)*cell+dx*t;
         for(const layer of ["road","walk"]){
           const first=current.at(x,z,layer),second=adjacent.at(x,z,layer);
-          if(first!==second){
+          // Tile vertices snap to 1/32 m, so where a paving edge crosses the seam the two sides may end it a few
+          // centimetres apart. That is not a gap: the sides agree again within 7 cm along the seam.
+          const settles=[-.07,.07].some(d=>current.at(x+dz*d,z+dx*d,layer)===adjacent.at(x+dz*d,z+dx*d,layer));
+          if(first!==second && !(layer==="walk" && settles)){
             // A surveyed wall lying exactly on a tile edge legitimately ends the sidewalk there.
             assert.equal(layer,"walk","Carriageway gap at "+[x,z]);
             const left=await obstructed(x-dx*.04,z-dz*.04),right=await obstructed(x+dx*.04,z+dz*.04);

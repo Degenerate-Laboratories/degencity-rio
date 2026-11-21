@@ -2,12 +2,53 @@
 export interface StreetTile {
   ix: number;
   iz: number;
-  xy: Uint16Array;
-  asphalt: Uint16Array;
-  walks: Uint16Array;
-  curbs: Uint16Array;
-  white: Uint16Array;
-  yellow: Uint16Array;
+  /** Vertex positions in units of 1/scale metre from the tile origin. Whole numbers on disk; split edges add halves. */
+  xy: Uint16Array | Float32Array;
+  asphalt: Indices;
+  walks: Indices;
+  curbs: Indices;
+  white: Indices;
+  yellow: Indices;
+}
+export type Indices = Uint16Array | Uint32Array;
+
+/** Split every edge longer than the limit, so the deck follows graded ground between the vertices of its outline.
+ * Both sides of a shared edge, and of a tile border, split at the same point. */
+function refine(tile:StreetTile,limit:number):StreetTile {
+  const xy=Array.from(tile.xy);
+  let lists=[tile.asphalt,tile.walks,tile.white,tile.yellow].map(l=>Array.from(l)),curbs=Array.from(tile.curbs);
+  for(let pass=0;pass<6;pass++) {
+    const mids=new Map<number,number>();
+    const mid=(a:number,b:number)=>{
+      if((xy[2*a]-xy[2*b])**2+(xy[2*a+1]-xy[2*b+1])**2<=limit*limit)return -1;
+      const key=a<b?a*2097152+b:b*2097152+a;
+      let m=mids.get(key);
+      if(m===undefined){m=xy.length/2;xy.push((xy[2*a]+xy[2*b])/2,(xy[2*a+1]+xy[2*b+1])/2);mids.set(key,m);}
+      return m;
+    };
+    lists=lists.map(list=>{
+      const out:number[]=[];
+      for(let i=0;i<list.length;i+=3) {
+        let [a,b,c]=[list[i],list[i+1],list[i+2]],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+        const split=+(ab>=0)+ +(bc>=0)+ +(ca>=0);
+        // Turn the triangle so its cut edges come first.
+        if(split===1 && ab<0)[a,b,c,ab,bc,ca]=bc>=0?[b,c,a,bc,ca,ab]:[c,a,b,ca,ab,bc];
+        if(split===2 && ca>=0)[a,b,c,ab,bc,ca]=ab>=0?[c,a,b,ca,ab,bc]:[b,c,a,bc,ca,ab];
+        if(!split)out.push(a,b,c);
+        else if(split===1)out.push(a,ab,c,ab,b,c);
+        else if(split===2)out.push(ab,b,bc,a,ab,bc,a,bc,c);
+        else out.push(a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca);
+      }
+      return out;
+    });
+    const edges:number[]=[];
+    for(let i=0;i<curbs.length;i+=2){const m=mids.get(curbs[i]<curbs[i+1]?curbs[i]*2097152+curbs[i+1]:curbs[i+1]*2097152+curbs[i]);
+      if(m===undefined)edges.push(curbs[i],curbs[i+1]);else edges.push(curbs[i],m,m,curbs[i+1]);}
+    curbs=edges;
+    if(!mids.size)break;
+  }
+  const [asphalt,walks,white,yellow]=lists.map(l=>Uint32Array.from(l));
+  return {ix:tile.ix,iz:tile.iz,xy:Float32Array.from(xy),asphalt,walks,white,yellow,curbs:Uint32Array.from(curbs)};
 }
 export const roadLevel = .082;
 export const walkLevel = .225;
@@ -35,7 +76,7 @@ export function readStreetPlan(buffer:ArrayBuffer) {
     cursor += 28;
     const tile = {ix,iz,xy:shorts(sizes[0]*2),asphalt:shorts(sizes[1]),walks:shorts(sizes[2]),
       curbs:shorts(sizes[3]),white:shorts(sizes[4]),yellow:shorts(sizes[5])};
-    tiles.set(ix+"_"+iz,tile);
+    tiles.set(ix+"_"+iz,refine(tile,5*scale));
   }
   if (cursor!==buffer.byteLength || tiles.size!==count) throw new Error("Invalid Rio street deck directory");
   return {cell,scale,tiles};

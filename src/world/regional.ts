@@ -1,21 +1,56 @@
 import {blocksBoulevardBed} from "./boulevard-plan";
-import {isSurfaceStreet,type StreetHeights} from "./street-plan";
+import {isSurfaceStreet,roadLevel,type StreetHeights} from "./street-plan";
+import {RoadGrade,BORE} from "./road-grade";
 import {mountainHeight} from "./regional-landscape-height";
 import {plazaGround} from "./regional-landmark-ground";
-import {beachElevation} from "./beach-ground";
+import {beachElevation,seaFloor} from "./beach-ground";
 import data from "./data/regional.json";
+import sandy from "./data/shore-sand.json";
 import {districtNames, getDistrict, insideShape, pedestrianRoads, type DistrictId, type Point, type Pose, type Road} from "./geography";
 import {findDriveRoute} from "./regional-route";
 
 type Location = {x:number;z:number};
 export type RegionOffset = Location & {y:number};
 export interface Segment {a:Point;b:Point;road:Road; along:number;length:number}
+const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
+const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
 const src=data as unknown as {
   boundary:Point[];water:Point[][][];coast:Point[][];green:Point[][][];roads:Road[];
   terrain:{x:number;z:number;stride:number;width:number;height:number;values:number[]};
   buildingCount:number;cellSize:number;buildingCells:string[];
 };
-const ids=Object.keys(districtNames) as DistrictId[];
+// The radar survey measured rooftops and tree crowns, not streets. Two corrections give the built-up plains a floor:
+// - Ground that stands a little above the lowest land within 320 m is taken for buildings and pressed toward
+//   that level. Ground that stands far above it is a hill and keeps its height.
+// - A hillside is spread about a hundred metres across the level ground at its foot. Where a sloping sample
+//   borders level ground, it takes that level, so streets at the foot of a hill stay flat.
+{
+  const g=src.terrain,w=g.width,rows=g.height,land=(h:number)=>Math.max(h,1.5);
+  const window=(v:number[],reach:number,fold:(a:number,b:number)=>number,start:number)=>v.map((_,k)=>{
+    const i=k%w,j=(k-i)/w;let out=start;
+    for(let b=Math.max(0,j-reach);b<=Math.min(rows-1,j+reach);b++)for(let a=Math.max(0,i-reach);a<=Math.min(w-1,i+reach);a++)out=fold(out,v[b*w+a]);
+    return out;
+  });
+  const lowest=window(g.values.map(land),5,Math.min,Infinity);
+  const floor=window(lowest,2,(a,b)=>a+b,0).map((sum,k)=>{
+    const i=k%w,j=(k-i)/w;
+    return sum/((Math.min(w-1,i+2)-Math.max(0,i-2)+1)*(Math.min(rows-1,j+2)-Math.max(0,j-2)+1));
+  });
+  const bare=g.values.map((h,k)=>{
+    const above=h-floor[k];if(above<=0)return h;
+    return floor[k]+above*(.2+.8*smooth((above-12)/28));
+  });
+  const lo=window(bare.map(land),1,Math.min,Infinity),hi=window(bare.map(land),1,Math.max,-Infinity);
+  g.values=bare.map((h,k)=>{
+    if(hi[k]-lo[k]<=10||h<=1.5)return h;
+    const i=k%w,j=(k-i)/w;let foot=h;
+    for(let b=Math.max(0,j-1);b<=Math.min(rows-1,j+1);b++)for(let a=Math.max(0,i-1);a<=Math.min(w-1,i+1);a++){
+      const n=b*w+a;if(hi[n]-lo[n]<=10)foot=Math.min(foot,land(bare[n]));
+    }
+    return foot;
+  });
+}
+const ids=Object.keys(districtNames) as DistrictId[],FADE=10;
 const origin=getDistrict("lapa").map.origin;
 const east=111320*Math.cos(origin[1]*Math.PI/180),north=110760;
 const offsets=new Map<DistrictId,RegionOffset>();
@@ -24,8 +59,6 @@ for(const id of ids){
   offsets.set(id,{x:(zone.map.origin[0]-origin[0])*east,z:(origin[1]-zone.map.origin[1])*north,
     y:id==="marina"?.05:id==="airport"?2.5:id==="copa"?2.6:zone.datum});
 }
-const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
-const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
 
 // Partition rings by latitude strip. Even-odd winding preserves islands and lake holes.
 class AreaIndex {
@@ -47,6 +80,37 @@ class AreaIndex {
   }
 }
 const wet=new AreaIndex(src.water);
+// Distance to the mapped waterline, out to 40 m. The bank, the beaches and the first metres of sea bed are shaped from it.
+const SHORE=40,shoreCells=new Map<number,number[][]>();
+for(const line of src.coast)for(let i=1;i<line.length;i++){
+  const a=line[i-1],b=line[i],s=[a[0],a[1],b[0]-a[0],b[1]-a[1]];
+  for(let x=Math.floor((Math.min(a[0],b[0])-SHORE)/64);x<=Math.floor((Math.max(a[0],b[0])+SHORE)/64);x++)
+    for(let z=Math.floor((Math.min(a[1],b[1])-SHORE)/64);z<=Math.floor((Math.max(a[1],b[1])+SHORE)/64);z++){
+      const k=(x+4096)*8192+z+4096,list=shoreCells.get(k);if(list)list.push(s);else shoreCells.set(k,[s]);
+    }
+}
+export function shoreDistance(x:number,z:number){
+  let d2=SHORE*SHORE;
+  for(const [ax,az,dx,dz] of shoreCells.get((Math.floor(x/64)+4096)*8192+Math.floor(z/64)+4096)??[]){
+    const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1));
+    d2=Math.min(d2,(x-ax-dx*t)**2+(z-az-dz*t)**2);
+  }
+  return Math.sqrt(d2);
+}
+// Where the ground photo shows a beach behind the waterline, the shore is sand on a gentle slope instead of a stone bank.
+const sandCells=new Map<number,number[][]>();
+for(const p of sandy as number[][]){
+  const k=(Math.floor(p[0]/80)+4096)*8192+Math.floor(p[1]/80)+4096,list=sandCells.get(k);if(list)list.push(p);else sandCells.set(k,[p]);
+}
+/** How sandy the shore is here: 1 on a beach, 0 on a stone bank, easing between them along the waterline. */
+export function shoreSand(x:number,z:number){
+  let d2=Infinity;
+  for(let i=Math.floor(x/80)-1;i<=Math.floor(x/80)+1;i++)for(let j=Math.floor(z/80)-1;j<=Math.floor(z/80)+1;j++)
+    for(const p of sandCells.get((i+4096)*8192+j+4096)??[])d2=Math.min(d2,(x-p[0])**2+(z-p[1])**2);
+  return 1-smooth((Math.sqrt(d2)-45)/35);
+}
+/** Dry land never lies lower than this. It climbs from the waterline to the top of the bank in under 3 m. */
+export const BANK=1.7;
 const border=new AreaIndex([[src.boundary]]);
 
 export function segmentProjection(x:number,z:number,s:{a:Point;b:Point}) {
@@ -69,6 +133,10 @@ export class Region {
   private heights=new Map<Road,{start:number;end:number;length:number}>();
   private streetHeights=new Map<string,StreetHeights>();
   private solidTiles=new Map<string,Point[][][]>();
+  /** Level, drivable forecourts beside the road, such as the race start venues. */
+  readonly pads:{x:number;z:number;r:number;y:number}[]=[];
+  /** Smoothed heights of the drivable network, and the cut and fill that brings the ground to them. */
+  readonly grade:RoadGrade;
   constructor(){
     // Recent high-detail extracts contribute brand-new streets absent from the regional snapshot.
     const ways=new Map(this.roads.map(r=>[r.id.split("/")[1],r]));
@@ -92,13 +160,29 @@ export class Region {
         }
         along+=length;
       }
-      if(r.bridge||r.tunnel){
+      // Footbridges and subways keep a straight grade between their ends. Drivable roads take theirs from the network.
+      if((r.bridge||r.tunnel) && pedestrianRoads.has(r.kind)){
         const a=r.points[0],b=r.points.at(-1)!;
         this.heights.set(r,{start:this.baseHeight(...a),end:this.baseHeight(...b),length:along});
       }
     }
+    this.grade=new RoadGrade(this.roads.filter(r=>!pedestrianRoads.has(r.kind)),(x,z)=>this.terrainHeight(x,z,false),(x,z)=>this.authored(x,z));
+    // A district draws its own ground, so the cut and fill of its surveyed ground is handed to it. Only the first
+    // region does: a second copy of this module, as a dev page can load, must not regrade the districts under the game.
+    for(const id of ids){
+      const o=this.offset(id),zone=getDistrict(id);
+      zone.cut??=(x,z,h)=>{const free=zone.surveyed(x,z);return free?h+(this.grade.apply(x+o.x,z+o.z,h+o.y)-o.y-h)*free:h;};
+    }
   }
   offset(id:DistrictId) {return offsets.get(id)!;}
+  /** Is this ground a district authored, or within 10 m of it? Roads keep to such ground as it is. The rest of a
+   * district is the survey's ground and is graded like any other. */
+  private authored(x:number,z:number){
+    return ids.some(id=>{
+      const o=this.offset(id),zone=getDistrict(id),r=zone.map.extent,lx=x-o.x,lz=z-o.z;
+      return Math.max(Math.abs(lx),Math.abs(lz))-r<FADE && zone.surveyed(clamp(lx,-r,r),clamp(lz,-r,r))<1;
+    });
+  }
   private pose(id:DistrictId,p:Pose):Pose {const o=this.offset(id);return {...p,x:p.x+o.x,z:p.z+o.z};}
   spawn(id:DistrictId) {return this.pose(id,getDistrict(id).spawn);}
   car(id:DistrictId) {return this.pose(id,getDistrict(id).car);}
@@ -134,20 +218,52 @@ export class Region {
     const base=(g.values[p]*(1-t)+g.values[p+1]*t)*(1-u)+(g.values[p+g.width]*(1-t)+g.values[p+g.width+1]*t)*u;
     return mountainHeight(x,z,base);
   }
-  terrainHeight(x:number,z:number){
-    let h=this.baseHeight(x,z);
+  /** Ground height. Pass graded=false for the land as surveyed, before any road was cut into it. */
+  terrainHeight(x:number,z:number,graded=true){
+    let h=this.baseHeight(x,z),free=1;
     // Smooth the coarse radar relief into the authored grade at each detailed area's edge.
     for(const id of ids){
       const o=this.offset(id),zone=getDistrict(id),r=zone.map.extent,lx=x-o.x,lz=z-o.z;
       const dist=Math.max(Math.abs(lx),Math.abs(lz))-r;
       if(dist>=100)continue;
-      const target=o.y+zone.groundHeight(clamp(lx,-r,r),clamp(lz,-r,r));
-      if(dist<=0)return target;
-      const mix=smooth(dist/100);h=target*(1-mix)+h*mix;break;
+      if(dist<=0)return o.y+zone.groundHeight(lx,lz,graded);
+      const ex=clamp(lx,-r,r),ez=clamp(lz,-r,r),mix=smooth(dist/100),own=zone.surveyed(ex,ez);
+      h=(o.y+zone.groundHeight(ex,ez,false))*(1-mix)+h*mix;free=own+(1-own)*smooth(dist/FADE);break;
     }
+    // Road grading runs on through a district's edge where its ground is the survey's, so a road has one grade
+    // on both sides of it. It fades out before ground a district authored, whose streets keep that ground; roads
+    // hold to the surveyed ground across that margin, so the two agree where the fade ends.
+    if(graded && this.grade){
+      const cut=this.grade.apply(x,z,h);h+=(cut-h)*free;
+      // Where a bore runs under thin ground near its mouth, the ground closes over it as a hood.
+      // A road that runs on beside or over the bore keeps its own ground.
+      // Over the lining itself the ground always closes; a street crossing there rides over the vault.
+      const hood=this.grade.hood(x,z);if(hood)h+=(Math.max(h,hood.floor+BORE+1)-h)*Math.max(hood.tight,hood.cover*(1-this.grade.through));
+      for(const p of this.pads){const d=Math.hypot(x-p.x,z-p.z);if(d<p.r+12)h+=(p.y-h)*(1-smooth((d-p.r)/12));}
+    }
+    const shore=shoreDistance(x,z),sand=shore<SHORE?shoreSand(x,z):0,beach=.12+.055*shore;
+    if(this.isOcean(x,z)){
+      const floor=seaFloor(x,z);if(floor!==undefined)return floor;
+      // A road mapped across water without a bridge is a causeway and keeps its ground.
+      if(graded && h>.5 && this.grade?.apply(x,z,-9)>.5)return Math.max(h,BANK);
+      return Math.min(h,Math.max(-6,(-.35-.45*shore)*(1-sand)+(-.08-.065*shore)*sand));
+    }
+    h=Math.max(h,Math.min(BANK,(.25+.6*shore)*(1-sand)+beach*sand));
+    // A beach lowers the ground behind the waterline to its own slope, except under a road.
+    if(sand>0 && beach<h)h+=(beach-h)*sand*(1-smooth((shore-22)/14))*(graded&&this.grade?1-this.grade.amount:1);
     return beachElevation(x,z,plazaGround(x,z,h));
   }
+  /** Sand cover for the ground material: beaches, and the sea bed off them. */
+  sandAt(x:number,z:number){
+    const shore=shoreDistance(x,z);
+    return shore<SHORE?shoreSand(x,z)*(this.isOcean(x,z)?1:1-smooth((shore-26)/12)):0;
+  }
   roadHeight(s:Segment,t:number,x:number,z:number) {
+    if(this.grade.has(s.road)){
+      // A bore or a deck holds its own grade. A road on graded ground lies on that ground, like the street deck.
+      const along=s.along+t*s.length;
+      return this.grade.piece(s.road,along).kind?this.grade.height(s.road,along):this.terrainHeight(x,z);
+    }
     const level=this.heights.get(s.road);
     if(!level)return this.terrainHeight(x,z);
     const path=(s.along+t*s.length)/Math.max(1,level.length);
@@ -162,11 +278,29 @@ export class Region {
     const key=Math.floor(x/this.cellSize)+"_"+Math.floor(z/this.cellSize);
     return this.streetHeights.get(key)?.at(x,z,layer);
   }
-  groundHeight(x:number,z:number){
-    const near=this.nearbyRoad(x,z,true);
-    if(near.s && this.heights.has(near.s.road) && near.distance<near.s.road.width*.5+2)
-      return this.roadHeight(near.s,near.t,x,z);
-    return this.streetHeight(x,z) ?? this.terrainHeight(x,z);
+  /** Height of the surface a car or a person stands on. Bridges, tunnels and stacked roads are their own level:
+   * pass `from`, the height the caller is at, and the level under it is returned: the highest surface no more
+   * than a step above that height, or the lowest surface there is. */
+  groundHeight(x:number,z:number,from?:number){
+    let near=Infinity,pick:number|undefined,strip=false;const built:number[]=[];
+    for(const s of this.segmentsAt(x,z)){
+      if(!this.grade.has(s.road))continue;
+      const p=segmentProjection(x,z,s),d=Math.sqrt(p.d2),along=s.along+p.t*s.length,piece=this.grade.piece(s.road,along);
+      // Inside a bore the whole lining counts, so a camera behind the car on a bend is still in the tunnel.
+      if(d>=s.road.width*.5+Math.max(2,piece.kind===1?Math.max(piece.wideA,piece.wideB)+1.5:0))continue;
+      // A street deck lies on the ground, and so does any other road on graded ground. A bore or a raised deck is
+      // its own level, including a street carried under a higher road near a tunnel mouth.
+      if(!piece.kind){if(!isSurfaceStreet(s.road))strip=true;if(d<near){near=d;pick=undefined;}continue;}
+      const y=this.grade.height(s.road,along)+roadLevel;
+      built.push(y);
+      if(from===undefined && d<near){near=d;pick=y;}
+    }
+    const ground=()=>this.streetHeight(x,z) ?? this.terrainHeight(x,z)+(strip?roadLevel:0);
+    if(from===undefined)return pick??ground();
+    built.push(ground());
+    let under=-Infinity,lowest=Infinity;
+    for(const y of built){if(y<=from+1 && y>under)under=y;if(y<lowest)lowest=y;}
+    return under>-Infinity?under:lowest;
   }
   roadName(x:number,z:number){
     const near=this.nearbyRoad(x,z);
@@ -175,8 +309,10 @@ export class Region {
   setSolids(cell:string,rings:Point[][][]|null) {
     if(rings)this.solidTiles.set(cell,rings);else this.solidTiles.delete(cell);
   }
-  canMove(x:number,z:number,radius=.34,driving=false) {
-    if(!Number.isFinite(x+z+radius)||!this.inside(x,z)||blocksBoulevardBed(x,z,radius))return false;
+  /** `beds` false lets a car's solid test ignore planted islands, which a car hops onto. */
+  canMove(x:number,z:number,radius=.34,driving=false,beds=true) {
+    if(!Number.isFinite(x+z+radius)||!this.inside(x,z)||(beds&&blocksBoulevardBed(x,z,radius)))return false;
+    if(this.pads.some(p=>Math.hypot(x-p.x,z-p.z)<p.r-radius))return true;
     const id=this.districtAt(x,z);
     if(driving){
       const tile=this.streetHeights.get(Math.floor(x/this.cellSize)+"_"+Math.floor(z/this.cellSize));
@@ -201,7 +337,8 @@ export class Region {
     }
     if(id){const o=this.offset(id);return getDistrict(id).canMove(x-o.x,z-o.z,radius,driving,true);}
     const near=this.nearbyRoad(x,z,driving),lane=!!near.s && near.distance<near.s.road.width/2+1.1;
-    if(this.isOcean(x,z)&&!(lane&&near.s?.road.bridge))return false;
+    // The Atlantic off the beach is open to a person on foot, who wades and then swims.
+    if(this.isOcean(x,z)&&!(lane&&near.s?.road.bridge))return !driving && seaFloor(x,z)!==undefined;
     if(driving)return lane;
     // The road graph has priority where overhanging roofs extend across a public way.
     if(lane)return true;

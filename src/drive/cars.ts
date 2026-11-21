@@ -1,0 +1,58 @@
+// Race car roster. Fictional cars. Handling numbers and the tuning rules below are ported from the Claude-for-speed
+// reference (Madni-Aghadi/Claude-for-speed, src/vehicle/CarData.js at ec093f2). They are arcade values, not spec sheets.
+// Lengths, wheel sizes, track and wheelbase are measured from each model by tools/cars/convert.py.
+//
+// Rules that hold across the roster:
+// 1. The tyre peaks near 1.8 * mu / corneringStiffness radians of slip. driftAngle must sit above that,
+//    or the drift stabiliser fires during ordinary limit cornering.
+// 2. Peak restoring force of the stabiliser is 0.30 * stability * rear load. Above about 1.0 the car is on rails.
+// 3. driftDamp sets how fast a slide opens. High is forgiving, low is a knife edge.
+export interface CarSpec {
+  id: string; name: string; cls: string;
+  /** Model name under the gym's assets/cars folder. A car without its model draws as a painted box. */
+  model: string;
+  length: number; width: number; wheelR: number; wheelTrack: number; wheelbase: number;
+  mass: number; topSpeed: number; torque: number; brakeForce: number; redline: number;
+  gripFront: number; gripRear: number; steerLock: number; driftAngle: number; stability: number; driftDamp: number;
+  downforce: number; weightFrontBias: number;
+  cd: number; frontArea: number; inertiaK: number; nosDuration: number; corneringStiffness: number; steerBalance: number;
+  colors: number[];
+}
+
+const base = {
+  cd: 0.32, frontArea: 2.05, inertiaK: 1.62, nosDuration: 4.4, redline: 8200, weightFrontBias: 0.42,
+  corneringStiffness: 17, downforce: 1.35, driftDamp: 2.8, steerBalance: 0.83,
+};
+
+export const cars: CarSpec[] = [
+  { ...base, id: "trovao", name: "Trovão", cls: "S · Hyper", model: "trovao",
+    length: 4.8, width: 2.03, wheelR: 0.368, wheelTrack: 1.685, wheelbase: 2.698, mass: 1520, topSpeed: 97, torque: 1150, brakeForce: 21500,
+    gripFront: 1.44, gripRear: 1.56, steerLock: 0.52, driftAngle: 0.12, stability: 1.85, driftDamp: 3.4, redline: 8600, downforce: 1.9,
+    colors: [0xf2f4f8, 0x111318, 0xffb020, 0xff2d78, 0x39e6ff, 0x8c1622] },
+  { ...base, id: "vibora", name: "Víbora", cls: "A · Exotic", model: "vibora",
+    length: 4.46, width: 1.9, wheelR: 0.355, wheelTrack: 1.553, wheelbase: 2.607, mass: 1430, topSpeed: 90, torque: 980, brakeForce: 20500,
+    gripFront: 1.4, gripRear: 1.52, steerLock: 0.54, driftAngle: 0.125, stability: 1.78, driftDamp: 3.2, redline: 8400, downforce: 1.65,
+    colors: [0x3ddc4a, 0x111318, 0xf2f4f8, 0xffb020, 0xff2d78, 0x1b3fbf] },
+  { ...base, id: "onca", name: "Onça", cls: "A · Grand tourer", model: "onca",
+    length: 4.69, width: 2.0, wheelR: 0.353, wheelTrack: 1.706, wheelbase: 2.711, mass: 1720, topSpeed: 89, torque: 1100, brakeForce: 21000, weightFrontBias: 0.53,
+    gripFront: 1.36, gripRear: 1.48, steerLock: 0.55, driftAngle: 0.128, stability: 1.74, driftDamp: 3.0, redline: 7100, downforce: 1.55,
+    colors: [0x181a1f, 0xd8121a, 0xf2f4f8, 0xffb020, 0x1b3fbf, 0x3dff9e] },
+  { ...base, id: "brasa", name: "Brasa", cls: "A · Muscle", model: "brasa",
+    length: 4.76, width: 1.82, wheelR: 0.343, wheelTrack: 1.49, wheelbase: 2.669, mass: 1530, topSpeed: 86, torque: 1010, brakeForce: 19000, weightFrontBias: 0.52,
+    gripFront: 1.28, gripRear: 1.42, steerLock: 0.53, driftAngle: 0.135, stability: 1.62, driftDamp: 2.8, redline: 6800, downforce: 1.2,
+    colors: [0xffb020, 0x111318, 0xf2f4f8, 0x8c1622, 0x39e6ff, 0x3dff9e] },
+  { ...base, id: "mare", name: "Maré", cls: "B · Sports", model: "mare",
+    length: 5.0, width: 2.1, wheelR: 0.379, wheelTrack: 1.844, wheelbase: 2.983, mass: 1900, topSpeed: 80, torque: 1000, brakeForce: 20500, weightFrontBias: 0.54,
+    gripFront: 1.24, gripRear: 1.4, steerLock: 0.56, driftAngle: 0.14, stability: 1.58, driftDamp: 2.7, redline: 7600, downforce: 1.05,
+    colors: [0x39e6ff, 0x111318, 0xf2f4f8, 0xff2d78, 0xffb020, 0x8c1622] },
+];
+
+/**
+ * The same car, `times` as heavy. Every force that moves it scales with it, so it accelerates, brakes and corners
+ * as before, but it carries that much more momentum into whatever it hits.
+ */
+export const heavy = (spec: CarSpec, times: number): CarSpec => ({
+  ...spec, mass: spec.mass * times, torque: spec.torque * times, brakeForce: spec.brakeForce * times, downforce: spec.downforce * times, cd: spec.cd * times,
+});
+
+export const rivalNames = ["Vega", "Kaz", "Mercer", "Nova", "Ryu", "Sable", "Onyx", "Hawk"];

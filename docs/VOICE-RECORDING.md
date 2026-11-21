@@ -2,6 +2,28 @@
 
 Use one UTF-8 file per approved line and performance. Keep the original script, take receipts, consent or voice-library license, source recording, transcription, and Claire bake in a private authoring workspace. Record the selected language, speaker, intended delivery and pronunciation with the line. Compare a reference take across sessions to keep vocal level, tone and accent consistent. Each accepted take should contain one clean voice with natural silence at its beginning and end. Mix music, effects, and room ambience during playback.
 
+## Cast voices
+
+Each character has one synthetic voice on the Pioneer speech service, designed from a written description and locked from an anchor recording. The cast speaks English with Rio slang. [Audition tool](../tools/voice/audition.py) · [Slang glossary](../game-content/story/slang.md)
+
+A voice described in text on every request comes back as a different speaker each time. A voice ID minted from a description holds better, but its reference is two seconds long. The steady method is to speak a 45 to 60 word anchor passage with the designed voice and mint the game voice from that recording. The service derives the ID from the audio, so the anchor WAV is the voice and the same file always gives the same ID. Keep approved anchors with the private authoring files.
+
+```sh
+python3 tools/voice/audition.py render artifacts/private-authoring/voices/spec.json
+python3 tools/voice/audition.py slang  artifacts/private-authoring/voices/spec.json --voice leo/A
+open artifacts/private-authoring/voices/index.html
+```
+
+`spec.json` holds three candidate descriptions, an expected pitch band, an anchor passage and three audition lines for each person, plus the slang glossary and a `lexicon` of script spelling to spoken spelling. The lexicon applies to every speaker, so a name or slang word is said one way throughout. The service reads Portuguese spelling as one word. Respellings with capitals or hyphens are read in pieces, so write a respelling as one lowercase word.
+
+`render` measures and judges every clip on disk again on each run, keeps what passes and renders the rest again. A design or anchor must sit in the sheet's pitch band. A line must stay within 45 percent above or 30 percent below its anchor's median pitch, within 7.8 on the tool's drift measure, and transcribe back to at least 70 percent of its words with no extra speech. The page marks any clip that still fails.
+
+The drift measure compares spectral envelopes. A line sits a median of 4 from its own anchor and another cast member a median of 10.5, and the two ranges overlap: about one in six clips of another character falls inside the limit. It catches a voice that has broken away. It does not prove that two clips are the same speaker, so approval is by ear.
+
+Loud delivery directions such as shouting push a cloned voice to roughly twice its pitch, which measures as another speaker. Quiet directions hold. A line that leaves its voice is tried again without the direction, then without exclamation marks, and the page says which take it kept. Minting the anchor with `prompt_text` holds pitch slightly tighter and the service then refuses directions for that ID.
+
+Only described, synthetic voices belong in this pipeline. Do not mint a voice from a recording of a real person without their written consent.
+
 ## Generate or import the master
 
 Set the workspace, approved script path, and voice ID for this session. The following command prints the intended take path and checks the cache. Both this dry run and local WAV import work offline.

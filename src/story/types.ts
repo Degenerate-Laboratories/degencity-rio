@@ -1,0 +1,224 @@
+// The story system's contract. The screenplay is the program: `make story` compiles game-content/story/screenplay.md
+// into an ActScript, the director plays each scene's rows in order, and a scene's staging says only where it happens
+// and how it is shot. A new plotline is screenplay rows plus a few lines of staging.
+import type { Object3D, PerspectiveCamera } from "three/webgpu";
+import type { ControllerState } from "../world/controller";
+import type { CoursePoint } from "../world/circuits";
+
+export type { ControllerState, CoursePoint };
+
+// --- the compiled screenplay ------------------------------------------------------------------------------------
+
+/** STORY and RIDE are watched. DRIVE, PLAY and MISSION hand the player control. */
+export type Mode = "STORY" | "RIDE" | "DRIVE" | "PLAY" | "MISSION";
+
+export interface LineRow {
+  kind: "line";
+  /** `act.scene.line`, e.g. "1.07.12". Win and lose takes share the number and differ in `take`. */
+  id: string;
+  /** As written in the screenplay, e.g. "LÉO", "LÉO-8", "SPECTATOR-1". */
+  speaker: string;
+  /** The parenthesised direction, without the channel word. */
+  note?: string;
+  /** How the voice reaches us, taken from the direction: a phone, a radio, a tape, or off screen. */
+  channel?: "PHONE" | "RADIO" | "TAPE" | "O.S.";
+  /** Empty for a wordless take such as a whistle. */
+  text: string;
+  /** Present when the line plays only after a win ("w") or a loss ("l"). */
+  take?: "w" | "l";
+}
+
+export interface EventRow {
+  kind: "event";
+  /** The part before the colon: "route", "marker", "door", "objective", "cut", "race", "call", "shot". */
+  family: string;
+  /** The part after the colon, if any: "45%", "mare-alta", "front", "black", "finished(win|lose)". */
+  arg?: string;
+  /** The prose after the "·", markdown removed. Bold text is kept in `strong`. */
+  note: string;
+  /** The first bold phrase in the note, e.g. the objective "Get in the car." */
+  strong?: string;
+}
+
+export type Row = LineRow | EventRow;
+
+export interface SceneScript {
+  /** "1.04" */
+  id: string;
+  title: string;
+  mode: Mode;
+  /** The slug line after the mode, e.g. "EXT. FOOT OF SANTA MARTA, RUA MARECHAL FRANCISCO DE MOURA · DUSK, 2026". */
+  slug: string;
+  rows: Row[];
+}
+
+export interface ActScript {
+  act: number;
+  title: string;
+  scenes: SceneScript[];
+}
+
+// --- staging ----------------------------------------------------------------------------------------------------
+
+/** A point on the ground and a clockwise heading from north in radians, as the world controller uses. */
+export interface Pose { x: number; z: number; yaw: number }
+
+/**
+ * Car cameras from the screenplay. C1 windshield two-shot from the hood, C2 driver close, C3 front passenger close,
+ * C4 back seat from between the headrests, C5 over the driver's shoulder, C6 exterior side track at the driver's
+ * window, C7 high wide behind, C8 fixed kerb camera where the car is now.
+ */
+export type CarMount = "C1" | "C2" | "C3" | "C4" | "C5" | "C6" | "C7" | "C8";
+
+export type Shot =
+  /** A camera standing in the world. `push` moves it toward the target in metres a second. */
+  | { kind: "fixed"; x: number; y: number; z: number; look: { x: number; y: number; z: number }; fov?: number; push?: number }
+  /** A camera circling a point, `rate` in radians a second. */
+  | { kind: "orbit"; centre: { x: number; y: number; z: number }; radius: number; height: number; rate: number; fov?: number }
+  /** A camera on the story car. */
+  | { kind: "car"; mount: CarMount; fov?: number };
+
+export type Seat = "driver" | "front" | "rearLeft" | "rearRight";
+
+/** What a beat can reach while it runs. */
+export interface SceneContext {
+  readonly world: StoryWorld;
+  readonly scene: SceneScript;
+  readonly stage: SceneStage;
+  readonly ui: StoryUi;
+  readonly rig: CameraRig;
+  /** The story car, in RIDE scenes. */
+  readonly ride?: Ride;
+  /** Facts that carry across scenes: `outcome` is "win" or "lose" after the race. */
+  readonly flags: Record<string, string>;
+  /** Resolves after `seconds` of scene time. Resolves at once when the scene is being skipped. */
+  wait(seconds: number): Promise<void>;
+  /** Resolves on the first frame `test` is true. Skipping the scene (N) resolves it at once, like `wait`. */
+  until(test: () => boolean): Promise<void>;
+  cut(shot: Shot): void;
+}
+
+/** What an EVENT row does. Resolve when the beat is over. */
+export type Beat = (ctx: SceneContext, row: EventRow) => void | Promise<void>;
+
+/** Where a scene happens and how it is shot. Everything is optional; an unstaged scene still plays its lines. */
+export interface SceneStage {
+  /** Where the player stands when the scene opens. */
+  at?: Pose;
+  /** Where the player's car stands. Beside the player if left out. */
+  car?: Pose;
+  /** DRIVE and MISSION: the scene opens with the player already at the wheel. */
+  inCar?: boolean;
+  /** Hour of the day held for the whole scene, 0 to 24. */
+  hour?: number;
+  weather?: "clear" | "cloudy" | "rain";
+  /**
+   * RIDE: points the story car's route passes through; the road graph fills in the streets between.
+   * DRIVE: the same, and the last point is where the player has to arrive.
+   */
+  route?: [number, number][];
+  /** RIDE cruising speed in metres a second. Default 15. */
+  cruise?: number;
+  /** The camera when the scene opens. RIDE defaults to C7; STORY defaults to wherever the camera was. */
+  shot?: Shot;
+  /** Who sits where, by screenplay speaker name. In a RIDE the camera cuts to the mount for the speaker's seat. */
+  seats?: Record<string, Seat>;
+  /** Targets for `marker:<name>` rows: the player has to come within `r` metres (default 12). */
+  marks?: Record<string, { x: number; z: number; r?: number }>;
+  /** Completes the scene's `objective` row. Default: completes at once. */
+  objective?: (state: ControllerState) => boolean;
+  /** Beats for this scene's EVENT rows, keyed by "family:arg" or just "family". These replace the default beat. */
+  on?: Record<string, Beat>;
+}
+
+// --- the pieces -------------------------------------------------------------------------------------------------
+
+/** The story's own screen layer: captions, objective, cards. It sits outside the game HUD so the HUD can hide. */
+export interface StoryUi {
+  /** Show a line. `channel` styles a phone, radio, tape or off-screen voice. */
+  caption(speaker: string, text: string, channel?: LineRow["channel"], note?: string): void;
+  clearCaption(): void;
+  /** The current objective, or nothing to clear it. */
+  objective(text?: string): void;
+  /** A mission or act title that shows for a few seconds. */
+  title(text: string): void;
+  /** Fade to black (true) or back in (false). Resolves when the fade is done. */
+  black(on: boolean, seconds?: number): Promise<void>;
+  /** Text on the black screen, one entry per line. Call with nothing to clear. */
+  card(lines?: string[]): void;
+  /** A small key hint, e.g. "Space · Skip". */
+  hint(text?: string): void;
+  dispose(): void;
+}
+
+/** A car that drives a route by itself. The story owns it; it is not the player's physics car. */
+export interface Ride {
+  /** The car model's root, for camera mounts. */
+  readonly group: Object3D;
+  readonly pose: { x: number; y: number; z: number; yaw: number; speed: number };
+  /** Distance travelled along the route as a fraction, 0 to 1. */
+  readonly progress: number;
+  /** True once the car has stopped at the end of the route. */
+  readonly done: boolean;
+  /** Cruising speed cap in metres a second. */
+  cruise: number;
+  /** Jump to a fraction of the route and carry on at cruising speed. This is the jump cut. */
+  jumpTo(fraction: number): void;
+  update(dt: number): void;
+  dispose(): void;
+}
+
+export interface CameraRig {
+  /** Take the camera and hold `shot` until the next cut. `car` is needed for car mounts. */
+  cut(shot: Shot, car?: Ride): void;
+  /** Write the camera for this frame. Call after the world controller has run. Does nothing when released. */
+  update(dt: number): void;
+  /** True while the rig owns the camera. */
+  readonly active: boolean;
+  /** Give the camera back to the world controller. */
+  release(): void;
+}
+
+/** What the game hands the story. Built in src/client/main.ts; nothing else in the game knows about the story. */
+export interface StoryWorld {
+  scene: Object3D;
+  camera: PerspectiveCamera;
+  controller: {
+    readonly state: ControllerState;
+    reset(foot: Pose, car: Pose): void;
+    setActive(active: boolean): void;
+    /** Seat the player in the car where it stands. */
+    ride(): void;
+  };
+  lighting: { setHour(hour: number): void; setWeather(weather: "clear" | "cloudy" | "rain" | "auto"): void };
+  /** Road or ground height at a point. `from` picks the level where roads are stacked. */
+  ground(x: number, z: number, from?: number): number;
+  /** Put the player and the car somewhere and bring the city, traffic and map in around them. */
+  moveTo(foot: Pose, car: Pose): void;
+  /** Bring the city in around a point without moving the player, before a cut. */
+  stream(x: number, z: number): void;
+  /** Resolves when the ground and buildings around the last streamed point have loaded. */
+  settle(): Promise<void>;
+  /** Show or hide the game HUD. */
+  hud(show: boolean): void;
+  /** Put the weapon away. */
+  disarm(): void;
+  /** Show or hide the player's physics car, which a RIDE replaces with the story car. */
+  playerCar(show: boolean): void;
+}
+
+/** The running story, as the game's frame loop sees it. */
+export interface Story {
+  /** Advance one frame. Call after the world controller has updated and before anything reads the camera. */
+  update(dt: number): void;
+  /**
+   * Where the city should stream, populate traffic and draw the map while the story has the player off the
+   * controller, e.g. on a ride. Undefined when the controller's own state is right.
+   */
+  readonly focus: ControllerState | undefined;
+  /** True while police heat, the helicopter and street reactions should not run. */
+  readonly quiet: boolean;
+  /** True while the player is watching: the game must not give the controller back, e.g. when the map closes. */
+  readonly watching: boolean;
+  dispose(): void;
+}

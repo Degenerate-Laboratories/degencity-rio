@@ -6,7 +6,8 @@ export interface WorldPose {
 }
 
 export interface DrivingSurface {
-  groundHeight(x: number, z: number): number;
+  /** Height of the surface underfoot. Where roads are stacked, `from` picks the level nearest that height. */
+  groundHeight(x: number, z: number, from?: number): number;
   canMove(x: number, z: number, radius: number, driving?: boolean): boolean;
 }
 

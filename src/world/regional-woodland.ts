@@ -1,29 +1,9 @@
 import * as T from "three/webgpu";
 import canopyFile from "./data/regional-canopy.bin?url";
 import {region,segmentProjection} from "./regional";
+import {broadleafCrown,mixers,botanyReach} from "./forest-crown";
 
 const patchSize=768;
-const mixers=[0x697743,0x588254,0x729159,0x5b7952,0x748752,0x5d8061];
-function broadleafCrown(){
-  const g=new T.BufferGeometry(),xyz:number[]=[],rgb:number[]=[],indices:number[]=[];
-  const count=7;
-  for(const [height,radius,shade] of [[-.50,.44,.31],[-.21,.97,.53],[.18,.92,.84],[.46,.57,1]]){
-    for(let i=0;i<count;i++){
-      const t=i/count*Math.PI*2+(height>0?.23:0);
-      const edge=radius*(1+.1*Math.sin(i*2.9+height*4));
-      xyz.push(Math.cos(t)*edge,height+.065*Math.sin(i*5.3+height),Math.sin(t)*edge);
-      rgb.push(shade*.95,shade,shade*.89);
-    }
-  }
-  for(let layer=0;layer<3;layer++)for(let i=0;i<count;i++){
-    const a=layer*count+i,b=layer*count+(i+1)%count;
-    indices.push(a,a+count,b,b,a+count,b+count);
-  }
-  xyz.push(0,.59,0,0,-.55,0);rgb.push(1,1,.95,.3,.33,.28);
-  for(let i=0;i<count;i++)indices.push(28,21+(i+1)%count,21+i,29,i,(i+1)%count);
-  g.setAttribute("position",new T.Float32BufferAttribute(xyz,3));g.setAttribute("color",new T.Float32BufferAttribute(rgb,3));
-  g.setIndex(indices);g.computeVertexNormals();return g;
-}
 export function loadWoodland(group:T.Group){
   const ctrl=new AbortController(),geometry=broadleafCrown();
   const material=new T.MeshLambertMaterial({vertexColors:true});
@@ -36,7 +16,9 @@ export function loadWoodland(group:T.Group){
     px=x;pz=z;
     for(const patch of patches){
       const distance=Math.hypot(x-patch.x,z-patch.z);
-      patch.mesh.visible=distance<3650;patch.tree.visible=distance<1060;
+      // Low crowns stand in beyond the botanical forest; a patch is 768 m wide, so the two overlap and never gap.
+      const far=!botanyReach.value || distance>botanyReach.value-patchSize*.5;
+      patch.mesh.visible=far && distance<3650;patch.tree.visible=far && distance<1060;
     }
   }
   async function fill(){

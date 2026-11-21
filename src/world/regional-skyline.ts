@@ -28,15 +28,17 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
       const y=view.getInt16(cursor,true),top=view.getInt16(cursor+2,true),style=view.getUint8(cursor+4),size=view.getUint8(cursor+5);
       cursor+=6;const ring:Point[]=[];
       for(let i=0;i<size;i++){ring.push([view.getInt16(cursor,true),view.getInt16(cursor+2,true)]);cursor+=4;}
+      // The massing was baked on the surveyed ground. Stand it on the ground the near city now uses.
+      const drop=region.inside(...ring[0])&&!region.districtAt(...ring[0])?Math.max(0,y-region.terrainHeight(...ring[0])):0;
       color.setHex(colors[style]);
       const vert=(p:Point,height:number,mul:number,u:number,v:number)=>{xyz.push(p[0],height,p[1]);rgb.push(color.r*mul,color.g*mul,color.b*mul);uv.push(u,v);};
       for(let i=0;i<size;i++){
         const a=ring[i],b=ring[(i+1)%size];
         const u=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6.7)),v=Math.max(1,Math.round((top-y)/3.1));
-        vert(a,y,.83,0,0);vert(b,y,.83,u,0);vert(b,top,1,u,v);vert(a,y,.83,0,0);vert(b,top,1,u,v);vert(a,top,1,0,v);
+        vert(a,y-drop,.83,0,0);vert(b,y-drop,.83,u,0);vert(b,top-drop,1,u,v);vert(a,y-drop,.83,0,0);vert(b,top-drop,1,u,v);vert(a,top-drop,1,0,v);
       }
       for(const [i,j,k] of T.ShapeUtils.triangulateShape(ring.map(p=>new T.Vector2(...p)),[])){
-        vert(ring[k],top,1.01,.015,.018);vert(ring[j],top,1.01,.015,.018);vert(ring[i],top,1.01,.015,.018);
+        vert(ring[k],top-drop,1.01,.015,.018);vert(ring[j],top-drop,1.01,.015,.018);vert(ring[i],top-drop,1.01,.015,.018);
       }
     }
     groups.set(key,positionMesh(xyz,rgb,material,"Distant massing "+key,uv));

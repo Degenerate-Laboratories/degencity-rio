@@ -11,6 +11,9 @@ import { region, type Segment } from "./regional";
 import { getDistrict, hash, pedestrianRoads, type DistrictId, type Point } from "./geography";
 import { glazingTexture, facadeTexture,roadTexture,sidewalkTexture } from "./city-materials";
 import {loadSkyline} from "./regional-skyline";
+import {groundCell,mouthSide} from "./ground";
+import {BORE,type Piece} from "./road-grade";
+import {roadSegments,portalsIn,apron,APRON} from "./road-strips";
 import arcos from "./data/arcos.json";
 import raw from "./data/regional.json";
 
@@ -48,56 +51,51 @@ function historicPaving(group:T.Group,material:T.Material){
 }
 function terrain(group:T.Group,material:T.Material) {
   const data=raw.groundMesh as unknown as {vertices:Point[];indices:number[];detailIndices:Record<DistrictId,number[]>}, xyz:number[]=[],uv:number[]=[];
+  // The regional mesh is too coarse to follow a road cut. It lies a little low, under the near ground that replaces it.
   for(const [x,z] of data.vertices){
-    xyz.push(x,region.terrainHeight(x,z)-.24,z);uv.push(...landscapeUv(x,z));
+    xyz.push(x,region.terrainHeight(x,z)-1.4,z);uv.push(...landscapeUv(x,z));
   }
   const positions=new T.Float32BufferAttribute(xyz,3),coords=new T.Float32BufferAttribute(uv,2);
+  const cover=new T.Float32BufferAttribute(new Float32Array(data.vertices.length*2),2);
   function patch(indices:number[],name:string) {
-    const g=new T.BufferGeometry();g.setAttribute("position",positions);g.setAttribute("uv",coords);
+    const g=new T.BufferGeometry();g.setAttribute("position",positions);g.setAttribute("uv",coords);g.setAttribute("cover",cover);
     g.setIndex(indices);g.computeVertexNormals();const mesh=new T.Mesh(g,material);mesh.name=name;mesh.receiveShadow=true;group.add(mesh);
     return mesh;
   }
-  patch(data.indices,"Rio · shoreline-clipped terrain");
+  const far=patch(data.indices,"Rio · shoreline-clipped terrain");
+  const cells=data.vertices.map(([x,z])=>Math.floor(x/region.cellSize)+"_"+Math.floor(z/region.cellSize));
   const zones=region.detailIds.map(id=>({id,mesh:patch(data.detailIndices[id],"Distant terrain · "+id)}));
-  return (x:number,z:number)=>{
-    for(const {id,mesh} of zones){
-      const o=region.offset(id),distance=Math.max(Math.abs(x-o.x),Math.abs(z-o.z))-getDistrict(id).map.extent;
-      if(distance<470)mesh.visible=false;else if(distance>640)mesh.visible=true;
+  return {
+    focus(x:number,z:number){
+      for(const {id,mesh} of zones){
+        const o=region.offset(id),distance=Math.max(Math.abs(x-o.x),Math.abs(z-o.z))-getDistrict(id).map.extent;
+        if(distance<470)mesh.visible=false;else if(distance>640)mesh.visible=true;
+      }
+    },
+    /** Leave out every face that lies wholly in cells where the near ground is drawn. */
+    open(near:Set<string>){
+      const keep:number[]=[],all=data.indices;
+      for(let i=0;i<all.length;i+=3)if(!(near.has(cells[all[i]])&&near.has(cells[all[i+1]])&&near.has(cells[all[i+2]])))keep.push(all[i],all[i+1],all[i+2]);
+      far.geometry.setIndex(keep);
     }
   };
 }
 
-const roadCells=new Map<string,Segment[]>();
-function indexRoads(){
-  if(roadCells.size)return;
-  for(const road of region.roads){
-    if(isSurfaceStreet(road))continue;
-    let along=0;
-    for(let i=1;i<road.points.length;i++){
-      const a=road.points[i-1],b=road.points[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.03)continue;
-      const steps=Math.ceil(len/28);
-      for(let j=0;j<steps;j++){
-        const t=j/steps,u=(j+1)/steps,p:Point=[a[0]+dx*t,a[1]+dz*t],q:Point=[a[0]+dx*u,a[1]+dz*u];
-        const x=(p[0]+q[0])*.5,z=(p[1]+q[1])*.5;
-        // Local detail owns streets wholly inside a core. Keep crossing segments to stitch the seam.
-        const id=region.districtAt(...p);
-        if(id && id===region.districtAt(...q))continue;
-        const key=Math.floor(x/region.cellSize)+"_"+Math.floor(z/region.cellSize);
-        let list=roadCells.get(key);if(!list)roadCells.set(key,list=[]);
-        list.push({a:p,b:q,road,along:along+len*t,length:len/steps});
-      }
-      along+=len;
-    }
-  }
-}
+// Tunnel finishes: pale tile to shoulder height, dark vault, two lamp lines.
+const TILE=0xcbc6b6,VAULT=0x4d4a45,LAMP=0xffe9bd,TARMAC=0x343536;
 function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
-  const asphalt=new Faces(),stone=new Faces(),paint=new Faces(),wall=new Faces();
+  const asphalt=new Faces(),stone=new Faces(),paint=new Faces(),wall=new Faces(),bore=new Faces();
   for(const s of segments){
     const a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],L=s.length,nx=-dz/L,nz=dx/L;
-    const walking=pedestrianRoads.has(s.road.kind),width=s.road.width/2;
+    const walking=pedestrianRoads.has(s.road.kind),width=s.road.width/2,graded=region.grade.has(s.road),surface=isSurfaceStreet(s.road);
     const steps=Math.ceil(L/6);
     for(let i=0;i<steps;i++){
-      const t=i/steps,u=(i+1)/steps;
+      const t=i/steps,u=(i+1)/steps,mid=s.along+L*(t+u)/2;
+      const kind=graded?region.grade.piece(s.road,mid).kind:0,bored=kind===1;
+      // A tunnel mapped on top of a longer one is not drawn: it rides in that bore.
+      if(kind===3 || surface && !bored)continue;
+      // A footpath drawn on the ground would climb the hood over a tunnel mouth and stand across the bore.
+      if(walking && (mouthSide(a[0]+dx*t,a[1]+dz*t)||mouthSide(a[0]+dx*u,a[1]+dz*u)))continue;
       const at=(f:number,w:number,lift:number):V=>{
         const x=a[0]+dx*f+nx*w,z=a[1]+dz*f+nz*w;
         return [x,region.roadHeight(s,f,x,z)+lift,z];
@@ -106,24 +104,82 @@ function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
         const p=at(t,w1,y),q=at(u,w1,y),r=at(u,w2,y),v=at(t,w2,y);
         dst.tri(p,r,q,c);dst.tri(p,v,r,c);
       };
-      strip(walking?stone:asphalt,-width,width,walking?.16:.1,walking?0xc1b9a4:0x777976);
+      const dash=width>=3.4 && Math.floor(mid/6)%2===0;
+      if(bored){
+        // The bore widens where it also holds a tunnel mapped on top of it. Each piece of lining reaches a little
+        // past its ends, so the walls close on the outside of a bend.
+        const f0=i?t:-.8/L,f1=i<steps-1?u:1+.8/L,inner=width+.75;
+        const s0=inner+region.grade.wide(s.road,s.along+L*f0),s1=inner+region.grade.wide(s.road,s.along+L*f1);
+        // A band of the bore between two fractions of its half-width, at a height above the floor.
+        const span=(k1:number,k2:number,y:number,c:number)=>{
+          const p=at(f0,s0*k1,y),q=at(f1,s1*k1,y),r=at(f1,s1*k2,y),v=at(f0,s0*k2,y);
+          bore.tri(p,r,q,c);bore.tri(p,v,r,c);
+        };
+        span(-1,1,.1,TARMAC);
+        if(dash)strip(bore,-.07,.07,.12,0xd9c98f);
+        for(const k of [-1,1]){
+          const p=at(f0,s0*k,.1),q=at(f1,s1*k,.1),up=(v:V,h:number):V=>[v[0],v[1]+h,v[2]];
+          bore.tri(p,q,up(q,1.5),TILE);bore.tri(p,up(q,1.5),up(p,1.5),TILE);
+          bore.tri(up(p,1.5),up(q,1.5),up(q,BORE),VAULT);bore.tri(up(p,1.5),up(q,BORE),up(p,BORE),VAULT);
+        }
+        span(-1,1,BORE+.1,VAULT);
+        for(const k of [-.42,.42])span(k-.3/inner,k+.3/inner,BORE+.04,LAMP);
+        continue;
+      }
+      // Sampled at the centre line too, so a wide road on the ground follows it across its width.
+      for(const [w1,w2] of [[-width,0],[0,width]])strip(walking?stone:asphalt,w1,w2,walking?.16:.1,walking?0xc1b9a4:0x777976);
       if(!walking && s.road.kind!=="service"){
         for(const side of [-1,1]){
           strip(stone,width*side,(width+1.35)*side,.16,0xcec5b2);
           const p=at(t,(width+1.35)*side,.16),q=at(u,(width+1.35)*side,.16);
           wall.tri(p,q,[q[0],q[1]-2.7,q[2]],0x968e7e);wall.tri(p,[q[0],q[1]-2.7,q[2]],[p[0],p[1]-2.7,p[2]],0x968e7e);
         }
-        if(width>=3.4 && Math.floor((s.along+L*(t+u)/2)/6)%2===0)strip(paint,-.07,.07,.15,0xe4ce8e);
-      }
-      if(s.road.tunnel){
-        const p=at(t,-width-.75,.1),q=at(u,-width-.75,.1),r=at(u,width+.75,.1),v=at(t,width+.75,.1);
-        const crown=(p:V):V=>[p[0],p[1]+5.7,p[2]];
-        for(const [l,k] of [[p,q],[r,v]]) {wall.tri(l,k,crown(k),0x766e63);wall.tri(l,crown(k),crown(l),0x766e63);}
-        wall.tri(crown(p),crown(v),crown(q),0x8e897e);wall.tri(crown(v),crown(r),crown(q),0x8e897e);
+        if(dash)strip(paint,-.07,.07,.15,0xe4ce8e);
       }
     }
   }
-  asphalt.mesh(group,mats[0],"Source roads");stone.mesh(group,mats[1],"Paving");paint.mesh(group,mats[2],"Street paint");wall.mesh(group,mats[2],"Road edges and tunnel linings");
+  asphalt.mesh(group,mats[0],"Source roads");stone.mesh(group,mats[1],"Paving");paint.mesh(group,mats[2],"Street paint");
+  wall.mesh(group,mats[2],"Road edges",true);bore.mesh(group,mats[3],"Tunnel linings");
+}
+/** A tunnel mouth: the lining carried out over the last metres of approach, a concrete face with two piers and a
+ * lintel, and a slab back into the hillside. Everything left open in the ground at the mouth lies behind the face. */
+function portals(group:T.Group,list:{piece:Piece;start:boolean}[],material:T.Material,lining:T.Material){
+  const wall=new Faces(),bore=new Faces(),CONCRETE=0x7d7a71,BAND=0x5f5c55,front=-APRON-.2;
+  const quad=(dst:Faces,a:V,b:V,c:V,d:V,hex:number)=>{dst.tri(a,b,c,hex);dst.tri(a,c,d,hex);};
+  for(const mouth of list){
+    const {piece:p,start}=mouth,rows=apron(mouth);
+    const px=rows[0].x,pz=rows[0].z,nx=rows[0].nx,nz=rows[0].nz,ux=nz,uz=-nx;
+    const floor=rows.at(-1)!.y,inner=rows[0].half,outer=inner+10;
+    let high=Math.max(floor,rows[0].y)+BORE+3.2;
+    for(let w=-outer;w<=outer;w+=2)for(const back of [.5,3,6])high=Math.max(high,region.terrainHeight(px+ux*back+nx*w,pz+uz*back+nz*w)+.4);
+    high=Math.min(high,floor+26);
+    for(let i=1;i<rows.length;i++){
+      const a=rows[i-1],b=rows[i],lamp=inner*.42,p=(r:typeof a,w:number,lift=0):V=>[r.x+r.nx*w,r.y+lift,r.z+r.nz*w];
+      quad(bore,p(a,-inner),p(b,-inner),p(b,inner),p(a,inner),TARMAC);
+      for(const w of [-inner,inner]){
+        quad(bore,p(a,w),p(b,w),p(b,w,1.5),p(a,w,1.5),TILE);quad(bore,p(a,w,1.5),p(b,w,1.5),p(b,w,BORE),p(a,w,BORE),VAULT);
+      }
+      quad(bore,p(a,-inner,BORE),p(b,-inner,BORE),p(b,inner,BORE),p(a,inner,BORE),VAULT);
+      for(const w of [-lamp,lamp])quad(bore,p(a,w-.3,BORE-.06),p(b,w-.3,BORE-.06),p(b,w+.3,BORE-.06),p(a,w+.3,BORE-.06),LAMP);
+    }
+    const at=(back:number,w:number,y:number):V=>[px+ux*back+nx*w,y,pz+uz*back+nz*w];
+    // A pier stops short of a neighbouring bore or its approach, so twin tubes share a face and not a wall.
+    const reach=[-1,1].map(side=>{
+      for(let w=inner+1;w<=outer;w++)for(const back of [front+.5,-4,2,6]){
+        const x=px+ux*back+nx*w*side,z=pz+uz*back+nz*w*side;
+        if(region.grade.bore(x,z,.5)!==undefined||region.grade.mouth(x,z,.5))return w-1;
+      }
+      return outer;
+    });
+    [-1,1].forEach((side,k)=>{
+      if(reach[k]>inner+.5)quad(wall,at(front,inner*side,floor-1),at(front,reach[k]*side,floor-1),at(front,reach[k]*side,high),at(front,inner*side,high),CONCRETE);
+      if(reach[k]===outer)quad(wall,at(front,outer*side,floor-1),at(9,outer*side,floor-1),at(9,outer*side,high),at(front,outer*side,high),CONCRETE);
+    });
+    quad(wall,at(front,-inner,floor+BORE),at(front,inner,floor+BORE),at(front,inner,floor+BORE+1.1),at(front,-inner,floor+BORE+1.1),BAND);
+    quad(wall,at(front,-inner,floor+BORE+1.1),at(front,inner,floor+BORE+1.1),at(front,inner,high),at(front,-inner,high),CONCRETE);
+    quad(wall,at(front,-reach[0],high),at(front,reach[1],high),at(9,reach[1],high),at(9,-reach[0],high),CONCRETE);
+  }
+  wall.mesh(group,material,"Tunnel portals",true);bore.mesh(group,lining,"Tunnel mouths");
 }
 function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[],roofMat:T.Material,shopMats:T.Material[]){
   const [i,j]=key.split("_").map(Number),ox=i*region.cellSize,oz=j*region.cellSize;
@@ -134,6 +190,8 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
   for(const [index,[id,sourceHeight,...packed]] of rows.entries()){
     const rings=packed.map(row=>{const p:Point[]=[];for(let k=0;k+1<row.length;k+=2)p.push([ox+row[k]/2,oz+row[k+1]/2]);return p;});
     const outline=rings[0];if(!outline || outline.length<3)continue;
+    // A race start forecourt is an open lot: nothing stands on it.
+    if(region.pads.some(p=>outline.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3)))continue;
     solids.push(rings);
     const zone=region.nearestDistrict(...outline[0]),seed=hash(String(id));
     const top=buildingShell(surfaces,rings,zone,seed,sourceHeight,frontagePlan(key,index,id),grade,false);
@@ -165,34 +223,49 @@ export async function createRegionalCity(){
   const faces=Array.from({length:4},(_,i)=>surface(facadeTexture(i)));
   const glazing=surface(glazingTexture());glazing.roughness=.29;glazing.metalness=.24;
   const shops=[surface(streetTexture("storefront")),surface(shopSignAtlas()),glazing];
-  const land=landscapeMaterial(),all=[plain,asphalt,stone,land,...faces,...shops];
+  // Tunnel linings carry their own light: the vault is lit by its lamps, whatever the sun is doing outside.
+  const lining=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+  const land=landscapeMaterial(),all=[plain,asphalt,stone,land,lining,...faces,...shops];
   const tileRequests = new Set<Promise<void>>();
   const tiles=new Map<string,T.Group>(),loads=new Map<string,AbortController>();let dead=false,last="";
-  const focusTerrain=terrain(group,land);historicPaving(group,stone);indexRoads();const skyline=loadSkyline(group,land),woodland=loadWoodland(group),landmarks=createRegionalLandmarks(group);
+  // Near ground is built one cell a frame, nearest first, so crossing into new cells at speed never stalls a frame.
+  const grounds=new Map<string,T.Mesh|null>();let wanted:string[]=[];
+  const far=terrain(group,land),focusTerrain=far.focus;
+  function ground(){
+    const key=wanted.shift();if(key===undefined)return false;
+    const mesh=groundCell(key,land);grounds.set(key,mesh);if(mesh)group.add(mesh);
+    far.open(new Set(grounds.keys()));
+    return true;
+  }historicPaving(group,stone);const skyline=loadSkyline(group,land),woodland=loadWoodland(group),landmarks=createRegionalLandmarks(group);
   const boulevard=createBoulevard(group,(x,z)=>region.terrainHeight(x,z));
   function update(x:number,z:number){
     const cx=Math.floor(x/region.cellSize),cz=Math.floor(z/region.cellSize),key=cx+"_"+cz;
     if(dead)return;landmarks.update(performance.now());skyline.focus(x,z);focusTerrain(x,z);
-    if(key===last)return; last=key;woodland.focus(x,z);boulevard.focus(x,z);
+    if(key===last){ground();return;} last=key;woodland.focus(x,z);boulevard.focus(x,z);
     const keep=new Set<string>();
     for(let rz=cz-2;rz<=cz+2;rz++)for(let rx=cx-2;rx<=cx+2;rx++)keep.add(rx+"_"+rz);
+    for(const [k,mesh] of grounds)if(!keep.has(k)){
+      grounds.delete(k);if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh.dispose();}
+    }
     for(const [k,tile] of tiles)if(!keep.has(k)){
       loads.get(k)?.abort();loads.delete(k);clearGeometry(tile);tiles.delete(k);region.setStreetHeights(k,null);region.setSolids(k,null);skyline.nearReady(k,false);
     }
     const ordered=[...keep].sort((a,b)=>{
       const d=(k:string)=>{const [i,j]=k.split("_").map(Number);return (i-cx)**2+(j-cz)**2;};return d(a)-d(b);
     });
+    wanted=ordered.filter(k=>!grounds.has(k));ground();
     for(const k of ordered){
       if(tiles.has(k))continue;
-      const seg=roadCells.get(k),url=tileUrls["./data/blocks/"+k+".json"];
+      const seg=roadSegments(k),url=tileUrls["./data/blocks/"+k+".json"],mouths=portalsIn(k);
       const streets=deck.tiles.get(k);
-      if(!seg&&!url&&!streets)continue;
+      if(!seg&&!url&&!streets&&!mouths)continue;
       const tile=new T.Group();tile.name="City cell "+k;tiles.set(k,tile);group.add(tile);
       if(streets){
-        const heights=drawStreetTile(tile,streets,deck.cell,deck.scale,(x,z)=>region.terrainHeight(x,z),asphalt,stone,plain);
+        const heights=drawStreetTile(tile,streets,deck.cell,deck.scale,(x,z)=>region.terrainHeight(x,z),asphalt,stone,plain,mouthSide);
         region.setStreetHeights(k,heights);
       }
-      if(seg)fillRoads(tile,seg,[asphalt,stone,plain]);
+      if(seg)fillRoads(tile,seg,[asphalt,stone,plain,lining]);
+      if(mouths)portals(tile,mouths,plain,lining);
       if(url){
         const ctrl=new AbortController();loads.set(k,ctrl);
         const request = fetch(url,{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw new Error("Map tile "+r.status);return r.json() as Promise<BuildingRow[]>;})
@@ -204,6 +277,6 @@ export async function createRegionalCity(){
     }
   }
   function dispose(){dead=true;boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
-    clearGeometry(group);tiles.clear();for(const m of all){m.map?.dispose();m.dispose();}}
-  return {group,update,dispose, waitForTiles: () => Promise.all([...tileRequests])};
+    clearGeometry(group);tiles.clear();grounds.clear();for(const m of all){(m as T.MeshStandardMaterial).map?.dispose();m.dispose();}}
+  return {group,update,dispose, waitForTiles: () => {while(ground());return Promise.all([...tileRequests]);}};
 }

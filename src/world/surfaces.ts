@@ -15,6 +15,13 @@ export function loadSurface(name:SurfaceName) {
   return {albedo:channel("color",true),normal:channel("normal"),orm:channel("orm")};
 }
 
+/** The colour channel alone, for materials that only need a surface's grain. */
+export function surfaceColor(name:SurfaceName) {
+  const map=new T.TextureLoader().load(urls["./assets/surfaces/"+name+"-color.webp"]);
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;map.colorSpace=T.SRGBColorSpace;
+  return map;
+}
+
 export function pbrSurface(name:SurfaceName, tint=0xffffff, normalStrength=1) {
   const {albedo,normal,orm}=loadSurface(name);
   return new T.MeshStandardMaterial({color:tint,map:albedo,normalMap:normal,normalScale:new T.Vector2(normalStrength,normalStrength),

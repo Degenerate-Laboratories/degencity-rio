@@ -1,0 +1,298 @@
+// The director plays the compiled screenplay: it opens each scene where its staging says, plays the rows in order
+// and hands the player the controls in the scenes that are played. Each scene is an async function the frame loop
+// drives: its waits count scene time in `update`, so a paused game pauses the story.
+import { courseThrough } from "../world/circuits";
+import { createRide } from "./ride";
+import { acts, findScene, nextScene } from "./script";
+import { createCameraRig } from "./shots";
+import { act1Stage } from "./stage/act-1";
+import { createStoryUi } from "./ui";
+import type { CarMount, ControllerState, CoursePoint, EventRow, LineRow, Ride, SceneContext, SceneScript, SceneStage, Seat, Shot, Story, StoryWorld } from "./types";
+
+// ponytail: the cabin is empty and unlit until the cast is seated, so a speaker's seat cuts to an outside camera.
+// Set CABIN once people sit in the car and the cabin has a light; the inside mounts are already placed in shots.ts.
+const CABIN = false;
+const seatMount: Record<Seat, CarMount> = CABIN
+  ? { driver: "C2", front: "C3", rearLeft: "C4", rearRight: "C4" }
+  : { driver: "C6", front: "C7", rearLeft: "C6", rearRight: "C7" };
+// Seconds a shot is held before the camera may cut to the next speaker.
+const HOLD = 2.5;
+
+export function createStory(world: StoryWorld, options: { start?: string; outcome?: "win" | "lose" } = {}): Story {
+  const ui = createStoryUi(), rig = createCameraRig(world.camera, world.ground);
+  const flags: Record<string, string> = {};
+  // What `update` resolves: a wait counts scene time down, an until is asked every frame.
+  const pending = new Set<{ left?: number; test?: () => boolean; done: () => void }>();
+  let scene: SceneScript | undefined, stage: SceneStage = {}, row = -1;
+  let watched = false, skipping = false, quiet = true, disposed = false, weathered = false;
+  let hour: number | undefined, ride: Ride | undefined;
+  // The scene's route, the metres from its start to each point, and how far along it the player has come.
+  let course: CoursePoint[] = [], along = [0], reached = 0;
+  // The car mount the camera is on, and the seconds before it may leave it.
+  let mount: CarMount | undefined, shotLeft = 0;
+  let endLine: (() => void) | undefined;
+
+  const wait = (seconds: number) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ left: seconds, done }));
+  const until = (test: () => boolean) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ test, done }));
+  // For what the frame loop does not drive, a fade or the city loading. A story disposed of meanwhile stops here
+  // for good, as it does in a wait.
+  async function real(promise: Promise<void>) {
+    await promise;
+    if (disposed) await new Promise(() => {});
+  }
+
+  function cut(shot: Shot, hold = HOLD) {
+    rig.cut(shot, ride);
+    mount = shot.kind === "car" ? shot.mount : undefined;
+    shotLeft = hold;
+  }
+
+  /** Gives the player the controls, the HUD, their car and their own camera. */
+  function handOver() {
+    watched = false;
+    mount = undefined;
+    ui.hint();
+    world.hud(true);
+    world.playerCar(true);
+    rig.release();
+    world.controller.setActive(true);
+  }
+
+  /** Takes down what the last scene left standing. Called on a black screen. */
+  function strike() {
+    ride?.dispose();
+    ride = undefined;
+    course = []; along = [0]; reached = 0;
+    ui.card();
+  }
+
+  async function open(next: SceneScript) {
+    scene = next; stage = act1Stage[next.id] ?? {}; row = -1; skipping = false;
+    watched = next.mode === "STORY" || next.mode === "RIDE";
+    document.body.dataset.storyScene = next.id;
+    document.body.dataset.storyRow = "-1";
+    await real(ui.black(true));
+    strike();
+
+    const { at } = stage;
+    if (at) world.moveTo(at, stage.car ?? { x: at.x + 3 * Math.cos(at.yaw), z: at.z + 3 * Math.sin(at.yaw), yaw: at.yaw });
+    hour = stage.hour;
+    if (hour !== undefined) world.lighting.setHour(hour);
+    if (stage.weather) { world.lighting.setWeather(stage.weather); weathered = true; }
+    if (stage.route && next.mode !== "STORY") {
+      course = courseThrough(stage.route);
+      for (let i = 1; i < course.length; i++) along[i] = along[i - 1] + Math.hypot(course[i].x - course[i - 1].x, course[i].z - course[i - 1].z);
+    }
+    const riding = next.mode === "RIDE" && course.length > 1;
+    if (riding) world.stream(course[0].x, course[0].z);
+    // Ten seconds of scene time is the most a slow load may keep the screen black.
+    await Promise.race([real(world.settle()), wait(10)]);
+    world.disarm();
+
+    if (riding) {
+      world.controller.setActive(false);
+      world.hud(false);
+      world.playerCar(false);
+      ride = createRide(world.scene, course, world.ground, stage.cruise);
+      cut(stage.shot ?? { kind: "car", mount: "C7" });
+    } else if (watched) {
+      world.controller.setActive(false);
+      world.hud(false);
+      world.playerCar(true);
+      if (stage.shot) cut(stage.shot);
+    } else {
+      handOver();
+      if (stage.inCar) world.controller.ride();
+    }
+    await real(ui.black(false));
+    ui.hint(watched ? "Space · Skip" : "");
+  }
+
+  async function say(line: LineRow) {
+    const won = (flags.outcome ?? options.outcome ?? "win") === "win";
+    if (line.take && (line.take === "w") !== won) return;
+    if (ride) {
+      // A filtered voice has no face in the car, so it plays over the wide shot the scene opened on.
+      const wide = stage.shot?.kind === "car" && stage.shot.mount === "C1" ? "C1" : "C7", seat = stage.seats?.[line.speaker];
+      const to = line.channel === "PHONE" || line.channel === "RADIO" ? wide : seat && seatMount[seat];
+      if (to && to !== mount && shotLeft <= 0) cut({ kind: "car", mount: to });
+    }
+    ui.caption(line.speaker, line.text, line.channel, line.note);
+    const words = line.text.split(/\s+/).filter(Boolean).length;
+    await Promise.race([wait(words ? Math.max(1.4, 0.55 + 0.32 * words) : 1.2), new Promise<void>(done => { endLine = done; })]);
+    endLine = undefined;
+    ui.clearCaption();
+    await wait(0.25);
+  }
+
+  async function route(event: EventRow) {
+    const fraction = parseFloat(event.arg ?? "") / 100, length = along[along.length - 1], car = ride;
+    if (!(fraction >= 0)) return;
+    if (car) {
+      // The jump cut: a ride that has not come this far by the time the lines are said skips ahead. The last
+      // row of a route picks the car up 150 m short of the end and lets it arrive.
+      const to = fraction < 1 ? fraction : 1 - 150 / length;
+      if (car.progress < to) {
+        const spot = course.find((_, i) => along[i] >= to * length) ?? course[course.length - 1];
+        world.stream(spot.x, spot.z);
+        car.jumpTo(to);
+        cut({ kind: "car", mount: "C7" }, 2);
+        if (fraction < 1) await wait(2);
+      }
+      if (fraction >= 1) await until(() => car.done);
+    } else if (!watched && course.length) await until(() => reached >= fraction * length);
+  }
+
+  /** The player stops being in control from here: the camera holds where it is until the scene cuts. */
+  function watch() {
+    watched = true;
+    world.controller.setActive(false);
+    world.hud(false);
+    ui.hint("Space · Skip");
+  }
+
+  async function marker(event: EventRow) {
+    const mark = stage.marks?.[event.arg ?? ""];
+    // On a ride a marker is where the car is going, so the car arrives there.
+    if (ride) await route({ ...event, arg: "100%" });
+    else if (mark && !watched) await until(() => Math.hypot(world.controller.state.x - mark.x, world.controller.state.z - mark.z) <= (mark.r ?? 12));
+    // "STORY from here." in the note turns a played scene into a watched one once the mark is reached.
+    if (!watched && /^STORY from here/i.test(event.note)) watch();
+  }
+
+  async function objective(event: EventRow) {
+    ui.objective(event.strong);
+    const title = /Mission title:\s*([^.]+)/.exec(event.note)?.[1];
+    if (title) ui.title(title);
+    const met = stage.objective;
+    if (met) {
+      // The player has to be able to do it, so a watched scene hands over here.
+      if (watched) handOver();
+      await until(() => met(world.controller.state));
+    }
+    ui.objective();
+  }
+
+  async function blackout(event: EventRow) {
+    ui.hint();
+    await real(ui.black(true));
+    // "Title: DEGENCITY RIO. Card: 2026." is two lines of card.
+    ui.card(event.note.split(/\.(?:\s+|$)/).flatMap(piece => /^\s*\w+:\s*(.+)/.exec(piece)?.[1] ?? []));
+    await wait(3);
+    ui.card();
+  }
+
+  // A stand-in until the real race is wired in: the start is immediate, each split of the race takes six seconds
+  // and the result is the one the story was started with.
+  async function race(event: EventRow) {
+    if (event.arg === "start") return;
+    if (event.arg?.startsWith("finished")) flags.outcome = options.outcome ?? "win";
+    else await wait(6);
+  }
+
+  async function play(ctx: SceneContext, event: EventRow) {
+    const on = stage.on ?? {}, staged = (event.arg && on[`${event.family}:${event.arg}`]) || on[event.family];
+    if (staged) await staged(ctx, event);
+    else if (event.family === "route") await route(event);
+    else if (event.family === "marker") await marker(event);
+    else if (event.family === "objective") await objective(event);
+    else if (event.family === "cut" && event.arg === "black") await blackout(event);
+    else if (event.family === "race") await race(event);
+    else await wait(0.8);
+  }
+
+  async function perform(next: SceneScript) {
+    await open(next);
+    const ctx: SceneContext = { world, scene: next, stage, ui, rig, ride, flags, wait, until, cut: shot => cut(shot) };
+    for (row = 0; row < next.rows.length && !skipping; row++) {
+      document.body.dataset.storyRow = String(row);
+      const now = next.rows[row];
+      if (now.kind === "line") await say(now); else await play(ctx, now);
+    }
+  }
+
+  async function run() {
+    let next: SceneScript | undefined = (options.start && findScene(options.start)) || acts[0].scenes[0];
+    for (; next; next = nextScene(next.id)) {
+      // A scene that fails is reported and the story carries on from the next one.
+      try { await perform(next); } catch (error) { console.error(`Story scene ${next.id} stopped.`, error); }
+      pending.clear();
+      endLine = undefined;
+      ui.clearCaption();
+      ui.objective();
+      ui.hint();
+    }
+    await real(ui.black(true));
+    strike();
+    scene = undefined; hour = undefined; quiet = false;
+    delete document.body.dataset.storyScene;
+    delete document.body.dataset.storyRow;
+    if (weathered) world.lighting.setWeather("auto");
+    handOver();
+    await ui.black(false);
+  }
+
+  /** Ends the scene: every wait and until resolves now and the rows that are left do nothing. */
+  function skipScene() {
+    if (!scene) return;
+    skipping = true;
+    for (const waiting of pending) waiting.done();
+    pending.clear();
+  }
+
+  function keydown(event: KeyboardEvent) {
+    if (!scene || event.metaKey || event.ctrlKey || event.altKey) return;
+    const skip = event.code === "KeyN";
+    if (!skip && !(watched && (event.code === "Space" || event.code === "Enter"))) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.repeat) return;
+    if (skip) skipScene(); else endLine?.();
+  }
+  window.addEventListener("keydown", keydown, true);
+
+  // For browser checks.
+  const probe = globalThis as { __story?: unknown };
+  probe.__story = { get scene() { return scene?.id; }, get row() { return row; }, next: skipScene, skipLine: () => endLine?.(), flags };
+
+  run();
+
+  return {
+    update(dt) {
+      if (disposed) return;
+      if (hour !== undefined) world.lighting.setHour(hour);
+      shotLeft -= dt;
+      ride?.update(dt);
+      if (!watched) {
+        // The furthest point of the route the player has come within 30 m of.
+        const { x, z } = world.controller.state;
+        for (let i = course.length - 1; along[i] > reached; i--) {
+          if (Math.hypot(course[i].x - x, course[i].z - z) <= 30) { reached = along[i]; break; }
+        }
+      }
+      for (const waiting of pending) {
+        if (waiting.left !== undefined ? (waiting.left -= dt) <= 0 : waiting.test!()) { pending.delete(waiting); waiting.done(); }
+      }
+      rig.update(dt);
+    },
+    get focus(): ControllerState | undefined {
+      if (!ride) return undefined;
+      const { x, z, yaw, speed } = ride.pose;
+      return { mode: "drive", x, z, heading: yaw, carX: x, carZ: z, carHeading: yaw, speedKmh: speed * 3.6, canEnter: false, canExit: false };
+    },
+    get quiet() { return quiet; },
+    get watching() { return !!scene && watched; },
+    dispose() {
+      disposed = true;
+      window.removeEventListener("keydown", keydown, true);
+      pending.clear();
+      ride?.dispose();
+      ride = undefined;
+      ui.dispose();
+      rig.release();
+      delete document.body.dataset.storyScene;
+      delete document.body.dataset.storyRow;
+      delete probe.__story;
+    },
+  };
+}

@@ -1,7 +1,7 @@
 import {berthPoint, berthLocal, charterBerth, marinaLandHeight, marinaQuayBlocks} from "./marina-shore";
 import {plazaGround} from "./regional-landmark-ground";
 import {HillsideGrade} from "./hillside-grade";
-import {beachElevation} from "./beach-ground";
+import {beachElevation,seaFloor} from "./beach-ground";
 import raw from "./data/districts.json";
 import sourceURL from "./data/districts.json?url";
 
@@ -81,6 +81,8 @@ export class District {
   private segments = new Cells<{road:Road; a:Point; b:Point}>();
   readonly datum: number;
   readonly hillside?: HillsideGrade;
+  /** Cuts and fills surveyed ground to the district's graded roads. The region sets it once the roads are solved. */
+  cut?: (x:number, z:number, ground:number) => number;
 
   constructor(readonly id: DistrictId) {
     this.map = data[id];
@@ -141,14 +143,33 @@ export class District {
     return this.id === "copa" ? relief*.18 : relief;
   }
 
+  /** How far the ground here is the elevation survey as it came, which roads are cut and filled into like open
+   * land: 1 where it is, 0 where the district shaped the ground and its roads keep to it. Lapa's is the survey
+   * everywhere but the stair approach, easing over 20 m around it. */
+  surveyed(x:number,z:number) {
+    if (this.id !== "lapa") return 0;
+    const t=x*stairDir.x+z*stairDir.z-4.7, side=Math.abs(x*stairDir.z-z*stairDir.x);
+    return fade(Math.max(side-19,-22-t,t-67)/20);
+  }
+
   terrainHeight(x:number,z:number) {
     return this.hillside?this.hillside.height(x,z,false):this.groundHeight(x,z);
   }
 
-  groundHeight(x:number,z:number) {
+  /** World height of the sea floor where a person may wade and swim off Copacabana beach. */
+  private swimFloor(x:number,z:number) {
+    if(this.id!=="copa" || !this.isWater(x,z))return undefined;
+    const origin=raw.lapa.origin;
+    return seaFloor(x+(this.map.origin[0]-origin[0])*111320*Math.cos(origin[1]*Math.PI/180),z+(origin[1]-this.map.origin[1])*110760);
+  }
+
+  /** Pass graded=false for the ground before any road was cut into it. */
+  groundHeight(x:number,z:number,graded=true) {
     if(this.hillside)return this.hillside.height(x,z,true);
-    const ground=this.localRelief(x,z);
+    const relief=this.localRelief(x,z), ground=graded && this.cut ? this.cut(x,z,relief) : relief;
     if(this.id==="copa"){
+      const floor=this.swimFloor(x,z);
+      if(floor!==undefined)return floor-2.6;
       const origin=raw.lapa.origin;
       const ox=(this.map.origin[0]-origin[0])*111320*Math.cos(origin[1]*Math.PI/180);
       const oz=(origin[1]-this.map.origin[1])*110760;
@@ -190,7 +211,7 @@ export class District {
     if (!Number.isFinite(x+z+radius) || (!continuous && (Math.abs(x)+radius>=this.map.extent-2 || Math.abs(z)+radius>=this.map.extent-2))) return false;
     if(this.id==="marina" && marinaQuayBlocks(x,z,radius))return false;
     const venueApron=this.venue && this.id!=="lapa" && this.id!=="marina" && Math.abs(x)<50 && z>=-60 && z<=14;
-    if (!venueApron && this.isWater(x,z)) return false;
+    if (!venueApron && this.isWater(x,z)) return !driving && this.swimFloor(x,z)!==undefined;
     for (const b of this.buildings.at(x,z)) {
       if (insideShape(x,z,b.rings)) return false;
       for (const ring of b.rings) for (let i=0;i<ring.length;i++) {

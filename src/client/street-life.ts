@@ -1,0 +1,253 @@
+// Street life the race car can wreck, in the real city. As ground streams in round the car, each cell's
+// streets are filled from the city's own data: its mapped street lamps and traffic lights, and along every
+// sidewalk a deterministic scatter of bins, vendor carts, fruit stands, café tables, benches, cones and
+// walkers. They live in the car's physics world through the same street module as the driving gym: fixed and
+// cheap until the car is about to touch them, then loose bodies carrying its momentum.
+import * as T from "three/webgpu";
+import type { CityDrive } from "../drive/city";
+import { pedParts, propKinds, type PedSpawn, type PropKind, type PropSpawn } from "../drive/street";
+import { Effects } from "../gyms/driving/fx";
+import { limbColor, limbGeometry, limbMatrix, propShapes, shapeGeometry } from "../gyms/driving/life";
+import lampData from "../world/data/street-lights.json";
+import controlData from "../world/data/traffic-controls.json";
+import { region } from "../world/regional";
+import type { TrafficCar } from "../world/traffic";
+import { live } from "../world/traffic/control";
+import { isSurfaceStreet } from "../world/street-plan";
+import { createTrafficBodies, type TrafficHooks } from "./traffic-bodies";
+
+const cellOf = (x: number, z: number) => Math.floor(x / region.cellSize) + "_" + Math.floor(z / region.cellSize);
+/** A repeatable 0–1 number for a place, so the same street always has the same things on it. */
+const chance = (x: number, z: number, salt: number) => { const v = Math.sin(x * 12.9898 + z * 78.233 + salt * 37.719) * 43758.5453; return v - Math.floor(v); };
+/**
+ * Height of somewhere to stand things: the street deck's paving where there is some, else open ground that is
+ * neither carriageway nor sea, such as the beachfront promenade and plazas the districts draw themselves.
+ */
+const walkHeight = (x: number, z: number) => region.streetHeight(x, z, "walk")
+  ?? (region.streetHeight(x, z, "road") === undefined && !region.isOcean(x, z) && region.canMove(x, z, 0.45) ? region.groundHeight(x, z) : undefined);
+
+interface Kerb { x: number; z: number; ux: number; uz: number; half: number }
+let lamps: Map<string, [number, number, number][]> | undefined, signals: Map<string, [number, number, number][]>, kerbs: Map<string, Kerb[]>;
+/** The OSM node of the mapped traffic light each signal prop stands for. */
+const signalNode = new WeakMap<PropSpawn, number>();
+function index() {
+  if (lamps) return;
+  lamps = new Map(); signals = new Map(); kerbs = new Map();
+  const push = <V>(map: Map<string, V[]>, key: string, value: V) => { const list = map.get(key); if (list) list.push(value); else map.set(key, [value]); };
+  for (const [east, south, angle] of lampData as number[][]) push(lamps, cellOf(east / 10, south / 10), [east / 10, south / 10, angle / 1000]);
+  for (const [osm, x, z, kind] of controlData as [number, number, number, string, number][]) if (kind === "traffic_signals") push(signals, cellOf(x, z), [x, z, osm]);
+  // Points every 14 m along the streets people actually stand on: no motorways, ramps, tunnels or bridges. Trunk
+  // roads stay in: the beachfront avenues are tagged that way.
+  for (const road of region.roads) {
+    if (!isSurfaceStreet(road) || !/^(living_street|residential|unclassified|tertiary|secondary|primary|trunk)$/.test(road.kind)) continue;
+    for (let i = 1; i < road.points.length; i++) {
+      const [ax, az] = road.points[i - 1], [bx, bz] = road.points[i], length = Math.hypot(bx - ax, bz - az);
+      if (length < 1) continue;
+      for (let d = 7; d < length; d += 14) {
+        const x = ax + (bx - ax) * d / length, z = az + (bz - az) * d / length;
+        push(kerbs, cellOf(x, z), { x, z, ux: (bx - ax) / length, uz: (bz - az) / length, half: road.width / 2 });
+      }
+    }
+  }
+}
+
+/** Everything that stands on one cell's streets. `cityLamps` counts the leading props that are the city's own drawn lamps. */
+function spawnsFor(cell: string) {
+  index();
+  const props: PropSpawn[] = [], peds: PedSpawn[] = [];
+  const stand = (kind: PropKind, x: number, z: number, yaw: number) => {
+    const y = walkHeight(x, z);
+    if (y === undefined || !region.canMove(x, z, 0.45)) return false;
+    props.push({ kind, x, y, z, yaw, cell });
+    return true;
+  };
+  for (const [x, z, yaw] of lamps!.get(cell) ?? []) props.push({ kind: "lamp", x, y: walkHeight(x, z) ?? region.terrainHeight(x, z), z, yaw: -yaw, cell });
+  const cityLamps = props.length;
+  // A traffic light stands at the corner of its junction: off the node toward the kerb and a little back up the road.
+  for (const [x, z, osm] of signals.get(cell) ?? []) {
+    const near = region.nearbyRoad(x, z, true).s;
+    if (!near) continue;
+    const ux = (near.b[0] - near.a[0]) / near.length, uz = (near.b[1] - near.a[1]) / near.length, reach = near.road.width / 2 + 0.9;
+    for (const side of [1, -1]) if (stand("signal", x - uz * side * reach - ux * side * 5, z + ux * side * reach - uz * side * 5, Math.atan2(ux * side, -uz * side))) { signalNode.set(props[props.length - 1], osm); break; }
+  }
+  for (const k of kerbs.get(cell) ?? []) for (const side of [1, -1]) {
+    // The sidewalk may start right at the kerb or beyond a cycle track or a verge. Step outward to the first paving.
+    const reach = [1.1, 1.8, 2.6, 3.6, 4.8, 6.2].map(o => k.half + o).find(r => region.streetHeight(k.x - k.uz * side * r, k.z + k.ux * side * r, "walk") !== undefined)
+      ?? [2.4, 3.8, 5.4].map(o => k.half + o).find(r => walkHeight(k.x - k.uz * side * r, k.z + k.ux * side * r) !== undefined);
+    if (reach === undefined) continue;
+    const x = k.x - k.uz * side * reach, z = k.z + k.ux * side * reach, along = Math.atan2(k.ux, -k.uz), roll = chance(x, z, 1);
+    // Offsets along the road (a) and away from it (o), from this kerb point.
+    const at = (a: number, o: number): [number, number] => [x + k.ux * a - k.uz * side * o, z + k.uz * a + k.ux * side * o];
+    if (roll < 0.1) stand("bin", x, z, along);
+    else if (roll < 0.22) stand("cart", x, z, along + (side > 0 ? 0 : Math.PI));
+    else if (roll < 0.34) { if (stand("stall", x, z, along)) { stand("crate", ...at(1.5, 0.1), along + 0.4); stand("crate", ...at(-1.5, 0.2), along - 0.3); } }
+    else if (roll < 0.42) { if (stand("table", x, z, along)) { stand("umbrella", ...at(0.1, 0.5), 0); stand("chair", ...at(0.8, 0), along); stand("chair", ...at(-0.8, 0.1), along); } }
+    else if (roll < 0.48) stand("bench", ...at(0, 0.5), along);
+    else if (roll < 0.52) stand("hydrant", ...at(0, -0.5), along);
+    else if (roll < 0.57) stand("sign", ...at(0, -0.4), along + Math.PI / 2);
+    else if (roll < 0.62) for (const a of [-1.2, 0, 1.2]) stand("cone", ...at(a, -0.6), 0);
+    // Someone pacing this stretch of sidewalk.
+    if (chance(x, z, 2) < 0.26) {
+      const [bx, bz] = at(16, 0.3), y = walkHeight(x, z);
+      if (y !== undefined && walkHeight(bx, bz) !== undefined && region.canMove(bx, bz, 0.4))
+        peds.push({ ax: x, az: z, bx, bz, y, speed: 1.1 + chance(x, z, 3) * 0.6, look: Math.floor(chance(x, z, 4) * 1000), cell });
+    }
+  }
+  return { props, peds, cityLamps };
+}
+
+/** What the game lends this layer: a way to take its own lamps and traffic cars out of its hands. */
+export interface StreetHooks {
+  knockLamp?(x: number, z: number): void;
+  traffic?: TrafficHooks;
+  /** Told what the car just wrecked, in heat points: street furniture 1, a lamp or signal 2, a vehicle 4, a responder 8, a person 6. */
+  mayhem?(points: number): void;
+}
+// Heights of a signal's red, amber and green lamps above the middle of its pole (propShapes.signal), how far in front
+// of the pole a lens sits over each, and the lens colours: lit, and dark for a lamp that is off.
+const LAMP_Y = [2.38, 2.05, 1.72], LENS_Z = -0.39, LENS_LIT = [0xff3b30, 0xffb020, 0x2fd15a], LENS_OFF = 0x15181a;
+// Sized for the densest part of the centre, where nine ground cells hold about 3,900 props.
+const capacity: Partial<Record<PropKind, number>> = { lamp: 700, signal: 240, bin: 520, cart: 520, stall: 520, crate: 1280, fruit: 420, table: 440, chair: 880, umbrella: 440, bench: 400, hydrant: 240, sign: 400, cone: 840 };
+
+export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: StreetHooks = {}) {
+  const street = drive.sim.street, group = new T.Group(), fx = new Effects();
+  group.name = "Breakable street life";
+  scene.add(group, fx.group);
+  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
+  const hidden = new T.Matrix4().makeScale(0, 0, 0), matrix = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), one = new T.Vector3(1, 1, 1), color = new T.Color();
+  const pool = (mesh: T.InstancedMesh) => {
+    mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
+    for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, hidden);
+    group.add(mesh);
+    return { mesh, free: Array.from({ length: mesh.count }, (_, i) => mesh.count - 1 - i) };
+  };
+  const kinds = new Map<PropKind, ReturnType<typeof pool>>();
+  for (const [kind, n] of Object.entries(capacity) as [PropKind, number][]) kinds.set(kind, pool(new T.InstancedMesh(shapeGeometry(propShapes[kind]), material, n)));
+  const limbs = pedParts.map((_, n) => pool(new T.InstancedMesh(limbGeometry(n), new T.MeshStandardMaterial({ roughness: 0.85 }), 720)));
+  // The colour buffer must exist before the first frame is drawn, or the renderer builds these without one.
+  for (const limb of limbs) limb.mesh.setColorAt(0, color.set(0xffffff));
+  // A lens over each lamp of each standing signal, showing what the traffic it faces sees: three per signal slot.
+  const lenses = pool(new T.InstancedMesh(new T.BoxGeometry(0.22, 0.22, 0.04), new T.MeshBasicMaterial(), capacity.signal! * 3));
+  lenses.mesh.castShadow = false;
+  lenses.mesh.setColorAt(0, color.set(LENS_OFF));
+  /** The light each signal slot shows, -1 for none. */
+  const showing = new Map<number, number>(), local = new T.Matrix4();
+  const signalOf = new Map<number, number>();
+  const showLight = (slot: number, prop?: { x: number; y: number; z: number; yaw: number }, osm?: number) => {
+    const now = prop && osm !== undefined ? live.control?.lamp(osm, Math.sin(prop.yaw), -Math.cos(prop.yaw), live.clock) ?? -1 : -1;
+    const was = showing.get(slot) ?? -1;
+    if (now === was) return;
+    showing.set(slot, now);
+    for (let k = 0; k < 3; k++) {
+      if (now < 0 || !prop) { lenses.mesh.setMatrixAt(slot * 3 + k, hidden); continue; }
+      if (was < 0) lenses.mesh.setMatrixAt(slot * 3 + k, matrix.compose(p.set(prop.x, prop.y + propKinds.signal.half[1], prop.z), q.setFromAxisAngle(T.Object3D.DEFAULT_UP, -prop.yaw), one).multiply(local.makeTranslation(0, LAMP_Y[k], LENS_Z)));
+      // Lamps run red, amber, green from the top; the light's state counts green 0, amber 1, red 2.
+      lenses.mesh.setColorAt(slot * 3 + k, color.set(k === 2 - now ? LENS_LIT[k] : LENS_OFF));
+    }
+    lenses.mesh.instanceMatrix.needsUpdate = true;
+    if (lenses.mesh.instanceColor) lenses.mesh.instanceColor.needsUpdate = true;
+  };
+  // Which instance each live prop and walker draws through, and which lamps the city is still drawing itself.
+  const propSlot = new Map<number, number>(), pedSlot = new Map<number, number>(), cityLamp = new Set<number>(), knocked = new Set<number>();
+  let seenProps = 0, seenPeds = 0;
+  // Arrivals that found every instance of their kind taken. They are offered one again each frame.
+  let waitingProps: number[] = [], waitingPeds: number[] = [];
+  // Traffic cars near the race car are solid bodies: bumped, knocked loose or wrecked by how hard they are hit.
+  const bodies = hooks.traffic ? createTrafficBodies(drive, hooks.traffic, hooks.mayhem) : undefined;
+
+  const fill = (cell: string) => {
+    const { props, peds, cityLamps } = spawnsFor(cell);
+    props.forEach((spawn, n) => {
+      const i = street.addProp(spawn), osm = signalNode.get(spawn);
+      if (n < cityLamps) cityLamp.add(i);
+      if (osm !== undefined) signalOf.set(i, osm);
+    });
+    for (const ped of peds) street.addPed(ped);
+  };
+  drive.onCell = (cell, live) => { if (live) fill(cell); else street.dropCell(cell); };
+  for (const cell of drive.liveCells) fill(cell);
+
+  return {
+    counts: () => ({ props: propSlot.size, walkers: pedSlot.size, wrecks: bodies?.counts().wrecks ?? 0 }),
+    bodies,
+    /** An explosion: standing furniture and walkers within reach go down, and everything loose is thrown outward. */
+    boom(at: { x: number; y: number; z: number }, radius = 9) {
+      const away = (x: number, z: number, speed: number, lift: number) => { const d = Math.hypot(x - at.x, z - at.z) || 1; return { x: (x - at.x) / d * speed, y: lift, z: (z - at.z) / d * speed }; };
+      street.props.forEach((prop, i) => { if (!prop.gone && !prop.broken && Math.hypot(prop.x - at.x, prop.z - at.z) < radius * 0.8) street.knockProp(i, away(prop.x, prop.z, 8, 6)); });
+      street.peds.forEach((ped, i) => { if (ped.state === "walk" && Math.hypot(ped.x - at.x, ped.z - at.z) < radius * 0.8) street.knockPed(i, away(ped.x, ped.z, 7, 5)); });
+      drive.sim.world.bodies.forEach(body => {
+        const t = body.translation(), d = Math.hypot(t.x - at.x, t.y - at.y, t.z - at.z);
+        if (!body.isDynamic() || d > radius) return;
+        const push = away(t.x, t.z, 14 * (1 - d / radius) * body.mass(), 8 * (1 - d / radius) * body.mass());
+        body.applyImpulse(push, true);
+      });
+      for (let n = 0; n < 4; n++) fx.puff({ x: at.x + (Math.random() - 0.5) * 3, y: at.y + 0.5 + n * 0.7, z: at.z + (Math.random() - 0.5) * 3 }, n ? 0x3a3632 : 0xffb347, 6, 1.8, { x: 0, y: 2.5, z: 0 }, 0.7);
+      fx.burst(at, 40, 14);
+    },
+    /** A traffic car is wrecked outright, as by a shot. Returns its loose body. */
+    wreck: (t: TrafficCar) => bodies!.wreck(t),
+    update(dt: number) {
+      // New arrivals take an instance. Anything already retired is passed over, and anything that finds its kind
+      // full waits for one to come free. A lamp the city draws stays invisible here until it is knocked down.
+      const arrivals = waitingProps;
+      waitingProps = [];
+      for (; seenProps < street.props.length; seenProps++) arrivals.push(seenProps);
+      for (const i of arrivals) {
+        const prop = street.props[i], kind = kinds.get(prop.kind);
+        if (prop.gone || !kind) continue;
+        const slot = kind.free.pop();
+        if (slot === undefined) { waitingProps.push(i); continue; }
+        propSlot.set(i, slot);
+        if (!cityLamp.has(i)) kind.mesh.setMatrixAt(slot, matrix.compose(p.set(prop.x, prop.y + propKinds[prop.kind].half[1], prop.z), q.setFromAxisAngle(T.Object3D.DEFAULT_UP, -prop.yaw), one));
+        kind.mesh.instanceMatrix.needsUpdate = true;
+      }
+      for (const [i, slot] of propSlot) {
+        const prop = street.props[i], kind = kinds.get(prop.kind)!;
+        const signal = prop.kind === "signal";
+        if (prop.gone) {
+          kind.mesh.setMatrixAt(slot, hidden); kind.free.push(slot); propSlot.delete(i); cityLamp.delete(i); kind.mesh.instanceMatrix.needsUpdate = true;
+          if (signal) showLight(slot);
+          continue;
+        }
+        if (signal) showLight(slot, prop.broken ? undefined : prop, signalOf.get(i));
+        if (!prop.broken) continue;
+        if (cityLamp.has(i) && !knocked.has(i)) { knocked.add(i); hooks.knockLamp?.(prop.x, prop.z); }
+        const t = prop.body.translation(), r = prop.body.rotation();
+        kind.mesh.setMatrixAt(slot, matrix.compose(p.set(t.x, t.y, t.z), q.set(r.x, r.y, r.z, r.w), one));
+        kind.mesh.instanceMatrix.needsUpdate = true;
+      }
+      const walkers = waitingPeds;
+      waitingPeds = [];
+      for (; seenPeds < street.peds.length; seenPeds++) walkers.push(seenPeds);
+      for (const i of walkers) {
+        if (street.peds[i].state === "gone") continue;
+        const slot = limbs[0].free.pop();
+        if (slot === undefined) { waitingPeds.push(i); continue; }
+        for (const limb of limbs.slice(1)) limb.free.pop();
+        pedSlot.set(i, slot);
+        limbs.forEach((limb, n) => limb.mesh.setColorAt(slot, color.set(limbColor(n, street.peds[i].spawn.look))));
+        for (const limb of limbs) if (limb.mesh.instanceColor) limb.mesh.instanceColor.needsUpdate = true;
+      }
+      for (const [i, slot] of pedSlot) {
+        const ped = street.peds[i];
+        if (ped.state === "gone") { for (const limb of limbs) { limb.mesh.setMatrixAt(slot, hidden); limb.free.push(slot); } pedSlot.delete(i); continue; }
+        limbs.forEach((limb, n) => limb.mesh.setMatrixAt(slot, limbMatrix(street, ped, n, matrix)));
+      }
+      for (const limb of limbs) limb.mesh.instanceMatrix.needsUpdate = true;
+      // What the car just did to the street: dust, sparks, and a burst where a stand let go of its fruit.
+      for (const e of drive.events) {
+        if (e.type === "break") {
+          hooks.mayhem?.(e.kind === "lamp" || e.kind === "signal" ? 2 : e.kind === "fruit" || e.kind === "crate" ? 0 : 1);
+          fx.puff(e.at, e.kind === "stall" || e.kind === "cart" ? 0xffc46b : 0xcfc6b4, 2.4, 0.8);
+          if (e.kind === "lamp" || e.kind === "signal" || e.kind === "sign" || e.kind === "hydrant") fx.burst(e.at, 16, 8);
+          if (e.kind === "stall" || e.kind === "cart" || e.kind === "kiosk") fx.burst(e.at, 22, 9);
+        } else if (e.type === "pedHit") { hooks.mayhem?.(6); fx.puff(e.at, 0xd8cdb8, 1.4, 0.5); }
+        else if (e.type === "crash" && e.force > drive.car.spec.mass * 120) fx.burst(e.at, 8, 6);
+      }
+      bodies?.update(dt);
+      fx.car(drive.car);
+      fx.update(dt);
+    },
+    dispose() { drive.onCell = undefined; bodies?.dispose(); group.removeFromParent(); fx.group.removeFromParent(); },
+  };
+}

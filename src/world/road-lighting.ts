@@ -22,19 +22,23 @@ export function createRoadLighting(){
   const bins=new Map<string,Post[]>();
   for(const [east,south,angle] of placements){
     const x=east/10,z=south/10,key=bin(x,z);
+    // No lamp stands on the ground closed over a tunnel or in front of its mouth.
+    if(region.grade.hood(x,z)||region.grade.mouth(x,z,10))continue;
     let list=bins.get(key);
     if(!list)bins.set(key,list=[]);
     list.push({x,z,yaw:angle/1000});
   }
   const transform=new T.Object3D();
   let lastX=Infinity,lastZ=Infinity;
+  // Lamps knocked down by a car. Their physical wreck is drawn by the street-life layer.
+  const down=new Set<Post>();
   return {group:mesh,update(x:number,z:number){
     if(Math.hypot(x-lastX,z-lastZ)<16)return;
     lastX=x;lastZ=z;
     const posts:Post[]=[];
     for(let col=Math.floor((x-radius)/binSize);col<=Math.floor((x+radius)/binSize);col++){
       for(let row=Math.floor((z-radius)/binSize);row<=Math.floor((z+radius)/binSize);row++){
-        for(const p of bins.get(col+","+row)??[])if((p.x-x)**2+(p.z-z)**2<=radius**2)posts.push(p);
+        for(const p of bins.get(col+","+row)??[])if(!down.has(p)&&(p.x-x)**2+(p.z-z)**2<=radius**2)posts.push(p);
       }
     }
     const distance=(p:Post)=>(p.x-x)**2+(p.z-z)**2;
@@ -51,9 +55,13 @@ export function createRoadLighting(){
     const reach=bodyRadius+.145;
     for(let col=Math.floor((x-reach)/binSize);col<=Math.floor((x+reach)/binSize);col++){
       for(let row=Math.floor((z-reach)/binSize);row<=Math.floor((z+reach)/binSize);row++){
-        if(bins.get(col+","+row)?.some(p=>(x-p.x)**2+(z-p.z)**2<reach**2))return true;
+        if(bins.get(col+","+row)?.some(p=>!down.has(p)&&(x-p.x)**2+(z-p.z)**2<reach**2))return true;
       }
     }
     return false;
+  },knock(x:number,z:number){
+    // The lamp standing at this spot comes down: it is no longer drawn here or solid.
+    const post=bins.get(bin(x,z))?.find(p=>Math.abs(p.x-x)<.06&&Math.abs(p.z-z)<.06);
+    if(post){down.add(post);lastX=Infinity;}
   },dispose(){mesh.removeFromParent();mesh.dispose();geometry.dispose();material.dispose();}};
 }

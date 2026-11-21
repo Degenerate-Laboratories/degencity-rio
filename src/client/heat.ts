@@ -1,0 +1,154 @@
+// Police heat and what answers it. Wrecking the street earns points, points make stars, and each star count has
+// a response that only then turns out: patrol cars first, a fire engine once people are hurt at three stars, an
+// armoured unit at four and the army's tank at five. Calm for long enough loses a star. Star caps and clear
+// times follow docs/SYSTEMS.md. Responders are traffic: they drive the road network toward the player, pull up
+// short, and are as breakable as anything else on it. Officers stand by a stopped patrol car and fire; the tank
+// fires its gun. The player has health, which comes back after a few quiet seconds.
+import type { Street } from "../drive/street";
+import type { TrafficCar } from "../world/traffic";
+import type { BodyType } from "../world/traffic-fleet";
+
+type V3 = { x: number; y: number; z: number };
+export interface Response {
+  traffic: { dispatch(type: BodyType, target: { x: number; z: number }, nearest?: number, farthest?: number): TrafficCar | undefined; recall(car: TrafficCar): void };
+  street: Street;
+  ground(x: number, z: number, from?: number): number;
+  /** Buildings and walls, for line of sight. */
+  solid(x: number, z: number, radius: number): boolean;
+  /** Sight and sound of a round fired at the player, and of the tank's shell landing. */
+  shot(from: V3, to: V3): void;
+  boom(at: V3): void;
+  show(stars: number, health: number): void;
+  /** The player has run out of health. */
+  down(): void;
+  /** Officers out of a car call to the player. */
+  shout?(at: { x: number; z: number }): void;
+}
+const starAt = [3, 12, 25, 40, 60], clearAfter = [12, 18, 24, 32, 42];
+/** How many of each vehicle are out at 0 to 5 stars. */
+const response: [BodyType, number[]][] = [["viatura", [0, 1, 2, 2, 3, 3]], ["bombeiro", [0, 0, 0, 1, 1, 1]], ["blindado", [0, 0, 0, 0, 1, 1]], ["tanque", [0, 0, 0, 0, 0, 1]]];
+/** Marks an officer for the street view, which gives it a uniform. */
+export const officerLook = -1;
+
+export function createHeat(world: Response) {
+  let points = 0, calm = 0, stars = 0, next = 0, health = 100, sinceHurt = 9, shown = "", look = 0, seen = false, unseen = 0, spotted = false;
+  // Where responders are sent: the player's last known position, which only moves while someone can see them.
+  const target = { x: 0, z: 0 }, units: TrafficCar[] = [], crews = new Map<TrafficCar, number[]>(), cannon = new Map<TrafficCar, number>();
+  // How close each unit has come, and when it last got closer, to replace one that circles at a distance.
+  const closing = new Map<TrafficCar, { best: number; since: number }>();
+  const officers: { ped: number; wait: number }[] = [];
+  const sees = (from: V3, to: V3) => {
+    const span = Math.hypot(to.x - from.x, to.z - from.z);
+    for (let d = 2; d < span - 1; d += 1.5) if (world.solid(from.x + (to.x - from.x) * d / span, from.z + (to.z - from.z) * d / span, 0.05)) return false;
+    return true;
+  };
+  function hurt(amount: number) {
+    if (health <= 0) return;
+    health = Math.max(0, health - amount); sinceHurt = 0;
+    if (health === 0) world.down();
+  }
+  function standDown() {
+    for (const o of officers) if (world.street.peds[o.ped].state === "walk") world.street.peds[o.ped].state = "gone";
+    officers.length = 0; crews.clear(); cannon.clear();
+  }
+  return {
+    get stars() { return stars; },
+    get health() { return health; },
+    get units() { return units.length; },
+    get officers() { return officers.length; },
+    /** The vehicles on a call, for the radar and the sirens. */
+    get unitList(): readonly TrafficCar[] { return units; },
+    /** Stars on, and nobody has seen the player for a couple of seconds: the strip flashes while they search. */
+    get searching() { return stars > 0 && unseen > 2; },
+    /** Seconds of not being seen left before a star is lost. */
+    get clearing() { return stars ? Math.max(0, clearAfter[stars - 1] - calm) : 0; },
+    /** A favour called in: one star fewer, at once. */
+    drop() { points = stars > 1 ? starAt[stars - 2] : 0; calm = 0; },
+    /** Someone else's sighting this frame, such as the helicopter's. */
+    spot() { spotted = true; },
+    hurt,
+    /** Something witnessed: a broken lamp is worth 1 or 2, a wrecked car 4, a person 6. */
+    add(n: number) { if (n > 0) { points = Math.min(points + n, 75); calm = 0; spotted = true; } },
+    /** Start again clean: no stars, full health, every unit sent home. */
+    clear() { points = stars = 0; health = 100; calm = unseen = 0; for (const u of units) world.traffic.recall(u); units.length = 0; closing.clear(); standDown(); },
+    /** `at` is the player's chest; `speed` and `inCar` make them harder to hit. */
+    update(dt: number, at: V3, speed: number, inCar: boolean) {
+      // A unit or officer within sight resets the search; out of sight, the clock that loses stars runs.
+      if ((look -= dt) <= 0) {
+        look = 0.4;
+        seen = units.some(u => !u.seized && !u.done && Math.hypot(u.x - at.x, u.z - at.z) < 60 && sees({ x: u.x, y: u.y + 1.5, z: u.z }, at))
+          || officers.some(o => { const p = world.street.peds[o.ped]; return Math.hypot(p.x - at.x, p.z - at.z) < 70 && sees({ x: p.x, y: p.y + 1.5, z: p.z }, at); });
+      }
+      if (seen || spotted || !stars) { target.x = at.x; target.z = at.z; unseen = 0; if (stars) calm = 0; }
+      else unseen += dt;
+      spotted = false;
+      calm += dt; sinceHurt += dt;
+      if (health > 0 && sinceHurt > 5) health = Math.min(100, health + 10 * dt);
+      if (stars && calm > clearAfter[stars - 1]) { points = stars > 1 ? starAt[stars - 2] : 0; calm = 0; }
+      stars = starAt.filter(t => points >= t).length;
+      const state = stars + " " + Math.round(health);
+      if (state !== shown) { shown = state; world.show(stars, health); }
+      if (!stars && officers.length) standDown();
+
+      // Officers face the player and fire when they can see them. Distance, speed and a car body all spoil the aim.
+      for (let i = officers.length - 1; i >= 0; i--) {
+        const o = officers[i], ped = world.street.peds[o.ped], far = Math.hypot(ped.x - at.x, ped.z - at.z);
+        if (ped.state !== "walk") { officers.splice(i, 1); continue; }
+        if (far > 110) { ped.state = "gone"; officers.splice(i, 1); continue; }
+        ped.heading = Math.atan2(at.x - ped.x, -(at.z - ped.z));
+        if ((o.wait -= dt) > 0 || far > 70 || health <= 0) continue;
+        o.wait = 0.7 + Math.random() * 0.9;
+        const muzzle = { x: ped.x, y: ped.y + 1.4, z: ped.z };
+        if (!sees(muzzle, at)) continue;
+        const hit = Math.random() < Math.max(0.06, Math.min(0.45, 0.5 - far / 140)) * (speed > 8 ? 0.35 : 1) * (inCar ? 0.6 : 1);
+        world.shot(muzzle, hit ? at : { x: at.x + (Math.random() - 0.5) * 3, y: at.y + Math.random() * 1.5, z: at.z + (Math.random() - 0.5) * 3 });
+        if (hit) hurt(inCar ? 4 : 11);
+      }
+      for (const u of units) {
+        const far = Math.hypot(u.x - at.x, u.z - at.z), stopped = !u.seized && !u.done && u.speed < 1 && far < 34;
+        // A patrol car or the armoured unit that has pulled up puts two officers on the street beside it.
+        if (stopped && (u.type === "viatura" || u.type === "blindado") && !crews.has(u)) {
+          world.shout?.(u);
+          const rx = Math.cos(u.yaw), rz = Math.sin(u.yaw), crew: number[] = [];
+          for (const side of [-1, 1]) {
+            const x = u.x + rx * side * 1.7, z = u.z + rz * side * 1.7;
+            crew.push(world.street.addPed({ ax: x, az: z, bx: x, bz: z, y: world.ground(x, z, u.y + 1), speed: 0, look: officerLook }));
+            officers.push({ ped: crew[crew.length - 1], wait: 0.8 + Math.random() });
+          }
+          crews.set(u, crew);
+        }
+        // The tank fires every few seconds at wherever the player is. The shell lands near, not on, a moving target.
+        if (u.type === "tanque" && !u.seized && !u.done && far < 80 && health > 0) {
+          const wait = (cannon.get(u) ?? 3) - dt;
+          cannon.set(u, wait);
+          if (wait <= 0 && sees({ x: u.x, y: u.y + 2.4, z: u.z }, at)) {
+            cannon.set(u, 4.5);
+            const miss = 2 + Math.min(8, speed * 0.5), land = { x: at.x + (Math.random() - 0.5) * miss, y: world.ground(at.x, at.z, at.y), z: at.z + (Math.random() - 0.5) * miss };
+            world.shot({ x: u.x, y: u.y + 2.4, z: u.z }, land);
+            world.boom(land);
+            const near = Math.hypot(land.x - at.x, land.z - at.z);
+            if (near < 7) hurt((inCar ? 22 : 45) * (1 - near / 7));
+          }
+        }
+      }
+
+      if ((next -= dt) > 0) return;
+      next = 1.5;
+      // Units that were wrecked or left behind no longer count, so replacements turn out.
+      for (let i = units.length - 1; i >= 0; i--) {
+        const u = units[i], far = Math.hypot(u.x - target.x, u.z - target.z), track = closing.get(u) ?? { best: far, since: 0 };
+        if (far < track.best - 3) { track.best = far; track.since = 0; } else track.since += 1.5;
+        closing.set(u, track);
+        // One that has stopped closing in while still far off is circling on the lane network: retire it and send
+        // a replacement from nearer by.
+        if (far > 40 && track.since > 7 && !crews.has(u)) u.done = true;
+        if (u.done || u.seized) { units.splice(i, 1); closing.delete(u); }
+      }
+      for (const [type, out] of response) {
+        const mine = units.filter(u => u.type === type);
+        if (mine.length < out[stars]) { const car = world.traffic.dispatch(type, target, stars > 1 ? 45 : 75, stars > 1 ? 140 : 190); if (car) units.push(car); }
+        else if (mine.length > out[stars]) { world.traffic.recall(mine[0]); units.splice(units.indexOf(mine[0]), 1); }
+      }
+    },
+  };
+}

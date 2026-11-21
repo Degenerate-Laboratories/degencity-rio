@@ -1,4 +1,6 @@
 import type { DistrictId } from "../world/geography";
+import { region } from "../world/regional";
+import { raceStarts } from "../world/circuits";
 
 export const destinations: { id: DistrictId; name: string; description: string }[] = [
   { id: "lapa", name: "Lapa", description: "Climb the tiled stairway from the Lapa street front toward Santa Teresa." },
@@ -9,11 +11,19 @@ export const destinations: { id: DistrictId; name: string; description: string }
   { id: "airport", name: "Santos Dumont", description: "Arrive at the public terminal forecourt by the bay." },
 ];
 
+/** Race start venues appear on the map as their own stops: "race-" and the circuit id. */
+export const raceStops = raceStarts.map(r => ({id: ("race-" + r.id) as `race-${string}`, name: "Race · " + r.name, description: r.blurb + " The cars line up under the gantry beside Posto Onda."}));
+export const raceAt = (id: string) => raceStarts.find(r => "race-" + r.id === id);
+
 export const landmarks = [
   ...destinations,
+  ...raceStops,
   {id:"beach" as const,name:"Copacabana Beach",description:"Step onto Copacabana sand beside the Atlantic surf. Avenida Atlântica and its striped promenade run behind the beach."},
   {id:"arches" as const,name:"Arcos da Lapa",description:"Enter Praça Cardeal Câmara beside the two arcades of the Carioca Aqueduct. Walk through the openings beneath the Santa Teresa tram line."},
 ];
 export type MapStop = (typeof landmarks)[number]["id"];
 
-export const stopDistrict=(id:MapStop):DistrictId=>id==="arches"?"lapa":id==="beach"?"copa":id;
+export const stopDistrict=(id:MapStop):DistrictId=>{
+  const race=raceAt(id);
+  return race?region.nearestDistrict(race.x,race.z):id==="arches"?"lapa":id==="beach"?"copa":id as DistrictId;
+};

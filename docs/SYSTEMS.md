@@ -1,6 +1,6 @@
 # Gameplay systems
 
-> The world-first rebuild supersedes the *Good Business* campaign and its milestone schedule. The material below records the earlier design and review work. [Current game sheet](../GAMESHEET.md) · [Playable world](WORLD.md)
+> These are earlier systems designs and tuning values. The standalone driving and combat gyms will establish the current implementation and acceptance checks. [Gameplay handoff](HANDOFF.md) · [Gym register](GYMS.md) · [Playable world](WORLD.md)
 
 Numbers below are first-playtest tuning values. Keep the behavior and exit conditions stable while tuning them.
 
@@ -9,13 +9,14 @@ Numbers below are first-playtest tuning values. Keep the behavior and exit condi
 | Context | Default keyboard and mouse |
 | --- | --- |
 | On foot | WASD move, mouse look, wheel zoom between third person and first person, Shift sprint, Space hop or vault a marked low obstacle, C crouch, E interact or board, Q enter or leave cover, M map, Esc pause or release mouse |
-| Combat | Left click fire, hold right click aim, R reload, 1–2 select, X holster. Q and strafe handle cover and lean. |
-| Driving | WASD throttle, reverse and steer, Space brake, E exit at safe speed, B horn, V chase or hood camera, R radio channel, M route map |
+| Combat | Left click fire, hold right click aim, R reload. Hold Tab for the weapon wheel (time slows), or 1–3 and the scroll wheel. Slot 1 is unarmed. Q and strafe handle cover and lean. |
+| Driving | WASD throttle, reverse and steer, Space handbrake, Shift nitro, E exit at safe speed, B horn, V chase or hood camera, R radio channel, M route map |
+| Phone | P opens and closes it. Arrows move, Enter selects, Backspace goes back. Contacts call in favours: bring the car, lose a star, a taxi to the map, or more heat. The weather app sets the weather and the hour. |
 | Menu | Mouse or keyboard focus, Enter confirm, Esc back. Confirm major story choices with one clearly labeled button. |
 
 On foot, start with a shoulder camera. Scroll inward to reach the eye camera on the same animated body. The head clears the view, with the upper body, hands and feet visible from a downward look. Shorten the shoulder boom against scenery. Both views track the same aim point computed from the player’s collision-tested sight line. Driving defaults to a third-person chase camera. Let players tune sensitivity and FOV, invert look, remap gameplay bindings, disable camera shake and head bob, adjust subtitle size and control music, effects and voice independently. Present key actions in prompts using the current bindings. Reduce flashing from response lights in the reduced-motion setting. Camera position, roll and shake are presentation only.
 
-The HUD shows one objective, a bottom-right map, the five-star strip at top left, and contextual health, ammo or car status. Use shape and text along with color. Mark mission and walkable route with different waypoint icons. Expose first-person look as click-drag when the host cannot grant pointer lock. Esc opens a resume panel. Solo pauses world time. Online opens the local panel while the round continues and sends neutral input.
+The HUD shows one objective, the radar at bottom left with health beneath it and responders and the helicopter as blips, the weapon in hand and the five-star strip at top right, a speedometer with gear and nitro at bottom right while driving, and the clock and weather under the place name. Short notices stack under the place name. The screen edge flashes red when the player is hit. Use shape and text along with color. Mark mission and walkable route with different waypoint icons. Expose first-person look as click-drag when the host cannot grant pointer lock. Esc opens a resume panel. Solo pauses world time. Online opens the local panel while the round continues and sends neutral input.
 
 ## Combat and cover
 
@@ -36,6 +37,8 @@ Heat is fired by witnessed game events in Free Roam or by explicitly authored ca
 | 3 | Two active sedans, up to four responders and one marked lane block | Held search zone, dispatch cue, visible alternate route | 24 s |
 | 4 | Three active sedans, up to five responders and at most two marked lane blocks | Two approach routes under pressure and a clear map change | 32 s |
 | 5 | Three active sedans, up to six responders and at most two marked lane blocks | Sustained highest pressure, clear zone edge and audible relief cue | 42 s |
+
+**Current build (2026-11-19).** Responders drive to the player’s last known position, which moves only while a unit within 60 m, an officer within 70 m or the helicopter can see them. Stars are lost only while unseen, after the clear times above; the strip flashes during the search. A unit that has not closed in for 7 s while more than 40 m off is retired and replaced from 45 to 140 m away. From three stars a police helicopter circles about 35 m up and 36 m out and fires 14-round bursts from a door gun every 3.4 s when it has a clear line (buildings are taken to stand under 30 m). Twenty-four rounds bring it down; another comes 30 s later. It lights a searchlight after dark.
 
 State transitions are **clear → investigating → pursuit → searching → cool down → clear**. Confirmed new actions step heat up, subject to a 3-second per-source debounce and a five-star cap. Losing sight for 3 seconds starts the search near the last reported position. Show the remaining search time after the player reaches a valid hiding area or exits the footprint unseen. Reacquisition resumes pursuit at the current star tier. During a protected scripted beat, hold the tier until the objective starts or the checkpoint restores. Draw response actors from named sockets outside view, never in a committed car’s path or at an active destination. Keep one valid walking route and one valid car route between required exterior objective nodes. Game response uses a map state machine and abstract encounter placement.
 

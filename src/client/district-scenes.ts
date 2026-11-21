@@ -6,6 +6,7 @@ import {getDistrict,type DistrictId} from "../world/geography";
 import {region} from "../world/regional";
 import {aqueductBlocks} from "../world/lapa-aqueduct";
 import {blocksBoulevardBed} from "../world/boulevard-plan";
+import {districtPlants,forestActive} from "../world/forest";
 
 export function disposeGroup(group:T.Group) {
   const mats=new Set<T.Material>(),textures=new Set<T.Texture>(),geos=new Set<T.BufferGeometry>();
@@ -24,12 +25,19 @@ export function disposeGroup(group:T.Group) {
 
 function districtScene(id:DistrictId) {
   const d=getDistrict(id),o=region.offset(id),p=d.venue;
-  const group=new T.Group(),city=createCity(d,false);
+  // With the botanical renderer running, the district's street trees and palms are drawn by it in world space.
+  const trees="district:"+id;
+  const city=createCity(d,false,forestActive()?list=>districtPlants(trees,list.map((t,i)=>{
+    const scale=t.palm?.9+(t.seed%7)*.03:t.height/12.5;
+    return {id:trees+":"+i,species:t.palm?"palm" as const:"canopy" as const,x:t.x+o.x,y:t.y+o.y,z:t.z+o.z,yaw:t.seed*.036%(Math.PI*2),scale,height:t.height,
+      crownRadius:t.palm?5*scale:5.6*scale,...(t.palm?{stemHeight:t.height-1.4*scale}:{})};
+  })):undefined);
+  const group=new T.Group();
   group.position.set(o.x,o.y,o.z);group.add(city);
   const venue=p && id!=="hillside" && id!=="copa"?createVenue(id,{...p,y:id==="marina"?0:d.groundHeight(p.x,p.z)}):undefined;
   if(venue)group.add(venue.group);
   const localSurface={
-    groundHeight(x:number,z:number){return venue?.heightAt(x,z)??region.groundHeight(x+o.x,z+o.z)-o.y;},
+    groundHeight(x:number,z:number,from?:number){return venue?.heightAt(x,z)??region.groundHeight(x+o.x,z+o.z,from===undefined?from:from+o.y)-o.y;},
     canMove(x:number,z:number,r:number,driving=false){
       if(venue?.blocks(x,z,r) || aqueductBlocks(x+o.x,z+o.z,r) || blocksBoulevardBed(x+o.x,z+o.z,r))return false;
       if(venue?.heightAt(x,z)!==undefined)return !driving;
@@ -39,7 +47,7 @@ function districtScene(id:DistrictId) {
   const people=createPopulation(d,localSurface,venue?.anchors??[]);
   group.add(people.group);
   const anchors=venue?.anchors.map(a=>({...a,x:a.x+o.x,y:a.y+o.y,z:a.z+o.z}))??[];
-  return {group,venue,o,people,anchors,dispose(){people.dispose();venue?.dispose();disposeGroup(city);group.removeFromParent();}};
+  return {group,venue,o,people,anchors,dispose(){districtPlants(trees,null);people.dispose();venue?.dispose();disposeGroup(city);group.removeFromParent();}};
 }
 export function createDistrictScenes(scene:T.Scene) {
   const live=new Map<DistrictId,ReturnType<typeof districtScene>>();
@@ -57,11 +65,11 @@ export function createDistrictScenes(scene:T.Scene) {
   }
   const local=(x:number,z:number)=>{const id=region.districtAt(x,z);return id?live.get(id):undefined;};
   const surface={
-    groundHeight(x:number,z:number){
+    groundHeight(x:number,z:number,from?:number){
       const d=local(x,z);if(d?.venue){const h=d.venue.heightAt(x-d.o.x,z-d.o.z);if(h!==undefined)return h+d.o.y;}
-      return region.groundHeight(x,z);
+      return region.groundHeight(x,z,from);
     },
-    canMove(x:number,z:number,r:number,driving=false){
+    canMove(x:number,z:number,r:number,driving=false,beds=true){
       if(aqueductBlocks(x,z,r))return false;
       const d=local(x,z);
       if(d?.venue){
@@ -69,7 +77,7 @@ export function createDistrictScenes(scene:T.Scene) {
         if(d.venue.blocks(lx,lz,r))return false;
         if(d.venue.heightAt(lx,lz)!==undefined)return !driving;
       }
-      return region.canMove(x,z,r,driving);
+      return region.canMove(x,z,r,driving,beds);
     }
   };
   const streetUsers:{x:number;y:number;z:number}[]=[];

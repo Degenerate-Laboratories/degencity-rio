@@ -25,6 +25,7 @@ npm run dev
 ## Working on Rio
 
 - [Game sheet](GAMESHEET.md) and [world generation](tools/world/README.md)
+- [Gameplay handoff](docs/HANDOFF.md), [gym register](docs/GYMS.md) and [production schedule](docs/PRODUCTION.md)
 - [Character art](docs/CHARACTER-PIPELINE.md) and [offline dialogue](docs/OFFLINE-VOICE.md)
 - [Development exhibits](docs/REVIEW.md) and [publishing the site](docs/HACKATHON-HOSTING.md)
 - [World data and asset credits](public/world-credits.txt)

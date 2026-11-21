@@ -9,7 +9,7 @@ export function doorDimensions(door:HillsideDoor,seed:number){
   const shop=seed%13===2 && door.width>2.35;
   return {shop,width:shop?Math.min(2.36,door.width-.20):Math.min(1.04,door.width*.76),height:shop?2.37:2.17};
 }
-export function hillsideBuilding(d:District,b:Building,walls:Surface[],roofs:Surface,iron:Surface,bases:Surface,fronts:StreetFrontage[]){
+export function hillsideBuilding(d:District,b:Building,walls:Surface[],roofs:Surface,iron:Surface,bases:Surface,fronts:StreetFrontage[],photoRoof?:number){
   const ring=b.rings[0],seed=hash(b.id),hill=d.hillside!,door=hill.doors.get(b.id);
   const centre=ring.reduce((p,v)=>[p[0]+v[0]/ring.length,p[1]+v[1]/ring.length] as Point,[0,0] as Point);
   const base=door?.y??hill.natural(...centre);
@@ -25,7 +25,7 @@ export function hillsideBuilding(d:District,b:Building,walls:Surface[],roofs:Sur
   const ridge=(x:number,z:number)=>roof+(pitched?.085*((x-centre[0])*vx+(z-centre[1])*vz):0);
   const baseCol=[0xb7a78f,0xbca591,0xa19a88,0xb4a695][seed%4];
   const sheetColour=[0xa6a397,0xbab4a3,0xa19686,0xb0aca4][seed%4];
-  const roofTint=[0xb2a797,0xa4a49a,0xad9a89][seed%3];
+  const roofTint=photoRoof??[0xb2a797,0xa4a49a,0xad9a89][seed%3];
   for(const outline of b.rings)for(let edge=0;edge<outline.length;edge++){
     const a=outline[edge],z=outline[(edge+1)%outline.length],dx=z[0]-a[0],dz=z[1]-a[1],length=Math.hypot(dx,dz);
     if(length<.045)continue;

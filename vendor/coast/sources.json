@@ -5,7 +5,10 @@
   "components": [
     "Ocean rendering and shore simulation",
     "Coastal bird animation and fish geometry",
-    "Street tree geometry"
+    "Street tree geometry",
+    "Botanical rendering: leaf atlas, canopy and palm materials, octahedral impostors, instance LOD, ground cover",
+    "Recorded spatial soundscape: surf, wind, palms, birds, underwater",
+    "Scene passes and optical post chain: opaque copy for refraction, temporal upscale, ambient occlusion, bloom, underwater medium, lens water; breakers, spray, marine snow, water height query"
   ],
   "upstreamSha256": {
     "core/CDLOD.js": "b45e4ef575db4e25884a6298833e4be1349693dd6d6c1305598fa44aa7c92918",
@@ -34,6 +37,63 @@
     "world/wildlife/BirdPose.js": "da867d016ce2a9a535fa570c0e0eaee15f67b042ccf7982f4721725722d33095",
     "world/wildlife/BirdShapes.js": "4c8056a71b1cca5834069e3f55e1415510db342d1b84269f017215d80d6c86c4",
     "world/wildlife/Flight.js": "7c1195850811a3c696632e816f947ea006ebcdc4c5b1f51d95c415ea1aa67b05",
-    "world/wildlife/Kit.js": "c219873a2e6d23ee9e2261ea7db500ac4fd74e0cc21be4ccfe36a8383717cd3b"
+    "world/wildlife/Kit.js": "c219873a2e6d23ee9e2261ea7db500ac4fd74e0cc21be4ccfe36a8383717cd3b",
+    "world/vegetation/VegMaterials.js": "439ecc500569c0d72f4ea26e843e5d463f5899dc92b061d83cee70bb9acf4656",
+    "world/vegetation/VegNodes.js": "f11237a608d22d8f2c86c25d9db8fcb49cdaeb7214b6a10087540e2b62553cef",
+    "world/vegetation/LeafTextures.js": "a8c0741ddd4688be521f4b2f3e5dcae5d403778b9cbdbbefb4a14c90a4934cd6",
+    "world/vegetation/Impostors.js": "66e4bfd1c8465001202d6d2f17fe25828906c9165e3aa22391d71183131c8063",
+    "world/vegetation/InstanceLOD.js": "bfa0ccf968fc505d7ddeb53ddd7cd640da76bb6315455c1c7060a9f771d4aa94",
+    "world/vegetation/GrassField.js": "f453dedc939b1761b0b0409ebc862b6bf67c779bb9d5251a0ab5ad1183a1c339",
+    "materials/LODFade.js": "e2ff0e9605d163c558236a40636380043e293cd963762575cfc7bbafe31656ed",
+    "world/terrain/DetailTextures.js": "43a2b0c500d8ff4ec0ce963c1644c43bf0751ed1f0f5967035fb0387d83f8df3",
+    "world/terrain/TerrainNoise.js": "bbc9e37ab0167ef2444678da359f6ed00a90ef5f839200e9a8817eeb3a1da2f7",
+    "world/terrain/TerrainShading.js": "312a52f6ae6d4f3c5715150ab087a6bdafc517d2c25cd4dbe257e1468ea08ed4"
+  },
+  "botanical": {
+    "copiedFrom": "degencity (Rio study) vendor/tidewater at e033383, WaterPro v2 / Tidewater revision d32799fcd85b79fb2fde3c4254f9d3805edecee3",
+    "date": "2026-11-19",
+    "adaptations": [
+      "Impostors retain every planned tree; donor distant thinning disabled. Stable ordered LOD dither without temporal-AA assumptions."
+    ],
+    "vendoredSha256": {
+      "world/vegetation/VegMaterials.js": "439ecc500569c0d72f4ea26e843e5d463f5899dc92b061d83cee70bb9acf4656",
+      "world/vegetation/VegNodes.js": "f11237a608d22d8f2c86c25d9db8fcb49cdaeb7214b6a10087540e2b62553cef",
+      "world/vegetation/LeafTextures.js": "a8c0741ddd4688be521f4b2f3e5dcae5d403778b9cbdbbefb4a14c90a4934cd6",
+      "world/vegetation/Impostors.js": "170e9abcb7e73af23ca390edd17c6780b75881ea47e694988c1dfe3b59ad801c",
+      "world/vegetation/InstanceLOD.js": "feee420b0c5745e4cf293255f75abf8aba8341391bd5d83c78af3b57f24e4ba7",
+      "world/vegetation/GrassField.js": "fd22e6f61c58f7ea9ef8d46cfd9f5a70be27fce4bd996b1cfb8a6d14da99f3df",
+      "materials/LODFade.js": "e2ff0e9605d163c558236a40636380043e293cd963762575cfc7bbafe31656ed",
+      "world/terrain/DetailTextures.js": "43a2b0c500d8ff4ec0ce963c1644c43bf0751ed1f0f5967035fb0387d83f8df3",
+      "world/terrain/TerrainNoise.js": "bbc9e37ab0167ef2444678da359f6ed00a90ef5f839200e9a8817eeb3a1da2f7",
+      "world/terrain/TerrainShading.js": "312a52f6ae6d4f3c5715150ab087a6bdafc517d2c25cd4dbe257e1468ea08ed4"
+    }
+  },
+  "audio": {
+    "copiedFrom": "degencity (Rio study) vendor/tidewater/audio and public/cities/rio/tidewater/audio at e033383",
+    "date": "2026-11-19",
+    "assets": "public/sound/coast (33 Freesound recordings, CC0 1.0; authors and sources in public/sound/coast/CREDITS.txt)",
+    "vendoredSha256": {
+      "audio/SoundScape.js": "844326f55c7cf85a36e507d47a4ec0e6b2acdfa66ca423bbeec63ac876ed4267",
+      "audio/soundBank.js": "06f8bedbd36363a2acecaa9e18095bb7984f554f08a012dee09a8ead4c7a9bd0"
+    }
+  },
+  "waterHost": {
+    "copiedFrom": "degencity (Rio study) vendor/tidewater at e033383",
+    "date": "2026-11-19",
+    "vendoredSha256": {
+      "core/SceneRenderer.js": "d282e63e1d3016e0a58487f5912a400e464f96f51a29a259a2167d457ad5f37f",
+      "post/PostFX.js": "7a2c6819a871004521f63f809cf98dd4a274960eb971ab513e02a516cff6ce79",
+      "post/TemporalUpscale.js": "80b82a222f534a8943a4bc71f8c3785ff97e6877fe0b3a4d1525fc47d197034f",
+      "post/LensDroplets.js": "7f1f17e0466ec59875d102ec914ce5f1ef575ba80675cb54d82b71d238da18ce",
+      "post/LensFlare.js": "dac45245f4acf29b477a8edc36e4a33315f68d6874cc39e50d0b29159d738dd8",
+      "post/MotionBlur.js": "7e8f552d6d6260867c926169201819d1ed311c950e99535881348553594b4d99",
+      "post/Underwater.js": "3af976d9677c6e26adeaa6d511766acebb14a3dadad2f2455230f8e25c592ceb",
+      "materials/LocalLights.js": "7898a2c59b8740f7da70fad84708a091779451a4be944caca8eecc35edf71226",
+      "ocean/WaterQuery.js": "47fbe7b910891a62819624164ea9ed7a769d8e6555bf112dd0613aa1dca68ea9",
+      "ocean/UnderwaterLighting.js": "9eeb058ea75853fdfe8b17410a6c511e4d75099c3f6c33bb29395e102fad7465",
+      "ocean/Breakers.js": "5ba3fe8ceacae477fc9c3e848cc433c7f569f0c0ec3238f78a2e792cd9e2a0d3",
+      "fx/Spray.js": "b65744564cf94ef998a9ea047a049a6cb708c047dd565140308d295cdcbc7e4e",
+      "fx/MarineSnow.js": "a1a9690243a1acf033029563b784a23f8b77ee373f977406c810a57ad2c1b923"
+    }
   }
 }

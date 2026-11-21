@@ -9,6 +9,8 @@ https://registry.opendata.aws/terrain-tiles/
 Additional building heights are adapted from Edificações (2013), Instituto Municipal de Urbanismo Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, CC BY 4.0. Roof outlines were matched to the game footprints. Buildings without a match use inferred heights.
 https://www.arcgis.com/home/item.html?id=124f1607b57d4292af5c0dfc2ff8572c
 https://creativecommons.org/licenses/by/4.0/
+Copacabana and Santa Marta tree positions and roof colours are derived from Mosaico 2024 (true-orthophoto, 15 cm), Instituto Pereira Passos, PCRJ, CC BY 4.0. Tree crowns were detected by colour; roof colours are the median of each footprint, brightened.
+https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Imagens/Mosaico_2024/ImageServer
 Architectural details, boulevard planting, estate, party yacht and terminal scene are authored interpretations.
 
 Blue five-door compact hatchback by Innerscene, CC0 1.0.
@@ -91,11 +93,8 @@ Additional ambient vehicle models from Innerscene, CC0. Low-detail meshes locall
 https://www.innerscene.com/tools/library/3d-parts/graphite-four-door-sedan-eed96d12
 https://www.innerscene.com/tools/library/3d-parts/delivery-van-131990b3
 
-Coastal recordings, CC0 1.0. The game bundles local Opus loops and individual calls.
-Surf bed, chris_dagorne, https://freesound.org/people/chris_dagorne/sounds/426074/
-Near-shore wash, Alex_hears_things, https://freesound.org/people/Alex_hears_things/sounds/352356/
-Dock water, richardemoore, https://freesound.org/people/richardemoore/sounds/260263/
-Gull calls, squashy555 and Soojay, https://freesound.org/people/squashy555/sounds/353416/ and https://freesound.org/people/Soojay/sounds/462462/
+Coastal, wind, forest and bird recordings from Freesound, CC0 1.0: 33 local Opus loops and one-shot sprites mixed by the coastal library's soundscape.
+Every recording, author and source is listed in sound/coast/CREDITS.txt beside the game.
 
 Praça Cardeal Câmara visitors use Innerscene’s CC0 Looking Upward and Thoughtful Stance figures, built from MakeHuman/MPFB components. Local background LODs retain the published poses, with simplified geometry and 384-pixel WebP maps. The figures represent anonymous plaza visitors.
 https://www.innerscene.com/tools/library/3d-parts/looking-upward-3d-person-standing-fbf49423
@@ -137,3 +136,22 @@ game geometry. Scanned materials are Poly Haven CC0-1.0: Plaster Stone Wall 02 (
 Baglioni, https://polyhaven.com/a/plaster_stone_wall_02) and Worn Corrugated Iron (Jenelle van
 Heerden and Dimitrios Savva, https://polyhaven.com/a/worn_corrugated_iron). Material source and
 input hashes are listed in the development manifest.
+
+Sidearm, sound and effects on foot
+The first-person sidearm, its sound and its effects are the Combat / Movement gym's, unchanged.
+First-person arms: "Fps arms" by bumstrum (DJMaesen), CC BY 4.0,
+https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412 (rigged to the sidearm,
+AO baked, textures re-encoded). Arm rig and grip: "FPS pistol animations" by ccransh, CC BY 4.0,
+https://sketchfab.com/3d-models/fps-pistol-animations-0d7a343dcb6f401197a73c91aee93f6d. Sidearm:
+"Sig Sauer P226" by Alexcanot, CC BY 4.0,
+https://sketchfab.com/3d-models/sig-sauer-p226-e3d4f1ab22f342f4a0891743353c114c (maker markings
+removed, presented as the fictional CR-9). Pistol shots and foley: The Free Firearm Sound Library
+by buddingmonkey, CC0. Impacts: Kenney, CC0. Prepared files came from Ironline (3d-fps) by
+cktang88 at 130ac2a; no code was taken.
+
+Race cars, wild traffic and responders
+The player's car, the supercars, wedge pickup, formula car, lorries, fire engine, armoured unit
+and tank are converted from models the project owner downloaded from CGTrader and states are CC0.
+No page links are on record. Badges, logos and plates were dropped in conversion and every
+vehicle carries a fictional name. The patrol car is the city's own sedan (Innerscene, CC0) in
+plain white with roof beacons. Police, crews and marks in this game are fictional.

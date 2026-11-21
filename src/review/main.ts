@@ -147,13 +147,15 @@ async function renderRoute(): Promise<void> {
   const lab = gymRooms.find(({ id }) => id === section) ?? gymRooms[0];
   const label = { map: "Map", zoo: "Zoo", gym: "Gym" }[place];
   const gymNav = () => `<nav class="gym-room-nav" aria-label="Gym rooms">${gymRooms.map(({ id, name }) =>
-    `<a href="#gym/${id}" ${id === lab.id ? 'aria-current="page"' : ""}>${name}</a>`).join("")}</nav>`;
-  main.innerHTML = `${place === "gym" ? gymNav() : ""}<div data-view-body><div class="scene-message" role="status">Opening the ${label}…</div></div>`;
+    `<a href="#gym/${id}" ${id === lab.id ? 'aria-current="page"' : ""}>${name}</a>`).join("")}<a href="../gyms/combat/">Combat / Movement ↗</a><a href="../gyms/driving/">Driving / Racing ↗</a></nav>`;
+  const zooNav = () => `<nav class="gym-room-nav" aria-label="Zoo rooms"><a href="#zoo" ${section ? "" : 'aria-current="page"'}>Cast</a><a href="#zoo/models" ${section ? 'aria-current="page"' : ""}>Models</a></nav>`;
+  main.innerHTML = `${place === "gym" ? gymNav() : place === "zoo" ? zooNav() : ""}<div data-view-body><div class="scene-message" role="status">Opening the ${label}…</div></div>`;
   const viewBody = main.querySelector<HTMLElement>("[data-view-body]")!;
   try {
     const mount = {
       map: async () => (await import("./rio-map")).mountRioMap,
-      zoo: async () => (await import("./zoo")).mountZoo,
+      // `#zoo` is the cast. `#zoo/<model id>` keeps opening the 3D viewer.
+      zoo: async () => section ? (await import("./zoo")).mountZoo : (await import("./cast-zoo")).mountCastZoo,
       gym: lab.load,
     };
     const mountView = await mount[place]();

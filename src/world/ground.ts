@@ -1,0 +1,42 @@
+import * as T from "three/webgpu";
+import {region,shoreDistance} from "./regional";
+import {landscapeUv} from "./regional-landscape";
+
+const STEP=4;
+/** Faces that join the hood over a bore (1) to the approach in front of its mouth (2) would hang across the opening. */
+export function mouthSide(x:number,z:number){
+  const hood=region.grade.hood(x,z);
+  return hood && hood.cover>.6?1:region.grade.mouth(x,z,10)?2:0;
+}
+
+/** The ground of one map cell on a 4 m grid, close enough to follow every road cut, bank and shoreline.
+ * Sea, the interior of an authored district and the mouth of a bored tunnel are left open. */
+export function groundCell(key:string,material:T.Material){
+  const [ci,cj]=key.split("_").map(Number),size=region.cellSize,n=size/STEP,ox=ci*size,oz=cj*size,row=n+1;
+  let dry=false;
+  for(let j=0;j<=8 && !dry;j++)for(let i=0;i<=8;i++)if(!region.isOcean(ox+i*size/8,oz+j*size/8)){dry=true;break;}
+  if(!dry)return null;
+  const xyz=new Float32Array(row*row*3),uv=new Float32Array(row*row*2),cover=new Float32Array(row*row*2),state=new Uint8Array(row*row);
+  for(let j=0,k=0;j<=n;j++)for(let i=0;i<=n;i++,k++){
+    const x=ox+i*STEP,z=oz+j*STEP,y=region.terrainHeight(x,z),wet=region.isOcean(x,z);
+    // Just under the asphalt, so the back of a sidewalk stands a kerb's height above the ground behind it.
+    xyz.set([x,y-.1,z],k*3);uv.set(landscapeUv(x,z),k*2);
+    // The bank and the first metres of sea bed are stone.
+    const sand=region.sandAt(x,z);
+    cover[k*2]=sand;cover[k*2+1]=(1-sand)*(1-Math.min(1,Math.max(0,(shoreDistance(x,z)-(wet?12:3))/3)));
+    state[k]=(wet?1:0)|(region.districtAt(x,z)?2:0)|mouthSide(x,z)<<2;
+  }
+  const indices:number[]=[];
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+    const a=j*row+i,b=a+1,c=a+row,d=c+1,all=state[a]&state[b]&state[c]&state[d],any=state[a]|state[b]|state[c]|state[d];
+    if(all&3 || (any&12)===12)continue;
+    indices.push(a,c,b,b,c,d);
+  }
+  if(!indices.length)return null;
+  const g=new T.BufferGeometry();
+  g.setAttribute("position",new T.BufferAttribute(xyz,3));g.setAttribute("uv",new T.BufferAttribute(uv,2));
+  g.setAttribute("cover",new T.BufferAttribute(cover,2));
+  g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
+  const mesh=new T.Mesh(g,material);mesh.name="Graded ground "+key;mesh.receiveShadow=true;
+  return mesh;
+}
