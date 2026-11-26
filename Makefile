@@ -121,3 +121,9 @@ check-lanes:
 .PHONY: check-frame
 check-frame:
 	node scripts/check-frame.mjs http://127.0.0.1:5173 "$(if $(WATER),water=$(WATER))" --big --gate
+
+# Chaos gate 1 in the running game (dev server on 5173): walkers run from a shot and stay out of walls, knocked-down
+# bodies stay on the ground, and at two stars Chaos mode puts a standing player down faster than the ordinary game.
+.PHONY: check-chaos
+check-chaos:
+	node scripts/check-chaos.mjs

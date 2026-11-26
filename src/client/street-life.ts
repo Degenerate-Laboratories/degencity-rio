@@ -175,6 +175,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
     bodies,
     /** An explosion: standing furniture and walkers within reach go down, and everything loose is thrown outward. */
     boom(at: { x: number; y: number; z: number }, radius = 9) {
+      street.scare(at.x, at.z, 75, 11);
       const away = (x: number, z: number, speed: number, lift: number) => { const d = Math.hypot(x - at.x, z - at.z) || 1; return { x: (x - at.x) / d * speed, y: lift, z: (z - at.z) / d * speed }; };
       street.props.forEach((prop, i) => { if (!prop.gone && !prop.broken && Math.hypot(prop.x - at.x, prop.z - at.z) < radius * 0.8) street.knockProp(i, away(prop.x, prop.z, 8, 6)); });
       street.peds.forEach((ped, i) => { if (ped.state === "walk" && Math.hypot(ped.x - at.x, ped.z - at.z) < radius * 0.8) street.knockPed(i, away(ped.x, ped.z, 7, 5)); });
@@ -232,7 +233,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
           fx.puff(e.at, e.kind === "stall" || e.kind === "cart" ? 0xffc46b : 0xcfc6b4, 2.4, 0.8);
           if (e.kind === "lamp" || e.kind === "signal" || e.kind === "sign" || e.kind === "hydrant") fx.burst(e.at, 16, 8);
           if (e.kind === "stall" || e.kind === "cart" || e.kind === "kiosk") fx.burst(e.at, 22, 9);
-        } else if (e.type === "pedHit") { hooks.mayhem?.(6); fx.puff(e.at, 0xd8cdb8, 1.4, 0.5); }
+        } else if (e.type === "pedHit") { hooks.mayhem?.(6); fx.puff(e.at, 0xd8cdb8, 1.4, 0.5); street.scare(e.at.x, e.at.z, 26, 6); }
         else if (e.type === "crash" && e.force > drive.car.spec.mass * 120) fx.burst(e.at, 8, 6);
       }
       bodies?.update(dt);

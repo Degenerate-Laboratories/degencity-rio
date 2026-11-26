@@ -4,7 +4,7 @@ import {region} from "../world/regional";
 import {createRegionalCity} from "../world/regional-city";
 import {createAqueduct,archesView} from "../world/lapa-aqueduct";
 import {createOcean} from "../world/ocean";
-import {advancedWater,setAdvancedWater} from "./settings";
+import {advancedWater,chaos,setAdvancedWater} from "./settings";
 import {createPublicWalkers} from "../world/public-walkers";
 import {createRoadLighting} from "../world/road-lighting";
 import {createHarbour,harbourDeck} from "../world/marina-harbour";
@@ -323,6 +323,11 @@ arrive.onclick = () => { travel(selected); resume(); };
 el("restart").onclick = () => { restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
 el("water").setAttribute("aria-pressed",String(advancedWater));el("water").textContent=advancedWater?"Advanced water on":"Advanced water off";
 el("water").onclick=()=>setAdvancedWater(!advancedWater);
+// Chaos mode applies at once: the clock starts from the moment it is switched on.
+let chaosSince=performance.now(),chaosStars=0;
+function showChaos(){el("chaos").setAttribute("aria-pressed",String(chaos.on));el("chaos").textContent=chaos.on?"Chaos on":"Chaos off";canvas.dataset.chaos=String(chaos.on);}
+showChaos();
+el("chaos").onclick=()=>{chaos.set(!chaos.on);chaosSince=performance.now();chaosStars=0;showChaos();hudView.toast(chaos.on?"Modo caos · sobreviva":"Modo caos desligado");};
 el("sound").onclick = () => {
   ambience.enabled = !ambience.enabled;
   el("sound").setAttribute("aria-pressed",String(ambience.enabled)); el("sound").textContent = ambience.enabled ? "Sound on" : "Sound off";
@@ -431,13 +436,16 @@ async function boot() {
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
     boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
   if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
-    air:chopper,fired:at=>{const p=drive.city.sim.street.peds.find(q=>q.state==="walk"&&Math.hypot(q.x-at.x,q.z-at.z)<30);if(p&&Math.random()<.5)citySound.shout(p,"gun");}});
+    air:chopper,fired:at=>{for(const p of drive.city.sim.street.scare(at.x,at.z,48,8))citySound.shout(p,"gun");}});
   groundHeightAt=groundHeight;
+  // Frightened walkers keep out of buildings, walls and the water.
+  if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35);drive.city.sim.street.terrain=groundHeight;}
   // Police heat exists once there is a car and a gun that can do real damage.
   if(cityCar&&gun){
     const armed=gun;
     const drive=cityCar;
-    heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>armed.incoming(from,to),boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},
+    heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>{armed.incoming(from,to);drive.city.sim.street.scare(from.x,from.z,30,5);},boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},
+      hard:()=>chaos.on,
       wounded(amount,remaining,from){
         if(!player || !injuries || !player.visible)return;
         playerHit.set(0,1.22,0).applyMatrix4(player.worldMatrix);
@@ -452,16 +460,19 @@ async function boot() {
         hudView.heat(stars,heat?.searching??false);hudView.health(health);
         if(stars>lastStars)hudView.toast(stars>=3&&lastStars<3?"Procurado · helicóptero a caminho":`Procurado · ${stars} ${stars>1?"estrelas":"estrela"}`);
         else if(stars<lastStars)hudView.toast(stars?"Perderam sua pista · uma estrela a menos":"Livre · a polícia desistiu");
-        lastStars=stars;
+        lastStars=stars;chaosStars=Math.max(chaosStars,stars);
       },
       down(){
         // Knocked down: a beat to take it in, then back to the district's start with a clean slate.
+        // In Chaos mode the notice carries how long the player lasted, the most stars reached and the best time.
+        const lasted=Math.round((performance.now()-chaosSince)/1000),clock=(s:number)=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+        el("down").textContent=chaos.on?`DERRUBADO · ${clock(lasted)} · ${"★".repeat(chaosStars)||"sem estrelas"} · recorde ${clock(chaos.best(lasted))}`:"DERRUBADO";
         el("down").hidden=false;
-        setTimeout(()=>{el("down").hidden=true;heat?.clear();chopper?.clear();restartStreet();travel(district);},2600);
+        setTimeout(()=>{el("down").hidden=true;chaosSince=performance.now();chaosStars=0;heat?.clear();chopper?.clear();restartStreet();travel(district);},2600);
       }});
   }
   if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>heat?.add(2));
-  Object.assign(globalThis,{__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__details:details});
+  Object.assign(globalThis,{__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__details:details});
   controller=createWorldController(scene,camera,canvas,{
     waterLevel:()=>ocean?.waterHeight??0,
     groundHeight,carBlocked,

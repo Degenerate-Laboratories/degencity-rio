@@ -45,6 +45,10 @@ export interface Prop extends PropSpawn { body: RigidBody; broken: boolean; gone
 export interface PedSpawn { ax: number; az: number; bx: number; bz: number; y: number; speed: number; look: number; cell?: string }
 export interface Ped {
   spawn: PedSpawn; x: number; y: number; z: number; heading: number; phase: number; toB: boolean; panic: number; jogging?: boolean;
+  /** What the walker is running from while `panic` lasts, and how long it stands startled before it runs. */
+  fear?: { x: number; z: number }; freeze?: number;
+  /** Speed over the ground this step in m/s, for the view's gait. Officers (look < 0) are moved by the heat. */
+  pace?: number;
   state: "walk" | "ride" | "ragdoll" | "down" | "gone";
   external?:boolean; makeRagdoll?:(world:World,velocity:V3)=>void;
   parts: RigidBody[]; pose: { p: V3; q: Quat }[]; hitAt: number;
@@ -214,16 +218,27 @@ export class Street {
 
     // Walkers pace between their two points, run when a fast car is close, and go down when one arrives.
     this.peds.forEach((ped, i) => {
-      if (ped.state === "walk" && !ped.external) {
+      if (ped.state === "walk" && !ped.external && ped.fear && ped.panic > 0 && ped.spawn.look >= 0) this.flee(ped, dt);
+      else if (ped.state === "walk" && !ped.external) {
         const s = ped.spawn, tx = ped.toB ? s.bx : s.ax, tz = ped.toB ? s.bz : s.az, dx = tx - ped.x, dz = tz - ped.z, d = Math.hypot(dx, dz);
         if (d < 0.3) ped.toB = !ped.toB;
         else {
           const pace = s.speed * (ped.panic > 0 ? 2.6 : ped.jogging ? 1.9 : 1);
           ped.x += dx / d * pace * dt; ped.z += dz / d * pace * dt;
           ped.heading = Math.atan2(dx, -dz); ped.phase += pace * dt * 2.4;
+          if (s.look >= 0) ped.pace = pace;
         }
         ped.panic = Math.max(0, ped.panic - dt);
-        if ((this.tick + i) % 12 === 0) ped.y = this.host.groundAt(ped.x, ped.z, ped.y + 1.2) ?? ped.y;
+      }
+      if (ped.state === "walk" && !ped.external && (this.tick + i) % (ped.fear ? 3 : 12) === 0) ped.y = (ped.fear ? this.terrain?.(ped.x, ped.z, ped.y + 1.2) : undefined) ?? this.host.groundAt(ped.x, ped.z, ped.y + 1.2) ?? ped.y;
+      // A floor under every ragdoll: the sim only holds ground mesh for streets, so on sand, plazas and verges a body
+      // would fall for ever. No part's centre goes below 7 cm over the city's own ground (`terrain`, set by the game).
+      if (ped.state === "ragdoll") for (const part of ped.parts) {
+        const t = part.translation(), floor = this.floorAt(t.x, t.z, t.y);
+        if (floor === undefined || !(t.y < floor + 0.07)) continue;
+        const v = part.linvel();
+        part.setTranslation({ x: t.x, y: floor + 0.07, z: t.z }, true);
+        part.setLinvel({ x: v.x * 0.9, y: Math.max(0, v.y), z: v.z * 0.9 }, true);
       }
       if (ped.state === "walk") cars.forEach((car, carIndex) => {
         if (ped.state !== "walk" || !car.body.isEnabled()) return;
@@ -256,6 +271,51 @@ export class Street {
         if (offsets.some(o => sweeps(car, m.pose.x + fwd.x * o, m.pose.y, m.pose.z + fwd.z * o, radius, kind.half[1] * 2, dt))) this.wreck(i, car, carIndex);
       });
     });
+  }
+
+  /** The city's own ground height, set by the game. The physics world only has ground where streets are meshed. */
+  terrain?: (x: number, z: number, from?: number) => number;
+  /** The ground a loose body rests on at a point: the city's where it is known, else whatever the sim has below. */
+  floorAt(x: number, z: number, y: number) { return this.terrain?.(x, z, y + 1.5) ?? this.host.groundAt(x, z, y + 1.5); }
+  /** Where a walker may run, set by the game: false inside buildings, walls and water. Unset, anywhere. */
+  walkable?: (x: number, z: number) => boolean;
+
+  /**
+   * Something frightening happened here (a shot, a blast, a body): walkers within `radius` run from it for about
+   * `seconds`. Those further off start later, as the sound and the sight of others running reaches them. Returns
+   * the few who cry out, for the game's sound.
+   */
+  scare(x: number, z: number, radius: number, seconds: number) {
+    const r = this.host.random, cries: Ped[] = [];
+    for (const ped of this.peds) {
+      if (ped.state !== "walk" || ped.external || ped.spawn.look < 0) continue;
+      const d = Math.hypot(ped.x - x, ped.z - z);
+      if (d > radius) continue;
+      if (ped.panic <= 0 || !ped.fear) {
+        ped.freeze = 0.15 + d / 60 + r() * 0.5;
+        if (cries.length < 3 && r() < 0.3) cries.push(ped);
+      }
+      ped.fear = { x, z }; ped.panic = Math.max(ped.panic, seconds * (0.7 + r() * 0.6));
+    }
+    return cries;
+  }
+
+  /** Run from what frightened the walker: straight away from it, round whatever is in the way, or stay put if cornered. */
+  private flee(ped: Ped, dt: number) {
+    ped.panic = Math.max(0, ped.panic - dt);
+    if (ped.panic === 0) { ped.fear = undefined; ped.pace = undefined; return; }
+    if ((ped.freeze = (ped.freeze ?? 0) - dt) > 0) { ped.pace = 0; return; }
+    const fear = ped.fear!, away = Math.atan2(ped.x - fear.x, ped.z - fear.z), pace = Math.max(ped.spawn.speed, 1.3) * 2.7;
+    // Each walker keeps to one side when it has to turn, so a crowd splits round a corner instead of bunching.
+    const side = ped.spawn.look % 2 ? 1 : -1;
+    for (const turn of [0, 0.6, -0.6, 1.25, -1.25, 1.9, -1.9]) {
+      const a = away + turn * side, dx = Math.sin(a), dz = Math.cos(a);
+      if (this.walkable && !this.walkable(ped.x + dx * 0.9, ped.z + dz * 0.9)) continue;
+      ped.x += dx * pace * dt; ped.z += dz * pace * dt;
+      ped.heading = Math.atan2(dx, -dz); ped.phase += pace * dt * 2.4; ped.pace = pace;
+      return;
+    }
+    ped.pace = 0;
   }
 
   private spin(amount: number) { const r = this.host.random; return { x: (r() - 0.5) * amount, y: (r() - 0.5) * amount, z: (r() - 0.5) * amount }; }

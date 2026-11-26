@@ -65,6 +65,12 @@ export class CityInjury {
       this.body.impact(i,world,dir,h.amount,sever,h.blade);
     }
     for(const [role,{frame,bone,body,borrowed}] of this.pieces){
+      // A severed piece rests on the city's ground wherever it lands, as ragdolls do (Street.step).
+      // A piece borrowed from the ragdoll is one of its bodies, which Street.step keeps on the ground and may remove.
+      if(!borrowed){
+        const t=body.translation(),floor=this.drive.sim.street.floorAt(t.x,t.z,t.y);
+        if(floor!==undefined && t.y<floor+.05){const s=body.linvel();body.setTranslation({x:t.x,y:floor+.05,z:t.z},true);body.setLinvel({x:s.x*.9,y:Math.max(0,s.y),z:s.z*.9},true);}
+      }
       const at=borrowed?this.person.ragdoll?.partPose(role):{p:body.translation(),q:body.rotation()};
       if(!at)continue;
       frame.position.copy(at.p);frame.quaternion.copy(at.q);frame.updateMatrixWorld();
@@ -112,6 +118,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     const alive=person.health>0;
     person.health=Math.max(0,person.health-amount);
     if(person.ped)person.ped.panic=2.8;
+    street.scare(at.x,at.z,28,7);
     if(!person.health && (!person.ragdoll || person.ped?.state==="down"))knock(person,{x:dir.x*3,y:1.2,z:dir.z*3});
     person.forced=true;
     person.injury??=new CityInjury(person,scene,drive,organs.scene,fx);
