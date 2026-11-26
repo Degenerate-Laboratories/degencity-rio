@@ -5,7 +5,7 @@ const hiddenDocument = "\0review:private-document";
 // `/gyms/driving` without its trailing slash would otherwise fall back to the game's own page.
 const gymSlash = (req: { url?: string }, res: { writeHead(code: number, headers: Record<string, string>): void; end(): void }, next: () => void) => {
   const [path, query] = (req.url ?? "").split("?");
-  if (!/^\/(gyms\/[\w-]+|review)$/.test(path)) return next();
+  if (!/^\/(gyms\/[\w-]+|gyms\/combat\/workshop|review)$/.test(path)) return next();
   res.writeHead(302, { Location: path + "/" + (query ? "?" + query : "") });
   res.end();
 };
@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => ({
     assetsInlineLimit: 0,
     outDir: "dist-review",
     rolldownOptions: {
-      input: ["review/index.html", "gyms/combat/index.html", "gyms/driving/index.html"],
+      input: ["review/index.html", "gyms/combat/index.html", "gyms/combat/workshop/index.html", "gyms/driving/index.html"],
     },
   },
 }));

@@ -4,9 +4,12 @@ The screenplay is the program. `make story` compiles [the screenplay](../game-co
 
 ## Play it
 
+The game opens in free roam. `?campaign=1` starts Act I when Play is pressed, and `?story=<scene>` jumps straight to a scene.
+
 | Link | What it plays |
 | --- | --- |
-| `/?story=1.01` | Act I from the prologue |
+| `/?campaign=1` | Act I from the prologue on Play |
+| `/?story=1.01` | Act I from the prologue, skipping the notice |
 | `/?story=1.07` | From any scene |
 | `/?story=1.11&outcome=lose` | The losing takes after the race |
 

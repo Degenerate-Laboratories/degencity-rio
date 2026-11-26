@@ -140,7 +140,7 @@ export class Effects {
   impact(at: V3, normal: V3, surface: Surface) {
     const point = v.set(at.x, at.y, at.z), out = v2.set(normal.x, normal.y, normal.z);
     const body = surface === "body", metal = surface === "metal";
-    for (let i = 0; i < (metal ? 1 : body ? 2 : 3); i++) {
+    for (let i = 0; i < (metal ? 1 : body ? 0 : 3); i++) {
       const puff = this.puffs[this.nextPuff++ % this.puffs.length];
       puff.life = puff.span = 0.5 + Math.random() * 0.45; puff.grow = body ? 0.45 : 0.75 + Math.random() * 0.5; puff.peak = body ? 0.5 : 0.42;
       puff.sprite.position.copy(point).addScaledVector(out, 0.04);
@@ -176,6 +176,12 @@ export class Effects {
       this.marks.instanceMatrix.needsUpdate = true; this.marks.instanceColor!.needsUpdate = true;
       this.nextMark = (this.nextMark + 1) % 96;
     }
+  }
+
+  /** Boot draws a muzzle flash, a dust puff and a tracer wherever they are, so the first shot compiles no pipeline. */
+  warm(on: boolean) {
+    for (const sprite of [...this.flashes.map(flash => flash.sprite), this.puffs[0].sprite]) { sprite.visible = on; sprite.frustumCulled = !on; }
+    this.streaks[0].mesh.visible = on;
   }
 
   clear() {

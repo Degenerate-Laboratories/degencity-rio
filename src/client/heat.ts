@@ -18,6 +18,7 @@ export interface Response {
   /** Sight and sound of a round fired at the player, and of the tank's shell landing. */
   shot(from: V3, to: V3): void;
   boom(at: V3): void;
+  wounded?(amount:number, remaining:number, from?:V3):void;
   show(stars: number, health: number): void;
   /** The player has run out of health. */
   down(): void;
@@ -42,9 +43,10 @@ export function createHeat(world: Response) {
     for (let d = 2; d < span - 1; d += 1.5) if (world.solid(from.x + (to.x - from.x) * d / span, from.z + (to.z - from.z) * d / span, 0.05)) return false;
     return true;
   };
-  function hurt(amount: number) {
+  function hurt(amount: number, from?:V3) {
     if (health <= 0) return;
     health = Math.max(0, health - amount); sinceHurt = 0;
+    world.wounded?.(amount, health, from);
     if (health === 0) world.down();
   }
   function standDown() {
@@ -102,7 +104,7 @@ export function createHeat(world: Response) {
         if (!sees(muzzle, at)) continue;
         const hit = Math.random() < Math.max(0.06, Math.min(0.45, 0.5 - far / 140)) * (speed > 8 ? 0.35 : 1) * (inCar ? 0.6 : 1);
         world.shot(muzzle, hit ? at : { x: at.x + (Math.random() - 0.5) * 3, y: at.y + Math.random() * 1.5, z: at.z + (Math.random() - 0.5) * 3 });
-        if (hit) hurt(inCar ? 4 : 11);
+        if (hit) hurt(inCar ? 4 : 11,muzzle);
       }
       for (const u of units) {
         const far = Math.hypot(u.x - at.x, u.z - at.z), stopped = !u.seized && !u.done && u.speed < 1 && far < 34;
@@ -127,7 +129,7 @@ export function createHeat(world: Response) {
             world.shot({ x: u.x, y: u.y + 2.4, z: u.z }, land);
             world.boom(land);
             const near = Math.hypot(land.x - at.x, land.z - at.z);
-            if (near < 7) hurt((inCar ? 22 : 45) * (1 - near / 7));
+            if (near < 7) hurt((inCar ? 22 : 45) * (1 - near / 7),land);
           }
         }
       }

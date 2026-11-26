@@ -1,28 +1,30 @@
-// The combat gym's sidearm in the open city. On foot, the first-person rig, its sound and its effects come
-// from src/gyms/combat unchanged. A shot is one ray answered by everything the city holds: the car's physics
-// world (road, loose and standing furniture, fallen bodies, wrecks), walkers, traffic, terrain and buildings.
-// Whatever it reaches reacts as it does to the car: furniture breaks loose, a walker falls, a vehicle is knocked
-// out of its lane, and the street's witnesses raise the heat.
 import RAPIER from "@dimforge/rapier3d-compat";
 import * as T from "three/webgpu";
 import type { CityDrive } from "../drive/city";
 import { loadModel } from "../gyms/combat/assets";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import armsUrl from "./assets/leo-arms.glb?url";
 import { GymAudio } from "../gyms/combat/audio";
 import type { Surface } from "../gyms/combat/court";
 import { Effects } from "../gyms/combat/fx";
 import { tuning } from "../gyms/combat/sim";
 import { ViewModel } from "../gyms/combat/viewmodel";
+import type {createCityInjuries} from "./city-injury";
+import { loadCourtArmory } from "../gyms/combat/court-armory";
+import { courtWeaponNames, firearmSlots, weaponChoices, weapons, type WeaponId } from "../gyms/combat/weapons";
 import type { TrafficCar } from "../world/traffic";
 import { dimensions } from "../world/traffic-fleet";
 
 export interface GunWorld {
   drive: CityDrive;
+  injuries:Awaited<ReturnType<typeof createCityInjuries>>;
   traffic: { near(x: number, z: number, radius: number): TrafficCar[] };
   /** Knock a traffic car out of its lane into the physics world. */
   wreck(car: TrafficCar): RAPIER.RigidBody;
   /** Buildings and walls. */
   solid(x: number, z: number, radius: number): boolean;
   ground(x: number, z: number, from: number): number;
+  boom(at: V3): void;
   mayhem(points: number): void;
   muted(): boolean;
   /** Something in the air a round can strike (the police helicopter): distance along the ray, and what a hit does. */
@@ -31,34 +33,52 @@ export interface GunWorld {
   fired?(at: V3): void;
 }
 type V3 = { x: number; y: number; z: number };
-const reach = 140, metal = new Set(["lamp", "signal", "sign", "hydrant", "bin", "barrier", "cart"]);
-/**
- * What the player can carry. Both guns use the combat gym's sidearm model and rig; the machine pistol is the same
- * frame firing automatic from a longer magazine with a wider spread. Locked slots are shown on the wheel for later.
- */
-export const arms = [
-  { id: "unarmed", name: "Desarmado", magazine: 0, interval: 0, spread: 0 },
-  { id: "pistol", name: "Pistola", magazine: tuning.magazine, interval: tuning.fireInterval, spread: 0.012 },
-  { id: "machine", name: "Metralhadora", magazine: 30, interval: 60 / 950, spread: 0.034 },
-  { id: "shotgun", name: "Escopeta", magazine: 0, interval: 0, spread: 0, locked: true },
-  { id: "rifle", name: "Fuzil", magazine: 0, interval: 0, spread: 0, locked: true },
-  { id: "throw", name: "Arremesso", magazine: 0, interval: 0, spread: 0, locked: true },
+const metal = new Set(["lamp", "signal", "sign", "hydrant", "bin", "barrier", "cart"]);
+// Keep unarmed and the pistol at the indices used by the campaign.
+const order = [...firearmSlots, ...weaponChoices.map(([id])=>id).filter(id=>!firearmSlots.includes(id))];
+interface Arm { id: string; icon: string; weapon?: WeaponId; name: string; magazine: number }
+export const arms: Arm[] = [
+  { id: "unarmed", icon:"unarmed", name: "Desarmado", magazine: 0 },
+  ...order.map(id => {
+    const profile = weapons[id];
+    let icon = "long";
+    if (profile.blade) icon = "blade";
+    else if (profile.blast) icon = "launcher";
+    else if (id === "minigun") icon = "rotary";
+    else if (profile.pellets > 1) icon = "shotgun";
+    else if (profile.length < 0.56) icon = profile.automatic ? "machine" : "pistol";
+    return { id: id === "sidearm" ? "pistol" : id, icon, weapon: id,
+      name: courtWeaponNames[id] ?? profile.label, magazine: profile.magazine };
+  }),
 ];
+const startSlot = 1 + order.indexOf("pump");
 
 export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, world: GunWorld) {
-  const audio = new GymAudio(), [sidearm] = await Promise.all([loadModel("p226"), audio.load()]);
-  const view = new ViewModel(sidearm.scene), lights = [0, 1].map(() => new T.PointLight(0xffc27a, 0, 9, 1.8));
+  const audio = new GymAudio(), [sidearm, armory, player] = await Promise.all([
+    loadModel("p226"), loadCourtArmory(), new GLTFLoader().loadAsync(armsUrl), audio.load(),
+  ]);
+  const hands = sidearm.scene.getObjectByName("FPArms") as T.SkinnedMesh;
+  const leo = player.scene.getObjectByName("LeoArms") as T.Mesh;
+  hands.geometry.dispose();
+  for(const material of [hands.material].flat())material.dispose();
+  hands.geometry = leo.geometry;
+  hands.material = leo.material;
+  hands.name = "Léo · first-person arms";
+  const view = new ViewModel(sidearm.scene, armory), lights = [0, 1].map(() => new T.PointLight(0xffc27a, 0, 9, 1.8));
   scene.add(camera, ...lights);
   camera.add(view.root);
   const fx = new Effects(scene, lights);
   fx.mountFlash(0, view.muzzleNode, 0.44);
   const street = world.drive.sim.street, physics = world.drive.sim.world, near = camera.near;
   const rounds = arms.map(a => a.magazine);
-  let held = 1, ammo = rounds[held], cooldown = 0, reload = 0, reloadSpan = 0, reloadEmpty = false, trigger = false, aiming = false, aim = 0, lookX = 0, lookY = 0, armed = false;
+  let held = startSlot, ammo = rounds[held], cooldown = 0, reload = 0, reloadSpan = 0, reloadEmpty = false, trigger = false, aiming = false, aim = 0, lookX = 0, lookY = 0, armed = false;
+  view.equip("pump");
+  let queued = false, sinceShot = 1;
+  const direction = new T.Vector3();
   const o = new T.Vector3(), d = new T.Vector3(), muzzle = new T.Vector3(), up = new T.Vector3();
 
   const locked = () => document.pointerLockElement === canvas;
-  const press = (event: MouseEvent) => { if (!armed || !locked()) return; if (event.button === 0) trigger = true; if (event.button === 2) aiming = true; audio.resume(); };
+  const press = (event: MouseEvent) => { if (!armed || !locked()) return; if (event.button === 0) {trigger = true; queued=true;} if (event.button === 2) aiming = true; audio.resume(); };
   const release = (event: MouseEvent) => { if (event.button === 0) trigger = false; if (event.button === 2) aiming = false; };
   const move = (event: MouseEvent) => { if (locked()) { lookX += event.movementX; lookY += event.movementY; } };
   const key = (event: KeyboardEvent) => { if (event.code === "KeyR" && armed && !event.repeat) startReload(); };
@@ -67,13 +87,16 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   window.addEventListener("keydown", key); canvas.addEventListener("contextmenu", menu);
 
   function startReload() {
-    if (reload > 0 || ammo === arms[held].magazine) return;
-    reloadEmpty = ammo === 0; reload = reloadSpan = reloadEmpty ? tuning.reloadEmpty : tuning.reload;
+    const id=arms[held].weapon;
+    if (!id) return;
+    const w=weapons[id];
+    if (w.blade || reload>0 || ammo>=w.magazine+w.chamber) return;
+    reloadEmpty = ammo === 0; reload = reloadSpan = reloadEmpty ? w.reloadEmpty : w.reload;
     audio.reload(reloadEmpty, reloadSpan);
   }
 
   /** The nearest thing along the ray, and what to do to it. */
-  function trace() {
+  function trace(reach: number, damage: number, blade:boolean) {
     let best = reach, normal: V3 = { x: -d.x, y: -d.y, z: -d.z }, surface: Surface = "concrete", act: (() => void) | undefined;
     const at = (t: number): V3 => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
     // 1. The physics world.
@@ -83,7 +106,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       const body = hit.collider.parent(), handle = body?.handle, point = at(hit.timeOfImpact);
       best = hit.timeOfImpact; normal = hit.normal;
       const prop = body ? street.props.findIndex(p => !p.gone && p.body.handle === handle) : -1;
-      const fallen = prop < 0 && street.peds.some(p => p.parts.some(part => part.handle === handle));
+      const fallen = prop < 0 && street.peds.find(p => p.parts.some(part => part.handle === handle));
       if (body && prop >= 0) {
         const kind = street.props[prop].kind;
         surface = metal.has(kind) ? "metal" : "wood";
@@ -92,20 +115,22 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
           else body.applyImpulseAtPoint({ x: d.x * 30, y: d.y * 30 + 8, z: d.z * 30 }, point, true);
         };
       } else if (body?.isDynamic()) {
-        surface = fallen ? "body" : "metal";
-        act = () => body.applyImpulseAtPoint({ x: d.x * (fallen ? 25 : 220), y: d.y * 25 + (fallen ? 6 : 40), z: d.z * (fallen ? 25 : 220) }, point, true);
+        const owner=world.injuries.pieceOwner(body.handle);
+        const castBody=fallen || owner;
+        surface = castBody ? "body" : "metal";
+        act = () => {
+          body.applyImpulseAtPoint({x:d.x*(castBody?25:220),y:d.y*25+(castBody?6:40),z:d.z*(castBody?25:220)},point,true);
+          if(fallen)world.injuries.hitPed(fallen,point,d,damage,blade);
+          else if(owner)world.injuries.hit(owner,point,d,damage,blade);
+        };
       }
     }
-    // 2. Walkers: an upright cylinder each.
-    street.peds.forEach((ped, i) => {
-      if (ped.state !== "walk") return;
-      const dx = ped.x - o.x, dz = ped.z - o.z, flat = Math.hypot(d.x, d.z) || 1e-6, t = (dx * d.x + dz * d.z) / (flat * flat);
-      if (t < 0.3 || t >= best) return;
-      const y = o.y + d.y * t - ped.y;
-      if (Math.hypot(o.x + d.x * t - ped.x, o.z + d.z * t - ped.z) > 0.3 || y < 0 || y > 1.78) return;
-      best = t; surface = "body"; normal = { x: -d.x, y: 0, z: -d.z };
-      act = () => { if (street.knockPed(i, { x: d.x * 3.5, y: 1.2, z: d.z * 3.5 })) world.mayhem(6); };
-    });
+    const castHit=world.injuries.trace(o,d,best);
+    if(castHit){
+      best=castHit.distance;surface="body";normal={x:-d.x,y:-d.y,z:-d.z};
+      const point=at(best);
+      act=()=>{if(world.injuries.hit(castHit.person,point,d,damage,blade))world.mayhem(6);};
+    }
     // 3. Traffic: a box each, in its own frame. Near the race car a traffic car is also a physics body, which the ray
     // above has already hit on its surface, so cars are looked up by centre up to 9 m past that hit.
     for (const car of world.traffic.near(o.x, o.z, best + 9)) {
@@ -140,35 +165,53 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
 
   /** One round along the view, or straight at `target` for a scripted check. */
   function fire(target?: V3) {
-    if (ammo === 0) { audio.dry(); trigger = false; startReload(); return; }
-    ammo--; cooldown = arms[held].interval;
-    camera.getWorldPosition(o); camera.getWorldDirection(d);
-    const spread = target ? 0 : arms[held].spread * (1 - 0.7 * aim);
-    if (target) d.set(target.x - o.x, target.y - o.y, target.z - o.z);
-    d.x += (Math.random() - 0.5) * spread; d.y += (Math.random() - 0.5) * spread; d.z += (Math.random() - 0.5) * spread; d.normalize();
-    const shot = trace();
-    view.fire(ammo === 0, aim);
-    audio.volume = world.muted() ? 0 : 0.8;
-    audio.playerShot();
+    const id=arms[held].weapon;
+    if (!id) return;
+    const w=weapons[id];
+    audio.volume=world.muted()?0:.8;
+    if (!w.blade && ammo===0) { audio.dry(); trigger=false; startReload(); return; }
+    if (!w.blade) ammo--;
+    sinceShot=0;
+    camera.getWorldPosition(o); camera.getWorldDirection(direction);
+    if (target) direction.set(target.x-o.x,target.y-o.y,target.z-o.z).normalize();
     view.muzzleWorld(muzzle);
-    fx.flash(0, muzzle, 18);
-    fx.tracer(muzzle, shot.point, false);
-    if (shot.struck) { fx.impact(shot.point, shot.normal, shot.surface); audio.impact(shot.surface, shot.point); }
-    shot.act?.();
-    world.mayhem(0.5);   // gunfire is heard
-    world.fired?.(o);
-    return shot.struck ? `${shot.surface} at ${shot.metres.toFixed(1)} m` : "nothing";
+    if(w.blade) {view.swing();audio.swing();}
+    else {view.fire(ammo===0,aim);audio.playerShot(w.tone);fx.flash(0,muzzle,18);}
+    let result="nothing";
+    for(let i=0;i<w.pellets;i++) {
+      d.copy(direction);
+      const spread=target?0:.012*w.spread*(1-.7*aim);
+      if(spread) d.set(d.x+(Math.random()-.5)*spread,d.y+(Math.random()-.5)*spread,d.z+(Math.random()-.5)*spread).normalize();
+      const shot=trace(w.reach,w.damage,w.blade);
+      if(!w.blade)fx.tracer(muzzle,shot.point,false);
+      if(shot.struck) {
+        fx.impact(shot.point,shot.normal,shot.surface);
+        if(i===0)audio.impact(shot.surface,shot.point);
+        result=shot.surface+" at "+shot.metres.toFixed(1)+" m";shot.act?.();
+      }
+      if(w.blast) {world.boom(shot.point);audio.blast(shot.point);}
+    }
+    if (!w.blade) {world.mayhem(.5);world.fired?.(o);}
+    return result;
   }
 
+  function equip(i:number) {
+    if(!arms[i] || i===held)return;
+    rounds[held]=ammo;held=i;ammo=rounds[i];cooldown=reload=aim=0;queued=trigger=aiming=false;
+    const id=arms[i].weapon;
+    if(id)view.equip(id);
+  }
   return {
     get ammo() { return ammo; },
     /** The wheel's slots, with rounds left in each magazine. */
-    weapons() { return arms.map((a, i) => ({ id: a.id, name: a.name, locked: a.locked, magazine: a.magazine || undefined, ammo: i === held ? ammo : rounds[i] })); },
+    weapons() { return arms.map((a, i) => ({ id: a.id, icon:a.icon, name: a.name, magazine: a.magazine || undefined, ammo: i === held ? ammo : rounds[i] })); },
     get held() { return held; },
     /** Take a weapon from the wheel. Its magazine is as it was left. */
-    equip(i: number) {
-      if (!arms[i] || arms[i].locked || i === held) return;
-      rounds[held] = ammo; held = i; ammo = rounds[i]; reload = 0; trigger = aiming = false;
+    equip,
+    reset() {
+      equip(startSlot);
+      arms.forEach((a,i)=>rounds[i]=a.magazine);ammo=rounds[held];
+      queued=trigger=aiming=false;reload=cooldown=aim=0;view.equip("pump");
     },
     /** Someone else's round: its report from where it was fired and its streak to where it went. */
     incoming(from: V3, to: V3) {
@@ -182,12 +225,22 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     /** `onFoot` shows the weapon and takes the trigger. In a car it is put away. */
     update(dt: number, onFoot: boolean) {
       const ready = onFoot && held !== 0;
-      if (armed !== ready) { armed = ready; trigger = aiming = false; camera.near = onFoot ? 0.03 : near; camera.updateProjectionMatrix(); }
+      if (armed !== ready) { armed = ready; queued = trigger = aiming = false; camera.near = onFoot ? 0.03 : near; camera.updateProjectionMatrix(); }
       view.root.visible = armed;
       aim += ((aiming && reload <= 0 ? 1 : 0) - aim) * Math.min(1, dt / tuning.adsTime * 2);
-      cooldown -= dt;
-      if (reload > 0 && (reload -= dt) <= 0) ammo = arms[held].magazine;
-      if (armed && trigger && cooldown <= 0 && reload <= 0) fire();
+      sinceShot+=dt;
+      if(view.rotor)view.rotor.rotation.z+=dt*30*Math.exp(-7*sinceShot);
+      const id=arms[held].weapon;
+      if(!locked()){queued=trigger=aiming=false;}
+      if(id) {
+        const w=weapons[id];
+        if(reload>0 && (reload-=dt)<=0) ammo=w.magazine+(reloadEmpty?0:w.chamber);
+        cooldown-=dt;
+        while(armed && (queued || trigger && w.automatic) && cooldown<=0 && reload<=0) {
+          fire();queued=false;cooldown+=w.interval;
+        }
+        cooldown=Math.max(0,cooldown);
+      }
       view.update({
         dt, fov: camera.fov, aim, sprint: 0, reduce: 1, bobX: 0, bobY: 0, bobRoll: 0, lookX, lookY,
         reloading: reload > 0, reloadProgress: reloadSpan ? 1 - reload / reloadSpan : 0, reloadEmpty, empty: ammo === 0,

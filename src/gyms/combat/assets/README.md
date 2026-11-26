@@ -1,6 +1,27 @@
 # Combat / Movement gym assets
 
-Attribution is shown in the gym's Credits dialog and kept in [credits.ts](../credits.ts). The prepared files below were copied unchanged from [cktang88/3d-fps](https://github.com/cktang88/3d-fps) at `130ac2a5c856401ec36e7d35afcfefe40c5801f4` on 2026-11-19. That project has no repository-wide licence; each file is used under the licence of its original author, listed in its README credits and in ours. No code from it was copied. These files are gym stand-ins; production models, weapons and sounds will be built to the specs this gym establishes.
+The court and Bloody Mess workshop use Davi Vale and Lia Nascimento from the original DegenCity Rio `cast-v01` handoff. Davi wears buttoned linen; Lia wears oxblood garage workwear. Each outfit is part of its skinned surface and separates with the body. The two models retain all 52 humanoid roles and their source triangle counts (43,445 and 43,569). Textures are resized to 1K WebP and the transport uses Meshopt compression. The fitted organ meshes are original procedural game art. [Source and output hashes](actor-provenance.json) · [Preparation script](../../../../tools/combat/stage-actors.py)
+
+The owner authorized these original fictional adult characters for the shooting gym. The handoff records original ImageGen concepts and prepaid Meshy API output, with [Meshy's user-content terms](https://www.meshy.ai/terms-of-use#ownership-of-user-content-rights-granted-to-meshy). Exact generation prompts, source images and receipts remain in the private authoring record. No concept boards or raw conversations ship. The court also uses the following licensed weapon art.
+
+## Court weapon pack
+
+The 29 hand-held models come from **Low Poly Weapon Asset Pack**, item 3596006 by r2detta. The listing identifies the Cinema 4D/OBJ release as untextured and lists the CGTrader Royalty Free License (no AI). The game incorporates the models in its player rigs. CGTrader’s terms cover game integration and restrict redistribution of the standalone collection. [Author’s listing](https://www.cgtrader.com/free-3d-models/military/gun/low-poly-weapon-pack-88cf7ded-0c53-4f91-bf06-62c7ea06e79b) · [CGTrader terms](https://www.cgtrader.com/pages/terms-and-conditions)
+
+On 2026-11-25, the court importer triangulated the OBJ, attached magazines and other parts, placed each model on its grip and retained the minigun’s rotating front. Game materials supply the surface finishes. The static build embeds quantized grip-relative geometry in the court module. The original OBJ stays in the authoring environment. [Importer](../../../../tools/combat/pack-court-weapons.py) · [Game profiles](../weapons.ts)
+
+| File | SHA-256 |
+| --- | --- |
+| Source `WeaponsOBJ.obj` | `04dd2fc2e1b0b0cabb3c0f79acda55e53933c1cb9ed451c084d648445e81adf6` |
+| Court render data `court-armory.rio64` | `bc4f2e7fd3c2b104c9a2ee406e2bae15ee89a94dbe7a551f78c465c9b0258043` |
+
+## Character interiors
+
+`models/<id>-interior.{json,bin}` hold the Bloody Mess workshop's procedural interior (bones, organs, muscle, vessels and cavity lining), baked in bind space from `davi.glb` and `lia.glb` by [bake-combat-interior.mjs](../../../../scripts/bake-combat-interior.mjs) (`make bake-combat-interior`) on 2026-11-25. Repository code generates them. The workshop's base architecture carries its [MIT notice](../workshop/LICENSE-wumpus.txt), © 2026 winchxyz. The bake drops unused vertices and tucks the head interior about 1.1 cm under the head skin, because the workshop fits the facial bones to the face surface. What ships is a reduced bake: no feet, each part decimated with the meshoptimizer simplifier bundled with three, about 48k of the workshop's 178k triangles per body. Through the court's openings it reads like the full bake. At load the court skins it to each costume's skeleton ([interior.ts](../wounds/interior.ts)). Each JSON records the sha256 of its source glb; `make bake-combat-interior ARGS=--check` fails when the shipped files are stale. Output hashes are in [actor-provenance.json](actor-provenance.json).
+
+`motion-rig.glb` contains transform nodes and animation only, with all donor body geometry and textures removed. It drives the new cast through humanoid role mapping. The motion and rig attribution remains below and in Credits.
+
+Attribution is shown in the gym's Credits dialog and kept in [credits.ts](../credits.ts). Except for the stripped motion rig, the prepared files below were copied unchanged from [cktang88/3d-fps](https://github.com/cktang88/3d-fps) at `130ac2a5c856401ec36e7d35afcfefe40c5801f4` on 2026-11-19. That project has no repository-wide licence; each file is used under the licence of its original author, listed in its README credits and in ours. No code from it was copied. These files are gym stand-ins; production models, weapons and sounds will be built to the specs this gym establishes.
 
 | File | SHA-256 |
 | --- | --- |
@@ -55,7 +76,7 @@ Attribution is shown in the gym's Credits dialog and kept in [credits.ts](../cre
 | `models/old_tyre.glb` | `a3cb716442308c365f6661a91cdfd8f64caa1e08c9a39d65065914c795be4f78` |
 | `models/p226-world.glb` | `579cb38e8f861ecac5b7c7739946c4620046fffaf94ee5e073cb69b913db72fc` |
 | `models/p226.glb` | `816f5aabef75c58d659728d3b8cac80ea4257475fc2dd325b00349b4fe3ab966` |
-| `models/soldier.glb` | `6f229176b1ca49ff33605718ebfcca7fcee8f65d6d311ce3c86693df9310d2d7` |
+| `models/motion-rig.glb` | `67b1a33f39012cdbce890bc5eb2d7e27451592b9deb98adf8d543797a14bb849` |
 | `models/street_lamp_01.glb` | `5534b0839c18377a110839107cd7dfabe1f654f5968c397e13f3bec700c6ec52` |
 | `models/wooden_crate_02.glb` | `e18d97c32a228e0605575154b3eb97a395408dde4c3462326c050bff28dac636` |
 | `sky/bambanani_sunset_2k.hdr` | `63ece1716a4a6f598f243efa3484b2e47773e9add9cba6d1677a5ec4b2ee6ef8` |

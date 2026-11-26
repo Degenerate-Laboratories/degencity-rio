@@ -3,7 +3,7 @@ export interface TrafficPose {
   x:number; y:number; z:number; yaw:number; pitch:number; roll:number; steer:number; wheelAngle:number;
   type:BodyType; taxi:boolean; paint:number; braking:boolean; signal:number; badge:number;
   /** Roof lights of a responding vehicle: 0 dark, 1 and 2 the two sides in turn. */
-  flash?:number;
+  flash?:number; driverTaken?:boolean;
 }
 interface Body {
   length:number; width:number; radius:number; axles:number;

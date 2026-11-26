@@ -1,3 +1,4 @@
+import {CastPerson} from "../../client/cast-person";
 // What a race car looks like: its prepared model with four copies of its wheel, or a painted box on four cylinders
 // when the model is missing.
 import * as THREE from "three/webgpu";
@@ -70,7 +71,7 @@ export class CarView {
   private readonly to = new THREE.Vector3();
   private readonly toQ = new THREE.Quaternion();
 
-  constructor(readonly car: Car, kit: CarKit, paintColor: number, shadows: boolean, glowColor = 0x39e6ff) {
+  constructor(readonly car: Car, kit: CarKit, paintColor: number, shadows: boolean, glowColor = 0x39e6ff, cityPassenger?:string) {
     const s = car.spec, body = new THREE.Group();
     // The sim's origin rides half a metre above the road at rest. Models are built with their wheels on y = 0.
     body.position.y = -0.5;
@@ -150,10 +151,18 @@ export class CarView {
     }
 
     // The passenger: torso, head and a gun arm that come out of the right-hand window.
+    if(cityPassenger){
+      const person=new CastPerson(cityPassenger,"passenger",this.passenger);
+      person.pose="seat";person.root.rotation.y=Math.PI;person.root.position.y=-.85;
+      const gun=new THREE.Mesh(new THREE.BoxGeometry(.045,.13,.2),steel);
+      gun.position.set(.14,.31,-.72);this.passenger.add(gun);
+      this.group.addEventListener("removed",()=>person.dispose());
+    } else {
     const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.24), figure), head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), skin);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.62).translate(0, 0, -0.31), skin), gun = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.13, 0.2), steel);
     torso.position.y = 0.2; head.position.y = 0.58; arm.position.set(0.14, 0.34, -0.05); gun.position.set(0.14, 0.31, -0.72);
     this.passenger.add(torso, head, arm, gun);
+    }
     this.passenger.name = "arm";
     this.group.add(this.passenger);
     this.snap();

@@ -51,7 +51,11 @@ try {
     page.on("pageerror", error => console.error("page error", error));
     await page.goto(url);
     await page.waitForFunction(() => document.querySelector("#view")?.dataset.ready === "true", null, { timeout: 90000 });
-    await page.evaluate(() => { document.querySelector("#entry").hidden = true; window.__gym.toggles.panel(); });
+    await page.evaluate(() => {
+      document.querySelector("#entry").hidden = true;
+      const g = window.__gym;
+      g.equip("sidearm"); g.sim.mode = "active"; g.reset(1); g.toggles.panel();
+    });
     await page.waitForTimeout(1500);
     await page.evaluate(`(() => { const g = window.__gym; g.manual(); ${clip.setup} })()`);
     const frames = `${out}/${name}-frames`;

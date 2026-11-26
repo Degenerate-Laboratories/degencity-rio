@@ -242,6 +242,7 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     counts: () => ({ follow: bound.size - loose.length, knocked: loose.filter(b => b.mode === "knock").length, wrecks: loose.filter(b => b.mode === "wreck").length, hookMs: stepMs, steps }),
     /** The bodies by car, for browser checks. */
     bound,
+    forget(t:TrafficCar){const b=bound.get(t);if(b)drop(b);},
     /** A car is wrecked outright, as by a shot: the body it has, or a new one, comes loose and is returned. */
     wreck(t: TrafficCar) {
       const b = bound.get(t) ?? bind(t);

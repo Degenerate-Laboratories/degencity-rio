@@ -2,15 +2,27 @@
 // It starts at rest on the first point and stops on the last.
 import type { Object3D } from "three/webgpu";
 import { createCarArt } from "../world/driving-art";
-import type { CoursePoint, Ride } from "./types";
+import { CastPerson } from "../client/cast-person";
+import type { CoursePoint, Ride, Seat } from "./types";
 
 // A passenger's ride, not a lap: sideways grip, braking and pull in m/s², and the least it rolls at in m/s.
 // Grip is held against the mean curve over about 32 m, so the tightest part of a street corner pulls about twice it.
 const GRIP = 1.6, BRAKE = 2.5, PULL = 2, CREEP = .5;
 
-export function createRide(scene: Object3D, points: CoursePoint[], ground: (x: number, z: number, from?: number) => number, cruise = 15): Ride {
+export function createRide(scene: Object3D, points: CoursePoint[], ground: (x: number, z: number, from?: number) => number, cruise = 15, seats: Record<string,Seat> = {}): Ride {
   const n = points.length, art = createCarArt();
   scene.add(art.group);
+  const actors: Record<string,string> = {"LÉO":"leo", LIA:"lia", NANDO:"nando", BIA:"bia", DANI:"dani", SERGINHO:"serginho"};
+  const occupants:CastPerson[] = [];
+  for (const [speaker, seat] of Object.entries(seats)) {
+    const id=actors[speaker];
+    if (!id) continue;
+    const person=new CastPerson(id,"story passenger",art.cabin);
+    person.pose="seat"; person.forced=true;
+    person.root.position.set(seat==="driver" || seat==="rearLeft" ? .39 : -.39, -.41,
+      seat==="driver" || seat==="front" ? .1 : -1.12);
+    occupants.push(person);
+  }
   const at = (i: number) => points[Math.max(0, Math.min(n - 1, i))];
   const gap = (i: number) => Math.hypot(at(i + 1).x - at(i).x, at(i + 1).z - at(i).z) || 1;
   const heading = (i: number) => Math.atan2(at(i + 1).x - at(i - 1).x, -(at(i + 1).z - at(i - 1).z));
@@ -72,7 +84,7 @@ export function createRide(scene: Object3D, points: CoursePoint[], ground: (x: n
       if (travelled >= total) speed = 0;
       place(dt, before);
     },
-    dispose() { art.dispose(); },
+    dispose() { for(const person of occupants)person.dispose(); art.dispose(); },
   };
   place(0);
   return ride;

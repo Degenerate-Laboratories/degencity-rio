@@ -1,7 +1,10 @@
 import * as T from "three/webgpu";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {VenueKit,random} from "./venue-kit";
 import {raceStarts,type RaceStart} from "./circuits";
-import {acquirePedestrianSource,createPedestrian} from "./pedestrian-model";
+import {CastPerson,civilianId} from "../client/cast-person";
+import sedanUrl from "./traffic-assets/sedan.glb?url";
 
 const TEAL=0x1f8f8a,GOLD=0xf2b632,CREAM=0xece7d8,DARK=0x1d1e20;
 function checker(){
@@ -70,7 +73,8 @@ function build(k:VenueKit,race:RaceStart){
   for(let i=0;i<4;i++)k.anchor("race.grid."+i,(i%2?-1:1)*half*.45,0,5+7.5*Math.floor(i/2));
 }
 
-/** Start venues for every circuit, with a small crowd at whichever one the player is near. */
+/** Start venues for every circuit, with a takeover crowd at whichever one the player is near: knots of people
+ *  facing the stage and the line, a few of them grooving, and a row of borrowed cars parked nose-in. */
 export function createRaceVenues(){
   const group=new T.Group();group.name="Race start venues";
   const venues=raceStarts.map(race=>{
@@ -80,24 +84,66 @@ export function createRaceVenues(){
     venue.group.visible=false;group.add(venue.group);
     return {race,venue};
   });
-  type Crowd={lease:ReturnType<typeof acquirePedestrianSource>;people:ReturnType<typeof createPedestrian>[];at:RaceStart};
+  // The park-up: one borrowed car per grid-free slot along the forecourt, cloned from the traffic sedan and
+  // angled as if parked in a hurry. Loaded once; the venues show it while the player is near.
+  let parked=0;
+  const parkedCars:{x:number;y:number;z:number;yaw:number;paint:number;node:T.Object3D}[]=[];
+  const paints=[0x8c1622,0x20262a,0xd9d3bf,0x1f8f8a,0x2b3a55];
+  const carPlace=(race:RaceStart,venue:ReturnType<VenueKit["finish"]>)=>{
+    const half=race.half,cx=race.side*(half+18),out=race.side;
+    for(let i=0;i<5;i++){
+      parked++;
+      const car=source!.scene.clone(true);
+      // The fleet bakes paintwork white so each car takes its own colour.
+      car.traverse(node=>{
+        const mesh=node as T.Mesh;if(!mesh.isMesh)return;
+        const tint=(m:T.Material):T.Material=>{
+          if(!m.name.startsWith("paint_"))return m;
+          let painted=shirts.get(m);
+          if(!painted){const c=(m as T.MeshStandardMaterial).clone();c.color.setHex(paints[i%paints.length]);shirts.set(m,painted=c);}
+          return painted;
+        };
+        mesh.material=Array.isArray(mesh.material)?mesh.material.map(tint):tint(mesh.material);
+      });
+      const lx=cx-out*(6.2+(i%3)*3.4),lz=-10.5+i*3.15+((i*7)%3)*.5;
+      const yaw=Math.atan2(-race.fx,-race.fz)+out*(Math.PI/2+((i%2)?.22:-.13));
+      const local=new T.Object3D();local.position.set(lx,0,lz);local.rotation.y=yaw;
+      car.position.set(0,.02,0);local.add(car);venue.group.add(local);
+      const centre=local.getWorldPosition(new T.Vector3());
+      const nose=new T.Vector3(0,0,1).transformDirection(local.matrixWorld);
+      parkedCars.push({...centre,yaw:Math.atan2(nose.x,-nose.z),paint:paints[i%paints.length],node:local});
+    }
+  };
+  const shirts=new Map<T.Material,T.Material>();
+  let source:Awaited<ReturnType<typeof loadSedan>>|undefined;
+  function loadSedan(){return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(sedanUrl);}
+  void loadSedan().then(loaded=>{source=loaded;for(const {race,venue} of venues)carPlace(race,venue);}).catch(()=>{});
+  type Crowd={people:CastPerson[];at:RaceStart};
   let crowd:Crowd|undefined;
   function gather(race:RaceStart){
-    const made:Crowd={lease:acquirePedestrianSource(),people:[],at:race};crowd=made;
-    void made.lease.ready.then(source=>{
-      if(crowd!==made)return;
+    const made:Crowd={people:[],at:race};crowd=made;
       const rnd=random(race.name.length*977+13),yaw=Math.atan2(-race.fx,-race.fz),c=Math.cos(yaw),s=Math.sin(yaw);
-      for(let i=0;i<14;i++){
-        // Loose knots of people facing the stage, with a few along the road watching the line.
-        const road=i>=10,lx=road?race.side*(race.half+2.4+rnd()*1.4):race.side*(race.half+12+rnd()*15),lz=road?-9+i*2.6+rnd():3+rnd()*3.4;
-        const p=createPedestrian(source,{shirt:[0xf2b632,0x1f8f8a,0xe85d4a,0xf4f1e6,0x2b3a55,0xd95a9a][i%6],scale:.94+rnd()*.12,phase:rnd()},"Idle_Standing");
-        p.model.position.set(race.x+c*lx+s*lz,race.pad.y+.06,race.z-s*lx+c*lz);
-        p.model.rotation.y=yaw+(road?-race.side*Math.PI/2:Math.PI)+(rnd()-.5)*.7;
-        group.add(p.model);made.people.push(p);
+      for(let i=0;i<26;i++){
+        // Knots of four round the stage, a few along the road watching the line, and every third one dancing.
+        const knot=i<18,road=!knot;
+        const kx=knot?(i%6)*3.4-8.5:0,kz=knot?2+Math.floor(i/6)*2.2:0;
+        const lx=road?race.side*(race.half+2.4+rnd()*1.4):race.side*(race.half+11+rnd()*13)+kx*.5;
+        const lz=road?-9+i*.9+rnd():4+kz+rnd()*1.6;
+        const person=new CastPerson(civilianId(i+race.name.length*3),"spectator",group,i);
+        person.pose=i%3?"dance":"idle";
+        // Feet on the venue's own floor where it has one, so nobody stands in it or under it.
+        const x=race.x+c*lx+s*lz,z=race.z-s*lx+c*lz;
+        person.root.position.set(x,venueHeight(race,x,z),z);
+        // Faces: the watchers face the stage or the line, the knots face each other, nobody a clean rank.
+        person.root.rotation.y=road?yaw-race.side*Math.PI/2+(rnd()-.5)*.9:yaw+Math.PI+(rnd()-.5)*(knot?2.2:.7);
+        made.people.push(person);
       }
-    }).catch(()=>{/* The venue stands without its crowd if the figure fails to load. */});
   }
-  function scatter(){if(!crowd)return;crowd.people.forEach(p=>p.dispose());crowd.lease.release();crowd=undefined;}
+  function venueHeight(race:RaceStart,x:number,z:number){
+    for(const {race:other,venue} of venues)if(other===race){return venue.heightAt(x,z)??race.pad.y+.06;}
+    return race.pad.y+.06;
+  }
+  function scatter(){crowd?.people.forEach(p=>p.dispose());crowd=undefined;}
   return {
     group,
     update(dt:number,x:number,z:number){
@@ -108,7 +154,6 @@ export function createRaceVenues(){
       }
       if(crowd && crowd.at!==near)scatter();
       if(near && !crowd)gather(near);
-      crowd?.people.forEach(p=>p.mixer.update(dt));
     },
     blocks:(x:number,z:number,r:number)=>venues.some(({race,venue})=>Math.hypot(x-race.x,z-race.z)<60 && venue.blocks(x,z,r)),
     /** Height of a venue's forecourt or floor under a point, where there is one. */
@@ -116,6 +161,14 @@ export function createRaceVenues(){
       for(const {race,venue} of venues)if(Math.hypot(x-race.x,z-race.z)<60){const h=venue.heightAt(x,z);if(h!==undefined)return h;}
       return undefined;
     },
+    /** The race start the crowd is gathered at, or nothing. The party soundsystem plays from here. */
+    nearVenue:()=>crowd?.at,
+    /** Parked party cars placed so far, for checks. */
+    parkedCount:()=>parked, parkedCars,
+    /** Where the near venue's crowd stands, for checks: position, feet and the way they face. */
+    stats:()=>({at:crowd?.at.id,cast:crowd?.people.map(p=>p.id)??[],people:crowd?.people.map(p=>({
+      x:+p.root.position.x.toFixed(1),y:+p.root.position.y.toFixed(2),z:+p.root.position.z.toFixed(1),yaw:+p.root.rotation.y.toFixed(2)}))??[],
+      pelvis:crowd?.people.filter(p=>p.pose==="dance" && p.actor).slice(0,4).map(p=>p.actor!.bone("hips")!.position.y)??[]}),
     dispose(){scatter();venues.forEach(v=>v.venue.dispose());group.removeFromParent();},
   };
 }

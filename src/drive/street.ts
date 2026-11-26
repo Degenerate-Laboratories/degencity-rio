@@ -44,8 +44,9 @@ export interface Prop extends PropSpawn { body: RigidBody; broken: boolean; gone
 /** A walker between two points. `ride` sits on a motorcycle until it is hit. */
 export interface PedSpawn { ax: number; az: number; bx: number; bz: number; y: number; speed: number; look: number; cell?: string }
 export interface Ped {
-  spawn: PedSpawn; x: number; y: number; z: number; heading: number; phase: number; toB: boolean; panic: number;
+  spawn: PedSpawn; x: number; y: number; z: number; heading: number; phase: number; toB: boolean; panic: number; jogging?: boolean;
   state: "walk" | "ride" | "ragdoll" | "down" | "gone";
+  external?:boolean; makeRagdoll?:(world:World,velocity:V3)=>void;
   parts: RigidBody[]; pose: { p: V3; q: Quat }[]; hitAt: number;
 }
 /** Ragdoll segments in the walker's own frame (feet at the origin, facing -Z). The view draws the same sizes. */
@@ -125,7 +126,11 @@ export class Street {
    */
   dropCell(cell: string) {
     for (const p of this.props) if (p.cell === cell && !p.broken && !p.gone) { this.host.world.removeRigidBody(p.body); p.gone = true; }
-    for (const ped of this.peds) if (ped.spawn.cell === cell && ped.state === "walk") ped.state = "gone";
+    this.peds.forEach((ped,i)=>{
+      if(ped.spawn.cell!==cell || ped.state==="gone")return;
+      if(ped.parts.length)this.settle(i);
+      ped.state="gone";
+    });
   }
 
   /** Throw loose things out from a point: fruit from a stand, crates from a kiosk. */
@@ -144,6 +149,19 @@ export class Street {
   addPed(spawn: PedSpawn, state: "walk" | "ride" = "walk") {
     this.peds.push({ spawn, x: spawn.ax, y: spawn.y, z: spawn.az, heading: Math.atan2(spawn.bx - spawn.ax, -(spawn.bz - spawn.az)), phase: spawn.look * 7, toB: true, panic: 0, state, parts: [], pose: [], hitAt: 0 });
     return this.peds.length - 1;
+  }
+
+  /** Restore streamed city walkers, including the ones that fell on this visit. */
+  restartWalkers(liveCells: ReadonlySet<string>) {
+    this.peds.forEach((ped,i)=>{
+      const s=ped.spawn;
+      if(!s.cell || ped.state==="gone" || ped.state==="ride")return;
+      if(ped.parts.length)this.settle(i);
+      ped.pose=[];
+      if(!liveCells.has(s.cell)){ped.state="gone";return;}
+      Object.assign(ped,{x:s.ax,y:s.y,z:s.az,heading:Math.atan2(s.bx-s.ax,s.az-s.bz),
+        phase:s.look*7,toB:true,panic:0,hitAt:0,state:"walk"});
+    });
   }
 
   addMover(spawn: MoverSpawn) {
@@ -182,6 +200,7 @@ export class Street {
 
     // Furniture: a car arriving fast enough knocks it loose just before contact. Slower, it is a solid obstacle.
     cars.forEach((car, carIndex) => {
+      if(!car.body.isEnabled())return;
       const cx = Math.floor(car.pos.x / 8), cz = Math.floor(car.pos.z / 8);
       for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iz = cz - 1; iz <= cz + 1; iz++) {
         for (const i of this.grid.get((ix + 4096) * 8192 + iz + 4096) ?? []) {
@@ -195,11 +214,11 @@ export class Street {
 
     // Walkers pace between their two points, run when a fast car is close, and go down when one arrives.
     this.peds.forEach((ped, i) => {
-      if (ped.state === "walk") {
+      if (ped.state === "walk" && !ped.external) {
         const s = ped.spawn, tx = ped.toB ? s.bx : s.ax, tz = ped.toB ? s.bz : s.az, dx = tx - ped.x, dz = tz - ped.z, d = Math.hypot(dx, dz);
         if (d < 0.3) ped.toB = !ped.toB;
         else {
-          const pace = s.speed * (ped.panic > 0 ? 2.6 : 1);
+          const pace = s.speed * (ped.panic > 0 ? 2.6 : ped.jogging ? 1.9 : 1);
           ped.x += dx / d * pace * dt; ped.z += dz / d * pace * dt;
           ped.heading = Math.atan2(dx, -dz); ped.phase += pace * dt * 2.4;
         }
@@ -207,7 +226,7 @@ export class Street {
         if ((this.tick + i) % 12 === 0) ped.y = this.host.groundAt(ped.x, ped.z, ped.y + 1.2) ?? ped.y;
       }
       if (ped.state === "walk") cars.forEach((car, carIndex) => {
-        if (ped.state !== "walk") return;
+        if (ped.state !== "walk" || !car.body.isEnabled()) return;
         const near = (car.pos.x - ped.x) ** 2 + (car.pos.z - ped.z) ** 2;
         if (near < 196 && car.speed > 8) ped.panic = 1.5;
         if (car.speed > 2.5 && sweeps(car, ped.x, ped.y, ped.z, 0.3, 1.75, dt)) {
@@ -268,7 +287,7 @@ export class Street {
 
   /** A walker goes down with this velocity, without a car. */
   knockPed(i: number, velocity: V3) {
-    if (this.peds[i].state !== "walk") return false;
+    if (!this.peds[i] || !["walk","ride","down"].includes(this.peds[i].state)) return false;
     this.ragdoll(i, velocity);
     return true;
   }
@@ -289,6 +308,8 @@ export class Street {
 
   private ragdoll(i: number, velocity: V3) {
     const ped = this.peds[i], { world } = this.host, q = yawQuat(ped.heading), root = { x: ped.x, y: ped.y, z: ped.z };
+    if(ped.makeRagdoll)ped.makeRagdoll(world,velocity);
+    else {
     ped.parts = pedParts.map((part, n) => {
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...Object.values(add(root, rotate(q, { x: part.at[0], y: part.at[1], z: part.at[2] }))) as [number, number, number])
         .setRotation(q).setLinvel(velocity.x, velocity.y, velocity.z).setAngvel(this.spin(n ? 3 : 9 * streetTuning.drama))
@@ -306,12 +327,23 @@ export class Street {
       if (part.knee) (world.createImpulseJoint(RAPIER.JointData.revolute(a, b, { x: 1, y: 0, z: 0 }), ped.parts[part.parent], ped.parts[n], true) as RAPIER.RevoluteImpulseJoint).setLimits(-2.3, 0.05);
       else world.createImpulseJoint(RAPIER.JointData.spherical(a, b), ped.parts[part.parent], ped.parts[n], true);
     });
+    }
     ped.state = "ragdoll"; ped.hitAt = this.host.time;
     this.ragdolls.push(i);
-    if (this.ragdolls.length > streetTuning.ragdollCap) this.settle(this.ragdolls[0]);
+    if (this.ragdolls.length > (ped.makeRagdoll?32:streetTuning.ragdollCap)) {
+      const oldest=this.ragdolls.find(n=>!this.peds[n].makeRagdoll || this.peds[n].parts.every(b=>len(b.linvel())<.65));
+      if(oldest!==undefined)this.settle(oldest);
+    }
   }
 
   /** Keep the pose the body came to rest in and hand its bodies back to the solver. */
+  releasePed(ped:Ped){
+    const i=this.peds.indexOf(ped);
+    if(i<0)return;
+    if(ped.parts.length)this.settle(i);
+    ped.state="gone";ped.makeRagdoll=undefined;ped.pose=[];
+  }
+
   private settle(i: number) {
     const ped = this.peds[i];
     ped.pose = ped.parts.map(part => ({ p: part.translation(), q: part.rotation() }));

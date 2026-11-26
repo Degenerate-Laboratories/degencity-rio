@@ -25,6 +25,7 @@ export interface RaceCar {
   place(pose: WorldPose, y: number): void;
   drive(input: { throttle: number; brake: number; steer: number; handbrake: number; nos: number }): void;
   update(dt: number, blocked: (x: number, z: number, radius: number) => boolean, ground: (x: number, z: number, from?: number) => number): void;
+  readonly footprint?:{width:number;length:number};
   readonly pose: { x: number; y: number; z: number; yaw: number; vx: number; vz: number; forwardSpeed: number };
 }
 
@@ -43,7 +44,7 @@ function typingTarget(target: EventTarget | null) {
 const swimDepth = 1.25; // metres of water at which a person stops wading and floats
 
 export function createWorldController(scene: Object3D, camera: PerspectiveCamera, canvas: HTMLCanvasElement,
-  surface: DrivingSurface & {waterLevel?(): number; carBlocked?(x: number, z: number, radius: number): boolean}, spawn: WorldPose, carSpawn: WorldPose, raceCar?: RaceCar) {
+  surface: DrivingSurface & {waterLevel?(): number; carBlocked?(x: number, z: number, radius: number): boolean}, spawn: WorldPose, carSpawn: WorldPose, raceCar?: RaceCar, fleet?: { find(x:number,y:number,z:number): {distance:number; enter():void}|undefined }) {
   const art = createCarArt();
   scene.add(art.group);
   // With a race car the hatchback's model stays hidden: the race car draws itself.
@@ -77,18 +78,20 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     // Round the ends of the parked car's foot collision with a capsule.
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
     const dx = x - car.x, dz = z - car.z;
-    const along = Math.max(-1.08, Math.min(1.08, dx * fx + dz * fz));
-    return (dx - fx * along) ** 2 + (dz - fz * along) ** 2 > (0.85 + personRadius) ** 2 &&
+    const half=(raceCar?.footprint?.width ?? 1.7)/2, stem=Math.max(.35,(raceCar?.footprint?.length ?? 3.86)/2-half);
+    const along = Math.max(-stem, Math.min(stem, dx * fx + dz * fz));
+    return (dx - fx * along) ** 2 + (dz - fz * along) ** 2 > (half + personRadius) ** 2 &&
       surface.canMove(x, z, personRadius, false);
   }
 
   function doorPosition(side: number, offset: number) {
     const rx = Math.cos(car.yaw), rz = Math.sin(car.yaw);
-    return { x: car.x + rx * side * 1.55 + rz * offset, z: car.z + rz * side * 1.55 - rx * offset };
+    const reach=(raceCar?.footprint?.width ?? 1.7)*.5+.7;
+    return { x: car.x + rx * side * reach + rz * offset, z: car.z + rz * side * reach - rx * offset };
   }
 
   function canEnterCar() {
-    if (Math.hypot(foot.x - car.x, foot.z - car.z) > 3.9) return false;
+    if (Math.hypot(foot.x - car.x, foot.z - car.z) > Math.max(3.9,(raceCar?.footprint?.length ?? 0)*.5+2)) return false;
     if (Math.abs(surface.groundHeight(foot.x, foot.z, footLevel()) - road.groundHeight(car.x, car.z)) > 0.85) return false;
     for (const side of [-1, 1]) {
       const door = doorPosition(side, 0.2);
@@ -126,8 +129,11 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       eyeY = surface.groundHeight(foot.x, foot.z, carLevel) + 1.65;
       pitch = 0;
     } else {
-      if (!canEnterCar()) return;
-      cameraYaw = car.yaw;
+      const candidate=fleet?.find(foot.x,surface.groundHeight(foot.x,foot.z,footLevel()),foot.z), own=canEnterCar();
+      const d=doorPosition(foot.x*Math.cos(car.yaw)+foot.z*Math.sin(car.yaw)>=car.x*Math.cos(car.yaw)+car.z*Math.sin(car.yaw)?1:-1,.2);
+      if(candidate && (!own || candidate.distance<Math.hypot(foot.x-d.x,foot.z-d.z)))candidate.enter();
+      else if(!own)return;
+      cameraYaw = raceCar?.pose.yaw ?? car.yaw;
     }
     driving = !driving;
     crouched = false;
@@ -161,7 +167,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     pitch = Math.max(-1.32, Math.min(1.32, pitch - dy * 0.00225));
   }
   canvas.addEventListener("pointerdown", event => {
-    if (!active || event.button !== 0 || driving) return;
+    if (!active || event.button !== 0 || driving || document.pointerLockElement === canvas) return;
     canvas.focus({ preventScroll: true });
     drag = event.pointerId;
     dragX = event.clientX;
@@ -238,7 +244,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     state.carZ = car.z;
     state.carHeading = car.yaw;
     state.speedKmh = driving ? Math.hypot(car.vx, car.vz) * 3.6 : 0;
-    state.canEnter = !driving && canEnterCar();
+    state.canEnter = !driving && (canEnterCar() || !!fleet?.find(foot.x,surface.groundHeight(foot.x,foot.z,footLevel()),foot.z));
     state.canExit = driving && !!exitPosition();
     const blend = dt === 0 ? 1 : 1 - Math.exp(-dt * 10);
     if (driving) {

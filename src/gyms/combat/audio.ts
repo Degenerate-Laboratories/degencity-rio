@@ -110,10 +110,15 @@ export class GymAudio {
     thump.start(now); thump.stop(now + 0.15);
   }
 
-  playerShot() {
-    this.play("p226_player_near", 0.95, undefined, 0.4, 1, 0.04);
+  playerShot(tone = 1) {
+    this.play("p226_player_near", 0.95, undefined, 0.4, tone, 0.04);
     this.punch(0.35);
   }
+  blast(at: V3) {
+    this.play("p226_world", 1.4, at, 0.75, 0.5, 0.02);
+    this.punch(0.95, at);
+  }
+  swing() { this.play("impact_generic_light", 0.32, undefined, 0.08, 1.35, 0.06); }
   opponentShot(at: V3) {
     this.play("p226_world", 1.1, at, 0.5, 1, 0.05);
     this.punch(0.5, at);

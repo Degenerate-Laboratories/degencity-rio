@@ -115,7 +115,7 @@ export function createCarArt() {
   }).catch(() => { /* The local geometric hatchback is fully playable on asset failure. */ });
 
   return {
-    group,
+    group, cabin:vehicle,
     update(car: CarMotion, surface: DrivingSurface, dt: number) {
       const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
       const frontY = surface.groundHeight(car.x + fx, car.z + fz);

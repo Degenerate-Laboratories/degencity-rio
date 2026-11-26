@@ -1,0 +1,217 @@
+[
+  {
+    "id": "leo",
+    "grade": "polished",
+    "group": "cast"
+  },
+  {
+    "id": "faisca",
+    "grade": "polished",
+    "group": "cast"
+  },
+  {
+    "id": "nando",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "rafa",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "bia",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "dani",
+    "grade": "polished",
+    "group": "cast"
+  },
+  {
+    "id": "ferraz",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "carol",
+    "grade": "polished",
+    "group": "cast"
+  },
+  {
+    "id": "luana",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "marlene",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "gilvan-30",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "gilvan-60",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "joana",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "serginho",
+    "grade": "acceptable",
+    "group": "cast"
+  },
+  {
+    "id": "davi-19",
+    "grade": "polished",
+    "group": "cast"
+  },
+  {
+    "id": "protester-teacher",
+    "grade": "polished",
+    "group": "protester"
+  },
+  {
+    "id": "protester-drummer",
+    "grade": "acceptable",
+    "group": "protester"
+  },
+  {
+    "id": "protester-resident",
+    "grade": "acceptable",
+    "group": "protester"
+  },
+  {
+    "id": "protester-masked",
+    "grade": "polished",
+    "group": "protester"
+  },
+  {
+    "id": "protester-retiree",
+    "grade": "acceptable",
+    "group": "protester"
+  },
+  {
+    "id": "beach-altinha",
+    "grade": "acceptable",
+    "group": "beach"
+  },
+  {
+    "id": "beach-volley",
+    "grade": "polished",
+    "group": "beach"
+  },
+  {
+    "id": "beach-tourist",
+    "grade": "polished",
+    "group": "beach"
+  },
+  {
+    "id": "beach-grandma",
+    "grade": "acceptable",
+    "group": "beach"
+  },
+  {
+    "id": "beach-lifeguard",
+    "grade": "acceptable",
+    "group": "beach"
+  },
+  {
+    "id": "city-office",
+    "grade": "acceptable",
+    "group": "city"
+  },
+  {
+    "id": "city-motoboy",
+    "grade": "acceptable",
+    "group": "city"
+  },
+  {
+    "id": "city-busdriver",
+    "grade": "acceptable",
+    "group": "city"
+  },
+  {
+    "id": "city-student",
+    "grade": "acceptable",
+    "group": "city"
+  },
+  {
+    "id": "city-boteco",
+    "grade": "acceptable",
+    "group": "city"
+  },
+  {
+    "id": "local-mate-vendor",
+    "grade": "acceptable",
+    "group": "local"
+  },
+  {
+    "id": "local-biscoito",
+    "grade": "acceptable",
+    "group": "local"
+  },
+  {
+    "id": "local-arpoador-uncle",
+    "grade": "acceptable",
+    "group": "local"
+  },
+  {
+    "id": "local-flanelinha",
+    "grade": "acceptable",
+    "group": "local"
+  },
+  {
+    "id": "local-umbrella-seller",
+    "grade": "acceptable",
+    "group": "local"
+  },
+  {
+    "id": "police-1",
+    "grade": "polished",
+    "group": "service"
+  },
+  {
+    "id": "police-2",
+    "grade": "polished",
+    "group": "service"
+  },
+  {
+    "id": "army-1",
+    "grade": "polished",
+    "group": "service"
+  },
+  {
+    "id": "army-2",
+    "grade": "polished",
+    "group": "service"
+  },
+  {
+    "id": "firefighter-1",
+    "grade": "acceptable",
+    "group": "service"
+  },
+  {
+    "id": "firefighter-2",
+    "grade": "polished",
+    "group": "service"
+  },
+  {
+    "id": "ambulance-1",
+    "grade": "polished",
+    "group": "service"
+  },
+  {
+    "id": "ambulance-2",
+    "grade": "polished",
+    "group": "service"
+  }
+]

@@ -42,6 +42,18 @@ check-combat:
 check-driving:
 	node scripts/check-driving-sim.mjs
 
+# Bakes the workshop interior for Davi and Lia into src/gyms/combat/assets/models/<id>-interior.{json,bin} (review server on 5173).
+# ARGS="--check" verifies the shipped files are byte-identical to a fresh bake of the current glb.
+.PHONY: bake-combat-interior
+bake-combat-interior:
+	node scripts/bake-combat-interior.mjs $(ARGS)
+
+# Court wound harness on real WebGPU (review server on 5173). ARGS="--wp <n> [--cast davi|lia]" picks a work package's
+# section; --wp 0 records the baseline. Captures go to $$RIO_CAPTURES/wp<n> (default artifacts/combat-wounds).
+.PHONY: check-combat-wounds
+check-combat-wounds:
+	node scripts/check-combat-wounds.mjs $(ARGS)
+
 # The gym's car on the city's own streets: ground streaming and a drive down Avenida Atlântica.
 check-city-drive:
 	node scripts/check-city-drive.mjs

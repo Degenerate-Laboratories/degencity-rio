@@ -5,10 +5,16 @@ import gzip
 import hashlib
 import heapq
 import json
+import math
 from collections import defaultdict
 from math import cos, hypot, radians, sin
 from pathlib import Path
 from sys import argv
+
+from shapely.geometry import LineString, Point, Polygon, box
+import shapely
+from shapely.ops import substring, unary_union
+from shapely.validation import make_valid
 
 
 ROOT = Path(__file__).resolve().parent
@@ -49,6 +55,12 @@ CORNERS = [(0, 0), (SIDE, 0), (SIDE, SIDE), (0, SIDE)]
 LONGITUDES, LATITUDES = zip(*(unproject(*corner) for corner in CORNERS))
 WGS_BOUNDS = (min(LONGITUDES), min(LATITUDES), max(LONGITUDES), max(LATITUDES))
 
+# Overhang boxes the playable region keeps beyond the planning square: atlas-metre rectangles that share an edge
+# with the square. The Copacabana fort headland, Arpoador and the first kilometre of Ipanema beach all lie past
+# the square's south-west edge; the coastline there is real military and ocean front that the square sliced off.
+OVERHANGS = [(4090, -1100, 5580, 0)]
+WINDOWS = [(0, 0, SIDE, SIDE), *OVERHANGS]
+
 
 def features(directory, name):
     path = directory / (name + ".geojson.gz")
@@ -80,12 +92,14 @@ def features(directory, name):
 
 
 def touches_square(points):
-    minimum_lon, minimum_lat, maximum_lon, maximum_lat = WGS_BOUNDS
     longitudes, latitudes = zip(*points)
-    return (
-        max(longitudes) >= minimum_lon and min(longitudes) <= maximum_lon
-        and max(latitudes) >= minimum_lat and min(latitudes) <= maximum_lat
-    )
+    for window in WINDOWS:
+        x0, y0, x1, y1 = window
+        lons, lats = zip(*(unproject(px, py) for px, py in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))))
+        if max(longitudes) >= min(lons) and min(longitudes) <= max(lons) \
+                and max(latitudes) >= min(lats) and min(latitudes) <= max(lats):
+            return True
+    return False
 
 
 def whole(point):
@@ -94,45 +108,33 @@ def whole(point):
 
 
 def clip_segment(start, end):
-    x, y = start
-    dx, dy = end[0] - x, end[1] - y
-    low, high = 0, 1
-    for direction, edge in ((-dx, x), (dx, SIDE - x), (-dy, y), (dy, SIDE - y)):
-        if not direction:
-            if edge < 0:
-                return None
-            continue
-        ratio = edge / direction
-        if direction < 0:
-            low = max(low, ratio)
-        else:
-            high = min(high, ratio)
-        if low > high:
-            return None
-    return whole((x + low * dx, y + low * dy)), whole((x + high * dx, y + high * dy))
+    """Clipped against square and overhang windows together, so a line that crosses the square edge keeps both
+    halves. Returns one contiguous piece; callers that need every piece use clipped_lines."""
+    piece = LineString([start, end]).intersection(CLIP_REGION)
+    if piece.is_empty:
+        return None
+    coords = [whole(p) for p in piece.coords]
+    return coords[0], coords[-1]
+
+
+# Clip windows: the planning square plus the overhang boxes beyond its edge.
+CLIP_REGION = unary_union([box(*window) for window in WINDOWS])
 
 
 def clipped_lines(points):
     if len(points) < 2 or not touches_square(points):
         return
-    projected = list(map(project, points))
-    line = []
-    for start, end in zip(projected, projected[1:]):
-        clipped = clip_segment(start, end)
-        if not clipped:
-            if len(line) > 1:
-                yield line
-            line = []
+    line = LineString(list(map(project, points)))
+    for piece in getattr(line.intersection(CLIP_REGION), "geoms", (line.intersection(CLIP_REGION),)):
+        if piece.geom_type != "LineString" or piece.is_empty:
             continue
-        first, last = clipped
-        if not line or line[-1] != first:
-            if len(line) > 1:
-                yield line
-            line = [first]
-        if last != line[-1]:
-            line.append(last)
-    if len(line) > 1:
-        yield line
+        clipped = [whole(p) for p in piece.coords]
+        deduped = [clipped[0]]
+        for point in clipped[1:]:
+            if point != deduped[-1]:
+                deduped.append(point)
+        if len(deduped) > 1:
+            yield deduped
 
 
 def clip_ring(points):
@@ -160,54 +162,95 @@ def clip_ring(points):
 
 
 def perimeter(point):
-    x, y = point
-    if y == 0:
-        return x
-    if x == SIDE:
-        return SIDE + y
-    if y == SIDE:
-        return 3 * SIDE - x
-    if x == 0:
-        return 4 * SIDE - y
-    raise ValueError(f"Unjoined coastline at {point}")
+    """Arc position of a boundary point along the union of the square and its overhang boxes."""
+    return BOUNDARY.project(Point(point))
+
+
+# The boundary the coast closes along: the square with every overhang box stitched on.
+BOUNDARY = unary_union([box(*window) for window in WINDOWS]).exterior
 
 
 def coast_land(coastline):
-    # OpenStreetMap coastlines are oriented with land to the left.
-    remaining = {line[0]: line for line in coastline}
-    incoming = {line[-1] for line in remaining.values()}
-    starts = [key for key in remaining if key not in incoming]
-    rings = []
-    chains = {}
-    while remaining:
-        start = starts.pop() if starts else next(iter(remaining))
-        line = list(remaining.pop(start))
-        while line[-1] in remaining:
-            line.extend(remaining.pop(line[-1])[1:])
-        if start == line[-1]:
-            rings.append(line)
+    # Two domains close separately. The square's own coastline closes along the square boundary exactly as it
+    # always did. The overhang box (the fort headland and the first kilometre of Ipanema) hangs off the square's
+    # south-west edge: every box chain closes along that old edge, so the ring holds only the land inland of the
+    # coast and the ocean pockets beyond it stay water.
+    old_edge = OVERHANGS[0]
+    square_only, box_pieces = [], []
+    for line in coastline:
+        piece, pieces_in_box = [line[0]], []
+        in_box = old_edge[0] <= line[0][0] <= old_edge[2] and line[0][1] <= 0
+        for prev, cur in zip(line, line[1:]):
+            crosses = (prev[1] > 0) != (cur[1] > 0) and old_edge[0] <= (prev[0] + cur[0]) / 2 <= old_edge[2]
+            if crosses:
+                t = prev[1] / (prev[1] - cur[1])
+                cut = (round(prev[0] + (cur[0] - prev[0]) * t), 0)
+                piece.append(cut)
+                (box_pieces if in_box else square_only).append(piece)
+                piece = [cut]
+                in_box = not in_box
+                continue
+            piece.append(cur)
+        if len(piece) > 1:
+            (box_pieces if in_box else square_only).append(piece)
         else:
-            chains[start] = line
-    while chains:
-        start = next(iter(chains))
-        ring = []
-        current = start
-        while True:
-            chain = chains.pop(current)
-            ring.extend(chain)
-            end_order = perimeter(chain[-1])
-            next_point = min([*chains, start], key=lambda p: (perimeter(p) - end_order) % (4 * SIDE))
-            distance = (perimeter(next_point) - end_order) % (4 * SIDE)
-            corners = sorted(CORNERS, key=lambda p: (perimeter(p) - end_order) % (4 * SIDE))
-            ring.extend(p for p in corners if 0 < (perimeter(p) - end_order) % (4 * SIDE) < distance)
-            if next_point == start:
-                ring.append(start)
-                break
-            current = next_point
-        rings.append(ring)
-    return rings
+            pass
 
-
+    def land_of(domain_lines, boundary, perimeter_of):
+        remaining = {line[0]: line for line in domain_lines}
+        incoming = {line[-1] for line in remaining.values()}
+        starts = [key for key in remaining if key not in incoming]
+        rings, chains = [], {}
+        while remaining:
+            start = starts.pop() if starts else next(iter(remaining))
+            line = list(remaining.pop(start))
+            while line[-1] in remaining:
+                line.extend(remaining.pop(line[-1])[1:])
+            if start == line[-1]:
+                rings.append(line)
+            else:
+                chains[start] = line
+        total = boundary.length
+        while chains:
+            start = next(iter(chains))
+            ring, current = [], start
+            while True:
+                chain = chains.pop(current)
+                ring.extend(chain)
+                end_order = perimeter_of(chain[-1])
+                next_point = min([*chains, start], key=lambda p: (perimeter_of(p) - end_order) % total)
+                distance = (perimeter_of(next_point) - end_order) % total
+                if distance > 0.5:
+                    finish = end_order + distance
+                    if finish <= total:
+                        ring.extend(substring(boundary, end_order, finish).coords[:-1])
+                    else:
+                        head = substring(boundary, end_order, total)
+                        tail = substring(boundary, 0, finish - total)
+                        ring.extend([*head.coords[:-1], *tail.coords[:-1]])
+                if next_point == start:
+                    ring.append(start)
+                    break
+                current = next_point
+            rings.append(ring)
+        return [ring for ring in rings if Polygon(ring).area > 50000 or True]
+        # slivers that fail to close stay out below
+    out = []
+    # The boundary ring walks in the perimeter function's own order, so arc distances agree with perimeters.
+    square_boundary = LineString([(0, 0), (SIDE, 0), (SIDE, SIDE), (0, SIDE), (0, 0)])
+    square_perimeter = lambda point: (
+        point[0] if point[1] == 0 else SIDE + point[1] if point[0] == SIDE else
+        3 * SIDE - point[0] if point[1] == SIDE else 4 * SIDE - point[1])
+    out.extend(land_of(square_only, square_boundary, square_perimeter))
+    # Box chains: each end sits either on the old edge or on one of the box's outer edges. Close every chain by
+    # rising to the old edge at each end and running straight along it, which hugs the land side.
+    x0, _, x1, _ = old_edge
+    for chain in box_pieces:
+        (ax, ay), (bx, by) = chain[0], chain[-1]
+        out.append([*chain, (bx, 0), (ax, 0), chain[0]])
+    # Self-touching slivers from coastline doublings back are not land; keep real rings only.
+    from shapely.geometry import Polygon as _P
+    return [ring for ring in out if _P(ring).is_valid or _P(ring).area > 50000]
 def build_roads(directory):
     roads = {"major": [], "connector": [], "street": [], "path": []}
     graph = defaultdict(dict)

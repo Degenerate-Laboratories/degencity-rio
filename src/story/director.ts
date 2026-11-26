@@ -23,6 +23,8 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
   const flags: Record<string, string> = {};
   // What `update` resolves: a wait counts scene time down, an until is asked every frame.
   const pending = new Set<{ left?: number; test?: () => boolean; done: () => void }>();
+  // Per-frame work the current scene's beats registered, such as a staged race's view.
+  const updaters = new Set<(dt: number) => void>();
   let scene: SceneScript | undefined, stage: SceneStage = {}, row = -1;
   let watched = false, skipping = false, quiet = true, disposed = false, weathered = false;
   let hour: number | undefined, ride: Ride | undefined;
@@ -67,7 +69,9 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
   }
 
   async function open(next: SceneScript) {
+    stage.leave?.();
     scene = next; stage = act1Stage[next.id] ?? {}; row = -1; skipping = false;
+    updaters.clear();
     watched = next.mode === "STORY" || next.mode === "RIDE";
     document.body.dataset.storyScene = next.id;
     document.body.dataset.storyRow = "-1";
@@ -93,7 +97,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
       world.controller.setActive(false);
       world.hud(false);
       world.playerCar(false);
-      ride = createRide(world.scene, course, world.ground, stage.cruise);
+      ride = createRide(world.scene, course, world.ground, stage.cruise, stage.seats);
       cut(stage.shot ?? { kind: "car", mount: "C7" });
     } else if (watched) {
       world.controller.setActive(false);
@@ -110,7 +114,9 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
 
   async function say(line: LineRow) {
     const won = (flags.outcome ?? options.outcome ?? "win") === "win";
-    if (line.take && (line.take === "w") !== won) return;
+    // Takes: w plays on any win, l on a loss, c on a win the player chose to buy (any answered choice was yes).
+    const bought = won && Object.values(flags).some(value => value === "yes");
+    if (line.take === "c" ? !bought : line.take && (line.take === "w") !== won) return;
     if (ride) {
       // A filtered voice has no face in the car, so it plays over the wide shot the scene opened on.
       const wide = stage.shot?.kind === "car" && stage.shot.mount === "C1" ? "C1" : "C7", seat = stage.seats?.[line.speaker];
@@ -182,12 +188,19 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     ui.card();
   }
 
-  // A stand-in until the real race is wired in: the start is immediate, each split of the race takes six seconds
-  // and the result is the one the story was started with.
+  // A stand-in until a scene stages the real race: the start is immediate, each split of the race takes six
+  // seconds and the result is the one the story was started with. A staged "race:*" beat replaces all of this.
   async function race(event: EventRow) {
     if (event.arg === "start") return;
     if (event.arg?.startsWith("finished")) flags.outcome = options.outcome ?? "win";
     else await wait(6);
+  }
+
+  /** An ask the player answers without losing the controls: the answer lands in flags as `choice:<arg>`. */
+  async function choose(event: EventRow) {
+    const answer = await ui.choose(event.note, event.arg ?? event.family);
+    flags[`choice:${event.arg ?? event.family}`] = answer;
+    await wait(0.3);
   }
 
   async function play(ctx: SceneContext, event: EventRow) {
@@ -198,12 +211,14 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     else if (event.family === "objective") await objective(event);
     else if (event.family === "cut" && event.arg === "black") await blackout(event);
     else if (event.family === "race") await race(event);
+    else if (event.family === "choice") await choose(event);
     else await wait(0.8);
   }
 
   async function perform(next: SceneScript) {
     await open(next);
-    const ctx: SceneContext = { world, scene: next, stage, ui, rig, ride, flags, wait, until, cut: shot => cut(shot) };
+    const ctx: SceneContext = { world, scene: next, stage, ui, rig, ride, flags, wait, until,
+      eachFrame: fn => { updaters.add(fn); return () => updaters.delete(fn); }, cut: shot => cut(shot) };
     for (row = 0; row < next.rows.length && !skipping; row++) {
       document.body.dataset.storyRow = String(row);
       const now = next.rows[row];
@@ -224,6 +239,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     }
     await real(ui.black(true));
     strike();
+    stage.leave?.();
     scene = undefined; hour = undefined; quiet = false;
     delete document.body.dataset.storyScene;
     delete document.body.dataset.storyRow;
@@ -263,6 +279,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
       if (hour !== undefined) world.lighting.setHour(hour);
       shotLeft -= dt;
       ride?.update(dt);
+      for (const fn of updaters) fn(dt);
       if (!watched) {
         // The furthest point of the route the player has come within 30 m of.
         const { x, z } = world.controller.state;
@@ -286,6 +303,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
       disposed = true;
       window.removeEventListener("keydown", keydown, true);
       pending.clear();
+      stage.leave?.();
       ride?.dispose();
       ride = undefined;
       ui.dispose();

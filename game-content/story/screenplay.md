@@ -6,12 +6,12 @@ Draft 1 · November 19, 2026. Act I is a full shooting script with line IDs. Act
 
 | Question the three drafts left open | This draft |
 | --- | --- |
-| Where Léo starts | Broke at 37 with half a green car, as in `act-1.md`. The crew boss in `background.md` is where he arrives, in Act III. |
+| Where Léo starts | Broke at 37, at Lapa's Tuesday takeover with the good shirt on and half a green car he cannot fuel. The crew boss in `background.md` is where he arrives, in Act III. |
 | Four acts or five chapters | Four acts, as in `acts-overview.md`. The second takeover and the last-seat choice from Chapter I open Act II. |
 | The night Davi names a partner | Act III, scene 3.09. Léo’s sheet (cream polo, gold watch) is his look for that night. In Act I it is his only good shirt. |
 | Who the player controls | Léo from the start. Lia from Act II. A third lead, the wild one, from Act II. **Proposed:** Jonas “Faísca” Barreto, written into the unnamed night-one rival. |
 | Two men named Sérgio | Léo’s father keeps the name. Carol’s father becomes **Seu Álvaro** here. `charatures.md` still says Sérgio. |
-| How much the player watches | Everything is watched until a scene is marked DRIVE, PLAY or MISSION. Act I has about seven minutes of speech and three hands-on stretches: the solo drive, the takeover walk and the race. |
+| How much the player watches | Everything is watched until a scene is marked DRIVE, PLAY or MISSION. Act I opens on the hands-on stretches: the takeover walk, the race and the fare tour. |
 
 ## How a scene is written
 
@@ -44,284 +44,266 @@ Seats in the green car: Léo drives, Nando takes the front, Bia sits behind the 
 
 ## ACT I · HALF A CAR
 
-### 1.01 · Front Seat
-**RIDE · INT. SERGINHO’S CAR, CATETE TO LAPA · NIGHT, OCTOBER 1997**
+### 1.01 · The Takeover
+**PLAY · EXT. POSTO ONDA FORECOURT, AVENIDA AUGUSTO SEVERO, LAPA · NIGHT**
+
+Léo, 37, broke, wearing the good shirt. Lapa's Tuesday takeover: engines ticking, music off a sound stage, a crowd of about forty, a dozen parked cars with their hoods up, one car turning circles at the junction below. The crowd watches the cars, not the arrivals.
+
+- `1.01.01` SPECTATOR-1: Joninhas left the gold one running again.
+- `1.01.02` SPECTATOR-2: Third week running. One day somebody is going to test that theory.
+- `1.01.03` LÉO (under his breath): Somebody will.
+- EVENT `objective` · **Find the car with the keys in it.** The gold coupé at the end of the row, engine running, nobody near it.
+
+### 1.02 · Keys In It
+**STORY · EXT. THE GOLD COUPÉ, THE FORECOURT · MOMENTS LATER**
+
+Cast: Léo, Lia by phone. Faísca across the lot, back turned, working the crowd. The door of the gold coupé stands open, the engine warm. It is Faísca's Brasa, the gold muscle coupé he drove to the win last year. Camera: kerb shot on the car, then C8 for the doors.
+
+- `1.02.01` LIA (PHONE): I said seven, with fuel in it. Where are you?
+- `1.02.02` LÉO: Out. Networking.
+- `1.02.03` LIA (PHONE): That's not our car. Whose is that?
+- `1.02.04` LÉO: Nobody's, right now. Keys are in it.
+- `1.02.05` LIA (PHONE): Léo. That is somebody's whole life in—
+- EVENT `car:started` · he drops it into gear. Across the lot, Faísca turns around.
+- `1.02.06` FAÍSCA (O.S.): That's not a rental!
+- `1.02.07` LÉO: Talk later! Motor now!
+
+### 1.03 · The Queue
+**RIDE · THE FORECOURT TO THE START LINE · NIGHT**
+
+Lia hangs up and is somehow already in the passenger seat. The coupé rolls out onto Avenida Augusto Severo; headlights swing in behind and stay there. Cameras: C7 for the roll-out, C1 when the headlights fill the mirror.
+
+- `1.03.01` FAÍSCA (over the engines): Nobody touches the red one! That's rule one!
+- `1.03.02` LIA: Rule two says you left it running, Jonas.
+- `1.03.03` FAÍSCA: Down to the Largo, back up the hill. One lap. Winner keeps the car.
+- `1.03.04` LÉO: And the loser?
+- `1.03.05` FAÍSCA: Loser walks home dressed like the till. Everybody gets something!
+- EVENT `call:nando`
+- `1.03.06` NANDO (PHONE): Léo. Whatever that noise is, the club's till is not involved. Meanwhile: Maré Alta, ten minutes. Three fares, fifty a head. Lapa, Copacabana, Leme.
+- `1.03.07` LÉO: I'm wearing the good shirt.
+- `1.03.08` NANDO (PHONE): Then drive carefully, and win.
+- EVENT `race:start`
+
+### 1.04 · Half a Car
+**MISSION · THE VOLTA DA LAPA, TWO LAPS · NIGHT**
+
+The Lapa circuit. Léo drives, Lia rides shotgun, Faísca hunts in the black coupé. The engine and the crowd carry the race, so the script has five lines.
+
+- `1.04.01` LIA (on the grid, an expert): Left lane is oil. Trust the kerb, not your eyes.
+- `1.04.02` LÉO: You don't drive.
+- `1.04.03` LIA: I build. Same nerves, less talking.
+- EVENT `race:start` · the crowd drops a shirt.
+- EVENT `race:50%` · the black coupé fills the mirrors.
+- `1.04.04` LIA (quiet): Say the word and I ruin his night.
+- EVENT `choice:tires` · Lia can lean out and shoot out Faísca's tyres. **Cheat to win.**
+- `1.04.05w` LÉO: Ruin it.
+- `1.04.05l` LÉO: Not tonight.
+- EVENT `race:finished(win|lose)`
+
+### 1.05 · The Purse
+**STORY · EXT. THE FINISH, LARGO DA LAPA · NIGHT**
+
+Both cars back where they started, the crowd flooding in. Camera: kerb wide, then C8 on the doors.
+
+If the player won:
+- `1.05.01w` FAÍSCA (slaps the gold roof, delighted): Again! No. Pay the man. Then again.
+- `1.05.02w` FAÍSCA (drops a wad on the dash): A thousand. Count it where people can see.
+If the player lost:
+- `1.05.01l` FAÍSCA (leaning in the window): You lifted at the corner. Why'd you lift?
+- `1.05.02l` LÉO: I was saving something.
+- `1.05.03l` FAÍSCA (tosses the keys through the window): Boring. Thursday, Posto Onda by the fort. I want the rematch more than the car.
+Both:
+- `1.05.04` FAÍSCA: Who do you drive for?
+- `1.05.05` LÉO: Whoever calls.
+- `1.05.06` FAÍSCA (taps his own chest): Then I'm calling. Posto Onda, Thursday.
+- `1.05.07w` LIA (counting the notes into her lap): He's going to want Thursdays now.
+- `1.05.07c` LIA (dumping the magazine in her lap): You let me do that, and now he wants Thursdays.
+- `1.05.07l` LIA: Clean, then. He'll talk about that corner for years. Both of you will.
+- `1.05.08w` FAÍSCA (walking off, laughing): Keep the keys, Serginho's boy! Keep the keys!
+- EVENT `objective` · **Pick up Nando's fares at Maré Alta.** Mission title: THREE ADDRESSES.
+
+### 1.06 · One Lap Home
+**RIDE · THE FINISH TO MARÉ ALTA, DOWN RUA JOAQUIM SILVA · NIGHT**
+
+The red coupé is now the gold coupé under Léo: Faísca's Brasa.
+
+The red coupé rolls the last lap alone. Faísca hands the keys through the window. The street empties as it goes. Cameras: C5 held long, then the memory below.
+
+- `1.06.01` FAÍSCA (through the window): Gold goes home with you tonight. Scratch it and I keep the thumbs.
+- `1.06.02` LÉO: Poetic.
+- `1.06.03` LIA (climbing out, keys in Léo's hand): Oil's fresh. Fifteen hundred on the clock. She pulls left under brake, so don't brake like you're sorry.
+- `1.06.04` LÉO (to himself): Twelve blocks of nobody owing me anything.
+- EVENT `route:25%` · the street outside the car goes back twenty-nine years.
+
+### 1.07 · Front Seat
+**RIDE · INT. SERGINHO'S CAR, CATETE TO LAPA · NIGHT, OCTOBER 1997**
 
 Cast: Serginho (driving), Léo aged 8 (front). Vehicle: cream 1980s saloon, speakers stacked in the back. Background: yellow-and-white bunting over the street for the papal visit, police lights two blocks off, period traffic. Cameras: C1 to open, C2 and C3 on the lines, C7 once over the Arcos.
 
-- `1.01.01` SERGINHO: Seat belt.
-- `1.01.02` LÉO-8: Mãe says I can’t ride in front.
-- `1.01.03` SERGINHO: Did she say it in this car?
-- `1.01.04` LÉO-8: No.
-- `1.01.05` SERGINHO: Then it’s a house rule. This is a car.
-- `1.01.06` LÉO-8 (whistles through his fingers, badly):
-- `1.01.07` SERGINHO: Who taught you that?
-- `1.01.08` LÉO-8: Tio Gilvan.
-- `1.01.09` SERGINHO: Did he teach you to do it right, or just loud?
-- `1.01.10` LÉO-8: Loud.
-- `1.01.11` SERGINHO: That’s Gilvan.
+- `1.07.01` SERGINHO: Seat belt.
+- `1.07.02` LÉO-8: Mãe says I can't ride in front.
+- `1.07.03` SERGINHO: Did she say it in this car?
+- `1.07.04` LÉO-8: No.
+- `1.07.05` SERGINHO: Then it's a house rule. This is a car.
+- `1.07.06` LÉO-8 (whistles through his fingers, badly):
+- `1.07.07` SERGINHO: Who taught you that?
+- `1.07.08` LÉO-8: Tio Gilvan.
+- `1.07.09` SERGINHO: Did he teach you to do it right, or just loud?
+- `1.07.10` LÉO-8: Loud.
+- `1.07.11` SERGINHO: That's Gilvan.
 - EVENT `route:45%` · a patrol car passes the other way, lights on, no siren.
-- `1.01.12` LÉO-8: Is the dance next week canceled?
-- `1.01.13` SERGINHO: Who said canceled?
-- `1.01.14` LÉO-8: Everybody. Because of the Pope.
-- `1.01.15` SERGINHO: The Pope’s not coming to our dance. I asked. He’s busy.
-- `1.01.16` LÉO-8: You asked the Pope?
-- `1.01.17` SERGINHO: I asked a man who knows a man. Same way I got six people into a sold-out show on Saturday. You know how many tickets I had?
-- `1.01.18` LÉO-8: Six?
-- `1.01.19` SERGINHO: None. That’s the job, Leozinho. Anybody can get in with a ticket.
-- `1.01.20` LÉO-8: Can I carry the cable?
-- `1.01.21` SERGINHO: The orange one. Over the shoulder, like a man going to work.
-- EVENT `route:100%` · the car stops outside the hall. Cut to 1.02.
+- `1.07.12` LÉO-8: Is the dance next week canceled?
+- `1.07.13` SERGINHO: Who said canceled?
+- `1.07.14` LÉO-8: Everybody. Because of the Pope.
+- `1.07.15` SERGINHO: The Pope's not coming to our dance. I asked. He's busy.
+- `1.07.16` LÉO-8: You asked the Pope?
+- `1.07.17` SERGINHO: I asked a man who knows a man. Same way I got six people into a sold-out show on Saturday. You know how many tickets I had?
+- `1.07.18` LÉO-8: Six?
+- `1.07.19` SERGINHO: None. That's the job, Leozinho. Anybody can get in with a ticket.
+- `1.07.20` LÉO-8: Can I carry the cable?
+- `1.07.21` SERGINHO: The orange one. Over the shoulder, like a man going to work.
+- EVENT `route:100%` · the car stops outside the hall. Cut to 1.08.
 
-### 1.02 · The Hall
+### 1.08 · The Hall
 **STORY · INT./EXT. DANCE HALL, RUA JOAQUIM SILVA, LAPA · LATER**
 
-Cast: Serginho, Léo-8, Gilvan aged about 30, Davi aged 19, four adults stacking chairs (no lines). This is the building that becomes Maré Alta. Props: speaker stacks, stacked chairs, the coil of orange cable. The camera stays at Léo’s height and on Léo. The shooting is heard and seen only as a flash on his face.
+Cast: Serginho, Léo-8, Gilvan aged about 30, Davi aged 19, four adults stacking chairs (no lines). This is the building that becomes Maré Alta. Props: speaker stacks, stacked chairs, the coil of orange cable. The camera stays at Léo's height and on Léo. The shooting is heard and seen only as a flash on his face.
 
-- `1.02.01` GILVAN (O.S., from the street): Serginho! Come out here a second.
-- `1.02.02` SERGINHO (to Léo): Coil that. I’ll be right back.
+- `1.08.01` GILVAN (O.S., from the street): Serginho! Come out here a second.
+- `1.08.02` SERGINHO (to Léo): Coil that. I'll be right back.
 - EVENT `serginho:exits` · Léo lifts the cable onto his shoulder and follows to the door.
-- `1.02.03` GILVAN (sees the boy, whistles once through his fingers, soft): Go back inside, campeão.
-- `1.02.04` SERGINHO: Gilvan. Not in front of—
-- EVENT `shot` · one gunshot. The cable slides off Léo’s shoulder. Gilvan looks at him, then walks away.
-- EVENT `davi:enters` · Davi comes out of the hall, picks Léo up and turns the boy’s face into his shoulder.
-- `1.02.05` DAVI-19: Don’t look. I’ve got you. I’ve got you.
+- `1.08.03` GILVAN (sees the boy, whistles once through his fingers, soft): Go back inside, campeão.
+- `1.08.04` SERGINHO: Gilvan. Not in front of—
+- EVENT `shot` · one gunshot. The cable slides off Léo's shoulder. Gilvan looks at him, then walks away.
+- EVENT `davi:enters` · Davi comes out of the hall, picks Léo up and turns the boy's face into his shoulder.
+- `1.08.05` DAVI-19: Don't look. I've got you. I've got you.
 
-### 1.03 · The Carry
+### 1.09 · The Carry
 **STORY · EXT. SANTA MARTA STEPS · NIGHT**
 
 Cast: Davi-19 carrying Léo-8. Marlene as a silhouette in a lit doorway. Three shots: the foot of the hill, the tiled stair, the door. No music.
 
-- `1.03.01` MARLENE (O.S.): Where’s Sérgio?
-- `1.03.02` MARLENE (O.S.): Davi. Where’s Sérgio.
+- `1.09.01` MARLENE (O.S.): Where's Sérgio?
+- `1.09.02` MARLENE (O.S.): Davi. Where's Sérgio.
 - EVENT `cut:black` · Title: DEGENCITY RIO. Card: 2026.
 
-### 1.04 · Half a Car
-**STORY · EXT. FOOT OF SANTA MARTA, RUA MARECHAL FRANCISCO DE MOURA · DUSK, 2026**
-
-Cast: Léo, leaning on the green car in the pose from his sheet. Lia and Nando by phone, Marlene from a window up the lane. Props: phone, two banknotes, the key ring. The car’s fuel light is on. Cameras: slow push from the wide to his face, insert on the fuel light, insert on the notes.
-
-- `1.04.01` LIA (PHONE): Seven o’clock. At the bay. With fuel in it.
-- `1.04.02` LÉO: Good evening to you too.
-- `1.04.03` LIA (PHONE): I have a customer who wants to see it run. Not hear about it. Run.
-- `1.04.04` LÉO: It runs.
-- `1.04.05` LIA (PHONE): The light’s on, isn’t it.
-- `1.04.06` LÉO (looks at the light): Which light?
-- `1.04.07` LIA (PHONE): Seven, Léo.
-- EVENT `call:ended` · he counts forty reais.
-- `1.04.08` LÉO (to himself): Fuel or dinner.
-- EVENT `call:nando`
-- `1.04.09` NANDO (PHONE): You still have the car?
-- `1.04.10` LÉO: Half.
-- `1.04.11` NANDO (PHONE): Bring the half with the steering wheel. Davi’s driver is asleep in the ice room and I’ve got three people who need to be home.
-- `1.04.12` LÉO: What does it pay?
-- `1.04.13` NANDO (PHONE): Fifty a head, out of the till. Before you ask, yes, I’m one of the heads.
-- `1.04.14` LÉO: I’m wearing the good shirt.
-- `1.04.15` NANDO (PHONE): Then drive carefully.
-- `1.04.16` MARLENE (O.S.): Leandro! Are you eating here?
-- `1.04.17` LÉO: Later, Mãe!
-- `1.04.18` MARLENE (O.S.): That’s what “no” sounds like in this family.
-- EVENT `objective` · **Get in the car.** Mission title: SÓ ATÉ O LEME.
-
-### 1.05 · The Good Shirt
-**DRIVE · SANTA MARTA TO LAPA · NIGHT**
-
-The player’s first control. Route along Botafogo bay and the Aterro to Rua Joaquim Silva. Steering, braking and the map are taught here with nobody in the car to complain. Bia is on the radio.
-
-- `1.05.01` BIA (RADIO): …and that’s the last request of the night, for Dona Ivone in Santa Teresa, who says her son never plays it for her. Ivone, he’s a busy man.
-- `1.05.02` BIA (RADIO): I’m Bia Rocha, this was Rádio Horizonte, and my ride home is, I’m told, on its way.
-- EVENT `route:60%` · the fuel light blinks.
-- `1.05.03` LÉO (taps the gauge): Don’t. Not tonight.
-- EVENT `marker:mare-alta` · stop at the kerb. Cut to 1.06.
-
-### 1.06 · Three Addresses
+### 1.10 · Three Addresses
 **STORY · EXT. MARÉ ALTA, RUA JOAQUIM SILVA, LAPA · NIGHT**
 
 Cast: Léo (in the car), Nando, Bia, Dani. The 1997 hall with a warm red sign. Camera: C8 for the doors, then C1.
 
 - EVENT `door:front` · Nando gets in the front and reaches for the radio before he sits.
-- `1.06.01` NANDO: Rua do Lavradio. Two minutes from here. I could walk it.
-- `1.06.02` LÉO: Then walk it.
-- `1.06.03` NANDO: I’m paying. I ride.
+- `1.10.01` NANDO: Rua do Lavradio. Two minutes from here. I could walk it.
+- `1.10.02` LÉO: Then walk it.
+- `1.10.03` NANDO: I'm paying. I ride.
 - EVENT `door:rear` · Bia and Dani get in the back.
-- `1.06.04` BIA: Duvivier. Copacabana.
-- `1.06.05` DANI: Leme.
-- `1.06.06` BIA: You live with me.
-- `1.06.07` DANI: I’m seeing a friend.
-- `1.06.08` LÉO: That’s three addresses. Who’s paying for the tour?
+- `1.10.04` BIA: Duvivier. Copacabana.
+- `1.10.05` DANI: Leme.
+- `1.10.06` BIA: You live with me.
+- `1.10.07` DANI: I'm seeing a friend.
+- `1.10.08` LÉO: That's three addresses. Who's paying for the tour?
 - EVENT `gesture:point` · Bia and Dani point at Nando. Nando points at himself.
-- `1.06.09` NANDO: The till’s paying. I’m just the hand.
-- `1.06.10` LÉO: Copacabana first, then. Ladies before the hand.
-- `1.06.11` NANDO: I’m two minutes away!
-- `1.06.12` LÉO: You’ll be two minutes away later.
+- `1.10.09` NANDO: The till's paying. I'm just the hand.
+- `1.10.10` LÉO: Copacabana first, then. Ladies before the hand.
+- `1.10.11` NANDO: I'm two minutes away!
+- `1.10.12` LÉO: You'll be two minutes away later.
 
-### 1.07 · Whose Radio
+### 1.11 · Whose Radio
 **RIDE · LAPA TO COPACABANA BY THE ATERRO AND TÚNEL NOVO · NIGHT**
 
 Cameras: C1 for the bickering, C4 for the sisters, C2 held on Léo through the tape exchange, C7 across the bay.
 
-- `1.07.01` NANDO (changes the station): No.
-- `1.07.02` NANDO (changes it again): No.
-- `1.07.03` LÉO: That’s my radio.
-- `1.07.04` NANDO: It’s Lia’s radio. I’ve seen the receipt.
-- `1.07.05` BIA: Is this Lia’s car?
-- `1.07.06` LÉO: Half.
-- `1.07.07` DANI: Which half?
-- `1.07.08` LÉO: Tonight? The half that’s working.
-- `1.07.09` NANDO: Take the Aterro. Not this lane. You brake like you’re apologizing.
-- `1.07.10` LÉO: You want to drive?
-- `1.07.11` NANDO: I want to arrive.
+- `1.11.01` NANDO (changes the station): No.
+- `1.11.02` NANDO (changes it again): No.
+- `1.11.03` LÉO: That's my radio.
+- `1.11.04` NANDO: It's Lia's radio. I've seen the receipt.
+- `1.11.05` BIA: Is this Lia's car?
+- `1.11.06` LÉO: Half.
+- `1.11.07` DANI: Which half?
+- `1.11.08` LÉO: Tonight? The half that's working.
+- `1.11.09` NANDO: Take the Aterro. Not this lane. You brake like you're apologizing.
+- `1.11.10` LÉO: You want to drive?
+- `1.11.11` NANDO: I want to arrive.
 - EVENT `route:40%` · the bay opens on the left. C7.
-- `1.07.12` BIA: You’re Serginho’s boy.
-- `1.07.13` LÉO: I’m thirty-seven.
-- `1.07.14` BIA: You’re Serginho’s boy, thirty-seven. I’ve got a box at the station with his name on it. Dance tapes. One still has him on it, taking requests.
-- `1.07.15` LÉO: Keep it.
-- `1.07.16` BIA: I want to play it on air.
-- `1.07.17` LÉO: Then you don’t need me.
-- `1.07.18` BIA: I need you to say yes.
-- `1.07.19` LÉO (eyes on the road): Ask me when I’ve eaten.
-- `1.07.20` DANI: He hasn’t eaten. Look at him. He put the dinner in the shirt.
-- `1.07.21` LÉO: It’s a good shirt.
-- `1.07.22` DANI: It’s a very good shirt.
+- `1.11.12` BIA: You're Serginho's boy.
+- `1.11.13` LÉO: I'm thirty-seven.
+- `1.11.14` BIA: You're Serginho's boy, thirty-seven. I've got a box at the station with his name on it. Dance tapes. One still has him on it, taking requests.
+- `1.11.15` LÉO: Keep it.
+- `1.11.16` BIA: I want to play it on air.
+- `1.11.17` LÉO: Then you don't need me.
+- `1.11.18` BIA: I need you to say yes.
+- `1.11.19` LÉO (eyes on the road): Ask me when I've eaten.
+- `1.11.20` DANI: He hasn't eaten. Look at him. He put the dinner in the shirt.
+- `1.11.21` LÉO: It's a good shirt.
+- `1.11.22` DANI: It's a very good shirt.
 - EVENT `route:80%` · tunnel. Sodium light across the faces.
-- `1.07.23` NANDO: Davi asked who was driving. I said you. He said, “Serginho’s boy? Good. He needs it.”
-- `1.07.24` LÉO: He said that.
-- `1.07.25` NANDO: He said it nicely.
-- `1.07.26` LÉO: He says everything nicely.
+- `1.11.23` NANDO: Davi asked who was driving. I said you. He said, "Serginho's boy? Good. He needs it."
+- `1.11.24` LÉO: He said that.
+- `1.11.25` NANDO: He said it nicely.
+- `1.11.26` LÉO: He says everything nicely.
 
-### 1.08 · The Friend
+### 1.12 · Duvivier
 **STORY · EXT. RUA DUVIVIER, 64, COPACABANA · NIGHT**
 
-Camera: C8 on the kerb, then C4 on Dani the moment the door shuts.
+Camera: C8 on the kerb, then C4 on Dani the moment the door shuts. Bia's door is the one with the tapes behind it.
 
-- `1.08.01` BIA (getting out): Dani. Straight home after your friend.
-- `1.08.02` DANI: Yes, Mãe.
-- `1.08.03` BIA (at Léo’s window): Think about the tape. He’s laughing on it.
+- `1.12.01` BIA (getting out): Dani. Home by two.
+- `1.12.02` DANI: Yes, Mãe.
+- `1.12.03` BIA (at Léo's window): Think about the tape. He's laughing on it.
 - EVENT `door:closed`
-- `1.08.04` DANI: Okay. It’s not a friend. It’s a takeover. Posto Onda, by the fort. Rafa’s there.
-- `1.08.05` NANDO: You used your sister as cover.
-- `1.08.06` DANI: I used my sister as a ride.
-- `1.08.07` NANDO: You could’ve just asked.
-- `1.08.08` DANI: I did. You told Bia.
-- `1.08.09` NANDO: She asked me directly.
-- `1.08.10` LÉO: What does a takeover pay?
-- `1.08.11` NANDO: Nothing. It costs. Lavradio, Léo.
-- `1.08.12` DANI: The purse was a thousand last year.
+- `1.12.04` NANDO: Two fares down. One address left.
+- `1.12.05` DANI: Mine first. Leme. There's water in the deal.
+- `1.12.06` NANDO: Leme is the opposite of the till, Dani.
+- `1.12.07` DANI: The till can watch. Who do you drive for, Léo?
+- `1.12.08` LÉO: Whoever calls tonight.
+- `1.12.09` DANI: Then call this. Two minutes at the water.
 - EVENT `car:turns-south`
-- `1.08.13` NANDO: That was not the turn for Lapa.
-- `1.08.14` LÉO: Five minutes. I want to see what a thousand looks like.
 
-### 1.09 · The Course, Backwards
-**RIDE · AVENIDA ATLÂNTICA, LEME END TO THE FORT · NIGHT**
+### 1.13 · Leme
+**STORY · EXT. LEME END OF THE AVENIDA · NIGHT**
 
-The car runs the race course in reverse so the player sees every corner before racing it. Cameras: C5 and C7 for the road, C4 for Dani.
+Cast: Léo, Nando (still in the car), Dani. Camera: C8 on the kerb, the sea behind the doors. A silent figure at the kiosk, off-duty, white tank, gold shades, watches the green half of Léo's luck. He has no line.
 
-- `1.09.01` DANI (PHONE, to Rafa): We’re coming. Green. Old. You’ll hear it.
-- `1.09.02` DANI (pointing): That’s where they finish. That kiosk is where everybody lifts. Don’t lift.
-- `1.09.03` LÉO: I’m not racing.
-- `1.09.04` DANI: I’m telling Nando.
-- `1.09.05` NANDO: If this car gets one scratch, Lia invoices the club. And the club is me.
-- EVENT `route:85%` · engines and music ahead. Headlights fill the junction.
+- `1.13.01` DANI (getting out): I never saw the car. Tell your mechanic friend it drives like a liar.
+- `1.13.02` LÉO: Two minutes of water.
+- `1.13.03` DANI (already walking): You drove it. The water doesn't know.
+- EVENT `door:rear` · Dani crosses the avenue and does not look back.
 
-### 1.10 · Takeover
-**PLAY · EXT. POSTO ONDA FORECOURT, AVENIDA ATLÂNTICA AT THE FORT · NIGHT**
-
-Objective: **Find Rafa.** Cast: Léo on foot, Nando, Dani, Rafa (helmet on), Faísca, two spectators with lines, a crowd of about forty, a dozen parked cars with their hoods up, one car turning circles in the junction. The ambient lines play as Léo walks past their speakers.
-
-- `1.10.01` SPECTATOR-1: That’s Lia’s car. Where’s Lia?
-- `1.10.02` SPECTATOR-2: Isn’t that Serginho’s boy? From the sound?
-- `1.10.03` LÉO (under his breath): Thirty-seven.
-- EVENT `marker:rafa` · STORY from here.
-- `1.10.04` RAFA: You brought the green one.
-- `1.10.05` LÉO: It brought us.
-- `1.10.06` RAFA: Faísca’s been asking who owns it.
-- `1.10.07` FAÍSCA (on the hood of his own car, eating a pastel): Nobody owns that car. That car has custody arrangements.
-- `1.10.08` FAÍSCA (laughing): Jonas. Faísca. I won this last year.
-- `1.10.09` LÉO: Congratulations.
-- `1.10.10` FAÍSCA: It was boring! Nobody to beat. Then I hear that engine come round the corner and I think, there. That one’s got somebody’s whole life in it.
-- `1.10.11` FAÍSCA: Fort to Leme. One run. A thousand to the winner.
-- `1.10.12` LÉO: And the loser?
-- `1.10.13` FAÍSCA: Goes home in a car I’ve beaten. Everybody gets something.
-- `1.10.14` NANDO: No. Léo. We said five minutes.
-- `1.10.15` LÉO: Só até o Leme. Then I take you home.
-- `1.10.16` NANDO: Leme is the opposite of home.
-- `1.10.17` RAFA: I’ll ride ahead. Somebody has to tell them who won.
-- `1.10.18` DANI (climbing on behind Rafa): Don’t embarrass the car!
-
-### 1.11 · Só até o Leme
-**MISSION · THE ATLÂNTICA SPRINT, FORT TO LEME · NIGHT**
-
-The existing Atlântica circuit. Léo drives, Nando rides in front, Faísca is the rival to beat, Rafa’s motorcycle runs ahead as the pace marker. Three more cars fill the grid. Losing still advances. Engine and crowd carry the race, so the script has five lines.
-
-- `1.11.01` NANDO (on the grid, an expert): He’ll jump the start. They always jump. Stay left, the right lane’s all bus bays.
-- `1.11.02` LÉO: You don’t drive.
-- `1.11.03` NANDO: I watch.
-- EVENT `race:start` · a spectator drops a shirt.
-- EVENT `race:50%` · sound of a seat belt clicking. C3 for one second.
-- `1.11.04` LÉO: Was that your seat belt?
-- `1.11.05` NANDO: No.
-- EVENT `race:75%` · one of the next two lines.
-- `1.11.06w` FAÍSCA (shouting across, laughing): There he is! There’s Serginho’s boy!
-- `1.11.06l` NANDO: He’s not looking at the road. He’s looking at you.
-- EVENT `race:finished(win|lose)`
-
-### 1.12 · Leme
-**STORY · EXT. LEME END OF THE AVENUE · NIGHT**
-
-Cast: Léo, Nando (still in the car), Faísca, Rafa, Dani. Optional silent figure at a kiosk: an off-duty man in a white tank and gold shades watching the green car. That is Ferraz, who lives two streets away. He has no line until Act II.
-
-If the player won:
-- `1.12.01w` FAÍSCA (slaps the green roof, delighted): Again! No. Pay the man. Then again.
-- `1.12.02w` RAFA (handing over the purse): A thousand. Count it where people can see.
-
-If the player lost:
-- `1.12.01l` FAÍSCA (leaning in Léo’s window): You lifted at the kiosk. Why’d you lift?
-- `1.12.02l` LÉO: Half of it isn’t mine.
-- `1.12.03l` FAÍSCA (drops a note on the dash): For the half that is.
-
-Both:
-- `1.12.04` FAÍSCA: Who do you drive for?
-- `1.12.05` LÉO: Whoever calls.
-- `1.12.06` FAÍSCA (taps his own chest): Then I’m calling.
-- `1.12.07` NANDO: I’d like to go home now. The long way. Slowly.
-
-### 1.13 · Paid by the Corner
+### 1.14 · Paid by the Corner
 **RIDE · LEME TO RUA DO LAVRADIO, LAPA · LATE NIGHT**
 
 Two men and an empty back seat. Cameras: C1 held long, C3 on Nando counting, C6 for the silence.
 
-- `1.13.01` NANDO (counting from an envelope): Fifty. Fifty. Fifty. And ten because nobody died.
-- `1.13.02` LÉO: Generous.
-- `1.13.03` NANDO: It’s Davi’s ten.
+- `1.14.01` NANDO (counting from an envelope): Fifty. Fifty. Fifty. And ten because nobody died.
+- `1.14.02` LÉO: Generous.
+- `1.14.03` NANDO: It's Davi's ten.
 - EVENT `route:30%` · eight seconds with no line.
-- `1.13.04` NANDO: The driver you replaced makes four hundred a week to fall asleep in the ice room.
-- `1.13.05` LÉO: Is that an offer?
-- `1.13.06` NANDO: It’s a number. Thursday there’s a wedding party that needs taking home. Two runs. It pays better if they like you.
-- `1.13.07` LÉO: People like me.
-- `1.13.08` NANDO: People like your father. You haven’t given them anything else to work with.
-- `1.13.09` LÉO: Are you always this warm?
-- `1.13.10` NANDO: I’m warm on Fridays. Left here. Your other left.
+- `1.14.04` NANDO: The driver you replaced makes four hundred a week to fall asleep in the ice room.
+- `1.14.05` LÉO: Is that an offer?
+- `1.14.06` NANDO: It's a number. Thursday there's a wedding party that needs taking home. Two runs. It pays better if they like you.
+- `1.14.07` LÉO: People like me.
+- `1.14.08` NANDO: People like your father. You haven't given them anything else to work with.
+- `1.14.09` LÉO: Are you always this warm?
+- `1.14.10` NANDO: I'm warm on Fridays. Left here. Your other left.
 - EVENT `marker:lavradio` · C8.
-- `1.13.11` NANDO (getting out): Thursday. Same car. Don’t race it.
-- `1.13.12` LÉO: I didn’t race it. I drove it quickly near other people.
-- `1.13.13` NANDO (through the window): You drive like you get paid by the corner.
+- `1.14.11` NANDO (getting out): Thursday. Same car. Don't race it.
+- `1.14.12` LÉO: I didn't race it. I drove it quickly near other people.
+- `1.14.13` NANDO (through the window): You drive like you get paid by the corner.
 
-### 1.14 · The Clutch
+### 1.15 · The Clutch
 **STORY · EXT. OFICINA SOL, FOOT OF SANTA MARTA · DAWN**
 
-Cast: Lia, Léo. She is waiting with a coffee. She walks round the car once before she speaks, and the camera goes round with her. First appearance of Lia on screen, in the oxblood work jacket.
+Cast: Lia, Léo. She is waiting with a coffee, the green car's hood already up beside her. She walks round the red coupé once before she speaks, and the camera goes round with her. The oxblood work jacket.
 
-- `1.14.01` LIA: How much did you win?
-- `1.14.02w` LÉO: A thousand.
-- `1.14.02l` LÉO: A hundred. And a job offer.
-- `1.14.03` LIA: Good. That covers my half. Now tell me what happened to the clutch.
-- `1.14.04` LÉO: Nothing happened to the—
-- `1.14.05` LIA (hood open, hand out for the keys): Léo. I can hear it from here.
-- `1.14.06` LÉO (hands them over): It’s seven o’clock. There’s fuel in it.
-- `1.14.07` LIA (looks at the gauge): Somebody else paid for that.
+- `1.15.01` LIA: How much did you win?
+- `1.15.02w` LÉO: A thousand.
+- `1.15.02l` LÉO: A hundred. And a job offer.
+- `1.15.03` LIA: Good. That covers my half. Now tell me what happened to the clutch.
+- `1.15.04` LÉO: Nothing happened to the—
+- `1.15.05` LIA (hood open, hand out for the keys): Léo. I can hear it from here.
+- `1.15.06` LÉO (hands them over): It's seven o'clock. There's fuel in it. Mostly other people's.
+- `1.15.07` LIA (looks at the gauge): Somebody else paid for that.
 - EVENT `cut:black` · Card: ACT II · HALF THE DOOR.
-
----
 
 ## ACT II · HALF THE DOOR
 

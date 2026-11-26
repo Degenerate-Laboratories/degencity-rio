@@ -9,6 +9,7 @@ registerHooks({
   },
 });
 const { CombatSim, STEP, tuning } = await import("../src/gyms/combat/sim.ts");
+const { weaponChoices } = await import("../src/gyms/combat/weapons.ts");
 const { platformTop } = await import("../src/gyms/combat/court.ts");
 
 // A plain standing skeleton stands in for the animated rig: joint positions in metres for an actor at the origin.
@@ -35,8 +36,10 @@ const sim = await CombatSim.create(segments);
 const idle = { moveX: 0, moveZ: 0, yaw: 0, pitch: 0, sprint: false, crouch: false, aim: false, jump: false, fire: false, reload: false, aimOrigin: { x: 0, y: 0, z: 0 }, aimSkip: 0 };
 const eye = () => ({ x: sim.player.pos.x, y: sim.player.pos.y + sim.eyeHeight, z: sim.player.pos.z });
 function pose() {
-  const o = sim.opp, lean = o.dead ? 0.5 * Math.min(1, o.deadT / 0.3) : 0, crouch = o.crouched ? 0.55 : 1;
-  Object.values(joints).forEach(([x, y, z], i) => sim.poseLink(i, o.pos.x + x, o.pos.y + y * crouch, o.pos.z + z + y * lean * 0.3, 0, 0, 0, 1));
+  for (let actor = 0; actor < sim.opponentCount; actor++) {
+    const o = sim.opponentAt(actor), lean = o.dead ? 0.5 * Math.min(1, o.deadT / 0.3) : 0, crouch = o.crouched ? 0.55 : 1;
+    Object.values(joints).forEach(([x, y, z], i) => sim.poseLink(i, o.pos.x + x, o.pos.y + y * crouch, o.pos.z + z + y * lean * 0.3, 0, 0, 0, 1, actor));
+  }
 }
 function run(seconds, input = {}, each) {
   for (let i = 0; i < Math.round(seconds / STEP); i++) {
@@ -153,7 +156,7 @@ report.push(`death settled, joints ${low.toFixed(2)}–${high.toFixed(2)} m abov
 sim.reset();
 assert.deepEqual([sim.player.health, sim.player.ammo, sim.player.pos.z, o.hp, o.dead, o.ragdoll, sim.stats.shots], [100, tuning.magazine, 7.4, 100, false, false, 0]);
 run(0.5);
-assert.ok(Math.abs(sim.world.getRigidBody(sim.links[0].body.handle).translation().y - 1) < 0.05, "hit zones follow the actor again");
+assert.ok(Math.abs(sim.hitZonePosition(0).y - 1) < 0.05, "hit zones follow the actor again");
 
 // An active opponent finds and downs a player who stands in the open, then stops.
 sim.reset(); sim.mode = "active";
@@ -169,4 +172,80 @@ report.push(`active opponent downed an exposed player with ${fired} rounds`);
 // The same seed and inputs reproduce the same run.
 const trace = () => { sim.reset(11); sim.mode = "active"; run(12, { moveZ: 0.6, moveX: 0.4 }, i => ({ fire: i % 30 === 0, yaw: 0.1 })); return [sim.player.pos, sim.player.health, sim.opp.pos, sim.opp.fired, sim.stats.shots]; };
 assert.deepEqual(trace(), trace(), "deterministic");
+
+sim.mode = "passive";
+sim.setOpponentCount(3);
+for (let i = 0; i < 3; i++) sim.opponentAt(i).t = 99;
+const second = sim.opponentAt(1);
+place(second.pos.x, second.pos.z + 1.1);
+sim.selectWeapon("knife");
+run(0.45, { aim: true });
+const blade = shoot({ yaw: 0, pitch: Math.atan2(second.pos.y + 1.3 - eye().y, 1.1) });
+assert.equal(blade?.weapon, "knife");
+assert.equal(blade?.actor, 1);
+assert.ok(second.hp < 100 && sim.opp.hp === 100 && sim.opponentAt(2).hp === 100, "damage belongs to the selected target");
+
+sim.selectWeapon("sidearm");
+sim.reset();
+sim.mode = "passive";
+place(6.6, -5.5);
+run(0.45, { aim: true });
+shoot({ yaw: 0, pitch: Math.atan2(0.43 - eye().y, 2.1) });
+assert.equal(sim.stats.blasts, 2, "a matched barrel cluster produces one blast per barrel");
+assert.ok(sim.player.health < 100, "an exposed player receives blast damage");
+sim.reset();
+assert.equal(sim.stats.blasts, 0);
+assert.equal(sim.player.health, 100);
+report.push("knife resolves against the second of three opponents, paired barrels chain once and reset");
+sim.mode = "runners";
+sim.selectWeapon("pump");
+sim.setOpponentCount(10);
+const runners = Array.from({ length: 10 }, (_, i) => sim.opponentAt(i));
+const starts = runners.map(o => ({ ...o.pos }));
+assert.equal(new Set(starts.map(p => [p.x, p.z].join())).size, 10, "distinct runner starts");
+for (let second = 0; second < 30; second++) {
+  const distance = runners.map(() => 0);
+  run(1, {}, () => {
+    runners.forEach((o, i) => { distance[i] += Math.hypot(o.vel.x, o.vel.z) * STEP; });
+  });
+  distance.forEach((d, i) => assert.ok(d > 2.1, `runner ${i} covered ${d.toFixed(2)} m during second ${second}`));
+  sim.events.length = 0;
+}
+assert.ok(runners.every(o => !o.fired && !o.dead));
+assert.equal(sim.player.health, 100);
+sim.reset();
+assert.deepEqual(runners.map(o => o.pos), starts);
+assert.equal(sim.player.ammo, 6);
+report.push("ten runners keep moving through 30 seconds and return to ten distinct starts on reset");
+run(STEP, { fire: true });
+assert.equal(sim.player.ammo, 5);
+assert.equal(events("shot").filter(e => e.by === "player").length, 7, "one shell produces one spread");
+for (const [id, capacity] of [["machine", 30], ["minigun", 96]]) {
+  sim.selectWeapon(id);
+  sim.reset();
+  run(0.8, { fire: true, pitch: 1.2 });
+  assert.ok(sim.stats.shots > 8 && sim.player.ammo === capacity - sim.stats.shots);
+  run(0.2);
+  run(STEP, { reload: true });
+  run(3);
+  assert.equal(sim.player.ammo, capacity);
+}
+report.push("shotgun spread, sustained city machine pistol and minigun fire, and full reloads");
+sim.mode = "passive";
+sim.setOpponentCount(1);
+const pack = weaponChoices.filter(([, w]) => !w.blade && !w.blast);
+assert.equal(pack.length, 29);
+for (const [id, weapon] of pack) {
+  sim.selectWeapon(id); sim.reset();
+  sim.opp.t = 99;
+  place(4.6, -2.9);
+  run(0.35, { aim: true });
+  shoot(aimAt(1.34));
+  const shots = events("shot").filter(e => e.by === "player");
+  assert.equal(shots.length, weapon.pellets, id);
+  const hits = shots.filter(e => e.result === "hit" || e.result === "kill");
+  assert.ok(hits.length > 0 && sim.opp.hp < 100, id + " changes target health");
+  assert.equal(sim.player.ammo, weapon.magazine - 1, id + " spends one round");
+}
+report.push("all 29 pack loadouts consume a round and apply damage in the court");
 console.log("combat sim ok\n  " + report.join("\n  "));

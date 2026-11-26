@@ -27,7 +27,7 @@ async function check(path, status, { method = "GET", destination } = {}) {
 }
 
 await check("/?from=bookmark", 200);
-for (const path of ["/", "/play/", "/devblog/", "/review/", article, "/play/loading/cast.json", "/play/sw.js"]) {
+for (const path of ["/", "/play/", "/devblog/", "/review/", "/gyms/combat/", "/gyms/combat/workshop/", article, "/play/loading/cast.json", "/play/sw.js"]) {
   await check(path, 200, { method: "HEAD" });
 }
 for (const [legacy, destination] of [

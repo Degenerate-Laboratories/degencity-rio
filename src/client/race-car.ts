@@ -25,7 +25,7 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
     hidden: (x, z) => mouthSide(x, z) === 1,
     strips: structureStrips,
   }, { x: at.x, y: region.groundHeight(at.x, at.z), z: at.z, yaw: at.yaw });
-  const view = new CarView(drive.car, await loadCarKit(spec), spec.colors[0], true, 0x39e6ff), car = drive.car;
+  const view = new CarView(drive.car, await loadCarKit(spec), spec.colors[0], true, 0x39e6ff,"nando"), car = drive.car;
   scene.add(view.group);
   // A handle for browser checks and the console.
   // Lamps, traffic lights, carts, stands and walkers on the streets round the car, all breakable.
@@ -36,13 +36,12 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
   return {
     city: drive, life, view, audio,
     place(pose, y) { drive.place({ x: pose.x, y, z: pose.z, yaw: pose.yaw }, true, (x, z, from) => region.groundHeight(x, z, from)); view.snap(); },
-    drive(input) { Object.assign(car.input, input); },
+    drive(input) { Object.assign(drive.car.input, input); },
     update(dt, blocked, ground) {
       drive.update(dt, blocked, ground);
-      view.capture();
-      view.update(1, drive.sim.gunners[0], undefined, dt);
+      if(drive.car===car){view.capture();view.update(1, drive.sim.gunners[0], undefined, dt); }
       life.update(dt);
-      audio.update(car);
+      audio.update(drive.car);
       for (const e of drive.events) {
         if (e.type === "crash" && e.car === 0) audio.crash(Math.min(1, e.force / (spec.mass * 400)));
         else if (e.type === "break") audio.clatter(0.7);
@@ -50,6 +49,7 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
         else if (e.type === "pedHit") audio.thud();
       }
     },
-    get pose() { return { x: car.pos.x, y: car.pos.y, z: car.pos.z, yaw: car.yaw, vx: car.vel.x, vz: car.vel.z, forwardSpeed: car.vLong }; },
+    get footprint(){return drive.car.spec;},
+    get pose() { const car=drive.car; return { x: car.pos.x, y: car.pos.y, z: car.pos.z, yaw: car.yaw, vx: car.vel.x, vz: car.vel.z, forwardSpeed: car.vLong }; },
   };
 }

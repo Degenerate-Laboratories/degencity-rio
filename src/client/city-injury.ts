@@ -1,0 +1,201 @@
+import * as T from "three/webgpu";
+import RAPIER from "@dimforge/rapier3d-compat";
+import {BODY, GROUND, WALL, PROP, groups} from "../drive/math";
+import {CastRagdoll} from "./cast-ragdoll";
+import {dimensions} from "../world/traffic-fleet";
+import type {TrafficCar} from "../world/traffic";
+import type {CityDrive} from "../drive/city";
+import {people,type CastPerson} from "./cast-person";
+import {loadModel} from "../gyms/combat/assets";
+import {DestructibleBody,injuryRoles} from "../gyms/combat/destruction";
+import {addBindAttribute} from "../gyms/combat/wounds/field";
+import {loadInterior} from "../gyms/combat/wounds/interior";
+import {WorkshopEffects} from "../gyms/combat/workshop-fx";
+import type {V3} from "../gyms/combat/sim";
+import type {SolidHit} from "../gyms/combat/wounds/solids";
+
+interface Hit {local:T.Vector3;dir:T.Vector3;amount:number;blade:boolean}
+const v=new T.Vector3(), point=new T.Vector3(), along=new T.Vector3();
+const endRoles=["chest","neck",null,"leftLowerArm","leftHand","rightLowerArm","rightHand","leftLowerLeg","leftFoot","rightLowerLeg","rightFoot"];
+const rad=[.2,.21,.15,.09,.085,.09,.085,.12,.1,.12,.1];
+const rot=new T.Quaternion();
+interface Piece {frame:T.Object3D;bone:T.Object3D;body:RAPIER.RigidBody;borrowed:boolean}
+
+export class CityInjury {
+  body?:DestructibleBody;
+  readonly pending:Hit[]=[];
+  private pieces=new Map<string,Piece>();
+  private damage=new Float32Array(injuryRoles.length);
+  constructor(readonly person:CastPerson,private scene:T.Scene,private drive:CityDrive,private organs:T.Object3D,private fx:WorkshopEffects){}
+  private link(at:T.Vector3) {
+    const actor=this.person.actor!;
+    let best=Infinity,index=1;
+    for(const [i,role] of injuryRoles.entries()){
+      const bone=actor.bone(role);if(!bone)continue;
+      const a=bone.getWorldPosition(v),end=endRoles[i] && actor.bone(endRoles[i]!);
+      const b=end?end.getWorldPosition(along):along.copy(a).add(new T.Vector3(0,.12,0));
+      const distance=new T.Line3(a,b).closestPointToPoint(at,true,point).distanceTo(at)-rad[i]*.45;
+      if(distance<best){best=distance;index=i;}
+    }
+    return index;
+  }
+  update(dt:number) {
+    const actor=this.person.actor;
+    if(!actor || !this.person.visible)return;
+    if(!this.body){
+      actor.root.traverse(n=>{const m=n as T.SkinnedMesh;if(m.isSkinnedMesh)addBindAttribute(m);});
+      this.body=new DestructibleBody({root:actor.root,id:"street-"+actor.id,street:true,organs:this.organs,targetBone:actor.bone,
+        sourceBone:role=>this.pieces.get(role)?.frame ?? actor.bone(role)});
+    }
+    for(const h of this.pending.splice(0)){
+      const world=h.local.clone().applyMatrix4(this.person.worldMatrix),dir=h.dir.clone().transformDirection(this.person.worldMatrix);
+      const i=this.link(world),role=injuryRoles[i],bone=actor.bone(role)!;
+      this.damage[i]+=h.amount;
+      const sever=i>0 && this.damage[i]>=(i===1?180:i===2?90:100) && !this.pieces.has(role);
+      if(sever){
+        const frame=new T.Object3D();
+        frame.position.copy(bone.getWorldPosition(v));frame.quaternion.copy(bone.getWorldQuaternion(rot));
+        frame.updateMatrixWorld();
+        const borrowed=this.person.ragdoll?.detach(role);
+        const body=borrowed??this.drive.sim.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...frame.position.toArray() as [number,number,number])
+          .setRotation(frame.quaternion).setLinearDamping(.4).setAngularDamping(.9).setCcdEnabled(true));
+        if(!borrowed)this.drive.sim.world.createCollider(RAPIER.ColliderDesc.ball(rad[i]).setCollisionGroups(groups(BODY,GROUND | WALL)),body);
+        body.applyImpulse({x:dir.x*2*body.mass(),y:1.8*body.mass(),z:dir.z*2*body.mass()},true);this.pieces.set(role,{frame,bone,body,borrowed:!!borrowed});
+      }
+      this.body.impact(i,world,dir,h.amount,sever,h.blade);
+    }
+    for(const [role,{frame,bone,body,borrowed}] of this.pieces){
+      const at=borrowed?this.person.ragdoll?.partPose(role):{p:body.translation(),q:body.rotation()};
+      if(!at)continue;
+      frame.position.copy(at.p);frame.quaternion.copy(at.q);frame.updateMatrixWorld();
+      bone.quaternion.copy(bone.parent!.getWorldQuaternion(rot).invert().multiply(frame.quaternion));
+    }
+    this.body.followCuts();this.body.update(dt,this.drive.sim,this.scene,this.fx);
+  }
+  ownsPiece(handle:number){
+    for(const piece of this.pieces.values())if(piece.body.handle===handle)return true;
+    return false;
+  }
+  dispose(){
+    if(this.body){this.fx.streams.release(this.body);this.body.dispose();}
+    for(const p of this.pieces.values())if(!p.borrowed)this.drive.sim.world.removeRigidBody(p.body);
+    this.pieces.clear();this.pending.length=0;
+  }
+}
+
+export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x:number,z:number,from:number)=>number,solid:(x:number,z:number,r:number)=>boolean, nearCars:(x:number,z:number,r:number)=>(TrafficCar & {velocity?:V3})[]){
+  const [organs]=await Promise.all([loadModel("davi-organs"),loadInterior("davi")]);
+  const collision=(ax:number,ay:number,az:number,bx:number,by:number,bz:number,out:SolidHit)=>{
+    const dx=bx-ax,dy=by-ay,dz=bz-az,length=Math.hypot(dx,dy,dz);
+    if(!length)return false;
+    const ray=new RAPIER.Ray({x:ax,y:ay,z:az},{x:dx/length,y:dy/length,z:dz/length});
+    const hit=drive.sim.world.castRayAndGetNormal(ray,length,true,undefined,groups(BODY,GROUND | WALL | PROP));
+    if(hit){const at=ray.pointAt(hit.timeOfImpact);Object.assign(out,at,{nx:hit.normal.x,ny:hit.normal.y,nz:hit.normal.z,top:hit.normal.y>.55});return true;}
+    if(!solid(bx,bz,.02) || solid(ax,az,.02))return false;
+    const flat=Math.hypot(dx,dz)||1;
+    Object.assign(out,{x:ax,y:ay,z:az,nx:-dx/flat,ny:0,nz:-dz/flat,top:false});return true;
+  };
+  const fx=new WorkshopEffects(scene,10,collision);
+  const ray=new T.Ray(), segment=new T.Line3(),center=new T.Vector3(),onRay=new T.Vector3(),onBody=new T.Vector3();
+  const street=drive.sim.street;
+  function knock(person:CastPerson,velocity:V3){
+    if(person.ragdoll && person.ped?.state!=="down")return;
+    if(!person.ped){
+      const {x,y,z}=person.position, index=street.addPed({ax:x,az:z,bx:x,bz:z,y,speed:0,look:0});
+      const ped=person.ped=street.peds[index];ped.external=true;
+      ped.makeRagdoll=(world,v)=>{person.ragdoll=new CastRagdoll(person,ped,world,v);};
+      person.releasePed=()=>{street.releasePed(ped);person.ped=undefined;person.releasePed=undefined;};
+    }
+    street.knockPed(street.peds.indexOf(person.ped),velocity);
+  }
+  function hit(person:CastPerson,at:V3,dir:V3,amount:number,blade=false){
+    const alive=person.health>0;
+    person.health=Math.max(0,person.health-amount);
+    if(person.ped)person.ped.panic=2.8;
+    if(!person.health && (!person.ragdoll || person.ped?.state==="down"))knock(person,{x:dir.x*3,y:1.2,z:dir.z*3});
+    person.forced=true;
+    person.injury??=new CityInjury(person,scene,drive,organs.scene,fx);
+    const inverse=person.worldMatrix.clone().invert();
+    person.injury.pending.push({local:new T.Vector3().copy(at).applyMatrix4(inverse),dir:new T.Vector3().copy(dir).transformDirection(inverse),amount,blade});
+    fx.impact(at,{x:-dir.x,y:-dir.y,z:-dir.z},blade,alive && !person.health);
+    return alive && !person.health;
+  }
+  return {
+    fx,hit,
+    hitPed(ped:import("../drive/street").Ped,at:V3,dir:V3,amount:number,blade=false){
+      const person=[...people].find(p=>p.ped===ped);
+      if(person)hit(person,at,dir,amount,blade);
+    },
+    pieceOwner(handle:number){
+      for(const person of people)if(person.injury?.ownsPiece(handle))return person;
+    },
+    trace(o:V3,d:V3,reach:number){
+      ray.origin.copy(o);ray.direction.copy(d);
+      let best=reach,person:CastPerson|undefined;
+      for(const candidate of people){
+        if(!candidate.visible || candidate.kind==="player")continue;
+        const m=candidate.worldMatrix;
+        center.set(0,candidate.pose==="seat"?1.2:.9,0).applyMatrix4(m);
+        if(ray.distanceSqToPoint(center)>1.4**2)continue;
+        const test=(radius:number)=>{
+          const distance=ray.distanceSqToSegment(segment.start,segment.end,onRay,onBody);
+          if(distance>radius*radius)return;
+          const at=onRay.distanceTo(ray.origin)-Math.sqrt(Math.max(0,radius*radius-distance));
+          if(at>.12 && at<best){best=at;person=candidate;}
+        };
+        if(candidate.actor){
+          for(const [i,role] of injuryRoles.entries()){
+            const bone=candidate.actor.bone(role);
+            if(!bone)continue;
+            bone.getWorldPosition(segment.start);
+            const end=endRoles[i] && candidate.actor.bone(endRoles[i]!);
+            if(end)end.getWorldPosition(segment.end);
+            else segment.end.set(0,.13,0).applyMatrix4(bone.matrixWorld);
+            test(rad[i]);
+          }
+        } else {
+          segment.start.set(0,candidate.pose==="seat"?.62:.16,0).applyMatrix4(m);
+          segment.end.set(0,1.59,0).applyMatrix4(m);
+          test(.30);
+        }
+      }
+      return person?{person,distance:best}:undefined;
+    },
+    blast(at:V3){
+      fx.blast(at);
+      for(const p of people)if(p.visible && p.kind!=="player"){
+        const here=p.position.clone();here.y+=1;
+        const d=here.distanceTo(at);if(d>=7)continue;
+        hit(p,here,here.clone().sub(at).normalize(),200*(1-d/8));
+      }
+    },
+    update(dt:number){
+      // Extend the street sim's player-car sweep to every visible crowd and every nearby traffic body.
+      const focus=drive.walkerFocus??drive.car.pos;
+      const vehicles:{x:number;y:number;z:number;yaw:number;length:number;width:number;height:number;vx:number;vz:number;speed:number;source?:TrafficCar}[]=nearCars(focus.x,focus.z,175).filter(c=>c.speed>2.5).map(c=>({
+        ...dimensions[c.type],x:c.x,y:c.y,z:c.z,yaw:c.yaw,vx:c.velocity?.x??Math.sin(c.yaw)*c.speed,vz:c.velocity?.z??-Math.cos(c.yaw)*c.speed,speed:c.speed,source:c}));
+      for(const car of drive.sim.cars)if(car.body.isEnabled() && car.speed>2.5)vehicles.push({length:car.spec.length,width:car.spec.width,
+        height:1.7,x:car.pos.x,y:car.pos.y-.5,z:car.pos.z,yaw:car.yaw,vx:car.vel.x,vz:car.vel.z,speed:car.speed});
+      for(const car of vehicles){
+        const fx=Math.sin(car.yaw),fz=-Math.cos(car.yaw),reach=Math.min(5,car.speed*dt);
+        for(const p of people){
+          if(!p.visible || (p.ragdoll && p.ped?.state!=="down") || p.kind==="player" || p.kind==="passenger" || p.kind==="story passenger")continue;
+          const dx=p.position.x-car.x,dz=p.position.z-car.z,dy=p.position.y-car.y;
+          if(p.kind==="rider" && p.root.userData.vehicle===car.source)continue;
+          if(dy>car.height || dy< -1.65 || Math.abs(dx*fz-dz*fx)>car.width*.5+.22)continue;
+          const along=dx*fx+dz*fz;
+          if(along>car.length*.5+.2 || along< -car.length*.5-reach)continue;
+          const v={x:car.vx*.8,y:1.3+Math.min(3,car.speed*.09),z:car.vz*.8};
+          knock(p,v);hit(p,p.position.clone().add(new T.Vector3(0,.9,0)),new T.Vector3().copy(v).normalize(),Math.min(220,40+car.speed*4));p.health=0;
+        }
+      }
+      for(const p of people)if(p.injury)p.injury.update(dt);
+      fx.update(dt,p=>ground(p.x,p.z,p.y+.4));
+    },
+    clear(){
+      for(const p of people){p.injury?.dispose();p.injury=undefined;p.releasePed?.();p.ragdoll=undefined;p.forced=false;p.health=100;p.fall=0;}
+      fx.clear();
+    },
+    stats(){return [...people].filter(p=>p.injury?.body).map(p=>({id:p.id,kind:p.kind,...p.injury!.body!.stats()}));}
+  };
+}

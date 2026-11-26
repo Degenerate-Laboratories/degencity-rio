@@ -4,6 +4,10 @@ import * as THREE from "three/webgpu";
 import { positionWorld, uniform } from "three/tsl";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { loadModel } from "./assets";
+import { attachCostume, type loadCostume } from "./costume";
+import { DestructibleBody } from "./destruction";
+import { createWeaponArt } from "./weapon-art";
+import { weapons, type WeaponId } from "./weapons";
 import type { CombatSim, Segment, V3, Zone } from "./sim";
 
 const bone = (name: string) => `mixamorig${name}`;
@@ -73,9 +77,9 @@ function reach(upper: THREE.Object3D, fore: THREE.Object3D, hand: THREE.Object3D
 }
 
 export async function loadCharacterKit(): Promise<Kit> {
-  const [soldier, pistol] = await Promise.all([loadModel("soldier"), loadModel("p226-world")]);
-  const scene = soldier.scene;
-  const clips = new Map(soldier.animations.map(clip => [clip.name, clip]));
+  const [motion, pistol] = await Promise.all([loadModel("motion-rig"), loadModel("p226-world")]);
+  const scene = motion.scene;
+  const clips = new Map(motion.animations.map(clip => [clip.name, clip]));
   scene.traverse(node => {
     const mesh = node as THREE.SkinnedMesh;
     if (!mesh.isMesh) return;
@@ -138,8 +142,11 @@ export async function loadCharacterKit(): Promise<Kit> {
 
 export class Character {
   readonly root = new THREE.Group();
+  readonly destruction?: DestructibleBody;
+  get castId() { return this.costume?.id; }
   readonly muzzle = new THREE.Object3D();
   private readonly model: THREE.Object3D;
+  private readonly costume?: ReturnType<typeof attachCostume>;
   private readonly mixer: THREE.AnimationMixer;
   private readonly base = new Map<string, THREE.AnimationAction>();
   private readonly reloadAction: THREE.AnimationAction;
@@ -167,8 +174,12 @@ export class Character {
   private dead = false;
   private limp = false;
   readonly gun: THREE.Object3D;
+  rotor?: THREE.Object3D;
+  private readonly gunMeshes: THREE.Object3D[] = [];
+  private readonly gunArt = new Map<WeaponId, THREE.Object3D>();
 
-  constructor(private readonly kit: Kit, own = false) {
+  constructor(private readonly kit: Kit, own = false, costume?: Awaited<ReturnType<typeof loadCostume>>,
+    private readonly armory?: ReadonlyMap<WeaponId, THREE.Group>) {
     const model = this.model = clone(kit.scene);
     model.scale.setScalar(kit.scale);
     this.root.add(model);
@@ -178,6 +189,7 @@ export class Character {
     this.neck = find("Neck");
     // The pistol rides the right hand bone. The source model is twice life size and the rig is in centimetres.
     const gun = this.gun = clone(kit.gun);
+    gun.traverse(node => { if ((node as THREE.Mesh).isMesh) this.gunMeshes.push(node); });
     gun.getObjectByName("SpareMagazine")!.visible = false;
     gun.scale.setScalar(kit.seat.scale);
     gun.quaternion.copy(kit.seat.quaternion);
@@ -186,12 +198,19 @@ export class Character {
     gun.add(this.muzzle);
     find("RightHand").add(gun);
     this.arms = (["Right", "Left"] as const).map(side => [find(`${side}Arm`), find(`${side}ForeArm`), find(`${side}Hand`)]);
-    if (own) model.traverse(node => {
+    if (costume) {
+      this.costume = attachCostume(costume, model, this.root);
+      if (!own) this.destruction = new DestructibleBody(this.costume);
+      model.traverse(node => { if ((node as THREE.SkinnedMesh).isSkinnedMesh) node.visible = false; });
+    }
+    if (own) (this.costume?.root ?? model).traverse(node => {
       const mesh = node as THREE.Mesh;
       if (!mesh.isMesh) return;
       const swap = (source: THREE.Material) => {
         const from = source as THREE.MeshStandardMaterial, material = new THREE.MeshStandardNodeMaterial();
         material.color.copy(from.color); material.roughness = from.roughness; material.metalness = from.metalness; material.map = from.map;
+        material.normalMap = from.normalMap; material.roughnessMap = from.roughnessMap; material.metalnessMap = from.metalnessMap;
+        material.alphaTest = from.alphaTest; material.side = from.side; material.transparent = from.transparent;
         material.maskNode = positionWorld.y.lessThan(this.cut);
         // The shadow pass keeps the whole body. A constant mask drops the shadow, so this is a test that always passes.
         material.maskShadowNode = positionWorld.y.lessThan(1e6);
@@ -227,6 +246,7 @@ export class Character {
 
   /** Restores a living actor after a retry. */
   revive() {
+    this.destruction?.reset();
     this.dead = this.limp = false;
     this.overlay = this.overlayHold = this.jerk = this.headJerk = 0;
     for (const action of [this.deathAction, this.reloadAction, this.hitAction]) action.stop();
@@ -236,6 +256,28 @@ export class Character {
   }
 
   shoot() { if (!this.dead) this.kick = 1; }
+
+  equip(id: WeaponId) {
+    this.rotor = undefined;
+    const packed = this.armory?.get(id);
+    const useRigGun = id === "sidearm" && !packed;
+    for (const mesh of this.gunMeshes) mesh.visible = useRigGun;
+    for (const art of this.gunArt.values()) art.visible = false;
+    this.muzzle.position.set(0, id === "sidearm" ? 0.09 : 0.15, id === "sidearm" ? -0.1 : -2 * weapons[id].length);
+    if (useRigGun) return;
+    let art = this.gunArt.get(id);
+    if (!art) {
+      art = packed?.clone() ?? createWeaponArt(id);
+      art.scale.setScalar(2);
+      art.position.copy(grip).multiplyScalar(2);
+      this.gun.add(art);
+      this.gunArt.set(id, art);
+    }
+    art.visible = true;
+    this.rotor = art.getObjectByName("rotor");
+    const socket = art.getObjectByName("court-muzzle");
+    if (socket) this.muzzle.position.copy(socket.position).multiplyScalar(2).add(art.position);
+  }
 
   reload(duration: number) {
     if (this.dead) return;
@@ -321,6 +363,17 @@ export class Character {
       }
     }
     this.root.updateMatrixWorld(true);
+    this.updateCostume();
+  }
+
+  private updateCostume() {
+    this.costume?.update();
+    this.destruction?.followCuts();
+    const wrist = this.costume?.rightHand;
+    if (wrist) {
+      this.gun.parent!.worldToLocal(wrist.getWorldPosition(v));
+      this.gun.position.copy(this.kit.seat.position).add(v);
+    }
   }
 
   /** Brings the pistol up to the eye line along the aim, both hands on it. The authored clips only carry it at the chest. */
@@ -344,18 +397,18 @@ export class Character {
   }
 
   /** Sends the animated hit-zone bones to the simulation. */
-  writePose(sim: CombatSim) {
+  writePose(sim: CombatSim, actor = 0) {
     for (const [i, part] of this.bones.entries()) {
       part.matrixWorld.decompose(v, q, v2);
       if (!this.boneScale[i]) this.boneScale[i] = v2.clone();
-      sim.poseLink(i, v.x, v.y, v.z, q.x, q.y, q.z, q.w);
+      sim.poseLink(i, v.x, v.y, v.z, q.x, q.y, q.z, q.w, actor);
     }
   }
 
   /** Takes the bones from the settling ragdoll. Bones between links keep their last animated pose. */
-  readRagdoll(sim: CombatSim, alpha: number) {
+  readRagdoll(sim: CombatSim, alpha: number, actor = 0) {
     this.limp = true;
-    const a = sim.rigPrev, b = sim.rigNow;
+    const { previous: a, current: b } = sim.rigAt(actor);
     for (const [i, part] of this.bones.entries()) {
       const o = i * 7;
       v.set(a[o], a[o + 1], a[o + 2]).lerp(v2.set(b[o], b[o + 1], b[o + 2]), alpha);
@@ -365,5 +418,6 @@ export class Character {
       m.decompose(part.position, part.quaternion, v2);
     }
     this.root.updateMatrixWorld(true);
+    this.updateCostume();
   }
 }

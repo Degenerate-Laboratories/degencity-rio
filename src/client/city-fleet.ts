@@ -1,0 +1,81 @@
+import * as T from "three/webgpu";
+import {Car} from "../drive/car";
+import {cars,heavy,type CarSpec} from "../drive/cars";
+import {dimensions,type TrafficPose} from "../world/traffic-fleet";
+import type {Traffic} from "../world/traffic";
+import type {createRaceCar} from "./race-car";
+import type {createRaceVenues} from "../world/race-venues";
+
+type City=Awaited<ReturnType<typeof createRaceCar>>;
+type Venue=ReturnType<typeof createRaceVenues>["parkedCars"][number];
+interface Owned{car:Car;skin?:TrafficPose}
+export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<typeof createRaceVenues>,solid:(x:number,z:number,r:number)=>boolean,changed:()=>void){
+  const drive=host.city,starter:Owned={car:drive.car},owned:Owned[]=[starter],taken=new Set<Venue>();
+  let current=starter;
+  const rotation=new T.Euler(0,0,0,"YXZ"),quat=new T.Quaternion();
+  function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec){
+    const d=dimensions[skin.type],base=cars.find(c=>c.id===skin.type)??cars[0];
+    const mass=d.mass>2000?d.mass:Math.max(skin.type==="bike"?180:900,d.mass*2.7);
+    const spec=raceSpec??{...heavy(base,mass/base.mass),id:skin.type,name:skin.type,length:d.length,width:d.width,
+      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed:d.mass>3000?27:base.topSpeed};
+    const car=new Car(drive.sim.world,spec,skin);
+    const entry={car,skin:{...skin,driverTaken:true,flash:0}};
+    owned.push(entry);current=entry;drive.selectCar(car);
+    car.body.setLinvel({x:Math.sin(skin.yaw)*speed,y:0,z:-Math.cos(skin.yaw)*speed},true);
+    changed();
+  }
+  function update(x:number,z:number){
+    if(current.skin){
+      const c=current.car,p=current.skin,rot=c.body.rotation();
+      rotation.setFromQuaternion(quat.set(rot.x,rot.y,rot.z,rot.w));
+      Object.assign(p,{x:c.pos.x,y:c.pos.y-.5,z:c.pos.z,yaw:c.yaw,pitch:-rotation.x,roll:-rotation.z,
+        braking:c.brakeLight>.1,steer:c.steer,wheelAngle:c.wheels[0].spin});
+    }
+    const visible=owned.filter(o=>o.skin && Math.hypot(o.skin.x-x,o.skin.z-z)<400)
+      .sort((a,b)=>Math.hypot(a.skin!.x-x,a.skin!.z-z)-Math.hypot(b.skin!.x-x,b.skin!.z-z)).slice(0,64);
+    traffic.playerVehicles.splice(0,traffic.playerVehicles.length,...visible.map(o=>o.skin!));
+  }
+  function find(x:number,y:number,z:number){
+    let result:{distance:number;enter():void}|undefined;
+    function offer(v:{x:number;y:number;z:number;yaw:number},width:number,length:number,enter:()=>void){
+      if(Math.abs(v.y-y)>1.5)return;
+      const fx=Math.sin(v.yaw),fz=-Math.cos(v.yaw),dx=x-v.x,dz=z-v.z;
+      const side=dx*(-fz)+dz*fx,along=dx*fx+dz*fz,offset=Math.min(length*.37,Math.max(-length*.37,along));
+      const sx=v.x+fx*offset-fz*Math.sign(side)*(width*.5+.35),sz=v.z+fz*offset+fx*Math.sign(side)*(width*.5+.35);
+      const distance=Math.hypot(x-sx,z-sz);
+      if(distance>2.3 || (result && distance>=result.distance))return;
+      for(let t=.25;t<=1;t+=.25)if(solid(x+(sx-x)*t,z+(sz-z)*t,.08))return;
+      result={distance,enter};
+    }
+    for(const o of owned)if(o!==current){
+      const p=o.skin??{...o.car.pos,y:o.car.pos.y-.5,yaw:o.car.yaw};
+      offer(p,o.car.spec.width,o.car.spec.length,()=>{current=o;drive.selectCar(o.car);});
+    }
+    for(const c of traffic.vehiclesNear(x,z,12)){
+      const d=dimensions[c.type];
+      offer(c,d.width,d.length,()=>{
+        const speed=c.speed;host.life.bodies?.forget(c);traffic.seize(c);traffic.retire(c);take(c,speed);
+      });
+    }
+    for(const [car,source] of drive.raceVehicles){
+      const p={...car.pos,y:car.pos.y-.5,yaw:car.yaw};
+      offer(p,car.spec.width,car.spec.length,()=>{
+        source.take();
+        take({...p,type:car.spec.id as TrafficPose["type"],taxi:false,paint:source.paint,signal:0,badge:0,pitch:0,roll:0,steer:0,wheelAngle:0,braking:false},car.vLong,car.spec);
+      });
+    }
+    for(const v of venues.parkedCars)if(!taken.has(v)){
+      const d=dimensions.sedan;
+      offer(v,d.width,d.length,()=>{
+        taken.add(v);v.node.visible=false;
+        take({x:v.x,y:v.y,z:v.z,yaw:v.yaw,paint:v.paint,type:"sedan",taxi:false,pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0},0);
+      });
+    }
+    return result;
+  }
+  return {find,update,get current(){return current;},reset(){
+    drive.selectCar(starter.car);current=starter;
+    for(const o of owned.splice(1))drive.sim.world.removeRigidBody(o.car.body);
+    for(const v of taken)v.node.visible=true;taken.clear();traffic.playerVehicles.length=0;
+  }};
+}

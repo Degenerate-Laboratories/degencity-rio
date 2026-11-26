@@ -106,3 +106,10 @@ export const posts = [
 ] as const;
 
 export const opponentSpawn = { x: 4.6, y: 0, z: -4.5, yaw: Math.PI };
+
+// Two running circuits in the clear lanes on either side of the court's cover.
+export const runningCircuits = [
+  [[-4.9, -4.8], [-1, -3.9], [-1, 4], [-2.75, 5.8], [-5.35, 4.9]],
+  [[1.35, -5.9], [4.4, -7], [7.4, -5.4], [7.1, -3.2], [5.05, -1.65], [5.1, 1.6],
+    [6.6, 4.9], [4.7, 6.2], [2.7, 4.55], [3.85, 1.45], [3.75, 0.15], [1.5, -1.85]],
+] as const;

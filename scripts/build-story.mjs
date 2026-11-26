@@ -59,7 +59,7 @@ readFileSync(root + source, "utf8").split(/\r?\n/).forEach((raw, index) => {
   }
   if (!scene || !/^[-*+] /.test(line)) return;
 
-  const spoken = line.match(/^- `(\d+\.\d+\.\d+)([wl])?` ([^(:`]+?)(?: \(([^)]*)\))?:(?: (.+))?$/);
+  const spoken = line.match(/^- `(\d+\.\d+\.\d+)([wlc])?` ([^(:`]+?)(?: \(([^)]*)\))?:(?: (.+))?$/);
   if (spoken) {
     const [, id, take, speaker, direction = "", text = ""] = spoken;
     if (!id.startsWith(scene.id + ".")) fail(at, `line ${id} is in scene ${scene.id}`);

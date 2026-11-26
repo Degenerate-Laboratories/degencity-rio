@@ -55,7 +55,11 @@ for zone in DETAIL.values():
     x,z=project(*zone["origin"]);r=zone["extent"]
     rects.append(box(x-r,z-r,x+r,z+r))
 DETAIL_BOUNDS=unary_union(rects)
-REGION=SQUARE.union(DETAIL_BOUNDS).union(box(-480,-610,240,40))
+# The atlas keeps a band of coast beyond the square: the Copacabana fort headland, Arpoador and the first
+# kilometre of Ipanema beach, which the planning square sliced through. Same boxes as the atlas builder.
+OVERHANGS=[(4090,-1100,5580,0)]
+REGION=SQUARE.union(DETAIL_BOUNDS).union(box(-480,-610,240,40)).union(
+    unary_union([Polygon([from_atlas(p) for p in [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]]) for x0,y0,x1,y1 in OVERHANGS]))
 MINX,MINZ,MAXX,MAXZ=REGION.bounds
 
 def compile_map(args):

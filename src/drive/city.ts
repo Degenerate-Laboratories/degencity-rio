@@ -20,7 +20,8 @@ export interface CityGround {
 
 export class CityDrive {
   readonly sim: DriveSim;
-  readonly car: Car;
+  readonly raceVehicles=new Map<Car,{paint:number;take():void}>();
+  get car():Car {return this.sim.cars[0];}
   /** Called when a ground cell comes in (true) or is dropped (false), so the game can fill or clear its streets. */
   onCell?: (key: string, live: boolean) => void;
   /** Everything the sim reported during the last update, across all of its steps. */
@@ -32,6 +33,7 @@ export class CityDrive {
   beforeStep?: (step: number, steps: number) => void;
   /** Milliseconds the slowest ground cell took to build, for the frame-time record. */
   slowestBuild = 0;
+  walkerFocus?: {x:number;z:number};
   private readonly ground: CityGround;
   private readonly cells = new Map<string, Collider[]>();
   private readonly patch: RigidBody;
@@ -43,13 +45,17 @@ export class CityDrive {
   static async create(spec: CarSpec, ground: CityGround, pose: Pose) {
     const drive = new CityDrive(await DriveSim.create(), ground);
     drive.stream(pose.x, pose.z, 9);
-    (drive as { car: Car }).car = drive.sim.addCar(spec, pose);
+    drive.sim.addCar(spec, pose);
     drive.car.assist = true;
     return drive;
   }
 
+  selectCar(car:Car){
+    this.sim.selectPlayerCar(car);this.good=undefined;this.stuck=0;this.pending=0;this.sinceBlocked=9;
+  }
+
   private constructor(sim: DriveSim, ground: CityGround) {
-    this.sim = sim; this.ground = ground; this.car = undefined as unknown as Car;
+    this.sim = sim; this.ground = ground;
     this.patch = sim.addMovingGround(7, 7);
     this.patch.setTranslation({ x: 0, y: -1000, z: 0 }, false);
   }
@@ -85,16 +91,23 @@ export class CityDrive {
    */
   stream(x: number, z: number, budget = 1) {
     const { cell } = this.ground, cx = Math.floor(x / cell), cz = Math.floor(z / cell);
-    const wanted: [number, number, number][] = [];
-    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) {
-      if (!this.cells.has(i + "_" + j)) wanted.push([i, j, Math.hypot((i + 0.5) * cell - x, (j + 0.5) * cell - z)]);
+    const wanted: [number, number, number][] = [], requested = new Set<string>();
+    const centres = [[cx,cz]];
+    if (this.walkerFocus) {
+      const px=Math.floor(this.walkerFocus.x/cell), pz=Math.floor(this.walkerFocus.z/cell);
+      if (px!==cx || pz!==cz) centres.push([px,pz]);
+    }
+    for (const [col,row] of centres) for (let i=col-1;i<=col+1;i++) for(let j=row-1;j<=row+1;j++) {
+      const key=i+"_"+j;
+      if(this.cells.has(key) || requested.has(key))continue;
+      requested.add(key);wanted.push([i,j,Math.hypot(i-col,j-row)]);
     }
     wanted.sort((a, b) => a[2] - b[2]);
     let built = 0;
     for (const [i, j] of wanted.slice(0, budget)) { this.build(i + "_" + j); built++; }
     for (const [key, colliders] of this.cells) {
       const [i, j] = key.split("_").map(Number);
-      if (Math.max(Math.abs(i - cx), Math.abs(j - cz)) <= 2) continue;
+      if (centres.some(([col,row])=>Math.max(Math.abs(i-col),Math.abs(j-row))<=2)) continue;
       for (const collider of colliders) this.sim.removeGround(collider);
       this.cells.delete(key);
       this.onCell?.(key, false);
@@ -116,6 +129,7 @@ export class CityDrive {
 
   /** Put the car somewhere, stopped, with ground already under it. `terrain` is the city's own ground height. */
   place(pose: Pose, full = true, terrain?: (x: number, z: number, from?: number) => number) {
+    this.walkerFocus=undefined;
     this.stream(pose.x, pose.z, 9);
     if (terrain) this.underlay(pose.x, pose.z, pose.y, terrain, true);
     // A ray only sees colliders the world has stepped with.

@@ -54,7 +54,7 @@ try {
     configFile: join(root, "vite.config.ts"),
     build: { outDir: join(staging, "play"), emptyOutDir: true, sourcemap: false },
   });
-  for (const entry of ["index.html", "play/index.html", "devblog/index.html", "review/index.html", "gyms/combat/index.html", "gyms/driving/index.html"]) {
+  for (const entry of ["index.html", "play/index.html", "devblog/index.html", "review/index.html", "gyms/combat/index.html", "gyms/combat/workshop/index.html", "gyms/driving/index.html"]) {
     if (!(await stat(join(staging, entry))).isFile()) {
       throw new Error(`Missing public entry: /${entry}`);
     }

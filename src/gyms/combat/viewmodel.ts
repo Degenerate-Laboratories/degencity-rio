@@ -1,6 +1,9 @@
 // First-person arms and sidearm. The rig hangs off the camera at a fifth of its size, so it keeps its framing,
 // takes the scene's light and can never reach into a wall. Every motion is a pose blend or a spring.
 import * as THREE from "three/webgpu";
+import { Spring } from "./spring";
+import { createWeaponArt } from "./weapon-art";
+import { weapons, type WeaponId } from "./weapons";
 
 const scale = 0.2;
 const hipFov = 52, aimFov = 42;
@@ -14,19 +17,6 @@ function key(t: number, keys: [number, number][]) {
     return keys[i - 1][1] + (keys[i][1] - keys[i - 1][1]) * smooth((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0]));
   }
   return keys[keys.length - 1][1];
-}
-
-class Spring {
-  x = 0; v = 0;
-  constructor(private readonly k: number, private readonly ratio: number) {}
-  step(dt: number, target = 0) {
-    // Two half steps keep the stiff wrist spring stable on a slow frame.
-    for (let i = 0; i < 2; i++) {
-      this.v += (-this.k * (this.x - target) - 2 * this.ratio * Math.sqrt(this.k) * this.v) * dt / 2;
-      this.x += this.v * dt / 2;
-    }
-    return this.x;
-  }
 }
 
 export interface ViewState {
@@ -47,6 +37,12 @@ export class ViewModel {
   private readonly slide: THREE.Object3D;
   private readonly magazine: THREE.Object3D;
   private readonly muzzle: THREE.Object3D;
+  private readonly muzzleRest: THREE.Vector3;
+  private readonly weaponParts: THREE.Object3D[];
+  private readonly tools = new Map<WeaponId, THREE.Object3D>();
+  private weapon: WeaponId = "sidearm";
+  rotor?: THREE.Object3D;
+  private slash = 0;
   private readonly port: THREE.Object3D;
   private readonly hand: THREE.Object3D;
   private readonly upper: THREE.Object3D;
@@ -58,22 +54,24 @@ export class ViewModel {
   private readonly handRest = new THREE.Vector3();
   private readonly sightY: number;
   private readonly reach: [number, number];
-  private readonly flip = new Spring(420, 0.52);
-  private readonly push = new Spring(520, 0.6);
-  private readonly twist = new Spring(300, 0.5);
-  private readonly swayX = new Spring(100, 0.68);
-  private readonly swayY = new Spring(100, 0.68);
+  private readonly flip = new Spring(420, 0.52, 2);
+  private readonly push = new Spring(520, 0.6, 2);
+  private readonly twist = new Spring(300, 0.5, 2);
+  private readonly swayX = new Spring(100, 0.68, 2);
+  private readonly swayY = new Spring(100, 0.68, 2);
   private slideT = 1;
   private locked = false;
   private dropped = false;
   private time = 0;
   private reload = 0;
 
-  constructor(model: THREE.Object3D) {
+  constructor(model: THREE.Object3D, private readonly armory?: ReadonlyMap<WeaponId, THREE.Group>) {
     const find = (name: string) => model.getObjectByName(name)!;
     this.slide = find("ChargingHandle");
     this.magazine = find("Magazine");
     this.muzzle = find("MuzzleSocket");
+    this.muzzleRest = this.muzzle.position.clone();
+    this.weaponParts = ["Body", "ChargingHandleGeometry", "MagazineGeometry"].map(find);
     this.port = find("EjectionPort");
     this.hand = find("IK_Hand_Cntrl_L");
     this.upper = find("UpArm_L");
@@ -112,9 +110,38 @@ export class ViewModel {
     this.twist.v += (Math.random() - 0.5) * 3 * kick;
   }
 
+  equip(id: WeaponId) {
+    this.weapon = id;
+    this.rotor = undefined;
+    this.reset();
+    const packed = this.armory?.get(id);
+    const useRigGun = id === "sidearm" && !packed;
+    for (const part of this.weaponParts) part.visible = useRigGun;
+    for (const tool of this.tools.values()) tool.visible = false;
+    this.muzzle.position.copy(this.muzzleRest);
+    if (useRigGun) return;
+    let tool = this.tools.get(id);
+    if (!tool) {
+      tool = packed?.clone() ?? createWeaponArt(id);
+      this.pose.add(tool);
+      this.tools.set(id, tool);
+    }
+    tool.visible = true;
+    this.rotor = tool.getObjectByName("rotor");
+    this.pose.updateMatrixWorld(true);
+    const parent = this.muzzle.parent!;
+    const socket = tool.getObjectByName("court-muzzle");
+    if (socket) socket.getWorldPosition(v);
+    else this.pose.localToWorld(v.set(0, 0.075, -weapons[id].length));
+    this.muzzle.position.copy(parent.worldToLocal(v));
+  }
+
+  swing() { this.slash = 0.23; }
+
   reset() {
     this.locked = this.dropped = false;
     this.slideT = 1; this.reload = 0;
+    this.slash = 0;
     for (const spring of [this.flip, this.push, this.twist, this.swayX, this.swayY]) spring.x = spring.v = 0;
   }
 
@@ -134,6 +161,8 @@ export class ViewModel {
   update(s: ViewState) {
     const dt = Math.min(s.dt, 0.05);
     this.time += dt;
+    this.slash = Math.max(0, this.slash - dt);
+    const swing = Math.sin(this.slash / 0.23 * Math.PI);
     // The rig keeps its own field of view while the world zooms and widens around it.
     const wide = Math.tan(s.fov * deg / 2) / Math.tan((hipFov + (aimFov - hipFov) * s.aim) * deg / 2);
     this.root.scale.set(scale * wide, scale * wide, scale);
@@ -148,15 +177,17 @@ export class ViewModel {
     const lagY = this.swayY.step(dt, THREE.MathUtils.clamp(s.lookY * 0.0016, -0.09, 0.09) * (1 - 0.8 * aim));
 
     // Hip pose, sights on the eye line when aimed, a low carry at a sprint and a cant toward the support hand to reload.
+    const longGun = weapons[this.weapon].length >= 0.39;
+    const sightHeight = this.weapon === "minigun" ? 0.15 : longGun ? 0.119 : this.sightY;
     this.pose.position.set(
-      0.062 * hip + sprint * -0.015 + r * -0.065 + s.bobX * bob + lagX * 0.06,
-      -0.094 * hip - this.sightY * aim - sprint * 0.035 + r * 0.1 + s.bobY * bob + breath + lagY * 0.05,
-      -0.335 * hip - 0.48 * aim + sprint * 0.05 + r * 0.03 + back,
+      (longGun ? 0.102 : 0.062) * hip + sprint * -0.015 + r * -0.065 + s.bobX * bob + lagX * 0.06,
+      (longGun ? -0.175 : -0.094) * hip - sightHeight * aim - sprint * 0.035 + r * 0.1 + s.bobY * bob + breath + lagY * 0.05,
+      (longGun ? -0.49 : -0.335) * hip - 0.48 * aim + sprint * 0.05 + r * 0.03 + back,
     );
     e.set(
-      (1.2 * hip - sprint * 16 + r * 30) * deg + kick + lagY * 0.6,
-      (2.2 * hip + sprint * 34 + r * 10) * deg + lagX * 0.8,
-      (-2 * hip + sprint * 16 - r * 36) * deg + roll * 0.05 + s.bobRoll * bob - lagX * 0.5,
+      (1.2 * hip - sprint * 16 + r * 30) * deg + kick + lagY * 0.6 + swing * 0.24,
+      (2.2 * hip + sprint * 34 + r * 10) * deg + lagX * 0.8 - swing * 0.75,
+      (-2 * hip + sprint * 16 - r * 36) * deg + roll * 0.05 + s.bobRoll * bob - lagX * 0.5 - swing * 0.4,
       "YXZ",
     );
     this.pose.quaternion.setFromEuler(e);
@@ -178,7 +209,7 @@ export class ViewModel {
     this.magazine.position.copy(this.magRest);
     if (carried) { this.magazine.position.y += (drop + 0.035) * 2; this.magazine.position.z += (pull - 0.01) * 2; }
     if (!s.reloading) this.dropped = false;
-    else if (!this.dropped && p > 0.34) { this.dropped = true; this.onMagazineDrop?.(); }
+    else if (!this.dropped && p > 0.34) { this.dropped = true; if (this.weapon === "sidearm") this.onMagazineDrop?.(); }
     this.magazine.visible = !(this.dropped && p < 0.46);
     // The arm starts each frame from its authored grip so the solve never accumulates twist.
     this.upper.quaternion.copy(this.restUpper);

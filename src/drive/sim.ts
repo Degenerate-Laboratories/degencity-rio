@@ -94,6 +94,18 @@ export class DriveSim {
     return car;
   }
 
+  selectPlayerCar(next:Car){
+    const old=this.cars[0];
+    if(old===next)return;
+    old.input={throttle:0,brake:0,steer:0,handbrake:1,nos:0};
+    old.body.setBodyType(RAPIER.RigidBodyType.Fixed,true);old.assist=false;
+    this.byCollider.delete(old.collider.handle);
+    next.body.setBodyType(RAPIER.RigidBodyType.Dynamic,true);next.assist=true;
+    this.cars[0]=next;this.byCollider.set(next.collider.handle,0);
+    const entrant=this.race?.entrants.find(e=>e.player);
+    if(entrant){entrant.car=next;entrant.last={...next.pos};next.frozen=this.race?.state==="countdown";}
+  }
+
   /** Height of the road or ground under a point, looking down from `y`. */
   groundAt(x: number, z: number, y: number) {
     const hit = this.world.castRay(new RAPIER.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), 40, true, undefined, groups(CAR, GROUND));
@@ -108,7 +120,10 @@ export class DriveSim {
     const player = race?.entrants.find(e => e.player);
     for (const rival of this.rivals) {
       const entrant = race?.entrants.find(e => e.car === rival.car);
-      const gap = racing && player && entrant ? (entrant.progress - player.progress) * (this.course!.length / race!.gates.length) : 0;
+      // The gap is in metres: progress counts gates, the course knows how long a gate is. A city sim holds rivals
+      // without a course of its own (the race course lives with the rival), so the light rubber band defaults off.
+      const gateLength = this.course?.length ?? 0;
+      const gap = racing && player && entrant && gateLength ? (entrant.progress - player.progress) * (gateLength / race!.gates.length) : 0;
       rival.update(dt, obstacles, gap, racing);
       // A rival's passenger takes a shot when someone is close and the mood is right.
       const index = this.cars.indexOf(rival.car);
@@ -117,7 +132,7 @@ export class DriveSim {
         if (this.cars.some((o, i) => i !== index && Math.hypot(o.pos.x - rival.car.pos.x, o.pos.z - rival.car.pos.z) < 28)) this.gunners[index].trigger();
       }
     }
-    for (const car of this.cars) car.step(dt);
+    for (const car of this.cars) if(car.body.isEnabled())car.step(dt);
     this.street.step(dt);
     for (const gunner of this.gunners) { gunner.step(dt); events.push(...gunner.events); gunner.events.length = 0; }
     this.world.step(this.queue);

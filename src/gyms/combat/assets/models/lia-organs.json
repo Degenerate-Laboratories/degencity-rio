@@ -1,0 +1,144 @@
+{
+  "parts": [
+    {
+      "id": "left-lung",
+      "supportRole": "chest",
+      "restPositionM": [
+        0.0606197,
+        1.1890399,
+        -0.0176128
+      ],
+      "collisionHalfExtentsM": [
+        0.0398651,
+        0.09184999999999999,
+        0.0534437
+      ]
+    },
+    {
+      "id": "right-lung",
+      "supportRole": "chest",
+      "restPositionM": [
+        -0.0612047,
+        1.19238,
+        -0.0189463
+      ],
+      "collisionHalfExtentsM": [
+        0.04084599999999999,
+        0.09853,
+        0.0539857
+      ]
+    },
+    {
+      "id": "heart",
+      "supportRole": "chest",
+      "restPositionM": [
+        0.0065865,
+        1.16399,
+        0.0413038
+      ],
+      "collisionHalfExtentsM": [
+        0.0259688,
+        0.06012000000000017,
+        0.0326411
+      ]
+    },
+    {
+      "id": "liver",
+      "supportRole": "spine",
+      "restPositionM": [
+        -0.0412597,
+        1.0487601,
+        -0.012915
+      ],
+      "collisionHalfExtentsM": [
+        0.0630617,
+        0.035069999999999935,
+        0.04416540000000001
+      ]
+    },
+    {
+      "id": "stomach",
+      "supportRole": "spine",
+      "restPositionM": [
+        0.0468296,
+        1.03874,
+        -0.0051271
+      ],
+      "collisionHalfExtentsM": [
+        0.0298505,
+        0.036739999999999995,
+        0.028959799999999997
+      ]
+    },
+    {
+      "id": "left-kidney",
+      "supportRole": "spine",
+      "restPositionM": [
+        0.0516949,
+        0.99031,
+        -0.0715803
+      ],
+      "collisionHalfExtentsM": [
+        0.024389,
+        0.04842999999999997,
+        0.030617900000000003
+      ]
+    },
+    {
+      "id": "right-kidney",
+      "supportRole": "spine",
+      "restPositionM": [
+        -0.0516992,
+        0.97528,
+        -0.0748273
+      ],
+      "collisionHalfExtentsM": [
+        0.024391,
+        0.04842999999999986,
+        0.03093
+      ]
+    },
+    {
+      "id": "bladder",
+      "supportRole": "hips",
+      "restPositionM": [
+        -1e-07,
+        0.8884401,
+        -0.006841
+      ],
+      "collisionHalfExtentsM": [
+        0.032434500000000005,
+        0.028390000000000026,
+        0.020475900000000002
+      ]
+    },
+    {
+      "id": "uterus",
+      "supportRole": "hips",
+      "restPositionM": [
+        -1e-07,
+        0.8867701,
+        -0.0551954
+      ],
+      "collisionHalfExtentsM": [
+        0.038833200000000005,
+        0.026719999999999966,
+        0.024012200000000004
+      ]
+    },
+    {
+      "id": "small-intestine",
+      "supportRole": "spine",
+      "restPositionM": [
+        -1e-07,
+        0.9218401,
+        -0.0030901
+      ],
+      "collisionHalfExtentsM": [
+        0.0679888,
+        0.06873409999999991,
+        0.0379962
+      ]
+    }
+  ]
+}

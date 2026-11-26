@@ -22,6 +22,9 @@ export function createCitySound() {
   let listener = { x: 0, z: 0, yaw: 0 }, lastShout = 0;
   const sirens: { osc: OscillatorNode; lfo: OscillatorNode; depth: GainNode; gain: GainNode; pan: StereoPannerNode; type: string }[] = [];
   let rotor: { gain: GainNode; pan: StereoPannerNode } | undefined;
+  // The takeover party's soundsystem: a kick-and-bass loop scheduled a beat ahead and placed like the sirens are.
+  let party: { at: Spot; gain: GainNode; pan: StereoPannerNode; next: number; step: number } | undefined;
+  const STEP_TIME = 60 / 96 / 4;
   const voices = () => speechSynthesis.getVoices();
   const portuguese = () => voices().find(v => v.lang.startsWith("pt-BR")) ?? voices().find(v => v.lang.startsWith("pt"));
 
@@ -96,6 +99,51 @@ export function createCitySound() {
       const { level, side } = at ? place(at, 420) : { level: 0, side: 0 };
       rotor.gain.gain.setTargetAtTime(0.55 * Math.sqrt(level), ctx.currentTime, 0.2);
       rotor.pan.pan.setTargetAtTime(side, ctx.currentTime, 0.2);
+    },
+    /** Each frame: the soundsystem at the takeover party, or nothing. The loop is four kick drums, off-beat hats
+     *  and a two-note bass, scheduled one step ahead, so placement follows the listener like everything else. */
+    party(at?: Spot) {
+      if (!ctx || !master) return;
+      const now = ctx.currentTime;
+      if (!party) {
+        const gain = ctx.createGain(), pan = ctx.createStereoPanner(), bass = ctx.createGain();
+        bass.gain.value = 0.8; bass.connect(gain); gain.connect(pan).connect(master);
+        party = { at: { x: 0, z: 0 }, gain, pan, next: now, step: 0 };
+      }
+      if (!at) { party.gain.gain.setTargetAtTime(0, now, 0.3); return; }
+      party.at = at;
+      const { level, side } = place(at, 120);
+      party.gain.gain.setTargetAtTime(this.muted ? 0 : 0.42 * level, now, 0.2);
+      party.pan.pan.setTargetAtTime(side, now, 0.2);
+      // Schedule every 16th up to a quarter second ahead, whatever the frame rate did.
+      while (party.next < now + 0.25) {
+        const when = Math.max(party.next, now + 0.02), step = party.step % 16, t = party.next;
+        party.next += STEP_TIME; party.step++;
+        if (level < 0.02) continue;
+        if (step % 4 === 0) {
+          // Kick: a sine that drops an octave and dies.
+          const o = ctx.createOscillator(), gain = ctx.createGain();
+          o.frequency.setValueAtTime(150, when); o.frequency.exponentialRampToValueAtTime(48, when + 0.12);
+          gain.gain.setValueAtTime(0.9, when); gain.gain.exponentialRampToValueAtTime(0.001, when + 0.24);
+          o.connect(gain).connect(party.gain); o.start(when); o.stop(when + 0.26);
+        }
+        if (step % 4 === 2 && noise) {
+          const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          filter.type = "highpass"; filter.frequency.value = 6000;
+          gain.gain.setValueAtTime(0.16, when); gain.gain.exponentialRampToValueAtTime(0.001, when + 0.07);
+          source.buffer = noise; source.connect(filter).connect(gain).connect(party.gain);
+          source.start(when, Math.random()); source.stop(when + 0.08);
+        }
+        if (step % 8 === 0 || step % 16 === 6) {
+          // Bass: one note a bar, answering six steps in.
+          const o = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          o.type = "sawtooth"; o.frequency.value = step === 0 ? 55 : 65.4;
+          filter.type = "lowpass"; filter.frequency.value = 320;
+          gain.gain.setValueAtTime(0.001, when); gain.gain.linearRampToValueAtTime(0.22, when + 0.05);
+          gain.gain.setTargetAtTime(0.001, when + STEP_TIME * 5, 0.1);
+          o.connect(filter).connect(gain).connect(party.gain); o.start(when); o.stop(when + STEP_TIME * 8);
+        }
+      }
     },
     honk(at: Spot, long = false) {
       if (!ctx || !master) return;

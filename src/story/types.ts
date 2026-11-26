@@ -2,6 +2,7 @@
 // into an ActScript, the director plays each scene's rows in order, and a scene's staging says only where it happens
 // and how it is shot. A new plotline is screenplay rows plus a few lines of staging.
 import type { Object3D, PerspectiveCamera } from "three/webgpu";
+import type { CityDrive } from "../drive/city";
 import type { ControllerState } from "../world/controller";
 import type { CoursePoint } from "../world/circuits";
 
@@ -24,8 +25,8 @@ export interface LineRow {
   channel?: "PHONE" | "RADIO" | "TAPE" | "O.S.";
   /** Empty for a wordless take such as a whistle. */
   text: string;
-  /** Present when the line plays only after a win ("w") or a loss ("l"). */
-  take?: "w" | "l";
+  /** Present when the line plays only after a win ("w"), a loss ("l") or a win the player chose to buy ("c"). */
+  take?: "w" | "l" | "c";
 }
 
 export interface EventRow {
@@ -89,12 +90,16 @@ export interface SceneContext {
   readonly rig: CameraRig;
   /** The story car, in RIDE scenes. */
   readonly ride?: Ride;
-  /** Facts that carry across scenes: `outcome` is "win" or "lose" after the race. */
+  /** Facts that carry across scenes: `outcome` is "win" or "lose" after the race, and every ask the player
+   *  answered is here as `choice:<arg>` with "yes" or "no". */
   readonly flags: Record<string, string>;
   /** Resolves after `seconds` of scene time. Resolves at once when the scene is being skipped. */
   wait(seconds: number): Promise<void>;
   /** Resolves on the first frame `test` is true. Skipping the scene (N) resolves it at once, like `wait`. */
   until(test: () => boolean): Promise<void>;
+  /** Run `fn` every frame for the rest of the scene: per-frame work a beat needs, such as a staged race's view.
+   *  Returns the function that stops it. Cleared when the scene ends. */
+  eachFrame(fn: (dt: number) => void): () => void;
   cut(shot: Shot): void;
 }
 
@@ -129,6 +134,8 @@ export interface SceneStage {
   objective?: (state: ControllerState) => boolean;
   /** Beats for this scene's EVENT rows, keyed by "family:arg" or just "family". These replace the default beat. */
   on?: Record<string, Beat>;
+  /** Runs once, when the scene ends and the next one opens: strike anything the scene built, such as a staged race. */
+  leave?: () => void;
 }
 
 // --- the pieces -------------------------------------------------------------------------------------------------
@@ -148,6 +155,8 @@ export interface StoryUi {
   card(lines?: string[]): void;
   /** A small key hint, e.g. "Space · Skip". */
   hint(text?: string): void;
+  /** An ask the game carries on around: resolves "yes" or "no". Used for choices such as the race cheat. */
+  choose(prompt: string, id?: string): Promise<"yes" | "no">;
   dispose(): void;
 }
 
@@ -179,6 +188,13 @@ export interface CameraRig {
   release(): void;
 }
 
+/** The city's physics race car, when the game runs one: a staged race borrows it and its simulation. */
+export interface StoryDrive {
+  readonly city: CityDrive;
+  /** Teleport the car, streaming the city in around it. */
+  place(pose: Pose, y: number): void;
+}
+
 /** What the game hands the story. Built in src/client/main.ts; nothing else in the game knows about the story. */
 export interface StoryWorld {
   scene: Object3D;
@@ -205,6 +221,8 @@ export interface StoryWorld {
   disarm(): void;
   /** Show or hide the player's physics car, which a RIDE replaces with the story car. */
   playerCar(show: boolean): void;
+  /** The city's own physics race car, when it exists. A staged race uses it. */
+  race?: StoryDrive;
 }
 
 /** The running story, as the game's frame loop sees it. */

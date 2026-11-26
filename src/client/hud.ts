@@ -2,7 +2,7 @@
 // notices, a red edge when hurt, the weapon wheel (hold Tab) and the phone (P). Plain DOM over the canvas.
 import type { Weather } from "./light";
 
-export interface WeaponCard { id: string; name: string; ammo?: number; magazine?: number; locked?: boolean }
+export interface WeaponCard { id: string; name: string; icon?: string; ammo?: number; magazine?: number; locked?: boolean }
 export interface Contact { name: string; note: string; call(): string }
 export interface HudHooks {
   weapons(): WeaponCard[];
@@ -25,9 +25,14 @@ const icons: Record<string, string> = {
   unarmed: '<path d="M14 30c-3 0-5-2-5-5V15c0-2 1-3 3-3s3 1 3 3V9c0-2 1-3 3-3s3 1 3 3v-1c0-2 1-3 3-3s3 1 3 3v2c0-2 1-3 3-3s3 1 3 3v12c0 6-4 10-10 10z"/>',
   pistol: '<path d="M4 9h34l2 3v4H24l-2 3-1 9h-8l2-10-2-2H4z"/>',
   machine: '<path d="M2 9h40v3h4v3h-4v2H27l-2 3v9h-6l1-9-3-3H9l-3-3H2zM29 18h5v10h-5z"/>',
+  long: '<path d="M1 15h9l3-4h18v2h15v3H31l-4 2-2 8h-5l1-8h-4l-3 5-4-2 1-4-10 4z"/>',
+  shotgun: '<path d="M1 18l10-4 7-3h28v3H25v2H15l-4 4-8 4zM23 15h15v3H23z"/>',
+  rotary: '<path d="M2 13h7l3-5h10l2 3h20v3H24v2h21v3H24v2h20v2H21l-2 4h-5l2-7H8l-5 3z"/>',
+  launcher: '<path d="M3 11h35l6-3v15l-6-3H21l-3 8h-5l2-8H3z"/>',
+  blade: '<path d="M2 25l12-9 3 2 4-4 2 2 21-11c-4 9-12 16-21 18l-3-3-3 4-3-2-8 7z"/>',
   locked: '<path d="M14 18v-5a10 10 0 0 1 20 0v5h3v14H11V18zm5 0h10v-5a5 5 0 0 0-10 0z"/>',
 };
-const svg = (id: string) => `<svg viewBox="0 0 48 36" aria-hidden="true">${icons[id] ?? icons.locked}</svg>`;
+const svg = (id: string) => `<svg viewBox="0 0 48 36" aria-hidden="true">${icons[id] ?? icons.machine}</svg>`;
 
 export function createHud(hooks: HudHooks) {
   const stars = $("heat"), health = $("health"), weapon = $("weapon"), speedo = $("speedo"), toasts = $("toasts"), hurt = $("hurt"), clock = $("clock");
@@ -45,22 +50,31 @@ export function createHud(hooks: HudHooks) {
   }
 
   // Weapon wheel: segments round a ring. Mouse movement while it is open points at one; release Tab to take it.
+  const pageSize=6;
+  let wheelPage=0;
+  function changeWheelPage(step:number) {
+    const pages=Math.ceil(hooks.weapons().length/pageSize);
+    wheelPage=(wheelPage+step+pages)%pages;pick=wheelPage*pageSize;
+    wheelX=wheelY=0;drawWheel();
+  }
   function drawWheel() {
-    const list = hooks.weapons(), n = list.length;
-    wheel.innerHTML = '<div class="hub"><b></b><span></span></div>' + list.map((w, i) => {
+    const list=hooks.weapons(), start=wheelPage*pageSize;
+    const cards=list.slice(start,start+pageSize), n=cards.length;
+    wheel.innerHTML = '<div class="hub"><b></b><span></span></div>' + cards.map((w, i) => {
       const a = i / n * Math.PI * 2 - Math.PI / 2;
-      return `<button data-i="${i}" class="${w.locked ? "locked" : ""}${i === pick ? " on" : ""}" style="left:${50 + Math.cos(a) * 36}%;top:${50 + Math.sin(a) * 36}%">${svg(w.locked ? "locked" : w.id)}<small>${w.locked ? "—" : w.name}</small></button>`;
+      return `<button data-i="${start+i}" class="${w.locked ? "locked" : ""}${start+i === pick ? " on" : ""}" style="left:${50 + Math.cos(a) * 36}%;top:${50 + Math.sin(a) * 36}%">${svg(w.locked ? "locked" : w.icon ?? w.id)}<small>${w.locked ? "—" : w.name}</small></button>`;
     }).join("");
     const chosen = list[pick];
     wheel.querySelector(".hub b")!.textContent = chosen && !chosen.locked ? chosen.name : "Armas";
-    wheel.querySelector(".hub span")!.textContent = chosen?.magazine ? `${chosen.ammo} / ${chosen.magazine}` : chosen && !chosen.locked ? "" : "Mouse para escolher";
+    wheel.querySelector(".hub span")!.textContent = "‹  "+(wheelPage+1)+" / "+Math.ceil(list.length/pageSize)+"  ›";
+    wheel.querySelector(".hub")!.setAttribute("title","Scroll or use left and right arrows");
     wheel.style.setProperty("--n", String(n));
-    wheel.style.setProperty("--a", pick < 0 ? "-999deg" : `${pick / n * 360 - 180 / n}deg`);
+    wheel.style.setProperty("--a", pick < 0 ? "-999deg" : `${(pick-start) / n * 360 - 180 / n}deg`);
   }
   function openWheel(open: boolean) {
     if (open === wheelOpen) return;
     wheelOpen = open; wheel.hidden = !open;
-    if (open) { pick = hooks.current(); wheelX = wheelY = 0; drawWheel(); }
+    if (open) { pick = hooks.current(); wheelPage=Math.floor(pick/pageSize); wheelX = wheelY = 0; drawWheel(); }
     else if (pick >= 0 && !hooks.weapons()[pick]?.locked) hooks.equip(pick);
   }
   wheel.addEventListener("click", event => {
@@ -73,7 +87,7 @@ export function createHud(hooks: HudHooks) {
     event.stopImmediatePropagation();
     wheelX = Math.max(-120, Math.min(120, wheelX + event.movementX)); wheelY = Math.max(-120, Math.min(120, wheelY + event.movementY));
     if (Math.hypot(wheelX, wheelY) < 30) return;
-    const n = hooks.weapons().length, a = (Math.atan2(wheelY, wheelX) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2), next = Math.round(a / (Math.PI * 2) * n) % n;
+    const start=wheelPage*pageSize, n = Math.min(pageSize,hooks.weapons().length-start), a = (Math.atan2(wheelY, wheelX) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2), next = start + Math.round(a / (Math.PI * 2) * n) % n;
     if (next !== pick) { pick = next; drawWheel(); }
   }, { capture: true });
 
@@ -133,14 +147,15 @@ export function createHud(hooks: HudHooks) {
   }
   screen.addEventListener("click", event => { const el = (event.target as HTMLElement).closest<HTMLElement>("[data-go]"); if (el) go(el.dataset.go!); });
 
-  // Keys the HUD takes before the game sees them: Tab for the wheel, 1–3 and the scroll wheel for weapons, P for
+  // Keys the HUD takes before the game sees them: Tab for the wheel, the number row and the scroll wheel for weapons, P for
   // the phone and, while it is up, the arrows, Enter, Backspace and Esc.
   let started = false;
   window.addEventListener("keydown", event => {
     if (!started || event.altKey || event.metaKey || event.ctrlKey) return;
     const take = () => { event.preventDefault(); event.stopImmediatePropagation(); };
     if (event.code === "Tab") { take(); if (!event.repeat) openWheel(true); return; }
-    if (/^Digit[1-9]$/.test(event.code) && !phoneOpen) { const i = Number(event.code.slice(5)) - 1; if (hooks.weapons()[i] && !hooks.weapons()[i].locked) hooks.equip(i); return; }
+    if(wheelOpen && ["ArrowLeft","ArrowRight"].includes(event.code)) {take();changeWheelPage(event.code==="ArrowLeft"?-1:1);return;}
+    if (/^Digit[0-9]$/.test(event.code) && !phoneOpen && !wheelOpen) { const i = Number(event.code.slice(5)) || 10; if (hooks.weapons()[i] && !hooks.weapons()[i].locked) hooks.equip(i); return; }
     if (event.code === "KeyP") { take(); if (!event.repeat) openPhone(!phoneOpen); return; }
     if (!phoneOpen) return;
     const list = items(), cols = page === "home" || page === "weather" ? 2 : 1;
@@ -155,7 +170,9 @@ export function createHud(hooks: HudHooks) {
   }, { capture: true });
   window.addEventListener("keyup", event => { if (event.code === "Tab") openWheel(false); }, { capture: true });
   window.addEventListener("wheel", event => {
-    if (!started || phoneOpen || wheelOpen || !document.pointerLockElement) return;
+    if (!started || phoneOpen || !event.deltaY) return;
+    if(wheelOpen){changeWheelPage(Math.sign(event.deltaY));return;}
+    if(!document.pointerLockElement)return;
     const list = hooks.weapons(), n = list.length;
     let i = hooks.current();
     do i = (i + Math.sign(event.deltaY) + n) % n; while (list[i].locked);
@@ -186,7 +203,7 @@ export function createHud(hooks: HudHooks) {
       const key = card ? card.id + card.ammo : "";
       if (key === shownWeapon) return;
       shownWeapon = key; weapon.hidden = !card;
-      if (card) weapon.innerHTML = `${svg(card.id)}<div><b>${card.magazine ? card.ammo : ""}</b><small>${card.magazine ? "/ " + card.magazine : card.name}</small></div>`;
+      if (card) weapon.innerHTML = `${svg(card.icon ?? card.id)}<div><b>${card.magazine ? card.ammo : ""}</b><small>${card.magazine ? "/ " + card.magazine + " · " + card.name : card.name}</small></div>`;
     },
     /** Speed, gear and nitro while driving; nothing on foot. */
     speed(kmh: number | undefined, gear: string, nitro: number) {

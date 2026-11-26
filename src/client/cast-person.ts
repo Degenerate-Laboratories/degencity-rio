@@ -1,0 +1,110 @@
+import * as T from "three/webgpu";
+import {castBatches,loadCastLods} from "./cast-lod";
+import {loadStreetActor} from "./street-actor";
+import roster from "./assets/crowd/roster.json";
+import type {Ped} from "../drive/street";
+import type {CastRagdoll} from "./cast-ragdoll";
+import type {CityInjury} from "./city-injury";
+
+export type Pose="idle"|"walk"|"jog"|"seat"|"dance";
+type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
+const civilian=roster.filter(r=>r.group!=="service");
+export function civilianId(seed:number,group?:string) {
+  const choices=group?civilian.filter(r=>r.group===group):civilian;
+  return choices[Math.abs(Math.floor(seed))%choices.length].id;
+}
+export const people=new Set<CastPerson>();
+export class CastPerson {
+  readonly root=new T.Group();
+  readonly phase:number;
+  pose:Pose="idle";
+  speed=1;
+  health=100;
+  ped?:Ped;
+  ragdoll?:CastRagdoll;
+  releasePed?:()=>void;
+  actor?:Actor;
+  injury?:CityInjury;
+  pending?:AbortController;
+  retry=0;
+  visible=false;
+  forced=false;
+  hideBody=false;
+  fall=0;
+  readonly position=new T.Vector3();
+  readonly worldMatrix=new T.Matrix4();
+  constructor(readonly id:string,readonly kind:string,parent:T.Object3D,seed=0) {
+    this.phase=(Math.abs(seed)*.173)%5;
+    this.root.name="Rio "+kind+" · "+id;
+    parent.add(this.root);people.add(this);
+  }
+  dispose(){
+    this.pending?.abort();this.injury?.dispose();this.actor?.dispose();
+    this.releasePed?.();if(this.ped)this.ped.makeRagdoll=undefined;
+    this.root.removeFromParent();people.delete(this);
+  }
+}
+const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion();
+const axis=new T.Vector3(1,0,0);
+export async function createCastRenderer(scene:T.Scene){
+  await loadCastLods();
+  const batches=castBatches(scene);
+  let loading=0,clock=0;
+  return {
+    update(dt:number,camera:T.Camera){
+      clock+=dt;
+      const nearby:{person:CastPerson;d:number}[]=[];
+      for(const person of people) {
+        let parent:T.Object3D|null=person.root;
+        while(parent && parent!==scene && parent.visible)parent=parent.parent;
+        person.visible=parent===scene;
+        if(!person.visible)continue;
+        person.root.updateWorldMatrix(true,false);
+        person.worldMatrix.copy(person.root.matrixWorld);
+        if(person.ragdoll)person.ragdoll.matrix(person.worldMatrix);
+        else if(person.health<=0 && !person.ped) {
+          person.fall=Math.min(1,person.fall+dt*2.8);
+          person.worldMatrix.decompose(p,q,s);p.y+=.19*person.fall;
+          q.multiply(fallQ.setFromAxisAngle(axis,-person.fall*Math.PI/2));
+          person.worldMatrix.compose(p,q,s);
+        }
+        person.position.setFromMatrixPosition(person.worldMatrix);
+        const d=person.position.distanceToSquared(camera.position);
+        if((d<38**2 && !person.hideBody) || person.forced)nearby.push({person,d:person.forced?-1:d});
+      }
+      const high=new Set(nearby.sort((a,b)=>a.d-b.d).slice(0,24).map(x=>x.person));
+      for(const person of people){
+        const detailed=person.visible && (high.has(person) || person.forced);
+        if(detailed && !person.actor && !person.pending && loading<3 && person.retry<=clock){
+          const abort=person.pending=new AbortController();loading++;
+          void loadStreetActor(person.id,abort.signal).then(actor=>{
+            if(abort.signal.aborted){actor.dispose();return;}
+            person.actor=actor;scene.add(actor.root);actor.root.visible=false;
+          }).catch(e=>{if(!abort.signal.aborted){person.retry=clock+6;console.warn("Cast detail unavailable",person.id,e);}})
+            .finally(()=>{if(person.pending===abort)person.pending=undefined;loading--;});
+        }
+        if(!detailed && !person.forced){
+          person.pending?.abort();person.actor?.dispose();person.actor=undefined;
+        }
+        const actor=person.actor;
+        if(actor)actor.root.visible=person.visible && !person.hideBody;
+        if(!person.visible)continue;
+        const pose=person.pose,phase=clock*person.speed+person.phase;
+        if(actor){
+          person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
+          actor.play(pose==="jog"||pose==="walk"?pose:"idle",person.health<=0?0:person.speed,person.phase);
+          actor.update(dt);
+          if(person.ragdoll)person.ragdoll.pose(actor);
+          else if(pose==="seat")actor.seat();
+          if(pose==="dance" && person.health>0)actor.dance(phase);
+          actor.root.updateWorldMatrix(true,true);
+        } else if(!person.hideBody){
+          const frame=pose==="seat"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
+          if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
+          batches.add(person.id,frame,person.worldMatrix);
+        }
+      }
+      batches.draw();
+    }
+  };
+}

@@ -14,7 +14,10 @@ export async function loadCastMember(url: URL, signal: AbortSignal) {
   loader.register(parser=>new VRMLoaderPlugin(parser,{
     mtoonMaterialPlugin:new GltfAvatarMaterials(parser),
   }));
-  const gltf = await loader.parseAsync(await response.arrayBuffer(),new URL(".",url).href);
+  const bytes = url.pathname.endsWith(".rioped") && response.body
+    ? await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer() : await response.arrayBuffer();
+  signal.throwIfAborted();
+  const gltf = await loader.parseAsync(bytes,new URL(".",url).href);
   const vrm: VRM | undefined = gltf.userData.vrm;
   if (!vrm || signal.aborted) {
     VRMUtils.deepDispose(gltf.scene);
@@ -22,5 +25,5 @@ export async function loadCastMember(url: URL, signal: AbortSignal) {
     throw Error("Expected a VRM humanoid.");
   }
   VRMUtils.rotateVRM0(vrm);
-  return {vrm, dispose() { vrm.scene.removeFromParent(); VRMUtils.deepDispose(vrm.scene); }};
+  return {vrm, animations:gltf.animations, dispose() { vrm.scene.removeFromParent(); VRMUtils.deepDispose(vrm.scene); }};
 }

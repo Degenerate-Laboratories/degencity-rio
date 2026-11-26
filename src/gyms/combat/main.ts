@@ -1,4 +1,4 @@
-// Combat / Movement gym: one court, one sidearm, one opponent. Standalone page with its own reset, drills and results.
+// Combat / Movement gym: a running circuit and repeatable combat drills. Standalone page with its own reset, drills and results.
 import "./combat.css";
 import * as THREE from "three/webgpu";
 import { createReviewRenderer, rendererLabel } from "../../review/renderer";
@@ -6,13 +6,26 @@ import { loadModel } from "./assets";
 import { GymAudio } from "./audio";
 import { CameraRig } from "./camera";
 import { Character, loadCharacterKit, type ActorView } from "./character";
+import { loadCostume } from "./costume";
 import { playerSpawn } from "./court";
+import { loadCourtArmory } from "./court-armory";
 import { credits } from "./credits";
 import { Effects } from "./fx";
-import { CombatSim, STEP, heading, tuning, tuningDefaults, type StepInput } from "./sim";
-import { buildStage } from "./stage";
+import { CombatMetrics, metricsMarkup } from "./metrics";
+import { CombatSim, STEP, heading, limitAimPitch, maxCourtOpponents, tuning, tuningDefaults, type StepInput } from "./sim";
+import { buildStage, type GraphicsQuality } from "./stage";
 import { ViewModel } from "./viewmodel";
+import { courtWeaponNames, firearmSlots, weaponChoices, weapons, type WeaponId } from "./weapons";
+import { WorkshopEffects } from "./workshop-fx";
 
+function weaponOption(id: WeaponId) {
+  const key = firearmSlots.indexOf(id);
+  const shortcut = key < 0 ? "" : (key + 1) % 10 + " · ";
+  return `<option value="${id}">${shortcut}${courtWeaponNames[id] ?? weapons[id].label}</option>`;
+}
+const packIds = weaponChoices.map(([id]) => id).filter(id => !weapons[id].blade && id !== "launcher");
+const weaponOptions = `<optgroup label="Weapon pack · ${packIds.length}">${packIds.map(weaponOption).join("")}</optgroup>
+  <optgroup label="Court tools">${["launcher", "knife", "cleaver"].map(id => weaponOption(id as WeaponId)).join("")}</optgroup>`;
 const app = document.querySelector<HTMLDivElement>("#gym")!;
 app.innerHTML = `
   <canvas id="view" tabindex="0" aria-label="Combat and movement court"></canvas>
@@ -21,13 +34,22 @@ app.innerHTML = `
     <div class="marker" id="marker"></div>
     <div class="arc" id="arc"></div>
     <div class="vitals"><div class="health"><span id="health"></span></div></div>
-    <div class="ammo" id="ammo"><strong>15</strong><span>CR-9 sidearm</span></div>
+    <div class="ammo" id="ammo"><strong>6</strong><span id="ammo-name">${courtWeaponNames.pump}</span></div>
     <p class="prompt" id="prompt" role="status"></p>
   </div>
+  ${metricsMarkup}
   <aside class="panel" id="panel" aria-label="Instruments">
     <h1>Combat / Movement</h1>
-    <p>Quadra da Lapa · <span id="renderer"></span> · <a href="../../review/#gym">review hub</a> · <button class="link" type="button" data-credits>Credits</button></p>
+    <p>Quadra da Lapa · <span id="renderer"></span> · <button class="link" type="button" data-credits>Credits</button></p>
+    <p><a href="./workshop/">Bloody Mess workshop</a> · <a href="../../review/#gym">Review hub</a></p>
     <h2>Drill</h2>
+    <div class="drill-options">
+      <label>Weapon <select id="loadout">${weaponOptions}</select></label>
+      <label>Cast <select id="cast"><option value="mixed">Lia + Davi</option><option value="lia">Lia Nascimento</option><option value="davi">Davi Vale</option></select></label>
+      <label>Court drill <select id="enemy-count"><option value="10">Ten runners</option><option value="1">One opponent</option><option value="2">Two opponents</option><option value="3">Three opponents</option></select></label>
+      <label class="blood-choice"><input type="checkbox" id="blood" checked> Body damage + blood</label>
+      <label>Blood pressure <input id="blood-pressure" type="range" min="0.25" max="3" step="0.25" value="1"></label>
+    </div>
     <div class="keys">
       <button id="retry" type="button">Reset court <kbd>Enter</kbd></button>
       <button id="route" type="button">Run route <kbd>B</kbd></button>
@@ -35,7 +57,7 @@ app.innerHTML = `
       <button id="viewKey" type="button">First person <kbd>V</kbd></button>
       <button id="slow" type="button" aria-pressed="false">Slow motion <kbd>G</kbd></button>
       <button id="motion" type="button" aria-pressed="false">Reduce motion <kbd>M</kbd></button>
-      <button id="hudKey" type="button" aria-pressed="true">HUD <kbd>H</kbd></button>
+      <button id="hudKey" type="button" aria-pressed="true">HUD + performance <kbd>H</kbd></button>
       <button id="panelKey" type="button">Hide panel <kbd>P</kbd></button>
     </div>
     <h2>Frame</h2><dl id="frame"></dl>
@@ -51,19 +73,22 @@ app.innerHTML = `
   <div class="entry" id="entry"><div>
     <small>DegenCity Rio · standalone gym</small>
     <h1>Combat / Movement</h1>
-    <p>One court, one sidearm and one opponent. Fictional people and firearm. Move, use the low walls, and review how each shot, hit and defeat reads.</p>
+    <p>Fictional combat with firearms, blades, explosions and optional blood effects. Start with the SPAS-12 shotgun and ten runners on the court.</p>
     <ul>
       <li><b>WASD</b> move</li><li><b>Mouse</b> look · fire · aim</li>
       <li><b>Shift</b> sprint</li><li><b>Space</b> jump</li>
       <li><b>C / Ctrl</b> crouch</li><li><b>R</b> reload</li>
       <li><b>V</b> shoulder view</li><li><b>Enter</b> reset court</li>
+      <li><b>1–0</b> switch guns · <b>5</b> minigun</li><li><b>H</b> HUD and performance</li>
     </ul>
+    <p class="entry-metrics" id="entry-metrics">During play, the gym automatically sends anonymous performance summaries to help diagnose stutter. Reports include timings, graphics settings, and the OS and browser family. Play works offline.</p>
+    <label class="entry-reports"><input id="auto-reports" type="checkbox" checked aria-describedby="entry-metrics"> Send automatic performance reports</label>
     <button id="play" type="button" disabled>Loading…</button>
     <p class="entry-credits">Built on three.js WebGPU and Rapier. <button class="link" type="button" data-credits>Asset credits</button></p>
   </div></div>
   <dialog class="credits" id="credits" aria-labelledby="credits-title">
     <h2 id="credits-title">Credits</h2>
-    <p>Fictional people and firearm. Code is original to DegenCity Rio. These assets are used under their licences.</p>
+    <p>Fictional people and game-specific damage. Code is original to DegenCity Rio. These assets are used under their licences.</p>
     <ul>${credits.map(c => `<li><b>${c.part}</b> · <a href="${c.href}" target="_blank" rel="noreferrer">${c.work}</a> by ${c.author} · ${c.license}${c.note ? `<small>${c.note}</small>` : ""}</li>`).join("")}</ul>
     <form method="dialog"><button type="submit">Close</button></form>
   </dialog>`;
@@ -73,57 +98,105 @@ const canvas = el<HTMLCanvasElement>("view");
 const deg = Math.PI / 180;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const toward = (from: number, to: number, most: number) => from + Math.max(-most, Math.min(most, wrap(to - from)));
+const maxFrameSeconds = 0.1;
+const maxSimSteps = Math.round(maxFrameSeconds / STEP);
+type GraphicsMode = "auto" | GraphicsQuality;
 
 async function boot() {
-  const renderer = await createReviewRenderer(canvas);
+  const renderer = await createReviewRenderer(canvas, true);
   renderer.shadowMap.enabled = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.8;
   const audio = new GymAudio();
-  const [stage, kit, sidearm] = await Promise.all([buildStage(renderer), loadCharacterKit(), loadModel("p226"), audio.load()]);
+  const [stage, kit, sidearm, playerCostume, opponentCostume, armory] = await Promise.all([
+    buildStage(renderer), loadCharacterKit(), loadModel("p226"), loadCostume("davi"), loadCostume("lia"), loadCourtArmory(), audio.load(),
+  ]);
   const sim = await CombatSim.create(kit.segments);
   const { scene, camera } = stage;
   const rig = new CameraRig();
-  const opponent = new Character(kit), body = new Character(kit, true);
-  scene.add(opponent.root, body.root);
-  const viewmodel = new ViewModel(sidearm.scene);
+  const body = new Character(kit, true, playerCostume, armory);
+  const requestedCast = new URLSearchParams(location.search).get("actor");
+  const cast = requestedCast === "davi" || requestedCast === "lia" ? requestedCast : "mixed";
+  const opponents = Array.from({ length: maxCourtOpponents }, (_, i) => new Character(kit, false,
+    cast === "davi" || (cast === "mixed" && i % 2) ? playerCostume : opponentCostume));
+  el<HTMLSelectElement>("cast").value = cast;
+  el("cast").addEventListener("change", event => {
+    const url = new URL(location.href);
+    url.searchParams.set("actor", (event.target as HTMLSelectElement).value);
+    location.assign(url.href);
+  });
+  const opponent = opponents[0];
+  scene.add(body.root, ...opponents.map(actor => actor.root));
+  const viewmodel = new ViewModel(sidearm.scene, armory);
   camera.add(viewmodel.root);
   const fx = new Effects(scene, stage.flash);
+  const workshop = new WorkshopEffects(scene, maxCourtOpponents);
+  const floorBelow = (at: Parameters<CombatSim["floorBelow"]>[0]) => sim.floorBelow(at);
   fx.mountFlash(0, viewmodel.muzzleNode, 0.44);
   fx.mountFlash(1, opponent.muzzle, 0.6);
   fx.mountFlash(2, body.muzzle, 0.6);
   fx.onClink = (at, speed) => audio.clink(at, speed);
   el("renderer").textContent = rendererLabel(renderer);
+  const moduleFile = new URL(import.meta.url).pathname.split("/").at(-1) ?? "";
+  const build = /^index-[\w-]+\.js$/.test(moduleFile) ? moduleFile : "development";
+  const panel = el("panel");
+  const entry = el("entry");
+  const performancePanel = el("performance");
+  const requestedQuality = new URLSearchParams(location.search).get("quality");
+  let graphicsMode: GraphicsMode = requestedQuality === "low" || requestedQuality === "balanced" || requestedQuality === "standard"
+    ? requestedQuality : requestedQuality === "high" ? "standard" : "auto";
+  let quality: GraphicsQuality = graphicsMode === "auto" ? "balanced" : graphicsMode;
+  const pace = { ms: 0, frames: 0, slow: 0, windows: 0 };
 
   // ───── input ─────
   const keys = new Set<string>();
   const press = { jump: false, fire: false, reload: false };
-  let crouchToggle = false, aimHeld = false, lookX = 0, lookY = 0;
-  let timeScale = 1, limp = false, hurtPulse = 0, arc = 0, lastShot = 9, promptTime = 0;
+  let crouchToggle = false, aimHeld = false, fireHeld = false, lookX = 0, lookY = 0;
+  let timeScale = 1, hurtPulse = 0, arc = 0, lastShot = 9, promptTime = 0;
+  const metrics = new CombatMetrics(renderer, canvas, performancePanel, rendererLabel(renderer), build,
+    () => ({
+      view: rig.view, opponent: sim.mode, speed: timeScale, reducedMotion: rig.motion !== 1, quality,
+      weapon: sim.selectedWeapon, enemies: sim.opponentCount, blood: workshop.blood,
+      bloodPressure: workshop.pressure, blasts: sim.stats.blasts,
+    }));
   const locked = () => document.pointerLockElement === canvas;
   const baseFov = () => 2 * Math.atan(Math.tan(50 * deg) / camera.aspect) / deg;
   const capture = () => { canvas.focus(); void Promise.resolve(canvas.requestPointerLock?.()).catch(() => {}); };
 
-  function reset() {
-    sim.reset();
+  function reset(count = sim.opponentCount) {
+    sim.setOpponentCount(count);
+    enemyCount.value = String(sim.opponentCount);
     rig.reset(playerSpawn.yaw);
-    opponent.revive(); body.revive(); viewmodel.reset(); fx.clear();
-    limp = false; crouchToggle = false; hurtPulse = 0; arc = 0;
+    for (const [index, actor] of opponents.entries()) {
+      actor.root.visible = index < sim.opponentCount;
+      actor.gun.visible = sim.mode !== "runners";
+      actor.revive();
+    }
+    body.revive(); viewmodel.reset(); fx.clear(); workshop.clear(); stage.restoreProps();
+    crouchToggle = false; fireHeld = false; hurtPulse = 0; arc = 0;
     press.jump = press.fire = press.reload = false;
+    lastShot = 9;
     audio.dull = 0;
     route.active = false;
     el("prompt").textContent = "";
   }
   const toggles = {
-    mode() { sim.mode = sim.mode === "active" ? "passive" : "active"; reset(); },
-    view() { rig.view = rig.view === "first" ? "shoulder" : "first"; },
-    slow() { timeScale = timeScale === 1 ? 0.25 : 1; },
-    motion() { rig.motion = rig.motion === 1 ? 0.3 : 1; },
-    hud() { el("hud").hidden = !el("hud").hidden; },
+    mode() { if (sim.mode === "runners") return; sim.mode = sim.mode === "active" ? "passive" : "active"; metrics.clear(); reset(); },
+    view() { rig.view = rig.view === "first" ? "shoulder" : "first"; metrics.clear(); },
+    slow() { timeScale = timeScale === 1 ? 0.25 : 1; metrics.clear(); },
+    motion() { rig.motion = rig.motion === 1 ? 0.3 : 1; metrics.clear(); },
+    hud() {
+      const hud = el("hud");
+      hud.hidden = !hud.hidden;
+      if (entry.hidden) performancePanel.hidden = hud.hidden;
+    },
     panel() { el("panel").hidden = !el("panel").hidden; },
   };
   function labels() {
-    el("mode").textContent = ""; el("mode").append(sim.mode === "active" ? "Opponent active " : "Opponent passive ", Object.assign(document.createElement("kbd"), { textContent: "O" }));
+    const modeButton = el<HTMLButtonElement>("mode");
+    modeButton.disabled = sim.mode === "runners";
+    modeButton.textContent = sim.mode === "runners" ? "Running circuit" : sim.mode === "active" ? "Opponent active " : "Opponent passive ";
+    if (!modeButton.disabled) modeButton.append(Object.assign(document.createElement("kbd"), { textContent: "O" }));
     el("mode").setAttribute("aria-pressed", String(sim.mode === "active"));
     el("viewKey").firstChild!.textContent = rig.view === "first" ? "First person " : "Shoulder ";
     el("slow").setAttribute("aria-pressed", String(timeScale !== 1));
@@ -133,6 +206,31 @@ async function boot() {
   const bind = (id: string, action: () => void) => el(id).addEventListener("click", () => { action(); labels(); canvas.focus(); });
   bind("retry", reset); bind("mode", toggles.mode); bind("viewKey", toggles.view); bind("slow", toggles.slow);
   bind("motion", toggles.motion); bind("hudKey", toggles.hud); bind("panelKey", toggles.panel); bind("route", () => void runRoute());
+  const loadout = el<HTMLSelectElement>("loadout"), enemyCount = el<HTMLSelectElement>("enemy-count");
+  function equip(id: WeaponId) {
+    sim.selectWeapon(id);
+    viewmodel.equip(id);
+    body.equip(id);
+    loadout.value = id;
+    el("ammo-name").textContent = courtWeaponNames[id] ?? sim.weapon.label;
+    metrics.clear();
+  }
+  loadout.addEventListener("change", () => { equip(loadout.value as WeaponId); canvas.focus(); });
+  enemyCount.addEventListener("change", () => {
+    const count = Number(enemyCount.value);
+    if (count === maxCourtOpponents) sim.mode = "runners";
+    else if (sim.mode === "runners") sim.mode = "active";
+    reset(count); labels(); metrics.clear(); canvas.focus();
+  });
+  el<HTMLInputElement>("blood").addEventListener("change", event => {
+    workshop.blood = sim.destructionEnabled = (event.target as HTMLInputElement).checked;
+    if (!workshop.blood) reset();
+    metrics.clear();
+  });
+  el<HTMLInputElement>("blood-pressure").addEventListener("input", event => {
+    workshop.pressure = Number((event.target as HTMLInputElement).value);
+    metrics.clear();
+  });
   const slider = (id: string, key: "deathBlend" | "recoil" | "opponentError") => {
     const input = el<HTMLInputElement>(id), show = () => { el(id + "Out").textContent = tuning[key].toFixed(2); };
     input.value = String(tuning[key]); show();
@@ -145,9 +243,16 @@ async function boot() {
     el<HTMLDialogElement>("credits").showModal();
   });
   window.addEventListener("keydown", event => {
-    if (event.target instanceof HTMLInputElement || el<HTMLDialogElement>("credits").open) return;
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || el<HTMLDialogElement>("credits").open) return;
+    if (event.code === "Tab" && !locked()) return;
+    if ((event.target instanceof HTMLButtonElement || event.target instanceof HTMLAnchorElement)
+      && (event.code === "Space" || event.code === "Enter")) return;
     if (["Space", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
     if (event.repeat) return;
+    if (entry.hidden && /^Digit[0-9]$/.test(event.code)) {
+      equip(firearmSlots[(Number(event.code.slice(-1)) + 9) % 10]);
+      return;
+    }
     keys.add(event.code);
     const action = ({
       Space: () => { press.jump = true; }, KeyR: () => { press.reload = true; }, KeyF: () => { press.fire = true; },
@@ -157,15 +262,19 @@ async function boot() {
     if (action) { action(); labels(); }
   });
   window.addEventListener("keyup", event => keys.delete(event.code));
-  window.addEventListener("blur", () => { keys.clear(); aimHeld = false; });
+  window.addEventListener("blur", () => { keys.clear(); aimHeld = fireHeld = false; });
   canvas.addEventListener("contextmenu", event => event.preventDefault());
   canvas.addEventListener("mousedown", event => {
     audio.resume();
     if (!locked()) capture();
-    if (event.button === 0) press.fire = true;
+    if (event.button === 0) press.fire = fireHeld = true;
     if (event.button === 2) aimHeld = true;
   });
-  window.addEventListener("mouseup", event => { if (event.button === 2) aimHeld = false; });
+  window.addEventListener("mouseup", event => {
+    if (event.button === 0) fireHeld = false;
+    if (event.button === 2) aimHeld = false;
+  });
+  document.addEventListener("pointerlockchange", () => { if (!locked()) fireHeld = false; });
   window.addEventListener("mousemove", event => {
     // Without mouse capture a held button drags the view, so the gym still works where pointer lock is refused.
     if (!locked() && !(event.buttons & 3)) return;
@@ -219,7 +328,9 @@ async function boot() {
     route.done(result);
   }
   function runRoute() {
-    reset();
+    if (sim.selectedWeapon !== "sidearm") equip("sidearm");
+    if (sim.mode === "runners") sim.mode = "active";
+    reset(1); labels();
     Object.assign(route, { active: true, leg: 0, t: 0, since: 0, fired: 0, frames: [], started: performance.now() });
     return new Promise(resolve => { route.done = resolve; });
   }
@@ -227,7 +338,7 @@ async function boot() {
   /** A fixed capture camera for review shots: eye then target. */
   let watch: number[] | null = null;
   // ───── simulation events to picture and sound ─────
-  const muzzle = new THREE.Vector3(), port = new THREE.Vector3(), q = new THREE.Quaternion(), side = new THREE.Vector3(), lift = new THREE.Vector3();
+  const muzzle = new THREE.Vector3(), port = new THREE.Vector3(), q = new THREE.Quaternion(), side = new THREE.Vector3();
   function mark(kind: string) {
     const marker = el("marker");
     marker.className = "marker";
@@ -237,32 +348,54 @@ async function boot() {
   function drain() {
     const p = sim.player;
     for (const event of sim.events) switch (event.type) {
-      case "aimKick": rig.yaw += event.yaw; rig.pitch += event.pitch; break;
+      case "aimKick": rig.yaw += event.yaw; rig.pitch = limitAimPitch(rig.pitch + event.pitch); break;
       case "shot": {
         const first = rig.view === "first" && !watch, mine = event.by === "player";
+        const weapon = event.weapon ? weapons[event.weapon] : weapons.sidearm;
         if (mine) {
-          lastShot = 0;
-          viewmodel.fire(p.ammo === 0, p.aim); rig.shot(p.aim); body.shoot(); audio.playerShot();
           if (first) { viewmodel.muzzleWorld(muzzle); viewmodel.portWorld(port); }
           else { body.muzzle.getWorldPosition(muzzle); port.copy(muzzle); }
-          fx.flash(first ? 0 : 2, muzzle, 18);
-          side.set(1, 0, 0).applyQuaternion(camera.quaternion); lift.set(0, 1, 0);
-          sim.spawnDebris(false, port, q.random(),
-            { x: side.x * (2.2 + Math.random() * 1.2) + p.vel.x, y: 1.2 + Math.random() + p.vel.y * 0.3, z: side.z * (2.2 + Math.random() * 1.2) + p.vel.z },
-            { x: Math.random() * 40 - 20, y: Math.random() * 40 - 20, z: Math.random() * 40 - 20 });
+          if (!event.secondary) {
+            lastShot = 0;
+            body.shoot();
+            if (weapon.blade) { viewmodel.swing(); audio.swing(); }
+            else {
+              viewmodel.fire(p.ammo === 0, p.aim); rig.shot(p.aim); audio.playerShot(weapon.tone);
+              fx.flash(first ? 0 : 2, muzzle, 18);
+              side.set(1, 0, 0).applyQuaternion(camera.quaternion);
+              if (!weapon.blast) sim.spawnDebris(false, port, q.random(),
+                { x: side.x * (2.2 + Math.random() * 1.2) + p.vel.x, y: 1.2 + Math.random() + p.vel.y * 0.3, z: side.z * (2.2 + Math.random() * 1.2) + p.vel.z },
+                { x: Math.random() * 40 - 20, y: Math.random() * 40 - 20, z: Math.random() * 40 - 20 });
+            }
+          }
           if (event.result === "hit" || event.result === "kill") {
-            mark(event.result === "kill" ? "kill" : event.zone === "head" ? "head" : "hit");
-            audio.hitConfirm(event.result === "kill", event.zone === "head");
+            if (!event.secondary || event.result === "kill") {
+              mark(event.result === "kill" ? "kill" : event.zone === "head" ? "head" : "hit");
+              audio.hitConfirm(event.result === "kill", event.zone === "head");
+            }
             if (event.result === "kill") rig.kill();
           }
         } else {
-          opponent.shoot();
-          opponent.muzzle.getWorldPosition(muzzle);
+          const actor = opponents[event.actor ?? 0];
+          actor.shoot();
+          actor.muzzle.getWorldPosition(muzzle);
+          fx.mountFlash(1, actor.muzzle, 0.6);
           fx.flash(1, muzzle, 14);
           audio.opponentShot(event.from);
         }
-        fx.tracer(muzzle, event.to, !mine);
-        if (event.surface && event.normal) { fx.impact(event.to, event.normal, event.surface); audio.impact(event.surface, event.to); }
+        if (!weapon.blade && !event.secondary) fx.tracer(muzzle, event.to, !mine);
+        if (event.surface && event.normal) {
+          fx.impact(event.to, event.normal, event.surface);
+          if (!event.secondary) audio.impact(event.surface, event.to);
+        }
+        break;
+      }
+      case "blast": {
+        if (event.barrel !== undefined) stage.setBarrelSpent(event.barrel);
+        workshop.blast(event.at);
+        audio.blast(event.at);
+        const distance = camera.position.distanceTo(muzzle.set(event.at.x, event.at.y, event.at.z));
+        if (distance < 12) rig.hurt(24 * (1 - distance / 12));
         break;
       }
       case "dry": audio.dry(); break;
@@ -278,11 +411,21 @@ async function boot() {
         break;
       }
       case "down": body.die(); audio.dull = 1; el("prompt").innerHTML = "Downed · <kbd>Enter</kbd> to retry"; break;
-      case "flinch":
-        opponent.flinch(event.zone, event.dir);
-        if (event.lethal) { opponent.die(); el("prompt").innerHTML = "Court clear · <kbd>Enter</kbd> to run it again"; promptTime = 3; }
+      case "injury":
+        opponents[event.actor].destruction?.impact(event.link, event.point, event.dir, event.amount, event.severed, sim.weapon.blade);
         break;
-      case "ragdoll": limp = true; break;
+      case "flinch":
+        opponents[event.actor].flinch(event.zone, event.dir);
+        // event.dir is the round's travel; the burst sprays back out of the entry wound, toward the shooter.
+        workshop.impact(event.point, { x: -event.dir.x, y: -event.dir.y, z: -event.dir.z }, sim.weapon.blade, event.lethal);
+        if (event.lethal) {
+          opponents[event.actor].die();
+          if (sim.stats.kills >= sim.opponentCount && !p.down) {
+            el("prompt").innerHTML = "Court clear · <kbd>Enter</kbd> to run it again";
+            promptTime = 3;
+          }
+        }
+        break;
       case "whiz": audio.whiz(event.at); break;
     }
     sim.events.length = 0;
@@ -296,27 +439,38 @@ async function boot() {
   const times: number[] = [];
   let last = performance.now(), bank = 0, steps = 0, readout = 0;
   const idle = { moveX: 0, moveZ: 0, sprint: false, crouch: false, aim: false, jump: false, fire: false, reload: false };
+  const ahead = new THREE.Vector3(), up = new THREE.Vector3();
+  const previousRows = new Map<string, string>();
   const row = (id: string, pairs: Record<string, string | number>) => {
-    el(id).innerHTML = Object.entries(pairs).map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join("");
+    const html = Object.entries(pairs).map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join("");
+    if (previousRows.get(id) !== html) {
+      previousRows.set(id, html);
+      el(id).innerHTML = html;
+    }
   };
 
-  function frame(now: number) {
-    const real = Math.min(0.1, (now - last) / 1000);
+  function frame(now: number, live = true) {
+    const measure = live && entry.hidden && !document.hidden;
+    const started = measure ? performance.now() : 0;
+    const frameMs = Math.max(0, now - last);
+    const real = Math.min(maxFrameSeconds, frameMs / 1000);
     last = now;
-    times.push(real * 1000);
+    times.push(frameMs);
     if (times.length > 600) times.shift();
-    if (route.active) route.frames.push(real * 1000);
-    const dt = real * timeScale, p = sim.player, o = sim.opp;
+    if (route.active) route.frames.push(frameMs);
+    const dt = entry.hidden ? real * timeScale : 0, p = sim.player, o = sim.opp;
     if (!route.active && !locked()) {
       const turn = 110 * real;
       rig.look(((keys.has("ArrowRight") ? 1 : 0) - (keys.has("ArrowLeft") ? 1 : 0)) * turn * 8, ((keys.has("ArrowDown") ? 1 : 0) - (keys.has("ArrowUp") ? 1 : 0)) * turn * 8, baseFov());
     }
 
+    const simStart = measure ? performance.now() : 0;
     bank += dt; steps = 0;
-    while (bank >= STEP && steps < 5) {
+    while (bank >= STEP && steps < maxSimSteps) {
       const manual = route.active ? routeInput() : {
         moveX: (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0), moveZ: (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0),
         sprint: keys.has("ShiftLeft") || keys.has("ShiftRight"), crouch: crouchToggle || keys.has("ControlLeft"), aim: aimHeld, ...press,
+        fire: press.fire || (fireHeld && sim.weapon.automatic),
       };
       sim.step({ ...idle, ...manual, yaw: rig.yaw, pitch: rig.pitch, aimOrigin: rig.aimOrigin, aimSkip: rig.aimSkip });
       press.jump = press.fire = press.reload = false;
@@ -324,9 +478,15 @@ async function boot() {
       drain();
       bank -= STEP; steps++;
     }
-    if (steps === 5) bank = 0;
+    const dropped = Math.floor(bank / STEP) * STEP;
+    bank -= dropped;
+    const simMs = measure ? performance.now() - simStart : 0;
     const alpha = bank / STEP, mix = (a: number, b: number) => a + (b - a) * alpha;
     lastShot += dt;
+    if (viewmodel.rotor && body.rotor) {
+      viewmodel.rotor.rotation.z += dt * 30 * Math.exp(-7 * lastShot);
+      body.rotor.rotation.z = viewmodel.rotor.rotation.z;
+    }
 
     const fov = rig.update(dt, sim, alpha, camera);
     const first = rig.view === "first", f = heading(rig.yaw);
@@ -334,20 +494,26 @@ async function boot() {
     const back = first ? 0.1 + 0.24 * Math.max(0, -Math.sin(rig.pitch)) : 0;
     const mine: ActorView = {
       x: mix(p.prev.x, p.pos.x) - f.x * back, y: mix(p.prev.y, p.pos.y), z: mix(p.prev.z, p.pos.z) - f.z * back, yaw: rig.yaw + p.recoil.yaw,
-      pitch: first ? 0 : rig.pitch + p.recoil.pitch, vx: p.vel.x, vz: p.vel.z, crouched: p.crouched,
+      pitch: first ? 0 : limitAimPitch(rig.pitch + p.recoil.pitch), vx: p.vel.x, vz: p.vel.z, crouched: p.crouched,
       // In first person the body always holds the raised pose, so its arms stay above the cut and out of the rig's way.
       aim: first || (!p.sprinting && (p.aim > 0.2 || lastShot < 2.5 || p.reloadT > 0)),
     };
     body.cut.value = first && !p.down && !watch ? mine.y + sim.eyeHeight - 0.48 : 1000;
     body.gun.visible = !first || p.down;
     body.update(dt, mine);
-    const theirs: ActorView = {
-      x: mix(o.prev.x, o.pos.x), y: mix(o.prev.y, o.pos.y), z: mix(o.prev.z, o.pos.z), yaw: o.yaw, vx: o.vel.x, vz: o.vel.z,
-      pitch: Math.atan2(p.pos.y + sim.eyeHeight - 0.25 - (o.pos.y + 1.45), Math.hypot(p.pos.x - o.pos.x, p.pos.z - o.pos.z)),
-      crouched: o.crouched, aim: o.aim,
-    };
-    if (limp) opponent.readRagdoll(sim, alpha);
-    else { opponent.update(dt, theirs); opponent.writePose(sim); }
+    for (let index = 0; index < sim.opponentCount; index++) {
+      const o = sim.opponentAt(index), actor = opponents[index];
+      if (o.ragdoll) {
+        actor.readRagdoll(sim, alpha, index);
+      } else {
+        actor.update(dt, {
+          x: mix(o.prev.x, o.pos.x), y: mix(o.prev.y, o.pos.y), z: mix(o.prev.z, o.pos.z), yaw: o.yaw, vx: o.vel.x, vz: o.vel.z,
+          pitch: Math.atan2(p.pos.y + sim.eyeHeight - 0.25 - (o.pos.y + 1.45), Math.hypot(p.pos.x - o.pos.x, p.pos.z - o.pos.z)),
+          crouched: o.crouched, aim: o.aim,
+        });
+        actor.writePose(sim, index);
+      }
+    }
 
     if (watch) { camera.position.set(watch[0], watch[1], watch[2]); camera.lookAt(watch[3], watch[4], watch[5]); }
     viewmodel.root.visible = first && !p.down && !watch;
@@ -357,9 +523,14 @@ async function boot() {
       reloading: p.reloadT > 0, reloadProgress: sim.reloadProgress, reloadEmpty: p.reloadEmpty, empty: p.ammo === 0,
     });
     lookX = lookY = 0;
+    const fxStart = measure ? performance.now() : 0;
     fx.update(dt, sim, alpha);
+    for (let i = 0; i < sim.opponentCount; i++) opponents[i].destruction?.update(dt, sim, scene, workshop);
+    workshop.update(dt, floorBelow);
+    const effectsMs = measure ? performance.now() - fxStart : 0;
     camera.updateMatrixWorld();
-    const ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    ahead.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    up.set(0, 1, 0).applyQuaternion(camera.quaternion);
     audio.listen(camera.position, ahead, up);
 
     hurtPulse = Math.max(0, hurtPulse - 1.8 * dt); arc = Math.max(0, arc - dt);
@@ -372,49 +543,113 @@ async function boot() {
     cross.style.setProperty("--gap", `${gap.toFixed(1)}px`);
     cross.style.opacity = String(p.down || p.reloadT ? 0 : first ? Math.max(0, 1 - p.aim * 2.5) : 1);
 
-    if ((readout += real) > 0.12) {
+    if ((readout += real) > 0.2) {
       readout = 0;
-      const sorted = [...times].sort((a, b) => a - b), s = sim.stats;
       el("health").style.width = `${p.health}%`;
       el("health").style.background = p.health < 35 ? "#ff6a4d" : "#e9e4d8";
-      el("ammo").firstElementChild!.textContent = String(p.ammo);
-      el("ammo").classList.toggle("low", p.ammo <= 3);
-      row("frame", {
-        "Median / p95": `${sorted[Math.floor(sorted.length / 2)].toFixed(1)} / ${sorted[Math.floor(sorted.length * 0.95)].toFixed(1)} ms`,
-        "Sim steps": `${steps} × ${(STEP * 1000).toFixed(1)} ms`, Speed: timeScale === 1 ? "1×" : `${timeScale}×`,
-      });
-      row("player", {
-        Speed: `${sim.playerSpeed.toFixed(2)} m/s`, Stance: p.down ? "downed" : p.crouched ? "crouch" : p.sprinting ? "sprint" : p.grounded ? "stand" : "air",
-        Weapon: p.reloadT ? `reload ${(sim.reloadProgress * 100).toFixed(0)}%` : p.raise ? "raising" : p.aim > 0.95 ? "aimed" : "ready",
-        Spread: `${sim.spread.toFixed(2)}°`, Recoil: `${(p.recoil.pitch / deg).toFixed(2)}°`, Health: p.health.toFixed(0),
-      });
-      row("shots", {
-        Last: s.last, "Hits / shots": `${s.hits} / ${s.shots}`, Head: s.head, Blocked: s.blocked, Missed: s.misses, "On a defeated actor": s.spent,
-        "First shot to defeat": s.killTime < 0 ? "—" : `${s.killTime.toFixed(2)} s`,
-      });
-      row("opponent", {
-        State: o.dead ? (o.settled ? "settled" : o.ragdoll ? "physics settle" : "authored fall") : o.state, Health: o.hp.toFixed(0),
-        "Sees player": o.sees ? "yes" : "no", Rounds: `${o.ammo} · fired ${o.fired}`,
-      });
+      el("ammo").firstElementChild!.textContent = sim.weapon.blade ? "—" : String(p.ammo);
+      el("ammo").classList.toggle("low", !sim.weapon.blade && p.ammo <= 3);
+      if (!panel.hidden) {
+        const s = sim.stats;
+        row("frame", {
+          "Sim steps": `${steps} × ${(STEP * 1000).toFixed(1)} ms`, Speed: timeScale === 1 ? "1×" : `${timeScale}×`,
+        });
+        row("player", {
+          Speed: `${sim.playerSpeed.toFixed(2)} m/s`, Stance: p.down ? "downed" : p.crouched ? "crouch" : p.sprinting ? "sprint" : p.grounded ? "stand" : "air",
+          Weapon: p.reloadT ? `reload ${(sim.reloadProgress * 100).toFixed(0)}%` : p.raise ? "raising" : p.aim > 0.95 ? "aimed" : "ready",
+          "Base damage": sim.weapon.blast ? "Area effect" : sim.weapon.pellets > 1 ? `${sim.weapon.damage} HP × ${sim.weapon.pellets}` : `${sim.weapon.damage} HP`,
+          Spread: `${sim.spread.toFixed(2)}°`, Recoil: `${(p.recoil.pitch / deg).toFixed(2)}°`, Health: p.health.toFixed(0),
+        });
+        row("shots", {
+          Last: s.last, "Hits / shots": `${s.hits} / ${s.shots}`, Head: s.head, Blocked: s.blocked, Missed: s.misses, "On a defeated actor": s.spent,
+          "First shot to defeat": s.killTime < 0 ? "—" : `${s.killTime.toFixed(2)} s`, Blasts: s.blasts,
+        });
+        row("opponent", {
+          State: o.dead ? (o.settled ? "settled" : o.ragdoll ? "physics settle" : "authored fall") : o.state, Health: o.hp.toFixed(0),
+          "Sees player": o.sees ? "yes" : "no", Rounds: sim.mode === "runners" ? "Unarmed" : `${o.ammo} · fired ${o.fired}`,
+          Remaining: `${sim.opponentCount - s.kills} / ${sim.opponentCount}`,
+          Cast: opponent.castId === "davi" ? "Davi Vale" : "Lia Nascimento",
+          "Body cuts": opponent.destruction?.severed.size ?? 0,
+          "Blood remaining": `${Math.round((opponent.destruction?.bloodRemaining ?? 1) * 100)}%`,
+        });
+      }
     }
-    stage.render();
+    if (measure) metrics.beforeRender(now);
+    const renderStart = measure ? performance.now() : 0;
+    stage.render(now);
+    if (measure) {
+      const end = performance.now(), cpu = end - started;
+      metrics.record({
+        at: now, frame: frameMs, cpu, sim: simMs, render: end - renderStart, steps,
+        lost: Math.max(0, frameMs - real * 1000) * timeScale + dropped * 1000,
+        effects: effectsMs, particles: workshop.active, stains: workshop.pools,
+      });
+      paceGraphics(frameMs, cpu);
+    }
   }
 
-  const size = () => stage.resize(window.innerWidth, window.innerHeight);
+  const size = () => { stage.resize(window.innerWidth, window.innerHeight); metrics.clear(); };
+  const qualitySelect = el<HTMLSelectElement>("perf-quality");
+  qualitySelect.value = graphicsMode;
+  function setQuality(next: GraphicsQuality) {
+    quality = next;
+    stage.setQuality(next);
+    size();
+  }
+  function paceGraphics(frameMs: number, cpuMs: number) {
+    if (graphicsMode !== "auto" || quality !== "balanced" || route.active || frameMs <= 0) return;
+    pace.ms += Math.min(frameMs, 100);
+    pace.frames++;
+    if (frameMs > 25 && frameMs <= 100 && cpuMs < frameMs / 2) pace.slow++;
+    if (pace.ms < 4_000) return;
+    pace.windows = pace.slow >= pace.frames / 2 ? pace.windows + 1 : 0;
+    pace.ms = pace.frames = pace.slow = 0;
+    if (pace.windows >= 2) setQuality("low");
+  }
+  qualitySelect.addEventListener("change", () => {
+    graphicsMode = qualitySelect.value as GraphicsMode;
+    pace.ms = pace.frames = pace.slow = pace.windows = 0;
+    setQuality(graphicsMode === "auto" ? "balanced" : graphicsMode);
+    canvas.focus({ preventScroll: true });
+  });
   window.addEventListener("resize", size);
-  size(); reset(); labels();
+  document.addEventListener("visibilitychange", () => {
+    last = performance.now();
+    pace.ms = pace.frames = pace.slow = pace.windows = 0;
+  });
+  setQuality(quality);
+  // Every opponent owns its wound material: compile them all, then draw a few frames so the
+  // render-target variants of the active pipeline are built before Play too.
+  equip("pump");
+  sim.mode = "runners";
+  reset(opponents.length);
+  for (const actor of opponents) actor.destruction?.warm(true);
+  fx.warm(true); workshop.warm(true);
   await renderer.compileAsync(scene, camera);
-  renderer.setAnimationLoop(frame);
+  for (let k = 0; k < 3; k++) stage.render(performance.now() + k * 40);
+  for (const actor of opponents) actor.destruction?.warm(false);
+  fx.warm(false); workshop.warm(false);
+  reset(maxCourtOpponents); labels();
+  last = performance.now();
+  renderer.setAnimationLoop(now => frame(now));
 
   const play = el<HTMLButtonElement>("play");
   play.disabled = false; play.textContent = "Play";
-  play.addEventListener("click", () => { el("entry").hidden = true; audio.resume(); capture(); });
+  play.addEventListener("click", () => {
+    entry.hidden = true;
+    metrics.start(el<HTMLInputElement>("auto-reports").checked);
+    el("hud").hidden = false;
+    labels();
+    last = performance.now();
+    audio.resume();
+    capture();
+  });
   play.focus();
 
   // Hooks for the browser check and for capture scripts.
   Object.assign(window, {
     __gym: {
-      sim, rig, tuning, tuningDefaults, reset, runRoute, toggles, body, opponent, viewmodel, camera, scene, gaitSpeeds: kit.speed,
+      sim, rig, tuning, tuningDefaults, reset, runRoute, toggles, body, opponent, opponents, viewmodel, camera, scene, renderer, workshop, equip, gaitSpeeds: kit.speed,
       frameStats() { const sorted = [...times].sort((a, b) => a - b); return { median: sorted[Math.floor(sorted.length / 2)], p95: sorted[Math.floor(sorted.length * 0.95)], frames: sorted.length }; },
       place(x: number, z: number, yaw = 0, pitch = 0) {
         sim.player.pos = { x, y: 0, z }; sim.player.prev = { x, y: 0, z }; sim.player.vel = { x: 0, y: 0, z: 0 };
@@ -424,7 +659,7 @@ async function boot() {
       hold(code: string, on: boolean) { if (on) keys.add(code); else keys.delete(code); },
       aim(on: boolean) { aimHeld = on; },
       watch(view: number[] | null) { watch = view; },
-      speed(scale: number) { timeScale = scale; },
+      speed(scale: number) { timeScale = scale; metrics.clear(); },
       /** Capture mode: the page stops drawing on its own and each tick advances exactly one frame, CSS included. */
       manual() { renderer.setAnimationLoop(null); },
       async tick(ms = 1000 / 60) {
@@ -433,7 +668,7 @@ async function boot() {
           if (held.captured === undefined) { held.pause(); held.captured = 0; }
           held.currentTime = held.captured += ms;
         }
-        frame(last + ms);
+        frame(last + ms, false);
         await new Promise(resolve => requestAnimationFrame(resolve));
       },
       running: () => route.active,

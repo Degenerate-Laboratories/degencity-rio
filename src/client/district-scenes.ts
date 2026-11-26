@@ -86,7 +86,7 @@ export function createDistrictScenes(scene:T.Scene) {
       let count=0;
       for(const d of live.values()) {
         const x=viewerX-d.o.x,z=viewerZ-d.o.z;
-        d.people.update(dt,x,z);
+        d.people.update(dt);
         for(const p of d.people.streetUsers) {
           if(Math.abs(p.x-x)>275 || Math.abs(p.z-z)>275)continue;
           const out=streetUsers[count]??(streetUsers[count]={x:0,y:0,z:0});

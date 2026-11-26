@@ -33,11 +33,16 @@ function texturedBox(w: number, h: number, d: number, tile: number) {
   return geometry;
 }
 
+export type GraphicsQuality = "standard" | "balanced" | "low";
+
 export interface Stage {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  render(): void;
+  render(now: number): void;
   resize(width: number, height: number): void;
+  setQuality(quality: GraphicsQuality): void;
+  setBarrelSpent(id: number): void;
+  restoreProps(): void;
   /** 0–1 pulses read by the grade: damage flash and how close the player is to being downed. */
   hurt: { value: number };
   fade: { value: number };
@@ -102,16 +107,21 @@ export async function buildStage(renderer: THREE.WebGPURenderer): Promise<Stage>
   }
 
   const models = new Map(await Promise.all([...new Set(props.map(prop => prop.model))].map(async name => [name, (await loadModel(name)).scene] as const)));
-  for (const prop of props) {
+  const barrels = new Map<number, THREE.Object3D>();
+  for (const [index, prop] of props.entries()) {
     const model = models.get(prop.model)!.clone();
     model.position.set(...prop.at);
     model.rotation.set(prop.flat ? Math.PI / 2 : 0, prop.yaw ?? 0, 0, "YXZ");
     model.traverse(node => { node.castShadow = node.receiveShadow = true; });
+    if (prop.model === "Barrel_01") barrels.set(index, model);
     scene.add(model);
   }
 
   // Ambient occlusion grounds the cover and props, bloom carries the muzzle flash, and one grade finishes the frame.
   const pipeline = new THREE.RenderPipeline(renderer);
+  const fastPipeline = new THREE.RenderPipeline(renderer);
+  const standardPixelRatio = renderer.getPixelRatio();
+  let quality: GraphicsQuality = "balanced", nextShadowUpdate = 0;
   const prePass = pass(scene, camera);
   prePass.setMRT(mrt({ output: normalView }));
   const occlusion = ao(prePass.getTextureNode("depth"), prePass.getTextureNode(), camera);
@@ -123,20 +133,54 @@ export async function buildStage(renderer: THREE.WebGPURenderer): Promise<Stage>
   const hurt = uniform(0), fade = uniform(0);
   const lit = color.add(bloom(color, 0.22, 0.35, 1.4));
   const edge = smoothstep(0.38, 0.95, screenUV.sub(0.5).length().mul(1.35));
-  const grey = lit.rgb.dot(vec3(0.2126, 0.7152, 0.0722));
-  const graded = mix(lit.rgb, vec3(grey), fade.mul(0.85)).mul(float(1).sub(edge.mul(float(0.32).add(fade.mul(0.5)))));
-  pipeline.outputNode = vec4(mix(graded, vec3(0.55, 0.03, 0.02), edge.mul(hurt).mul(0.7)), 1);
+  function grade(image: typeof lit) {
+    const grey = image.rgb.dot(vec3(0.2126, 0.7152, 0.0722));
+    const graded = mix(image.rgb, vec3(grey), fade.mul(0.85)).mul(float(1).sub(edge.mul(float(0.32).add(fade.mul(0.5)))));
+    return vec4(mix(graded, vec3(0.55, 0.03, 0.02), edge.mul(hurt).mul(0.7)), 1);
+  }
+  pipeline.outputNode = grade(lit);
+  fastPipeline.outputNode = grade(pass(scene, camera, { samples: 0 }).getTextureNode());
 
   return {
     scene, camera, hurt, fade, flash,
-    render: () => pipeline.render(),
+    render(now) {
+      if (quality === "balanced" && now >= nextShadowUpdate) {
+        sun.shadow.needsUpdate = true;
+        nextShadowUpdate = now + 33;
+      }
+      (quality === "standard" ? pipeline : fastPipeline).render();
+    },
+    setQuality(next) {
+      quality = next;
+      renderer.shadowMap.enabled = quality !== "low";
+      sun.shadow.autoUpdate = quality === "standard";
+      sun.shadow.needsUpdate = true;
+      nextShadowUpdate = 0;
+      const shadowSize = quality === "standard" ? 4096 : 1024;
+      sun.shadow.mapSize.set(shadowSize, shadowSize);
+    },
+    setBarrelSpent(id) {
+      const barrel = barrels.get(id);
+      if (barrel) barrel.visible = false;
+      sun.shadow.needsUpdate = true;
+    },
+    restoreProps() {
+      for (const barrel of barrels.values()) barrel.visible = true;
+      sun.shadow.needsUpdate = true;
+    },
     resize(width, height) {
-      renderer.setSize(width, height, false);
+      const ratio = quality === "standard" ? standardPixelRatio : Math.min(
+        standardPixelRatio,
+        quality === "balanced" ? 1 : 0.75,
+        Math.sqrt((quality === "balanced" ? 1_500_000 : 1_000_000) / (width * height)),
+      );
+      renderer.setDrawingBufferSize(width, height, ratio);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
     },
     dispose() {
       pipeline.dispose();
+      fastPipeline.dispose();
       sky.dispose();
       for (const material of materials.values()) material.dispose();
     },

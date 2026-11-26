@@ -1,3 +1,5 @@
+import { receiveCombatMetrics } from "./combat-metrics.mjs";
+
 const redirects = new Map([
   ["/index.html", "/"],
   ["/rio", "/"],
@@ -11,11 +13,12 @@ const redirects = new Map([
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/gyms/combat/metrics") return receiveCombatMetrics(request, env, url.origin);
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
 
-    const url = new URL(request.url);
     const legacy = url.pathname.startsWith("/cities/rio/") ? "/play/" : redirects.get(url.pathname);
     if (legacy) {
       url.pathname = legacy;

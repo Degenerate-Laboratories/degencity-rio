@@ -3,6 +3,7 @@ import {
   Object3D,PlaneGeometry,Quaternion,SphereGeometry,SRGBColorSpace,Vector3,type BufferGeometry,type Material,
 } from "three";
 import {dimensions,prepared,responders,type BodyType,type TrafficPose} from "./traffic-fleet";
+import {CastPerson} from "../client/cast-person";
 import {trafficModel} from "./traffic-model";
 
 const local=(x:number,y:number,z:number,w=1,h=1,d=1)=>new Matrix4().makeScale(w,h,d).setPosition(x,y,z);
@@ -40,10 +41,8 @@ export function createTrafficArt(max:number) {
   const frontLamp=new MeshStandardMaterial({color:0xe6e5d7,emissive:0xfff0d3,emissiveIntensity:.29,roughness:.17});
   const stopLamp=new MeshBasicMaterial({color:0xff4027,toneMapped:false});
   const amber=new MeshBasicMaterial({color:0xffb036,toneMapped:false});
-  const helmet=new MeshStandardMaterial({color:0x545c61,metalness:.28,roughness:.33});
-  const visor=new MeshStandardMaterial({color:0x182530,metalness:.53,roughness:.16});
   const beacons=[new MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),new MeshBasicMaterial({color:0x2f6bff,toneMapped:false})];
-  ownedMaterials.push(paint,window,navy,taxiLamp,frontLamp,stopLamp,amber,helmet,visor,shadow,...beacons);
+  ownedMaterials.push(paint,window,navy,taxiLamp,frontLamp,stopLamp,amber,shadow,...beacons);
   let disposed=false;
 
   function batch(name:string,geo:BufferGeometry,mat:Material,at:Matrix4,filter:Batch["filter"],tint=false,wheel?:Vector3,front=false) {
@@ -93,20 +92,25 @@ export function createTrafficArt(max:number) {
     const mat=new MeshBasicMaterial({map:tex});ownedMaterials.push(mat);
     batch("Destination "+i,board,mat,local(0,2.71,5.963,1.65,.25,1),v=>v.type==="bus"&&v.badge===i);
   }
-  const bike=(v:TrafficPose)=>v.type==="bike";
-  trafficModel("rider").then(parts=>{
-    if(!disposed)for(const p of parts)batch("Seated rider",p.geometry,p.material,p.local,bike);
-  }).catch(()=>{});
-  batch("Rider full-face helmet",sphere,helmet,local(0,1.488,.255,.123,.147,.156),bike);
-  batch("Rider visor",sphere,visor,local(0,1.488,.324,.112,.081,.105),bike);
+  const riders=new Map<TrafficPose,CastPerson>();
   const transform=new Object3D(),wheel=new Object3D(),world=new Matrix4(),color=new Color();
   const yaw=new Quaternion(),spin=new Quaternion(),axisX=new Vector3(1,0,0),axisY=new Vector3(0,1,0);
   return {group,update(cars:readonly TrafficPose[]){
+    const bikes=new Set(cars.filter(car=>car.type==="bike" && !car.driverTaken));
+    for(const [car,rider] of riders)if(!bikes.has(car)){rider.dispose();riders.delete(car);}
     for(const b of batches)b.count=0;
     {
       for(const car of cars){
         transform.position.set(car.x,car.y+.026,car.z);
         transform.rotation.set(car.pitch,Math.PI-car.yaw,car.roll,"YXZ");transform.updateMatrix();
+        if(car.type==="bike" && !car.driverTaken){
+          let rider=riders.get(car);
+          if(!rider){rider=new CastPerson(car.badge%2?"city-motoboy":"rafa","rider",group,car.badge);rider.pose="seat";rider.root.userData.vehicle=car;riders.set(car,rider);}
+          if(rider.health>0){
+            rider.root.position.copy(transform.position);rider.root.position.y-=.18;
+            rider.root.quaternion.copy(transform.quaternion);
+          }
+        }
         spin.setFromAxisAngle(axisX,car.wheelAngle);yaw.setFromAxisAngle(axisY,-car.steer);
         for(const b of batches){
           if(!b.filter(car))continue;
@@ -126,7 +130,7 @@ export function createTrafficArt(max:number) {
       if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;
     }
   },dispose(){
-    disposed=true;group.removeFromParent();
+    disposed=true;for(const rider of riders.values())rider.dispose();riders.clear();group.removeFromParent();
     for(const b of batches)b.mesh.dispose();
     for(const geo of [box,sphere,board,ground])geo.dispose();
     for(const mat of ownedMaterials)mat.dispose();

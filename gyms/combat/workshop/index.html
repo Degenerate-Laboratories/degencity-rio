@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloody Mess · DegenCity Rio Combat Gym</title>
+<style>
+  html,body{margin:0;height:100%;background:#101218;color:#ececf0;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+  #c{display:block;width:100%;height:100%;touch-action:none}
+  #hud,#controls,#tools{position:fixed;box-sizing:border-box}
+  #hud{left:14px;top:14px;background:#151720ec;border:1px solid #40404a;border-radius:9px;padding:10px 13px;max-width:min(315px,calc(100vw - 28px));pointer-events:none}
+  h1{font-size:15px;letter-spacing:.02em;margin:0 0 4px}
+  #player-field{display:flex;align-items:center;gap:6px;margin:6px 0;pointer-events:auto}
+  #player-model{padding:3px 6px;min-width:0}
+  #tool-hint{color:#e5dcd7}
+  #readout{display:flex;align-items:center;gap:7px;margin-top:7px;color:#c4c0c4;font-size:12px}
+  #pressure{width:47px;height:8px;accent-color:#d37b81}
+  #last-hit{color:#e6b3aa;font-size:12px}
+  #controls{right:14px;top:14px;display:flex;gap:6px}
+  #sound-card{position:relative}
+  #controls summary{padding:7px 10px;border:1px solid #43434d;border-radius:6px;background:#20232d;cursor:pointer}
+  #controls details[open]>summary{border-color:#dc9b9d}
+  #controls summary:focus-visible,#blood-panel input:focus-visible{outline:2px solid #e9c4b5;outline-offset:2px}
+  #sound-panel{position:absolute;z-index:2;top:calc(100% + 4px);left:0;display:grid;gap:6px;min-width:132px;background:#191b24;border:1px solid #685057;padding:10px;border-radius:7px}
+  #blood-panel{position:absolute;z-index:3;top:calc(100% + 6px);right:0;box-sizing:border-box;width:min(310px,calc(100vw - 12px));max-height:calc(100dvh - 64px);overflow:auto;overscroll-behavior:contain;background:#191b24fa;border:1px solid #685057;border-radius:9px;padding:2px 14px 11px;box-shadow:0 8px 24px #0006}
+  .blood-field{padding:9px 0;border-bottom:1px solid #393640}
+  .blood-field-header,.blood-panel-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .blood-field label{font-weight:600}
+  .blood-field output{color:#ffbac0;font-variant-numeric:tabular-nums}
+  .blood-field p{color:#c5c0c6;font-size:12px;margin:1px 0}
+  .blood-field input{display:block;width:100%;height:22px;box-sizing:border-box;accent-color:#df8994;margin:0;cursor:pointer}
+  .blood-range{display:flex;justify-content:space-between;color:#c5c0c6;font:11px/1.1 system-ui,sans-serif}
+  .blood-panel-footer{padding-top:10px;font-size:12px;color:#c5c0c6}
+  .blood-panel-footer button{padding:5px 8px;font-size:12px}
+  #controls{z-index:3;align-items:start}
+  #controls button:disabled{opacity:.5}
+  #tools{bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);text-align:center}
+  #palette{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;background:#12141ce8;border:1px solid #44434a;border-radius:9px;padding:5px}
+  button,select{box-sizing:border-box;border:1px solid #43434d;border-radius:6px;padding:7px 10px;background:#20232d;color:#f1e9e5;font:inherit;cursor:pointer}
+  button:hover,select:hover{border-color:#a59195}
+  button.active{background:#71363f;border-color:#dc9b9d}
+  #gore-toggle[aria-pressed="false"]{color:#ffd6a7;border-color:#bd9368}
+  button:focus-visible,select:focus-visible{outline:2px solid #e9c4b5;outline-offset:2px}
+  #variant{margin-bottom:5px;min-width:11em;border-color:#9d6970}
+  h1{font-size:21px;line-height:1.1;color:#ffced1;letter-spacing:-.025em;margin-bottom:6px}
+  #navigation{font-size:12px;color:#d8d7df;text-shadow:0 1px 3px black;margin-bottom:4px;pointer-events:none}
+  [hidden]{display:none!important}
+  @media(max-width:660px){#hud{top:6px;left:6px;max-width:calc(100% - 110px);padding:6px 9px;font-size:12px}
+   #controls{top:6px;right:6px;align-items:end;flex-direction:column}#sound-panel{left:auto;right:0}#controls summary{font-size:12px;padding:5px 7px}#blood-panel{top:33px;max-height:calc(100dvh - 47px)}button,select{padding:5px 7px;font-size:12px}#tools{bottom:6px}}
+  .workshop-entry{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:#10131bea;padding:14px}
+  .workshop-entry section{max-width:430px;padding:20px;background:#1a1e28;border:1px solid #554c50;border-radius:8px}
+  .workshop-entry h2{margin-top:0}.workshop-entry label{display:block;margin:12px 0}.workshop-entry button{background:#7b4c55}
+  .workshop-entry a,#hud a{color:#ffb6bd} #hud{min-width:190px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Bloody Mess playable character chamber"></canvas>
+<div id="hud">
+  <h1>Bloody Mess</h1>
+  <a href="../" style="pointer-events:auto">Combat court</a>
+  <label id="player-field" hidden>Player model <select id="player-model"></select></label>
+  <div id="loading" role="status">Loading character…</div>
+  <div id="tool-hint"></div>
+  <div id="readout">Pressure <progress id="pressure" max="1" value="0" aria-label="Character pump pressure"></progress>
+    <span id="reserve"></span><span id="outlets"></span></div>
+  <div id="last-hit"></div>
+</div>
+<div id="controls">
+  <details id="blood-card" name="workshop-panel">
+    <summary>Blood tuning</summary>
+    <div id="blood-panel">
+      <div id="blood-fields"></div>
+      <div class="blood-panel-footer"><span>1× is the workshop default.</span><button id="blood-defaults" type="button">Restore defaults</button></div>
+    </div>
+  </details>
+  <template id="blood-field-template">
+    <div class="blood-field">
+      <div class="blood-field-header"><label></label><output aria-live="off"></output></div>
+      <p></p>
+      <input type="range">
+      <div class="blood-range" aria-hidden="true"><span></span><span></span></div>
+    </div>
+  </template>
+  <details id="sound-card" name="workshop-panel">
+    <summary>Sound card</summary>
+    <div id="sound-panel"><label for="voices">Sound preview</label><select id="voices"></select>
+      <div><button id="listen">Play</button> <button id="mute" aria-pressed="false">Mute</button></div>
+    </div>
+  </details>
+  <button id="gore-toggle" aria-pressed="true" title="Toggle injuries (G)">Injuries on</button>
+  <button id="reset" title="Reset the workshop (R)">Reset</button>
+</div>
+<div id="tools">
+  <div id="navigation">Right-drag to orbit · Scroll over the body to zoom · R to reset</div>
+  <select id="variant" aria-label="Active tool"></select>
+  <div id="palette" role="toolbar" aria-label="Workshop tools"></div>
+</div>
+<div class="workshop-entry" id="workshop-entry"><section>
+  <h2>Bloody Mess Workshop</h2>
+  <p>Fictional combat effects with blood and dismemberment. Anonymous performance reports start after Play if enabled.</p>
+  <label><input id="auto-reports" type="checkbox" checked> Send automatic performance reports</label>
+  <button id="workshop-play" type="button" disabled>Loading…</button>
+  <p><a href="../">Return to the combat court</a> · <a id="notice-license">Workshop code license</a></p>
+</section></div>
+<script type="module" src="../../../src/gyms/combat/workshop/main.js"></script>
+</body>
+</html>

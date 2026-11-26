@@ -29,5 +29,12 @@ body:has(.story-objective:not(:empty)) #toasts{top:162px}
 
 .story-hint{position:absolute;right:24px;bottom:24px;padding:.4rem .75rem;border-radius:3px;background:#132320db;font-size:.8rem;letter-spacing:.04em}
 
+/* The choice: it never takes the controls away, so it sits above the caption and reads as an ask, not a menu. */
+.story-choice{position:absolute;bottom:max(20%,120px);left:50%;transform:translateX(-50%) translateY(8px);display:flex;flex-direction:column;align-items:center;gap:.6rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.story-choice.open{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.story-choice .ask{max-width:min(80vw,34em);padding:.55rem 1.2rem;border-radius:12px;text-align:center;background:#0b1513d9;box-shadow:0 0 26px 14px #0b1513d9;font-size:clamp(1.1rem,2vw,1.5rem);font-weight:600;color:#fff6dd;text-shadow:0 1px 3px #000;text-wrap:balance}
+.story-choice .option{padding:.5rem 1.6rem;border:1px solid #edc77c66;border-radius:8px;background:#142722e6;font:inherit;font-size:1rem;font-weight:650;letter-spacing:.05em;color:#f2c774;cursor:pointer}
+.story-choice .option:hover{border-color:#edc77c;background:#1d3a30f2;color:#fff6dd}
+
 /* A narrow screen puts the HUD's radar under the caption, so the caption rides above it. */
 @media(max-width:600px){.story-objective{left:10px}.story-caption{bottom:158px}.story-hint{right:12px;bottom:12px}}

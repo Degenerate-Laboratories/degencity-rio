@@ -12,8 +12,11 @@ import {createBeachSurface} from "../world/beach-surface";
 import {createFauna} from "../world/coastal-fauna";
 import {createTraffic} from "../world/traffic";
 import {createWorldController} from "../world/controller";
+import {createCityFleet} from "./city-fleet";
 import {createRaceCar} from "./race-car";
 import {createHeat} from "./heat";
+import {CastPerson,createCastRenderer,people} from "./cast-person";
+import {createCityInjuries} from "./city-injury";
 import {createCityGun} from "./city-gun";
 import {createPreviewLap} from "./preview-lap";
 import {circuits} from "../world/circuits";
@@ -61,7 +64,7 @@ const contacts:Contact[]=[
 const hudView=createHud({
   weapons:()=>gun?.weapons()??[{id:"unarmed",name:"Desarmado"}],
   current:()=>gun?.held??0,
-  equip:i=>gun?.equip(i),
+  equip:i=>{if(!story?.quiet)gun?.equip(i);},
   contacts,
   openMap:()=>openMap(),
   sound:()=>ambience.enabled,
@@ -75,7 +78,10 @@ const canvas = el<HTMLCanvasElement>("view");
 const profile=new URLSearchParams(location.search).has("profile");
 const lap=circuits.find(c=>c.id===new URLSearchParams(location.search).get("lap"))?.id;
 // ?story=<scene id> plays the screenplay from that scene, e.g. ?story=1.01; &outcome=lose takes the losing race.
-const storyStart=new URLSearchParams(location.search).get("story")??undefined;
+// The game opens in free roam; ?campaign=1 opts back into Act I from Play.
+const params=new URLSearchParams(location.search);
+const storyStart=params.get("story")??undefined;
+const campaign=params.has("campaign");
 let story:Story|undefined;
 const rideSound=rideEngine();
 // ?eye=<metres up>,<radians down>,<metres ahead> moves the review camera off the player: &eye=150,1 for an aerial view,
@@ -98,6 +104,11 @@ let heat:ReturnType<typeof createHeat>|undefined,gun:Awaited<ReturnType<typeof c
 let cityCar:Awaited<ReturnType<typeof createRaceCar>>|undefined,chopper:ReturnType<typeof createChopper>|undefined;
 let honkWait=2,nearShout=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
+let fleet:ReturnType<typeof createCityFleet>|undefined;
+let player:CastPerson|undefined;
+const playerHit=new T.Vector3(),playerDirection=new T.Vector3();
+let castRenderer:Awaited<ReturnType<typeof createCastRenderer>>;
+let injuries:Awaited<ReturnType<typeof createCityInjuries>>|undefined;
 let publicWalkers:ReturnType<typeof createPublicWalkers>;
 let forest:ReturnType<typeof startForest>|undefined;
 let streetLights:ReturnType<typeof createRoadLighting>;
@@ -125,7 +136,13 @@ function track(x:number,z:number) {
   el("place").textContent=Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":districtNames[district];
 }
 
+function restartStreet() {
+  gun?.reset();
+  if (story?.quiet) gun?.equip(0);
+}
 function travel(stop:MapStop) {
+  injuries?.clear();fleet?.reset();
+  if(cityCar)cityCar.city.sim.street.restartWalkers(new Set(cityCar.city.liveCells));
   const id=stopDistrict(stop),pose=stopPose(stop),race=raceAt(stop);
   // At a race start the car waits on the first grid slot, pointing down the course.
   const car=race?{x:race.x-race.fx*6+race.fz*race.half*.45,z:race.z-race.fz*6-race.fx*race.half*.45,yaw:race.yaw}:region.car(id);
@@ -172,6 +189,9 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
   if(!cityCar)return;
   const street=cityCar.city.sim.street;
   for(const e of cityCar.city.events){
+    if(e.type==="pedHit"){
+      const ped=street.peds[e.ped];if(ped)injuries?.hitPed(ped,e.at,{x:0,y:.15,z:1},Math.min(220,40+e.speed*4));
+    }
     if(e.type==="pedHit")citySound.shout(e.at,"hit");
     if(e.type==="wreck"||e.type==="crash"&&e.force>cityCar.city.car.spec.mass*60){
       const other=traffic.near(e.at.x,e.at.z,30).find(c=>!c.chase);if(other)citySound.honk(other,true);
@@ -193,8 +213,31 @@ function frame(time: number) {
   const dt = (last ? Math.min(.1,(time-last)/1000) : 0)*hudView.slow;
   last = time;
   if (!started || document.hidden || map.open) return;
+  const streetFocus=story?.focus ?? controller.state;
+  cityCar?.life.focus(streetFocus.x,streetFocus.z,!story?.quiet);
   controller.update(dt);
-  gun?.update(dt,controller.state.mode==="foot");
+  const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
+  gun?.update(dt,onFoot && !down && !story?.quiet && !hudView.busy);
+  if(player){
+    const drive=!onFoot && cityCar;
+    player.root.visible=!story?.quiet;
+    player.hideBody=onFoot && !down;
+    player.pose=drive?"seat":"idle";
+    if(drive){
+      const c=drive.city.car;
+      player.root.quaternion.copy(c.body.rotation());
+      player.root.position.set(c.spec.id==="bike"?0:-.32,c.spec.id==="bike"?-.61:-.86,.10)
+        .applyQuaternion(player.root.quaternion).add(c.pos);
+      player.root.rotateY(Math.PI);
+    }else{
+      player.root.position.set(state.x,groundHeightAt(state.x,state.z,camera.position.y),state.z);
+      player.root.rotation.set(0,Math.PI-state.heading,0);
+      if(down){
+        camera.position.x-=Math.sin(state.heading)*2.2;camera.position.z+=Math.cos(state.heading)*2.2;
+        camera.lookAt(state.x,player.root.position.y+.45,state.z);
+      }
+    }
+  }
   story?.update(dt);
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
@@ -202,7 +245,7 @@ function frame(time: number) {
   details.update(dt);publicWalkers.update(dt,x,z);raceVenues.update(dt,x,z);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);
   if(!lap){
-    traffic.update(dt,focus,roadUsers,camera);
+    fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
     const inCar=controller.state.mode==="drive";
     const chest=inCar?{x,y:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
     if(!story?.quiet)heat?.update(dt,chest,speed,inCar);
@@ -221,6 +264,7 @@ function frame(time: number) {
   if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
   citySound.muted=!ambience.enabled||map.open;
   citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
+  citySound.party(raceVenues?.nearVenue?.());
   citySound.sirens(heat?.unitList??[]);citySound.rotor(chopper?.position);
   trafficSound?.update(dt,traffic.near(camera.position.x,camera.position.z,150),{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0])},!ambience.enabled||map.open);
   if(time-lastHud>150 || lastHud<0) {hud(time);lastHud=time;}
@@ -228,6 +272,7 @@ function frame(time: number) {
   lighting.follow(camera,time);
   canvas.dataset.ocean=ocean.update(dt,camera);
   soundscape.update(dt,camera,ocean.coast,ocean.waterHeight,district==="copa",district==="marina",ambience.enabled,lighting.clock.hour);
+  castRenderer.update(dt,camera);injuries?.update(dt);
   ocean.render(dt);
   if(profile){
     const r=renderer.info.render,m=renderer.info.memory;
@@ -271,7 +316,7 @@ map.addEventListener("close",() => { controller.setActive(!story?.watching); can
 map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
 arrive.onclick = () => { travel(selected); resume(); };
-el("restart").onclick = () => { travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
+el("restart").onclick = () => { restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
 el("sound").onclick = () => {
   ambience.enabled = !ambience.enabled;
   el("sound").setAttribute("aria-pressed",String(ambience.enabled)); el("sound").textContent = ambience.enabled ? "Sound on" : "Sound off";
@@ -299,15 +344,22 @@ function begin() {
   started = true; startedAt=performance.now();
   el("entry").hidden=true; el("hud").hidden=false;
   controller.setActive(true); canvas.focus(); hud(startedAt); hudView.start();
-  if(storyStart!==undefined && !story) story=createStory(storyWorld(),{start:storyStart||undefined,outcome:new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined});
+  if(storyStart!==undefined || campaign){
+    if(!story){
+      const outcome=new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined;
+      gun?.equip(0);
+      story=createStory(storyWorld(),{start:storyStart||undefined,outcome});
+    }
+  }
 }
 
 /** What the story may do to the game. The story owns nothing else. */
 function storyWorld():StoryWorld {
   return {
     scene,camera,lighting,ground:(x,z,from)=>groundHeightAt(x,z,from),
+    get race(){return cityCar;},
     controller:{get state(){return controller.state;},reset:(foot,car)=>controller.reset(foot,car),setActive:on=>controller.setActive(on),ride:()=>controller.ride()},
-    moveTo(foot,car){details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;},
+    moveTo(foot,car){fleet?.reset();details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;},
     stream(x,z){details.stream(x,z);regional.update(x,z);},
     settle:async()=>{await regional.waitForTiles();},
     hud(show){el("hud").hidden=!show;},
@@ -330,6 +382,7 @@ async function boot() {
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.03; resize();
   renderer.shadowMap.enabled=true;
+  castRenderer=await createCastRenderer(scene);
   lighting = await lightWorld(scene);
   const native=canvas.dataset.renderer==="WebGPU";
   // WebGPU draws forest and street trees with the botanical renderer. WebGL 2 keeps the simpler trees.
@@ -359,16 +412,32 @@ async function boot() {
   const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)?"venue":"";
   // On foot the player carries the combat gym's sidearm, firing into the same physics world the car drives in.
   const drive=cityCar;
+  if(drive){
+    injuries=await createCityInjuries(scene,drive.city,groundHeight,carBlocked,(x,z,r)=>traffic.vehiclesNear(x,z,r).map(c=>{
+      const bound=drive.life.bodies?.bound.get(c);
+      if(!bound || bound.mode==="follow")return c;
+      const velocity=bound.body.linvel();return {...c,speed:Math.hypot(velocity.x,velocity.z),velocity};
+    }));
+    player=new CastPerson("leo","player",scene);player.hideBody=true;
+  }
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
-    boom:at=>{drive.life.boom(at);citySound.boom(at);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
-  if(drive)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,traffic,wreck:drive.life.wreck,solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
+    boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
+  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
     air:chopper,fired:at=>{const p=drive.city.sim.street.peds.find(q=>q.state==="walk"&&Math.hypot(q.x-at.x,q.z-at.z)<30);if(p&&Math.random()<.5)citySound.shout(p,"gun");}});
   groundHeightAt=groundHeight;
   // Police heat exists once there is a car and a gun that can do real damage.
   if(cityCar&&gun){
     const armed=gun;
     const drive=cityCar;
-    heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>armed.incoming(from,to),boom:at=>{drive.life.boom(at);citySound.boom(at);},
+    heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>armed.incoming(from,to),boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},
+      wounded(amount,remaining,from){
+        if(!player || !injuries || !player.visible)return;
+        playerHit.set(0,1.22,0).applyMatrix4(player.worldMatrix);
+        if(from)playerDirection.copy(playerHit).sub(from).normalize();
+        else camera.getWorldDirection(playerDirection).negate();
+        player.health=remaining+amount;
+        injuries.hit(player,playerHit,playerDirection,amount);
+      },
       shout:at=>citySound.shout(at,"cop"),
       show(stars,health){
         canvas.dataset.heat=String(stars);canvas.dataset.health=String(Math.round(health));
@@ -380,16 +449,17 @@ async function boot() {
       down(){
         // Knocked down: a beat to take it in, then back to the district's start with a clean slate.
         el("down").hidden=false;
-        setTimeout(()=>{el("down").hidden=true;heat?.clear();chopper?.clear();travel(district);},2600);
+        setTimeout(()=>{el("down").hidden=true;heat?.clear();chopper?.clear();restartStreet();travel(district);},2600);
       }});
   }
-  Object.assign(globalThis,{__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight});
+  if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>heat?.add(2));
+  Object.assign(globalThis,{__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__details:details});
   controller=createWorldController(scene,camera,canvas,{
     waterLevel:()=>ocean?.waterHeight??0,
     groundHeight,carBlocked,
     canMove:(x,z,r,drive=false)=>(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)
-  },start,region.car("lapa"),raceCar);
+  },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera});
   fauna=createFauna(region,native);scene.add(fauna.group);
   beachSurface=await createBeachSurface();scene.add(beachSurface.mesh);

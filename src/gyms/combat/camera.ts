@@ -1,21 +1,13 @@
 // Camera for both views. First person sits at the eye with layered, bounded motion: stride bob, landing dip,
 // strafe roll, a recoil spring and trauma shake. The shoulder view is a spring arm swept through the physics scene.
 import * as THREE from "three/webgpu";
-import { heading, tuning, type CombatSim, type V3 } from "./sim";
+import { heading, limitAimPitch, tuning, type CombatSim, type V3 } from "./sim";
+import { Spring } from "./spring";
 
 const deg = Math.PI / 180;
 const damp = (from: number, to: number, rate: number, dt: number) => to + (from - to) * Math.exp(-rate * dt);
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const e = new THREE.Euler(0, 0, 0, "YXZ"), pivot = new THREE.Vector3(), want = new THREE.Vector3(), off = new THREE.Vector3();
-
-class Spring {
-  x = 0; v = 0;
-  constructor(private readonly k: number, private readonly ratio: number) {}
-  step(dt: number, target = 0) {
-    this.v += (-this.k * (this.x - target) - 2 * this.ratio * Math.sqrt(this.k) * this.v) * dt;
-    return this.x += this.v * dt;
-  }
-}
 
 export type View = "first" | "shoulder";
 
@@ -47,7 +39,7 @@ export class CameraRig {
   look(dx: number, dy: number, base: number) {
     const scale = this.sensitivity * 0.022 * deg * Math.tan(this.fov * deg / 2) / Math.tan(base * deg / 2);
     this.yaw -= dx * scale;
-    this.pitch = clamp(this.pitch - dy * scale, -89 * deg, 89 * deg);
+    this.pitch = limitAimPitch(this.pitch - dy * scale);
   }
 
   shot(aim: number) {
@@ -87,9 +79,10 @@ export class CameraRig {
     const shake = this.trauma ** 2 * 2.5 * deg * (0.4 + 0.6 * motion), t = this.time * 22;
     const noise = (seed: number) => Math.sin(t * 1.3 + seed) * 0.6 + Math.sin(t * 2.9 + seed * 1.7) * 0.4;
 
-    const yaw = this.yaw + recoil.yaw, pitch = this.pitch + recoil.pitch;
+    const yaw = this.yaw + recoil.yaw, pitch = limitAimPitch(this.pitch + recoil.pitch);
     const fall = this.down * this.down * (3 - 2 * this.down), tip = this.view === "first" ? fall : 0;
-    e.set(pitch + kick * (1 - fall) + shake * noise(1) - tip * 0.35, yaw + shake * noise(2), this.roll + (this.bobRoll + kickRoll * 0.02) * motion + shake * noise(3) + tip * 0.9);
+    const visualPitch = limitAimPitch(pitch + kick * (1 - fall) + shake * noise(1) - tip * 0.35);
+    e.set(visualPitch, yaw + shake * noise(2), this.roll + (this.bobRoll + kickRoll * 0.02) * motion + shake * noise(3) + tip * 0.9);
     camera.quaternion.setFromEuler(e);
 
     // 100 degrees across at the hip, five more at a sprint, 1.15x through the sights.

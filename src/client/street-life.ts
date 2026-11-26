@@ -4,10 +4,11 @@
 // walkers. They live in the car's physics world through the same street module as the driving gym: fixed and
 // cheap until the car is about to touch them, then loose bodies carrying its momentum.
 import * as T from "three/webgpu";
+import { createCityCrowd } from "./city-crowd";
 import type { CityDrive } from "../drive/city";
-import { pedParts, propKinds, type PedSpawn, type PropKind, type PropSpawn } from "../drive/street";
+import { propKinds, type PedSpawn, type PropKind, type PropSpawn } from "../drive/street";
 import { Effects } from "../gyms/driving/fx";
-import { limbColor, limbGeometry, limbMatrix, propShapes, shapeGeometry } from "../gyms/driving/life";
+import { propShapes, shapeGeometry } from "../gyms/driving/life";
 import lampData from "../world/data/street-lights.json";
 import controlData from "../world/data/traffic-controls.json";
 import { region } from "../world/regional";
@@ -111,6 +112,8 @@ const capacity: Partial<Record<PropKind, number>> = { lamp: 700, signal: 240, bi
 
 export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: StreetHooks = {}) {
   const street = drive.sim.street, group = new T.Group(), fx = new Effects();
+  const crowd = createCityCrowd(group,street.peds);
+  let focus: {x:number;z:number;jog:boolean} | undefined;
   group.name = "Breakable street life";
   scene.add(group, fx.group);
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
@@ -123,9 +126,6 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
   };
   const kinds = new Map<PropKind, ReturnType<typeof pool>>();
   for (const [kind, n] of Object.entries(capacity) as [PropKind, number][]) kinds.set(kind, pool(new T.InstancedMesh(shapeGeometry(propShapes[kind]), material, n)));
-  const limbs = pedParts.map((_, n) => pool(new T.InstancedMesh(limbGeometry(n), new T.MeshStandardMaterial({ roughness: 0.85 }), 720)));
-  // The colour buffer must exist before the first frame is drawn, or the renderer builds these without one.
-  for (const limb of limbs) limb.mesh.setColorAt(0, color.set(0xffffff));
   // A lens over each lamp of each standing signal, showing what the traffic it faces sees: three per signal slot.
   const lenses = pool(new T.InstancedMesh(new T.BoxGeometry(0.22, 0.22, 0.04), new T.MeshBasicMaterial(), capacity.signal! * 3));
   lenses.mesh.castShadow = false;
@@ -148,10 +148,10 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
     if (lenses.mesh.instanceColor) lenses.mesh.instanceColor.needsUpdate = true;
   };
   // Which instance each live prop and walker draws through, and which lamps the city is still drawing itself.
-  const propSlot = new Map<number, number>(), pedSlot = new Map<number, number>(), cityLamp = new Set<number>(), knocked = new Set<number>();
-  let seenProps = 0, seenPeds = 0;
+  const propSlot = new Map<number, number>(), cityLamp = new Set<number>(), knocked = new Set<number>();
+  let seenProps = 0;
   // Arrivals that found every instance of their kind taken. They are offered one again each frame.
-  let waitingProps: number[] = [], waitingPeds: number[] = [];
+  let waitingProps: number[] = [];
   // Traffic cars near the race car are solid bodies: bumped, knocked loose or wrecked by how hard they are hit.
   const bodies = hooks.traffic ? createTrafficBodies(drive, hooks.traffic, hooks.mayhem) : undefined;
 
@@ -168,7 +168,9 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
   for (const cell of drive.liveCells) fill(cell);
 
   return {
-    counts: () => ({ props: propSlot.size, walkers: pedSlot.size, wrecks: bodies?.counts().wrecks ?? 0 }),
+    crowd,
+    focus(x:number,z:number,jog:boolean) {focus={x,z,jog}; drive.walkerFocus=focus;},
+    counts: () => ({ props: propSlot.size, walkers: crowd.size, wrecks: bodies?.counts().wrecks ?? 0 }),
     bodies,
     /** An explosion: standing furniture and walkers within reach go down, and everything loose is thrown outward. */
     boom(at: { x: number; y: number; z: number }, radius = 9) {
@@ -187,6 +189,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
     /** A traffic car is wrecked outright, as by a shot. Returns its loose body. */
     wreck: (t: TrafficCar) => bodies!.wreck(t),
     update(dt: number) {
+      crowd.update(dt,focus?.x ?? drive.car.pos.x, focus?.z ?? drive.car.pos.z,focus?.jog ?? true);
       // New arrivals take an instance. Anything already retired is passed over, and anything that finds its kind
       // full waits for one to come free. A lamp the city draws stays invisible here until it is knocked down.
       const arrivals = waitingProps;
@@ -216,24 +219,6 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
         kind.mesh.setMatrixAt(slot, matrix.compose(p.set(t.x, t.y, t.z), q.set(r.x, r.y, r.z, r.w), one));
         kind.mesh.instanceMatrix.needsUpdate = true;
       }
-      const walkers = waitingPeds;
-      waitingPeds = [];
-      for (; seenPeds < street.peds.length; seenPeds++) walkers.push(seenPeds);
-      for (const i of walkers) {
-        if (street.peds[i].state === "gone") continue;
-        const slot = limbs[0].free.pop();
-        if (slot === undefined) { waitingPeds.push(i); continue; }
-        for (const limb of limbs.slice(1)) limb.free.pop();
-        pedSlot.set(i, slot);
-        limbs.forEach((limb, n) => limb.mesh.setColorAt(slot, color.set(limbColor(n, street.peds[i].spawn.look))));
-        for (const limb of limbs) if (limb.mesh.instanceColor) limb.mesh.instanceColor.needsUpdate = true;
-      }
-      for (const [i, slot] of pedSlot) {
-        const ped = street.peds[i];
-        if (ped.state === "gone") { for (const limb of limbs) { limb.mesh.setMatrixAt(slot, hidden); limb.free.push(slot); } pedSlot.delete(i); continue; }
-        limbs.forEach((limb, n) => limb.mesh.setMatrixAt(slot, limbMatrix(street, ped, n, matrix)));
-      }
-      for (const limb of limbs) limb.mesh.instanceMatrix.needsUpdate = true;
       // What the car just did to the street: dust, sparks, and a burst where a stand let go of its fruit.
       for (const e of drive.events) {
         if (e.type === "break") {
@@ -248,6 +233,6 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
       fx.car(drive.car);
       fx.update(dt);
     },
-    dispose() { drive.onCell = undefined; bodies?.dispose(); group.removeFromParent(); fx.group.removeFromParent(); },
+    dispose() { crowd.dispose(); drive.walkerFocus=undefined; drive.onCell = undefined; bodies?.dispose(); group.removeFromParent(); fx.group.removeFromParent(); },
   };
 }

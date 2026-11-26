@@ -1,5 +1,5 @@
-// The story's screen layer: captions, the objective, mission titles, cards and the fade to black. Plain DOM on
-// <body>, outside the game's #hud, so it still shows while the HUD is hidden for a watched scene.
+// The story's screen layer: captions, the objective, mission titles, choices, cards and the fade to black. Plain
+// DOM on <body>, outside the game's #hud, so it still shows while the HUD is hidden for a watched scene.
 import "./story.css";
 import type { StoryUi } from "./types";
 
@@ -13,8 +13,36 @@ export function createStoryUi(): StoryUi {
   const black = add(layer, "div", "story-black"), card = add(layer, "div", "story-card");
   const objective = add(layer, "div", "story-objective"), title = add(layer, "div", "story-title");
   const caption = add(layer, "div", "story-caption"), hint = add(layer, "div", "story-hint");
+  const choice = add(layer, "div", "story-choice");
   caption.setAttribute("aria-live", "polite");
   let endFade = () => {};
+
+  /** A yes/no ask that never takes the controls away: keys 1 and 2 or a click. Resolves "yes" or "no". */
+  function ask(prompt: string, on: boolean): Promise<"yes" | "no"> {
+    choice.replaceChildren();
+    if (!on) return Promise.resolve("no");
+    add(choice, "p", "ask", prompt);
+    const answers = [add(choice, "button", "option", "Yes · 1"), add(choice, "button", "option", "No · 2")];
+    return new Promise(done => {
+      const key = (event: KeyboardEvent) => {
+        if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.code !== "Digit1" && event.code !== "Numpad1" && event.code !== "Digit2" && event.code !== "Numpad2") return;
+        event.preventDefault(); event.stopPropagation();
+        finish(event.code.endsWith("1") ? "yes" : "no");
+      };
+      const finish = (answer: "yes" | "no") => {
+        window.removeEventListener("keydown", key, true);
+        answers.forEach(button => (button.onclick = null));
+        choice.classList.remove("open");
+        setTimeout(() => choice.replaceChildren(), 250);
+        done(answer);
+      };
+      answers[0].onclick = () => finish("yes");
+      answers[1].onclick = () => finish("no");
+      choice.classList.add("open");
+      window.addEventListener("keydown", key, true);
+    });
+  }
 
   return {
     caption(speaker, text, channel, note) {
@@ -56,6 +84,7 @@ export function createStoryUi(): StoryUi {
       for (const line of lines) add(card, "p", "", line);
     },
     hint(text = "") { hint.textContent = text; },
+    choose(prompt) { return ask(prompt, true); },
     dispose() { layer.remove(); },
   };
 }

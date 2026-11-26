@@ -22,6 +22,8 @@ export const circuits:Circuit[]=[
     via:[[574,1904],[840,-369],[838,-388],[551,1898],[-285,3495],[-270,3496]]},
   {id:"atlantica",name:"Atlântica",blurb:"A sprint up the beachfront from the fort to Leme with the sea on the right.",closed:false,side:1,
     via:[[-1041,7697],[-1,5849],[1381,5230]]},
+  {id:"lapa",name:"Volta da Lapa",blurb:"A lap of Lapa: down Augusto Severo to Largo da Lapa, along Mem de Sá, back up past the stair through Joaquim Silva.",closed:true,side:1,
+    via:[[252.8,77.4],[263.4,3.1],[269.1,-49.3],[271.9,-83.8],[224.6,-116.4],[121.2,-139.4],[74.7,-173.2],[53.5,-185.8],[86,-108.3],[95.5,-90.1],[-2.3,-4.4],[20.3,37.4],[54.6,87.5],[150.6,90.2],[204.1,78.4]]},
 ];
 
 /** Where a race lines up: a point on the road, the direction of travel and the forecourt beside it. */

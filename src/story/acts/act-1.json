@@ -4,76 +4,457 @@
   "scenes": [
     {
       "id": "1.01",
-      "title": "Front Seat",
-      "mode": "RIDE",
-      "slug": "INT. SERGINHO’S CAR, CATETE TO LAPA · NIGHT, OCTOBER 1997",
+      "title": "The Takeover",
+      "mode": "PLAY",
+      "slug": "EXT. POSTO ONDA FORECOURT, AVENIDA AUGUSTO SEVERO, LAPA · NIGHT",
       "rows": [
         {
           "kind": "line",
           "id": "1.01.01",
+          "speaker": "SPECTATOR-1",
+          "text": "Joninhas left the gold one running again."
+        },
+        {
+          "kind": "line",
+          "id": "1.01.02",
+          "speaker": "SPECTATOR-2",
+          "text": "Third week running. One day somebody is going to test that theory."
+        },
+        {
+          "kind": "line",
+          "id": "1.01.03",
+          "speaker": "LÉO",
+          "note": "under his breath",
+          "text": "Somebody will."
+        },
+        {
+          "kind": "event",
+          "family": "objective",
+          "note": "Find the car with the keys in it. The gold coupé at the end of the row, engine running, nobody near it.",
+          "strong": "Find the car with the keys in it."
+        }
+      ]
+    },
+    {
+      "id": "1.02",
+      "title": "Keys In It",
+      "mode": "STORY",
+      "slug": "EXT. THE GOLD COUPÉ, THE FORECOURT · MOMENTS LATER",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "1.02.01",
+          "speaker": "LIA",
+          "channel": "PHONE",
+          "text": "I said seven, with fuel in it. Where are you?"
+        },
+        {
+          "kind": "line",
+          "id": "1.02.02",
+          "speaker": "LÉO",
+          "text": "Out. Networking."
+        },
+        {
+          "kind": "line",
+          "id": "1.02.03",
+          "speaker": "LIA",
+          "channel": "PHONE",
+          "text": "That's not our car. Whose is that?"
+        },
+        {
+          "kind": "line",
+          "id": "1.02.04",
+          "speaker": "LÉO",
+          "text": "Nobody's, right now. Keys are in it."
+        },
+        {
+          "kind": "line",
+          "id": "1.02.05",
+          "speaker": "LIA",
+          "channel": "PHONE",
+          "text": "Léo. That is somebody's whole life in—"
+        },
+        {
+          "kind": "event",
+          "family": "car",
+          "arg": "started",
+          "note": "he drops it into gear. Across the lot, Faísca turns around."
+        },
+        {
+          "kind": "line",
+          "id": "1.02.06",
+          "speaker": "FAÍSCA",
+          "channel": "O.S.",
+          "text": "That's not a rental!"
+        },
+        {
+          "kind": "line",
+          "id": "1.02.07",
+          "speaker": "LÉO",
+          "text": "Talk later! Motor now!"
+        }
+      ]
+    },
+    {
+      "id": "1.03",
+      "title": "The Queue",
+      "mode": "RIDE",
+      "slug": "THE FORECOURT TO THE START LINE · NIGHT",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "1.03.01",
+          "speaker": "FAÍSCA",
+          "note": "over the engines",
+          "text": "Nobody touches the red one! That's rule one!"
+        },
+        {
+          "kind": "line",
+          "id": "1.03.02",
+          "speaker": "LIA",
+          "text": "Rule two says you left it running, Jonas."
+        },
+        {
+          "kind": "line",
+          "id": "1.03.03",
+          "speaker": "FAÍSCA",
+          "text": "Down to the Largo, back up the hill. One lap. Winner keeps the car."
+        },
+        {
+          "kind": "line",
+          "id": "1.03.04",
+          "speaker": "LÉO",
+          "text": "And the loser?"
+        },
+        {
+          "kind": "line",
+          "id": "1.03.05",
+          "speaker": "FAÍSCA",
+          "text": "Loser walks home dressed like the till. Everybody gets something!"
+        },
+        {
+          "kind": "event",
+          "family": "call",
+          "arg": "nando",
+          "note": ""
+        },
+        {
+          "kind": "line",
+          "id": "1.03.06",
+          "speaker": "NANDO",
+          "channel": "PHONE",
+          "text": "Léo. Whatever that noise is, the club's till is not involved. Meanwhile: Maré Alta, ten minutes. Three fares, fifty a head. Lapa, Copacabana, Leme."
+        },
+        {
+          "kind": "line",
+          "id": "1.03.07",
+          "speaker": "LÉO",
+          "text": "I'm wearing the good shirt."
+        },
+        {
+          "kind": "line",
+          "id": "1.03.08",
+          "speaker": "NANDO",
+          "channel": "PHONE",
+          "text": "Then drive carefully, and win."
+        },
+        {
+          "kind": "event",
+          "family": "race",
+          "arg": "start",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "1.04",
+      "title": "Half a Car",
+      "mode": "MISSION",
+      "slug": "THE VOLTA DA LAPA, TWO LAPS · NIGHT",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "1.04.01",
+          "speaker": "LIA",
+          "note": "on the grid, an expert",
+          "text": "Left lane is oil. Trust the kerb, not your eyes."
+        },
+        {
+          "kind": "line",
+          "id": "1.04.02",
+          "speaker": "LÉO",
+          "text": "You don't drive."
+        },
+        {
+          "kind": "line",
+          "id": "1.04.03",
+          "speaker": "LIA",
+          "text": "I build. Same nerves, less talking."
+        },
+        {
+          "kind": "event",
+          "family": "race",
+          "arg": "start",
+          "note": "the crowd drops a shirt."
+        },
+        {
+          "kind": "event",
+          "family": "race",
+          "arg": "50%",
+          "note": "the black coupé fills the mirrors."
+        },
+        {
+          "kind": "line",
+          "id": "1.04.04",
+          "speaker": "LIA",
+          "note": "quiet",
+          "text": "Say the word and I ruin his night."
+        },
+        {
+          "kind": "event",
+          "family": "choice",
+          "arg": "tires",
+          "note": "Lia can lean out and shoot out Faísca's tyres. Cheat to win.",
+          "strong": "Cheat to win."
+        },
+        {
+          "kind": "line",
+          "id": "1.04.05",
+          "speaker": "LÉO",
+          "text": "Ruin it.",
+          "take": "w"
+        },
+        {
+          "kind": "line",
+          "id": "1.04.05",
+          "speaker": "LÉO",
+          "text": "Not tonight.",
+          "take": "l"
+        },
+        {
+          "kind": "event",
+          "family": "race",
+          "arg": "finished(win|lose)",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "1.05",
+      "title": "The Purse",
+      "mode": "STORY",
+      "slug": "EXT. THE FINISH, LARGO DA LAPA · NIGHT",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "1.05.01",
+          "speaker": "FAÍSCA",
+          "note": "slaps the gold roof, delighted",
+          "text": "Again! No. Pay the man. Then again.",
+          "take": "w"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.02",
+          "speaker": "FAÍSCA",
+          "note": "drops a wad on the dash",
+          "text": "A thousand. Count it where people can see.",
+          "take": "w"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.01",
+          "speaker": "FAÍSCA",
+          "note": "leaning in the window",
+          "text": "You lifted at the corner. Why'd you lift?",
+          "take": "l"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.02",
+          "speaker": "LÉO",
+          "text": "I was saving something.",
+          "take": "l"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.03",
+          "speaker": "FAÍSCA",
+          "note": "tosses the keys through the window",
+          "text": "Boring. Thursday, Posto Onda by the fort. I want the rematch more than the car.",
+          "take": "l"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.04",
+          "speaker": "FAÍSCA",
+          "text": "Who do you drive for?"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.05",
+          "speaker": "LÉO",
+          "text": "Whoever calls."
+        },
+        {
+          "kind": "line",
+          "id": "1.05.06",
+          "speaker": "FAÍSCA",
+          "note": "taps his own chest",
+          "text": "Then I'm calling. Posto Onda, Thursday."
+        },
+        {
+          "kind": "line",
+          "id": "1.05.07",
+          "speaker": "LIA",
+          "note": "counting the notes into her lap",
+          "text": "He's going to want Thursdays now.",
+          "take": "w"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.07",
+          "speaker": "LIA",
+          "note": "dumping the magazine in her lap",
+          "text": "You let me do that, and now he wants Thursdays.",
+          "take": "c"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.07",
+          "speaker": "LIA",
+          "text": "Clean, then. He'll talk about that corner for years. Both of you will.",
+          "take": "l"
+        },
+        {
+          "kind": "line",
+          "id": "1.05.08",
+          "speaker": "FAÍSCA",
+          "note": "walking off, laughing",
+          "text": "Keep the keys, Serginho's boy! Keep the keys!",
+          "take": "w"
+        },
+        {
+          "kind": "event",
+          "family": "objective",
+          "note": "Pick up Nando's fares at Maré Alta. Mission title: THREE ADDRESSES.",
+          "strong": "Pick up Nando's fares at Maré Alta."
+        }
+      ]
+    },
+    {
+      "id": "1.06",
+      "title": "One Lap Home",
+      "mode": "RIDE",
+      "slug": "THE FINISH TO MARÉ ALTA, DOWN RUA JOAQUIM SILVA · NIGHT",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "1.06.01",
+          "speaker": "FAÍSCA",
+          "note": "through the window",
+          "text": "Gold goes home with you tonight. Scratch it and I keep the thumbs."
+        },
+        {
+          "kind": "line",
+          "id": "1.06.02",
+          "speaker": "LÉO",
+          "text": "Poetic."
+        },
+        {
+          "kind": "line",
+          "id": "1.06.03",
+          "speaker": "LIA",
+          "note": "climbing out, keys in Léo's hand",
+          "text": "Oil's fresh. Fifteen hundred on the clock. She pulls left under brake, so don't brake like you're sorry."
+        },
+        {
+          "kind": "line",
+          "id": "1.06.04",
+          "speaker": "LÉO",
+          "note": "to himself",
+          "text": "Twelve blocks of nobody owing me anything."
+        },
+        {
+          "kind": "event",
+          "family": "route",
+          "arg": "25%",
+          "note": "the street outside the car goes back twenty-nine years."
+        }
+      ]
+    },
+    {
+      "id": "1.07",
+      "title": "Front Seat",
+      "mode": "RIDE",
+      "slug": "INT. SERGINHO'S CAR, CATETE TO LAPA · NIGHT, OCTOBER 1997",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "1.07.01",
           "speaker": "SERGINHO",
           "text": "Seat belt."
         },
         {
           "kind": "line",
-          "id": "1.01.02",
+          "id": "1.07.02",
           "speaker": "LÉO-8",
-          "text": "Mãe says I can’t ride in front."
+          "text": "Mãe says I can't ride in front."
         },
         {
           "kind": "line",
-          "id": "1.01.03",
+          "id": "1.07.03",
           "speaker": "SERGINHO",
           "text": "Did she say it in this car?"
         },
         {
           "kind": "line",
-          "id": "1.01.04",
+          "id": "1.07.04",
           "speaker": "LÉO-8",
           "text": "No."
         },
         {
           "kind": "line",
-          "id": "1.01.05",
+          "id": "1.07.05",
           "speaker": "SERGINHO",
-          "text": "Then it’s a house rule. This is a car."
+          "text": "Then it's a house rule. This is a car."
         },
         {
           "kind": "line",
-          "id": "1.01.06",
+          "id": "1.07.06",
           "speaker": "LÉO-8",
           "note": "whistles through his fingers, badly",
           "text": ""
         },
         {
           "kind": "line",
-          "id": "1.01.07",
+          "id": "1.07.07",
           "speaker": "SERGINHO",
           "text": "Who taught you that?"
         },
         {
           "kind": "line",
-          "id": "1.01.08",
+          "id": "1.07.08",
           "speaker": "LÉO-8",
           "text": "Tio Gilvan."
         },
         {
           "kind": "line",
-          "id": "1.01.09",
+          "id": "1.07.09",
           "speaker": "SERGINHO",
           "text": "Did he teach you to do it right, or just loud?"
         },
         {
           "kind": "line",
-          "id": "1.01.10",
+          "id": "1.07.10",
           "speaker": "LÉO-8",
           "text": "Loud."
         },
         {
           "kind": "line",
-          "id": "1.01.11",
+          "id": "1.07.11",
           "speaker": "SERGINHO",
-          "text": "That’s Gilvan."
+          "text": "That's Gilvan."
         },
         {
           "kind": "event",
@@ -83,61 +464,61 @@
         },
         {
           "kind": "line",
-          "id": "1.01.12",
+          "id": "1.07.12",
           "speaker": "LÉO-8",
           "text": "Is the dance next week canceled?"
         },
         {
           "kind": "line",
-          "id": "1.01.13",
+          "id": "1.07.13",
           "speaker": "SERGINHO",
           "text": "Who said canceled?"
         },
         {
           "kind": "line",
-          "id": "1.01.14",
+          "id": "1.07.14",
           "speaker": "LÉO-8",
           "text": "Everybody. Because of the Pope."
         },
         {
           "kind": "line",
-          "id": "1.01.15",
+          "id": "1.07.15",
           "speaker": "SERGINHO",
-          "text": "The Pope’s not coming to our dance. I asked. He’s busy."
+          "text": "The Pope's not coming to our dance. I asked. He's busy."
         },
         {
           "kind": "line",
-          "id": "1.01.16",
+          "id": "1.07.16",
           "speaker": "LÉO-8",
           "text": "You asked the Pope?"
         },
         {
           "kind": "line",
-          "id": "1.01.17",
+          "id": "1.07.17",
           "speaker": "SERGINHO",
           "text": "I asked a man who knows a man. Same way I got six people into a sold-out show on Saturday. You know how many tickets I had?"
         },
         {
           "kind": "line",
-          "id": "1.01.18",
+          "id": "1.07.18",
           "speaker": "LÉO-8",
           "text": "Six?"
         },
         {
           "kind": "line",
-          "id": "1.01.19",
+          "id": "1.07.19",
           "speaker": "SERGINHO",
-          "text": "None. That’s the job, Leozinho. Anybody can get in with a ticket."
+          "text": "None. That's the job, Leozinho. Anybody can get in with a ticket."
         },
         {
           "kind": "line",
-          "id": "1.01.20",
+          "id": "1.07.20",
           "speaker": "LÉO-8",
           "text": "Can I carry the cable?"
         },
         {
           "kind": "line",
-          "id": "1.01.21",
+          "id": "1.07.21",
           "speaker": "SERGINHO",
           "text": "The orange one. Over the shoulder, like a man going to work."
         },
@@ -145,19 +526,19 @@
           "kind": "event",
           "family": "route",
           "arg": "100%",
-          "note": "the car stops outside the hall. Cut to 1.02."
+          "note": "the car stops outside the hall. Cut to 1.08."
         }
       ]
     },
     {
-      "id": "1.02",
+      "id": "1.08",
       "title": "The Hall",
       "mode": "STORY",
       "slug": "INT./EXT. DANCE HALL, RUA JOAQUIM SILVA, LAPA · LATER",
       "rows": [
         {
           "kind": "line",
-          "id": "1.02.01",
+          "id": "1.08.01",
           "speaker": "GILVAN",
           "note": "from the street",
           "channel": "O.S.",
@@ -165,10 +546,10 @@
         },
         {
           "kind": "line",
-          "id": "1.02.02",
+          "id": "1.08.02",
           "speaker": "SERGINHO",
           "note": "to Léo",
-          "text": "Coil that. I’ll be right back."
+          "text": "Coil that. I'll be right back."
         },
         {
           "kind": "event",
@@ -178,55 +559,55 @@
         },
         {
           "kind": "line",
-          "id": "1.02.03",
+          "id": "1.08.03",
           "speaker": "GILVAN",
           "note": "sees the boy, whistles once through his fingers, soft",
           "text": "Go back inside, campeão."
         },
         {
           "kind": "line",
-          "id": "1.02.04",
+          "id": "1.08.04",
           "speaker": "SERGINHO",
           "text": "Gilvan. Not in front of—"
         },
         {
           "kind": "event",
           "family": "shot",
-          "note": "one gunshot. The cable slides off Léo’s shoulder. Gilvan looks at him, then walks away."
+          "note": "one gunshot. The cable slides off Léo's shoulder. Gilvan looks at him, then walks away."
         },
         {
           "kind": "event",
           "family": "davi",
           "arg": "enters",
-          "note": "Davi comes out of the hall, picks Léo up and turns the boy’s face into his shoulder."
+          "note": "Davi comes out of the hall, picks Léo up and turns the boy's face into his shoulder."
         },
         {
           "kind": "line",
-          "id": "1.02.05",
+          "id": "1.08.05",
           "speaker": "DAVI-19",
-          "text": "Don’t look. I’ve got you. I’ve got you."
+          "text": "Don't look. I've got you. I've got you."
         }
       ]
     },
     {
-      "id": "1.03",
+      "id": "1.09",
       "title": "The Carry",
       "mode": "STORY",
       "slug": "EXT. SANTA MARTA STEPS · NIGHT",
       "rows": [
         {
           "kind": "line",
-          "id": "1.03.01",
+          "id": "1.09.01",
           "speaker": "MARLENE",
           "channel": "O.S.",
-          "text": "Where’s Sérgio?"
+          "text": "Where's Sérgio?"
         },
         {
           "kind": "line",
-          "id": "1.03.02",
+          "id": "1.09.02",
           "speaker": "MARLENE",
           "channel": "O.S.",
-          "text": "Davi. Where’s Sérgio."
+          "text": "Davi. Where's Sérgio."
         },
         {
           "kind": "event",
@@ -237,194 +618,7 @@
       ]
     },
     {
-      "id": "1.04",
-      "title": "Half a Car",
-      "mode": "STORY",
-      "slug": "EXT. FOOT OF SANTA MARTA, RUA MARECHAL FRANCISCO DE MOURA · DUSK, 2026",
-      "rows": [
-        {
-          "kind": "line",
-          "id": "1.04.01",
-          "speaker": "LIA",
-          "channel": "PHONE",
-          "text": "Seven o’clock. At the bay. With fuel in it."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.02",
-          "speaker": "LÉO",
-          "text": "Good evening to you too."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.03",
-          "speaker": "LIA",
-          "channel": "PHONE",
-          "text": "I have a customer who wants to see it run. Not hear about it. Run."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.04",
-          "speaker": "LÉO",
-          "text": "It runs."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.05",
-          "speaker": "LIA",
-          "channel": "PHONE",
-          "text": "The light’s on, isn’t it."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.06",
-          "speaker": "LÉO",
-          "note": "looks at the light",
-          "text": "Which light?"
-        },
-        {
-          "kind": "line",
-          "id": "1.04.07",
-          "speaker": "LIA",
-          "channel": "PHONE",
-          "text": "Seven, Léo."
-        },
-        {
-          "kind": "event",
-          "family": "call",
-          "arg": "ended",
-          "note": "he counts forty reais."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.08",
-          "speaker": "LÉO",
-          "note": "to himself",
-          "text": "Fuel or dinner."
-        },
-        {
-          "kind": "event",
-          "family": "call",
-          "arg": "nando",
-          "note": ""
-        },
-        {
-          "kind": "line",
-          "id": "1.04.09",
-          "speaker": "NANDO",
-          "channel": "PHONE",
-          "text": "You still have the car?"
-        },
-        {
-          "kind": "line",
-          "id": "1.04.10",
-          "speaker": "LÉO",
-          "text": "Half."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.11",
-          "speaker": "NANDO",
-          "channel": "PHONE",
-          "text": "Bring the half with the steering wheel. Davi’s driver is asleep in the ice room and I’ve got three people who need to be home."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.12",
-          "speaker": "LÉO",
-          "text": "What does it pay?"
-        },
-        {
-          "kind": "line",
-          "id": "1.04.13",
-          "speaker": "NANDO",
-          "channel": "PHONE",
-          "text": "Fifty a head, out of the till. Before you ask, yes, I’m one of the heads."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.14",
-          "speaker": "LÉO",
-          "text": "I’m wearing the good shirt."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.15",
-          "speaker": "NANDO",
-          "channel": "PHONE",
-          "text": "Then drive carefully."
-        },
-        {
-          "kind": "line",
-          "id": "1.04.16",
-          "speaker": "MARLENE",
-          "channel": "O.S.",
-          "text": "Leandro! Are you eating here?"
-        },
-        {
-          "kind": "line",
-          "id": "1.04.17",
-          "speaker": "LÉO",
-          "text": "Later, Mãe!"
-        },
-        {
-          "kind": "line",
-          "id": "1.04.18",
-          "speaker": "MARLENE",
-          "channel": "O.S.",
-          "text": "That’s what “no” sounds like in this family."
-        },
-        {
-          "kind": "event",
-          "family": "objective",
-          "note": "Get in the car. Mission title: SÓ ATÉ O LEME.",
-          "strong": "Get in the car."
-        }
-      ]
-    },
-    {
-      "id": "1.05",
-      "title": "The Good Shirt",
-      "mode": "DRIVE",
-      "slug": "SANTA MARTA TO LAPA · NIGHT",
-      "rows": [
-        {
-          "kind": "line",
-          "id": "1.05.01",
-          "speaker": "BIA",
-          "channel": "RADIO",
-          "text": "…and that’s the last request of the night, for Dona Ivone in Santa Teresa, who says her son never plays it for her. Ivone, he’s a busy man."
-        },
-        {
-          "kind": "line",
-          "id": "1.05.02",
-          "speaker": "BIA",
-          "channel": "RADIO",
-          "text": "I’m Bia Rocha, this was Rádio Horizonte, and my ride home is, I’m told, on its way."
-        },
-        {
-          "kind": "event",
-          "family": "route",
-          "arg": "60%",
-          "note": "the fuel light blinks."
-        },
-        {
-          "kind": "line",
-          "id": "1.05.03",
-          "speaker": "LÉO",
-          "note": "taps the gauge",
-          "text": "Don’t. Not tonight."
-        },
-        {
-          "kind": "event",
-          "family": "marker",
-          "arg": "mare-alta",
-          "note": "stop at the kerb. Cut to 1.06."
-        }
-      ]
-    },
-    {
-      "id": "1.06",
+      "id": "1.10",
       "title": "Three Addresses",
       "mode": "STORY",
       "slug": "EXT. MARÉ ALTA, RUA JOAQUIM SILVA, LAPA · NIGHT",
@@ -437,21 +631,21 @@
         },
         {
           "kind": "line",
-          "id": "1.06.01",
+          "id": "1.10.01",
           "speaker": "NANDO",
           "text": "Rua do Lavradio. Two minutes from here. I could walk it."
         },
         {
           "kind": "line",
-          "id": "1.06.02",
+          "id": "1.10.02",
           "speaker": "LÉO",
           "text": "Then walk it."
         },
         {
           "kind": "line",
-          "id": "1.06.03",
+          "id": "1.10.03",
           "speaker": "NANDO",
-          "text": "I’m paying. I ride."
+          "text": "I'm paying. I ride."
         },
         {
           "kind": "event",
@@ -461,33 +655,33 @@
         },
         {
           "kind": "line",
-          "id": "1.06.04",
+          "id": "1.10.04",
           "speaker": "BIA",
           "text": "Duvivier. Copacabana."
         },
         {
           "kind": "line",
-          "id": "1.06.05",
+          "id": "1.10.05",
           "speaker": "DANI",
           "text": "Leme."
         },
         {
           "kind": "line",
-          "id": "1.06.06",
+          "id": "1.10.06",
           "speaker": "BIA",
           "text": "You live with me."
         },
         {
           "kind": "line",
-          "id": "1.06.07",
+          "id": "1.10.07",
           "speaker": "DANI",
-          "text": "I’m seeing a friend."
+          "text": "I'm seeing a friend."
         },
         {
           "kind": "line",
-          "id": "1.06.08",
+          "id": "1.10.08",
           "speaker": "LÉO",
-          "text": "That’s three addresses. Who’s paying for the tour?"
+          "text": "That's three addresses. Who's paying for the tour?"
         },
         {
           "kind": "event",
@@ -497,101 +691,101 @@
         },
         {
           "kind": "line",
-          "id": "1.06.09",
+          "id": "1.10.09",
           "speaker": "NANDO",
-          "text": "The till’s paying. I’m just the hand."
+          "text": "The till's paying. I'm just the hand."
         },
         {
           "kind": "line",
-          "id": "1.06.10",
+          "id": "1.10.10",
           "speaker": "LÉO",
           "text": "Copacabana first, then. Ladies before the hand."
         },
         {
           "kind": "line",
-          "id": "1.06.11",
+          "id": "1.10.11",
           "speaker": "NANDO",
-          "text": "I’m two minutes away!"
+          "text": "I'm two minutes away!"
         },
         {
           "kind": "line",
-          "id": "1.06.12",
+          "id": "1.10.12",
           "speaker": "LÉO",
-          "text": "You’ll be two minutes away later."
+          "text": "You'll be two minutes away later."
         }
       ]
     },
     {
-      "id": "1.07",
+      "id": "1.11",
       "title": "Whose Radio",
       "mode": "RIDE",
       "slug": "LAPA TO COPACABANA BY THE ATERRO AND TÚNEL NOVO · NIGHT",
       "rows": [
         {
           "kind": "line",
-          "id": "1.07.01",
+          "id": "1.11.01",
           "speaker": "NANDO",
           "note": "changes the station",
           "text": "No."
         },
         {
           "kind": "line",
-          "id": "1.07.02",
+          "id": "1.11.02",
           "speaker": "NANDO",
           "note": "changes it again",
           "text": "No."
         },
         {
           "kind": "line",
-          "id": "1.07.03",
+          "id": "1.11.03",
           "speaker": "LÉO",
-          "text": "That’s my radio."
+          "text": "That's my radio."
         },
         {
           "kind": "line",
-          "id": "1.07.04",
+          "id": "1.11.04",
           "speaker": "NANDO",
-          "text": "It’s Lia’s radio. I’ve seen the receipt."
+          "text": "It's Lia's radio. I've seen the receipt."
         },
         {
           "kind": "line",
-          "id": "1.07.05",
+          "id": "1.11.05",
           "speaker": "BIA",
-          "text": "Is this Lia’s car?"
+          "text": "Is this Lia's car?"
         },
         {
           "kind": "line",
-          "id": "1.07.06",
+          "id": "1.11.06",
           "speaker": "LÉO",
           "text": "Half."
         },
         {
           "kind": "line",
-          "id": "1.07.07",
+          "id": "1.11.07",
           "speaker": "DANI",
           "text": "Which half?"
         },
         {
           "kind": "line",
-          "id": "1.07.08",
+          "id": "1.11.08",
           "speaker": "LÉO",
-          "text": "Tonight? The half that’s working."
+          "text": "Tonight? The half that's working."
         },
         {
           "kind": "line",
-          "id": "1.07.09",
+          "id": "1.11.09",
           "speaker": "NANDO",
-          "text": "Take the Aterro. Not this lane. You brake like you’re apologizing."
+          "text": "Take the Aterro. Not this lane. You brake like you're apologizing."
         },
         {
           "kind": "line",
-          "id": "1.07.10",
+          "id": "1.11.10",
           "speaker": "LÉO",
           "text": "You want to drive?"
         },
         {
           "kind": "line",
-          "id": "1.07.11",
+          "id": "1.11.11",
           "speaker": "NANDO",
           "text": "I want to arrive."
         },
@@ -603,70 +797,70 @@
         },
         {
           "kind": "line",
-          "id": "1.07.12",
+          "id": "1.11.12",
           "speaker": "BIA",
-          "text": "You’re Serginho’s boy."
+          "text": "You're Serginho's boy."
         },
         {
           "kind": "line",
-          "id": "1.07.13",
+          "id": "1.11.13",
           "speaker": "LÉO",
-          "text": "I’m thirty-seven."
+          "text": "I'm thirty-seven."
         },
         {
           "kind": "line",
-          "id": "1.07.14",
+          "id": "1.11.14",
           "speaker": "BIA",
-          "text": "You’re Serginho’s boy, thirty-seven. I’ve got a box at the station with his name on it. Dance tapes. One still has him on it, taking requests."
+          "text": "You're Serginho's boy, thirty-seven. I've got a box at the station with his name on it. Dance tapes. One still has him on it, taking requests."
         },
         {
           "kind": "line",
-          "id": "1.07.15",
+          "id": "1.11.15",
           "speaker": "LÉO",
           "text": "Keep it."
         },
         {
           "kind": "line",
-          "id": "1.07.16",
+          "id": "1.11.16",
           "speaker": "BIA",
           "text": "I want to play it on air."
         },
         {
           "kind": "line",
-          "id": "1.07.17",
+          "id": "1.11.17",
           "speaker": "LÉO",
-          "text": "Then you don’t need me."
+          "text": "Then you don't need me."
         },
         {
           "kind": "line",
-          "id": "1.07.18",
+          "id": "1.11.18",
           "speaker": "BIA",
           "text": "I need you to say yes."
         },
         {
           "kind": "line",
-          "id": "1.07.19",
+          "id": "1.11.19",
           "speaker": "LÉO",
           "note": "eyes on the road",
-          "text": "Ask me when I’ve eaten."
+          "text": "Ask me when I've eaten."
         },
         {
           "kind": "line",
-          "id": "1.07.20",
+          "id": "1.11.20",
           "speaker": "DANI",
-          "text": "He hasn’t eaten. Look at him. He put the dinner in the shirt."
+          "text": "He hasn't eaten. Look at him. He put the dinner in the shirt."
         },
         {
           "kind": "line",
-          "id": "1.07.21",
+          "id": "1.11.21",
           "speaker": "LÉO",
-          "text": "It’s a good shirt."
+          "text": "It's a good shirt."
         },
         {
           "kind": "line",
-          "id": "1.07.22",
+          "id": "1.11.22",
           "speaker": "DANI",
-          "text": "It’s a very good shirt."
+          "text": "It's a very good shirt."
         },
         {
           "kind": "event",
@@ -676,55 +870,55 @@
         },
         {
           "kind": "line",
-          "id": "1.07.23",
+          "id": "1.11.23",
           "speaker": "NANDO",
-          "text": "Davi asked who was driving. I said you. He said, “Serginho’s boy? Good. He needs it.”"
+          "text": "Davi asked who was driving. I said you. He said, \"Serginho's boy? Good. He needs it.\""
         },
         {
           "kind": "line",
-          "id": "1.07.24",
+          "id": "1.11.24",
           "speaker": "LÉO",
           "text": "He said that."
         },
         {
           "kind": "line",
-          "id": "1.07.25",
+          "id": "1.11.25",
           "speaker": "NANDO",
           "text": "He said it nicely."
         },
         {
           "kind": "line",
-          "id": "1.07.26",
+          "id": "1.11.26",
           "speaker": "LÉO",
           "text": "He says everything nicely."
         }
       ]
     },
     {
-      "id": "1.08",
-      "title": "The Friend",
+      "id": "1.12",
+      "title": "Duvivier",
       "mode": "STORY",
       "slug": "EXT. RUA DUVIVIER, 64, COPACABANA · NIGHT",
       "rows": [
         {
           "kind": "line",
-          "id": "1.08.01",
+          "id": "1.12.01",
           "speaker": "BIA",
           "note": "getting out",
-          "text": "Dani. Straight home after your friend."
+          "text": "Dani. Home by two."
         },
         {
           "kind": "line",
-          "id": "1.08.02",
+          "id": "1.12.02",
           "speaker": "DANI",
           "text": "Yes, Mãe."
         },
         {
           "kind": "line",
-          "id": "1.08.03",
+          "id": "1.12.03",
           "speaker": "BIA",
-          "note": "at Léo’s window",
-          "text": "Think about the tape. He’s laughing on it."
+          "note": "at Léo's window",
+          "text": "Think about the tape. He's laughing on it."
         },
         {
           "kind": "event",
@@ -734,425 +928,106 @@
         },
         {
           "kind": "line",
-          "id": "1.08.04",
-          "speaker": "DANI",
-          "text": "Okay. It’s not a friend. It’s a takeover. Posto Onda, by the fort. Rafa’s there."
-        },
-        {
-          "kind": "line",
-          "id": "1.08.05",
+          "id": "1.12.04",
           "speaker": "NANDO",
-          "text": "You used your sister as cover."
+          "text": "Two fares down. One address left."
         },
         {
           "kind": "line",
-          "id": "1.08.06",
+          "id": "1.12.05",
           "speaker": "DANI",
-          "text": "I used my sister as a ride."
+          "text": "Mine first. Leme. There's water in the deal."
         },
         {
           "kind": "line",
-          "id": "1.08.07",
+          "id": "1.12.06",
           "speaker": "NANDO",
-          "text": "You could’ve just asked."
+          "text": "Leme is the opposite of the till, Dani."
         },
         {
           "kind": "line",
-          "id": "1.08.08",
+          "id": "1.12.07",
           "speaker": "DANI",
-          "text": "I did. You told Bia."
+          "text": "The till can watch. Who do you drive for, Léo?"
         },
         {
           "kind": "line",
-          "id": "1.08.09",
-          "speaker": "NANDO",
-          "text": "She asked me directly."
-        },
-        {
-          "kind": "line",
-          "id": "1.08.10",
+          "id": "1.12.08",
           "speaker": "LÉO",
-          "text": "What does a takeover pay?"
+          "text": "Whoever calls tonight."
         },
         {
           "kind": "line",
-          "id": "1.08.11",
-          "speaker": "NANDO",
-          "text": "Nothing. It costs. Lavradio, Léo."
-        },
-        {
-          "kind": "line",
-          "id": "1.08.12",
+          "id": "1.12.09",
           "speaker": "DANI",
-          "text": "The purse was a thousand last year."
+          "text": "Then call this. Two minutes at the water."
         },
         {
           "kind": "event",
           "family": "car",
           "arg": "turns-south",
           "note": ""
-        },
-        {
-          "kind": "line",
-          "id": "1.08.13",
-          "speaker": "NANDO",
-          "text": "That was not the turn for Lapa."
-        },
-        {
-          "kind": "line",
-          "id": "1.08.14",
-          "speaker": "LÉO",
-          "text": "Five minutes. I want to see what a thousand looks like."
-        }
-      ]
-    },
-    {
-      "id": "1.09",
-      "title": "The Course, Backwards",
-      "mode": "RIDE",
-      "slug": "AVENIDA ATLÂNTICA, LEME END TO THE FORT · NIGHT",
-      "rows": [
-        {
-          "kind": "line",
-          "id": "1.09.01",
-          "speaker": "DANI",
-          "note": "to Rafa",
-          "channel": "PHONE",
-          "text": "We’re coming. Green. Old. You’ll hear it."
-        },
-        {
-          "kind": "line",
-          "id": "1.09.02",
-          "speaker": "DANI",
-          "note": "pointing",
-          "text": "That’s where they finish. That kiosk is where everybody lifts. Don’t lift."
-        },
-        {
-          "kind": "line",
-          "id": "1.09.03",
-          "speaker": "LÉO",
-          "text": "I’m not racing."
-        },
-        {
-          "kind": "line",
-          "id": "1.09.04",
-          "speaker": "DANI",
-          "text": "I’m telling Nando."
-        },
-        {
-          "kind": "line",
-          "id": "1.09.05",
-          "speaker": "NANDO",
-          "text": "If this car gets one scratch, Lia invoices the club. And the club is me."
-        },
-        {
-          "kind": "event",
-          "family": "route",
-          "arg": "85%",
-          "note": "engines and music ahead. Headlights fill the junction."
-        }
-      ]
-    },
-    {
-      "id": "1.10",
-      "title": "Takeover",
-      "mode": "PLAY",
-      "slug": "EXT. POSTO ONDA FORECOURT, AVENIDA ATLÂNTICA AT THE FORT · NIGHT",
-      "rows": [
-        {
-          "kind": "line",
-          "id": "1.10.01",
-          "speaker": "SPECTATOR-1",
-          "text": "That’s Lia’s car. Where’s Lia?"
-        },
-        {
-          "kind": "line",
-          "id": "1.10.02",
-          "speaker": "SPECTATOR-2",
-          "text": "Isn’t that Serginho’s boy? From the sound?"
-        },
-        {
-          "kind": "line",
-          "id": "1.10.03",
-          "speaker": "LÉO",
-          "note": "under his breath",
-          "text": "Thirty-seven."
-        },
-        {
-          "kind": "event",
-          "family": "marker",
-          "arg": "rafa",
-          "note": "STORY from here."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.04",
-          "speaker": "RAFA",
-          "text": "You brought the green one."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.05",
-          "speaker": "LÉO",
-          "text": "It brought us."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.06",
-          "speaker": "RAFA",
-          "text": "Faísca’s been asking who owns it."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.07",
-          "speaker": "FAÍSCA",
-          "note": "on the hood of his own car, eating a pastel",
-          "text": "Nobody owns that car. That car has custody arrangements."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.08",
-          "speaker": "FAÍSCA",
-          "note": "laughing",
-          "text": "Jonas. Faísca. I won this last year."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.09",
-          "speaker": "LÉO",
-          "text": "Congratulations."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.10",
-          "speaker": "FAÍSCA",
-          "text": "It was boring! Nobody to beat. Then I hear that engine come round the corner and I think, there. That one’s got somebody’s whole life in it."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.11",
-          "speaker": "FAÍSCA",
-          "text": "Fort to Leme. One run. A thousand to the winner."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.12",
-          "speaker": "LÉO",
-          "text": "And the loser?"
-        },
-        {
-          "kind": "line",
-          "id": "1.10.13",
-          "speaker": "FAÍSCA",
-          "text": "Goes home in a car I’ve beaten. Everybody gets something."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.14",
-          "speaker": "NANDO",
-          "text": "No. Léo. We said five minutes."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.15",
-          "speaker": "LÉO",
-          "text": "Só até o Leme. Then I take you home."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.16",
-          "speaker": "NANDO",
-          "text": "Leme is the opposite of home."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.17",
-          "speaker": "RAFA",
-          "text": "I’ll ride ahead. Somebody has to tell them who won."
-        },
-        {
-          "kind": "line",
-          "id": "1.10.18",
-          "speaker": "DANI",
-          "note": "climbing on behind Rafa",
-          "text": "Don’t embarrass the car!"
-        }
-      ]
-    },
-    {
-      "id": "1.11",
-      "title": "Só até o Leme",
-      "mode": "MISSION",
-      "slug": "THE ATLÂNTICA SPRINT, FORT TO LEME · NIGHT",
-      "rows": [
-        {
-          "kind": "line",
-          "id": "1.11.01",
-          "speaker": "NANDO",
-          "note": "on the grid, an expert",
-          "text": "He’ll jump the start. They always jump. Stay left, the right lane’s all bus bays."
-        },
-        {
-          "kind": "line",
-          "id": "1.11.02",
-          "speaker": "LÉO",
-          "text": "You don’t drive."
-        },
-        {
-          "kind": "line",
-          "id": "1.11.03",
-          "speaker": "NANDO",
-          "text": "I watch."
-        },
-        {
-          "kind": "event",
-          "family": "race",
-          "arg": "start",
-          "note": "a spectator drops a shirt."
-        },
-        {
-          "kind": "event",
-          "family": "race",
-          "arg": "50%",
-          "note": "sound of a seat belt clicking. C3 for one second."
-        },
-        {
-          "kind": "line",
-          "id": "1.11.04",
-          "speaker": "LÉO",
-          "text": "Was that your seat belt?"
-        },
-        {
-          "kind": "line",
-          "id": "1.11.05",
-          "speaker": "NANDO",
-          "text": "No."
-        },
-        {
-          "kind": "event",
-          "family": "race",
-          "arg": "75%",
-          "note": "one of the next two lines."
-        },
-        {
-          "kind": "line",
-          "id": "1.11.06",
-          "speaker": "FAÍSCA",
-          "note": "shouting across, laughing",
-          "text": "There he is! There’s Serginho’s boy!",
-          "take": "w"
-        },
-        {
-          "kind": "line",
-          "id": "1.11.06",
-          "speaker": "NANDO",
-          "text": "He’s not looking at the road. He’s looking at you.",
-          "take": "l"
-        },
-        {
-          "kind": "event",
-          "family": "race",
-          "arg": "finished(win|lose)",
-          "note": ""
-        }
-      ]
-    },
-    {
-      "id": "1.12",
-      "title": "Leme",
-      "mode": "STORY",
-      "slug": "EXT. LEME END OF THE AVENUE · NIGHT",
-      "rows": [
-        {
-          "kind": "line",
-          "id": "1.12.01",
-          "speaker": "FAÍSCA",
-          "note": "slaps the green roof, delighted",
-          "text": "Again! No. Pay the man. Then again.",
-          "take": "w"
-        },
-        {
-          "kind": "line",
-          "id": "1.12.02",
-          "speaker": "RAFA",
-          "note": "handing over the purse",
-          "text": "A thousand. Count it where people can see.",
-          "take": "w"
-        },
-        {
-          "kind": "line",
-          "id": "1.12.01",
-          "speaker": "FAÍSCA",
-          "note": "leaning in Léo’s window",
-          "text": "You lifted at the kiosk. Why’d you lift?",
-          "take": "l"
-        },
-        {
-          "kind": "line",
-          "id": "1.12.02",
-          "speaker": "LÉO",
-          "text": "Half of it isn’t mine.",
-          "take": "l"
-        },
-        {
-          "kind": "line",
-          "id": "1.12.03",
-          "speaker": "FAÍSCA",
-          "note": "drops a note on the dash",
-          "text": "For the half that is.",
-          "take": "l"
-        },
-        {
-          "kind": "line",
-          "id": "1.12.04",
-          "speaker": "FAÍSCA",
-          "text": "Who do you drive for?"
-        },
-        {
-          "kind": "line",
-          "id": "1.12.05",
-          "speaker": "LÉO",
-          "text": "Whoever calls."
-        },
-        {
-          "kind": "line",
-          "id": "1.12.06",
-          "speaker": "FAÍSCA",
-          "note": "taps his own chest",
-          "text": "Then I’m calling."
-        },
-        {
-          "kind": "line",
-          "id": "1.12.07",
-          "speaker": "NANDO",
-          "text": "I’d like to go home now. The long way. Slowly."
         }
       ]
     },
     {
       "id": "1.13",
+      "title": "Leme",
+      "mode": "STORY",
+      "slug": "EXT. LEME END OF THE AVENIDA · NIGHT",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "1.13.01",
+          "speaker": "DANI",
+          "note": "getting out",
+          "text": "I never saw the car. Tell your mechanic friend it drives like a liar."
+        },
+        {
+          "kind": "line",
+          "id": "1.13.02",
+          "speaker": "LÉO",
+          "text": "Two minutes of water."
+        },
+        {
+          "kind": "line",
+          "id": "1.13.03",
+          "speaker": "DANI",
+          "note": "already walking",
+          "text": "You drove it. The water doesn't know."
+        },
+        {
+          "kind": "event",
+          "family": "door",
+          "arg": "rear",
+          "note": "Dani crosses the avenue and does not look back."
+        }
+      ]
+    },
+    {
+      "id": "1.14",
       "title": "Paid by the Corner",
       "mode": "RIDE",
       "slug": "LEME TO RUA DO LAVRADIO, LAPA · LATE NIGHT",
       "rows": [
         {
           "kind": "line",
-          "id": "1.13.01",
+          "id": "1.14.01",
           "speaker": "NANDO",
           "note": "counting from an envelope",
           "text": "Fifty. Fifty. Fifty. And ten because nobody died."
         },
         {
           "kind": "line",
-          "id": "1.13.02",
+          "id": "1.14.02",
           "speaker": "LÉO",
           "text": "Generous."
         },
         {
           "kind": "line",
-          "id": "1.13.03",
+          "id": "1.14.03",
           "speaker": "NANDO",
-          "text": "It’s Davi’s ten."
+          "text": "It's Davi's ten."
         },
         {
           "kind": "event",
@@ -1162,45 +1037,45 @@
         },
         {
           "kind": "line",
-          "id": "1.13.04",
+          "id": "1.14.04",
           "speaker": "NANDO",
           "text": "The driver you replaced makes four hundred a week to fall asleep in the ice room."
         },
         {
           "kind": "line",
-          "id": "1.13.05",
+          "id": "1.14.05",
           "speaker": "LÉO",
           "text": "Is that an offer?"
         },
         {
           "kind": "line",
-          "id": "1.13.06",
+          "id": "1.14.06",
           "speaker": "NANDO",
-          "text": "It’s a number. Thursday there’s a wedding party that needs taking home. Two runs. It pays better if they like you."
+          "text": "It's a number. Thursday there's a wedding party that needs taking home. Two runs. It pays better if they like you."
         },
         {
           "kind": "line",
-          "id": "1.13.07",
+          "id": "1.14.07",
           "speaker": "LÉO",
           "text": "People like me."
         },
         {
           "kind": "line",
-          "id": "1.13.08",
+          "id": "1.14.08",
           "speaker": "NANDO",
-          "text": "People like your father. You haven’t given them anything else to work with."
+          "text": "People like your father. You haven't given them anything else to work with."
         },
         {
           "kind": "line",
-          "id": "1.13.09",
+          "id": "1.14.09",
           "speaker": "LÉO",
           "text": "Are you always this warm?"
         },
         {
           "kind": "line",
-          "id": "1.13.10",
+          "id": "1.14.10",
           "speaker": "NANDO",
-          "text": "I’m warm on Fridays. Left here. Your other left."
+          "text": "I'm warm on Fridays. Left here. Your other left."
         },
         {
           "kind": "event",
@@ -1210,20 +1085,20 @@
         },
         {
           "kind": "line",
-          "id": "1.13.11",
+          "id": "1.14.11",
           "speaker": "NANDO",
           "note": "getting out",
-          "text": "Thursday. Same car. Don’t race it."
+          "text": "Thursday. Same car. Don't race it."
         },
         {
           "kind": "line",
-          "id": "1.13.12",
+          "id": "1.14.12",
           "speaker": "LÉO",
-          "text": "I didn’t race it. I drove it quickly near other people."
+          "text": "I didn't race it. I drove it quickly near other people."
         },
         {
           "kind": "line",
-          "id": "1.13.13",
+          "id": "1.14.13",
           "speaker": "NANDO",
           "note": "through the window",
           "text": "You drive like you get paid by the corner."
@@ -1231,60 +1106,60 @@
       ]
     },
     {
-      "id": "1.14",
+      "id": "1.15",
       "title": "The Clutch",
       "mode": "STORY",
       "slug": "EXT. OFICINA SOL, FOOT OF SANTA MARTA · DAWN",
       "rows": [
         {
           "kind": "line",
-          "id": "1.14.01",
+          "id": "1.15.01",
           "speaker": "LIA",
           "text": "How much did you win?"
         },
         {
           "kind": "line",
-          "id": "1.14.02",
+          "id": "1.15.02",
           "speaker": "LÉO",
           "text": "A thousand.",
           "take": "w"
         },
         {
           "kind": "line",
-          "id": "1.14.02",
+          "id": "1.15.02",
           "speaker": "LÉO",
           "text": "A hundred. And a job offer.",
           "take": "l"
         },
         {
           "kind": "line",
-          "id": "1.14.03",
+          "id": "1.15.03",
           "speaker": "LIA",
           "text": "Good. That covers my half. Now tell me what happened to the clutch."
         },
         {
           "kind": "line",
-          "id": "1.14.04",
+          "id": "1.15.04",
           "speaker": "LÉO",
           "text": "Nothing happened to the—"
         },
         {
           "kind": "line",
-          "id": "1.14.05",
+          "id": "1.15.05",
           "speaker": "LIA",
           "note": "hood open, hand out for the keys",
           "text": "Léo. I can hear it from here."
         },
         {
           "kind": "line",
-          "id": "1.14.06",
+          "id": "1.15.06",
           "speaker": "LÉO",
           "note": "hands them over",
-          "text": "It’s seven o’clock. There’s fuel in it."
+          "text": "It's seven o'clock. There's fuel in it. Mostly other people's."
         },
         {
           "kind": "line",
-          "id": "1.14.07",
+          "id": "1.15.07",
           "speaker": "LIA",
           "note": "looks at the gauge",
           "text": "Somebody else paid for that."

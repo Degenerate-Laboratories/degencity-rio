@@ -138,7 +138,7 @@ Heerden and Dimitrios Savva, https://polyhaven.com/a/worn_corrugated_iron). Mate
 input hashes are listed in the development manifest.
 
 Sidearm, sound and effects on foot
-The first-person sidearm, its sound and its effects are the Combat / Movement gym's, unchanged.
+The first-person controls, weapon audio and shot effects come from the Combat / Movement gym.
 First-person arms: "Fps arms" by bumstrum (DJMaesen), CC BY 4.0,
 https://sketchfab.com/3d-models/fps-arms-9452ce4cddde4110a4fd73e555a8e412 (rigged to the sidearm,
 AO baked, textures re-encoded). Arm rig and grip: "FPS pistol animations" by ccransh, CC BY 4.0,
@@ -155,3 +155,16 @@ and tank are converted from models the project owner downloaded from CGTrader an
 No page links are on record. Badges, logos and plates were dropped in conversion and every
 vehicle carries a fictional name. The patrol car is the city's own sedan (Innerscene, CC0) in
 plain white with roof beacons. Police, crews and marks in this game are fictional.
+
+Street cast and city armory
+43 original adult Rio characters by DegenCity Rio and Meshy. The street edition uses reduced
+clothed meshes, resized textures, locally baked motion and distance meshes derived from each character.
+The player's forearms and hand colour come from Léo. The first-person grip retains the finger topology and controls credited above.
+Lia's original gym costume also appears in story rides.
+City wound surfaces, cut meshes, fitted interior art and blood effects share the combat workshop implementation. Avatar modification and corporate
+use by the author are authorized. DegenCity Rio reserves standalone asset redistribution.
+Locomotion uses the project's Mixamo idle, walk and jog clips baked into each character.
+https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html
+Weapon geometry adapted from Low Poly Weapon Asset Pack by r2detta, CGTrader Royalty Free
+License (no AI). In-game meshes have new grip transforms and materials.
+https://www.cgtrader.com/free-3d-models/military/gun/low-poly-weapon-pack-88cf7ded-0c53-4f91-bf06-62c7ea06e79b

@@ -1,0 +1,488 @@
+{
+ "format": "combat-interior-v1",
+ "actor": "davi",
+ "variant": "reduced",
+ "glbSha256": "c0986695130eb0b4efed03248b56c5c95909eae0c4b36185cd8c965f769e4f2f",
+ "note": "Bind space (skin bindMatrix·position, as dqBind). position Int16 q: p=bbox.min+(q+32768)/65535*(bbox.max-bbox.min). normal Int8/127, color Uint8/255 linear RGB, tissue Uint8 (x=roughness/255, y=kind index into kinds). iStart is a byte offset into the .bin; indices are local to vStart.",
+ "kinds": [
+  "lining",
+  "bone",
+  "fiber",
+  "fascia",
+  "heart",
+  "lung",
+  "liver",
+  "gut",
+  "supply",
+  "return"
+ ],
+ "vertices": 31871,
+ "bbox": {
+  "min": [
+   -0.587772,
+   -0.86405,
+   -0.1842
+  ],
+  "max": [
+   0.589743,
+   0.985428,
+   0.219188
+  ]
+ },
+ "attributes": {
+  "position": {
+   "byteOffset": 0,
+   "type": "Int16",
+   "itemSize": 3
+  },
+  "normal": {
+   "byteOffset": 191228,
+   "type": "Int8",
+   "itemSize": 3
+  },
+  "color": {
+   "byteOffset": 286844,
+   "type": "Uint8",
+   "itemSize": 3
+  },
+  "tissue": {
+   "byteOffset": 382460,
+   "type": "Uint8",
+   "itemSize": 2
+  }
+ },
+ "triangles": 47863,
+ "segs": {
+  "pelvis": {
+   "mountRole": "hips",
+   "mountBone": "Hips",
+   "triangles": 4606,
+   "center": [
+    0.005397,
+    0.174011,
+    -0.015406
+   ],
+   "radius": 0.243451,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon intestinal coil": 920,
+    "daemon skeleton": 2224,
+    "daemon supply vessels": 566,
+    "daemon return vessels": 566
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 0,
+     "vCount": 215,
+     "iStart": 446204,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "viscera": {
+     "vStart": 215,
+     "vCount": 531,
+     "iStart": 448184,
+     "iCount": 2760,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 746,
+     "vCount": 2167,
+     "iStart": 453704,
+     "iCount": 10068,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "torso": {
+   "mountRole": "chest",
+   "mountBone": "Spine01",
+   "triangles": 10538,
+   "center": [
+    0.003941,
+    0.522557,
+    -0.053609
+   ],
+   "radius": 0.215604,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon lung L": 792,
+    "daemon lung R": 792,
+    "daemon heart": 856,
+    "daemon liver": 396,
+    "daemon intestinal coil": 920,
+    "daemon skeleton": 5318,
+    "daemon supply vessels": 567,
+    "daemon return vessels": 567
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 2913,
+     "vCount": 215,
+     "iStart": 473840,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "viscera": {
+     "vStart": 3128,
+     "vCount": 2323,
+     "iStart": 475820,
+     "iCount": 11268,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 5451,
+     "vCount": 4201,
+     "iStart": 498356,
+     "iCount": 19356,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "head": {
+   "mountRole": "head",
+   "mountBone": "Head",
+   "triangles": 4157,
+   "center": [
+    0.001929,
+    0.800706,
+    -0.045703
+   ],
+   "radius": 0.186077,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 3072,
+    "daemon supply vessels": 377,
+    "daemon return vessels": 378
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 9652,
+     "vCount": 204,
+     "iStart": 537068,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 9856,
+     "vCount": 2539,
+     "iStart": 539048,
+     "iCount": 11481,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "armL": {
+   "mountRole": "leftUpperArm",
+   "mountBone": "LeftArm",
+   "triangles": 2824,
+   "center": [
+    0.276772,
+    0.437033,
+    -0.057367
+   ],
+   "radius": 0.158991,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 236,
+    "daemon muscle bundles": 990,
+    "daemon fascia": 512,
+    "daemon supply vessels": 378,
+    "daemon return vessels": 378
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 12395,
+     "vCount": 205,
+     "iStart": 562012,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 12600,
+     "vCount": 1723,
+     "iStart": 563992,
+     "iCount": 7482,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "foreL": {
+   "mountRole": "leftLowerArm",
+   "mountBone": "LeftForeArm",
+   "triangles": 5689,
+   "center": [
+    0.466152,
+    0.117936,
+    0.084808
+   ],
+   "radius": 0.266441,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 2292,
+    "daemon muscle bundles": 990,
+    "daemon fascia": 512,
+    "daemon supply vessels": 782,
+    "daemon return vessels": 783
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 14323,
+     "vCount": 205,
+     "iStart": 578956,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 14528,
+     "vCount": 3672,
+     "iStart": 580936,
+     "iCount": 16077,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "legL": {
+   "mountRole": "leftUpperLeg",
+   "mountBone": "LeftUpLeg",
+   "triangles": 2960,
+   "center": [
+    0.141116,
+    -0.180631,
+    -0.028652
+   ],
+   "radius": 0.253732,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 372,
+    "daemon muscle bundles": 990,
+    "daemon fascia": 512,
+    "daemon supply vessels": 378,
+    "daemon return vessels": 378
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 18200,
+     "vCount": 202,
+     "iStart": 613092,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 18402,
+     "vCount": 1855,
+     "iStart": 615072,
+     "iCount": 7890,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "shinL": {
+   "mountRole": "leftLowerLeg",
+   "mountBone": "LeftLeg",
+   "triangles": 2807,
+   "center": [
+    0.160503,
+    -0.617509,
+    -0.069727
+   ],
+   "radius": 0.252328,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 220,
+    "daemon muscle bundles": 990,
+    "daemon fascia": 512,
+    "daemon supply vessels": 377,
+    "daemon return vessels": 378
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 20257,
+     "vCount": 202,
+     "iStart": 630852,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 20459,
+     "vCount": 1695,
+     "iStart": 632832,
+     "iCount": 7431,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "armR": {
+   "mountRole": "rightUpperArm",
+   "mountBone": "RightArm",
+   "triangles": 2824,
+   "center": [
+    -0.275718,
+    0.429568,
+    -0.055379
+   ],
+   "radius": 0.166087,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 236,
+    "daemon muscle bundles": 990,
+    "daemon fascia": 512,
+    "daemon supply vessels": 378,
+    "daemon return vessels": 378
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 22154,
+     "vCount": 207,
+     "iStart": 647696,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 22361,
+     "vCount": 1710,
+     "iStart": 649676,
+     "iCount": 7482,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "foreR": {
+   "mountRole": "rightLowerArm",
+   "mountBone": "RightForeArm",
+   "triangles": 5690,
+   "center": [
+    -0.466328,
+    0.110415,
+    0.088502
+   ],
+   "radius": 0.258981,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 2292,
+    "daemon muscle bundles": 990,
+    "daemon fascia": 512,
+    "daemon supply vessels": 783,
+    "daemon return vessels": 783
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 24071,
+     "vCount": 204,
+     "iStart": 664640,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 24275,
+     "vCount": 3668,
+     "iStart": 666620,
+     "iCount": 16080,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "legR": {
+   "mountRole": "rightUpperLeg",
+   "mountBone": "RightUpLeg",
+   "triangles": 2960,
+   "center": [
+    -0.137609,
+    -0.186684,
+    -0.028508
+   ],
+   "radius": 0.257053,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 372,
+    "daemon muscle bundles": 990,
+    "daemon fascia": 512,
+    "daemon supply vessels": 378,
+    "daemon return vessels": 378
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 27943,
+     "vCount": 202,
+     "iStart": 698780,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 28145,
+     "vCount": 1833,
+     "iStart": 700760,
+     "iCount": 7890,
+     "indexType": "Uint16"
+    }
+   }
+  },
+  "shinR": {
+   "mountRole": "rightLowerLeg",
+   "mountBone": "RightLeg",
+   "triangles": 2808,
+   "center": [
+    -0.164785,
+    -0.626681,
+    -0.071096
+   ],
+   "radius": 0.250545,
+   "meshes": {
+    "daemon cavity": 330,
+    "daemon skeleton": 220,
+    "daemon muscle bundles": 990,
+    "daemon fascia": 512,
+    "daemon supply vessels": 378,
+    "daemon return vessels": 378
+   },
+   "buckets": {
+    "lining": {
+     "vStart": 29978,
+     "vCount": 204,
+     "iStart": 716540,
+     "iCount": 990,
+     "indexType": "Uint16"
+    },
+    "tissue": {
+     "vStart": 30182,
+     "vCount": 1689,
+     "iStart": 718520,
+     "iCount": 7434,
+     "indexType": "Uint16"
+    }
+   }
+  }
+ },
+ "workshopR": {
+  "pelvis": 0.16461,
+  "torso": 0.139613,
+  "head": 0.091924,
+  "armL": 0.079538,
+  "foreL": 0.053009,
+  "legL": 0.136135,
+  "shinL": 0.078256,
+  "armR": 0.077034,
+  "foreR": 0.0522,
+  "legR": 0.135546,
+  "shinR": 0.075776
+ },
+ "reduction": {
+  "drop": [
+   "footL",
+   "footR"
+  ],
+  "targetError": 0.02,
+  "ratio": {
+   "lining": 0.5,
+   "bone": 0.3,
+   "fiber": 0.3,
+   "fascia": 0.4,
+   "heart": 0.6,
+   "lung": 0.6,
+   "liver": 0.6,
+   "gut": 0.6,
+   "supply": 0.3,
+   "return": 0.3
+  }
+ }
+}

@@ -10,11 +10,10 @@ import sedan from "./traffic-assets/sedan.glb?url";
 import van from "./traffic-assets/van.glb?url";
 import bus from "./traffic-assets/bus.glb?url";
 import bike from "./traffic-assets/bike.glb?url";
-import rider from "./traffic-assets/rider.glb?url";
 import {dimensions,prepared,type BodyType} from "./traffic-fleet";
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-const urls:Record<string,string>={hatch,sedan,van,bus,bike,rider};
+const urls:Record<string,string>={hatch,sedan,van,bus,bike};
 // Low-triangle copies of the bodies tools/cars prepares: <kind>.glb and, where the wheels turn, <kind>_wheel.glb.
 const wildUrls=import.meta.glob<string>("./traffic-assets/wild/*.glb",{eager:true,query:"?url",import:"default"});
 const wildUrl=(name:string):string|undefined=>wildUrls[`./traffic-assets/wild/${name}.glb`];
@@ -118,23 +117,10 @@ async function vehicle(kind:BodyType):Promise<ModelPart[]> {
   for(const g of sourceGeos)g.dispose();
   return parts;
 }
-async function seatedRider() {
-  const {scene}=await loader.loadAsync(rider);
-  scene.updateMatrixWorld(true);
-  const parts:ModelPart[]=[];
-  const fit=new Matrix4().makeTranslation(0,-.07,-.19);
-  scene.traverse(node=>{
-    const mesh=node as Mesh<BufferGeometry,MeshStandardMaterial>;
-    if(!mesh.isMesh)return;
-    mesh.material.roughness=.83;
-    parts.push({geometry:mesh.geometry,material:mesh.material,local:fit.clone().multiply(node.matrixWorld),role:"rider"});
-  });
-  return parts;
-}
-export function trafficModel(kind:BodyType|"rider"){
+export function trafficModel(kind:BodyType){
   let result=templates.get(kind);
   if(!result){
-    result=(kind==="rider"?seatedRider():vehicle(kind)).catch(error=>{templates.delete(kind);throw error;});
+    result=vehicle(kind).catch(error=>{templates.delete(kind);throw error;});
     templates.set(kind,result);
   }
   return result;

@@ -38,3 +38,24 @@ After deployment, run `node scripts/check-hosting.mjs https://degencity.ai/` to 
 ## Roll back a deployment
 
 Record the active Worker version before deploying. To restore that release, use `wrangler rollback <previous-version-id> --config wrangler.jsonc` and verify the landing page and Play entry for that version. The root-hosting change uses the existing `degencity.ai/*` Worker route. [Cloudflare version rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
+
+## Combat performance reports
+
+`POST /api/gyms/combat/metrics` accepts a bounded, same-origin report. The gym displays a notice before Play and enables automatic reports by default. Players can turn them off at entry and still use **Send report now**. The first automatic report is due after ten seconds of play, followed by one every twenty seconds while the page is visible and online. The Worker records a sanitized aggregate in the `rio_combat_metrics` Analytics Engine dataset. Reports include the build, renderer, coarse OS and browser families, drill and graphics settings, and recent performance measurements. Metrics cover at most the latest ten seconds of foreground play. The application stores anonymous aggregates. The report contains no player or session IDs, cookies, IP addresses, raw user agents or input history. Solo play and local measurements continue if the report endpoint is unavailable. [Analytics Engine access and retention](https://developers.cloudflare.com/analytics/analytics-engine/)
+
+Use the Cloudflare Analytics Engine SQL API with Account Analytics Read access. This query compares report-level frame, CPU and GPU p95 values by platform and renderer. GPU timings are available only on devices that expose timestamp queries. `double9 = -1` marks an unavailable GPU measurement. `blob6` holds the full sanitized JSON, including the render resolution and drill settings. For current builds, `blob7` is the graphics preset and `blob8` identifies automatic or manual submission. Older rows have blank values in those columns.
+
+Version 3 adds tool, opponent count, stage and effects workload. `blob9` is the weapon profile, `blob10` the opponent count and `blob11` the stage. The full JSON in `blob6` also records blood settings, blast count, peak particles and stains, and the effect-update CPU distribution.
+
+```sql
+SELECT blob1 AS build, blob3 AS platform, blob2 AS renderer, blob7 AS graphics,
+       sum(_sample_interval) AS reports,
+       sum(double3 * _sample_interval) / sum(_sample_interval) AS avg_frame_p95_ms,
+       sum(double6 * _sample_interval) / sum(_sample_interval) AS avg_cpu_p95_ms,
+       sumIf(_sample_interval, double9 >= 0) AS gpu_reports,
+       if(gpu_reports > 0, sumIf(double9 * _sample_interval, double9 >= 0) / gpu_reports, -1) AS avg_gpu_p95_ms
+FROM rio_combat_metrics
+WHERE index1 = 'combat-v1' AND timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY build, platform, renderer, graphics
+ORDER BY reports DESC
+```

@@ -1,14 +1,15 @@
 // Fixed-step combat simulation. Rapier owns movement, cover, shot occlusion, hit zones and the death settle,
 // so every system answers from one physics scene. Rendering reads interpolated state and drains `events`.
 import RAPIER, { type Collider, type ImpulseJoint, type KinematicCharacterController, type RigidBody } from "@dimforge/rapier3d-compat";
-import { opponentSpawn, playerSpawn, posts, props, solids, type Surface } from "./court";
+import { opponentSpawn, playerSpawn, posts, props, runningCircuits, solids, type Surface } from "./court";
+import { weapons, type WeaponId } from "./weapons";
 
 export const STEP = 1 / 60;
 export type V3 = { x: number; y: number; z: number };
 export type Quat = { x: number; y: number; z: number; w: number };
 export type Zone = "head" | "chest" | "pelvis" | "arm" | "leg";
 export type ShotResult = "miss" | "blocked" | "hit" | "kill" | "spent";
-export type OpponentMode = "active" | "passive";
+export type OpponentMode = "active" | "passive" | "runners";
 
 /** One hit-zone body. It follows a bone while the actor lives and becomes a ragdoll link at death. */
 export interface Segment {
@@ -35,13 +36,15 @@ export interface StepInput {
 }
 
 export type SimEvent =
-  | { type: "shot"; by: "player" | "opponent"; from: V3; to: V3; dir: V3; normal: V3 | null; surface: Surface | null; result: ShotResult; zone?: Zone }
+  | { type: "shot"; by: "player" | "opponent"; from: V3; to: V3; dir: V3; normal: V3 | null; surface: Surface | null; result: ShotResult; zone?: Zone; weapon?: WeaponId; secondary?: boolean; actor?: number }
+  | { type: "blast"; at: V3; barrel?: number }
   | { type: "dry" } | { type: "reload"; empty: boolean } | { type: "reloadCommit" }
   | { type: "footstep"; by: "player" | "opponent"; surface: Surface; at: V3; loud: number }
   | { type: "jump" } | { type: "land"; speed: number }
   | { type: "hurt"; amount: number; dir: V3 } | { type: "down" }
-  | { type: "flinch"; zone: Zone; dir: V3; point: V3; lethal: boolean }
-  | { type: "ragdoll" } | { type: "settled" } | { type: "whiz"; at: V3 }
+  | { type: "flinch"; zone: Zone; dir: V3; point: V3; lethal: boolean; actor: number }
+  | { type: "injury"; actor: number; link: number; point: V3; dir: V3; amount: number; severed: boolean }
+  | { type: "ragdoll"; actor: number } | { type: "settled"; actor: number } | { type: "whiz"; at: V3 }
   | { type: "aimKick"; pitch: number; yaw: number };
 
 export const tuning = {
@@ -65,6 +68,7 @@ const groups = (member: number, filter: number) => (member << 16) | filter;
 const deg = Math.PI / 180;
 const identity: Quat = { x: 0, y: 0, z: 0, w: 1 };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+export const limitAimPitch = (pitch: number) => clamp(pitch, -89 * deg, 89 * deg);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const sub = (a: V3, b: V3): V3 => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
 const add = (a: V3, b: V3, s = 1): V3 => ({ x: a.x + b.x * s, y: a.y + b.y * s, z: a.z + b.z * s });
@@ -107,7 +111,35 @@ type OppState = "idle" | "duck" | "rise" | "fire" | "move" | "stagger" | "reload
 interface RigLink { body: RigidBody; collider: Collider; localPos: V3; localRot: Quat; rot0: Quat; vel: V3; spin: V3; }
 const debrisCount = 13;
 
+function newOpponentState() {
+  return {
+    pos: { ...opponentSpawn } as V3, prev: { ...opponentSpawn } as V3, vel: { x: 0, y: 0, z: 0 }, yaw: opponentSpawn.yaw,
+    hp: 100, state: "idle" as OppState, t: 0, post: 0, waypoint: 0, path: [] as number[], crouched: false, aim: false, alert: false,
+    sees: false, notice: 0, track: 0, lost: 0, burst: 0, shotT: 0, peeks: 0, ammo: 12, sinceHit: 9, strafe: 1, strafeT: 0,
+    stride: 0, fired: 0, dead: false, deadT: 0, ragdoll: false, settled: false, calm: 0,
+    kill: null as null | { link: number; dir: V3; point: V3 },
+  };
+}
+interface Enemy {
+  id: number;
+  state: ReturnType<typeof newOpponentState>;
+  body: RigidBody;
+  collider: Collider;
+  links: RigLink[];
+  joints: Map<number, ImpulseJoint>;
+  damage: Float32Array;
+  severed: Set<number>;
+  rigPrev: Float32Array;
+  rigNow: Float32Array;
+  rigTarget: Float32Array;
+  rigPosed: boolean;
+}
+const spawnPosts = [0, 2, 1] as const;
+const runnersPerCircuit = 5;
+export const maxCourtOpponents = runningCircuits.length * runnersPerCircuit;
+
 export class CombatSim {
+  destructionEnabled = true;
   readonly world: RAPIER.World;
   readonly events: SimEvent[] = [];
   mode: OpponentMode = "active";
@@ -117,22 +149,31 @@ export class CombatSim {
   private readonly controller: KinematicCharacterController;
   private readonly playerBody: RigidBody;
   private readonly playerCollider: Collider;
-  private readonly oppBody: RigidBody;
-  private readonly oppCollider: Collider;
   private readonly stand = new RAPIER.Capsule(standHeight / 2 - radius, radius);
   private readonly crouchShape = new RAPIER.Capsule(crouchHeight / 2 - radius, radius);
   private readonly cameraProbe = new RAPIER.Ball(0.16);
-  private readonly links: RigLink[] = [];
-  private readonly zoneOf = new Map<number, number>();
-  private joints: ImpulseJoint[] = [];
-  /** Interpolation snapshots, seven floats per ragdoll link: position then world bone rotation. */
-  readonly rigPrev: Float32Array;
-  readonly rigNow: Float32Array;
-  private readonly rigTarget: Float32Array;
-  private rigPosed = false;
+  private readonly enemies: Enemy[];
+  private enemyCount = 1;
+  private readonly zoneOf = new Map<number, { enemy: Enemy; link: number }>();
   readonly debris: { body: RigidBody; prev: Float32Array; now: Float32Array; live: boolean }[] = [];
   private nextBrass = 0;
   private lastPitch = 0;
+  private weaponId: WeaponId = "sidearm";
+  private readonly magazines = new Map<WeaponId, number>();
+  private readonly barrels = new Map<number, { id: number; at: V3; collider: Collider; spent: boolean }>();
+  get selectedWeapon() { return this.weaponId; }
+  get weapon() { return weapons[this.weaponId]; }
+
+  selectWeapon(id: WeaponId) {
+    if (id === this.weaponId) return;
+    const p = this.player;
+    this.magazines.set(this.weaponId, p.ammo);
+    this.weaponId = id;
+    p.ammo = this.magazines.get(id) ?? this.weapon.magazine;
+    p.reloadT = p.reloadDur = p.fireBuffer = p.cooldown = p.bloom = 0;
+    p.raise = 0.24;
+    Object.assign(p.recoil, { pitch: 0, yaw: 0, pendPitch: 0, pendYaw: 0, shots: 0, returning: true });
+  }
 
   readonly player = {
     pos: { ...playerSpawn } as V3, prev: { ...playerSpawn } as V3, vel: { x: 0, y: 0, z: 0 },
@@ -142,15 +183,22 @@ export class CombatSim {
     recoil: { pitch: 0, yaw: 0, pendPitch: 0, pendYaw: 0, shots: 0, returning: true },
   };
 
-  readonly opp = {
-    pos: { ...opponentSpawn } as V3, prev: { ...opponentSpawn } as V3, vel: { x: 0, y: 0, z: 0 }, yaw: opponentSpawn.yaw,
-    hp: 100, state: "idle" as OppState, t: 0, post: 0, path: [] as number[], crouched: false, aim: false, alert: false,
-    sees: false, notice: 0, track: 0, lost: 0, burst: 0, shotT: 0, peeks: 0, ammo: 12, sinceHit: 9, strafe: 1, strafeT: 0,
-    stride: 0, fired: 0, dead: false, deadT: 0, ragdoll: false, settled: false, calm: 0,
-    kill: null as null | { link: number; dir: V3; point: V3 },
-  };
+  get opp() { return this.enemies[0].state; }
+  get rigPrev() { return this.enemies[0].rigPrev; }
+  get rigNow() { return this.enemies[0].rigNow; }
+  get opponentCount() { return this.enemyCount; }
+  opponentAt(index: number) { return this.enemies[index].state; }
+  rigAt(index: number) {
+    const enemy = this.enemies[index];
+    return { previous: enemy.rigPrev, current: enemy.rigNow };
+  }
+  hitZonePosition(index: number, actor = 0) { return this.enemies[actor].links[index].body.translation(); }
+  setOpponentCount(count: number) {
+    this.enemyCount = clamp(Math.trunc(count), 1, this.enemies.length);
+    this.reset();
+  }
 
-  readonly stats = { shots: 0, hits: 0, head: 0, blocked: 0, misses: 0, spent: 0, kills: 0, firstShot: -1, killTime: -1, taken: 0, last: "—" };
+  readonly stats = { shots: 0, hits: 0, head: 0, blocked: 0, misses: 0, spent: 0, kills: 0, blasts: 0, firstShot: -1, killTime: -1, taken: 0, last: "—" };
 
   static async create(segments: Segment[]) {
     await RAPIER.init();
@@ -171,12 +219,16 @@ export class CombatSim {
       if (s.tilt) desc.setRotation({ x: Math.sin(s.tilt / 2), y: 0, z: 0, w: Math.cos(s.tilt / 2) });
       this.surfaces.set(world.createCollider(desc).handle, s.surface);
     }
-    for (const p of props) {
+    for (const [id, p] of props.entries()) {
       if (!p.box && !p.cylinder) continue;
       const half = p.box ? p.box[1] : p.cylinder![1];
       const desc = (p.box ? RAPIER.ColliderDesc.cuboid(...p.box) : RAPIER.ColliderDesc.cylinder(p.cylinder![1], p.cylinder![0]))
         .setTranslation(p.at[0], p.at[1] + half, p.at[2]).setRotation(yawQuat(p.yaw ?? 0)).setCollisionGroups(all);
-      this.surfaces.set(world.createCollider(desc).handle, p.surface);
+      const collider = world.createCollider(desc);
+      this.surfaces.set(collider.handle, p.surface);
+      if (p.model === "Barrel_01") {
+        this.barrels.set(collider.handle, { id, at: { x: p.at[0], y: p.at[1] + half, z: p.at[2] }, collider, spent: false });
+      }
     }
 
     this.controller = world.createCharacterController(skin);
@@ -186,27 +238,7 @@ export class CombatSim {
     this.playerBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
     this.playerCollider = world.createCollider(
       RAPIER.ColliderDesc.capsule(standHeight / 2 - radius, radius).setCollisionGroups(groups(PLAYER, WORLD | ACTOR | QUERY)), this.playerBody);
-    this.oppBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
-    this.oppCollider = world.createCollider(
-      RAPIER.ColliderDesc.capsule(standHeight / 2 - 0.33, 0.33).setCollisionGroups(groups(ACTOR, WORLD | PLAYER)), this.oppBody);
-
-    for (const [index, s] of segments.entries()) {
-      const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -20 - index, 0));
-      const localPos = { x: s.dir.x * s.length / 2, y: s.dir.y * s.length / 2, z: s.dir.z * s.length / 2 };
-      const localRot = s.shape === "capsule" ? fromY(s.dir) : identity;
-      const desc = s.shape === "ball" ? RAPIER.ColliderDesc.ball(s.radius)
-        : s.shape === "box" ? RAPIER.ColliderDesc.cuboid(...s.box!)
-        : RAPIER.ColliderDesc.capsule(Math.max(0.01, s.length / 2 - s.radius * 0.5), s.radius);
-      const collider = world.createCollider(
-        desc.setTranslation(localPos.x, localPos.y, localPos.z).setRotation(localRot).setDensity(1000).setFriction(0.9).setRestitution(0.05)
-          .setCollisionGroups(groups(HIT, QUERY)), body);
-      this.zoneOf.set(collider.handle, index);
-      this.surfaces.set(collider.handle, "body");
-      this.links.push({ body, collider, localPos, localRot, rot0: identity, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } });
-    }
-    this.rigPrev = new Float32Array(segments.length * 7);
-    this.rigNow = new Float32Array(segments.length * 7);
-    this.rigTarget = new Float32Array(segments.length * 7);
+    this.enemies = Array.from({ length: maxCourtOpponents }, (_, id) => this.createEnemy(id, segments));
 
     // Twelve casings and one dropped magazine share a small pool of real bodies.
     for (let i = 0; i < debrisCount; i++) {
@@ -220,6 +252,33 @@ export class CombatSim {
     this.reset();
   }
 
+  private createEnemy(id: number, segments: Segment[]): Enemy {
+    const world = this.world, body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased());
+    const collider = world.createCollider(
+      RAPIER.ColliderDesc.capsule(standHeight / 2 - 0.33, 0.33).setCollisionGroups(groups(ACTOR, WORLD | PLAYER | ACTOR)), body);
+    const enemy: Enemy = {
+      id, body, collider, state: newOpponentState(), links: [], joints: new Map(),
+      damage: new Float32Array(segments.length), severed: new Set(), rigPosed: false,
+      rigPrev: new Float32Array(segments.length * 7), rigNow: new Float32Array(segments.length * 7),
+      rigTarget: new Float32Array(segments.length * 7),
+    };
+    for (const [index, s] of segments.entries()) {
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(id, -20 - index, 0));
+      const localPos = { x: s.dir.x * s.length / 2, y: s.dir.y * s.length / 2, z: s.dir.z * s.length / 2 };
+      const localRot = s.shape === "capsule" ? fromY(s.dir) : identity;
+      const desc = s.shape === "ball" ? RAPIER.ColliderDesc.ball(s.radius)
+        : s.shape === "box" ? RAPIER.ColliderDesc.cuboid(...s.box!)
+        : RAPIER.ColliderDesc.capsule(Math.max(0.01, s.length / 2 - s.radius * 0.5), s.radius);
+      const collider = world.createCollider(
+        desc.setTranslation(localPos.x, localPos.y, localPos.z).setRotation(localRot).setDensity(1000).setFriction(0.9).setRestitution(0.05)
+          .setCollisionGroups(groups(HIT, QUERY)), body);
+      this.zoneOf.set(collider.handle, { enemy, link: index });
+      this.surfaces.set(collider.handle, "body");
+      enemy.links.push({ body, collider, localPos, localRot, rot0: identity, vel: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } });
+    }
+    return enemy;
+  }
+
   destroy() {
     this.world.removeCharacterController(this.controller);
     this.world.free();
@@ -228,21 +287,16 @@ export class CombatSim {
   // ───── reset ─────
 
   reset(seed = 7) {
-    const p = this.player, o = this.opp;
+    const p = this.player;
     this.rng = mulberry(seed);
     this.time = 0;
     this.events.length = 0;
-    for (const joint of this.joints) this.world.removeImpulseJoint(joint, false);
-    this.joints = [];
-    for (const link of this.links) {
-      link.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, false);
-      link.body.setLinvel({ x: 0, y: 0, z: 0 }, false);
-      link.body.setAngvel({ x: 0, y: 0, z: 0 }, false);
-      link.collider.setTranslationWrtParent(link.localPos);
-      link.collider.setRotationWrtParent(link.localRot);
-      link.collider.setCollisionGroups(groups(HIT, QUERY));
+    this.magazines.clear();
+    for (const barrel of this.barrels.values()) {
+      barrel.spent = false;
+      barrel.collider.setEnabled(true);
     }
-    this.rigPosed = false;
+    for (const enemy of this.enemies) this.resetEnemy(enemy);
     for (const [i, d] of this.debris.entries()) {
       d.live = false;
       d.body.setTranslation({ x: i, y: -40, z: 0 }, false);
@@ -250,23 +304,51 @@ export class CombatSim {
     }
     Object.assign(p, {
       pos: { ...playerSpawn }, prev: { ...playerSpawn }, vel: { x: 0, y: 0, z: 0 }, grounded: true, crouched: false, sprinting: false,
-      aim: 0, health: 100, down: false, ammo: tuning.magazine, reloadT: 0, reloadDur: 0, reloadEmpty: false, committed: false, cooldown: 0,
+      aim: 0, health: 100, down: false, ammo: this.weapon.magazine, reloadT: 0, reloadDur: 0, reloadEmpty: false, committed: false, cooldown: 0,
       raise: 0, bloom: 0, sinceShot: 9, sinceHurt: 9, stride: 0, air: 0, jumpBuffer: 0, fireBuffer: 0, stepRise: 0,
       recoil: { pitch: 0, yaw: 0, pendPitch: 0, pendYaw: 0, shots: 0, returning: true },
     });
     this.playerCollider.setShape(this.stand);
     this.playerBody.setTranslation({ x: p.pos.x, y: p.pos.y + standHeight / 2 + skin, z: p.pos.z }, false);
+    Object.assign(this.stats, { shots: 0, hits: 0, head: 0, blocked: 0, misses: 0, spent: 0, kills: 0, blasts: 0, firstShot: -1, killTime: -1, taken: 0, last: "—" });
+    this.lastPitch = 0;
+    this.world.propagateModifiedBodyPositionsToColliders();
+  }
+
+  private resetEnemy(enemy: Enemy) {
+    const o = enemy.state, active = enemy.id < this.enemyCount;
+    const post = spawnPosts[enemy.id % spawnPosts.length];
+    const circuit = runningCircuits[enemy.id % runningCircuits.length];
+    const laneSlot = Math.floor(enemy.id / runningCircuits.length);
+    const start = Math.floor(laneSlot * circuit.length / runnersPerCircuit);
+    const waypoint = (start + 1) % circuit.length;
+    const [x, z] = circuit[start], [nextX, nextZ] = circuit[waypoint];
+    const spawn = this.mode === "runners" || enemy.id >= spawnPosts.length
+      ? { x, y: 0, z, yaw: Math.atan2(x - nextX, z - nextZ) }
+      : { ...opponentSpawn, x: posts[post].x, z: posts[post].z };
+    for (const joint of enemy.joints.values()) this.world.removeImpulseJoint(joint, false);
+    enemy.joints.clear();
+    enemy.damage.fill(0);
+    enemy.severed.clear();
+    for (const link of enemy.links) {
+      link.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, false);
+      link.body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+      link.body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+      link.collider.setEnabled(active);
+      link.body.setTranslation({ x: enemy.id, y: -20, z: 0 }, false);
+      link.collider.setTranslationWrtParent(link.localPos);
+      link.collider.setRotationWrtParent(link.localRot);
+      link.collider.setCollisionGroups(groups(HIT, QUERY));
+    }
+    enemy.rigPosed = false;
     Object.assign(o, {
-      pos: { ...opponentSpawn }, prev: { ...opponentSpawn }, vel: { x: 0, y: 0, z: 0 }, yaw: opponentSpawn.yaw, hp: 100, state: "idle",
-      t: 2.5, post: 0, path: [], crouched: false, aim: false, alert: false, sees: false, notice: 0, track: 0, lost: 0, burst: 0, shotT: 0,
+      pos: { ...spawn }, prev: { ...spawn }, vel: { x: 0, y: 0, z: 0 }, yaw: spawn.yaw, hp: 100, state: "idle",
+      t: 2.5 + enemy.id * 0.45, post, waypoint, path: [], crouched: false, aim: false, alert: false, sees: false, notice: 0, track: 0, lost: 0, burst: 0, shotT: 0,
       peeks: 0, ammo: 12, sinceHit: 9, strafe: 1, strafeT: 0, stride: 0, fired: 0, dead: false, deadT: 0, ragdoll: false, settled: false,
       calm: 0, kill: null,
     });
-    this.oppCollider.setEnabled(true);
-    this.oppBody.setTranslation({ x: o.pos.x, y: o.pos.y + standHeight / 2 + skin, z: o.pos.z }, false);
-    Object.assign(this.stats, { shots: 0, hits: 0, head: 0, blocked: 0, misses: 0, spent: 0, kills: 0, firstShot: -1, killTime: -1, taken: 0, last: "—" });
-    this.lastPitch = 0;
-    this.world.propagateModifiedBodyPositionsToColliders();
+    enemy.collider.setEnabled(active);
+    enemy.body.setTranslation({ x: o.pos.x, y: o.pos.y + standHeight / 2 + skin, z: o.pos.z }, false);
   }
 
   // ───── queries used by the presentation layer ─────
@@ -277,7 +359,7 @@ export class CombatSim {
   /** Half angle of the shot cone in degrees for the next round. */
   get spread() {
     const p = this.player;
-    return (lerp(1.5, 0.1, p.aim) + p.bloom * lerp(1, 0.4, p.aim) + this.playerSpeed / tuning.walk * lerp(1.32, 0.6, p.aim) + (p.grounded ? 0 : lerp(3, 2, p.aim)))
+    return this.weapon.spread * (lerp(1.5, 0.1, p.aim) + p.bloom * lerp(1, 0.4, p.aim) + this.playerSpeed / tuning.walk * lerp(1.32, 0.6, p.aim) + (p.grounded ? 0 : lerp(3, 2, p.aim)))
       * (p.crouched ? 0.8 : 1);
   }
 
@@ -292,11 +374,17 @@ export class CombatSim {
     const hit = this.world.castRay(new RAPIER.Ray({ x: at.x, y: at.y + 0.3, z: at.z }, { x: 0, y: -1, z: 0 }), 1.2, true, undefined, groups(QUERY, WORLD));
     return (hit && this.surfaces.get(hit.collider.handle)) || "concrete";
   }
+  floorBelow(at: V3) {
+    const start = { x: at.x, y: at.y + 0.35, z: at.z };
+    const hit = this.world.castRay(new RAPIER.Ray(start, { x: 0, y: -1, z: 0 }), 1.2, true, undefined, groups(QUERY, WORLD));
+    return hit ? start.y - hit.timeOfImpact : 0;
+  }
 
   /** The animated pose of one hit-zone bone. Call for every link each frame while the actor lives. */
-  poseLink(index: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number) {
-    this.rigTarget.set([x, y, z, qx, qy, qz, qw], index * 7);
-    if (index === this.links.length - 1) this.rigPosed = true;
+  poseLink(index: number, x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, actor = 0) {
+    const enemy = this.enemies[actor];
+    enemy.rigTarget.set([x, y, z, qx, qy, qz, qw], index * 7);
+    if (index === enemy.links.length - 1) enemy.rigPosed = true;
   }
 
   /** Places the player's feet for a drill or a capture. */
@@ -324,8 +412,11 @@ export class CombatSim {
   step(input: StepInput) {
     this.time += STEP;
     this.stepPlayer(input);
-    this.stepOpponent();
-    if (this.rigPosed && !this.opp.ragdoll) this.followPose();
+    for (let i = 0; i < this.enemyCount; i++) {
+      const enemy = this.enemies[i];
+      this.stepOpponent(enemy);
+      if (enemy.rigPosed && !enemy.state.ragdoll) this.followPose(enemy);
+    }
     this.world.step();
     this.afterStep();
   }
@@ -449,7 +540,7 @@ export class CombatSim {
     const pulled = Math.min(Math.max(0, this.lastPitch - input.pitch), Math.max(0, r.pitch));
     if (pulled > 0) { r.pitch -= pulled; this.events.push({ type: "aimKick", pitch: pulled, yaw: 0 }); }
     this.lastPitch = input.pitch + pulled;
-    if (p.sinceShot > Math.max(0.12, 1.2 * tuning.fireInterval)) {
+    if (p.sinceShot > Math.max(0.12, 1.2 * this.weapon.interval)) {
       if (!r.returning) {
         // A single tap returns to the point of aim. A string keeps part of its climb.
         r.returning = true;
@@ -465,13 +556,13 @@ export class CombatSim {
   }
 
   private stepWeapon(input: StepInput, moving: boolean) {
-    const p = this.player, dt = STEP;
-    if (p.sinceShot > 0.1 + tuning.fireInterval) p.bloom = Math.max(0, p.bloom - 8 * dt);
+    const p = this.player, dt = STEP, weapon = this.weapon;
+    if (p.sinceShot > 0.1 + weapon.interval) p.bloom = Math.max(0, p.bloom - 8 * dt);
     if (p.reloadT) {
       p.reloadT = Math.max(0, p.reloadT - dt);
       if (!p.committed && this.reloadProgress >= tuning.reloadCommit) {
         p.committed = true;
-        p.ammo = tuning.magazine + (p.reloadEmpty ? 0 : 1);
+        p.ammo = weapon.magazine + (p.reloadEmpty ? 0 : weapon.chamber);
         this.events.push({ type: "reloadCommit" });
       }
       return;
@@ -479,44 +570,61 @@ export class CombatSim {
     if (p.down) return;
     const startReload = () => {
       p.reloadEmpty = p.ammo === 0;
-      p.reloadDur = p.reloadT = p.reloadEmpty ? tuning.reloadEmpty : tuning.reload;
+      p.reloadDur = p.reloadT = p.reloadEmpty ? weapon.reloadEmpty : weapon.reload;
       p.committed = false; p.fireBuffer = 0;
       this.events.push({ type: "reload", empty: p.reloadEmpty });
     };
-    if (input.reload && p.ammo <= tuning.magazine) return startReload();
+    if (!weapon.blade && input.reload && p.ammo < weapon.magazine + weapon.chamber) return startReload();
     if (!p.fireBuffer || p.cooldown || p.raise || p.sprinting) return;
     p.fireBuffer = 0;
-    if (!p.ammo) {
+    if (!weapon.blade && !p.ammo) {
       this.events.push({ type: "dry" });
       return startReload();
     }
 
     // The shot uses the bloom from before it, so a first shot is honest.
-    p.ammo--; p.cooldown = tuning.fireInterval;
+    if (!weapon.blade) p.ammo--;
+    p.cooldown = weapon.interval;
     const spread = this.spread * deg;
     p.bloom = Math.min(3, p.bloom + 0.6);
     const r = p.recoil, i = r.shots;
-    const cone = Math.tan(spread) * this.rng() ** 0.65, around = this.rng() * Math.PI * 2;
-    const yaw = input.yaw + r.yaw, pitch = input.pitch + r.pitch;
+    const yaw = input.yaw + r.yaw, pitch = limitAimPitch(input.pitch + r.pitch);
     const forward = heading(yaw, pitch), side = { x: -heading(yaw).z, y: 0, z: heading(yaw).x }, up = cross(side, forward);
-    const dir = unit(add(add(forward, side, Math.cos(around) * cone), up, Math.sin(around) * cone));
-    this.resolvePlayerShot(input, dir);
+    const before = { hits: this.stats.hits, blocked: this.stats.blocked, misses: this.stats.misses, spent: this.stats.spent };
+    for (let i = 0; i < weapon.pellets; i++) {
+      const cone = Math.tan(spread) * this.rng() ** 0.65, around = this.rng() * Math.PI * 2;
+      const dir = unit(add(add(forward, side, Math.cos(around) * cone), up, Math.sin(around) * cone));
+      this.resolvePlayerShot(input, dir, i > 0);
+    }
+    if (weapon.pellets > 1) {
+      const s = this.stats, hit = s.hits > before.hits;
+      s.hits = before.hits + Number(hit);
+      s.blocked = before.blocked + Number(!hit && s.blocked > before.blocked);
+      s.spent = before.spent + Number(!hit && s.spent > before.spent);
+      s.misses = before.misses + Number(!hit && s.spent === before.spent && s.blocked === before.blocked);
+    }
 
     const shape = i === 0 ? 1 : i <= 5 ? 1 + 0.04 * i : 1.1;
-    const stance = (p.crouched ? 0.85 : 1) * (moving ? 1.15 : 1) * (p.grounded ? 1 : 1.5) * tuning.recoil;
+    const stance = (p.crouched ? 0.85 : 1) * (moving ? 1.15 : 1) * (p.grounded ? 1 : 1.5) * tuning.recoil * weapon.recoil;
     r.pendPitch += shape * (1 + (this.rng() * 2 - 1) * 0.15) * lerp(1.45, 1, p.aim) * stance * deg;
     r.pendYaw -= (0.1 + 0.08 * Math.sin(Math.PI * 2 * i / 5) + (this.rng() * 2 - 1) * 0.22 * (1 + 0.05 * Math.min(i, 10)))
       * lerp(2, 1, p.aim) * stance * deg;
     r.shots++; r.returning = false; p.sinceShot = 0;
-    if (this.mode === "active" && !this.opp.dead) this.opp.alert = true;
+    if (this.mode === "active") {
+      for (let i = 0; i < this.enemyCount; i++) {
+        const opponent = this.enemies[i].state;
+        if (!opponent.dead) opponent.alert = true;
+      }
+    }
   }
 
-  private resolvePlayerShot(input: StepInput, dir: V3) {
-    const o = this.opp, stats = this.stats, shots = groups(QUERY, WORLD | HIT);
+  private resolvePlayerShot(input: StepInput, dir: V3, secondary: boolean) {
+    const stats = this.stats, shots = groups(QUERY, WORLD | HIT);
+    const weapon = this.weapon;
     const eye = add(this.player.pos, { x: 0, y: this.eyeHeight, z: 0 });
     let from = add(input.aimOrigin, dir, input.aimSkip);
-    let hit = this.world.castRayAndGetNormal(new RAPIER.Ray(from, dir), 160, true, undefined, shots);
-    let point = add(from, dir, hit ? hit.timeOfImpact : 160);
+    let hit = this.world.castRayAndGetNormal(new RAPIER.Ray(from, dir), weapon.reach, true, undefined, shots);
+    let point = add(from, dir, hit ? hit.timeOfImpact : weapon.reach);
     if (input.aimSkip > 0) {
       // Third person aims with the camera and fires from the body, so cover beside the shoulder still stops the round.
       const toward = sub(point, eye), reach = length(toward), line = unit(toward);
@@ -524,56 +632,133 @@ export class CombatSim {
       from = eye;
       if (near && near.timeOfImpact < reach - 0.12) { hit = near; point = add(eye, line, near.timeOfImpact); dir = line; }
     }
-    stats.shots++;
+    if (!secondary) stats.shots++;
     if (stats.firstShot < 0) stats.firstShot = this.time;
     let result: ShotResult = "miss", zone: Zone | undefined;
-    const link = hit ? this.zoneOf.get(hit.collider.handle) : undefined;
-    if (link !== undefined) {
+    const target = hit ? this.zoneOf.get(hit.collider.handle) : undefined;
+    if (target && !weapon.blast) {
+      const { enemy, link } = target, o = enemy.state;
+      const wasDead = o.dead;
       zone = this.segments[link].zone;
       if (o.dead) {
         // A defeated actor can still be pushed while it settles. It never falls or scores twice.
         result = "spent"; stats.spent++;
-        if (o.ragdoll && !o.settled) this.links[link].body.applyImpulseAtPoint({ x: dir.x * 9, y: dir.y * 9, z: dir.z * 9 }, point, true);
+        if (o.ragdoll && !o.settled) enemy.links[link].body.applyImpulseAtPoint({ x: dir.x * 9, y: dir.y * 9, z: dir.z * 9 }, point, true);
       } else {
         const range = length(sub(point, eye));
-        const damage = lerp(34, 22, clamp((range - 15) / 20, 0, 1)) * zoneDamage[zone];
-        o.hp = Math.max(0, o.hp - damage);
-        o.sinceHit = 0; o.alert = this.mode === "active";
+        const damage = weapon.damage * lerp(1, 22 / 34, clamp((range - 15) / 20, 0, 1)) * zoneDamage[zone];
         stats.hits++;
         if (zone === "head") stats.head++;
-        result = o.hp ? "hit" : "kill";
-        this.events.push({ type: "flinch", zone, dir, point, lethal: !o.hp });
-        if (o.hp) { o.state = "stagger"; o.t = 0.42; }
-        else {
-          o.dead = true; o.state = "dead"; o.deadT = 0; o.aim = false;
-          o.kill = { link, dir, point };
-          this.oppCollider.setEnabled(false);
-          stats.kills++; stats.killTime = this.time - stats.firstShot;
-        }
+        result = this.damageEnemy(enemy, link, damage, dir, point) ? "kill" : "hit";
       }
+      this.injure(enemy, link, weapon.damage * (weapon.blade ? 2 : 1), dir, point);
+      if (!wasDead && o.dead) result = "kill";
     } else if (hit) {
       // Cover that stopped a round which was otherwise on target is reported as blocked.
-      const behind = !o.dead && this.world.castRay(new RAPIER.Ray(from, dir), 160, true, undefined, groups(QUERY, HIT));
+      const behind = this.world.castRay(new RAPIER.Ray(from, dir), weapon.reach, true, undefined, groups(QUERY, HIT),
+        undefined, undefined, collider => this.zoneOf.get(collider.handle)?.enemy.state.dead === false);
       if (behind) { result = "blocked"; stats.blocked++; } else stats.misses++;
     } else stats.misses++;
     stats.last = zone ? `${result} · ${zone}` : result;
     this.events.push({
       type: "shot", by: "player", from, to: point, dir, result, zone,
       normal: hit ? { ...hit.normal } : null, surface: hit ? this.surfaces.get(hit.collider.handle) ?? "concrete" : null,
+      weapon: this.weaponId, secondary, actor: target?.enemy.id,
     });
+    const barrel = hit && this.barrels.get(hit.collider.handle);
+    if (barrel && !barrel.spent) this.detonate(barrel.at, barrel.id);
+    else if (weapon.blast) this.detonate(add(point, hit?.normal ?? { x: 0, y: 1, z: 0 }, 0.07));
+  }
+
+  private damageEnemy(enemy: Enemy, link: number, damage: number, dir: V3, point: V3) {
+    const o = enemy.state;
+    o.hp = Math.max(0, o.hp - damage);
+    o.sinceHit = 0; o.alert = this.mode === "active";
+    this.events.push({ type: "flinch", zone: this.segments[link].zone, dir, point, lethal: !o.hp, actor: enemy.id });
+    if (o.hp) {
+      o.state = "stagger"; o.t = 0.42;
+    } else {
+      o.dead = true; o.state = "dead"; o.deadT = 0; o.aim = false;
+      o.kill = { link, dir, point };
+      enemy.collider.setEnabled(false);
+      this.stats.kills++; this.stats.killTime = this.time - Math.max(0, this.stats.firstShot);
+    }
+    return !o.hp;
+  }
+
+  /** Damage stays with the struck segment, including after defeat. A cut only scores once. */
+  private injure(enemy: Enemy, link: number, amount: number, dir: V3, point: V3) {
+    if (!this.destructionEnabled) return;
+    enemy.damage[link] += amount;
+    const threshold = link < 2 ? 180 : link === 2 ? 90 : 100;
+    const severed = link > 0 && enemy.damage[link] >= threshold && !enemy.severed.has(link);
+    if (severed) {
+      if (!enemy.state.dead) this.damageEnemy(enemy, link, enemy.state.hp, dir, point);
+      enemy.severed.add(link);
+      const joint = enemy.joints.get(link);
+      if (joint) { this.world.removeImpulseJoint(joint, true); enemy.joints.delete(link); }
+      if (enemy.state.ragdoll) {
+        enemy.state.settled = false; enemy.state.calm = 0; enemy.state.deadT = 0;
+        for (const part of enemy.links) part.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+        enemy.links[link].body.applyImpulseAtPoint({ x: dir.x * 12, y: dir.y * 12 + 2, z: dir.z * 12 }, point, true);
+      }
+    }
+    this.events.push({ type: "injury", actor: enemy.id, link, amount, point, dir, severed });
+  }
+
+  bodyDamage(actor = 0) {
+    const enemy = this.enemies[actor];
+    return { damage: Array.from(enemy.damage), severed: [...enemy.severed] };
+  }
+
+  private detonate(initial: V3, barrelId?: number) {
+    const radius = 3.9;
+    const queue: { at: V3; barrel?: number }[] = [{ at: initial, barrel: barrelId }];
+    for (let i = 0; i < queue.length; i++) {
+      const { at, barrel } = queue[i];
+      if (barrel !== undefined) {
+        const prop = [...this.barrels.values()].find(entry => entry.id === barrel);
+        if (!prop || prop.spent) continue;
+        prop.spent = true;
+        prop.collider.setEnabled(false);
+      }
+      this.stats.blasts++;
+      this.events.push({ type: "blast", at, barrel });
+      for (const next of this.barrels.values()) {
+        if (!next.spent && length(sub(at, next.at)) < 1.8) queue.push({ at: next.at, barrel: next.id });
+      }
+      for (let a = 0; a < this.enemyCount; a++) {
+        const enemy = this.enemies[a], o = enemy.state;
+        const centre = add(o.pos, { x: 0, y: 1, z: 0 });
+        const delta = sub(centre, at), distance = length(delta);
+        if (distance < radius && this.clear(at, centre)) {
+          const damage = 124 * (1 - distance / radius), dir = unit(delta);
+          if (!o.dead) this.damageEnemy(enemy, 1, damage, dir, centre);
+          for (const link of [1, 2, 3, 5, 7, 9]) this.injure(enemy, link, damage * 2, dir, centre);
+        }
+      }
+      const p = this.player, centre = add(p.pos, { x: 0, y: 0.95, z: 0 });
+      const delta = sub(centre, at), distance = length(delta);
+      if (!p.down && distance < radius && this.clear(at, centre)) {
+        const dir = unit(delta);
+        p.vel = add(p.vel, dir, 3 * (1 - distance / radius));
+        this.damagePlayer(Math.ceil(68 * (1 - distance / radius)), dir);
+      }
+    }
   }
 
   // ───── opponent ─────
 
   private clear(from: V3, to: V3) {
     const d = sub(to, from), reach = length(d);
-    return !this.world.castRay(new RAPIER.Ray(from, unit(d)), reach, true, undefined, groups(QUERY, WORLD));
+    return !this.world.castRay(new RAPIER.Ray(from, unit(d)), reach, true, undefined, groups(QUERY, WORLD),
+      undefined, undefined, collider => !this.barrels.get(collider.handle)?.spent);
   }
 
-  private enter(state: OppState, t = 0) { this.opp.state = state; this.opp.t = t; }
+  private enter(o: Enemy["state"], state: OppState, t = 0) { o.state = state; o.t = t; }
 
-  private relocate() {
-    const o = this.opp, choices = [0, 1, 2, 3].filter(i => i !== o.post);
+  private relocate(o: Enemy["state"]) {
+    const choices = [0, 1, 2, 3].filter(i => i !== o.post);
     const cover = choices.filter(i => posts[i].cover);
     const pool = this.mode === "active" && cover.length && this.rng() < 0.7 ? cover : choices;
     const goal = pool[Math.floor(this.rng() * pool.length)];
@@ -587,15 +772,15 @@ export class CombatSim {
     o.path = [];
     for (let at = goal; at !== o.post && at !== undefined; at = came.get(at)!) o.path.unshift(at);
     o.peeks = 0;
-    this.enter("move");
+    this.enter(o, "move");
   }
 
-  private stepOpponent() {
-    const o = this.opp, p = this.player, dt = STEP;
+  private stepOpponent(enemy: Enemy) {
+    const o = enemy.state, p = this.player, dt = STEP;
     o.prev = { ...o.pos };
     if (o.dead) {
       o.deadT += dt;
-      if (!o.ragdoll && o.deadT >= tuning.deathBlend && this.rigPosed) this.startRagdoll();
+      if (!o.ragdoll && o.deadT >= tuning.deathBlend && enemy.rigPosed) this.startRagdoll(enemy);
       return;
     }
     o.sinceHit += dt;
@@ -603,46 +788,57 @@ export class CombatSim {
     const target = add(p.pos, { x: 0, y: this.eyeHeight - 0.25, z: 0 });
     const toward = sub(target, eye), range = length(toward), face = heading(o.yaw);
     const flat = unit({ x: toward.x, y: 0, z: toward.z });
-    o.sees = !p.down && range < 60 && this.clear(eye, target);
+    o.sees = this.mode !== "runners" && !p.down && range < 60 && this.clear(eye, target);
     o.track = o.sees ? o.track + dt : Math.max(0, o.track - dt * 2);
     const post = posts[o.post];
     let wish = { x: 0, z: 0 }, speed = 0;
-    const walkTo = (x: number, z: number, pace: number) => {
+    const walkTo = (x: number, z: number, pace: number, arrival = 0.12) => {
       const dx = x - o.pos.x, dz = z - o.pos.z, d = Math.hypot(dx, dz);
-      if (d > 0.12) { wish = { x: dx / d, z: dz / d }; speed = Math.min(pace, d / dt); }
-      return d <= 0.12;
+      if (d > arrival) { wish = { x: dx / d, z: dz / d }; speed = Math.min(pace, d / dt); }
+      return d <= arrival;
     };
 
-    if (this.mode === "passive") {
+    if (this.mode === "runners") {
+      if (o.state !== "stagger" || (o.t -= dt) <= 0) {
+        o.state = "move";
+        const circuit = runningCircuits[enemy.id % runningCircuits.length];
+        const [x, z] = circuit[o.waypoint];
+        if (walkTo(x, z, 3.8, 0.45)) {
+          o.waypoint = (o.waypoint + 1) % circuit.length;
+          const [nextX, nextZ] = circuit[o.waypoint];
+          walkTo(nextX, nextZ, 3.8);
+        }
+      }
+    } else if (this.mode === "passive") {
       // A review loop with no return fire: stand, walk to the next post, crouch.
       o.aim = false; o.alert = false;
-      if (o.state === "stagger") { if ((o.t -= dt) <= 0) this.enter("idle", 1.2); }
+      if (o.state === "stagger") { if ((o.t -= dt) <= 0) this.enter(o, "idle", 1.2); }
       else if (o.state === "move") {
         o.crouched = false;
-        if (walkTo(posts[o.path[0]].x, posts[o.path[0]].z, 1.5)) { o.post = o.path.shift()!; if (!o.path.length) this.enter("duck", 3); }
-      } else if (o.state === "duck") { o.crouched = true; if ((o.t -= dt) <= 0) this.enter("idle", 2.5); }
-      else { o.crouched = false; o.state = "idle"; if ((o.t -= dt) <= 0) { this.relocate(); } }
+        if (walkTo(posts[o.path[0]].x, posts[o.path[0]].z, 1.5)) { o.post = o.path.shift()!; if (!o.path.length) this.enter(o, "duck", 3); }
+      } else if (o.state === "duck") { o.crouched = true; if ((o.t -= dt) <= 0) this.enter(o, "idle", 2.5); }
+      else { o.crouched = false; o.state = "idle"; if ((o.t -= dt) <= 0) { this.relocate(o); } }
     } else if (p.down) {
-      o.alert = false; o.aim = false; o.crouched = false; this.enter("idle");
+      o.alert = false; o.aim = false; o.crouched = false; this.enter(o, "idle");
     } else {
       switch (o.state) {
         case "idle":
           o.crouched = false; o.aim = false;
           o.notice = o.sees && dot(face, flat) > 0.5 ? o.notice + dt : Math.max(0, o.notice - dt);
-          if (o.notice > 0.45 || o.alert) { o.alert = true; this.enter(post.cover ? "duck" : "rise", post.cover ? 0.5 : 0.42); }
+          if (o.notice > 0.45 || o.alert) { o.alert = true; this.enter(o, post.cover ? "duck" : "rise", post.cover ? 0.5 : 0.42); }
           break;
         case "duck":
           o.crouched = true; o.aim = true;
-          if (!o.ammo) this.enter("reload", 1.9);
-          else if ((o.t -= dt) <= 0) this.enter("rise", 0.42);
+          if (!o.ammo) this.enter(o, "reload", 1.9);
+          else if ((o.t -= dt) <= 0) this.enter(o, "rise", 0.42);
           break;
         case "reload":
           o.crouched = post.cover;
-          if ((o.t -= dt) <= 0) { o.ammo = 12; this.enter(post.cover ? "duck" : "rise", 0.4); }
+          if ((o.t -= dt) <= 0) { o.ammo = 12; this.enter(o, post.cover ? "duck" : "rise", 0.4); }
           break;
         case "rise":
           o.crouched = false; o.aim = true;
-          if ((o.t -= dt) <= 0) { o.burst = 2 + Math.floor(this.rng() * 2); o.shotT = 0.12; o.lost = 0; this.enter("fire"); }
+          if ((o.t -= dt) <= 0) { o.burst = 2 + Math.floor(this.rng() * 2); o.shotT = 0.12; o.lost = 0; this.enter(o, "fire"); }
           break;
         case "fire": {
           o.crouched = false; o.aim = true;
@@ -653,13 +849,13 @@ export class CombatSim {
           }
           const done = () => {
             o.peeks++;
-            if (o.peeks >= 2 || (!post.cover && this.rng() < 0.5)) this.relocate();
-            else this.enter(post.cover ? "duck" : "rise", 0.7 + this.rng() * 0.8);
+            if (o.peeks >= 2 || (!post.cover && this.rng() < 0.5)) this.relocate(o);
+            else this.enter(o, post.cover ? "duck" : "rise", 0.7 + this.rng() * 0.8);
           };
           if (!o.sees) { if ((o.lost += dt) > 1.4) done(); break; }
           o.lost = 0;
           if ((o.shotT -= dt) <= 0 && dot(face, flat) > 0.985) {
-            this.opponentShot(eye, target, range);
+            this.opponentShot(enemy, eye, target, range);
             o.burst--; o.ammo--; o.shotT = 0.3 + 0.08 + this.rng() * 0.12;
             if (o.burst <= 0 || !o.ammo) done();
           }
@@ -669,11 +865,11 @@ export class CombatSim {
           o.crouched = false; o.aim = true;
           if (walkTo(posts[o.path[0]].x, posts[o.path[0]].z, 3.6)) {
             o.post = o.path.shift()!;
-            if (!o.path.length) this.enter(posts[o.post].cover ? "duck" : "rise", 0.45);
+            if (!o.path.length) this.enter(o, posts[o.post].cover ? "duck" : "rise", 0.45);
           }
           break;
         case "stagger":
-          if ((o.t -= dt) <= 0) { if (this.rng() < 0.55) this.relocate(); else this.enter(post.cover ? "duck" : "rise", 0.4); }
+          if ((o.t -= dt) <= 0) { if (this.rng() < 0.55) this.relocate(o); else this.enter(o, post.cover ? "duck" : "rise", 0.4); }
           break;
       }
     }
@@ -682,11 +878,13 @@ export class CombatSim {
     o.yaw = wrap(o.yaw + clamp(wrap(wantYaw - o.yaw), -5.2 * dt, 5.2 * dt));
     const gain = 18 * dt, dvx = wish.x * speed - o.vel.x, dvz = wish.z * speed - o.vel.z, dv = Math.hypot(dvx, dvz);
     if (dv > gain) { o.vel.x += dvx / dv * gain; o.vel.z += dvz / dv * gain; } else { o.vel.x = wish.x * speed; o.vel.z = wish.z * speed; }
-    const from = this.oppBody.translation();
-    this.controller.computeColliderMovement(this.oppCollider, { x: o.vel.x * dt, y: -4 * dt, z: o.vel.z * dt }, undefined, groups(ACTOR, WORLD | PLAYER));
+    const from = enemy.body.translation();
+    // Both circuits stay on level paving. Keep the capsule tangent to the floor.
+    const down = this.mode === "runners" ? 0 : -4;
+    this.controller.computeColliderMovement(enemy.collider, { x: o.vel.x * dt, y: down * dt, z: o.vel.z * dt }, undefined, groups(ACTOR, WORLD | PLAYER | ACTOR));
     const moved = this.controller.computedMovement();
     const centre = { x: from.x + moved.x, y: from.y + moved.y, z: from.z + moved.z };
-    this.oppBody.setNextKinematicTranslation(centre);
+    enemy.body.setNextKinematicTranslation(centre);
     o.pos = { x: centre.x, y: centre.y - standHeight / 2 - skin, z: centre.z };
     o.vel.x = moved.x / dt; o.vel.z = moved.z / dt;
     o.stride += Math.hypot(moved.x, moved.z);
@@ -696,8 +894,8 @@ export class CombatSim {
     }
   }
 
-  private opponentShot(eye: V3, target: V3, range: number) {
-    const o = this.opp, p = this.player;
+  private opponentShot(enemy: Enemy, eye: V3, target: V3, range: number) {
+    const o = enemy.state, p = this.player;
     // Error starts wide and tightens while the opponent keeps the player in view.
     const error = (4.5 * Math.exp(-o.track) + 1) * (this.playerSpeed > 1.5 ? 1.5 : 1) * (Math.hypot(o.vel.x, o.vel.z) > 0.5 ? 1.4 : 1)
       * (o.sinceHit < 1 ? 1.3 : 1) * tuning.opponentError * deg;
@@ -710,7 +908,7 @@ export class CombatSim {
     const struck = hit?.collider.handle === this.playerCollider.handle;
     o.fired++;
     this.events.push({
-      type: "shot", by: "opponent", from, to, dir, result: struck ? "hit" : "miss",
+      type: "shot", by: "opponent", actor: enemy.id, from, to, dir, result: struck ? "hit" : "miss",
       normal: hit && !struck ? { ...hit.normal } : null, surface: hit && !struck ? this.surfaces.get(hit.collider.handle) ?? "concrete" : null,
     });
     if (!struck) {
@@ -718,7 +916,11 @@ export class CombatSim {
       if (length(sub(add(from, dir, along), head)) < 1.3) this.events.push({ type: "whiz", at: add(from, dir, along) });
       return;
     }
-    const amount = 17;
+    this.damagePlayer(17, dir);
+  }
+
+  private damagePlayer(amount: number, dir: V3) {
+    const p = this.player;
     p.health = Math.max(0, p.health - amount); p.sinceHurt = 0;
     this.stats.taken += amount;
     this.events.push({ type: "hurt", amount, dir });
@@ -727,9 +929,9 @@ export class CombatSim {
 
   // ───── hit zones and the death settle ─────
 
-  private followPose() {
-    const t = this.rigTarget;
-    for (const [i, link] of this.links.entries()) {
+  private followPose(enemy: Enemy) {
+    const t = enemy.rigTarget;
+    for (const [i, link] of enemy.links.entries()) {
       const o = i * 7, at = link.body.translation(), rot = link.body.rotation();
       const next = { x: t[o], y: t[o + 1], z: t[o + 2] }, turn = { x: t[o + 3], y: t[o + 4], z: t[o + 5], w: t[o + 6] };
       // Remember how the animation is moving each link so the fall inherits it.
@@ -744,10 +946,10 @@ export class CombatSim {
     }
   }
 
-  private startRagdoll() {
-    const o = this.opp, face = heading(o.yaw), limit = (v: V3, max: number) => { const l = length(v); return l > max ? { x: v.x * max / l, y: v.y * max / l, z: v.z * max / l } : v; };
-    const at = this.links.map(link => ({ ...link.body.translation() }));
-    for (const [i, link] of this.links.entries()) {
+  private startRagdoll(enemy: Enemy) {
+    const o = enemy.state, face = heading(o.yaw), limit = (v: V3, max: number) => { const l = length(v); return l > max ? { x: v.x * max / l, y: v.y * max / l, z: v.z * max / l } : v; };
+    const at = enemy.links.map(link => ({ ...link.body.translation() }));
+    for (const [i, link] of enemy.links.entries()) {
       // Every link takes an unrotated frame so parent and child agree on the hinge axis.
       link.rot0 = { ...link.body.rotation() };
       link.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
@@ -762,16 +964,16 @@ export class CombatSim {
       link.body.setAngvel(limit(link.spin, 9), true);
     }
     for (const [i, s] of this.segments.entries()) {
-      if (s.parent < 0) continue;
+      if (s.parent < 0 || enemy.severed.has(i)) continue;
       const anchor = sub(at[i], at[s.parent]), zero = { x: 0, y: 0, z: 0 };
       let joint: ImpulseJoint;
       if (s.hinge === "hip" || s.hinge === "spine" || s.hinge === "neck") {
         // Bending forward and back about the actor's own left-to-right axis, measured from the pose at handover.
         const [low, high] = { hip: [-0.5, 1.5], spine: [-0.6, 0.35], neck: [-0.5, 0.45] }[s.hinge];
-        joint = this.world.createImpulseJoint(RAPIER.JointData.revolute(anchor, zero, { x: -face.z, y: 0, z: face.x }), this.links[s.parent].body, this.links[i].body, true);
+        joint = this.world.createImpulseJoint(RAPIER.JointData.revolute(anchor, zero, { x: -face.z, y: 0, z: face.x }), enemy.links[s.parent].body, enemy.links[i].body, true);
         (joint as RAPIER.RevoluteImpulseJoint).setLimits(low, high);
       } else if (s.hinge) {
-        const a = unit(anchor), b = qrot(this.links[i].rot0, s.dir), c = cross(a, b), bend = length(c);
+        const a = unit(anchor), b = qrot(enemy.links[i].rot0, s.dir), c = cross(a, b), bend = length(c);
         let axis = c, angle = 0;
         if (bend > 0.09) { axis = unit(c); angle = Math.atan2(bend, dot(a, b)); }
         else {
@@ -779,49 +981,53 @@ export class CombatSim {
           axis = cross(a, s.hinge === "knee" ? { x: -face.x, y: 0, z: -face.z } : face);
           axis = length(axis) > 0.1 ? unit(axis) : { x: 1, y: 0, z: 0 };
         }
-        joint = this.world.createImpulseJoint(RAPIER.JointData.revolute(anchor, zero, axis), this.links[s.parent].body, this.links[i].body, true);
+        joint = this.world.createImpulseJoint(RAPIER.JointData.revolute(anchor, zero, axis), enemy.links[s.parent].body, enemy.links[i].body, true);
         (joint as RAPIER.RevoluteImpulseJoint).setLimits(-angle - 0.06, 2.45 - angle);
-      } else joint = this.world.createImpulseJoint(RAPIER.JointData.spherical(anchor, zero), this.links[s.parent].body, this.links[i].body, true);
+      } else joint = this.world.createImpulseJoint(RAPIER.JointData.spherical(anchor, zero), enemy.links[s.parent].body, enemy.links[i].body, true);
       joint.setContactsEnabled(false);
-      this.joints.push(joint);
+      enemy.joints.set(i, joint);
     }
     if (o.kill) {
       const k = o.kill, push = this.segments[k.link].zone === "head" ? 16 : 26;
-      this.links[k.link].body.applyImpulseAtPoint({ x: k.dir.x * push, y: k.dir.y * push + 3, z: k.dir.z * push }, k.point, true);
+      enemy.links[k.link].body.applyImpulseAtPoint({ x: k.dir.x * push, y: k.dir.y * push + 3, z: k.dir.z * push }, k.point, true);
     }
     o.ragdoll = true; o.calm = 0;
-    this.snapshotRig(); this.rigPrev.set(this.rigNow);
-    this.events.push({ type: "ragdoll" });
+    this.snapshotRig(enemy); enemy.rigPrev.set(enemy.rigNow);
+    this.events.push({ type: "ragdoll", actor: enemy.id });
   }
 
-  private snapshotRig() {
-    for (const [i, link] of this.links.entries()) {
+  private snapshotRig(enemy: Enemy) {
+    for (const [i, link] of enemy.links.entries()) {
       const at = link.body.translation(), q = qmul(link.body.rotation(), link.rot0);
-      this.rigNow.set([at.x, at.y, at.z, q.x, q.y, q.z, q.w], i * 7);
+      enemy.rigNow.set([at.x, at.y, at.z, q.x, q.y, q.z, q.w], i * 7);
     }
   }
 
-  private afterStep() {
-    const o = this.opp;
+  private settleEnemy(enemy: Enemy) {
+    const o = enemy.state;
     if (o.ragdoll && !o.settled) {
       // The settle is bounded: capped speeds while it falls, then frozen once it is at rest.
       let fastest = 0;
-      for (const link of this.links) {
+      for (const link of enemy.links) {
         const v = link.body.linvel(), w = link.body.angvel(), speed = length(v), spin = length(w);
         if (speed > 8) link.body.setLinvel({ x: v.x * 8 / speed, y: v.y * 8 / speed, z: v.z * 8 / speed }, true);
         if (spin > 14) link.body.setAngvel({ x: w.x * 14 / spin, y: w.y * 14 / spin, z: w.z * 14 / spin }, true);
         fastest = Math.max(fastest, speed, spin * 0.15);
       }
-      this.rigPrev.set(this.rigNow);
-      this.snapshotRig();
+      enemy.rigPrev.set(enemy.rigNow);
+      this.snapshotRig(enemy);
       o.calm = fastest < 0.25 ? o.calm + STEP : 0;
       if (o.calm > 0.4 || o.deadT > 5) {
         o.settled = true;
-        for (const link of this.links) link.body.setBodyType(RAPIER.RigidBodyType.Fixed, false);
-        this.rigPrev.set(this.rigNow);
-        this.events.push({ type: "settled" });
+        for (const link of enemy.links) link.body.setBodyType(RAPIER.RigidBodyType.Fixed, false);
+        enemy.rigPrev.set(enemy.rigNow);
+        this.events.push({ type: "settled", actor: enemy.id });
       }
     }
+  }
+
+  private afterStep() {
+    for (let i = 0; i < this.enemyCount; i++) this.settleEnemy(this.enemies[i]);
     for (const d of this.debris) {
       if (!d.live) continue;
       d.prev.set(d.now);

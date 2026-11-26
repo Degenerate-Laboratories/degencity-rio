@@ -34,10 +34,37 @@ try {
   await page.waitForFunction(() => document.querySelector("#view")?.dataset.ready === "true", null, { timeout: 90000 });
   assert.equal(await page.locator("#entry").isVisible(), true);
   await shot("entry");
+  await page.locator("#auto-reports").uncheck();
   await page.getByRole("button", { name: "Play", exact: true }).click();
   assert.equal(await page.locator("#entry").isVisible(), false);
   results.renderer = await page.locator("#renderer").textContent();
   assert.equal(results.renderer, "WebGPU");
+
+  assert.deepEqual(await run("return [g.sim.selectedWeapon, g.sim.opponentCount, g.sim.mode, g.sim.player.ammo]"), ["pump", 10, "runners", 6]);
+  const moving = await run(`
+    const actors = g.opponents.filter(a => a.root.visible);
+    const starts = actors.map(a => a.root.position.clone());
+    const start = g.sim.time;
+    await until(() => g.sim.time >= start + 0.8);
+    return actors.map((a, i) => a.root.position.distanceTo(starts[i]));
+  `);
+  assert.ok(moving.length === 10 && moving.every(d => d > 1), "ten visible NPCs run on entry");
+  await page.keyboard.press("KeyF");
+  await page.waitForFunction(() => window.__gym.sim.player.ammo === 5);
+  for (const [index, id] of ["sidearm", "machine", "pump", "carbine", "minigun", "heavy", "compact", "marksman", "support", "launcher"].entries()) {
+    await page.keyboard.press(String((index + 1) % 10));
+    assert.equal(await page.locator("#loadout").inputValue(), id);
+  }
+  await page.keyboard.press("5");
+  const angle = await run("return g.viewmodel.rotor.rotation.z");
+  await page.mouse.down();
+  await page.waitForFunction(() => window.__gym.sim.player.ammo <= 88);
+  await page.mouse.up();
+  assert.notEqual(await run("return g.viewmodel.rotor.rotation.z"), angle, "visible minigun rotor spins under sustained fire");
+  await page.keyboard.press("3");
+  assert.equal(await run("return g.sim.player.ammo"), 5, "switching back preserves shotgun ammo");
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await run("return [g.sim.player.ammo, g.sim.stats.shots, g.sim.opponentCount]"), [6, 0, 10]);
 
   // Looking around works without mouse capture: a held button drags the view.
   await page.evaluate(() => document.exitPointerLock());
@@ -116,6 +143,41 @@ try {
   await shot("after-retry");
 
   results.frames = await run("await sleep(4000); return g.frameStats();");
+  results.camera = await run(`
+    g.manual();
+    g.sim.mode = 'passive';
+    g.reset();
+    g.sim.opp.t = 99;
+    const camera = g.camera, rig = g.rig, hz60 = 1000 / 60;
+    rig.pitch = 89 * Math.PI / 180;
+    rig.update(hz60 / 1000, g.sim, 1, camera);
+    const forward = camera.getWorldDirection(camera.position.clone());
+    const dir = forward.clone();
+    let smallestHorizontalDot = Infinity;
+    g.press('fire');
+    for (let i = 0; i < 24; i++) {
+      await g.tick(hz60);
+      camera.getWorldDirection(dir);
+      smallestHorizontalDot = Math.min(smallestHorizontalDot, forward.x * dir.x + forward.z * dir.z);
+    }
+    const shots = g.sim.stats.shots;
+    g.reset();
+    g.sim.opp.t = 99;
+    const time = g.sim.time;
+    g.hold('ControlLeft', true);
+    await g.tick(100);
+    const simulatedOnHitch = g.sim.time - time;
+    const eye = [];
+    for (let i = 0; i < 6; i++) {
+      await g.tick(100);
+      eye.push(camera.position.y - g.sim.player.pos.y);
+    }
+    return { shots, smallestHorizontalDot, simulatedOnHitch, eye };
+  `);
+  assert.equal(results.camera.shots, 1);
+  assert.ok(results.camera.smallestHorizontalDot > 0, "recoil at the upper pitch limit preserves the camera bearing");
+  assert.ok(Math.abs(results.camera.simulatedOnHitch - 0.1) < 1e-8, "a 100 ms frame advances six simulation steps");
+  assert.ok(results.camera.eye.every(y => y >= 1.09 && y <= 1.65), "the crouching eye remains bounded at 10 FPS");
   assert.deepEqual(errors, [], "no page errors");
   assert.deepEqual(failed, [], "no failed requests");
   assert.deepEqual([...outside], [], "no requests leave the origin");
