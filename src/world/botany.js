@@ -8,6 +8,7 @@ import {VegType} from '../../vendor/coast/world/vegetation/InstanceLOD.js';
 import {uCamPos,uGustOffset,variantOf} from '../../vendor/coast/world/vegetation/VegNodes.js';
 import {G} from '../../vendor/coast/core/Globals.js';
 import {staticVelocityMRT} from '../../vendor/coast/post/CameraVelocity.js';
+import {advancedWater} from '../client/settings';
 import {prepareBotanicalCell,mergeBotanicalInstances} from './botany-instances.js';
 
 function axisSphere(geometry){
@@ -26,7 +27,7 @@ export function createBotany(group,host){
  const impostor=atlas.createMaterial({isGroup1:d=>d.y.lessThan(0),variantOf,colorOf:impostorColor,nearDist:isShrub=>isShrub.select(uCanopyNear.y,uCanopyNear.x)});
  uCanopyNear.value.set(65,45);
  // Plants do not move in the world: camera-only motion vectors, so three keeps no previous instance matrices.
- for(const material of [leaf,canopy,impostor])material.mrtNode=staticVelocityMRT;
+ if(advancedWater)for(const material of [leaf,canopy,impostor])material.mrtNode=staticVelocityMRT; // motion vectors exist only in the advanced water's scene passes
  const geometries={palm:buildPalmNear().geometry,palmFar:buildPalmFar().geometry,under:buildUnderstory().geometry,canopy:buildCanopyNear().geometry,impostor:buildImpostorQuad()},types=new Map();
  let renderer=host,rebuilds=0,preparedCells=0,bakeJob=null,bakeSteps=0;
  const prepared=new WeakMap(),submitted=new Map(),retiring=new Map();

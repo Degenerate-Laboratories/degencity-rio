@@ -1,0 +1,61 @@
+// Frame budget probe for the running game (dev server, default http://127.0.0.1:5173). Times the game's own
+// requestAnimationFrame callback (CPU) and the interval between frames over 300 frames per scenario, with the
+// renderer's draw and triangle counts and the hottest functions from a CPU profile.
+// Usage: node scripts/check-frame.mjs [base url] [extra query, e.g. water=advanced] [--headed] [--gate] [--big]
+// --big measures at 1920 × 1080 CSS pixels on a 2× display (the game caps its pixel ratio).
+// --gate fails when a scenario's p95 callback time is over 16.7 ms or its p95 interval is over 20 ms.
+// Headless frames are vsync-capped: the interval shows dropped frames, the callback time shows the headroom.
+import { chromium } from "@playwright/test";
+
+const args = process.argv.slice(2), flags = args.filter(a => a.startsWith("--")), plain = args.filter(a => !a.startsWith("--"));
+const base = plain[0] ?? "http://127.0.0.1:5173", extra = plain[1] ?? "";
+const browser = await chromium.launch({ channel: "chrome", headless: !flags.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const q = (v, p) => v[Math.min(v.length - 1, Math.floor(v.length * p))];
+const failures = [];
+
+async function run(name, query, drive) {
+  const context = await browser.newContext({ ...(flags.includes("--big") ? { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } }) }), page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(String(e)));
+  // Time every rAF callback the page registers: the game has one loop.
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window), probe = (globalThis.__probe = { cpu: [], gap: [], last: 0, on: false });
+    window.requestAnimationFrame = cb => raf(t => {
+      const a = performance.now(); cb(t);
+      if (probe.on) { probe.cpu.push(performance.now() - a); if (probe.last) probe.gap.push(t - probe.last); probe.last = t; }
+    });
+  });
+  await page.goto(`${base}/?${["profile=1", query, extra].filter(Boolean).join("&")}`);
+  await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
+  await page.click("#play");
+  await page.waitForTimeout(5000);
+  if (drive) { await page.keyboard.press("KeyE"); await page.waitForTimeout(1500); await page.keyboard.down("KeyW"); }
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Profiler.enable"); await cdp.send("Profiler.start");
+  await page.evaluate(() => { const p = globalThis.__probe; p.cpu.length = p.gap.length = p.last = 0; p.on = true; if (globalThis.__gpuMs) globalThis.__gpuMs.length = 0; });
+  await page.waitForFunction(() => globalThis.__probe.cpu.length >= 300, null, { timeout: 120000 });
+  const r = await page.evaluate(() => {
+    const p = globalThis.__probe; p.on = false; const d = document.querySelector("#view").dataset;
+    return { cpu: p.cpu.slice().sort((a, b) => a - b), gap: p.gap.slice().sort((a, b) => a - b), profile: JSON.parse(d.profile ?? "{}"), renderer: d.renderer, ocean: d.ocean, gpu: (globalThis.__gpuMs ?? []).slice().sort((a, b) => a - b) };
+  });
+  const { profile } = await cdp.send("Profiler.stop");
+  if (drive) await page.keyboard.up("KeyW");
+  // Self time per function, as ms per frame.
+  const self = new Map(), dt = profile.timeDeltas, byId = new Map(profile.nodes.map(n => [n.id, n]));
+  profile.samples.forEach((id, i) => { const f = byId.get(id).callFrame, k = `${f.functionName || "(anon)"} ${f.url.split("/").slice(-2).join("/").split("?")[0]}:${f.lineNumber + 1}`; self.set(k, (self.get(k) ?? 0) + dt[i] / 1000); });
+  const hot = [...self].filter(([k]) => !/^\((idle|program|garbage collector)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, ms]) => `    ${(ms / r.cpu.length).toFixed(2)} ms  ${k}`);
+  const gc = [...self].find(([k]) => k.startsWith("(garbage collector)"))?.[1] ?? 0;
+  const mean = r.gap.reduce((a, b) => a + b, 0) / r.gap.length;
+  console.log(`${name} [${r.renderer}, ${r.ocean}]  callback median ${q(r.cpu, .5).toFixed(1)} p95 ${q(r.cpu, .95).toFixed(1)} max ${r.cpu.at(-1).toFixed(1)} ms | interval mean ${mean.toFixed(1)} p95 ${q(r.gap, .95).toFixed(1)} max ${r.gap.at(-1).toFixed(1)} ms (${(1000 / mean).toFixed(0)} fps) | gpu ${r.gpu.length ? `median ${q(r.gpu, .5).toFixed(1)} p95 ${q(r.gpu, .95).toFixed(1)}` : "n/a"} ms | draws ${r.profile.draws} tris ${r.profile.triangles} | gc ${(gc / r.cpu.length).toFixed(2)} ms/frame`);
+  console.log(hot.join("\n"));
+  if (errors.length) failures.push(`${name}: ${errors[0]}`);
+  if (flags.includes("--gate") && (q(r.cpu, .95) > 16.7 || q(r.gap, .95) > 20)) failures.push(`${name}: over budget`);
+  await context.close();
+}
+
+try {
+  await run("lapa foot ", "", false);
+  await run("copa foot ", "at=copa", false);
+  await run("copa drive", "at=copa", true);
+} finally { await browser.close(); }
+if (failures.length) { console.error(failures.join("\n")); process.exit(1); }

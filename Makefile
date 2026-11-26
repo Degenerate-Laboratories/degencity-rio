@@ -114,3 +114,10 @@ lanes:
 # drivable ground, load time and the level-aware lookup. Add ARGS="--images <dir>" for debug maps of Copacabana and Lapa.
 check-lanes:
 	node scripts/check-lanes.mjs $(ARGS)
+
+# Frame budget of the running game (dev server on 5173) at 1920 × 1080 on a 2× display: CPU time of the game's frame
+# callback, GPU time of its passes, draws and triangles, on foot in Lapa and Copacabana and driving at Copacabana.
+# Fails when a p95 goes over the 60 fps budget. `make check-frame WATER=advanced` measures the advanced water.
+.PHONY: check-frame
+check-frame:
+	node scripts/check-frame.mjs http://127.0.0.1:5173 "$(if $(WATER),water=$(WATER))" --big --gate

@@ -4,6 +4,7 @@ import {region} from "../world/regional";
 import {createRegionalCity} from "../world/regional-city";
 import {createAqueduct,archesView} from "../world/lapa-aqueduct";
 import {createOcean} from "../world/ocean";
+import {advancedWater,setAdvancedWater} from "./settings";
 import {createPublicWalkers} from "../world/public-walkers";
 import {createRoadLighting} from "../world/road-lighting";
 import {createHarbour,harbourDeck} from "../world/marina-harbour";
@@ -76,6 +77,8 @@ const hudView=createHud({
 });
 const canvas = el<HTMLCanvasElement>("view");
 const profile=new URLSearchParams(location.search).has("profile");
+// GPU time of the render and compute passes of each frame, for scripts/check-frame.mjs.
+const gpuMs:number[]=[];Object.assign(globalThis,{__gpuMs:gpuMs});
 const lap=circuits.find(c=>c.id===new URLSearchParams(location.search).get("lap"))?.id;
 // ?story=<scene id> plays the screenplay from that scene, e.g. ?story=1.01; &outcome=lose takes the losing race.
 // The game opens in free roam; ?campaign=1 opts back into Act I from Play.
@@ -279,6 +282,7 @@ function frame(time: number) {
     canvas.dataset.profile=JSON.stringify({draws:r.drawCalls,triangles:r.triangles,geometries:m.geometries,
       textures:m.textures,programs:m.programs,targets:m.renderTargets,bytes:m.total});
     if(forest)canvas.dataset.forest=JSON.stringify(forest.stats);
+    if(canvas.dataset.renderer==="WebGPU")void Promise.all([renderer.resolveTimestampsAsync("render"),renderer.resolveTimestampsAsync("compute")]).then(([a,b])=>{gpuMs.push((a??0)+(b??0));});
     canvas.dataset.sound=JSON.stringify(soundscape.stats);canvas.dataset.water=JSON.stringify(ocean.stats);
   }
 }
@@ -317,6 +321,8 @@ map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
 arrive.onclick = () => { travel(selected); resume(); };
 el("restart").onclick = () => { restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
+el("water").setAttribute("aria-pressed",String(advancedWater));el("water").textContent=advancedWater?"Advanced water on":"Advanced water off";
+el("water").onclick=()=>setAdvancedWater(!advancedWater);
 el("sound").onclick = () => {
   ambience.enabled = !ambience.enabled;
   el("sound").setAttribute("aria-pressed",String(ambience.enabled)); el("sound").textContent = ambience.enabled ? "Sound on" : "Sound off";
@@ -376,7 +382,9 @@ play.onclick = () => {
 async function boot() {
   const forceWebGL=new URLSearchParams(location.search).get("renderer")==="webgl2",webgpu=!forceWebGL && "gpu" in navigator;
   // WebGPU draws through the coastal library's scene passes: reversed float depth, and temporal anti-aliasing in place of MSAA.
-  renderer = new T.WebGPURenderer({canvas,antialias:!webgpu,forceWebGL,reversedDepthBuffer:webgpu});
+  // Simple water draws straight to the canvas with MSAA. ?profile times the GPU passes.
+  const temporal=webgpu&&advancedWater;
+  renderer = new T.WebGPURenderer({canvas,antialias:!temporal,forceWebGL,reversedDepthBuffer:webgpu,trackTimestamp:profile&&webgpu});
   await renderer.init();
   canvas.dataset.renderer = "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2";
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -463,7 +471,7 @@ async function boot() {
   Object.assign(globalThis,{__controller:controller,__camera:camera});
   fauna=createFauna(region,native);scene.add(fauna.group);
   beachSurface=await createBeachSurface();scene.add(beachSurface.mesh);
-  ocean=await createOcean(renderer,scene,region,native,lighting,beachSurface,camera);lighting.attachOcean(ocean);
+  ocean=await createOcean(renderer,scene,region,native&&advancedWater,lighting,beachSurface,camera);lighting.attachOcean(ocean);
   track(start.x,start.z);controller.setActive(false);
   // ?at=<map stop> opens the world there, for review links such as /?start=1&at=copa.
   const at=new URLSearchParams(location.search).get("at");

@@ -122,7 +122,8 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
     mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true;
     for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, hidden);
     group.add(mesh);
-    return { mesh, free: Array.from({ length: mesh.count }, (_, i) => mesh.count - 1 - i) };
+    // Slots are handed out lowest first. `top` is one past the highest slot in use: update() draws only that many.
+    return { mesh, top: 0, free: Array.from({ length: mesh.count }, (_, i) => mesh.count - 1 - i) };
   };
   const kinds = new Map<PropKind, ReturnType<typeof pool>>();
   for (const [kind, n] of Object.entries(capacity) as [PropKind, number][]) kinds.set(kind, pool(new T.InstancedMesh(shapeGeometry(propShapes[kind]), material, n)));
@@ -204,9 +205,11 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
         if (!cityLamp.has(i)) kind.mesh.setMatrixAt(slot, matrix.compose(p.set(prop.x, prop.y + propKinds[prop.kind].half[1], prop.z), q.setFromAxisAngle(T.Object3D.DEFAULT_UP, -prop.yaw), one));
         kind.mesh.instanceMatrix.needsUpdate = true;
       }
+      for (const kind of kinds.values()) kind.top = 0;
       for (const [i, slot] of propSlot) {
         const prop = street.props[i], kind = kinds.get(prop.kind)!;
         const signal = prop.kind === "signal";
+        if (!prop.gone && slot >= kind.top) kind.top = slot + 1;
         if (prop.gone) {
           kind.mesh.setMatrixAt(slot, hidden); kind.free.push(slot); propSlot.delete(i); cityLamp.delete(i); kind.mesh.instanceMatrix.needsUpdate = true;
           if (signal) showLight(slot);
@@ -219,6 +222,9 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
         kind.mesh.setMatrixAt(slot, matrix.compose(p.set(t.x, t.y, t.z), q.set(r.x, r.y, r.z, r.w), one));
         kind.mesh.instanceMatrix.needsUpdate = true;
       }
+      // Draw the slots in use, not the whole pool: an unused instance still costs its triangles in both passes.
+      for (const kind of kinds.values()) { kind.mesh.count = kind.top; kind.mesh.visible = kind.top > 0; }
+      lenses.mesh.count = kinds.get("signal")!.top * 3; lenses.mesh.visible = lenses.mesh.count > 0;
       // What the car just did to the street: dust, sparks, and a burst where a stand let go of its fruit.
       for (const e of drive.events) {
         if (e.type === "break") {
