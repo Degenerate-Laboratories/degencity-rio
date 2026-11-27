@@ -170,7 +170,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
 
   return {
     crowd,
-    focus(x:number,z:number,jog:boolean) {focus={x,z,jog}; drive.walkerFocus=focus;},
+    focus(x:number,z:number,jog:boolean) {focus={x,z,jog}; drive.walkerFocus=street.focus=focus;},
     counts: () => ({ props: propSlot.size, walkers: crowd.size, wrecks: bodies?.counts().wrecks ?? 0 }),
     bodies,
     /** An explosion: standing furniture and walkers within reach go down, and everything loose is thrown outward. */

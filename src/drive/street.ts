@@ -252,9 +252,10 @@ export class Street {
         if (ped.mood === "fleeing" && (ped.dread ?? 0) > 0.3 && (this.tick + i) % 6 === 0) this.spread(ped);
       } else if (ped.state === "walk" && !ped.external) {
         const s = ped.spawn, tx = ped.toB ? s.bx : s.ax, tz = ped.toB ? s.bz : s.az, dx = tx - ped.x, dz = tz - ped.z, d = Math.hypot(dx, dz);
-        // A route can cross something the drawn street puts in its way (a bed, a kiosk, a corner): turn back short of it.
-        const ahead = d > 1 && s.look >= 0 && (this.tick + i) % 12 === 0 && this.walkable;
-        if (d < 0.3 || ahead && !this.walkable!(ped.x + dx / d * 0.7, ped.z + dz / d * 0.7) && this.walkable!(ped.x, ped.z)) ped.toB = !ped.toB;
+        // A route can cross something the drawn street puts in its way (a bed, a kiosk, a corner): near the player,
+        // turn back short of it.
+        const ahead = d > 1 && s.look >= 0 && (this.tick + i) % 24 === 0 && this.walkable && (!this.focus || (ped.x - this.focus.x) ** 2 + (ped.z - this.focus.z) ** 2 < 8100);
+        if (d < 0.3 || ahead && !this.walkable!(ped.x + dx / d * 0.9, ped.z + dz / d * 0.9) && this.walkable!(ped.x, ped.z)) ped.toB = !ped.toB;
         else {
           const pace = s.speed * (ped.panic > 0 ? 2.6 : ped.jogging ? 1.9 : 1);
           ped.x += dx / d * pace * dt; ped.z += dz / d * pace * dt;
@@ -325,6 +326,8 @@ export class Street {
   floorAt(x: number, z: number, y: number) { return this.terrain?.(x, z, y + 1.5) ?? this.host.groundAt(x, z, y + 1.5); }
   /** Where a walker may run, set by the game: false inside buildings, walls and water. Unset, anywhere. */
   walkable?: (x: number, z: number) => boolean;
+  /** Where the player is, set by the game: calm walkers far from it are not kept off what their route crosses. */
+  focus?: { x: number; z: number };
 
   /** Cars a walker could crouch behind, set by the game: those near a point, and whether one stands on a spot. Walls come from `walkable`. */
   shelter?: { near(x: number, z: number, r: number): { x: number; z: number }[]; blocks(x: number, z: number): boolean };
