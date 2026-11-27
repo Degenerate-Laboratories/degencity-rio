@@ -32,7 +32,7 @@ The whole shoreline has one rule. Dry land never lies below 1.7 m. It meets the 
 
 Four street races are laid out on the road network and shown on the map: Atlântica, a 3.8 km sprint up the beachfront; Três Túneis, 7.3 km through Túnel Velho, Pasmado and Túnel Novo; Aterro, 12.3 km of park expressway; and Rebouças, 11.6 km with two kilometres of tunnel. Each starts under a chequered gantry beside a fictional Posto Onda filling station taken over for a party. Choose a race on the map to travel to its grid. The racing itself arrives with the driving gym. [Circuits](../src/world/circuits.ts)
 
-Walk with WASD, use Shift to run and C to crouch. Drag to look, click the view for mouse capture, or use the arrow keys to turn. E boards a nearby hatchback or leaves it once stopped. W accelerates, S brakes and then reverses, A/D steer and Space applies the handbrake. The map shows car speed or on-foot status. M opens travel, restart, sound and credits.
+Walk with WASD, use Shift to run and C to crouch. Past chest depth you swim: look down and press W, or hold C, to dive; Space rises and you float back up when you let go. G or the Graphics button opens live quality settings. Drag to look, click the view for mouse capture, or use the arrow keys to turn. E boards a nearby hatchback or leaves it once stopped. W accelerates, S brakes and then reverses, A/D steer and Space applies the handbrake. The map shows car speed or on-foot status. M opens travel, restart, sound and credits.
 
 ## Street and architectural references
 

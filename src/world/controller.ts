@@ -58,12 +58,13 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   const cameraGoal = new Vector3();
   let car = parkedCar(carSpawn);
   let foot = { ...spawn };
-  let footVX = 0, footVZ = 0;
+  let footVX = 0, footVZ = 0, footVY = 0;
   let pitch = 0.035;
   let eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
   // Where roads are stacked, the car and the walker stay on the level they are already on.
   let carLevel = surface.groundHeight(car.x, car.z);
   const road: DrivingSurface = { groundHeight: (x, z) => surface.groundHeight(x, z, carLevel), canMove: (x, z, r, d) => surface.canMove(x, z, r, d) };
+  let swimEye = eyeY; // where a swimmer's eyes are heading: up with buoyancy, down when diving
   const footLevel = () => eyeY - 1.65;
   let cameraYaw = foot.yaw;
   let active = true, driving = false, crouched = false;
@@ -195,6 +196,14 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     const sea = -surface.groundHeight(foot.x, foot.z, footLevel()); // metres of sea over the ground here; sea level is 0
     const speed = (crouched ? 1.55 : keys.has("ShiftLeft") || keys.has("ShiftRight") ? 6.35 : 3.85) * (sea > swimDepth ? .5 : sea > .3 ? .7 : 1);
     const response = 1 - Math.exp(-step * (forward || strafe ? 13 : 24));
+    if (sea > swimDepth) {
+      // Swim in three dimensions: forward follows the view down (past a glance at the surface), Space rises, C dives.
+      // ponytail: buoyancy is a steady drift to the surface; no breath model.
+      const top = (surface.waterLevel?.() ?? 0) + .16, under = swimEye < top - .4;
+      const climb = Number(keys.has("Space")) - Number(crouched) + (under || pitch < -.35 ? forward * Math.sin(pitch) * 1.4 : 0);
+      footVY += ((climb ? Math.max(-1, Math.min(1, climb)) * 1.8 : .6) - footVY) * (1 - Math.exp(-step * 4));
+      swimEye = Math.min(top, Math.max(.5 - sea, swimEye + footVY * step));
+    } else { swimEye = eyeY; footVY = 0; }
     footVX += ((s * forward + c * strafe) * speed / length - footVX) * response;
     footVZ += ((-c * forward + s * strafe) * speed / length - footVZ) * response;
     if (Math.abs(footVX) + Math.abs(footVZ) < 0.002) return;
@@ -267,9 +276,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       camera.lookAt(cameraTarget);
     } else {
       const ground = surface.groundHeight(foot.x, foot.z, footLevel());
-      // Past chest depth the body floats with the eyes just above the surface. C dives along the bottom.
-      const sea = surface.waterLevel?.() ?? 0; // the live wave surface, so a floating swimmer rides the swell
-      const targetEye = ground < -swimDepth ? (crouched ? Math.max(ground + .6, sea - 2.6) : sea + .16) : ground + (crouched ? 1.12 : 1.65);
+      // Past chest depth the body floats and swims (see walk); the surface it floats up to is the live swell.
+      const targetEye = ground < -swimDepth ? swimEye : ground + (crouched ? 1.12 : 1.65);
       eyeY += (targetEye - eyeY) * blend;
       camera.position.set(foot.x, eyeY, foot.z);
       camera.rotation.set(pitch, -foot.yaw, 0, "YXZ");

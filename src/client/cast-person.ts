@@ -87,6 +87,8 @@ export class CastPerson {
   }
 }
 const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion();
+/** How many people nearest the camera get the rigged model, and within what range; the graphics panel sets these. */
+export const castDetail={count:24,range:38};
 const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim"]);
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
@@ -113,9 +115,9 @@ export async function createCastRenderer(scene:T.Scene){
         person.position.setFromMatrixPosition(person.worldMatrix);
         const d=person.position.distanceToSquared(camera.position);
         // Rigs go first to the frightened: a reaction is what a distance figure cannot show.
-        if((d<38**2 && !person.hideBody) || person.forced)nearby.push({person,d:person.forced?-1:person.ped?.mood?d*.25:d});
+        if((d<castDetail.range**2 && !person.hideBody) || person.forced)nearby.push({person,d:person.forced?-1:person.ped?.mood?d*.25:d});
       }
-      const high=new Set(nearby.sort((a,b)=>a.d-b.d).slice(0,24).map(x=>x.person));
+      const high=new Set(nearby.sort((a,b)=>a.d-b.d).slice(0,castDetail.count).map(x=>x.person));
       for(const person of people){
         const detailed=person.visible && (high.has(person) || person.forced);
         if(detailed && !person.actor && !person.pending && loading<3 && person.retry<=clock){
@@ -149,7 +151,7 @@ export async function createCastRenderer(scene:T.Scene){
           const frame=pose==="seat"||pose==="sit"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
-          if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
+          if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=pose==="swim"?.62:.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
           batches.add(person.id,frame,person.worldMatrix);
         }
       }

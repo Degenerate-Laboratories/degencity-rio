@@ -17,7 +17,7 @@ export function createBeachPeople(){
   const group=new T.Group(),live=new Map<string,Spot>(),empty=new Set<string>();
   const towel=new T.BoxGeometry(.95,.02,1.9),towels=towelColors.map(color=>new T.MeshStandardMaterial({color,roughness:.95}));
   group.name="Beach people";
-  let wait=0;
+  let wait=0,clock=0;
   function decide(i:number,j:number,water:number):Spot|undefined{
     const h=hash(i,j),r=(n:number)=>(hash(h,n)%1000)/1000;
     const x=(i+.2+r(1)*.6)*cell,z=(j+.2+r(2)*.6)*cell,ground=region.terrainHeight(x,z),yaw=r(3)*Math.PI*2;
@@ -41,9 +41,12 @@ export function createBeachPeople(){
       // ponytail: swims to and fro along its heading, turning back short of the shallows or open water.
       const fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),nx=s.x+fx*s.swim*.5*dt,nz=s.z+fz*s.swim*.5*dt,g=region.terrainHeight(nx,nz);
       if(g>water-.7 || g<water-3.5)s.swim=-s.swim;else{s.x=nx;s.z=nz;}
-      root.position.set(s.x,water-.35,s.z);root.rotation.set(0,s.yaw+(s.swim<0?Math.PI:0),0);
+      // The swim clip's hips sit at about 0.65 m, so this floats the back at the surface. Each rides its own swell.
+      const t=clock*1.3+s.x*.37;
+      root.position.set(s.x,water-.78+.07*Math.sin(t),s.z);root.rotation.set(.05*Math.sin(t+1),s.yaw+(s.swim<0?Math.PI:0),.06*Math.cos(t*.8));
     } else if(s.kind==="tread"){
-      root.position.set(s.x,water-1.05,s.z);root.rotation.set(0,s.yaw,0);
+      const t=clock*1.1+s.z*.41;
+      root.position.set(s.x,water-1.08+.09*Math.sin(t),s.z);root.rotation.set(0,s.yaw,.04*Math.sin(t*.7));
     } else {
       root.position.set(s.x,region.terrainHeight(s.x,s.z)+.02,s.z);root.rotation.set(0,s.yaw,0);
     }
@@ -55,6 +58,7 @@ export function createBeachPeople(){
   }
   return {group,
     update(dt:number,x:number,z:number,water:number){
+      clock+=dt;
       if((wait-=dt)<=0){
         wait=.5;
         const ci=Math.floor(x/cell),cj=Math.floor(z/cell),n=Math.ceil(reach/cell);

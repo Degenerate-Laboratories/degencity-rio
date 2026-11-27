@@ -3,6 +3,8 @@ import type {Region} from "./regional";
 export function createOcean(renderer:WebGPURenderer,scene:Scene,region:Region,native:boolean,lighting:{sky:Texture;sunDirection:Vector3},beach:{attachSwash(swash:unknown):void},camera:PerspectiveCamera):Promise<{
   /** Day clock: `sky` 0–1 scales the reflected sky, `sun` 0–1 the sun's glint. */
   setDaylight(sky:number,sun:number):void;
+  /** The post chain (advanced water only), for the graphics panel. */
+  readonly post:{setScale(s:number):void;setAO(on:boolean):void;setBloomPasses(on:boolean):void;taau:{frameWeight:{value:number}}}|undefined;
   readonly shoreDistance:number;
   readonly stats:object;
   /** Sea surface height at the camera. */

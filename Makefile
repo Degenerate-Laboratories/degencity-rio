@@ -156,6 +156,11 @@ OUT ?= artifacts/look
 look:
 	node scripts/look.mjs $(BASE) $(OUT)
 
+# Swimming and the graphics panel in the running game (dev server on BASE), advanced water: dive, surface, open the panel.
+.PHONY: check-swim
+check-swim:
+	node scripts/check-swim.mjs $(BASE) $(OUT)
+
 # Crowd clips: bake chosen Mixamo clips (VRM-normalized) into src/client/assets/crowd/clips.riomo.
 MIXAMO ?= /Volumes/DQ-8TB/gamedev/Degen-charature/studio/assets/mixamo
 # Street cast: stage a tested cast from the characters checkout into the roster, then rebake the distance meshes.

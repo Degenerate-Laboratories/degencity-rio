@@ -8,7 +8,7 @@ Numbers below are first-playtest tuning values. Keep the behavior and exit condi
 
 | Context | Default keyboard and mouse |
 | --- | --- |
-| On foot | WASD move, mouse look, wheel zoom between third person and first person, Shift sprint, Space hop or vault a marked low obstacle, C crouch, E interact or board, Q enter or leave cover, M map, Esc pause or release mouse |
+| On foot | WASD move, mouse look, wheel zoom between third person and first person, Shift sprint, Space hop or vault a marked low obstacle, C crouch, E interact or board, Q enter or leave cover; in deep water W swims where you look, Space rises, C dives and buoyancy lifts you back up; G graphics panel, M map, Esc pause or release mouse |
 | Combat | Left click fire, hold right click aim, R reload. Hold Tab to open the weapon wheel. Scroll or press left/right to change pages and release Tab to equip. Keys 1–0 select the gym quick slots. The first wheel page includes unarmed. Q and strafe handle cover and lean. |
 | Driving | WASD throttle, reverse and steer, Space handbrake, Shift nitro, E exit at safe speed, B horn, V chase or hood camera, R radio channel, M route map |
 | Phone | P opens and closes it. Arrows move, Enter selects, Backspace goes back. Contacts call in favours: bring the car, lose a star, a taxi to the map, or more heat. The weather app sets the weather and the hour. |

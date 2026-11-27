@@ -200,6 +200,8 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
   return {
     /** Day clock: `sky` scales the reflected sky, `sun` the sun's glint and light under water. */
     setDaylight(sky,sun){skyLevel.value=sky*.89;G.sunColor.value.setRGB(2.1*sun,1.75*sun,1.35*sun);G.horizonColor.value.setRGB(.68*sky+.02,.73*sky+.03,.7*sky+.05);},
+    /** The post chain (advanced water only), for the graphics panel. */
+    get post(){return post;},
     get shoreDistance(){return shoreDistance;},
     /** Nearest shore from the camera: distance, unit direction toward it and whether the camera is over water. */
     get coast(){return coast;},

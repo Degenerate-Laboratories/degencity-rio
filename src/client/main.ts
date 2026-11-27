@@ -5,6 +5,7 @@ import {createRegionalCity} from "../world/regional-city";
 import {createAqueduct,archesView} from "../world/lapa-aqueduct";
 import {createOcean} from "../world/ocean";
 import {advancedWater,chaos,setAdvancedWater} from "./settings";
+import {createGraphicsPanel} from "./graphics";
 import {createPublicWalkers} from "../world/public-walkers";
 import {createBeachPeople} from "../world/beach-people";
 import {createRoadLighting} from "../world/road-lighting";
@@ -126,6 +127,7 @@ function roadPanic(at:{x:number;z:number},radius:number,seconds:number){
 }
 let gunSeenWait=0;
 let honkWait=2,nearShout=0,aimWait=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
+let graphics:ReturnType<typeof createGraphicsPanel>|undefined;
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let fleet:ReturnType<typeof createCityFleet>|undefined;
 let player:CastPerson|undefined,net:ReturnType<typeof createNet>|undefined,netWait=0,netX=0,netZ=0;
@@ -331,7 +333,7 @@ function frame(time: number) {
   canvas.dataset.ocean=ocean.update(dt,camera);
   soundscape.update(dt,camera,ocean.coast,ocean.waterHeight,district==="copa",district==="marina",ambience.enabled,lighting.clock.hour);
   castRenderer.update(dt,camera);injuries?.update(dt);
-  ocean.render(dt);
+  ocean.render(dt);graphics?.frame(dt);
   if(profile){
     const r=renderer.info.render,m=renderer.info.memory;
     canvas.dataset.profile=JSON.stringify({draws:r.drawCalls,triangles:r.triangles,geometries:m.geometries,
@@ -583,6 +585,7 @@ async function boot() {
   const gpu = renderer.backend as {device?: {queue: {onSubmittedWorkDone():Promise<void>}}};
   await gpu.device?.queue.onSubmittedWorkDone();
   window.addEventListener("resize",resize);
+  graphics=createGraphicsPanel(renderer,scene,ocean.post,resize);el("graphics-button").onclick=()=>graphics?.toggle();
   await renderer.setAnimationLoop(frame);
   ready = true; canvas.dataset.ready="true";
   if (requested) begin();
