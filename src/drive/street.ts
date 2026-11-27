@@ -63,6 +63,8 @@ export interface Ped {
   spawn: PedSpawn; x: number; y: number; z: number; heading: number; phase: number; toB: boolean; panic: number; jogging?: boolean;
   /** What the walker is running from while `panic` lasts, and how long it stands startled before it runs. */
   fear?: { x: number; z: number }; freeze?: number;
+  /** An officer or soldier: how it holds its rifle (set by the heat system). */
+  stance?: "aim" | "fire" | "runGun" | "kneel" | "cover";
   /** Speed over the ground this step in m/s, for the view's gait. Officers (look < 0) are moved by the heat. */
   pace?: number;
   /** How the walker is reacting, to what, and how frightened it is (1 at the source of a threat, less as panic spreads). */

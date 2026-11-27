@@ -10,7 +10,7 @@ import type { BodyType } from "../world/traffic-fleet";
 
 type V3 = { x: number; y: number; z: number };
 export interface Response {
-  traffic: { dispatch(type: BodyType, target: { x: number; z: number }, nearest?: number, farthest?: number): TrafficCar | undefined; recall(car: TrafficCar): void };
+  traffic: { near?(x: number, z: number, radius: number): TrafficCar[]; dispatch(type: BodyType, target: { x: number; z: number }, nearest?: number, farthest?: number): TrafficCar | undefined; recall(car: TrafficCar): void };
   street: Street;
   ground(x: number, z: number, from?: number): number;
   /** Buildings and walls, for line of sight. */
@@ -34,6 +34,8 @@ const response: [BodyType, number[]][] = [["viatura", [0, 1, 2, 2, 3, 3]], ["bom
 const hardResponse: [BodyType, number[]][] = [["viatura", [0, 2, 3, 4, 4, 5]], ["bombeiro", [0, 0, 0, 1, 1, 1]], ["blindado", [0, 0, 0, 1, 2, 2]], ["tanque", [0, 0, 0, 0, 1, 1]]];
 /** Marks an officer for the street view, which gives it a uniform. */
 export const officerLook = -1;
+/** Marks a soldier from the tank's crew, which the street view dresses as army. */
+export const armyLook = -2;
 
 export function createHeat(world: Response) {
   let points = 0, calm = 0, stars = 0, next = 0, health = 100, sinceHurt = 9, shown = "", look = 0, seen = false, unseen = 0, spotted = false;
@@ -41,25 +43,59 @@ export function createHeat(world: Response) {
   const target = { x: 0, z: 0 }, units: TrafficCar[] = [], crews = new Map<TrafficCar, number[]>(), cannon = new Map<TrafficCar, number>();
   // How close each unit has come, and when it last got closer, to replace one that circles at a distance.
   const closing = new Map<TrafficCar, { best: number; since: number }>();
-  const officers: { ped: number; wait: number }[] = [];
+  /**
+   * An officer or soldier on foot. `spot` is where it is going or holding; `behind` when that is behind a vehicle,
+   * where it ducks and comes up to fire, else it kneels in the open. `k` is its place in its crew, whose members
+   * move one at a time while the rest cover (a SWAT crew moves as a stack behind its leader instead).
+   */
+  type Officer = { ped: number; wait: number; unit: TrafficCar; k: number; swat: boolean; spot?: { x: number; z: number }; moving: boolean; behind: boolean; up: boolean; peek: number; fire: number };
+  const officers: Officer[] = [];
+  const bound = new Map<TrafficCar, number>();
+  let clock = 0, backup = -1;
+  const lead = (o: Officer) => officers.find(m => m.unit === o.unit && m.k === 0);
+  /** Somewhere to hold near `want`: just behind the nearest vehicle there on the far side from the player, else `want` itself. */
+  function coverAt(want: { x: number; z: number }, k: number) {
+    const car = (world.traffic.near?.(want.x, want.z, 7) ?? []).sort((a, b) => Math.hypot(a.x - want.x, a.z - want.z) - Math.hypot(b.x - want.x, b.z - want.z))[0];
+    if (car) {
+      const ax = car.x - target.x, az = car.z - target.z, d = Math.hypot(ax, az) || 1, off = ((k % 4) - 1.5) * 0.9;
+      const back = car.type === "tanque" ? 3.6 : car.type === "blindado" ? 2.6 : 2.1;
+      const x = car.x + ax / d * back - az / d * off, z = car.z + az / d * back + ax / d * off;
+      if (!world.solid(x, z, 0.3)) return { spot: { x, z }, behind: true };
+    }
+    return { spot: { ...want }, behind: false };
+  }
+  /** Run toward a point, stopping for walls. True on arrival or when the way is blocked. */
+  function run(o: Officer, tx: number, tz: number, speed: number, dt: number) {
+    const ped = world.street.peds[o.ped], gap = Math.hypot(tx - ped.x, tz - ped.z);
+    if (gap < 0.4) return true;
+    const s = Math.min(gap, speed * dt), nx = ped.x + (tx - ped.x) / gap * s, nz = ped.z + (tz - ped.z) / gap * s;
+    if (world.solid(nx, nz, 0.3)) return true;
+    ped.heading = Math.atan2(tx - ped.x, -(tz - ped.z));
+    ped.x = nx; ped.z = nz; ped.y = world.ground(nx, nz, ped.y + 1); ped.spawn.ax = ped.spawn.bx = nx; ped.spawn.az = ped.spawn.bz = nz;
+    ped.pace = speed; ped.phase += s * 2.4;
+    return false;
+  }
   const sees = (from: V3, to: V3) => {
     const span = Math.hypot(to.x - from.x, to.z - from.z);
     for (let d = 2; d < span - 1; d += 1.5) if (world.solid(from.x + (to.x - from.x) * d / span, from.z + (to.z - from.z) * d / span, 0.05)) return false;
     return true;
   };
+  let immortal = false;
   function hurt(amount: number, from?:V3) {
-    if (health <= 0) return;
+    if (health <= 0 || immortal) return;
     health = Math.max(0, health - amount); sinceHurt = 0;
     world.wounded?.(amount, health, from);
     if (health === 0) world.down();
   }
   function standDown() {
     for (const o of officers) if (world.street.peds[o.ped].state === "walk") world.street.peds[o.ped].state = "gone";
-    officers.length = 0; crews.clear(); cannon.clear();
+    officers.length = 0; crews.clear(); cannon.clear(); bound.clear(); backup = -1;
   }
   return {
     get stars() { return stars; },
     get health() { return health; },
+    /** For browser checks only: the player takes no damage, so a response can be watched to the end. */
+    set immortal(on: boolean) { immortal = on; },
     get units() { return units.length; },
     get officers() { return officers.length; },
     /** The vehicles on a call, for the radar and the sirens. */
@@ -70,6 +106,13 @@ export function createHeat(world: Response) {
     get clearing() { return stars ? Math.max(0, clearAfter[stars - 1] - calm) : 0; },
     /** A favour called in: one star fewer, at once. */
     drop() { points = stars > 1 ? starAt[stars - 2] : 0; calm = 0; },
+    /** The player fired near here: officers behind cover within 25 m duck for a moment. */
+    suppress(x: number, z: number) {
+      for (const o of officers) {
+        const p = world.street.peds[o.ped];
+        if (o.behind && !o.moving && Math.hypot(p.x - x, p.z - z) < 25) { o.up = false; o.peek = 0.8 + Math.random() * 0.6; }
+      }
+    },
     /** Someone else's sighting this frame, such as the helicopter's. */
     spot() { spotted = true; },
     hurt,
@@ -97,44 +140,78 @@ export function createHeat(world: Response) {
       if (state !== shown) { shown = state; world.show(stars, health); }
       if (!stars && officers.length) standDown();
 
-      // Officers face the player and fire when they can see them. Distance, speed and a car body all spoil the aim.
+      // Officers run to cover, duck and come up to fire. In Chaos mode, or once they have lost sight of the player,
+      // a crew closes in one member at a time while the rest cover it; a SWAT crew moves as a stack behind its leader.
+      clock += dt;
       for (let i = officers.length - 1; i >= 0; i--) {
         const o = officers[i], ped = world.street.peds[o.ped], far = Math.hypot(ped.x - at.x, ped.z - at.z);
-        if (ped.state !== "walk") { officers.splice(i, 1); continue; }
-        if (far > 110) { ped.state = "gone"; officers.splice(i, 1); continue; }
-        ped.heading = Math.atan2(at.x - ped.x, -(at.z - ped.z));
-        // In Chaos mode a crew does not wait by its car: it closes to about 12 m of where the player was last seen,
-        // each officer holding a different side so they spread out, and stops for walls.
-        ped.pace = 0;
-        if (hard && health > 0) {
-          const side = o.ped % 2 ? 1 : -1, tx = target.x + Math.cos(ped.heading) * side * 4, tz = target.z + Math.sin(ped.heading) * side * 4;
-          const gap = Math.hypot(tx - ped.x, tz - ped.z), step = 3.1 * dt;
-          if (gap > 12) {
-            const nx = ped.x + (tx - ped.x) / gap * step, nz = ped.z + (tz - ped.z) / gap * step;
-            if (!world.solid(nx, nz, 0.35)) { ped.x = nx; ped.z = nz; ped.spawn.ax = ped.spawn.bx = nx; ped.spawn.az = ped.spawn.bz = nz; ped.pace = 3.1; ped.phase += step * 2.4; }
-          }
+        if (ped.state !== "walk") {
+          // A fallen officer calls for backup: more heat, and an extra unit for the next 45 s.
+          if (ped.state !== "gone") { backup = clock + 45; points = Math.min(points + 3, 75); world.shout?.(ped); }
+          officers.splice(i, 1); continue;
         }
-        if ((o.wait -= dt) > 0 || far > 70 || health <= 0) continue;
+        if (far > 110) { ped.state = "gone"; officers.splice(i, 1); continue; }
+        ped.pace = 0; o.fire -= dt;
+        const leader = lead(o);
+        if (o.swat && o.k > 0 && leader && leader !== o && leader.moving) {
+          // In the stack: a step and a bit behind the one ahead, rifle up, not firing.
+          const lp = world.street.peds[leader.ped], h = lp.heading;
+          run(o, lp.x - Math.sin(h) * 1.15 * o.k, lp.z + Math.cos(h) * 1.15 * o.k, 3.4, dt);
+          ped.stance = "runGun"; o.moving = true; o.spot = undefined; continue;
+        }
+        if (o.swat && o.k > 0 && o.moving && leader && !leader.moving && leader.spot && !o.spot) {
+          // The stack has arrived: fan out to either side of the leader.
+          const lp = world.street.peds[leader.ped], ax = lp.x - at.x, az = lp.z - at.z, d = Math.hypot(ax, az) || 1, side = (o.k % 2 ? 1 : -1) * Math.ceil(o.k / 2) * 1.6;
+          o.spot = { x: leader.spot.x - az / d * side, z: leader.spot.z + ax / d * side }; o.behind = leader.behind;
+        }
+        if (o.moving && o.spot) {
+          if (run(o, o.spot.x, o.spot.z, 3.4, dt)) { o.moving = false; o.up = false; o.peek = 0.6 + Math.random(); }
+          else { ped.stance = "runGun"; continue; }
+        }
+        if (o.moving) { o.moving = false; o.up = false; o.peek = 0.6; }
+        ped.heading = Math.atan2(at.x - ped.x, -(at.z - ped.z));
+        if (o.behind && (o.peek -= dt) <= 0) { o.up = !o.up; o.peek = o.up ? 1.8 + Math.random() * 1.6 : 0.9 + Math.random() * 1.2; }
+        const exposed = !o.behind || o.up;
+        ped.stance = !exposed ? "cover" : o.fire > 0 ? "fire" : o.behind ? "aim" : "kneel";
+        if (!exposed || (o.wait -= dt) > 0 || far > 70 || health <= 0) continue;
         o.wait = (0.7 + Math.random() * 0.9) / (hard ? 1 + 0.3 * stars : 1);
-        const muzzle = { x: ped.x, y: ped.y + 1.4, z: ped.z };
+        const muzzle = { x: ped.x, y: ped.y + (o.behind ? 1.4 : 1.0), z: ped.z };
         if (!sees(muzzle, at)) continue;
+        o.fire = 0.35;
         const aim = hard ? Math.max(0.12, Math.min(0.75, 0.6 + 0.04 * stars - far / 160)) : Math.max(0.06, Math.min(0.45, 0.5 - far / 140));
         const hit = Math.random() < aim * (speed > 8 ? 0.35 : 1) * (inCar ? 0.6 : 1);
         world.shot(muzzle, hit ? at : { x: at.x + (Math.random() - 0.5) * 3, y: at.y + Math.random() * 1.5, z: at.z + (Math.random() - 0.5) * 3 });
         if (hit) hurt(hard ? (inCar ? 4 + 2 * stars : 10 + 3 * stars) : inCar ? 4 : 11,muzzle);
       }
+      // Each crew sends its next member forward every few seconds, the rest holding; a SWAT crew sends its leader.
+      if (health > 0) for (const u of crews.keys()) {
+        if ((bound.get(u) ?? 0) > clock) continue;
+        bound.set(u, clock + 3.5 + Math.random() * 2);
+        const mine = officers.filter(o => o.unit === u);
+        if (!mine.length || mine.some(o => o.moving) || !(hard || unseen > 4)) continue;
+        const swat = mine[0].swat, turn = swat ? mine.find(o => o.k === 0) ?? mine[0] : mine[Math.floor(clock / 4) % mine.length];
+        const ped = world.street.peds[turn.ped], far = Math.hypot(ped.x - target.x, ped.z - target.z);
+        if (far < 13) continue;
+        const dx = (target.x - ped.x) / far, dz = (target.z - ped.z) / far, go = Math.min(9, far - 12), side = (turn.k % 2 ? 1 : -1) * 2.5;
+        const c = coverAt({ x: ped.x + dx * go - dz * side, z: ped.z + dz * go + dx * side }, turn.k);
+        Object.assign(turn, { spot: c.spot, behind: c.behind, moving: true });
+        if (swat) for (const o of mine) if (o !== turn) { o.spot = undefined; o.moving = true; }
+      }
       for (const u of units) {
         const far = Math.hypot(u.x - at.x, u.z - at.z), stopped = !u.seized && !u.done && u.speed < 1 && far < (hard ? 80 : 34);
         // A patrol car or the armoured unit that has pulled up puts two officers on the street beside it. In Chaos
         // mode a crew held up in traffic gets out further off and comes the rest of the way on foot.
-        if (stopped && (u.type === "viatura" || u.type === "blindado") && !crews.has(u)) {
+        // The tank brings four soldiers, who hold behind it; in Chaos mode the armoured unit is a four-strong SWAT crew.
+        if (stopped && (u.type === "viatura" || u.type === "blindado" || u.type === "tanque" && hard) && !crews.has(u)) {
           world.shout?.(u);
-          const rx = Math.cos(u.yaw), rz = Math.sin(u.yaw), crew: number[] = [];
-          for (const side of hard && u.type === "blindado" ? [-1, 1, -1.9, 1.9] : [-1, 1]) {
-            const x = u.x + rx * side * 1.7, z = u.z + rz * side * 1.7;
-            crew.push(world.street.addPed({ ax: x, az: z, bx: x, bz: z, y: world.ground(x, z, u.y + 1), speed: 0, look: officerLook }));
-            officers.push({ ped: crew[crew.length - 1], wait: 0.8 + Math.random() });
-          }
+          const rx = Math.cos(u.yaw), rz = Math.sin(u.yaw), crew: number[] = [], swat = hard && u.type === "blindado", army = u.type === "tanque";
+          const sides = swat || army ? [-1, 1, -1.9, 1.9] : [-1, 1];
+          sides.forEach((side, k) => {
+            const x = u.x + rx * side * (army ? 2.2 : 1.7), z = u.z + rz * side * (army ? 2.2 : 1.7);
+            crew.push(world.street.addPed({ ax: x, az: z, bx: x, bz: z, y: world.ground(x, z, u.y + 1), speed: 0, look: army ? armyLook : officerLook }));
+            const c = coverAt({ x: u.x, z: u.z }, k);
+            officers.push({ ped: crew[crew.length - 1], wait: 0.8 + Math.random(), unit: u, k, swat, spot: swat && k > 0 ? undefined : c.spot, behind: c.behind, moving: true, up: false, peek: 1, fire: 0 });
+          });
           crews.set(u, crew);
         }
         // The tank fires every few seconds at wherever the player is. The shell lands near, not on, a moving target.
@@ -166,8 +243,9 @@ export function createHeat(world: Response) {
       }
       for (const [type, out] of hard ? hardResponse : response) {
         const mine = units.filter(u => u.type === type);
-        if (mine.length < out[stars]) { const car = world.traffic.dispatch(type, target, stars > 1 ? 45 : 75, stars > 1 ? 140 : 190); if (car) units.push(car); }
-        else if (mine.length > out[stars]) { world.traffic.recall(mine[0]); units.splice(units.indexOf(mine[0]), 1); }
+        const want = out[stars] + (backup > clock && (type === "viatura" || type === "blindado" && stars >= 3) ? 1 : 0);
+        if (mine.length < want) { const car = world.traffic.dispatch(type, target, stars > 1 ? 45 : 75, stars > 1 ? 140 : 190); if (car) units.push(car); }
+        else if (mine.length > want) { world.traffic.recall(mine[0]); units.splice(units.indexOf(mine[0]), 1); }
       }
     },
   };

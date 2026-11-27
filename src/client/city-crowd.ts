@@ -28,7 +28,7 @@ export function createCityCrowd(parent:T.Object3D,peds:Ped[]) {
         if(p.state==="gone"){if(person){person.dispose();slots.delete(p);}continue;}
         if(!person){
           const officer=p.spawn.look<0;
-          let id=officer?"police-"+(1+index%2):p.state==="ride"?"rafa":roster[p.spawn.look%roster.length].id;
+          let id=officer?(p.spawn.look===-2?"army-":"police-")+(1+index%2):p.state==="ride"?"rafa":roster[p.spawn.look%roster.length].id;
           if(runners.has(p)){
             for(let i=0;used.has(id) && i<roster.length;i++)id=i<foreground.length?foreground[(p.spawn.look+i)%foreground.length].id:civilianId(p.spawn.look+i);
             used.add(id);
@@ -42,7 +42,7 @@ export function createCityCrowd(parent:T.Object3D,peds:Ped[]) {
         if(p.state==="walk" || p.state==="ride"){
           const pace=p.pace??p.spawn.speed*(p.panic>0?2.6:p.jogging?1.9:1);
           const crouched=p.mood==="cowering"||p.mood==="hiding"&&p.cover?.in;
-          person.pose=p.state==="ride"?"seat":crouched?"cower":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
+          person.pose=p.stance && p.state==="walk"?p.stance:p.state==="ride"?"seat":crouched?"cower":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
           person.speed=pace>0?pace/(pace>2?3.1:1.4):1;
           person.root.position.set(p.x,p.y,p.z);person.root.rotation.set(0,Math.PI-p.heading,0);
         } else if(person.ragdoll){person.health=0;person.pose="idle";}

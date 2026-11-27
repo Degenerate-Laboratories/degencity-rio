@@ -205,6 +205,39 @@ fail(Object.values(seen).every(n => n > 0), `every response appears: ${JSON.stri
   await page.context().close();
 }
 
+// Gate 4: five stars in Chaos mode with the player kept alive. Officers take cover behind vehicles and come up to
+// fire, crews advance on foot, the tank brings soldiers, and an officer shot down brings backup.
+{
+  const page = await open("at=copa&chaos=1");
+  const r = await page.evaluate(async () => {
+    const heat = globalThis.__heat, street = globalThis.__street, seen = {};
+    heat.immortal = true; heat.add(45);
+    let army = 0, most = 0, backup;
+    for (let t = 0; t < 60; t++) {
+      heat.spot();
+      await new Promise(r => setTimeout(r, 1000));
+      const off = street.peds.filter(p => p.state === "walk" && p.spawn.look < 0);
+      for (const p of off) seen[p.stance ?? "none"] = (seen[p.stance ?? "none"] || 0) + 1;
+      army = Math.max(army, off.filter(p => p.spawn.look === -2).length); most = Math.max(most, off.length);
+      if (t === 45 && off.length) {
+        const before = heat.units, cop = off.find(p => p.spawn.look === -1) ?? off[0];
+        globalThis.__injuries.hitPed(cop, { x: cop.x, y: cop.y + 1.3, z: cop.z }, { x: 1, y: 0, z: 0 }, 500);
+        let after = before;
+        for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, 1000)); after = Math.max(after, heat.units); }
+        backup = { before, after, down: cop.state };
+        t += 8;
+      }
+    }
+    return { seen, army, most, backup, stars: heat.stars };
+  });
+  console.log("     gate 4:", JSON.stringify(r));
+  fail((r.seen.cover ?? 0) > 0 && (r.seen.fire ?? 0) > 0, `officers duck behind cover and come up to fire (${JSON.stringify(r.seen)})`);
+  fail((r.seen.runGun ?? 0) > 0, `crews move on foot under fire (${r.seen.runGun ?? 0} running samples)`);
+  fail(r.army >= 4, `the tank brings soldiers (${r.army} at most, ${r.most} on foot in all)`);
+  fail(r.backup && r.backup.down !== "walk" && r.backup.after > r.backup.before, `an officer shot down brings backup (units ${r.backup?.before} → ${r.backup?.after}, officer ${r.backup?.down})`);
+  await page.context().close();
+}
+
 // Two stars (patrol cars and their crews, no helicopter), standing still in the open and kept in sight for 45 s.
 const stand = async chaos => {
   const page = await open("at=copa&chaos=" + chaos);

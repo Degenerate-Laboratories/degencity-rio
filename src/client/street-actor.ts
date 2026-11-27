@@ -33,6 +33,8 @@ export async function loadStreetActor(id: string, signal: AbortSignal) {
   const {root, clips, dispose, bone} = await loadSkin(id,signal);
   const mixer = new T.AnimationMixer(root);
   root.traverse(node => { if ((node as T.Mesh).isMesh) { node.castShadow = node.receiveShadow = true; node.frustumCulled = false; } });
+  let held: T.Object3D | undefined;
+  const grip=new T.Vector3(), support=new T.Vector3(), up=new T.Vector3(), side=new T.Vector3(), basis=new T.Matrix4(), inv=new T.Quaternion();
   let gait: string | undefined, action: T.AnimationAction | undefined;
   const dir=new T.Vector3(), target=new T.Vector3(), rotation=new T.Quaternion(), parent=new T.Quaternion();
   function point(role:string,end:string,x:number,y:number,z:number) {
@@ -51,6 +53,20 @@ export async function loadStreetActor(id: string, signal: AbortSignal) {
         point(side+"UpperArm",side+"LowerArm",side==="left"?.18:-.18,-.8,.6);
         point(side+"LowerArm",side+"Hand",0,.25,1);
       }
+    },
+    /** Carry a rifle: kept in the right hand, its barrel toward the left (the Mixamo rifle clips hold it with both). */
+    hold(model: T.Object3D) { held = model; root.add(model); },
+    /** Put the held rifle in the hands after the pose is final; hidden once the carrier is down. */
+    place(alive: boolean) {
+      if (!held) return;
+      const r = bone("rightHand"), l = bone("leftHand");
+      held.visible = alive && !!r && !!l;
+      if (!held.visible) return;
+      r!.getWorldPosition(grip); l!.getWorldPosition(support);
+      const z = support.sub(grip).normalize().negate();
+      up.set(0, 1, 0).addScaledVector(z, -z.y).normalize(); side.crossVectors(up, z);
+      held.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, z)).premultiply(root.getWorldQuaternion(inv).invert());
+      held.position.copy(root.worldToLocal(grip));
     },
     /** A walker filming on its phone: the right arm raised over the texting clip. */
     film() {

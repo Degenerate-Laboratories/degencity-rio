@@ -1,13 +1,14 @@
 import * as T from "three/webgpu";
 import {castBatches,loadCastLods} from "./cast-lod";
 import {loadStreetActor} from "./street-actor";
+import {createWeaponArt} from "../gyms/combat/weapon-art";
 import roster from "./assets/crowd/roster.json";
 import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";
 
 /** `cower`, `handsUp` and `film` are a frightened walker's reactions. */
-export type Pose="idle"|"walk"|"jog"|"seat"|"dance"|"cower"|"handsUp"|"film";
+export type Pose="idle"|"walk"|"jog"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover";
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 // Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
 const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
@@ -16,6 +17,15 @@ function clipFor(pose:Pose,person:CastPerson) {
   if(person.flinch>0&&person.health>0)return ["hit","hit2","hit3"][v%3];
   if(hurt&&(pose==="walk"||pose==="jog"))return pose==="jog"?"injuredRun":"injuredWalk";
   if(hurt&&(pose==="idle"||pose==="seat"))return "injuredIdle";
+  // Officers and soldiers carry rifles: never a phone call in a firefight.
+  if(person.kind==="officer")switch(pose){
+    case "walk":return "rifleWalk";
+    case "jog":case "runGun":return "rifleRun";
+    case "fire":return "rifleFire";
+    case "kneel":return "rifleKneel";
+    case "cover":return "cover";
+    case "cower":case "handsUp":case "film":case "dance":case "seat":case "idle":case "aim":return "rifleAim";
+  }
   switch(pose){
     case "walk":case "jog":return pose;
     case "cower":return v%2?"terrified":"scared";
@@ -102,6 +112,7 @@ export async function createCastRenderer(scene:T.Scene){
           void loadStreetActor(person.id,abort.signal).then(actor=>{
             if(abort.signal.aborted){actor.dispose();return;}
             person.actor=actor;scene.add(actor.root);actor.root.visible=false;
+            if(person.kind==="officer")actor.hold(createWeaponArt("carbine"));
           }).catch(e=>{if(!abort.signal.aborted){person.retry=clock+6;console.warn("Cast detail unavailable",person.id,e);}})
             .finally(()=>{if(person.pending===abort)person.pending=undefined;loading--;});
         }
@@ -122,6 +133,7 @@ export async function createCastRenderer(scene:T.Scene){
           else if(pose==="seat")actor.seat();
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
+          actor.place(person.health>0 && !person.ragdoll);
         } else if(!person.hideBody){
           const frame=pose==="seat"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
