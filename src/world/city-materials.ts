@@ -1,5 +1,5 @@
 import * as T from "three/webgpu";
-import {attribute,float,floor,fract,fwidth,hash,mix,mx_noise_float,normalWorld,smoothstep,step,texture,uniform,uv,vec2,vec3} from "three/tsl";
+import {attribute,float,floor,fract,fwidth,hash,interleavedGradientNoise,mix,mx_noise_float,normalWorld,screenCoordinate,smoothstep,step,texture,uniform,uv,vec2,vec3} from "three/tsl";
 import { streetTexture } from "./street-detail-materials";
 
 const styles=["copa","lapa","brick","flamengo","turquoise","hollowBrick","salmon","shutter"] as const;
@@ -55,6 +55,16 @@ export function facadeMaterial(style:number,map=facadeTexture(style)){
   const lamp=mix(vec3(1,.6,.28),vec3(.72,.84,1),step(.8,r1)).mul(r2.mul(.5).add(.55));
   material.emissiveNode=lamp.mul(room).mul(lit).mul(cityNight);
   return material;
+}
+/** How far a mesh has dissolved in, 0–1, from its userData.dissolve (1 when unset). */
+const shown=uniform(1).onObjectUpdate(({object})=>object?.userData.dissolve??1);
+/** A copy of a material that draws a screen-space dithered share of each mesh: the pixels whose dither is under
+ * the mesh's userData.dissolve, or with `out` the complementary pixels, so a detail mesh fading in and the massing
+ * it replaces, given the same value, never overlap and never leave a hole. */
+export function dissolving(material:T.NodeMaterial,out=false){
+  const copy=material.clone(),dither=interleavedGradientNoise(screenCoordinate.xy);
+  copy.maskNode=out?dither.greaterThanEqual(shown):dither.lessThan(shown);
+  return copy;
 }
 export function roadTexture(){
   const texture=streetTexture("asphalt");

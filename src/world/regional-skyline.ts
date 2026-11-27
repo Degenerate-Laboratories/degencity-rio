@@ -2,7 +2,7 @@ import {decodeRelief} from "./regional-landscape";
 import * as T from "three/webgpu";
 import cityFile from "./data/regional-skyline.bin?url";
 import reliefFile from "./data/regional-relief.bin?url";
-import { facadeMaterial, facadeTexture } from "./city-materials";
+import { dissolving, facadeMaterial, facadeTexture } from "./city-materials";
 import {region} from "./regional";
 import {getDistrict,type DistrictId,type Point} from "./geography";
 
@@ -47,7 +47,7 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
 }
 export function loadSkyline(group:T.Group,land:T.Material){
   const ctrl=new AbortController();
-  const facade=facadeTexture(0),cityMat=facadeMaterial(0,facade);
+  const facade=facadeTexture(0),cityMat=facadeMaterial(0,facade),leaving=dissolving(cityMat,true);
   const volumes=new Map<string,T.Mesh>(),hidden=new Set<string>();
   let alive=true,cx=Infinity,cz=Infinity;
   const load=async(url:string)=>{const r=await fetch(url,{signal:ctrl.signal});if(!r.ok)throw Error("Skyline asset "+r.status);return r.arrayBuffer();};
@@ -59,7 +59,9 @@ export function loadSkyline(group:T.Group,land:T.Material){
   void load(reliefFile).then(bytes=>{if(alive){const m=decodeRelief(bytes,land);volumes.set("relief",m);group.add(m);}}).catch(handleError);
   return {
     focus(x:number,z:number){cx=x;cz=z;for(const id of region.detailIds){const key="@"+id,m=volumes.get(key);if(m)m.visible=!near(key);}},
-    nearReady(key:string,ready:boolean){if(ready)hidden.add(key);else hidden.delete(key);const m=volumes.get(key);if(m)m.visible=!ready;},
-    dispose(){alive=false;ctrl.abort();for(const m of volumes.values()){m.removeFromParent();m.geometry.dispose();m.dispose();}cityMat.dispose();facade.dispose();},
+    nearReady(key:string,ready:boolean){if(ready)hidden.add(key);else hidden.delete(key);const m=volumes.get(key);if(m){m.visible=!ready;m.material=cityMat;}},
+    /** The cell's buildings are `shown` of the way through dissolving in: draw the massing's complementary share. */
+    fade(key:string,shown:number){const m=volumes.get(key);if(m && !hidden.has(key)){m.material=leaving;m.userData.dissolve=shown;}},
+    dispose(){alive=false;ctrl.abort();for(const m of volumes.values()){m.removeFromParent();m.geometry.dispose();m.dispose();}cityMat.dispose();leaving.dispose();facade.dispose();},
   };
 }
