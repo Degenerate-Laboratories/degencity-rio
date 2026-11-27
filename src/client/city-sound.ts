@@ -50,8 +50,9 @@ export function createCitySound() {
   // The takeover party's soundsystem: a kick-and-bass loop scheduled a beat ahead and placed like the sirens are.
   let party: { at: Spot; gain: GainNode; pan: StereoPannerNode; next: number; step: number } | undefined;
   const STEP_TIME = 60 / 96 / 4;
-  const voices = () => speechSynthesis.getVoices();
-  const portuguese = () => voices().find(v => v.lang.startsWith("pt-BR")) ?? voices().find(v => v.lang.startsWith("pt"));
+  // Only voices the device speaks itself: a remote one (Chrome's "Google …" voices) would send each line to a server.
+  const voices = () => speechSynthesis.getVoices().filter(v => v.localService);
+  const portuguese = () => voices().find(v => v.lang.startsWith("pt-BR")) ?? voices().find(v => v.lang.startsWith("pt")) ?? voices().find(v => v.default) ?? voices()[0];
 
   /** Gain and stereo side for a sound at a point. */
   function place(at: Spot, reach: number) {
@@ -195,7 +196,8 @@ export function createCitySound() {
       lastShout = now;
       const choice = groupLines[group][kind] ?? lines[kind], say = new SpeechSynthesisUtterance(choice[Math.floor(Math.random() * choice.length)]);
       const voice = portuguese();
-      say.lang = "pt-BR"; if (voice) say.voice = voice;
+      if (!voice) return;
+      say.lang = "pt-BR"; say.voice = voice;
       say.volume = Math.min(1, 0.35 + level); say.rate = 1.15 + Math.random() * 0.35; say.pitch = group === "police" ? 0.7 + Math.random() * 0.2 : 0.8 + Math.random() * 0.8;
       speechSynthesis.cancel(); speechSynthesis.speak(say);
     },
