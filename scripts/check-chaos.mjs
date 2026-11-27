@@ -1,9 +1,12 @@
-// Chaos gate 1, in the running game (dev server on 5173). Checks that:
-// - walkers run from a gunshot: of those within 48 m, most are further from it 4 s later, and none ends up
-//   somewhere a walker may not stand;
+// Chaos gates 1 and 2, in the running game (dev server on BASE). Checks that:
+// - walkers react to a gunshot: of those within 48 m, most are further from it 4 s later or have taken cover,
+//   cowered or stood off to film, and none ends up somewhere a walker may not stand;
 // - a knocked-down walker stays on the ground wherever it falls, including sand and plazas with no street mesh;
 // - with two stars and the player standing in the open, Chaos mode takes health faster than the ordinary game
-//   and its officers close in on foot.
+//   and its officers close in on foot;
+// - gate 2: a shot in a crowd, a car along the promenade and a blast in a plaza each send walkers running, into
+//   cover, down to cower or off to film, every response appears at least once, a walker the player points a gun
+//   at raises its hands, nobody stands inside a wall, and 50 s on the frightened are back on their routes.
 // Usage: node scripts/check-chaos.mjs [base url] [--headed]
 import { chromium } from "@playwright/test";
 
@@ -32,11 +35,12 @@ for (const place of ["at=copa", ""]) {
     const cries = street.scare(at.x, at.z, 48, 8).length;
     await new Promise(r => setTimeout(r, 4000));
     const gained = near.map((p, i) => Math.hypot(p.x - at.x, p.z - at.z) - before[i]);
-    return { near: near.length, cries, fled: gained.filter(g => g > 3).length, stuck: near.filter(p => p.state === "walk" && globalThis.__carBlocked(p.x, p.z, 0.2)).length,
+    const still = near.filter((p, i) => gained[i] <= 3 && ["hiding", "cowering", "filming", "handsUp", "alarmed"].includes(p.mood)).length;
+    return { near: near.length, cries, fled: gained.filter(g => g > 3).length, still, stuck: near.filter(p => p.state === "walk" && globalThis.__carBlocked(p.x, p.z, 0.2)).length,
       median: gained.slice().sort((a, b) => a - b)[gained.length >> 1] ?? 0 };
   });
   fail(flight.near >= 3, `${name}: ${flight.near} walkers within 48 m of the shot`);
-  fail(flight.fled >= flight.near * 0.7, `${name}: ${flight.fled} of ${flight.near} ran more than 3 m further off in 4 s (median ${flight.median.toFixed(1)} m), ${flight.cries} cried out`);
+  fail(flight.fled + flight.still >= flight.near * 0.7, `${name}: ${flight.fled} of ${flight.near} ran more than 3 m further off in 4 s (median ${flight.median.toFixed(1)} m) and ${flight.still} hid, cowered or filmed; ${flight.cries} cried out`);
   fail(flight.stuck === 0, `${name}: ${flight.stuck} ended inside a wall or the water`);
   // Knock down every walker within 60 m and see where the bodies end up. Each part is a capsule along its body's
   // y axis: both ends are measured, less the radius, so a limb hanging under the ground or a torso sunk in it shows.
@@ -78,6 +82,86 @@ for (const place of ["at=copa", ""]) {
   fail(bodies.highest < 0.75, `${name}: highest point of a body at rest ${bodies.highest.toFixed(2)} m over the ground`);
   await page.context().close();
 }
+
+// Gate 2. Counts what walkers did in each scene from the street's tally, and checks where they stand. A walker
+// "inside a wall" is one standing where the game says a walker may not: a building, a wall or the water.
+const where = () => {
+  const street = globalThis.__street, me = globalThis.__controller.state, blocked = globalThis.__carBlocked;
+  const near = street.peds.filter(p => p.state === "walk" && !p.external && p.spawn.look >= 0 && Math.hypot(p.x - me.x, p.z - me.z) < 120);
+  const moods = {};
+  for (const p of near) if (p.mood) moods[p.mood] = (moods[p.mood] ?? 0) + 1;
+  // Off its route: further than a metre from the line between its two points.
+  const off = p => { const s = p.spawn, dx = s.bx - s.ax, dz = s.bz - s.az, t = Math.max(0, Math.min(1, ((p.x - s.ax) * dx + (p.z - s.az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p.x - s.ax - dx * t, p.z - s.az - dz * t) > 1; };
+  // Settled: last frightened more than 30 s ago. A body on the ground keeps frightening the calm who pass it.
+  const now = globalThis.__raceCar.sim.time, scared = near.filter(p => p.scaredAt !== undefined && now - p.scaredAt > 30);
+  const walled = near.filter(p => blocked(p.x, p.z, 0.2));
+  return { walkers: near.length, moods, inWall: walled.length, walled: walled.map(p => `${p.mood ?? "calm"} at ${p.x.toFixed(1)},${p.z.toFixed(1)}`).join("; "),
+    scared: scared.length, calmAgain: scared.filter(p => !p.mood).length, strays: scared.filter(p => !p.mood && off(p)).length, tally: { ...street.tally } };
+};
+const minus = (a, b) => Object.fromEntries(Object.keys(a).map(k => [k, a[k] - b[k]]));
+async function scene(page, name, act) {
+  const before = await page.evaluate(`(${where})()`);
+  await page.evaluate(act);
+  await page.waitForTimeout(5000);
+  const soon = await page.evaluate(`(${where})()`), did = minus(soon.tally, before.tally);
+  console.log(`     ${name}: ${JSON.stringify(did)} · now ${JSON.stringify(soon.moods)}`);
+  fail(did.fled + did.hid + did.cowered + did.filmed >= 3, `${name}: ${did.fled} fled, ${did.hid} hid, ${did.cowered} cowered, ${did.filmed} filmed`);
+  fail(soon.inWall === 0, `${name}: ${soon.inWall} of ${soon.walkers} walkers inside a wall 5 s on ${soon.walled}`);
+  await page.waitForTimeout(45000);
+  const late = await page.evaluate(`(${where})()`);
+  fail(late.inWall === 0, `${name}: ${late.inWall} of ${late.walkers} walkers inside a wall 50 s on ${late.walled}`);
+  fail(late.strays === 0 && late.calmAgain >= late.scared * 0.75, `${name}: 50 s on, ${late.calmAgain} of ${late.scared} walkers last frightened over 30 s ago are calm again, ${late.strays} of them off their routes (now ${JSON.stringify(late.moods)})`);
+  return did;
+}
+const seen = { fled: 0, hid: 0, cowered: 0, handsUp: 0, filmed: 0 };
+const add = did => { for (const k in seen) seen[k] += did[k]; };
+{
+  const page = await open("at=copa");
+  // Point the gun at the nearest walker: turn toward it with the arrow keys and hold still.
+  let target = false, raised = false;
+  for (let attempt = 0; attempt < 14 && !raised; attempt++) {
+    const err = await page.evaluate(() => {
+      const street = globalThis.__street, me = globalThis.__controller.state, camera = globalThis.__camera, look = camera.getWorldDirection(camera.position.clone());
+      const d = p => Math.hypot(p.x - me.x, p.z - me.z);
+      const p = (globalThis.__aimed?.state === "walk" && d(globalThis.__aimed) < 23 ? globalThis.__aimed : undefined)
+        ?? street.peds.filter(p => p.state === "walk" && !p.external && p.spawn.look >= 0 && !p.mood && d(p) > 3 && d(p) < 22).sort((a, b) => d(a) - d(b))[0];
+      if (!p) return null;
+      globalThis.__aimed = p;
+      const a = Math.atan2(look.x, -look.z), b = Math.atan2(p.x - me.x, -(p.z - me.z));
+      return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    });
+    if (err === null) { await page.waitForTimeout(1000); continue; }
+    target = true;
+    if (Math.abs(err) > 0.04) { const key = err > 0 ? "ArrowRight" : "ArrowLeft"; await page.keyboard.down(key); await page.waitForTimeout(Math.abs(err) / 1.85 * 1000); await page.keyboard.up(key); }
+    await page.waitForTimeout(700);
+    raised = await page.evaluate(() => globalThis.__aimed.mood === "handsUp");
+  }
+  const tally = await page.evaluate(() => ({ ...globalThis.__street.tally }));
+  fail(target && raised, `a walker the player points a gun at raises its hands (${tally.handsUp} so far)`);
+  // Look away again, so nobody stands with raised hands through the next scene.
+  await page.keyboard.down("ArrowRight"); await page.waitForTimeout(1700); await page.keyboard.up("ArrowRight");
+  seen.handsUp += tally.handsUp;
+  // A shot in the crowd on the beachfront.
+  add(await scene(page, "Copacabana shot", () => { const me = globalThis.__controller.state; globalThis.__street.threat("shot", me.x, me.z, 48, 8); }));
+  await page.context().close();
+}
+{
+  // The player's car sent along the avenue at 16 m/s for 6 s, past the promenade.
+  const page = await open("at=copa");
+  add(await scene(page, "Copacabana car", () => {
+    const car = globalThis.__raceCar.car, me = globalThis.__controller.state, f = { x: Math.sin(me.carHeading), z: -Math.cos(me.carHeading) };
+    const id = setInterval(() => { const v = car.body.linvel(); car.body.setLinvel({ x: f.x * 16, y: v.y, z: f.z * 16 }, true); car.body.setAngvel({ x: 0, y: 0, z: 0 }, true); }, 16);
+    setTimeout(() => clearInterval(id), 6000);
+  }));
+  await page.context().close();
+}
+{
+  // A blast in the plaza under the Arcos da Lapa, a few metres from the player.
+  const page = await open("at=arches");
+  add(await scene(page, "Lapa plaza blast", () => { const me = globalThis.__controller.state; globalThis.__streetLife.boom({ x: me.x + 4, y: globalThis.__groundHeight(me.x + 4, me.z), z: me.z }); }));
+  await page.context().close();
+}
+fail(Object.values(seen).every(n => n > 0), `every response appears: ${JSON.stringify(seen)}`);
 
 // Two stars (patrol cars and their crews, no helicopter), standing still in the open and kept in sight for 45 s.
 const stand = async chaos => {
