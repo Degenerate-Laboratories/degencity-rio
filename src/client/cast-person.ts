@@ -12,7 +12,10 @@ type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 // Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
 const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
 function clipFor(pose:Pose,person:CastPerson) {
-  const v=person.variant;
+  const v=person.variant,hurt=person.health>0&&person.health<70;
+  if(person.flinch>0&&person.health>0)return ["hit","hit2","hit3"][v%3];
+  if(hurt&&(pose==="walk"||pose==="jog"))return pose==="jog"?"injuredRun":"injuredWalk";
+  if(hurt&&(pose==="idle"||pose==="seat"))return "injuredIdle";
   switch(pose){
     case "walk":case "jog":return pose;
     case "cower":return v%2?"terrified":"scared";
@@ -36,6 +39,8 @@ export class CastPerson {
   pose:Pose="idle";
   speed=1;
   health=100;
+  /** Seconds left of a flinch from a hit it survived. */
+  flinch=0;
   ped?:Ped;
   ragdoll?:CastRagdoll;
   releasePed?:()=>void;
@@ -106,11 +111,12 @@ export async function createCastRenderer(scene:T.Scene){
         const actor=person.actor;
         if(actor)actor.root.visible=person.visible && !person.hideBody;
         if(!person.visible)continue;
+        person.flinch-=dt;
         const pose=person.pose,phase=clock*person.speed+person.phase;
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
-          const gait=pose==="jog"||pose==="walk";
-          actor.play(clipFor(pose,person),person.health<=0?0:gait?person.speed:1,person.phase);
+          const clip=clipFor(pose,person),gait=clip==="jog"||clip==="walk";
+          actor.play(clip,person.health<=0?0:gait?person.speed:1,person.phase);
           actor.update(dt);
           if(person.ragdoll)person.ragdoll.pose(actor);
           else if(pose==="seat")actor.seat();

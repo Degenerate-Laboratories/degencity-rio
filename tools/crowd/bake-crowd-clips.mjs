@@ -16,6 +16,8 @@ const pick = {
   drink: "Drinking", wait: "Standing_Idle_Looking_Ver._1", old: "Old_Man_Idle", clap: "Clapping",
   terrified: "Terrified", scared: "Scared", handsUp: "Hostage_Situation_Idle_-_Hostage",
   samba: "Samba_Dancing", samba2: "Samba_Dancing_2", samba3: "Samba_Dancing_4",
+  hit: "Hit_Reaction", hit2: "Hit_To_Body", hit3: "Head_Hit",
+  injuredRun: "Injured_Run", injuredWalk: "Injured_Walk", injuredIdle: "Injured_Hurting_Idle",
 };
 // mixamorig joint → VRM humanoid bone (three-vrm's mixamo map, fingers left out: the crowd LODs carry few).
 const bones = {

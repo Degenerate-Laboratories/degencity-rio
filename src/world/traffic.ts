@@ -453,6 +453,8 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
     },
     /** End a call: the vehicle goes back to driving like anyone else and leaves with the rest of the traffic. */
     recall(car:TrafficCar){car.chase=undefined;car.flash=0;(car as Driver).cruise=.8;},
+    // ponytail: the classic graph (?traffic=classic, for comparison) does not panic.
+    panic(_x:number,_z:number,_radius:number,_seconds:number):TrafficCar[]{return [];},
     /** Take a car out of its lane and stop it, so the traffic behind stops for the wreck. The caller now sets its pose each frame, and marks it done to retire it. */
     seize(car:TrafficCar){car.seized=true;car.speed=0;car.braking=false;car.signal=0;},
     /** Take a car off the road for good, such as a wreck that has been left behind. */
@@ -553,6 +555,8 @@ interface Rider extends TrafficPose {
   /** The connectors planned after `turn`, as far as the leader search has looked. */
   ahead:number[];
   seized?:boolean; chase?:{x:number;z:number};
+  /** Clock time until which the driver is fleeing; an abandoned car stands where its driver left it. */
+  fright?:number; abandoned?:boolean;
   waited:number; stalled:number; rerouted:boolean;
   /** The connectors whose conflict zones it holds, nearest first: its next movement, and the one after it when the
    * lane between them is too short to wait on. Held until its tail is out of each. */
@@ -636,8 +640,10 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
   const reach=(lane:number,x:number,z:number)=>Math.hypot(Math.max(0,bounds[lane*4]-x,x-bounds[lane*4+2]),Math.max(0,bounds[lane*4+1]-z,z-bounds[lane*4+3]));
   const inTurn=(c:Rider)=>c.turn>=0&&c.distance>L.length[c.lane];
   const atJunction=(c:Rider)=>c.turn>=0&&C.inter[c.turn]>=0;
-  const v0Of=(c:Rider)=>Math.max(.5,c.cruise*limitOf(c.lane));
-  const accelOf=(c:Rider)=>c.chase?IDM.chaseAccelerate:IDM.accelerate;
+  const v0Of=(c:Rider)=>Math.max(.5,c.cruise*limitOf(c.lane)*((c.fright??-1)>time?1.6:1));
+  /** A responder, or a driver fleeing something frightening: it runs lights and stop signs and drives hard. */
+  const bold=(c:Rider)=>!!c.chase||(c.fright??-1)>time;
+  const accelOf=(c:Rider)=>bold(c)?IDM.chaseAccelerate:IDM.accelerate;
   /** Unit heading at the start (end=false) or end of a lane. */
   function laneHeading(lane:number,end:boolean){
     const p=graph!.points,k=end?L.pointStart[lane+1]-2:L.pointStart[lane];
@@ -1003,7 +1009,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
       if(conns.length>1){
         // It cannot wait on the lane between: that lane must be empty and the movement after it open too.
         const e=C.from[conns[1]],l=light(e);
-        if(l&&!car.chase&&(l.state!==GREEN||l.left<4))return "signal";
+        if(l&&!bold(car)&&(l.state!==GREEN||l.left<4))return "signal";
         if(room(car,conns[0],-1)<L.length[e])return "room";
       }
       if(room(car,conns[conns.length-1],conns.length>1?gate.then:gate.after)<need)return "room";
@@ -1024,8 +1030,8 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     if(!forced){
       // Only the first car waiting on its lane asks.
       for(const {car:o,s} of onLane.get(gate.lane)??[])if(o!==car&&s>car.distance-(gate.lane===car.lane?0:Infinity)&&s<=L.length[gate.lane]&&!o.commits.length)return;
-      if(gate.signal&&!car.chase&&stopsFor(car,gate.lane,light(gate.lane)!,gap))return;
-      if(!car.chase&&control!.control(gate.lane)===STOP&&car.halted!==gate.lane)return;
+      if(gate.signal&&!bold(car)&&stopsFor(car,gate.lane,light(gate.lane)!,gap))return;
+      if(!bold(car)&&control!.control(gate.lane)===STOP&&car.halted!==gate.lane)return;
     }
     // A lane too short to wait on between two intersections: both movements at once.
     const conns=[gate.conn];
@@ -1183,7 +1189,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
         follow(along-half-oh,other.speed,"car",other);
       }
       // Mid-block crossings: a red is a stopped car at the line; at amber a car stops if it comfortably can.
-      if(!car.chase)for(const p of control!.pedLines(l)??[]){
+      if(!bold(car))for(const p of control!.pedLines(l)??[]){
         const gap=base+p.s-half;
         if(gap<-.3||gap>look)continue;
         const pl=control!.pedLight(p.signal,live.clock);
@@ -1196,7 +1202,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
         if(!result.gate){
           const after=planned(car,k,C.to[t]);
           result.gate={inter,lane:l,conn:t,signal,line:base+ll,after,then:after>=0?planned(car,k+1,C.to[after]):-1};
-        } else if(signal&&!car.chase&&light(l)!.state!==GREEN)follow(base+ll-half-stopShort+IDM.standstill,0,"signal");
+        } else if(signal&&!bold(car)&&light(l)!.state!==GREEN)follow(base+ll-half-stopShort+IDM.standstill,0,"signal");
       }
       base+=ll+C.length[t];
       if(base>look)break;
@@ -1238,6 +1244,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
       if(corner<v+10)limit=Math.sqrt(corner*corner+2*IDM.comfort*Math.max(0,end-1));
       if(car.chase&&atJunction(car)&&light(lane)&&light(lane)!.state!==GREEN)limit=Math.min(limit,Math.sqrt(chaseRed*chaseRed+2*IDM.comfort*Math.max(0,end-half)));
     }
+    if(car.abandoned)limit=0;
     if(car.chase&&Math.hypot(car.chase.x-car.x,car.chase.z-car.z)<14)limit=0;
     if(limit<Infinity&&(limit-v)/dt<result.accel){result.accel=(limit-v)/dt;result.why=limit?"corner":"stop";}
     return result;
@@ -1249,7 +1256,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     const gate=seen.gate,v=car.speed,answer=answers.get(car);
     // Short of an intersection it does not hold: stop with the front at the line.
     if(gate&&!car.commits.includes(gate.conn)){
-      const gap=gate.line-half,red=gate.signal&&!car.chase&&stopsFor(car,gate.lane,light(gate.lane)!,gap);
+      const gap=gate.line-half,red=gate.signal&&!bold(car)&&stopsFor(car,gate.lane,light(gate.lane)!,gap);
       if(control!.control(gate.lane)===STOP&&v<.3&&gap<4)car.halted=gate.lane;
       const stop=IDM.idm(v,v0Of(car),accelOf(car),gap-stopShort+IDM.standstill,0);
       if(stop<accel){accel=stop;why=red?"signal":answer&&answer!=="go"?answer:"line";}
@@ -1429,6 +1436,20 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     },
     /** End a call: the vehicle goes back to driving like anyone else and leaves with the rest of the traffic. */
     recall(car:TrafficCar){car.chase=undefined;car.flash=0;(car as Rider).cruise=.8;},
+    /**
+     * Something frightening near the road: drivers within `radius` flee for `seconds`, running lights and driving
+     * hard. Some of those standing or crawling leave the car where it is; those cars are returned, for the caller to
+     * put their drivers on foot.
+     */
+    panic(x:number,z:number,radius:number,seconds:number):TrafficCar[]{
+      const left:TrafficCar[]=[];
+      for(const c of cars){
+        if(c.chase||c.seized||c.done||c.abandoned||(c.x-x)**2+(c.z-z)**2>radius*radius)continue;
+        c.fright=Math.max(c.fright??0,time+seconds*(.7+.6*random()));
+        if(c.speed<3&&random()<.35){c.abandoned=true;left.push(c);}
+      }
+      return left;
+    },
     /** Take a car out of its lane and stop it, so the traffic behind stops for the wreck. The caller now sets its pose each frame, and marks it done to retire it. */
     seize(car:TrafficCar){car.seized=true;car.speed=0;car.braking=false;car.signal=0;(car as Rider).commits.length=0;},
     /** Take a car off the road for good, such as a wreck that has been left behind. */

@@ -11,7 +11,8 @@ import {createHarbour,harbourDeck} from "../world/marina-harbour";
 import {createWaterfront} from "../world/waterfront";
 import {createBeachSurface} from "../world/beach-surface";
 import {createFauna} from "../world/coastal-fauna";
-import {createTraffic} from "../world/traffic";
+import {createTraffic,type TrafficCar} from "../world/traffic";
+import {temperament,type Ped} from "../drive/street";
 import {createWorldController} from "../world/controller";
 import {createCityFleet} from "./city-fleet";
 import {createRaceCar} from "./race-car";
@@ -105,6 +106,22 @@ let details:ReturnType<typeof createDistrictScenes>, regional:Awaited<ReturnType
 let lastX=0,lastZ=0,groundHeightAt=(_x:number,_z:number,_from?:number)=>0;
 let heat:ReturnType<typeof createHeat>|undefined,gun:Awaited<ReturnType<typeof createCityGun>>|undefined;
 let cityCar:Awaited<ReturnType<typeof createRaceCar>>|undefined,chopper:ReturnType<typeof createChopper>|undefined;
+/**
+ * Drivers near something frightening flee, running lights. Some who were stopped leave the car in the road and run
+ * away from it on foot.
+ */
+function roadPanic(at:{x:number;z:number},radius:number,seconds:number){
+  const street=cityCar?.city.sim.street,out:Ped[]=[];
+  if(!street||!traffic)return out;
+  for(const c of traffic.panic(at.x,at.z,radius,seconds) as TrafficCar[]){
+    const x=c.x+Math.cos(c.yaw)*1.7,z=c.z+Math.sin(c.yaw)*1.7,ax=x-at.x,az=z-at.z,d=Math.hypot(ax,az)||1;
+    let look=Math.floor(Math.random()*1e5);while(temperament(look)!=="runner")look++;
+    const i=street.addPed({ax:x,az:z,bx:x+ax/d*60,bz:z+az/d*60,y:groundHeightAt(x,z,c.y+1),speed:1.3,look});
+    street.threat("shot",at.x,at.z,1e4,seconds,1,street.peds[i]);out.push(street.peds[i]);
+  }
+  return out;
+}
+let gunSeenWait=0;
 let honkWait=2,nearShout=0,aimWait=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let fleet:ReturnType<typeof createCityFleet>|undefined;
@@ -216,6 +233,20 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
     for(const p of street.peds){
       const dx=p.x-x,dz=p.z-z,along=dx*ux+dz*uz;
       if(along>1&&along<25&&Math.abs(dx*uz-dz*ux)<.6+along*.04)street.threat("aim",x,z,25,2.5,.8,p);
+    }
+    // A drawn gun is seen by walkers facing the player within 10 m (25 m once aimed) with nothing in between, though
+    // about one in four (on the phone, looking elsewhere) never notices, and by drivers close by.
+    if((gunSeenWait-=.25)<=0){
+      gunSeenWait=.75;
+      const reach=gun.aiming?25:10;
+      for(const p of street.peds){
+        if(p.state!=="walk"||p.mood&&p.mood!=="returning"||p.spawn.look<0||(p.spawn.look*13.7)%1>.75)continue;
+        const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+        if(d>reach||d<.5||(Math.sin(p.heading)*dx-Math.cos(p.heading)*dz)/d<-.2)continue;
+        let clear=true;for(let t=1.5;t<d-1;t+=1.5)if(street.walkable&&!street.walkable(p.x+dx*t/d,p.z+dz*t/d)){clear=false;break;}
+        if(clear)street.threat("gun",x,z,25,6,.6,p);
+      }
+      roadPanic({x,z},gun.aiming?18:8,6);
     }
   }
   for(const {ped,bark} of street.barks.splice(0))citySound.shout(ped,bark,region.sandAt(ped.x,ped.z)>.3?"beach":"street");
@@ -444,9 +475,9 @@ async function boot() {
     player=new CastPerson("leo","player",scene);player.hideBody=true;
   }
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
-    boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
-  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
-    air:chopper,fired:at=>{for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");}});
+    boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
+  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
+    air:chopper,fired:at=>{roadPanic(at,45,10);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");}});
   groundHeightAt=groundHeight;
   // Frightened walkers keep out of buildings, walls and the water.
   if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35);drive.city.sim.street.terrain=groundHeight;drive.city.sim.street.shelter={near:(x,z,r)=>traffic.near(x,z,r),blocks:(x,z)=>traffic.blocks(x,z,.3)};}
@@ -454,7 +485,7 @@ async function boot() {
   if(cityCar&&gun){
     const armed=gun;
     const drive=cityCar;
-    heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>{armed.incoming(from,to);drive.city.sim.street.scare(from.x,from.z,30,5);},boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},
+    heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>{armed.incoming(from,to);drive.city.sim.street.scare(from.x,from.z,30,5);roadPanic(from,30,8);},boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},
       hard:()=>chaos.on,
       wounded(amount,remaining,from){
         if(!player || !injuries || !player.visible)return;
@@ -482,7 +513,7 @@ async function boot() {
       }});
   }
   if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>heat?.add(2));
-  Object.assign(globalThis,{__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__details:details});
+  Object.assign(globalThis,{__roadPanic:roadPanic,__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__details:details});
   controller=createWorldController(scene,camera,canvas,{
     waterLevel:()=>ocean?.waterHeight??0,
     groundHeight,carBlocked,

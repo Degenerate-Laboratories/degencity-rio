@@ -41,8 +41,8 @@ const cargo: Partial<Record<PropKind, [PropKind, number]>> = { stall: ["fruit", 
 export interface PropSpawn { kind: PropKind; x: number; y: number; z: number; yaw: number; cell?: string }
 export interface Prop extends PropSpawn { body: RigidBody; broken: boolean; gone: boolean }
 
-/** What frightened a walker: a shot, a blast, a fast car, a body on the ground, a gun pointed at it, or others running. */
-export type ThreatKind = "shot" | "blast" | "car" | "body" | "aim" | "panic";
+/** What frightened a walker: a shot, a blast, a fast car, a body on the ground, a gun pointed at it, a gun it saw drawn, or others running. */
+export type ThreatKind = "shot" | "blast" | "car" | "body" | "aim" | "gun" | "panic";
 /**
  * A walker's reaction, unset when calm. `alarmed` is the startled beat before it decides; `hiding` runs to cover
  * and crouches there; `returning` walks back along the way it came to the route it left.

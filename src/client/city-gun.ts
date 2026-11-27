@@ -206,6 +206,8 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     /** The wheel's slots, with rounds left in each magazine. */
     weapons() { return arms.map((a, i) => ({ id: a.id, icon:a.icon, name: a.name, magazine: a.magazine || undefined, ammo: i === held ? ammo : rounds[i] })); },
     get held() { return held; },
+    /** Aiming down the sights. */
+    get aiming() { return aiming; },
     /** Take a weapon from the wheel. Its magazine is as it was left. */
     equip,
     reset() {

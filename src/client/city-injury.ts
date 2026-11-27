@@ -120,6 +120,8 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     person.health=Math.max(0,person.health-amount);
     if(person.ped)person.ped.panic=2.8;
     street.scare(at.x,at.z,28,7);
+    // One who survives the hit flinches and stands a moment before it runs.
+    if(person.health>0){person.flinch=.8;if(person.ped?.mood==="alarmed")person.ped.freeze=Math.max(person.ped.freeze??0,.8);}
     if(!person.health && (!person.ragdoll || person.ped?.state==="down"))knock(person,{x:dir.x*3,y:1.2,z:dir.z*3});
     person.forced=true;
     person.injury??=new CityInjury(person,scene,drive,organs.scene,fx);

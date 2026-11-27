@@ -163,6 +163,48 @@ const add = did => { for (const k in seen) seen[k] += did[k]; };
 }
 fail(Object.values(seen).every(n => n > 0), `every response appears: ${JSON.stringify(seen)}`);
 
+// Gate 3: a drawn gun, drivers who panic, and a walker who survives a hit.
+{
+  const page = await open("at=copa");
+  const r = await page.evaluate(async () => {
+    const street = globalThis.__street, me = globalThis.__controller.state, d = p => Math.hypot(p.x - me.x, p.z - me.z);
+    // A walker 3 to 9 m off, turned to face the player, who is one of those that notice (about three in four).
+    // The nearest calm one is brought to 6 m from the player, 60° off its aim, facing it (those nearer have already reacted).
+    const camera = globalThis.__camera, look = camera.getWorldDirection(camera.position.clone());
+    const seer = street.peds.filter(p => p.state === "walk" && !p.external && p.spawn.look >= 0 && !p.mood && (p.spawn.look * 13.7) % 1 <= .75 && d(p) < 60).sort((a, b) => d(a) - d(b))[0];
+    if (seer) {
+      const side = Math.atan2(look.x, -look.z) + 1.05, x = me.x + Math.sin(side) * 6, z = me.z - Math.cos(side) * 6;
+      Object.assign(seer, { x, z, heading: Math.atan2(me.x - x, -(me.z - z)) }); Object.assign(seer.spawn, { ax: x, bx: x, az: z, bz: z });
+    }
+    await new Promise(r => setTimeout(r, 2500));
+    const gun = { found: !!seer, threat: seer?.threat, mood: seer?.mood };
+    // A shot by the avenue: drivers within 45 m flee, some leave their cars.
+    const cars = globalThis.__traffic.near(me.x, me.z, 45).filter(c => !c.abandoned);
+    // Stopped cars are left a third of the time: hold the nearest one still until its driver gets out.
+    const out = [], held = cars.sort((a, b) => d(a) - d(b))[0];
+    for (let i = 0; i < 20 && held && !held.abandoned; i++) { held.speed = 0; out.push(...globalThis.__roadPanic({ x: me.x, z: me.z }, 45, 10)); }
+    await new Promise(r => setTimeout(r, 3000));
+    const drivers = { near: cars.length, fleeing: cars.filter(c => c.fright > 0).length, left: cars.filter(c => c.abandoned).length, onFoot: out.length, running: out.filter(p => p.mood === "fleeing").length };
+    // A walker behind the player (out of the aim) hit for 35 survives, flinches, then gets away hurt.
+    const behind = p => (p.position.x - me.x) * look.x + (p.position.z - me.z) * look.z < 0;
+    const person = [...globalThis.__castPeople].filter(p => p.actor && p.ped && p.health > 0 && p.ped.state === "walk" && p.ped.spawn.look >= 0 && behind(p)).sort((a, b) => d(a.position) - d(b.position))[0];
+    let hit;
+    if (person) {
+      globalThis.__injuries.hit(person, { x: person.position.x, y: person.position.y + 1.2, z: person.position.z }, { x: 1, y: 0, z: 0 }, 35);
+      const flinch = person.flinch;
+      await new Promise(r => setTimeout(r, 2500));
+      hit = { flinch, health: person.health, mood: person.ped?.mood, state: person.ped?.state };
+    }
+    return { gun, drivers, hit };
+  });
+  console.log("     gate 3:", JSON.stringify(r));
+  fail(r.gun.found && r.gun.threat === "gun" && !!r.gun.mood, `a walker facing the drawn gun at under 9 m reacts (${r.gun.threat} · ${r.gun.mood})`);
+  fail(r.drivers.fleeing >= 1, `drivers flee a shot by the road: ${r.drivers.fleeing} of ${r.drivers.near} fleeing, ${r.drivers.left} left their cars, ${r.drivers.running} of ${r.drivers.onFoot} drivers running`);
+  fail(r.drivers.running === r.drivers.left, `every driver who left a car runs (${r.drivers.running} of ${r.drivers.left})`);
+  fail(r.hit && r.hit.flinch > 0 && r.hit.health === 65 && ["fleeing", "hiding", "cowering", "filming", "alarmed"].includes(r.hit.mood), `a walker hit for 35 flinches and reacts (${JSON.stringify(r.hit)})`);
+  await page.context().close();
+}
+
 // Two stars (patrol cars and their crews, no helicopter), standing still in the open and kept in sight for 45 s.
 const stand = async chaos => {
   const page = await open("at=copa&chaos=" + chaos);
