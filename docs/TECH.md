@@ -91,3 +91,65 @@ Start with one water draw plus one optional shore layer on low. Spend the next p
 **Baseline of the restored 2026-11-25 tree, measured 2026-11-26** (`make check-frame`, same machine and size). Advanced water off: frame callback 7.5–8.3 ms median, GPU 4–9 ms median and 8–12 ms p95, 597–730 draws, 2.3–2.5 M triangles, one callback of 105–112 ms at Copacabana while street actors load. Advanced water on: GPU 37.5–49.6 ms median. The Rio cast adds about 2 ms of CPU and 130–150 draws over the 2026-11-21 build.
 
 Load menu and shell first, then Vite chunks and starter map assets. Keep all required resources in the upload. Async-load physics, audio, world art and optional modes in bounded stages. Large sound, outfits and interiors can finish after initial control. Gate Play on two things only, the starter block’s collision and a supported initialized renderer. Set a timeout with a plain fallback and a Retry action if initialization fails. Try WebGPU, then WebGL2. If both fail, show an actionable desktop compatibility message without starting the game. Resume after a recoverable device or context loss with the same live local visit when possible. WebGPU-only enhancements cannot affect progression. Check native pointer lock and click-drag fallback under the hosted iframe. Test `1024×640`, `1366×768`, `1920×1080`, `2560×1440` and `3440×1440` and resize during play. Host facts and thresholds come from [OpenGame rules](https://opengame.io/rules), [Three.js](https://threejs.org/manual/pages/webgpurenderer) and [Pointer Lock documentation](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API).
+
+## Crowd rendering (E2 spike)
+
+`make review` → `/review/#gym/crowd-spike` draws one street skin (`city-office`, simplified from 12,917 to 1,750 triangles, 766 vertices, 66 bones, albedo baked to vertex colours) walking a 120 m × 120 m square, three ways. `make bake-crowd-spike` writes the bake (`tools/crowd/bake-crowd-spike.mjs`, 32 frames of the 1.23 s walk clip); `make check-crowd-spike` measures it. Review only: the game does not load any of it.
+
+- **Posed meshes (current).** The runtime's approach (`src/client/cast-lod.ts`): four walk poses, one instanced batch per pose, every person's matrix written on the CPU each frame.
+- **Vertex animation texture.** Posed positions and normals per vertex per frame in two half-float textures; the vertex shader reads two frames and blends them. One draw.
+- **Instanced skinning.** Per bone per frame, the 3 × 4 matrix that takes a rest vertex to its posed place, in a float texture; the vertex shader skins four influences and blends two frames (24 texel reads a vertex). One draw. The bake checks that the bone texture reproduces the posed mesh (largest error 0.2 µm).
+
+All three use the same mesh, lighting and standard material, and move the same people on the CPU every frame. No shadows.
+
+<!-- crowd-spike:start -->
+Measured 2026-11-27 by `make check-crowd-spike` at 1920 × 1080 on a 2× display (canvas at 1.5×), 300 frames each. CPU is the crowd update plus render submission; GPU is the render pass from timestamp queries (n/a where the backend gives none); interval is the median frame interval.
+
+| Renderer | Method | People | Draws | Triangles | CPU median / p95 ms | GPU median / p95 ms | Interval ms | Animation textures | Download (gzip) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| WebGPU | Posed meshes (current) | 500 | 6 | 0.88 M | 0.40 / 1.00 | 1.08 / 1.13 | 16.70 | 0 KB | 47 KB |
+| WebGPU | Posed meshes (current) | 2,000 | 6 | 3.50 M | 0.70 / 1.70 | 2.96 / 3.04 | 16.70 | 0 KB | 47 KB |
+| WebGPU | Posed meshes (current) | 5,000 | 6 | 8.75 M | 0.90 / 2.30 | 6.83 / 7.47 | 16.70 | 0 KB | 47 KB |
+| WebGPU | Vertex animation texture | 500 | 3 | 0.88 M | 0.40 / 1.00 | 1.04 / 1.12 | 16.70 | 383 KB | 307 KB |
+| WebGPU | Vertex animation texture | 2,000 | 3 | 3.50 M | 0.30 / 0.50 | 2.78 / 2.94 | 16.70 | 383 KB | 307 KB |
+| WebGPU | Vertex animation texture | 5,000 | 3 | 8.75 M | 0.50 / 0.60 | 5.95 / 6.74 | 16.70 | 383 KB | 307 KB |
+| WebGPU | Instanced skinning | 500 | 3 | 0.88 M | 0.30 / 0.80 | 1.03 / 1.06 | 16.70 | 99 KB | 115 KB |
+| WebGPU | Instanced skinning | 2,000 | 3 | 3.50 M | 0.30 / 0.40 | 2.79 / 2.84 | 16.70 | 99 KB | 115 KB |
+| WebGPU | Instanced skinning | 5,000 | 3 | 8.75 M | 0.50 / 0.60 | 4.96 / 8.16 | 16.70 | 99 KB | 115 KB |
+| WebGL 2 | Posed meshes (current) | 500 | 6 | 0.88 M | 0.20 / 0.40 | 2.24 / 2.67 | 16.70 | 0 KB | 47 KB |
+| WebGL 2 | Posed meshes (current) | 2,000 | 6 | 3.50 M | 0.40 / 0.50 | 4.80 / 5.41 | 16.70 | 0 KB | 47 KB |
+| WebGL 2 | Posed meshes (current) | 5,000 | 6 | 8.75 M | 0.60 / 0.70 | 7.46 / 9.28 | 16.70 | 0 KB | 47 KB |
+| WebGL 2 | Vertex animation texture | 500 | 3 | 0.88 M | 0.30 / 0.40 | 2.27 / 2.56 | 16.70 | 383 KB | 307 KB |
+| WebGL 2 | Vertex animation texture | 2,000 | 3 | 3.50 M | 0.30 / 0.80 | 4.96 / 5.86 | 16.70 | 383 KB | 307 KB |
+| WebGL 2 | Vertex animation texture | 5,000 | 3 | 8.75 M | 0.50 / 0.70 | 9.68 / 11.23 | 16.70 | 383 KB | 307 KB |
+| WebGL 2 | Instanced skinning | 500 | 3 | 0.88 M | 0.30 / 0.40 | 2.15 / 6.77 | 16.70 | 99 KB | 115 KB |
+| WebGL 2 | Instanced skinning | 2,000 | 3 | 3.50 M | 0.30 / 0.40 | 4.77 / 5.43 | 16.70 | 99 KB | 115 KB |
+| WebGL 2 | Instanced skinning | 5,000 | 3 | 8.75 M | 0.50 / 0.60 | 6.41 / 9.31 | 16.70 | 99 KB | 115 KB |
+<!-- crowd-spike:end -->
+
+These runs shared the GPU with other agents' browsers, so single GPU figures move by up to 1 ms between runs; an earlier run the same day gave 1.80, 1.64 and 2.49 ms for VAT, skinning and posed meshes at 2,000 on WebGPU. Rerun serially before quoting a figure as final.
+
+**What the numbers say.** The animation method barely moves the GPU cost: it follows triangles. About 1 ms for 0.9 M triangles, about 3 ms for 3.5 M and 5–7 ms for 8.75 M on WebGPU, whichever method draws them. Neither VAT nor skinning won consistently at 5,000 across the two runs. So the decision rests on draws, CPU, memory, motion quality and what each method can grow into:
+
+| | Posed meshes | Vertex animation texture | Instanced skinning |
+| --- | --- | --- | --- |
+| Draws in the city | characters × poses (4 walk, 10 in all; up to 430 batches today) | one per character | one per character |
+| CPU at 5,000 | 0.9–1.0 ms (a matrix per person per frame, sorted into pose batches) | 0.5 ms (four floats per person) | 0.5 ms (four floats per person) |
+| Animation memory per character and clip | none (geometry per pose instead) | 383 KB, grows with vertices × frames | 99 KB float (50 KB half), grows with bones × frames, same for every mesh LOD of that skin |
+| 25 characters × 4 clips | 47 KB download each, 10 poses | 38 MB textures, 30 MB download | 10 MB textures (5 MB half), 11 MB download |
+| Motion | four poses a cycle, visible stepping, no blending | smooth, blends frames; blending clips needs both clips' textures | smooth; clips blend and cross-fade in the shader, hit and fall clips are more rows |
+
+**Decision.** Instanced skinning from a bone texture is the animated-instance method for both the middle and the far tier. Its GPU cost matched the vertex animation texture within noise, it needs a quarter of the memory at this mesh size and less for coarser meshes, one bone texture drives every mesh LOD of a skin, and it cross-fades clips, which E1 (flee, cower) and E4 (hit and fall clips) need. The vertex animation texture is not adopted: a second pipeline with no measured GPU win. Posed meshes retire for walkers once E3 lands the new tiers. At 2,000 people on WebGPU instanced skinning took 2.79 ms GPU median in the table above, under the 3 ms budget (`make check-crowd-spike ARGS="--gate skin"`).
+
+**LOD ladder** (starting distances; E3 tunes them against `make check-frame`):
+
+| Tier | Distance | Drawn as | Cap | Behaviour |
+| --- | --- | --- | --- | --- |
+| Hero | 0–25 m | Full skinned VRM actor (`street-actor.ts`), AnimationMixer, gore, injury, ragdoll | 24 (today's cap) | Full physics and injury |
+| Middle | 25–70 m | Instanced skinning, 1,750-triangle mesh, four influences, clip cross-fades | about 600 | Cheap steering; baked hit and fall clips (E4) |
+| Far | 70–150 m | Instanced skinning on the same bone texture, a mesh of about 500 triangles with one or two influences, walk and idle only | about 2,000 | Statistical placement |
+| Cards | 150 m and beyond | Camera-facing impostor cards from a per-character direction atlas (as the trees' octahedral atlas), or culled | as density needs | None |
+
+Transitions are dithered: across a 4 m band both representations draw and a per-instance fade value drives a screen-door (alpha-hash) discard, with 2 m of hysteresis so people on a boundary do not flicker. Crowd budget: about 2 M triangles and 3 ms GPU at 1920 × 1080 on the M4 Max, the owner's target machine for now.
+
+**Not measured in the spike.** Several characters at once (draws are projected above, not measured), shadows, the 500-triangle far mesh, impostor cards, dithered fades and integrated GPUs. E3 measures them in the city.
