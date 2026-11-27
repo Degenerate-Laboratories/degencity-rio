@@ -1,4 +1,4 @@
-// Watches ambient traffic in the running game (dev server on 5174) with the player standing on foot, and fails when
+// Watches ambient traffic in the running game (dev server, default http://127.0.0.1:5173, or the base URL argument) with the player standing on foot, and fails when
 // it jams, drives through itself, pushes the parked race car or costs too much. Usage:
 // node scripts/check-traffic.mjs [lapa|copa ...] [--classic]
 // Lapa is watched for 180 s and Copacabana for 120 s. Every 10 s it records the live cars, the moving ones (over
@@ -25,6 +25,7 @@
 import { chromium } from "@playwright/test";
 
 const runs = { lapa: { query: "", seconds: 180 }, copa: { query: "at=copa", seconds: 120 } };
+const base = process.argv.slice(2).find(a => /^https?:/.test(a)) ?? "http://127.0.0.1:5173";
 const picked = process.argv.slice(2).filter(a => a in runs);
 const classic = process.argv.includes("--classic");
 const limits = { moving: 20, after: 30, overlapsPerMinute: 100, p95: 1.2, redEntries: 0, zoneOverlaps: 0, boxStop: 5, greenStop: 30, raceCar: .2, sideBySide: { copa: .5 }, sideSamples: 10 };
@@ -36,7 +37,7 @@ async function watch(name, { query, seconds }) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
-  await page.goto(`http://127.0.0.1:5174/?${[query, classic ? "traffic=classic" : ""].filter(Boolean).join("&")}`);
+  await page.goto(`${base}/?${[query, classic ? "traffic=classic" : ""].filter(Boolean).join("&")}`);
   await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
   await page.click("#play");
   await page.waitForFunction(() => globalThis.__traffic && globalThis.__controller, null, { timeout: 60000 });

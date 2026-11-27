@@ -1,4 +1,4 @@
-// Drives the race car into traffic cars in the running game (dev server on 5174) and checks what each hit does.
+// Drives the race car into traffic cars in the running game (dev server, default http://127.0.0.1:5173; pass another base URL as the first argument) and checks what each hit does.
 // Usage: node scripts/check-collide.mjs
 // For each closing speed (1.5, 5 and 14 m/s) it picks a car with a body near the race car and places the race car
 // 1.2 m behind it and, separately, 1.2 m beside a stopped one facing its flank. Inputs are held off and the race car
@@ -14,6 +14,7 @@
 // 0.5 m below the ground. It also reports the cost of the drive step.
 import { chromium } from "@playwright/test";
 
+const base = process.argv[2] ?? "http://127.0.0.1:5173";
 const speeds = [1.5, 5, 14], sides = ["rear", "side"], rooms = [1, 20];
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
 const failures = [];
@@ -22,7 +23,7 @@ async function run() {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
-  await page.goto("http://127.0.0.1:5174/");
+  await page.goto(`${base}/`);
   await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
   await page.click("#play");
   await page.waitForFunction(() => globalThis.__traffic?.debug?.graph && globalThis.__raceCar && globalThis.__streetLife?.bodies && globalThis.__heat, null, { timeout: 60000 });

@@ -383,7 +383,7 @@ Keys come from `/keys` with a wallet sign-in and draw on prepaid credits. So Alp
 **Dependencies.** ElevenLabs or Pioneer key in the authoring shell for generated sets. Weapon sets follow E6's reload classes; bark sets follow E1's states; police cues follow E5. The context merge and loader (tasks 2–3) can start at once.
 
 ### Housekeeping
-- `check-collide` and `check-traffic` are hard-wired to port 5174 while `make dev` serves 5173; make them take the base URL like `check-chaos`.
+- Done (`epic/h-ports`): `make dev` and `make review` listen on `PORT` (default 5173, strict) and every browser check opens `BASE` (default `http://127.0.0.1:$(PORT)`); no script is hard-wired to 5174 any more. Second server: `make dev PORT=5191`, then `make check-chaos BASE=http://127.0.0.1:5191`.
 - `check-frame` crowd scenarios (forecourt, firefight, car through a crowd) from Phase 0 are still to add; E1 and E3 need them. This is E1 task 1.
 
 ## Ultracode execution order

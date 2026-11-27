@@ -1,4 +1,4 @@
-// Validates the compiled lane graph, src/world/data/lanes.bin, offline and in the running game (dev server on 5174).
+// Validates the compiled lane graph, src/world/data/lanes.bin, offline and in the running game (dev server, default http://127.0.0.1:5173, or the base URL argument).
 // Usage: node scripts/check-lanes.mjs [--images <dir> [--at x,z,r]...]
 // Offline: file size; the share of spawn candidates in the largest strongly connected component of the routable graph
 // (never into, out of or through a parking aisle or driveway, never by an edge connector; a lane change to the
@@ -24,6 +24,7 @@ const MIN_LANE = 2;                 // m: compile-lanes.py's shortest lane next 
 const REVIEW_APPROACHES = 6, REVIEW_SIZE = 60;  // intersections listed for review: more approaches, or a larger hull (m)
 const LOAD_MS = 50;                 // lanes.ts load budget in the browser
 const PAINT_MEDIAN = .15, PAINT_P95 = .5;  // m: lane centre to the middle of its painted gap
+const base = process.argv.slice(2).find(a => /^https?:/.test(a)) ?? "http://127.0.0.1:5173";
 const images = process.argv.includes("--images") ? process.argv[process.argv.indexOf("--images") + 1] : undefined;
 const failures = [];
 
@@ -221,7 +222,7 @@ const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=m
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 const errorsInPage = [];
 page.on("pageerror", e => errorsInPage.push(String(e)));
-await page.goto("http://127.0.0.1:5174/");
+await page.goto(`${base}/`);
 await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
 await page.click("#play");
 await page.waitForFunction(() => globalThis.__traffic && globalThis.__controller, null, { timeout: 60000 });

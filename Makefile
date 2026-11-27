@@ -1,4 +1,9 @@
 # Thin wrappers over the package.json scripts.
+
+# Dev and review servers listen on PORT; browser checks open BASE. Run a second server beside another with
+# `make dev PORT=5191` and point checks at it with `make check-chaos BASE=http://127.0.0.1:5191`.
+PORT ?= 5173
+BASE ?= http://127.0.0.1:$(PORT)
 .PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev
 
 help:
@@ -14,10 +19,10 @@ check-worldgen:
 	npm run check:worldgen
 
 dev:
-	npm run dev
+	npm run dev -- --port $(PORT) --strictPort
 
 review:
-	npm run review
+	npm run review -- --port $(PORT) --strictPort
 
 build:
 	npm run build
@@ -42,17 +47,17 @@ check-combat:
 check-driving:
 	node scripts/check-driving-sim.mjs
 
-# Bakes the workshop interior for Davi and Lia into src/gyms/combat/assets/models/<id>-interior.{json,bin} (review server on 5173).
+# Bakes the workshop interior for Davi and Lia into src/gyms/combat/assets/models/<id>-interior.{json,bin} (review server on BASE).
 # ARGS="--check" verifies the shipped files are byte-identical to a fresh bake of the current glb.
 .PHONY: bake-combat-interior
 bake-combat-interior:
-	node scripts/bake-combat-interior.mjs $(ARGS)
+	node scripts/bake-combat-interior.mjs --base $(BASE) $(ARGS)
 
-# Court wound harness on real WebGPU (review server on 5173). ARGS="--wp <n> [--cast davi|lia]" picks a work package's
+# Court wound harness on real WebGPU (review server on BASE). ARGS="--wp <n> [--cast davi|lia]" picks a work package's
 # section; --wp 0 records the baseline. Captures go to $$RIO_CAPTURES/wp<n> (default artifacts/combat-wounds).
 .PHONY: check-combat-wounds
 check-combat-wounds:
-	node scripts/check-combat-wounds.mjs $(ARGS)
+	node scripts/check-combat-wounds.mjs --base $(BASE) $(ARGS)
 
 # The gym's car on the city's own streets: ground streaming and a drive down Avenida Atlântica.
 check-city-drive:
@@ -82,25 +87,25 @@ blog-preview:
 	BLOG_DRAFTS=1 node scripts/build-milestones.mjs dist-preview
 	cd dist-preview && python3 -m http.server 4180 --bind 127.0.0.1
 
-# Story: compile the screenplay, then play it in the running game (dev server on 5174) and check the staging.
+# Story: compile the screenplay, then play it in the running game (dev server on BASE) and check the staging.
 .PHONY: check-story
 check-story:
 	node scripts/build-story.mjs --check
-	node scripts/check-story-places.mjs
-	node scripts/check-story.mjs
+	node scripts/check-story-places.mjs $(BASE)
+	node scripts/check-story.mjs $(BASE)
 
-# Ambient traffic in the running game (dev server on 5174): Lapa 180 s and Copacabana 120 s on foot. Fails on
+# Ambient traffic in the running game (dev server on BASE): Lapa 180 s and Copacabana 120 s on foot. Fails on
 # jams (under 20 moving cars), cars driving through each other (over 100 overlap samples a minute) or cost.
 .PHONY: check-traffic
 check-traffic:
-	node scripts/check-traffic.mjs
+	node scripts/check-traffic.mjs $(BASE)
 
-# Traffic cars as solid bodies in the running game (dev server on 5174): drives the race car into stopped cars at
+# Traffic cars as solid bodies in the running game (dev server on BASE): drives the race car into stopped cars at
 # 1.5, 5 and 14 m/s from behind and from the side. Fails when a bump wrecks or gives heat, a knock or wreck does not
 # happen, a wreck loses its momentum or a traffic car falls through the ground.
 .PHONY: check-collide
 check-collide:
-	node scripts/check-collide.mjs
+	node scripts/check-collide.mjs $(BASE)
 
 # Traffic lane graph: compiles src/world/data/lanes.bin from regional.json, traffic-controls.json and the cached,
 # checksummed Geofabrik PBF (no download). WORLD_PY is the build venv with pyosmium and shapely.
@@ -110,20 +115,20 @@ OSM_CACHE ?= /Volumes/DQ-External/degen-labs/degencity/.cache
 lanes:
 	$(WORLD_PY) tools/world/compile-lanes.py $(OSM_CACHE)/sudeste-261108.osm.pbf --node-index $(OSM_CACHE)/southeast-node-locations.idx
 
-# Checks lanes.bin offline and in the running game (dev server on 5174): size, connectivity, signals, connectors on
+# Checks lanes.bin offline and in the running game (dev server on BASE): size, connectivity, signals, connectors on
 # drivable ground, load time and the level-aware lookup. Add ARGS="--images <dir>" for debug maps of Copacabana and Lapa.
 check-lanes:
-	node scripts/check-lanes.mjs $(ARGS)
+	node scripts/check-lanes.mjs $(BASE) $(ARGS)
 
-# Frame budget of the running game (dev server on 5173) at 1920 × 1080 on a 2× display: CPU time of the game's frame
+# Frame budget of the running game (dev server on BASE) at 1920 × 1080 on a 2× display: CPU time of the game's frame
 # callback, GPU time of its passes, draws and triangles, on foot in Lapa and Copacabana and driving at Copacabana.
 # Fails when a p95 goes over the 60 fps budget. `make check-frame WATER=advanced` measures the advanced water.
 .PHONY: check-frame
 check-frame:
-	node scripts/check-frame.mjs http://127.0.0.1:5173 "$(if $(WATER),water=$(WATER))" --big --gate
+	node scripts/check-frame.mjs $(BASE) "$(if $(WATER),water=$(WATER))" --big --gate
 
-# Chaos gate 1 in the running game (dev server on 5173): walkers run from a shot and stay out of walls, knocked-down
+# Chaos gate 1 in the running game (dev server on BASE): walkers run from a shot and stay out of walls, knocked-down
 # bodies stay on the ground, and at two stars Chaos mode puts a standing player down faster than the ordinary game.
 .PHONY: check-chaos
 check-chaos:
-	node scripts/check-chaos.mjs
+	node scripts/check-chaos.mjs $(BASE)

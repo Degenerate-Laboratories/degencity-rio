@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 
-const base = process.argv[2] || "http://127.0.0.1:5174/";
+const base = process.argv[2] || "http://127.0.0.1:5173/";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage();
