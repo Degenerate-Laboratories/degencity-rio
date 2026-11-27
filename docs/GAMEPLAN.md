@@ -95,47 +95,321 @@ Measure draws, triangles, GPU ms, texture memory and download size for each. Wor
 
 ## Next epics
 
-In order. Each one is a branch, ends at a playable gate, and states its frame budget up front (today: about 8 ms CPU, 6–10 ms GPU at 1920 × 1080 on 2×, M4 Max, advanced water off).
+In order. Each epic is one branch, ends at a playable gate, and states its frame budget up front. Baseline today: about 8 ms CPU and 6–10 ms GPU a frame at 1920 × 1080 on a 2× display, M4 Max, advanced water off. "Within baseline" means p95 from `make check-frame` is at most 8 ms CPU and 10 ms GPU, in the scenarios the epic names. Every gate also runs the checks the epic touches on WebGPU and WebGL 2.
+
+E6 (weapons) and the owner's Blender realism pass are merged into one epic, **E6 · Weapons realism**. E10 is not used. Sound is the new **E9**.
 
 ### E1 · Crowd reactions (Chaos gate 2)
-The world reacts. Today walkers only run directly away and then walk back to their route.
-- Panic spreads person to person: a fleeing walker scares those it passes; a body on the ground scares those who see it.
-- Responses by temperament: run, take cover behind cars and walls, cower, hands up when a gun points at them, film from a distance, shout.
-- Return to routes along walkable ground, not straight through buildings.
-- Voice barks per group (beachgoer, street, police) from the existing `citySound.shout`.
-- **Gate:** `check-chaos` counts fled / hid / cowered / filmed after a shot, a car along the promenade and a blast in a plaza; nobody inside a wall; no frame budget regression.
+
+**Goal.** The crowd reacts to violence in readable, varied ways and recovers without clipping through the city.
+
+**Scope**
+- Threat events: gunshot, blast, speeding car, body on the ground, gun pointed at a person.
+- Panic that spreads person to person: a fleeing walker scares those it passes; a body scares those who see it.
+- Responses by temperament: run, take cover behind cars and walls, cower, hands up when aimed at, film from a distance, shout.
+- Return to the route along walkable ground.
+- Barks per group (beachgoer, street, police) through the existing `citySound.shout`. Recorded barks come in E9.
+
+**Out of scope.** New animation clips beyond poses already on the cast, new crowd rendering (E2), more people (E3), police tactics (E5).
+
+**Tasks**
+1. Add the `check-frame` crowd scenarios (forecourt, 10-second firefight, car through a crowd). Record the baseline.
+2. Threat event bus: one function that emits a typed threat with position and radius; wire gunshot, blast, car and body.
+3. Per-walker state machine: calm, alarmed, fleeing, hiding, cowering, hands-up, filming, returning. Temperament from the walker seed.
+4. Panic spread: alarmed walkers raise neighbours inside a short radius, with a decay so it settles.
+5. Cover finder: nearest parked car or wall edge away from the threat, from data already streamed in.
+6. Return path along walkable ground (street cells and sidewalks), never a straight line through a building.
+7. Barks per group with a cooldown, chosen by state.
+8. Extend `check-chaos` with the counts and the inside-a-wall test.
+
+**Files likely touched.** `src/client/main.ts`, `src/client/city-crowd.ts`, `street-life.ts`, `street-actor.ts`, `src/client/city-sound.ts`, `scripts/check-chaos.mjs`, `scripts/check-frame.mjs`, `Makefile`.
+
+**Gate.** `make check-chaos` counts fled, hid, cowered and filmed after a shot in a crowd, a car along the promenade and a blast in a plaza; every response appears at least once; zero walkers inside a wall. `make check-frame` crowd scenarios within baseline.
+
+**Frame budget.** Within baseline; reaction logic adds at most 1 ms CPU at the forecourt.
+
+**Dependencies.** None. Housekeeping item 2 is task 1 here.
 
 ### E2 · Crowd rendering spike (timeboxed, two days)
-Phase 2 above: current posed meshes vs vertex animation texture vs instanced skinning, one character, at 500 / 2,000 / 5,000.
-- **Gate:** a decision with numbers in `docs/TECH.md` and a LOD ladder (hero skinned + gore near, animated instances middle, cards far).
+
+**Goal.** Decide with numbers how crowds are drawn near, mid-distance and far.
+
+**Scope**
+- One character, three ways: current posed meshes, vertex animation textures, instanced skinning.
+- 500, 2,000 and 5,000 instances.
+- Measure draws, triangles, CPU ms, GPU ms, texture memory and download size.
+
+**Out of scope.** Shipping any of it in the city. That happens in E3.
+
+**Tasks**
+1. A standalone review page under `/review/` with the three options and an instance-count control.
+2. Bake one walk clip as a vertex animation texture from a 1.5–3k triangle far model.
+3. Bake bone matrices to a texture and skin in the vertex shader.
+4. Probe script that records the numbers per option and count, on both renderers.
+5. Write the decision and the LOD ladder in `docs/TECH.md`.
+
+**Files likely touched.** New `src/review/crowd-spike.ts`, a new bake script under `tools/`, a new `scripts/check-crowd-spike.mjs`, `docs/TECH.md`.
+
+**Gate.** The decision table in `docs/TECH.md`, produced by `scripts/check-crowd-spike.mjs`, and a ladder: hero skinned actors with gore near, animated instances in the middle, cards far, with dithered transitions.
+
+**Frame budget.** Not in the city. The chosen option must draw 2,000 people under 3 ms GPU.
+
+**Dependencies.** None. Can run beside E1.
 
 ### E3 · Population and density
-Phase 3: zones from the map data with their own rosters (beach cast on the sand, city cast on streets and plazas), density by time of day, simulation tiers to match E2's ladder. Ten times today's people within 60 m of the player at Copacabana.
-- **Gate:** density per zone inside the frame budget; flyover and walk-through at fixed cameras.
+
+**Goal.** Beach people on the sand and city people in the streets, with ten times today's people within 60 m of the player at Copacabana.
+
+**Scope**
+- Zones from the map data: sand, promenade, street, plaza, favela.
+- A roster, activities and density by time of day per zone.
+- Simulation tiers to match E2's ladder: full physics and injury near, cheap steering in the middle, statistical placement far.
+- The renderer E2 chose.
+
+**Out of scope.** New cast models. Favela geometry (E8).
+
+**Tasks**
+1. Zone map from existing map data, with a debug overlay.
+2. Roster and density tables per zone and hour.
+3. Implement the E2 middle and far tiers in the city.
+4. Simulation tiers and promotion and demotion between them as the player moves.
+5. Spawn and despawn with no visible popping (dithered transitions).
+6. Record today's count within 60 m at Copacabana in `docs/TECH.md` before any change, so 10× has a fixed number. `check-city-crowd` counts per zone and the 60 m density at Copacabana.
+
+**Files likely touched.** `src/client/city-crowd.ts`, `street-life.ts`, `cast-lod.ts`, `scripts/check-city-crowd.mjs` (exists, no `make` target yet: add `make check-city-crowd`), `scripts/check-frame.mjs`, `docs/TECH.md`.
+
+**Gate.** `scripts/check-city-crowd.mjs` reports per-zone density on target and 10× today's count within 60 m at Copacabana; `make check-frame` within baseline; flyover and walk-through at the fixed cameras.
+
+**Frame budget.** Within baseline at the Copacabana beach front at 10× density.
+
+**Dependencies.** E2's decision. E1's state machine must run on the near tier.
 
 ### E4 · Mass destruction tiers
-Near people keep the full ragdoll and injury system; the middle tier gets baked hit and fall clips; the far tier is removed with a puff. Cap and recycle bodies so a massacre does not grow memory.
-- **Gate:** a 60-second firefight with 50+ casualties stays inside budget; zero bodies out of the world.
+
+**Goal.** A massacre stays inside the budget and leaves nothing out of the world.
+
+**Scope**
+- Near: the full ragdoll and injury system.
+- Middle: short pre-made hit and fall clips.
+- Far: removed.
+- Cap and recycle bodies so memory stays flat.
+
+**Out of scope.** New gore art. Police response (E5).
+
+**Tasks**
+1. Bake hit and fall clips for the middle tier in the E2 format.
+2. Tier choice at the moment of death by distance and current body count.
+3. Body cap with oldest-first recycling.
+4. Recovery rule for any part below the ground.
+5. A 60-second firefight scenario in `check-frame` and `check-chaos`.
+
+**Files likely touched.** `src/client/city-injury.ts`, `cast-ragdoll.ts`, `traffic-bodies.ts`, `scripts/check-chaos.mjs`, `scripts/check-city-injuries.mjs`, `scripts/check-frame.mjs`.
+
+**Gate.** `make check-chaos` firefight: 50+ casualties in 60 seconds, zero bodies out of the world, JS heap at the end within 10% of the 10-second mark; `make check-frame` p95 within baseline in that scenario.
+
+**Frame budget.** Within baseline during the firefight, with no hitch over 33 ms.
+
+**Dependencies.** E2 (clip format) and E3 (tiers).
 
 ### E5 · Stars with teeth, part 2
-Chaos mode beyond gate 1: officers use cover and flank, roadblocks at three stars, helicopter spotlight and sniper at four, armour and tank at five, and a survival score with a share-free local leaderboard.
-- **Gate:** play-tested runs: median survival under 3 minutes from first star in Chaos mode; ordinary mode stays winnable.
 
-### E6 · Weapons
-Phase 5: textured models with UVs and provenance per class, draw / fire / reload / empty reload / shell ejection, third-person carry. The armory already uses fictional names (`CR-9 Sidearm`…); keep it so.
-- **Gate:** each weapon reviewed in the zoo and gym at the fixed viewmodel camera; armory check passes.
+**Goal.** Chaos mode is short and hard: half of Chaos runs end within 3 minutes of the first star. Ordinary mode stays winnable.
+
+**Scope**
+- Officers use cover and flank.
+- Roadblocks at three stars.
+- Helicopter spotlight and sniper at four.
+- Armour and tank at five.
+- A survival score with a local leaderboard, nothing sent anywhere.
+
+**Out of scope.** Online leaderboards. New vehicle models.
+
+**Tasks**
+1. Cover and flank for officers, reusing E1's cover finder.
+2. Roadblock placement on the road graph ahead of the player.
+3. Helicopter spotlight and sniper with a visible tell before each shot.
+4. Armour and tank behaviour at five stars.
+5. Survival score and local leaderboard in `localStorage`.
+6. A bot run in `check-chaos` that records time to death from the first star.
+
+**Files likely touched.** `src/client/heat.ts`, `encounters.ts`, `chopper.ts`, `city-gun.ts`, `main.ts`, `src/client/city-sound.ts`, `scripts/check-chaos.mjs`.
+
+**Gate.** `make check-chaos` bot runs: median survival under 3 minutes from the first star in Chaos mode; ordinary mode bot survives a two-star chase in at least 4 of 5 runs; owner play-test.
+
+**Frame budget.** Within baseline at five stars with the tank and the helicopter on screen.
+
+**Dependencies.** E1 (cover finder). E4 helps but is not required.
+
+### E6 · Weapons realism (folds in the Blender realism pass)
+
+**Goal.** Every weapon looks real up close, is held properly with both hands, and reloads the way its class does.
+
+**Where it starts.** 29 of 32 weapons are untextured, vertex-coloured meshes from the CGTrader "Low Poly Weapon Asset Pack" (r2detta, Royalty Free, no AI), baked by `tools/combat/pack-court-weapons.py` into `court-armory.rio64` with no UVs and the magazine merged into the gun. The launcher and blades are built in code (`weapon-art.ts`). Only the P226 rig (`p226.glb`) has real parts, a hand grip and a reload, and every gun runs its pistol choreography. Right-hand placement is one number along the gun; there is no left-hand or foregrip target. Blender 5.1.1 is installed.
+
+**Scope**
+- A Blender source scene per weapon with named parts: Body, Slide / Bolt / ChargingHandle, Magazine, Trigger, and Hammer, Pump or Rotor where they exist.
+- Named points: Muzzle, EjectionPort, GripR, GripL (or Foregrip), MagWell. The P226 node names are the template.
+- UV-unwrapped parts, a shared PBR material atlas, KTX2 textures, exported as GLB.
+- Support-hand IK aimed at GripL in first person (`viewmodel.ts:221`) and a matching left-arm solve in third person (`character.ts`).
+- Moving slide or bolt and pump fore-end driven by the existing `slideT` cycle; a separate magazine mesh for the drop through `magazineWorld`.
+- Reload timelines per class: box or stick magazine, belt (M249, M60), shell by shell (pump, sawed-off, revolver cylinder), single shot (launcher), minigun, charging handle versus slide release, tactical versus empty.
+- Fictional names throughout, as the armory does now (`CR-9 Sidearm`…).
+
+**Out of scope.** New weapons beyond the 32. AI-generated models or AI-made derivatives of the pack (the licence forbids AI use; no Meshy). Weapon sounds (E9).
+
+**Tasks**
+1. Blender export script under `tools/combat/` that writes GLB with the named parts and points, and a checklist from `docs/ART.md:41` and `docs/CHARACTER-PIPELINE.md`.
+2. Add per-weapon fields to `weapons.ts`: reload class, grip points, part names.
+3. Rework the sidearm first, from the P226 rig, as the reference.
+4. One long gun per reload class (carbine, pump, support, launcher, minigun) to prove each timeline.
+5. Support-hand IK on GripL in first person; left-arm solve in third person.
+6. Slide, bolt and pump motion and the magazine drop for GLB weapons.
+7. Hand-model the remaining weapons in batches of about six, each batch its own commit.
+8. Load GLBs in place of `court-armory.rio64`, keeping it as the fallback until every ID has a GLB.
+9. Show pack models and the new GLBs in `src/review/all-zoo.ts`.
+10. Extend `check-combat-armory.mjs`: named nodes, grip points and a reload pass per class.
+11. Rows in `credits.ts` and `public/world-credits.txt` per rebuilt model, and Blender authoring notes.
+
+**Files likely touched.** `src/gyms/combat/weapons.ts`, `weapon-art.ts`, `court-armory.ts`, `court-armory.rio64`, `viewmodel.ts`, `character.ts`, `credits.ts`, `src/gyms/combat/assets/models/`, `tools/combat/pack-court-weapons.py` and a new Blender export script, `scripts/check-combat-armory.mjs`, `src/review/all-zoo.ts`, `public/world-credits.txt`, `docs/ART.md`.
+
+**Gate.** `node scripts/check-combat-armory.mjs` (add a `make check-combat-armory` target; `make check-combat` runs only the sim check) passes with every weapon as a GLB with named nodes and grip points and a reload pass per class, on both renderers and offline. Each weapon reviewed by the owner in the zoo and gym at the fixed viewmodel camera.
+
+**Frame budget.** Within baseline. Each weapon GLB under 300 KB with KTX2; the held weapon adds under 0.3 ms GPU.
+
+**Dependencies.** None on other epics. Can run beside E1–E5; most files are in `src/gyms/combat/`, but `src/review/all-zoo.ts` and `public/world-credits.txt` are shared with E7, E8 and E9 (rebase on merge). Weapon sounds wait for E9.
 
 ### E7 · City look
-Phase 1: per-window facades, per-building tint and weathering, coastal haze and grade, building impostors with dithered dissolves.
-- **Gate:** four fixed cameras before and after, budget no worse.
+
+**Goal.** The city reads as Rio at street level and from the air.
+
+**Scope**
+- Per-window facades: UVs as (window column, storey), each window with its own tint, blinds and reflectivity, a share lit at dusk.
+- Per-building wall tint from its seed, dirt at the foot, rain streaks.
+- Humid coastal haze and a softer grade in place of plain exponential fog.
+- Distant buildings as impostors that fade in and out with dithered dissolves, using the octahedral atlas already vendored for trees.
+- Ideas from the SmartImposter review written in our own shaders; none of its code or assets.
+
+**Out of scope.** Favela geometry (E8). New building shapes.
+
+**Tasks**
+1. Fixed review cameras (four) and before screenshots.
+2. Facade UVs and the window shader.
+3. Wall tint, dirt and streaks.
+4. Haze and grade.
+5. Building impostor bake and dissolve.
+6. After screenshots and a frame probe.
+
+**Files likely touched.** `src/world/building-frontages.ts`, `city-materials.ts`, `city.ts`, `src/client/light.ts`, `scripts/check-frontages.mjs`, `scripts/check-world.mjs`, `scripts/check-frame.mjs`.
+
+**Gate.** `node scripts/check-frontages.mjs` and `make check-frame` pass (no `make` target for frontages yet: add one); four fixed cameras before and after, looked at by the owner.
+
+**Frame budget.** No worse than baseline; impostors should lower GPU in the flyover.
+
+**Dependencies.** None. Touches the world and building files, not crowds or weapons.
 
 ### E8 · Favela kit (lower priority)
-The Unreal pack is owned under a multi-platform licence. Export a small kit to glTF through Unreal Editor, compress, record provenance, rebuild one Santa Marta block as the proof.
+
+**Goal.** Prove the Unreal favela pack can ship in a browser build.
+
+**Scope.** Export a small kit to glTF through Unreal Editor, compress, record provenance, rebuild one Santa Marta block.
+
+**Out of scope.** The whole favela. Any file whose terms do not allow redistribution in a web build.
+
+**Tasks**
+1. Record the pack's licence and proof of the multi-platform purchase in the provenance record.
+2. Pick 10–20 modular pieces; export to glTF from Unreal Editor.
+3. Compress (KTX2, mesh quantization) and check size.
+4. Rebuild one Santa Marta block from the kit.
+
+**Files likely touched.** New `tools/favela/`, the Santa Marta set under `src/`, `public/world-credits.txt`, `docs/ART.md`.
+
+**Gate.** `make check-worldgen` and `node scripts/check-walks.mjs` pass on the rebuilt block; owner review at a fixed camera.
+
+**Frame budget.** Within baseline at Santa Marta.
+
+**Dependencies.** None. Lowest priority.
+
+### E9 · Sound: effects, voices and music
+
+**Goal.** The game sounds like a city under fire: real weapon sounds per class, spatial crowd and police voices, city ambience and music that rises with the wanted level. All audio ships as files in the static build and plays offline.
+
+**Tool status: blocked, confirm tool with owner.** The owner asked for "soundcard" from alpha.pioneers.dev. Nothing by that name exists there: not on the site, its docs, its API reference or `llms.txt`, and `@pioneer-platform/soundcard` is not on npm. Alpha is the shared Pioneer service (sign-in, keys, inference, billing) at `https://alpha.pioneers.dev/api/v1/`, with `Authorization: Bearer $PIONEER_API_KEY`. Its audio endpoints are voice only:
+- `POST /api/v1/tts` `{text, voice_description?, voice_id?, control?}` → WAV 48 kHz mono (VoxCPM2). `control` is a delivery direction such as "whispering, afraid".
+- `POST /api/v1/tts/stream` → chunked PCM16LE.
+- `POST /api/v1/voice` → a persistent `voice_id`. A cloned voice with a transcript cannot take `control`.
+- `POST /api/v1/performance` `{text, voice_id?, voice_description?, performance:{emotion, intensity}, includeFaceAnimation?}` → base64 WAV and optional ARKit face curves (Audio2Face). Emotions: neutral, happy, excited, sad, grieving, angry, afraid, concerned, surprised, disgusted, playful, tired, pained.
+- No sound-effect endpoint. No music endpoint.
+
+Keys come from `/keys` with a wallet sign-in and draw on prepaid credits. So Alpha is an authoring-time tool only. The game never calls it at runtime (offline play, and the no-crypto rule). No output terms were found (`/terms`, `/legal`, `docs/terms.md` all 404).
+
+**Fallback plan (until the owner names the tool).**
+- Voices: Alpha `/tts` or `/performance` with designed voices (`voice_description`) only. Never cloned clips or the saved voice profiles, which may come from real people.
+- Effects: CC0 recordings (as the coast set already uses) and self-recorded or code-generated sounds rendered offline to files.
+- Music: self-made or CC0 tracks; procedural WebAudio for the party loop as now.
+- Before any Alpha audio ships: written output terms from the Pioneer operator. Each prompt, voice, date and output goes in the local `DEVLOG.md`.
+
+**Where it starts.** One shared Web Audio context (`src/client/audio-context.ts`). Sirens, rotor, honk, gatling, boom, party and traffic engines are synthesised (`city-sound.ts`, `traffic-sound.ts`). Barks use the browser's `speechSynthesis`, one at a time, not placed in space. The coast set (34 CC0 Ogg Opus files) is good. Every gun plays the P226 samples with a pitch change, through `GymAudio`, which opens its own context; `SoundScape` opens another. Story dialogue already has an offline Alpha pipeline (`tools/voice/audition.py`, `tools/dialogue/pack.py`) but no chapter ships.
+
+**Scope**
+- One audio context for the city, combat and coast.
+- Weapon sets per class: near shot, distant tail, street echo, mechanical parts, reload steps for each E6 reload class, dry fire, casings.
+- Explosions, gatling, impacts on city surfaces, city paving footsteps.
+- Vehicles: engine loops per type, tyre squeal, crash, doors, motorbike, bus, armour and tank, helicopter blade slap, recorded sirens.
+- Voices: crowd bark sets per group and E1 state (panic, hands up, filming, shouting), crowd murmur by density, police radio with a radio filter, megaphone, cues for star levels, roadblocks and the sniper. Placed in 3D.
+- Ambience: traffic bed, vendors, distant favela, beach crowd, night city.
+- Music: menu, a score that rises with stars, car radio.
+- A credits file per audio folder, as `public/sound/coast/CREDITS.txt`.
+
+**Out of scope.** Any runtime call to Alpha or another service. Cloned voices of real people. Lip sync for crowd barks.
+
+**Tasks**
+1. Sources settled (decision 2): ElevenLabs for effects, music and voices; Alpha designed voices; CC0 and self-made. Generate at authoring time only.
+2. Merge `GymAudio` and `SoundScape` onto the shared context; replace `place` with 3D panning.
+3. A file-set loader on the `GymAudio.play(set, …)` pattern (`name_000..004.ogg`, random pick) for the city.
+4. Weapon sets per class, wired to E6's reload timelines.
+5. Vehicle loops and one-shots in place of the oscillator voices, keeping synthesis as the fallback.
+6. A bark script per group and state; generate with Alpha designed voices through `tools/voice/`; pack to Ogg Opus.
+7. Police radio and megaphone lines, with a radio filter in WebAudio.
+8. City ambience beds by zone and time of day.
+9. Music: menu, wanted-level stems, radio stations.
+10. A new `scripts/check-audio.mjs`: every referenced file exists, has a credits row, loads offline, and the build makes no network calls for audio.
+
+**Files likely touched.** `src/client/audio-context.ts`, `city-sound.ts`, `traffic-sound.ts`, `ambience.ts`, `soundscape.ts`, `main.ts`, `src/gyms/combat/audio.ts`, `src/gyms/combat/credits.ts`, new folders under `public/sound/`, `tools/voice/`, new `scripts/check-audio.mjs`, `Makefile`, `docs/OFFLINE-VOICE.md`.
+
+**Gate.** `scripts/check-audio.mjs` (as `make check-audio`) passes offline from the static build with zero runtime audio requests to any outside host; every file has a credits row; one audio context; owner listens to a shot in a crowd, a three-star chase and a beach walk.
+
+**Frame budget.** Audio work under 0.5 ms CPU a frame; decoded audio under 64 MB; audio adds under 10 MB to the download before the first sound plays.
+
+**Dependencies.** ElevenLabs or Pioneer key in the authoring shell for generated sets. Weapon sets follow E6's reload classes; bark sets follow E1's states; police cues follow E5. The context merge and loader (tasks 2–3) can start at once.
 
 ### Housekeeping
 - `check-collide` and `check-traffic` are hard-wired to port 5174 while `make dev` serves 5173; make them take the base URL like `check-chaos`.
-- `check-frame` crowd scenarios (forecourt, firefight, car through a crowd) from Phase 0 are still to add; E1 and E3 need them.
+- `check-frame` crowd scenarios (forecourt, firefight, car through a crowd) from Phase 0 are still to add; E1 and E3 need them. This is E1 task 1.
 
-## Decisions needed from the owner
+## Ultracode execution order
 
-1. The slowest machine the game must hold 60 fps on. Everything so far was measured on an M4 Max.
+One git worktree and branch per epic, named `epic/e1-crowd-reactions`, `epic/e2-crowd-spike` and so on, each cut from `main`. Each epic merges to `main` only after its gate passes. Rebase on `main` before merging.
+
+**Wave 1, in parallel (mostly independent files; E1 and E9 base both touch `main.ts` and `city-sound.ts`, E6 and E9 both touch `src/gyms/combat/credits.ts`).**
+- E1 · Crowd reactions: `city-crowd.ts`, `street-life.ts`, `street-actor.ts`, `check-chaos`, `check-frame`.
+- E2 · Crowd spike: new review page and bake tools only.
+- E6 · Weapons realism: `src/gyms/combat/`, `tools/combat/`.
+- E7 · City look: `src/world/` building files, `light.ts`, `check-frontages`. It also adds a `check-frame` camera; land after E1 task 1 to avoid a conflict in `check-frame.mjs`.
+- E9 tasks 2–3 (one audio context, file-set loader) and the CC0 ambience and vehicle work.
+- Housekeeping: the port fix first, on its own small branch.
+
+**Wave 2, sequential.**
+- E3 after E2's decision and E1's merge (same crowd files).
+- E4 after E3 (same tiers and crowd files).
+- E5 after E1 (cover finder); can run beside E3 (no shared files besides `main.ts`), not beside E4: both edit `check-chaos.mjs`. Merge E5 before E4 starts its `check-chaos` firefight, or rebase E4 on E5.
+
+**Wave 3.**
+- E9 voices, weapon sets and police cues after E1, E5 and E6 merge, and after decision 2.
+- E8 last, when there is time.
+
+**Merge order.** Housekeeping → E2 (docs only) → E1 → E6 → E7 → E9 base → E3 → E5 → E4 → E9 voices and weapon sets → E8. `main.ts` and `city-sound.ts` are shared by E1, E5 and E9; whoever merges second rebases and re-runs `make check-chaos` and `make check-frame`.
+
+## Decisions (owner, 2026-11-26)
+
+1. Frame target: 60 fps on the M4 Max dev machine for now. Revisit a low-end target before release.
+2. Sound sources: any of Alpha TTS (designed voices only), ElevenLabs (jam sponsor; the team has API keys) for voices, effects and music, plus CC0 and self-made. All generation is authoring-time only; the game never calls a service at runtime. Every generated file's prompt, tool, date, output and plan terms go in the local DEVLOG.md and a credits row in the build.
