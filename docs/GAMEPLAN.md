@@ -19,7 +19,10 @@ Owner's direction: the goal is **Chaos mode**: a world that reacts, stars with t
 |---|---|---|
 | 0 · Restore and measure | Done. Branches `restore/2026-11-25` (the recovered tree, untouched) and `phase-0/baseline` (plus the frame probe and the water setting). | The 2026-11-25 game with advanced water off. |
 | 1 · Chaos, first pass | Done, on `chaos/gate-1`. `make check-chaos` passes. | Map → **Chaos on**. Fire a shot in a crowd; get two stars and stand your ground. |
-| 2 · Chaos, crowd behaviour and density | Next. Cover, cowering, hands up, panic spreading person to person, bystanders who film; beach and street rosters; more people. | |
+| 1b · Bodies on the ground | Done and deployed (2026-11-26, version `de0f6b50`). Each ragdoll gets its own ground slab; `groundHeight` knows the promenade sits 20 cm over the terrain. | Shoot people on the promenade and the sand. |
+| Review zoo | Done. `make review` → `/review/#zoo/all`: every .glb and .rioped in the repo (175) plus the weapons built in code. | |
+
+All of the above is merged into `main`.
 
 Gate 0 found that the cast work is not what makes the deployed game slow. At 1920 × 1080 on a 2× display (M4 Max) the restored build takes about 8 ms of CPU and 4–9 ms of GPU a frame with advanced water off, against 38–50 ms of GPU with it on, which is how it is deployed. The cast adds about 2 ms of CPU and 130–150 draws over the 2026-11-21 build, and one hitch of about 100 ms when actors first load at Copacabana.
 
@@ -90,8 +93,49 @@ Measure draws, triangles, GPU ms, texture memory and download size for each. Wor
 
 - 20-minute soak on both renderers, memory flat, all checks green, then deploy from the branch.
 
+## Next epics
+
+In order. Each one is a branch, ends at a playable gate, and states its frame budget up front (today: about 8 ms CPU, 6–10 ms GPU at 1920 × 1080 on 2×, M4 Max, advanced water off).
+
+### E1 · Crowd reactions (Chaos gate 2)
+The world reacts. Today walkers only run directly away and then walk back to their route.
+- Panic spreads person to person: a fleeing walker scares those it passes; a body on the ground scares those who see it.
+- Responses by temperament: run, take cover behind cars and walls, cower, hands up when a gun points at them, film from a distance, shout.
+- Return to routes along walkable ground, not straight through buildings.
+- Voice barks per group (beachgoer, street, police) from the existing `citySound.shout`.
+- **Gate:** `check-chaos` counts fled / hid / cowered / filmed after a shot, a car along the promenade and a blast in a plaza; nobody inside a wall; no frame budget regression.
+
+### E2 · Crowd rendering spike (timeboxed, two days)
+Phase 2 above: current posed meshes vs vertex animation texture vs instanced skinning, one character, at 500 / 2,000 / 5,000.
+- **Gate:** a decision with numbers in `docs/TECH.md` and a LOD ladder (hero skinned + gore near, animated instances middle, cards far).
+
+### E3 · Population and density
+Phase 3: zones from the map data with their own rosters (beach cast on the sand, city cast on streets and plazas), density by time of day, simulation tiers to match E2's ladder. Ten times today's people within 60 m of the player at Copacabana.
+- **Gate:** density per zone inside the frame budget; flyover and walk-through at fixed cameras.
+
+### E4 · Mass destruction tiers
+Near people keep the full ragdoll and injury system; the middle tier gets baked hit and fall clips; the far tier is removed with a puff. Cap and recycle bodies so a massacre does not grow memory.
+- **Gate:** a 60-second firefight with 50+ casualties stays inside budget; zero bodies out of the world.
+
+### E5 · Stars with teeth, part 2
+Chaos mode beyond gate 1: officers use cover and flank, roadblocks at three stars, helicopter spotlight and sniper at four, armour and tank at five, and a survival score with a share-free local leaderboard.
+- **Gate:** play-tested runs: median survival under 3 minutes from first star in Chaos mode; ordinary mode stays winnable.
+
+### E6 · Weapons
+Phase 5: textured models with UVs and provenance per class, draw / fire / reload / empty reload / shell ejection, third-person carry. The armory already uses fictional names (`CR-9 Sidearm`…); keep it so.
+- **Gate:** each weapon reviewed in the zoo and gym at the fixed viewmodel camera; armory check passes.
+
+### E7 · City look
+Phase 1: per-window facades, per-building tint and weathering, coastal haze and grade, building impostors with dithered dissolves.
+- **Gate:** four fixed cameras before and after, budget no worse.
+
+### E8 · Favela kit (lower priority)
+The Unreal pack is owned under a multi-platform licence. Export a small kit to glTF through Unreal Editor, compress, record provenance, rebuild one Santa Marta block as the proof.
+
+### Housekeeping
+- `check-collide` and `check-traffic` are hard-wired to port 5174 while `make dev` serves 5173; make them take the base URL like `check-chaos`.
+- `check-frame` crowd scenarios (forecourt, firefight, car through a crowd) from Phase 0 are still to add; E1 and E3 need them.
+
 ## Decisions needed from the owner
 
-1. Go-ahead for Phase 0's restore-and-commit.
-2. The slowest machine the game must hold 60 fps on. Everything so far was measured on an M4 Max.
-3. Where the favela pack came from and under what licence.
+1. The slowest machine the game must hold 60 fps on. Everything so far was measured on an M4 Max.
