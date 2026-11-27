@@ -121,7 +121,7 @@ check-lanes:
 	node scripts/check-lanes.mjs $(BASE) $(ARGS)
 
 # Frame budget of the running game (dev server on BASE) at 1920 × 1080 on a 2× display: CPU time of the game's frame
-# callback, GPU time of its passes, draws and triangles, on foot in Lapa and Copacabana and driving at Copacabana.
+# callback, GPU time of its passes, draws and triangles, on foot in Lapa and Copacabana, driving at Copacabana and from 150 m over it.
 # Fails when a p95 goes over the 60 fps budget. `make check-frame WATER=advanced` measures the advanced water.
 .PHONY: check-frame
 check-frame:
@@ -143,3 +143,15 @@ bake-crowd-spike:
 
 check-crowd-spike:
 	node scripts/check-crowd-spike.mjs $(BASE) $(ARGS)
+
+# Building frontages offline: frontage plans match the lots, recessed bays stay inside them, canopies stay clear.
+.PHONY: check-frontages
+check-frontages:
+	node scripts/check-frontages.mjs
+
+# City look review cameras in the running game (dev server on BASE): four fixed poses plus dusk, saved as
+# 1920 × 1080 screenshots in OUT (default artifacts/look). Shoot before and after into two folders and compare.
+OUT ?= artifacts/look
+.PHONY: look
+look:
+	node scripts/look.mjs $(BASE) $(OUT)

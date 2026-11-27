@@ -2,7 +2,7 @@ import {decodeRelief} from "./regional-landscape";
 import * as T from "three/webgpu";
 import cityFile from "./data/regional-skyline.bin?url";
 import reliefFile from "./data/regional-relief.bin?url";
-import { facadeTexture } from "./city-materials";
+import { dissolving, facadeMaterial, facadeTexture } from "./city-materials";
 import {region} from "./regional";
 import {getDistrict,type DistrictId,type Point} from "./geography";
 
@@ -31,11 +31,13 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
       // The massing was baked on the surveyed ground. Stand it on the ground the near city now uses.
       const drop=region.inside(...ring[0])&&!region.districtAt(...ring[0])?Math.max(0,y-region.terrainHeight(...ring[0])):0;
       color.setHex(colors[style]);
+      // Each block starts at its own bay, as the near buildings do, so the window shader draws different rooms.
+      const shift=Math.abs(ring[0][0]*31+ring[0][1]*17)%32;
       const vert=(p:Point,height:number,mul:number,u:number,v:number)=>{xyz.push(p[0],height,p[1]);rgb.push(color.r*mul,color.g*mul,color.b*mul);uv.push(u,v);};
       for(let i=0;i<size;i++){
         const a=ring[i],b=ring[(i+1)%size];
         const u=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/6.7)),v=Math.max(1,Math.round((top-y)/3.1));
-        vert(a,y-drop,.83,0,0);vert(b,y-drop,.83,u,0);vert(b,top-drop,1,u,v);vert(a,y-drop,.83,0,0);vert(b,top-drop,1,u,v);vert(a,top-drop,1,0,v);
+        vert(a,y-drop,.83,shift,0);vert(b,y-drop,.83,shift+u,0);vert(b,top-drop,1,shift+u,v);vert(a,y-drop,.83,shift,0);vert(b,top-drop,1,shift+u,v);vert(a,top-drop,1,shift,v);
       }
       for(const [i,j,k] of T.ShapeUtils.triangulateShape(ring.map(p=>new T.Vector2(...p)),[])){
         vert(ring[k],top-drop,1.01,.015,.018);vert(ring[j],top-drop,1.01,.015,.018);vert(ring[i],top-drop,1.01,.015,.018);
@@ -47,7 +49,7 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
 }
 export function loadSkyline(group:T.Group,land:T.Material){
   const ctrl=new AbortController();
-  const facade=facadeTexture(0),cityMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:facade});
+  const facade=facadeTexture(0),cityMat=facadeMaterial(0,facade),leaving=dissolving(cityMat,true);
   const volumes=new Map<string,T.Mesh>(),hidden=new Set<string>();
   let alive=true,cx=Infinity,cz=Infinity;
   const load=async(url:string)=>{const r=await fetch(url,{signal:ctrl.signal});if(!r.ok)throw Error("Skyline asset "+r.status);return r.arrayBuffer();};
@@ -59,7 +61,9 @@ export function loadSkyline(group:T.Group,land:T.Material){
   void load(reliefFile).then(bytes=>{if(alive){const m=decodeRelief(bytes,land);volumes.set("relief",m);group.add(m);}}).catch(handleError);
   return {
     focus(x:number,z:number){cx=x;cz=z;for(const id of region.detailIds){const key="@"+id,m=volumes.get(key);if(m)m.visible=!near(key);}},
-    nearReady(key:string,ready:boolean){if(ready)hidden.add(key);else hidden.delete(key);const m=volumes.get(key);if(m)m.visible=!ready;},
-    dispose(){alive=false;ctrl.abort();for(const m of volumes.values()){m.removeFromParent();m.geometry.dispose();m.dispose();}cityMat.dispose();facade.dispose();},
+    nearReady(key:string,ready:boolean){if(ready)hidden.add(key);else hidden.delete(key);const m=volumes.get(key);if(m){m.visible=!ready;m.material=cityMat;}},
+    /** The cell's buildings are `shown` of the way through dissolving in: draw the massing's complementary share. */
+    fade(key:string,shown:number){const m=volumes.get(key);if(m && !hidden.has(key)){m.material=leaving;m.userData.dissolve=shown;}},
+    dispose(){alive=false;ctrl.abort();for(const m of volumes.values()){m.removeFromParent();m.geometry.dispose();m.dispose();}cityMat.dispose();leaving.dispose();facade.dispose();},
   };
 }

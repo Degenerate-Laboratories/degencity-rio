@@ -28,6 +28,12 @@ const copaPlaster=[0xffffff,0xfff1dc,0xffdcc0,0xf6c3ad,0xf5d9a3,0xf3cfc6,0xeadbc
 const trim=[0xeee6d7,0xe5dece,0xd6d9ce,0xe5dbc4];
 const shopColors=[0x345953,0x685341,0x445c65,0x7c5945,0x75534f];
 const glazing=[0xdfddd1,0xd2dcd7,0xe4e0d9,0xc7d5d7];
+/** The palette colour of a building's plaster, a little lighter or darker and warmer or cooler by its seed. */
+function wallTint(hex:number,seed:number){
+  const light=.9+((seed>>>9)%13)/100,warm=((seed>>>13)%9-4)*.012;
+  const channel=(shift:number,scale:number)=>Math.min(255,Math.round((hex>>>shift&255)*light*scale));
+  return channel(16,1+warm)<<16|channel(8,1)<<8|channel(0,1-warm);
+}
 function quad(batch:FaceBatch,a:Vertex,b:Vertex,c:Vertex,d:Vertex,tint:number,
     u0=0,v0=0,u1=1,v1=1){
   batch.tri(a,b,c,tint,[u0,v0,u1,v0,u1,v1]);
@@ -82,8 +88,11 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
   const top=terrace?crown-Math.min(2.65,height*.08):crown;
   const tall=height>=17;
   const style=zone==="copa"?(seed%7===0?1:seed%3===0?3:0):zone==="estate"?(seed%3===0?2:1):seed%4;
-  const body=surfaces.walls[style], light=trim[(seed>>>5)%trim.length],baseTint=(zone==="copa"?copaPlaster:stone)[seed%stone.length];
+  const body=surfaces.walls[style], light=trim[(seed>>>5)%trim.length],baseTint=wallTint((zone==="copa"?copaPlaster:stone)[seed%stone.length],seed);
   const floors=Math.max(1,Math.round(height/(tall?3.02:3.23)));
+  // Façade u counts bays and v storeys from the street; each building starts at its own whole bay, so the window
+  // shader draws different rooms on neighbouring walls.
+  const shift=(seed>>>4)%32;
   const type=(seed>>>8)%4;
   const retail=use==="retail" || use==="commercial";
   const privateUse=use==="house" || use==="residential" || use==="church" || use==="university" || use==="carport" || use==="ruins";
@@ -102,7 +111,7 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
       const repeat=Math.max(1,Math.round(len/bayWidth));
       const front=ringIndex===0 && plan && plan[spanCursor]===i;
       if(!front){
-        quad(body,point(0,ga-.65),point(len,gb-.65),point(len,top),point(0,top),baseTint,0,0,repeat,floors);
+        quad(body,point(0,ga-.65),point(len,gb-.65),point(len,top),point(0,top),baseTint,shift,0,shift+repeat,floors);
         continue;
       }
       const count=plan[spanCursor+1], mask=plan[spanCursor+2];spanCursor+=3;
@@ -130,7 +139,7 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
         const left=start+.25,right=end-.25,width=right-left;
         if(!(mask&(1<<bay)) || fasciaY-entryY<2.2 || width<2.2){
           quad(body,point(start,leftY-.65),point(end,rightY-.65),point(end,top),point(start,top),baseTint,
-            start/len*repeat,0,end/len*repeat,floors);
+            shift+start/len*repeat,0,shift+end/len*repeat,floors);
           continue;
         }
         const floor=Math.min(leftY,rightY,entryY)-.66;
@@ -182,7 +191,7 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
         }
         if(top>fasciaY+.01){
           quad(body,point(start,fasciaY),point(end,fasciaY),point(end,top),point(start,top),baseTint,
-            start/len*repeat,0,end/len*repeat,Math.max(1,floors-1));
+            shift+start/len*repeat,1,shift+end/len*repeat,1+Math.max(1,floors-1));
         }
         // Join awnings and balcony slabs across consecutive clear bays. Their
         // full projection lies in the compiler-tested one-metre clear strip.

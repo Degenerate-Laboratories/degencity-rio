@@ -308,6 +308,13 @@ E6 (weapons) and the owner's Blender realism pass are merged into one epic, **E6
 
 **Dependencies.** None. Touches the world and building files, not crowds or weapons.
 
+**Progress (branch `epic/e7-city-look`, 2026-11-26).** Tasks 1–6 done, waiting for the owner's look at the cameras.
+- Cameras: `make look BASE=… OUT=<dir>` shoots lapa-street, copa-street, copa-air and city-far (plus copa-dusk) at a held clock. `make check-frontages` added. `check-frame` gains a `copa air` scenario.
+- Façades: one shader (`facadeMaterial` in `city-materials.ts`) for district walls, regional cells and the distant massing. Per-window tint, blinds, reflectivity and lit rooms by a hash of (column, storey); per-building tint from the seed; grime at the foot, sill streaks, wet walls.
+- Haze: `scene.fogNode` with height falloff (e every 260 m) and a sun-coloured glow, replacing `FogExp2`.
+- Decision: no grade change. AgX and Neutral tone mapping were tried at copa-street. AgX washed out the sky and sand, and Neutral was harsher than ACES. A real grade (lift, saturation) needs a post pass, and that pass touches the render loop in `main.ts`, so it is left for later.
+- Decision: the distant massing (`regional-skyline.bin`) serves as the impostor tier, so there is no octahedral bake. The tree atlas suits a few instanced species, but every building is unique and the massing is already a few triangles per building. The pop where a cell's buildings replaced the massing is now a 0.9 s dithered crossfade. The crossfade has not been measured against the flyover GPU.
+
 ### E8 · Favela kit (lower priority)
 
 **Goal.** Prove the Unreal favela pack can ship in a browser build.

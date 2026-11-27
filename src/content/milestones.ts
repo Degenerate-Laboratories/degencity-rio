@@ -13,6 +13,29 @@ interface Milestone {
 
 export const milestones: Milestone[] = [
   {
+    id: 'windows-that-light-up',
+    date: '2026-11-26',
+    title: 'Windows that light up',
+    topic: 'World building',
+    excerpt: 'Every window on a street repeated the same photographed room, the city went dark at dusk and the far blocks popped in as you drove. Windows now differ, a third of them light up after sunset, the haze sits along the coast and the near city dissolves in.',
+    cover: { file: 'city-look-dusk.jpg', alt: 'Apartment blocks along Avenida Atlântica after sunset, with scattered warm and cool lit windows and the beach on the right', caption: 'Gameplay capture at 18:40 on Avenida Atlântica.' },
+    captures: [
+      { file: 'city-look-haze.jpg', alt: 'The city seen from 400 m over Lapa, with Santa Teresa’s hill and the Tijuca range fading into a pale haze', caption: 'Gameplay capture from 420 m over Lapa at 16:00.' },
+    ],
+    sections: [
+      { heading: 'One room per window', paragraphs: [
+        'A façade tile is one storey of a two-window bay, so the wall already counts windows. Each building now starts at its own bay, and a hash of each window’s column and storey picks its glass tint, a blind, how much sky it reflects and whether the room is lit after dark. Walls get a tint from their building, grime over the first two metres and streaks under the sills, and they darken in the rain.',
+      ] },
+      { heading: 'Haze that thins with height', paragraphs: [
+        'Plain distance fog greyed out the view from the hills as much as the street. The haze now lies along the shore and thins every 260 m up, and it takes the sun’s colour toward the sun. We tried two softer tone curves as well; both washed out the blue sky and the sand, so we kept the existing one.',
+      ] },
+      { heading: 'No more popping blocks', paragraphs: [
+        'When a city cell’s buildings finished loading they replaced the plain distant blocks in one frame. They now dissolve in over 0.9 s through a dither, with the distant blocks drawing exactly the pixels the new buildings leave. The frame probe passed before and after on the same machine.',
+      ] },
+    ],
+    links: [],
+  },
+  {
     id: 'stars-a-helicopter-and-a-phone',
     date: '2026-11-19',
     title: 'Stars, a helicopter and a phone',

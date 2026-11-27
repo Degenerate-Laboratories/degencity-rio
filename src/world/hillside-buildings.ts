@@ -32,7 +32,7 @@ export function hillsideBuilding(d:District,b:Building,walls:Surface[],roofs:Sur
     const tiles=Math.max(1,Math.round(length/(3.3+(seed%3)*.52)));
     const point=(t:number,y:number):V=>[a[0]+dx*t,y,a[1]+dz*t];
     const face=(target:Surface,t0:number,t1:number,y0:number,y1:number,top0:number,top1:number,tint:number,substructure=false)=>{
-      const u=(t:number)=>substructure?t*length/2.12:tiles*t,v=(h:number)=>substructure?h/2.12:(h-base)/course;
+      const u=(t:number)=>substructure?t*length/2.12:tiles*t+(seed>>>4)%32,v=(h:number)=>substructure?h/2.12:(h-base)/course;
       const p=point(t0,y0),q=point(t1,y1),r=point(t1,top1),s=point(t0,top0);
       target.tri(p,q,r,tint,[u(t0),v(y0),u(t1),v(y1),u(t1),v(top1)]);
       target.tri(p,r,s,tint,[u(t0),v(y0),u(t1),v(top1),u(t0),v(top0)]);

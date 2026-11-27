@@ -9,7 +9,7 @@ import {loadWoodland} from "./regional-woodland";
 import * as T from "three/webgpu";
 import { region, type Segment } from "./regional";
 import { getDistrict, hash, pedestrianRoads, type DistrictId, type Point } from "./geography";
-import { glazingTexture, facadeTexture,roadTexture,sidewalkTexture } from "./city-materials";
+import { dissolving, glazingTexture, facadeMaterial,roadTexture,sidewalkTexture } from "./city-materials";
 import {loadSkyline} from "./regional-skyline";
 import {groundCell,mouthSide} from "./ground";
 import {BORE,type Piece} from "./road-grade";
@@ -29,14 +29,14 @@ class Faces {
     this.uv.push(...(uv??[a[0]/5,a[2]/5,b[0]/5,b[2]/5,c[0]/5,c[2]/5]));
   }
   mesh(group:T.Group,m:T.Material,name:string,shadow=false){
-    if(!this.xyz.length)return;
+    if(!this.xyz.length)return null;
     const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(this.xyz,3));
     geo.setAttribute("color",new T.Float32BufferAttribute(this.rgb,3));geo.setAttribute("uv",new T.Float32BufferAttribute(this.uv,2));
-    geo.computeVertexNormals();geo.computeBoundingSphere();const mesh=new T.Mesh(geo,m);mesh.name=name;mesh.castShadow=shadow;mesh.receiveShadow=true;group.add(mesh);
+    geo.computeVertexNormals();geo.computeBoundingSphere();const mesh=new T.Mesh(geo,m);mesh.name=name;mesh.castShadow=shadow;mesh.receiveShadow=true;group.add(mesh);return mesh;
   }
 }
 function surface(map:T.Texture|null=null){
-  return new T.MeshStandardMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.88});
+  return new T.MeshStandardNodeMaterial({map,vertexColors:true,side:T.DoubleSide,roughness:.88});
 }
 function historicPaving(group:T.Group,material:T.Material){
   const pavement=new Faces();
@@ -202,11 +202,11 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
     }
   }
   region.setSolids(key,solids);
-  walls.forEach((wall,i)=>wall.mesh(group,mats[i],"Mapped regional façades",true));
-  roof.mesh(group,roofMat,"Regional roofscape and frontage masonry",true);
-  display.mesh(group,shopMats[0],"Recessed street windows");
-  sign.mesh(group,shopMats[1],"Street shop fascias");
-  glass.mesh(group,shopMats[2],"Glazing");
+  return [...walls.map((wall,i)=>wall.mesh(group,mats[i],"Mapped regional façades",true)),
+    roof.mesh(group,roofMat,"Regional roofscape and frontage masonry",true),
+    display.mesh(group,shopMats[0],"Recessed street windows"),
+    sign.mesh(group,shopMats[1],"Street shop fascias"),
+    glass.mesh(group,shopMats[2],"Glazing")].filter(m=>m!==null);
 }
 function clearGeometry(group:T.Group) {
   group.traverse(n=>{
@@ -220,7 +220,7 @@ export async function createRegionalCity(){
   if(deck.cell!==region.cellSize) throw new Error("Street and building tiles use different cell sizes");
   const group=new T.Group();group.name="Continuous Rio";
   const plain=surface(),asphalt=surface(roadTexture()),stone=surface(sidewalkTexture());
-  const faces=Array.from({length:4},(_,i)=>surface(facadeTexture(i)));
+  const faces=Array.from({length:4},(_,i)=>facadeMaterial(i));
   const glazing=surface(glazingTexture());glazing.roughness=.29;glazing.metalness=.24;
   const shops=[surface(streetTexture("storefront")),surface(shopSignAtlas()),glazing];
   // Tunnel linings carry their own light: the vault is lit by its lamps, whatever the sun is doing outside.
@@ -228,6 +228,18 @@ export async function createRegionalCity(){
   const land=landscapeMaterial(),all=[plain,asphalt,stone,land,lining,...faces,...shops];
   const tileRequests = new Set<Promise<void>>();
   const tiles=new Map<string,T.Group>(),loads=new Map<string,AbortController>();let dead=false,last="";
+  // A cell's buildings dissolve in over its distant massing instead of popping: each mesh draws through a dithered
+  // twin of its material until the fade is over.
+  const twins=new Map<T.Material,T.NodeMaterial>(),fades=new Map<string,{meshes:T.Mesh[];start:number}>(),fadeMs=900;
+  const twin=(m:T.Material)=>{let t=twins.get(m);if(!t)twins.set(m,t=dissolving(m as T.NodeMaterial));return t;};
+  function dissolve(){
+    const now=performance.now();
+    for(const [k,f] of fades){
+      const shown=Math.min(1,(now-f.start)/fadeMs);
+      for(const m of f.meshes){m.userData.dissolve=shown;if(shown===1){m.material=m.userData.solid;delete m.userData.solid;}}
+      skyline.fade(k,shown);if(shown===1){fades.delete(k);skyline.nearReady(k,true);}
+    }
+  }
   // Near ground is built one cell a frame, nearest first, so crossing into new cells at speed never stalls a frame.
   const grounds=new Map<string,T.Mesh|null>();let wanted:string[]=[];
   const far=terrain(group,land),focusTerrain=far.focus;
@@ -240,7 +252,7 @@ export async function createRegionalCity(){
   const boulevard=createBoulevard(group,(x,z)=>region.terrainHeight(x,z));
   function update(x:number,z:number){
     const cx=Math.floor(x/region.cellSize),cz=Math.floor(z/region.cellSize),key=cx+"_"+cz;
-    if(dead)return;landmarks.update(performance.now());skyline.focus(x,z);focusTerrain(x,z);
+    if(dead)return;dissolve();landmarks.update(performance.now());skyline.focus(x,z);focusTerrain(x,z);
     if(key===last){ground();return;} last=key;woodland.focus(x,z);boulevard.focus(x,z);
     const keep=new Set<string>();
     for(let rz=cz-2;rz<=cz+2;rz++)for(let rx=cx-2;rx<=cx+2;rx++)keep.add(rx+"_"+rz);
@@ -248,7 +260,7 @@ export async function createRegionalCity(){
       grounds.delete(k);if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh.dispose();}
     }
     for(const [k,tile] of tiles)if(!keep.has(k)){
-      loads.get(k)?.abort();loads.delete(k);clearGeometry(tile);tiles.delete(k);region.setStreetHeights(k,null);region.setSolids(k,null);skyline.nearReady(k,false);
+      loads.get(k)?.abort();loads.delete(k);fades.delete(k);clearGeometry(tile);tiles.delete(k);region.setStreetHeights(k,null);region.setSolids(k,null);skyline.nearReady(k,false);
     }
     const ordered=[...keep].sort((a,b)=>{
       const d=(k:string)=>{const [i,j]=k.split("_").map(Number);return (i-cx)**2+(j-cz)**2;};return d(a)-d(b);
@@ -269,7 +281,12 @@ export async function createRegionalCity(){
       if(url){
         const ctrl=new AbortController();loads.set(k,ctrl);
         const request = fetch(url,{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw new Error("Map tile "+r.status);return r.json() as Promise<BuildingRow[]>;})
-          .then(rows=>{if(!dead && tiles.get(k)===tile){buildings(tile,k,rows,faces,plain,shops);skyline.nearReady(k,true);}})
+          .then(rows=>{
+            if(dead || tiles.get(k)!==tile)return;
+            const meshes=buildings(tile,k,rows,faces,plain,shops);
+            for(const m of meshes){m.userData.solid=m.material;m.material=twin(m.material as T.Material);m.userData.dissolve=0;}
+            fades.set(k,{meshes,start:performance.now()});skyline.fade(k,0);
+          })
           .catch(error=>{if(!ctrl.signal.aborted)console.warn("Regional buildings unavailable",k,error);})
           .finally(()=>{if(loads.get(k)===ctrl)loads.delete(k);tileRequests.delete(request);});
         tileRequests.add(request);
@@ -277,6 +294,6 @@ export async function createRegionalCity(){
     }
   }
   function dispose(){dead=true;boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
-    clearGeometry(group);tiles.clear();grounds.clear();for(const m of all){(m as T.MeshStandardMaterial).map?.dispose();m.dispose();}}
+    clearGeometry(group);tiles.clear();grounds.clear();fades.clear();twins.forEach(m=>m.dispose());for(const m of all){(m as T.MeshStandardNodeMaterial).map?.dispose();m.dispose();}}
   return {group,update,dispose, waitForTiles: () => {while(ground());return Promise.all([...tileRequests]);}};
 }
