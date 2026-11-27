@@ -50,6 +50,7 @@ const gymRooms = [
   { id: "marina", name: "Marina", load: async () => (await import("./marina-gym")).mountMarinaGym },
   { id: "cash-only", name: "Cash Only", load: async () => (await import("./cash-gym")).mountCashGym },
   { id: "animation", name: "Animation", load: async () => (await import("./animation-gym")).mountAnimationGym },
+  { id: "crowd-spike", name: "Crowd spike", load: async () => (await import("./crowd-spike")).mountCrowdSpike },
 ] as const;
 
 const main = app.querySelector<HTMLElement>("main")!;
