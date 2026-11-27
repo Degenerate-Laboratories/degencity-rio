@@ -84,6 +84,9 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
   const style=zone==="copa"?(seed%7===0?1:seed%3===0?3:0):zone==="estate"?(seed%3===0?2:1):seed%4;
   const body=surfaces.walls[style], light=trim[(seed>>>5)%trim.length],baseTint=(zone==="copa"?copaPlaster:stone)[seed%stone.length];
   const floors=Math.max(1,Math.round(height/(tall?3.02:3.23)));
+  // Façade u counts bays and v storeys from the street; each building starts at its own whole bay, so the window
+  // shader draws different rooms on neighbouring walls.
+  const shift=(seed>>>4)%32;
   const type=(seed>>>8)%4;
   const retail=use==="retail" || use==="commercial";
   const privateUse=use==="house" || use==="residential" || use==="church" || use==="university" || use==="carport" || use==="ruins";
@@ -102,7 +105,7 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
       const repeat=Math.max(1,Math.round(len/bayWidth));
       const front=ringIndex===0 && plan && plan[spanCursor]===i;
       if(!front){
-        quad(body,point(0,ga-.65),point(len,gb-.65),point(len,top),point(0,top),baseTint,0,0,repeat,floors);
+        quad(body,point(0,ga-.65),point(len,gb-.65),point(len,top),point(0,top),baseTint,shift,0,shift+repeat,floors);
         continue;
       }
       const count=plan[spanCursor+1], mask=plan[spanCursor+2];spanCursor+=3;
@@ -130,7 +133,7 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
         const left=start+.25,right=end-.25,width=right-left;
         if(!(mask&(1<<bay)) || fasciaY-entryY<2.2 || width<2.2){
           quad(body,point(start,leftY-.65),point(end,rightY-.65),point(end,top),point(start,top),baseTint,
-            start/len*repeat,0,end/len*repeat,floors);
+            shift+start/len*repeat,0,shift+end/len*repeat,floors);
           continue;
         }
         const floor=Math.min(leftY,rightY,entryY)-.66;
@@ -182,7 +185,7 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
         }
         if(top>fasciaY+.01){
           quad(body,point(start,fasciaY),point(end,fasciaY),point(end,top),point(start,top),baseTint,
-            start/len*repeat,0,end/len*repeat,Math.max(1,floors-1));
+            shift+start/len*repeat,1,shift+end/len*repeat,1+Math.max(1,floors-1));
         }
         // Join awnings and balcony slabs across consecutive clear bays. Their
         // full projection lies in the compiler-tested one-metre clear strip.

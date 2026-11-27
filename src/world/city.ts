@@ -17,7 +17,7 @@ import copaRoofs from "./data/copa-roofs.json";
 import hillsideRoofs from "./data/hillside-roofs.json";
 import {broadleafCrown,mixers} from "./forest-crown";
 import { District, hash, insideShape, pedestrianRoads, type Point, type Road } from "./geography";
-import { glazingTexture, facadeTexture, roadTexture, sidewalkTexture, waveTexture } from "./city-materials";
+import { glazingTexture, facadeMaterial, facadeTexture, roadTexture, sidewalkTexture, waveTexture } from "./city-materials";
 
 type Vertex = [number,number,number];
 type Box = [number,number,number,number,number,number,number,number]; // centre, dimensions, yaw, tint
@@ -318,7 +318,7 @@ export function createCity(district:District, standalone=true, handTrees?:(trees
   paint.addTo(group,overlay({},4),"Street markings");
   for(const [i,wall] of walls.entries()) {
     if(!wall.pos.length)continue;
-    const mesh=wall.addTo(group,standard({map:facadeTexture(i)}),"Mapped façades "+(i+1));if(mesh)mesh.castShadow=true;
+    const mesh=wall.addTo(group,i<4?facadeMaterial(i):standard({map:facadeTexture(i)}),"Mapped façades "+(i+1));if(mesh)mesh.castShadow=true;
   }
   group.add(createStreetDetails(district,fronts));
   if(district.id==="lapa")addPlazaVisitors(group,district);

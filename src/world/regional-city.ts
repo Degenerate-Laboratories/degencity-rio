@@ -9,7 +9,7 @@ import {loadWoodland} from "./regional-woodland";
 import * as T from "three/webgpu";
 import { region, type Segment } from "./regional";
 import { getDistrict, hash, pedestrianRoads, type DistrictId, type Point } from "./geography";
-import { glazingTexture, facadeTexture,roadTexture,sidewalkTexture } from "./city-materials";
+import { glazingTexture, facadeMaterial,roadTexture,sidewalkTexture } from "./city-materials";
 import {loadSkyline} from "./regional-skyline";
 import {groundCell,mouthSide} from "./ground";
 import {BORE,type Piece} from "./road-grade";
@@ -220,7 +220,7 @@ export async function createRegionalCity(){
   if(deck.cell!==region.cellSize) throw new Error("Street and building tiles use different cell sizes");
   const group=new T.Group();group.name="Continuous Rio";
   const plain=surface(),asphalt=surface(roadTexture()),stone=surface(sidewalkTexture());
-  const faces=Array.from({length:4},(_,i)=>surface(facadeTexture(i)));
+  const faces=Array.from({length:4},(_,i)=>facadeMaterial(i));
   const glazing=surface(glazingTexture());glazing.roughness=.29;glazing.metalness=.24;
   const shops=[surface(streetTexture("storefront")),surface(shopSignAtlas()),glazing];
   // Tunnel linings carry their own light: the vault is lit by its lamps, whatever the sun is doing outside.

@@ -1,6 +1,7 @@
 import * as T from "three/webgpu";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import coastalSky from "../world/assets/sky/coastal-sky.hdr?url";
+import {cityNight,cityWet} from "../world/city-materials";
 
 // The HDR panorama has an unclipped sun at azimuth +34°, elevation 48°.
 // Water reflections, painted surfaces and cast shadows share its orientation.
@@ -59,6 +60,8 @@ export async function lightWorld(scene:T.Scene) {
     const altitude=Math.sin((clock.hour-6)/12*Math.PI),day=smooth(-.12,.25,altitude),warm=day*(1-smooth(.05,.4,altitude));
     const cloud=clock.cloud,wet=clock.wet;
     clock.night=1-day;
+    // Rooms light up as the sun nears the horizon, a little before the street goes dark.
+    cityNight.value=1-smooth(-.05,.3,altitude);cityWet.value=wet;
     sun.intensity=2.18*day*(1-.72*cloud)+.24*(1-day);
     sun.color.copy(daySun).lerp(duskSun,warm).lerp(moon,1-day);
     fill.intensity=.35*(.3+.7*day)*(1+.35*cloud);fill.color.copy(dayFill).lerp(nightFill,1-day);

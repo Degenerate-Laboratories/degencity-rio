@@ -2,7 +2,7 @@ import {decodeRelief} from "./regional-landscape";
 import * as T from "three/webgpu";
 import cityFile from "./data/regional-skyline.bin?url";
 import reliefFile from "./data/regional-relief.bin?url";
-import { facadeTexture } from "./city-materials";
+import { facadeMaterial, facadeTexture } from "./city-materials";
 import {region} from "./regional";
 import {getDistrict,type DistrictId,type Point} from "./geography";
 
@@ -47,7 +47,7 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
 }
 export function loadSkyline(group:T.Group,land:T.Material){
   const ctrl=new AbortController();
-  const facade=facadeTexture(0),cityMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:facade});
+  const facade=facadeTexture(0),cityMat=facadeMaterial(0,facade);
   const volumes=new Map<string,T.Mesh>(),hidden=new Set<string>();
   let alive=true,cx=Infinity,cz=Infinity;
   const load=async(url:string)=>{const r=await fetch(url,{signal:ctrl.signal});if(!r.ok)throw Error("Skyline asset "+r.status);return r.arrayBuffer();};
