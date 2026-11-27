@@ -7,7 +7,7 @@ import {region} from "./regional";
 const cell=9,reach=140;
 const towelColors=[0xe94f37,0xf6c344,0x2fa3c9,0xffffff,0x8bc34a,0xe86fa9,0x3f51b5];
 type Kind="lie"|"sit"|"swim"|"tread";
-type Spot={kind:Kind;person:CastPerson;towel?:T.Mesh;x:number;z:number;yaw:number;swim:number};
+type Spot={kind:Kind;person:CastPerson;towel?:T.Object3D;x:number;z:number;yaw:number;swim:number};
 
 function hash(i:number,j:number){let h=Math.imul(i,73856093)^Math.imul(j,19349663);h=Math.imul(h^h>>>13,1274126177);return (h^h>>>16)>>>0;}
 /** Beach skins: mostly the bikini cast, the rest the older beach set. */
@@ -17,6 +17,17 @@ export function createBeachPeople(){
   const group=new T.Group(),live=new Map<string,Spot>(),empty=new Set<string>();
   const towel=new T.BoxGeometry(.95,.02,1.9),towels=towelColors.map(color=>new T.MeshStandardMaterial({color,roughness:.95}));
   group.name="Beach people";
+  // A folding beach chair for the seated clips, which sit at chair height. Built facing +Z with the seat under the hips.
+  const frame=new T.MeshStandardMaterial({color:0xc9ccd0,metalness:.8,roughness:.35});
+  const parts:[T.BufferGeometry,number,number,number,number,boolean][]=[
+    [new T.BoxGeometry(.52,.035,.44),0,.36,.02,0,true],[new T.BoxGeometry(.52,.6,.035),0,.64,-.25,-.3,true],
+    ...[-1,1].flatMap(sx=>[-1,1].map(sz=>[new T.BoxGeometry(.03,.37,.03),sx*.25,.18,sz*.2,0,false] as [T.BufferGeometry,number,number,number,number,boolean])),
+  ];
+  function chair(fabric:T.Material){
+    const g=new T.Group();
+    for(const [geo,x,y,z,tilt,cloth] of parts){const m=new T.Mesh(geo,cloth?fabric:frame);m.position.set(x,y,z);m.rotation.x=tilt;m.castShadow=true;g.add(m);}
+    return g;
+  }
   let wait=0,clock=0;
   function decide(i:number,j:number,water:number):Spot|undefined{
     const h=hash(i,j),r=(n:number)=>(hash(h,n)%1000)/1000;
@@ -29,7 +40,7 @@ export function createBeachPeople(){
     person.pose=kind;
     const spot:Spot={kind,person,x,z,yaw,swim:r(6)<.5?1:-1};
     if(kind==="lie"||kind==="sit"){
-      spot.towel=new T.Mesh(towel,towels[h%towels.length]);spot.towel.receiveShadow=true;
+      spot.towel=kind==="sit"?chair(towels[h%towels.length]):new T.Mesh(towel,towels[h%towels.length]);spot.towel.receiveShadow=true;
       spot.towel.position.set(x,ground+.01,z);spot.towel.rotation.y=yaw;group.add(spot.towel);
     }
     place(spot,water,0);
@@ -76,6 +87,6 @@ export function createBeachPeople(){
       for(const s of live.values())if(s.person.health>0 && !s.person.adopted)place(s,water,dt);
     },
     stats(){return [...live.values()].map(s=>({kind:s.kind,id:s.person.id,x:s.x,z:s.z,adopted:s.person.adopted,actor:!!s.person.actor}));},
-    dispose(){for(const key of [...live.keys()])drop(key);towel.dispose();towels.forEach(m=>m.dispose());group.removeFromParent();},
+    dispose(){for(const key of [...live.keys()])drop(key);towel.dispose();parts.forEach(p=>p[0].dispose());frame.dispose();towels.forEach(m=>m.dispose());group.removeFromParent();},
   };
 }
