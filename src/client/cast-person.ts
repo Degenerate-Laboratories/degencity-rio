@@ -6,9 +6,23 @@ import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";
 
-/** `cower`, `handsUp` and `film` are a frightened walker's reactions, posed on the idle clip. */
+/** `cower`, `handsUp` and `film` are a frightened walker's reactions. */
 export type Pose="idle"|"walk"|"jog"|"seat"|"dance"|"cower"|"handsUp"|"film";
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
+// Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
+const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
+function clipFor(pose:Pose,person:CastPerson) {
+  const v=person.variant;
+  switch(pose){
+    case "walk":case "jog":return pose;
+    case "cower":return v%2?"terrified":"scared";
+    case "handsUp":return "handsUp";
+    case "film":return "texting";
+    case "dance":return ["samba","samba2","samba3"][v%3];
+    case "seat":return "idle";
+    default:return person.id.includes("grandma")&&v%2?"old":ambient[v%ambient.length];
+  }
+}
 const civilian=roster.filter(r=>r.group!=="service");
 export function civilianId(seed:number,group?:string) {
   const choices=group?civilian.filter(r=>r.group===group):civilian;
@@ -18,6 +32,7 @@ export const people=new Set<CastPerson>();
 export class CastPerson {
   readonly root=new T.Group();
   readonly phase:number;
+  readonly variant:number;
   pose:Pose="idle";
   speed=1;
   health=100;
@@ -36,6 +51,7 @@ export class CastPerson {
   readonly worldMatrix=new T.Matrix4();
   constructor(readonly id:string,readonly kind:string,parent:T.Object3D,seed=0) {
     this.phase=(Math.abs(seed)*.173)%5;
+    this.variant=Math.floor(Math.abs(seed)*7.31)%9973;
     this.root.name="Rio "+kind+" · "+id;
     parent.add(this.root);people.add(this);
   }
@@ -93,12 +109,12 @@ export async function createCastRenderer(scene:T.Scene){
         const pose=person.pose,phase=clock*person.speed+person.phase;
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
-          actor.play(pose==="jog"||pose==="walk"?pose:"idle",person.health<=0?0:person.speed,person.phase);
+          const gait=pose==="jog"||pose==="walk";
+          actor.play(clipFor(pose,person),person.health<=0?0:gait?person.speed:1,person.phase);
           actor.update(dt);
           if(person.ragdoll)person.ragdoll.pose(actor);
           else if(pose==="seat")actor.seat();
-          else if((pose==="cower"||pose==="handsUp"||pose==="film") && person.health>0)actor.react(pose);
-          if(pose==="dance" && person.health>0)actor.dance(phase);
+          else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
         } else if(!person.hideBody){
           const frame=pose==="seat"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;

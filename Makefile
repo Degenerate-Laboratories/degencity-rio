@@ -155,3 +155,9 @@ OUT ?= artifacts/look
 .PHONY: look
 look:
 	node scripts/look.mjs $(BASE) $(OUT)
+
+# Crowd clips: bake chosen Mixamo clips (VRM-normalized) into src/client/assets/crowd/clips.riomo.
+MIXAMO ?= /Volumes/DQ-8TB/gamedev/Degen-charature/studio/assets/mixamo
+.PHONY: bake-crowd-clips
+bake-crowd-clips:
+	node tools/crowd/bake-crowd-clips.mjs $(MIXAMO)
