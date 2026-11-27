@@ -297,7 +297,7 @@ function pack(page,{id,glbSha256,roles,label}) {
 }
 
 await MeshoptSimplifier.ready;
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-webgpu']});
+const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-webgpu','--mute-audio']});
 const report=[];let failed=false;
 try {
   for(const id of actors) {

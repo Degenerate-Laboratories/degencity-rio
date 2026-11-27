@@ -10,7 +10,7 @@ const capture = process.env.RIO_CAPTURES;
 if (capture) await mkdir(capture, { recursive: true });
 const mounts = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8"], interior = ["C2", "C3", "C4", "C5"];
 
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 try {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
   const errors = [];

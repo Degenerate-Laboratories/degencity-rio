@@ -129,7 +129,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     if(castHit){
       best=castHit.distance;surface="body";normal={x:-d.x,y:-d.y,z:-d.z};
       const point=at(best);
-      act=()=>{if(world.injuries.hit(castHit.person,point,d,damage,blade))world.mayhem(6);};
+      act=()=>{if(world.injuries.hit(castHit.person,point,d,damage*castHit.scale,blade))world.mayhem(6);};
     }
     // 3. Traffic: a box each, in its own frame. Near the race car a traffic car is also a physics body, which the ray
     // above has already hit on its surface, so cars are looked up by centre up to 9 m past that hit.

@@ -15,7 +15,7 @@ const methods = { posed: "Posed meshes (current)", vat: "Vertex animation textur
 const counts = [500, 2000, 5000];
 const q = (v, p) => v.length ? v[Math.min(v.length - 1, Math.floor(v.length * p))] : NaN;
 const ms = v => Number.isFinite(v) ? v.toFixed(2) : "n/a";
-const browser = await chromium.launch({ channel: "chrome", headless: !args.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", headless: !args.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 const rows = [], failures = [];
 
 try {

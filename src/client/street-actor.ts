@@ -2,6 +2,8 @@ import * as T from "three/webgpu";
 import {loadModel} from "../gyms/combat/assets";
 import {crowdClips} from "./crowd-clips";
 
+/** Transitions: each plays once from its start and holds its last frame until the next clip takes over. */
+const once = new Set(["dive", "rise", "ducking", "hit", "hit2", "hit3"]);
 const urls = import.meta.glob<string>("./assets/crowd/*.rioped", { eager: true, import: "default", query: "?url" });
 
 async function loadSkin(id: string, signal: AbortSignal) {
@@ -73,13 +75,14 @@ export async function loadStreetActor(id: string, signal: AbortSignal) {
       point("rightUpperArm","rightLowerArm",-.25,-.35,.9);
       point("rightLowerArm","rightHand",.35,.75,.55);
     },
-    /** Play a baked gait or a Mixamo crowd clip by name; an unknown name plays idle. */
+    /** Play a baked gait or a Mixamo crowd clip by name; an unknown name plays idle. `phase` offsets a looping clip. */
     play(name: string, speed: number, phase = 0) {
       if (!clips.length) return;
       if (gait !== name) {
-        const clip = clips.find(c => c.name === name) ?? clips.find(c => c.name === "idle")!;
-        const next = mixer.clipAction(clip).reset().play();
-        next.time = phase % clip.duration;
+        const clip = clips.find(c => c.name === name) ?? clips.find(c => c.name === "idle")!, single = once.has(name);
+        const next = mixer.clipAction(clip).reset();
+        next.setLoop(single ? T.LoopOnce : T.LoopRepeat, Infinity).clampWhenFinished = single;
+        next.play().time = single ? 0 : phase % clip.duration;
         if (action) next.crossFadeFrom(action, 0.18, false);
         action = next; gait = name;
       }

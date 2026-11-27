@@ -29,7 +29,7 @@ const base = process.argv.slice(2).find(a => /^https?:/.test(a)) ?? "http://127.
 const picked = process.argv.slice(2).filter(a => a in runs);
 const classic = process.argv.includes("--classic");
 const limits = { moving: 20, after: 30, overlapsPerMinute: 100, p95: 1.2, redEntries: 0, zoneOverlaps: 0, boxStop: 5, greenStop: 30, raceCar: .2, sideBySide: { copa: .5 }, sideSamples: 10 };
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 const failures = [];
 const debug0 = s => classic ? "" : ` (${s.lights} at lights)`;
 

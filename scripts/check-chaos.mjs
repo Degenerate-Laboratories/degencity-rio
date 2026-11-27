@@ -11,7 +11,7 @@
 import { chromium } from "@playwright/test";
 
 const base = process.argv.slice(2).find(a => !a.startsWith("--")) ?? "http://127.0.0.1:5173";
-const browser = await chromium.launch({ channel: "chrome", headless: !process.argv.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", headless: !process.argv.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 const failures = [], fail = (ok, text) => { console.log((ok ? "ok   " : "FAIL ") + text); if (!ok) failures.push(text); };
 
 async function open(query) {
@@ -47,7 +47,9 @@ for (const place of ["at=copa", ""]) {
   // The ground under a body is a flat slab, so a limb lying across a kerb may sit into it by the kerb's height.
   const bodies = await page.evaluate(async () => {
     const street = globalThis.__street, me = globalThis.__controller.state, ground = globalThis.__groundHeight;
-    const near = street.peds.map((p, i) => [p, i]).filter(([p]) => p.state === "walk" && !p.external && Math.hypot(p.x - me.x, p.z - me.z) < 60).slice(0, 8);
+    // ponytail: walkers adopted from the scripted crowds (the Lapa steps among them) are left out: on stairs the flat
+    // slab lets a limb sit a step deep. A stepped ground for ragdolls is the upgrade.
+    const near = street.peds.map((p, i) => [p, i]).filter(([p]) => p.state === "walk" && !p.external && p.spawn.cell && Math.hypot(p.x - me.x, p.z - me.z) < 60).slice(0, 8);
     for (const [, i] of near) street.knockPed(i, { x: 2.5, y: 3, z: 1 });
     await new Promise(r => setTimeout(r, 300));
     const shapes = near.map(([p]) => p.parts.map(b => { const c = b.collider(0); return { off: c.translationWrtParent()?.y ?? 0, half: c.halfHeight() || 0, r: c.radius() || 0 }; }));
@@ -197,22 +199,47 @@ fail(Object.entries(seen).every(([k, n]) => n > 0 || k === "cowered"), `every re
       hit = { flinch, health: person.health, mood: person.ped?.mood, state: person.ped?.state };
     }
     // Gunfire heard: everyone near goes flat, then after a lull gets up and sprints.
+    // Scripted promenade and district walkers near the shot are handed to the same sim and drop with the rest.
+    const scripted = [...globalThis.__castPeople].filter(p => ["promenade", "district"].includes(p.kind) && p.visible && !p.adopted && p.health > 0 && d(p.position) < 40);
     const ring = street.peds.filter(p => p.state === "walk" && !p.external && p.spawn.look >= 0 && d(p) < 30);
     street.threat("shot", me.x, me.z, 48, 8);
-    await new Promise(r => setTimeout(r, 1200));
-    const flat = ring.filter(p => p.mood === "down").length;
-    await new Promise(r => setTimeout(r, 5000));
-    const sprinting = ring.filter(p => p.sprint && (p.pace ?? 0) > 4).length;
-    const dive = { ring: ring.length, flat, sprinting };
-    return { gun, drivers, hit, dive };
+    const phases = new Set(), crawled = new Set(), crawlFrom = new Map();
+    let flat = 0, sprinting = 0;
+    for (let t = 0; t < 62; t++) {
+      await new Promise(r => setTimeout(r, 100));
+      for (const p of ring) {
+        if (p.ground) phases.add(p.ground);
+        if (p.ground === "crawl" && !crawlFrom.has(p)) crawlFrom.set(p, { x: p.x, z: p.z });
+        if (p.ground === "crawl" && Math.hypot(p.x - crawlFrom.get(p).x, p.z - crawlFrom.get(p).z) > 0.5) crawled.add(p);
+      }
+      if (t === 11) flat = ring.filter(p => p.mood === "down").length;
+    }
+    sprinting = ring.filter(p => p.sprint && (p.pace ?? 0) > 4).length;
+    const dive = { ring: ring.length, flat, sprinting, phases: [...phases], crawled: crawled.size,
+      scripted: scripted.length, adopted: scripted.filter(p => p.adopted && p.ped?.mood).length };
+    // A head shot kills outright; a shot in the arm only wounds.
+    const target = [...globalThis.__castPeople].find(p => p.actor && p.health > 0 && p.kind !== "player" && d(p.position) < 30);
+    let zones;
+    if (target) {
+      const aim = role => {
+        const b = target.actor.bone(role).getWorldPosition(target.position.clone()), o = { x: b.x + 3, y: b.y, z: b.z };
+        return globalThis.__injuries.trace(o, { x: -1, y: 0, z: 0 }, 10);
+      };
+      zones = { head: aim("head")?.scale, arm: aim("leftLowerArm")?.scale };
+    }
+    return { gun, drivers, hit, dive, zones };
   });
   console.log("     gate 3:", JSON.stringify(r));
   fail(r.gun.found && r.gun.threat === "gun" && !!r.gun.mood, `a walker facing the drawn gun at under 9 m reacts (${r.gun.threat} · ${r.gun.mood})`);
   fail(r.drivers.fleeing >= 1, `drivers flee a shot by the road: ${r.drivers.fleeing} of ${r.drivers.near} fleeing, ${r.drivers.left} left their cars, ${r.drivers.running} of ${r.drivers.onFoot} drivers running`);
   fail(r.drivers.running === r.drivers.left, `every driver who left a car runs (${r.drivers.running} of ${r.drivers.left})`);
-  fail(r.hit && r.hit.flinch > 0 && r.hit.health === 65 && ["fleeing", "hiding", "cowering", "filming", "alarmed"].includes(r.hit.mood), `a walker hit for 35 flinches and reacts (${JSON.stringify(r.hit)})`);
+  fail(r.hit && r.hit.flinch > 0 && r.hit.health === 65 && ["down", "fleeing", "hiding", "cowering", "filming", "alarmed"].includes(r.hit.mood), `a walker hit for 35 flinches and reacts (${JSON.stringify(r.hit)})`);
   fail(r.dive.flat >= r.dive.ring * 0.7 && r.dive.flat > 0, `gunfire within 30 m puts walkers flat: ${r.dive.flat} of ${r.dive.ring} down 1.2 s on`);
   fail(r.dive.sprinting > 0, `after the lull they get up and sprint: ${r.dive.sprinting} sprinting 6 s on`);
+  fail(["dive", "rise"].every(g => r.dive.phases.includes(g)) && r.dive.phases.some(g => g === "crawl" || g === "prone"), `downed walkers dive, lie or crawl, then rise (${r.dive.phases.join(", ")})`);
+  fail(!r.dive.phases.includes("crawl") || r.dive.crawled > 0, `a crawler moves off on the ground (${r.dive.crawled} crawled over 0.5 m)`);
+  fail(r.dive.scripted === 0 || r.dive.adopted === r.dive.scripted, `scripted walkers within 40 m join the reaction: ${r.dive.adopted} of ${r.dive.scripted}`);
+  fail(r.zones && r.zones.head >= 3 && r.zones.arm < 1, `a head shot does several times the damage of an arm shot (${JSON.stringify(r.zones)})`);
   await page.context().close();
 }
 

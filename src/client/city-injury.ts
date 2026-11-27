@@ -18,6 +18,8 @@ interface Hit {local:T.Vector3;dir:T.Vector3;amount:number;blade:boolean}
 const v=new T.Vector3(), point=new T.Vector3(), along=new T.Vector3();
 const endRoles=["chest","neck",null,"leftLowerArm","leftHand","rightLowerArm","rightHand","leftLowerLeg","leftFoot","rightLowerLeg","rightFoot"];
 const rad=[.2,.21,.15,.09,.085,.09,.085,.12,.1,.12,.1];
+/** Damage taken where a shot lands, by injury role: a head shot kills, a limb only wounds. */
+const zone=[1,1.3,4,.6,.5,.6,.5,.7,.6,.7,.6];
 const rot=new T.Quaternion();
 interface Piece {frame:T.Object3D;bone:T.Object3D;body:RAPIER.RigidBody;borrowed:boolean}
 
@@ -150,17 +152,18 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     },
     trace(o:V3,d:V3,reach:number){
       ray.origin.copy(o);ray.direction.copy(d);
-      let best=reach,person:CastPerson|undefined;
+      let best=reach,person:CastPerson|undefined,role=1;
       for(const candidate of people){
         if(!candidate.visible || candidate.kind==="player")continue;
         const m=candidate.worldMatrix;
         center.set(0,candidate.pose==="seat"?1.2:.9,0).applyMatrix4(m);
         if(ray.distanceSqToPoint(center)>1.4**2)continue;
-        const test=(radius:number)=>{
+        const test=(radius:number,i:number)=>{
           const distance=ray.distanceSqToSegment(segment.start,segment.end,onRay,onBody);
           if(distance>radius*radius)return;
           const at=onRay.distanceTo(ray.origin)-Math.sqrt(Math.max(0,radius*radius-distance));
-          if(at>.12 && at<best){best=at;person=candidate;}
+          // The chest's capsule reaches up round the neck: a ray that also meets the head counts as a head shot.
+          if(at>.12 && (at<best || i===2 && person===candidate && at<best+.15)){best=Math.min(best,at);person=candidate;role=i;}
         };
         if(candidate.actor){
           for(const [i,role] of injuryRoles.entries()){
@@ -170,15 +173,17 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
             const end=endRoles[i] && candidate.actor.bone(endRoles[i]!);
             if(end)end.getWorldPosition(segment.end);
             else segment.end.set(0,.13,0).applyMatrix4(bone.matrixWorld);
-            test(rad[i]);
+            test(rad[i],i);
           }
         } else {
           segment.start.set(0,candidate.pose==="seat"?.62:.16,0).applyMatrix4(m);
           segment.end.set(0,1.59,0).applyMatrix4(m);
-          test(.30);
+          test(.30,1);
+          // A distant figure has no bones: the top of it is its head.
+          if(person===candidate && onBody.distanceTo(segment.end)<.25)role=2;
         }
       }
-      return person?{person,distance:best}:undefined;
+      return person?{person,distance:best,scale:zone[role]}:undefined;
     },
     blast(at:V3){
       fx.blast(at);

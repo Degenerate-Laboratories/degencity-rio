@@ -5,7 +5,7 @@ import {chromium} from '@playwright/test';
 const base=process.argv[2] ?? 'http://127.0.0.1:5173';
 const output=process.env.RIO_CAPTURES ?? 'artifacts/combat-cast';
 await mkdir(output,{recursive:true});
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-webgpu']});
+const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-webgpu','--mute-audio']});
 const results=[];
 try {
  for(const renderer of (process.env.RIO_WORKSHOP_ONLY ? [] : ['webgpu'])) for(const actor of (process.env.RIO_CAST ? [process.env.RIO_CAST] : ['lia','davi'])) {

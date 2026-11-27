@@ -15,7 +15,7 @@ const cameras = [
   ["copa-dusk", "time=18.6&weather=clear&at=copa&eye=6,0.12,0"],
 ];
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ channel: "chrome", headless: !args.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", headless: !args.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 const failures = [];
 try {
   for (const [name, query] of cameras) {

@@ -112,7 +112,8 @@ const capacity: Partial<Record<PropKind, number>> = { lamp: 700, signal: 240, bi
 
 export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: StreetHooks = {}) {
   const street = drive.sim.street, group = new T.Group(), fx = new Effects();
-  const crowd = createCityCrowd(group,street.peds);
+  const crowd = createCityCrowd(group,street);
+  street.onThreat = (x, z, radius) => crowd.adopt(x, z, radius);
   let focus: {x:number;z:number;jog:boolean} | undefined;
   group.name = "Breakable street life";
   scene.add(group, fx.group);

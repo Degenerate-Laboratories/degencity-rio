@@ -7,5 +7,5 @@ export function addPlazaVisitors(city:Group,district:District){
     actor.root.position.set(guest.x,district.groundHeight(guest.x,guest.z)+.13,guest.z);
     actor.root.rotation.y=guest.yaw;return actor;
   });
-  city.addEventListener("removed",()=>people.forEach(p=>p.dispose()));
+  city.addEventListener("removed",()=>people.forEach(p=>p.adopted||p.dispose()));
 }

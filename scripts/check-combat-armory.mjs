@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 
 const base = process.argv[2] || "http://127.0.0.1:5173/gyms/combat/";
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 try {
   for (const backend of ["webgpu", "webgl2"]) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });

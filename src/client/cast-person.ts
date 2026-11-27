@@ -8,7 +8,7 @@ import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";
 
 /** `cower`, `handsUp` and `film` are a frightened walker's reactions. */
-export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"prone"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover";
+export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover";
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 // Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
 const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
@@ -27,7 +27,10 @@ function clipFor(pose:Pose,person:CastPerson) {
     case "cower":case "handsUp":case "film":case "dance":case "seat":case "idle":case "aim":return "rifleAim";
   }
   switch(pose){
-    case "walk":case "jog":case "sprint":case "dive":case "prone":return pose;
+    case "runDive":return "dive";
+    case "walk":case "jog":case "sprint":case "dive":case "prone":case "rise":case "crouch":return pose;
+    case "crawl":return v%2?"crawl":"crawl2";
+    case "duck":return "ducking";
     case "cower":return v%2?"terrified":"scared";
     case "handsUp":return "handsUp";
     case "film":return "texting";
@@ -60,6 +63,8 @@ export class CastPerson {
   retry=0;
   visible=false;
   forced=false;
+  /** Handed from a scripted crowd to the street sim, which now moves it and owns it. */
+  adopted=false;
   hideBody=false;
   fall=0;
   readonly position=new T.Vector3();
@@ -77,7 +82,7 @@ export class CastPerson {
   }
 }
 const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion();
-const axis=new T.Vector3(1,0,0);
+const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise"]);
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
   const batches=castBatches(scene);
@@ -102,7 +107,8 @@ export async function createCastRenderer(scene:T.Scene){
         }
         person.position.setFromMatrixPosition(person.worldMatrix);
         const d=person.position.distanceToSquared(camera.position);
-        if((d<38**2 && !person.hideBody) || person.forced)nearby.push({person,d:person.forced?-1:d});
+        // Rigs go first to the frightened: a reaction is what a distance figure cannot show.
+        if((d<38**2 && !person.hideBody) || person.forced)nearby.push({person,d:person.forced?-1:person.ped?.mood?d*.25:d});
       }
       const high=new Set(nearby.sort((a,b)=>a.d-b.d).slice(0,24).map(x=>x.person));
       for(const person of people){
@@ -126,8 +132,8 @@ export async function createCastRenderer(scene:T.Scene){
         const pose=person.pose,phase=clock*person.speed+person.phase;
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
-          const clip=clipFor(pose,person),gait=clip==="jog"||clip==="walk"||clip==="sprint",once=clip==="dive"||clip.startsWith("hit");
-          actor.play(clip,person.health<=0?0:gait?person.speed:1,once?0:person.phase);
+          const clip=clipFor(pose,person),gait=clip==="jog"||clip==="walk"||clip==="sprint";
+          actor.play(clip,person.health<=0?0:gait?person.speed:1,person.phase);
           actor.update(dt);
           if(person.ragdoll)person.ragdoll.pose(actor);
           else if(pose==="seat")actor.seat();
@@ -137,6 +143,8 @@ export async function createCastRenderer(scene:T.Scene){
         } else if(!person.hideBody){
           const frame=pose==="seat"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
+          // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
+          if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
           batches.add(person.id,frame,person.worldMatrix);
         }
       }

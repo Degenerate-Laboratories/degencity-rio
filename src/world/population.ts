@@ -91,7 +91,7 @@ export function createPopulation(district:District,surface:DrivingSurface,anchor
   function update(dt:number){
     clock+=Math.min(.15,dt);
     for(const actor of actors){
-      if(actor.person.health<=0)continue;
+      if(actor.person.health<=0||actor.person.adopted)continue;
       const {pace,offset,route}=actor,root=actor.person.root;
       const legTime = route.length / pace, cycle = 2 * (legTime + 1.7);
       const time = (clock + offset / pace) % cycle;
@@ -112,5 +112,5 @@ export function createPopulation(district:District,surface:DrivingSurface,anchor
     }
   }
   update(0);
-  return {group,streetUsers,update,dispose(){actors.forEach(a=>a.person.dispose());group.removeFromParent();}};
+  return {group,streetUsers,update,dispose(){actors.forEach(a=>a.person.adopted||a.person.dispose());group.removeFromParent();}};
 }

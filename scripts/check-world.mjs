@@ -6,7 +6,7 @@ const base = process.argv[2] || "http://127.0.0.1:4176/";
 const backend = process.argv[3] || "auto";
 const capture = process.env.RIO_CAPTURES;
 if (capture) await mkdir(capture,{recursive:true});
-const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
 try {
   const context=await browser.newContext({viewport:{width:1366,height:768}});
   const page=await context.newPage();

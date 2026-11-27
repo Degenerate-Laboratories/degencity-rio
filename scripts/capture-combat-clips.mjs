@@ -43,7 +43,7 @@ const clips = {
 };
 
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 try {
   for (const [name, clip] of Object.entries(clips)) {
     if (only.length && !only.includes(name)) continue;

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 
 const base = process.argv[2] || "http://127.0.0.1:5174/";
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 try {
   const page = await (await browser.newContext()).newPage();
   const errors = [];

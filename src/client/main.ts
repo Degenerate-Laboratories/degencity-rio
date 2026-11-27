@@ -240,6 +240,7 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
     if((gunSeenWait-=.25)<=0){
       gunSeenWait=.75;
       const reach=gun.aiming?25:10;
+      cityCar.life.crowd.adopt(x,z,reach);
       for(const p of street.peds){
         if(p.state!=="walk"||p.mood&&p.mood!=="returning"||p.spawn.look<0||(p.spawn.look*13.7)%1>.75)continue;
         const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);

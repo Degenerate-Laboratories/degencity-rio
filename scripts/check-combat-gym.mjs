@@ -10,7 +10,7 @@ const backend = "webgpu";
 const capture = process.env.RIO_CAPTURES;
 if (capture) await mkdir(capture, { recursive: true });
 // The gym is judged on the machine's real GPU, so frame times mean something.
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 const results = { backend, url: base };
 try {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();

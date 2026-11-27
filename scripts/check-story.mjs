@@ -10,7 +10,7 @@ const base = process.argv.slice(2).find(a => /^https?:/.test(a)) ?? "http://127.
 const [from = "1.01", to = "1.14"] = process.argv.slice(2).filter(a => !/^https?:/.test(a));
 const capture = process.env.RIO_CAPTURES;
 if (capture) await mkdir(capture, { recursive: true });
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 
 async function play(start, outcome) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();

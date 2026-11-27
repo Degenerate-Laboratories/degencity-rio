@@ -3,7 +3,7 @@
 import { chromium } from "@playwright/test";
 
 const target = process.env.TARGET ?? "http://127.0.0.1:5173";
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 const report = {};
 
 async function run(name, query, settleMs, body) {

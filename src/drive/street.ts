@@ -72,6 +72,11 @@ export interface Ped {
   limp?: boolean;
   /** Down: the sim time it may get up (each shot or blast pushes it on), and seconds since it dived. Up again, it sprints. */
   lull?: number; downFor?: number; sprint?: boolean;
+  /**
+   * Where a downed walker is in its drop: diving (from a stand or at a run), flat, crawling away, getting up, or
+   * only ducking at a distant shot. The view plays one clip for each; the sim moves it to match.
+   */
+  ground?: "dive" | "runDive" | "prone" | "crawl" | "rise" | "duck"; riseAt?: number;
   /** How the walker is reacting, to what, and how frightened it is (1 at the source of a threat, less as panic spreads). */
   mood?: Mood; threat?: ThreatKind; dread?: number;
   /** Where a hiding walker crouches, and whether it got there. */
@@ -339,6 +344,9 @@ export class Street {
   /** Cars a walker could crouch behind, set by the game: those near a point, and whether one stands on a spot. Walls come from `walkable`. */
   shelter?: { near(x: number, z: number, r: number): { x: number; z: number }[]; blocks(x: number, z: number): boolean };
 
+  /** Told of every threat to a whole area before the walkers in it react, so the game can hand them more walkers. */
+  onThreat?: (x: number, z: number, radius: number) => void;
+
   /** A shot here: walkers within `radius` react for about `seconds`. Returns the few who cry out, for the game's sound. */
   scare(x: number, z: number, radius: number, seconds: number) { return this.threat("shot", x, z, radius, seconds); }
 
@@ -350,6 +358,7 @@ export class Street {
    */
   threat(kind: ThreatKind, x: number, z: number, radius: number, seconds: number, level = 1, one?: Ped) {
     const r = this.host.random, cries: Ped[] = [];
+    if (!one) this.onThreat?.(x, z, radius);
     for (const ped of one ? [one] : this.peds) {
       if (ped.state !== "walk" || ped.external || ped.spawn.look < 0) continue;
       const d = Math.hypot(ped.x - x, ped.z - z);
@@ -374,17 +383,27 @@ export class Street {
   private alarm(ped: Ped, kind: ThreatKind, x: number, z: number, seconds: number, level: number, d: number) {
     const r = this.host.random, fresh = !ped.mood || ped.mood === "returning", fire = kind === "shot" || kind === "blast";
     ped.scaredAt = this.host.time;
-    if (fire && ped.mood === "down") { ped.lull = Math.max(ped.lull ?? 0, this.host.time + 2.5 + r() * 1.5); ped.panic = Math.max(ped.panic, seconds); return false; }
+    // A runner under fire throws itself down at once, out of its stride.
+    const running = (ped.pace ?? 0) > 2.5;
+    if (fire && ped.mood === "down") {
+      ped.lull = Math.max(ped.lull ?? 0, this.host.time + 2.5 + r() * 1.5); ped.panic = Math.max(ped.panic, seconds);
+      // Getting up, it drops flat again; ducking, it now hits the deck.
+      if (ped.ground === "rise") ped.ground = "prone";
+      if (ped.ground === "duck" && d < 30) { ped.ground = "dive"; ped.downFor = 0; }
+      return false;
+    }
+    // Flat on the ground it stays there: a gun pointed at it or a car going by does not stand it up.
+    if (ped.mood === "down" && ped.ground !== "duck") return false;
     if (fire && !fresh && ped.mood !== "handsUp" && ped.mood !== "alarmed") {
       ped.fear = { x, z }; ped.threat = kind; ped.dread = Math.max(level, ped.dread ?? 0); ped.panic = Math.max(ped.panic, seconds);
-      ped.mood = "alarmed"; ped.freeze = 0.05 + r() * 0.15; ped.cover = undefined;
+      ped.mood = "alarmed"; ped.freeze = running ? 0 : 0.05 + r() * 0.15; ped.cover = undefined; ped.sprint = false;
       return false;
     }
     // A lesser fright from somewhere else does not turn someone already reacting to a greater one.
     if (!fresh && kind !== "aim" && level < (ped.dread ?? 0) * 0.8) { ped.panic = Math.max(ped.panic, seconds * 0.5); return false; }
     ped.fear = { x, z }; ped.threat = kind; ped.dread = Math.max(level, fresh ? 0 : ped.dread ?? 0); ped.panic = Math.max(ped.panic, seconds);
     if (fresh) {
-      ped.freeze = kind === "car" || fire ? 0.05 + r() * 0.2 : 0.15 + d / 60 + r() * 0.5;
+      ped.freeze = fire && running ? 0 : kind === "car" || fire ? 0.05 + r() * 0.2 : 0.15 + d / 60 + r() * 0.5;
       ped.mood = "alarmed"; ped.cover = undefined;
       if (!ped.trail?.length) ped.trail = [ped.x, ped.z];
     } else if (ped.mood !== "alarmed" && (kind === "aim" ? ped.mood !== "handsUp" : (kind === "car" || kind === "blast" || d < 12) && ped.mood !== "fleeing" && !ped.cover?.in)) {
@@ -400,13 +419,17 @@ export class Street {
     const fear = ped.fear!, d = Math.hypot(ped.x - fear.x, ped.z - fear.z), t = temperament(ped.spawn.look), kind = ped.threat;
     let mood: Mood;
     if (kind === "aim") mood = "handsUp";
-    else if ((kind === "shot" || kind === "blast") && !ped.sprint) { mood = "down"; ped.lull = this.host.time + 2.5 + this.host.random() * 1.5; ped.downFor = 0; }
+    else if ((kind === "shot" || kind === "blast") && !ped.sprint) {
+      mood = "down"; ped.lull = this.host.time + 2.5 + this.host.random() * 1.5; ped.downFor = 0;
+      ped.ground = kind === "shot" && d > 30 ? "duck" : (ped.pace ?? 0) > 2.5 ? "runDive" : "dive";
+    }
     else if (kind === "car") mood = "fleeing";
     else if (t === "filmer" && (d > 16 || kind === "body")) mood = "filming";
     else if (t === "cowerer" && d < 50 && !ped.sprint) mood = "cowering";
     else if (t === "hider" && (ped.cover = this.findCover(ped, fear))) mood = "hiding";
     else mood = "fleeing";
     ped.mood = mood;
+    if (mood !== "down") ped.ground = undefined;
     if (mood === "down") this.tally.dove++;
     else if (mood === "fleeing") this.tally.fled++;
     else if (mood === "cowering") this.tally.cowered++;
@@ -477,10 +500,20 @@ export class Street {
       this.choose(ped);
     }
     if (ped.mood === "down") {
-      ped.heading = Math.atan2(ped.x - fear.x, -(ped.z - fear.z)); ped.pace = 0;
-      ped.downFor = (ped.downFor ?? 0) + dt; ped.panic = Math.max(ped.panic, 4);
-      if (this.host.time < (ped.lull ?? 0)) return;
-      ped.sprint = true; ped.threat = "panic"; this.choose(ped);
+      const t = ped.downFor = (ped.downFor ?? 0) + dt, g = ped.ground, away = Math.atan2(ped.x - fear.x, ped.z - fear.z);
+      ped.heading = Math.atan2(ped.x - fear.x, -(ped.z - fear.z)); ped.pace = 0; ped.panic = Math.max(ped.panic, 4);
+      const up = () => { ped.ground = undefined; ped.sprint = true; ped.threat = "panic"; this.choose(ped); };
+      if (g === "duck") { if (t > 1.3) up(); return; }
+      if (g === "rise") { if (t > ped.riseAt! + 1.6) up(); return; }
+      if (g === "dive" || g === "runDive") {
+        // The dive carries it a metre or two; the clip is cut in flight (it rolls over after) and blends into lying
+        // flat. Then about half crawl off and the rest stay down.
+        if (t < 0.5) this.go(ped, away, g === "runDive" ? 3.5 : 2, dt);
+        if (t > 0.5) ped.ground = (ped.spawn.look * 0.618) % 1 < 0.5 ? "crawl" : "prone";
+        return;
+      }
+      if (g === "crawl") this.go(ped, away, 0.45, dt);
+      if (this.host.time >= (ped.lull ?? 0)) { ped.ground = "rise"; ped.riseAt = t; }
       return;
     }
     if (ped.panic === 0) {

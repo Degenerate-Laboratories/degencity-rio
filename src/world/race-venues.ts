@@ -143,7 +143,7 @@ export function createRaceVenues(){
     for(const {race:other,venue} of venues)if(other===race){return venue.heightAt(x,z)??race.pad.y+.06;}
     return race.pad.y+.06;
   }
-  function scatter(){crowd?.people.forEach(p=>p.dispose());crowd=undefined;}
+  function scatter(){crowd?.people.forEach(p=>p.adopted||p.dispose());crowd=undefined;}
   return {
     group,
     update(dt:number,x:number,z:number){

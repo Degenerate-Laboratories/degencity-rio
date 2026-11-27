@@ -11,7 +11,7 @@ import { chromium } from "@playwright/test";
 
 const args = process.argv.slice(2), flags = args.filter(a => a.startsWith("--")), plain = args.filter(a => !a.startsWith("--"));
 const base = plain[0] ?? "http://127.0.0.1:5173", extra = plain[1] ?? "";
-const browser = await chromium.launch({ channel: "chrome", headless: !flags.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", headless: !flags.includes("--headed"), args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 const q = (v, p) => v[Math.min(v.length - 1, Math.floor(v.length * p))];
 const failures = [];
 

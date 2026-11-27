@@ -69,7 +69,7 @@ export function createPublicWalkers() {
       const near=Array.from(candidates,person=>{
         const p=position(person,time);return {person,d:(p.x-x)**2+(p.z-z)**2};
       }).filter(v=>v.d<105**2).sort((a,b)=>a.d-b.d).slice(0,7).map(v=>v.person);
-      for(const [p,actor] of live)if(!near.includes(p)){actor.dispose();live.delete(p);}
+      for(const [p,actor] of live)if(!near.includes(p)){if(!actor.adopted)actor.dispose();live.delete(p);}
       for(const p of near)if(!live.has(p)) {
         const actor=new CastPerson(civilianId(p.phase*10000,p.beach?"beach":undefined),"promenade",group,p.phase*100);
         actor.pose=Math.abs(p.speed)>2?"jog":"walk";
@@ -79,12 +79,12 @@ export function createPublicWalkers() {
     }
     positions.length=0;
     for(const [p,actor] of live){
-      if(actor.health<=0)continue;
+      if(actor.health<=0||actor.adopted)continue;
       const at=position(p,time);
       const ground=p.beach?region.terrainHeight(at.x,at.z)+.202:
         region.streetHeight(at.x,at.z)??region.terrainHeight(at.x,at.z)+.14;
       actor.root.position.set(at.x,ground,at.z);
       actor.root.rotation.y=at.yaw;positions.push(actor.root.position);
     }
-  },dispose(){for(const actor of live.values())actor.dispose();live.clear();positions.length=0;group.removeFromParent();}};
+  },dispose(){for(const actor of live.values())if(!actor.adopted)actor.dispose();live.clear();positions.length=0;group.removeFromParent();}};
 }

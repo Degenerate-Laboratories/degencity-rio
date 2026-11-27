@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
 const url=new URL(process.argv[2]||"http://127.0.0.1:5193/");
 if(process.argv.includes("--gl"))url.searchParams.set("renderer","webgl2");
-const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
 try{
   const page=await browser.newPage({viewport:{width:1100,height:700}}),errors=[];
   page.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});

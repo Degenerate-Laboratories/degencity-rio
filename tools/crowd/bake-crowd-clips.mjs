@@ -20,7 +20,10 @@ const pick = {
   injuredRun: "Injured_Run", injuredWalk: "Injured_Walk", injuredIdle: "Injured_Hurting_Idle",
   rifleAim: "Rifle_Aiming_Idle", rifleFire: "Firing_Rifle", rifleRun: "Rifle_Run", rifleWalk: "Rifle_Walk",
   rifleKneel: "Rifle_Kneel_Idle", cover: "Cover_Idle",
-  dive: "Standing_Dive_Forward", prone: "Prone_Idle", laying: "Laying_Idle", ducking: "Ducking", sprint: "Sprint", fastRun: "Fast_Run",
+  // Under fire: dive (from standing or at a run), lie flat or crawl away, get up into a sprint; duck at a distant shot.
+  // Standing_Dive_Forward is a somersault back up to a crouch: Run_To_Dive lands flat and serves both.
+  dive: "Run_To_Dive", prone: "Prone_Idle", crawl: "Low_Crawl", crawl2: "Crawling",
+  rise: "Prone_To_Crouch_Transition", ducking: "Ducking", sprint: "Sprint", crouch: "Crouch_Idle_02_Looking_Around",
 };
 // mixamorig joint → VRM humanoid bone (three-vrm's mixamo map, fingers left out: the crowd LODs carry few).
 const bones = {
@@ -63,6 +66,7 @@ for (const [name, id] of Object.entries(pick)) {
     data[o++] = Math.max(-32767, Math.min(32767, rests[0].node.position.y / hipsHeight * 16384));
   }
   header.clips.push({name, source: id, sha256: entry.sha256, frames});
+  console.log(name.padEnd(12), (clip.duration).toFixed(2) + " s");
   chunks.push(Buffer.from(data.buffer));
 }
 const json = Buffer.from(JSON.stringify(header));

@@ -3,7 +3,7 @@ import { chromium } from "@playwright/test";
 
 const base=process.argv[2] || "http://127.0.0.1:5192/";
 const backend=process.argv[3] || "webgpu";
-const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
 const context=await browser.newContext({viewport:{width:1280,height:800}});
 const page=await context.newPage();
 const errors=[], failures=[], outside=new Set();

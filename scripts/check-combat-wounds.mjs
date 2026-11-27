@@ -1393,7 +1393,7 @@ async function wp5b(browser,actor) {
 
 const sections={0:wp0,1:wp1,2:wp2,4:wp4,5:wp5,6:wp6,'5b':wp5b};
 if(!sections[wp])throw Error(`no section for --wp ${wp}`);
-const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-webgpu']});
+const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-webgpu','--mute-audio']});
 const results=[];
 try {
  for(const actor of casts){

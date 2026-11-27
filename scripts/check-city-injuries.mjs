@@ -5,7 +5,7 @@ const base=new URL(process.argv[2]||"http://127.0.0.1:5195/");
 const gl=process.argv.includes("--gl");if(gl)base.searchParams.set("renderer","webgl2");
 const all=JSON.parse(await readFile(new URL("../src/client/assets/crowd/roster.json",import.meta.url)));
 const ids=process.argv.includes("--all")?all.map(r=>r.id):["leo","ambulance-1","beach-grandma","serginho"];
-const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader"]});
+const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
 try {
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});

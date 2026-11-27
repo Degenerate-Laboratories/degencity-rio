@@ -1,17 +1,35 @@
 import * as T from "three/webgpu";
 import type {Ped} from "../drive/street";
 import {CastRagdoll} from "./cast-ragdoll";
-import {CastPerson,civilianId} from "./cast-person";
+import {CastPerson,civilianId,people} from "./cast-person";
+import type {Street} from "../drive/street";
 import roster from "./assets/crowd/roster.json";
 
 const foreground=roster.filter(r=>r.grade==="polished" && r.group!=="service");
-export function createCityCrowd(parent:T.Object3D,peds:Ped[]) {
+// Scripted crowds (promenade, district residents, plaza, race spectators) walk fixed rails. Near trouble they are
+// handed to the street sim, so every civilian on screen reacts with the same brain.
+const scripted=new Set(["promenade","district","plaza","spectator"]);
+export function createCityCrowd(parent:T.Object3D,street:Street) {
+  const peds=street.peds;
   const slots=new Map<Ped,CastPerson>();
   const facing=new T.Quaternion().setFromAxisAngle(T.Object3D.DEFAULT_UP,Math.PI), pivot=new T.Vector3();
   let runners=new Set<Ped>(),nextChoice=0;
   return {
     get size(){return slots.size;},
     person(p:Ped){return slots.get(p);},
+    /** Hand every live scripted walker within `radius` to the street sim, keeping its rig, wounds and health. */
+    adopt(x:number,z:number,radius:number){
+      for(const person of people){
+        if(!scripted.has(person.kind) || person.adopted || person.ped || person.health<=0 || !person.visible)continue;
+        const at=person.position;
+        if((at.x-x)**2+(at.z-z)**2>radius*radius)continue;
+        // ponytail: a 12 m route along the way it faced; after the fright it walks back and paces that.
+        const {x:fx,z:fz}=person.root.getWorldDirection(pivot);
+        const ped=peds[street.addPed({ax:at.x,az:at.z,bx:at.x+fx*12,bz:at.z+fz*12,y:at.y,speed:1.2,look:person.variant})];
+        person.adopted=true;person.ped=ped;parent.attach(person.root);slots.set(ped,person);
+        ped.makeRagdoll=(world,velocity)=>{person.ragdoll=new CastRagdoll(person,ped,world,velocity);};
+      }
+    },
     actors(){return [...runners].flatMap(p=>{const a=slots.get(p);return a?[{id:a.id,x:p.x,y:p.y,z:p.z,state:p.state}]:[];});},
     update(dt:number,x:number,z:number,jog:boolean) {
       nextChoice-=dt;
@@ -25,6 +43,7 @@ export function createCityCrowd(parent:T.Object3D,peds:Ped[]) {
       for(const [index,p] of peds.entries()){
         if(p.external)continue;
         let person=slots.get(p);
+        if(person?.adopted && p.state==="walk" && !p.mood && (p.x-x)**2+(p.z-z)**2>150**2)street.releasePed(p);
         if(p.state==="gone"){if(person){person.dispose();slots.delete(p);}continue;}
         if(!person){
           const officer=p.spawn.look<0;
@@ -41,9 +60,9 @@ export function createCityCrowd(parent:T.Object3D,peds:Ped[]) {
         p.jogging=jog && runners.has(p) && p.state==="walk";
         if(p.state==="walk" || p.state==="ride"){
           const pace=p.pace??p.spawn.speed*(p.panic>0?2.6:p.jogging?1.9:1);
-          const crouched=p.mood==="cowering"||p.mood==="hiding"&&p.cover?.in;
-          person.pose=p.stance && p.state==="walk"?p.stance:p.mood==="down"?((p.downFor??0)<1.5?"dive":"prone"):p.sprint&&pace>4?"sprint":p.state==="ride"?"seat":crouched?"cower":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
-          person.speed=pace>0?pace/(pace>4?5.5:pace>2?3.1:1.4):1;
+          person.pose=p.stance && p.state==="walk"?p.stance:p.mood==="down"?p.ground??"prone":p.sprint&&pace>4?"sprint":p.state==="ride"?"seat":
+            p.mood==="cowering"?"cower":p.mood==="hiding"&&p.cover?.in?"crouch":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
+          person.speed=pace>0 && p.mood!=="down"?pace/(pace>4?5.5:pace>2?3.1:1.4):1;
           person.root.position.set(p.x,p.y,p.z);person.root.rotation.set(0,Math.PI-p.heading,0);
         } else if(person.ragdoll){person.health=0;person.pose="idle";}
         else {

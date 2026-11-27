@@ -218,7 +218,7 @@ const owners = [], flat = [];
 for (let c = 0; c < nConn; c++) if (C.turn[c] !== header.turns.edge) for (const [x, z] of bezier(c, Math.max(2, Math.ceil(C.length[c]) + 1))) { flat.push(x, z); owners.push(c); }
 
 // ---- In the running game.
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--mute-audio"] });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 const errorsInPage = [];
 page.on("pageerror", e => errorsInPage.push(String(e)));
