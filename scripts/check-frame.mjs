@@ -57,5 +57,6 @@ try {
   await run("lapa foot ", "", false);
   await run("copa foot ", "at=copa", false);
   await run("copa drive", "at=copa", true);
+  await run("copa air  ", "at=copa&eye=150,1", false);
 } finally { await browser.close(); }
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
