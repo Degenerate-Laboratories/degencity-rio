@@ -21,8 +21,9 @@ Owner's direction: the goal is **Chaos mode**: a world that reacts, stars with t
 | 1 · Chaos, first pass | Done, on `chaos/gate-1`. `make check-chaos` passes. | Map → **Chaos on**. Fire a shot in a crowd; get two stars and stand your ground. |
 | 1b · Bodies on the ground | Done and deployed (2026-11-26, version `de0f6b50`). Each ragdoll gets its own ground slab; `groundHeight` knows the promenade sits 20 cm over the terrain. | Shoot people on the promenade and the sand. |
 | Review zoo | Done. `make review` → `/review/#zoo/all`: every .glb and .rioped in the repo (175) plus the weapons built in code. | |
+| E2 · Crowd spike | Gate passed on `epic/e2-crowd-spike`, not yet merged. `make check-crowd-spike BASE=http://127.0.0.1:5202 ARGS="--write --gate skin"`: instanced skinning drew 2,000 people in 2.79 ms GPU median on WebGPU (budget 3 ms), no page errors on WebGPU or WebGL 2; GPU shared with other agents. Decision and ladder in `docs/TECH.md`. | `make review` → `/review/#gym/crowd-spike`: switch method and count. |
 
-All of the above is merged into `main`.
+All of the above except E2 is merged into `main`.
 
 Gate 0 found that the cast work is not what makes the deployed game slow. At 1920 × 1080 on a 2× display (M4 Max) the restored build takes about 8 ms of CPU and 4–9 ms of GPU a frame with advanced water off, against 38–50 ms of GPU with it on, which is how it is deployed. The cast adds about 2 ms of CPU and 130–150 draws over the 2026-11-21 build, and one hitch of about 100 ms when actors first load at Copacabana.
 
