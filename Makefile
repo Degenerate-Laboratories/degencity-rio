@@ -121,7 +121,7 @@ check-lanes:
 	node scripts/check-lanes.mjs $(BASE) $(ARGS)
 
 # Frame budget of the running game (dev server on BASE) at 1920 × 1080 on a 2× display: CPU time of the game's frame
-# callback, GPU time of its passes, draws and triangles, on foot in Lapa and Copacabana and driving at Copacabana.
+# callback, GPU time of its passes, draws and triangles, on foot in Lapa and Copacabana, driving at Copacabana and from 150 m over it.
 # Fails when a p95 goes over the 60 fps budget. `make check-frame WATER=advanced` measures the advanced water.
 .PHONY: check-frame
 check-frame:

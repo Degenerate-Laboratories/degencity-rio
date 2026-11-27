@@ -20,7 +20,9 @@ export function facadeMaterial(style:number,map=facadeTexture(style)){
   const material=new T.MeshStandardNodeMaterial({map,roughness:.84,side:T.DoubleSide});
   const [x0,x1,y0,y1,blinds,sill]=panes[style],st=uv(),photo=texture(map,st).rgb,paint=attribute("color","vec3");
   const half=vec2(st.x.mul(2),st.y),local=fract(half),cell=floor(half);
-  const seed=cell.x.mul(97).add(cell.y.mul(7919)).add(floor(paint.r.mul(251)).mul(31));
+  // The paint's red-to-green ratio tells buildings apart; it holds steady up a wall whose colour is shaded by height
+  // (the massing darkens toward its foot), where the red channel alone would split windows into bands.
+  const seed=cell.x.mul(97).add(cell.y.mul(7919)).add(floor(paint.r.div(paint.g.max(.01)).mul(251)).mul(31));
   const r1=hash(seed),r2=hash(seed.add(1)),r3=hash(seed.add(2)),r4=hash(seed.add(3));
   // Antialiased pane mask; past a few pixels a storey it becomes the pane's share of the tile.
   const fw=fwidth(half).max(.002);
