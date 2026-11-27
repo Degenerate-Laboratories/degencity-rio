@@ -19,12 +19,12 @@ export function createNet(scene:T.Object3D,hooks:{shot(from:T.Vector3,to:T.Vecto
   const car=new T.MeshStandardMaterial({color:0x39e6ff,roughness:.5});
   const show=()=>hooks.status(ws?.readyState===WebSocket.OPEN,remotes.size);
   function connect(){
-    if(closed)return;
+    if(closed || ws)return;
     if(!navigator.onLine){setTimeout(connect,wait);return;}
     const url=new URL("/api/room/"+encodeURIComponent(room),location.href);url.protocol=url.protocol==="https:"?"wss:":"ws:";
-    try{ws=new WebSocket(url);}catch{retry();return;}
+    try{ws=new WebSocket(url);}catch{ws=undefined;retry();return;}
     ws.onopen=()=>{wait=1000;show();};
-    ws.onclose=()=>{for(const id of [...remotes.keys()])drop(id);show();retry();};
+    ws.onclose=lost;
     ws.onmessage=e=>{
       let m;try{m=JSON.parse(String(e.data));}catch{return;}
       if(typeof m?.id!=="string")return;
@@ -33,7 +33,13 @@ export function createNet(scene:T.Object3D,hooks:{shot(from:T.Vector3,to:T.Vecto
       else if(m.t==="shot" && m.from && m.to && V(m.from) && V(m.to))hooks.shot(new T.Vector3(m.from.x,m.from.y,m.from.z),new T.Vector3(m.to.x,m.to.y,m.to.z));
     };
   }
-  function retry(){ws=undefined;if(!closed){setTimeout(()=>ws||connect(),wait);wait=Math.min(wait*2,30000);}}
+  /** The socket is gone, or as good as: forget it and the others, and try again. */
+  function lost(){
+    const old=ws;if(!old)return;
+    old.onclose=old.onmessage=null;try{old.close();}catch{}
+    ws=undefined;for(const id of [...remotes.keys()])drop(id);show();retry();
+  }
+  function retry(){if(!closed){setTimeout(connect,wait);wait=Math.min(wait*2,30000);}}
   function state(id:string,s:NetState){
     let r=remotes.get(id);
     if(!r){
@@ -50,8 +56,8 @@ export function createNet(scene:T.Object3D,hooks:{shot(from:T.Vector3,to:T.Vecto
     return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k,h:a.h+dh*k,p:b.p,car:b.car};
   };
   function drop(id:string){const r=remotes.get(id);if(!r)return;r.person.dispose();r.body.removeFromParent();r.body.geometry.dispose();remotes.delete(id);show();}
-  // A dropped network may leave the socket looking open: close it at once, and try again as soon as it returns.
-  const offline=()=>ws?.close(),online=()=>{if(!ws){wait=1000;connect();}};
+  // A dropped network leaves the socket hanging in its close: let it go at once, and try again as soon as it returns.
+  const offline=lost,online=()=>{if(!ws){wait=1000;connect();}};
   addEventListener("offline",offline);addEventListener("online",online);
   connect();show();
   return {
@@ -69,6 +75,6 @@ export function createNet(scene:T.Object3D,hooks:{shot(from:T.Vector3,to:T.Vecto
         r.body.visible=!!s.car;r.body.position.set(s.x,s.y,s.z);r.body.rotation.set(0,-s.h,0);
       }
     },
-    dispose(){closed=true;removeEventListener("offline",offline);removeEventListener("online",online);ws?.close();for(const id of [...remotes.keys()])drop(id);car.dispose();},
+    dispose(){closed=true;removeEventListener("offline",offline);removeEventListener("online",online);lost();for(const id of [...remotes.keys()])drop(id);car.dispose();},
   };
 }
