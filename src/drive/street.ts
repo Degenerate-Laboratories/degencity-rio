@@ -374,8 +374,9 @@ export class Street {
       ped.freeze = kind === "car" ? 0.05 + r() * 0.15 : 0.15 + d / 60 + r() * 0.5;
       ped.mood = "alarmed"; ped.cover = undefined;
       if (!ped.trail?.length) ped.trail = [ped.x, ped.z];
-    } else if (kind === "aim" ? ped.mood !== "handsUp" : (kind === "car" || kind === "blast" || d < 12) && ped.mood !== "fleeing" && !ped.cover?.in) {
-      // Something worse, or closer: decide again.
+    } else if (ped.mood !== "alarmed" && (kind === "aim" ? ped.mood !== "handsUp" : (kind === "car" || kind === "blast" || d < 12) && ped.mood !== "fleeing" && !ped.cover?.in)) {
+      // Something worse, or closer: decide again. One still startled decides on the latest fright when its beat ends,
+      // so a threat repeated every tick (a car bearing down) does not hold it frozen.
       ped.mood = "alarmed"; ped.freeze = 0.1;
     }
     return fresh;
