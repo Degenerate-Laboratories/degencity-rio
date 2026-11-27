@@ -1,5 +1,5 @@
 import * as T from "three/webgpu";
-import {attribute,float,floor,fract,fwidth,hash,mix,smoothstep,step,texture,uniform,uv,vec2,vec3} from "three/tsl";
+import {attribute,float,floor,fract,fwidth,hash,mix,mx_noise_float,normalWorld,smoothstep,step,texture,uniform,uv,vec2,vec3} from "three/tsl";
 import { streetTexture } from "./street-detail-materials";
 
 const styles=["copa","lapa","brick","flamengo","turquoise","hollowBrick","salmon","shutter"] as const;
@@ -7,8 +7,10 @@ export const facadeTexture=(style:number)=>streetTexture(styles[style]);
 
 /** The day clock drives these: 1 at night, 1 in steady rain. Every façade material reads them. */
 export const cityNight=uniform(0),cityWet=uniform(0);
-// Where the two windows sit in each half of a bay photograph (u across the half, v up the storey), styles 0–3.
-const panes=[[.11,.90,.24,.74],[.22,.80,.11,.84],[.15,.80,.40,.74],[.10,.87,.39,.81]];
+// Where the glass of the two windows sits in each half of a bay photograph (u across the half, v up the storey),
+// styles 0–3, the share of windows with a blind down (Lapa's sobrados have shutters instead) and the sill's
+// underside, where rain streaks start.
+const panes=[[.11,.90,.42,.74,.45,.14],[.22,.80,.34,.84,0,.07],[.15,.80,.40,.74,.5,.38],[.10,.87,.39,.81,.5,.38]];
 /**
  * A bay façade whose UVs count (bay, storey): one texture tile is one storey of a two-window bay. Each window gets
  * its own glass tint, blind and reflectivity from a hash of its (column, storey) cell, and a share light up at
@@ -16,7 +18,7 @@ const panes=[[.11,.90,.24,.74],[.22,.80,.11,.84],[.15,.80,.40,.74],[.10,.87,.39,
  */
 export function facadeMaterial(style:number,map=facadeTexture(style)){
   const material=new T.MeshStandardNodeMaterial({map,roughness:.84,side:T.DoubleSide});
-  const [x0,x1,y0,y1]=panes[style],st=uv(),photo=texture(map,st).rgb,paint=attribute("color","vec3");
+  const [x0,x1,y0,y1,blinds,sill]=panes[style],st=uv(),photo=texture(map,st).rgb,paint=attribute("color","vec3");
   const half=vec2(st.x.mul(2),st.y),local=fract(half),cell=floor(half);
   const seed=cell.x.mul(97).add(cell.y.mul(7919)).add(floor(paint.r.mul(251)).mul(31));
   const r1=hash(seed),r2=hash(seed.add(1)),r3=hash(seed.add(2)),r4=hash(seed.add(3));
@@ -27,15 +29,23 @@ export function facadeMaterial(style:number,map=facadeTexture(style)){
   const sharp=inside(x0,x1,local.x,fw.x).mul(inside(y0,y1,local.y,fw.y));
   const far=smoothstep(.12,.45,fw.y),pane=mix(sharp,float((x1-x0)*(y1-y0)),far);
   // A blind hangs from the head of some windows, slatted, down to a random depth.
-  const fromHead=float(y1).sub(local.y).div(y1-y0),drop=step(.52,r2).mul(r3.mul(.75).add(.15));
+  const fromHead=float(y1).sub(local.y).div(y1-y0),drop=step(1-blinds,r2).mul(r3.mul(.75).add(.15));
   const blind=pane.mul(step(fromHead,drop)).mul(float(1).sub(far));
   const slats=step(.82,fract(local.y.mul(46))).mul(-.08).add(1);
   const glass=photo.mul(vec3(r1.mul(.22).add(.86),r4.mul(.12).add(.92),r2.mul(.2).add(.9)));
-  const wall=photo.mul(paint);
-  const fabric=mix(vec3(.66,.62,.55),vec3(.55,.6,.56),step(.7,r4)).mul(slats);
+  // Weathering on walls only (not the massing's roofs): grime rising from the pavement over the first two metres,
+  // and rain streaks running down from each sill. Both fade out where a storey is a few pixels.
+  const upright=normalWorld.y.abs().oneMinus(),blot=mx_noise_float(vec2(st.x.mul(1.7),st.y.mul(.9))).mul(.5).add(.5);
+  const grime=smoothstep(.05,.75,st.y).oneMinus().mul(blot.mul(.5).add(.5)).mul(.42);
+  const underSill=inside(x0+.04,x1-.04,local.x,fw.x).mul(step(local.y,float(sill)));
+  const runs=hash(floor(local.x.mul(31)).add(seed.mul(7))).mul(step(.35,r4));
+  const streak=underSill.mul(runs).mul(local.y.div(sill)).mul(.3).mul(float(1).sub(far));
+  const soil=grime.add(streak).mul(upright).min(.6);
+  const wall=mix(photo.mul(paint),photo.mul(paint).mul(vec3(.55,.52,.46)),soil).mul(cityWet.mul(upright).mul(-.28).add(1));
+  const fabric=mix(vec3(.5,.47,.42),vec3(.42,.46,.43),step(.7,r4)).mul(slats).mul(photo.dot(vec3(.3,.59,.11)).mul(.5).add(.75));
   material.colorNode=mix(mix(wall,glass,pane),fabric,blind);
   const clear=pane.mul(float(1).sub(blind));
-  material.roughnessNode=mix(float(.84),r4.mul(.33).add(.12),clear);
+  material.roughnessNode=mix(cityWet.mul(-.4).add(.84),r4.mul(.33).add(.12),clear);
   material.metalnessNode=clear.mul(r1.mul(.25).add(.05));
   // About a third of rooms are lit after dark: most warm, some under cool tubes, a blind glows through.
   const lit=step(r3,.34).mul(pane).mul(float(1).sub(blind.mul(.45)));

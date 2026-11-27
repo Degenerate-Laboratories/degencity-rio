@@ -28,6 +28,12 @@ const copaPlaster=[0xffffff,0xfff1dc,0xffdcc0,0xf6c3ad,0xf5d9a3,0xf3cfc6,0xeadbc
 const trim=[0xeee6d7,0xe5dece,0xd6d9ce,0xe5dbc4];
 const shopColors=[0x345953,0x685341,0x445c65,0x7c5945,0x75534f];
 const glazing=[0xdfddd1,0xd2dcd7,0xe4e0d9,0xc7d5d7];
+/** The palette colour of a building's plaster, a little lighter or darker and warmer or cooler by its seed. */
+function wallTint(hex:number,seed:number){
+  const light=.9+((seed>>>9)%13)/100,warm=((seed>>>13)%9-4)*.012;
+  const channel=(shift:number,scale:number)=>Math.min(255,Math.round((hex>>>shift&255)*light*scale));
+  return channel(16,1+warm)<<16|channel(8,1)<<8|channel(0,1-warm);
+}
 function quad(batch:FaceBatch,a:Vertex,b:Vertex,c:Vertex,d:Vertex,tint:number,
     u0=0,v0=0,u1=1,v1=1){
   batch.tri(a,b,c,tint,[u0,v0,u1,v0,u1,v1]);
@@ -82,7 +88,7 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
   const top=terrace?crown-Math.min(2.65,height*.08):crown;
   const tall=height>=17;
   const style=zone==="copa"?(seed%7===0?1:seed%3===0?3:0):zone==="estate"?(seed%3===0?2:1):seed%4;
-  const body=surfaces.walls[style], light=trim[(seed>>>5)%trim.length],baseTint=(zone==="copa"?copaPlaster:stone)[seed%stone.length];
+  const body=surfaces.walls[style], light=trim[(seed>>>5)%trim.length],baseTint=wallTint((zone==="copa"?copaPlaster:stone)[seed%stone.length],seed);
   const floors=Math.max(1,Math.round(height/(tall?3.02:3.23)));
   // Façade u counts bays and v storeys from the street; each building starts at its own whole bay, so the window
   // shader draws different rooms on neighbouring walls.
