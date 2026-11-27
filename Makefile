@@ -132,3 +132,15 @@ check-frame:
 .PHONY: check-chaos
 check-chaos:
 	node scripts/check-chaos.mjs $(BASE)
+
+# Building frontages offline: frontage plans match the lots, recessed bays stay inside them, canopies stay clear.
+.PHONY: check-frontages
+check-frontages:
+	node scripts/check-frontages.mjs
+
+# City look review cameras in the running game (dev server on BASE): four fixed poses plus dusk, saved as
+# 1920 × 1080 screenshots in OUT (default artifacts/look). Shoot before and after into two folders and compare.
+OUT ?= artifacts/look
+.PHONY: look
+look:
+	node scripts/look.mjs $(BASE) $(OUT)
