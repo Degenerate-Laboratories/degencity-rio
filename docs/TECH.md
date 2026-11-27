@@ -103,7 +103,7 @@ Load menu and shell first, then Vite chunks and starter map assets. Keep all req
 All three use the same mesh, lighting and standard material, and move the same people on the CPU every frame. No shadows.
 
 <!-- crowd-spike:start -->
-Measured 2026-11-27 by `make check-crowd-spike` at 1920 × 1080 on a 2× display (canvas at 1.5×), 300 frames each. CPU is the crowd update plus render submission; GPU is the render pass from timestamp queries (n/a where the backend gives none); interval is the median frame interval.
+Measured 2026-11-26 by `make check-crowd-spike` at 1920 × 1080 on a 2× display (canvas at 1.5×), 300 frames each. CPU is the crowd update plus render submission; GPU is the render pass from timestamp queries (n/a where the backend gives none); interval is the median frame interval (held at 16.7 ms by the display). Animation textures and download come from the bake: the gzip size of the data each method needs, not what the page fetched.
 
 | Renderer | Method | People | Draws | Triangles | CPU median / p95 ms | GPU median / p95 ms | Interval ms | Animation textures | Download (gzip) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -127,7 +127,7 @@ Measured 2026-11-27 by `make check-crowd-spike` at 1920 × 1080 on a 2× display
 | WebGL 2 | Instanced skinning | 5,000 | 3 | 8.75 M | 0.50 / 0.60 | 6.41 / 9.31 | 16.70 | 99 KB | 115 KB |
 <!-- crowd-spike:end -->
 
-These runs shared the GPU with other agents' browsers, so single GPU figures move by up to 1 ms between runs; an earlier run the same day gave 1.80, 1.64 and 2.49 ms for VAT, skinning and posed meshes at 2,000 on WebGPU. Rerun serially before quoting a figure as final.
+These runs shared the GPU with other agents' browsers, so single GPU figures move by up to 1 ms between runs; an earlier run the same day gave 1.80, 1.64 and 2.49 ms for VAT, skinning and posed meshes at 2,000 on WebGPU. A review rerun (also on a shared GPU) gave 2.88, 1.54 and 1.06 ms, and some medians fell as the count rose (WebGL 2 VAT: 4.66 ms at 2,000, 3.24 ms at 5,000), so the GPU column ranks methods only coarsely. Skinning stayed under 3 ms at 2,000 in all three runs. Rerun serially before quoting a figure as final.
 
 **What the numbers say.** The animation method barely moves the GPU cost: it follows triangles. About 1 ms for 0.9 M triangles, about 3 ms for 3.5 M and 5–7 ms for 8.75 M on WebGPU, whichever method draws them. Neither VAT nor skinning won consistently at 5,000 across the two runs. So the decision rests on draws, CPU, memory, motion quality and what each method can grow into:
 

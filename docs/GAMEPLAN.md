@@ -21,7 +21,7 @@ Owner's direction: the goal is **Chaos mode**: a world that reacts, stars with t
 | 1 · Chaos, first pass | Done, on `chaos/gate-1`. `make check-chaos` passes. | Map → **Chaos on**. Fire a shot in a crowd; get two stars and stand your ground. |
 | 1b · Bodies on the ground | Done and deployed (2026-11-26, version `de0f6b50`). Each ragdoll gets its own ground slab; `groundHeight` knows the promenade sits 20 cm over the terrain. | Shoot people on the promenade and the sand. |
 | Review zoo | Done. `make review` → `/review/#zoo/all`: every .glb and .rioped in the repo (175) plus the weapons built in code. | |
-| E2 · Crowd spike | Gate passed on `epic/e2-crowd-spike`, not yet merged. `make check-crowd-spike BASE=http://127.0.0.1:5202 ARGS="--write --gate skin"`: instanced skinning drew 2,000 people in 2.79 ms GPU median on WebGPU (budget 3 ms), no page errors on WebGPU or WebGL 2; GPU shared with other agents. Decision and ladder in `docs/TECH.md`. | `make review` → `/review/#gym/crowd-spike`: switch method and count. |
+| E2 · Crowd spike | Gate passed on `epic/e2-crowd-spike`, not yet merged. `make check-crowd-spike BASE=http://127.0.0.1:5202 ARGS="--write --gate skin"`: instanced skinning drew 2,000 people in 2.79 ms GPU median on WebGPU (budget 3 ms), no page errors on WebGPU or WebGL 2; GPU shared with other agents. Review rerun 2026-11-26 (`make check-crowd-spike BASE=http://127.0.0.1:5302 ARGS="--gate skin"`, GPU also shared): passed at 1.54 ms. Decision and ladder in `docs/TECH.md`. | `make review` → `/review/#gym/crowd-spike`: switch method and count. |
 
 All of the above except E2 is merged into `main`.
 

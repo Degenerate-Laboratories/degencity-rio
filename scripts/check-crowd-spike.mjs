@@ -45,9 +45,9 @@ if (gate) {
 }
 
 if (args.includes("--write")) {
-  const date = new Date().toISOString().slice(0, 10);
+  const date = new Date().toLocaleDateString("sv"); // local YYYY-MM-DD; toISOString gives tomorrow's UTC date in the evening
   const table = [
-    `Measured ${date} by \`make check-crowd-spike\` at 1920 × 1080 on a 2× display (canvas at 1.5×), 300 frames each. CPU is the crowd update plus render submission; GPU is the render pass from timestamp queries (n/a where the backend gives none); interval is the median frame interval.`,
+    `Measured ${date} by \`make check-crowd-spike\` at 1920 × 1080 on a 2× display (canvas at 1.5×), 300 frames each. CPU is the crowd update plus render submission; GPU is the render pass from timestamp queries (n/a where the backend gives none); interval is the median frame interval (held at 16.7 ms by the display). Animation textures and download come from the bake: the gzip size of the data each method needs, not what the page fetched.`,
     "",
     "| Renderer | Method | People | Draws | Triangles | CPU median / p95 ms | GPU median / p95 ms | Interval ms | Animation textures | Download (gzip) |",
     "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
