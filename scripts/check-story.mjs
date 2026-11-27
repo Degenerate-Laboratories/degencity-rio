@@ -1,12 +1,13 @@
 // Plays the compiled screenplay in the running game, one scene after another, and fails on any page error.
-// Usage: node scripts/check-story.mjs [first scene] [last scene]   (game dev server on 5174; RIO_CAPTURES=<dir> saves a
+// Usage: node scripts/check-story.mjs [first scene] [last scene]   (game dev server, default http://127.0.0.1:5173, or a base URL argument; RIO_CAPTURES=<dir> saves a
 // frame of every scene). Each scene plays for a few seconds, then N skips to the next; a ride is watched long enough
 // to see the car move and the camera cut. &outcome=lose is checked on the race scenes by a second short run.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
-const [from = "1.01", to = "1.14"] = process.argv.slice(2);
+const base = process.argv.slice(2).find(a => /^https?:/.test(a)) ?? "http://127.0.0.1:5173";
+const [from = "1.01", to = "1.14"] = process.argv.slice(2).filter(a => !/^https?:/.test(a));
 const capture = process.env.RIO_CAPTURES;
 if (capture) await mkdir(capture, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu"] });
@@ -16,7 +17,7 @@ async function play(start, outcome) {
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   page.on("console", message => { if (message.type() === "error" && !/favicon|404/.test(message.text())) errors.push(message.text()); });
-  await page.goto(`http://127.0.0.1:5174/?story=${start}${outcome ? `&outcome=${outcome}` : ""}`);
+  await page.goto(`${base}/?story=${start}${outcome ? `&outcome=${outcome}` : ""}`);
   await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
   await page.click("#play");
   return { page, errors };
