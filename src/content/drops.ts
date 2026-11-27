@@ -347,7 +347,7 @@ export const drops: Drop[] = [
     ],
     links: [{ label: 'Explore the city', href: '/play/' }],
     thread: [
-      { text: `Fire a shot on Copacabana now and the whole street hits the deck. When it goes quiet they get up and choose: sprint away, crouch behind a car or a kiosk, or stop and film. Point a gun at someone and they put their hands up. #opengamejam`, media: 'crowd-reactions.jpg' },
+      { text: `Fire a shot on Copacabana now and the whole street hits the deck. When it goes quiet they get up and choose: sprint away, crouch behind a car or a kiosk, or stop and film. Point a gun at someone and they put their hands up. ${site}/devblog/the-crowd-answers-back/ #opengamejam`, media: 'crowd-reactions.jpg' },
     ],
   },  {
     id: 'the-police-fight-back',
@@ -372,7 +372,7 @@ export const drops: Drop[] = [
     ],
     links: [{ label: 'Play the city', href: '/play/' }],
     thread: [
-      { text: `The police in DegenCity Rio fight back now. Officers run to cover behind their cars and come up to fire, crews move up one at a time, and at five stars a SWAT stack and a tank roll onto Avenida Atlântica. Map, Chaos on, fire a shot: ${site}/play/ #opengamejam`, media: 'chaos-tank.jpg' },
+      { text: `The police in DegenCity Rio fight back now. Officers run to cover behind their cars and come up to fire, crews move up one at a time, and at five stars a SWAT stack and a tank roll onto Avenida Atlântica. How it works: ${site}/devblog/the-police-fight-back/ #opengamejam`, media: 'chaos-tank.jpg' },
       { text: `Shoot an officer and the rest call for backup: more heat and another patrol car for 45 seconds. Our check holds five stars for a minute and counts stances. Last run: 86 in cover, 73 firing, 4 soldiers out of the tank.` },
     ],
   },
@@ -401,7 +401,7 @@ export const drops: Drop[] = [
     ],
     links: [{ label: 'Play the city', href: '/play/' }],
     thread: [
-      { text: `You can swim under the sea off Copacabana now. Swim out past the breakers, look down and dive. Space takes you up, and if you let go you float back to the surface. ${site}/play/ #opengamejam`, media: 'under-copacabana.jpg' },
+      { text: `You can swim under the sea off Copacabana now. Swim out past the breakers, look down and dive. Space takes you up, and if you let go you float back to the surface. ${site}/devblog/swim-off-copacabana/ #opengamejam`, media: 'under-copacabana.jpg' },
       { text: `The sand has people on it too. Sunbathers lie on towels, others sit in folding chairs, and swimmers ride their own swell past the surf. Turn on advanced water in the new Graphics panel (G) for the breakers.`, media: 'copacabana-surf.jpg' },
     ],
   },
@@ -427,7 +427,7 @@ export const drops: Drop[] = [
     ],
     links: [{ label: 'Play the city', href: '/play/' }],
     thread: [
-      { text: `DegenCity Rio has online play with no account. Open the game, share the link, and you are in the same Copacabana. You see each other, you hear each other's shots, and the crowd reacts to both. ${site}/play/ #opengamejam`, media: 'online-room.jpg' },
+      { text: `DegenCity Rio has online play with no account. Open the game, share the link, and you are in the same Copacabana. You see each other, you hear each other's shots, and the crowd reacts to both. ${site}/devblog/play-together-no-account/ #opengamejam`, media: 'online-room.jpg' },
       { text: `Each public room is one Cloudflare Durable Object relaying positions and shots. Lose your network and the game carries on solo, then rejoins when it is back. No sign-up, no codes, nothing kept.` },
     ],
   },
@@ -452,7 +452,7 @@ export const drops: Drop[] = [
     ],
     links: [{ label: 'Play the city', href: '/play/' }],
     thread: [
-      { text: `How many people can a browser draw on a Rio beach? We measured three methods. Instanced skinning drew 2,000 animated people in 2.74 ms of GPU time on WebGPU, inside our 3 ms budget. Next we fill Copacabana with them. #opengamejam`, media: 'copacabana-surf.jpg' },
+      { text: `How many people can a browser draw on a Rio beach? We measured three methods. Instanced skinning drew 2,000 animated people in 2.74 ms of GPU time on WebGPU, inside our 3 ms budget. Next we fill Copacabana with them. ${site}/devblog/two-thousand-people/ #opengamejam`, media: 'copacabana-surf.jpg' },
     ],
   },
   {
@@ -478,7 +478,7 @@ export const drops: Drop[] = [
     ],
     links: [{ label: 'Play the city', href: '/play/' }],
     thread: [
-      { text: `Eight days of DegenCity Rio since our gyms opened: Chaos mode, a crowd that hits the deck and makes its own choices, police with cover and a tank, a beach you can swim off, and online rooms with no account. All in the browser: ${site}/play/ #opengamejam`, media: 'city-look-dusk.jpg' },
+      { text: `Eight days of DegenCity Rio since our gyms opened: Chaos mode, a crowd that hits the deck and makes its own choices, police with cover and a tank, a beach you can swim off, and online rooms with no account. The full story: ${site}/devblog/eight-days-in-rio/ #opengamejam`, media: 'city-look-dusk.jpg' },
       { text: `Built on @threejs WebGPU and @dimforge Rapier, with @claudeai writing and checking the code in headless Chrome. A thread on each piece is coming this week.` },
     ],
   },
