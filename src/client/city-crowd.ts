@@ -41,7 +41,8 @@ export function createCityCrowd(parent:T.Object3D,peds:Ped[]) {
         p.jogging=jog && runners.has(p) && p.state==="walk";
         if(p.state==="walk" || p.state==="ride"){
           const pace=p.pace??p.spawn.speed*(p.panic>0?2.6:p.jogging?1.9:1);
-          person.pose=p.state==="ride"?"seat":pace>2?"jog":pace>0?"walk":"idle";
+          const crouched=p.mood==="cowering"||p.mood==="hiding"&&p.cover?.in;
+          person.pose=p.state==="ride"?"seat":crouched?"cower":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
           person.speed=pace>0?pace/(pace>2?3.1:1.4):1;
           person.root.position.set(p.x,p.y,p.z);person.root.rotation.set(0,Math.PI-p.heading,0);
         } else if(person.ragdoll){person.health=0;person.pose="idle";}

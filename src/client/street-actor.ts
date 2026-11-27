@@ -50,6 +50,27 @@ export async function loadStreetActor(id: string, signal: AbortSignal) {
         point(side+"LowerArm",side+"Hand",0,.25,1);
       }
     },
+    /** A frightened walker, posed over its idle clip: crouched with its arms over its head, hands raised, or holding a phone up to film. */
+    react(pose:"cower"|"handsUp"|"film") {
+      if(pose==="cower"){
+        root.position.y-=.42;root.updateWorldMatrix(true,true);
+        const chest=bone("chest")??bone("spine");if(chest){chest.rotateX(.55);chest.updateWorldMatrix(false,true);}
+        for(const [side,x] of [["left",1],["right",-1]] as const){
+          point(side+"UpperLeg",side+"LowerLeg",x*.12,-1,.35);
+          point(side+"LowerLeg",side+"Foot",0,-.15,-1);
+          point(side+"UpperArm",side+"LowerArm",x*.35,.55,.75);
+          point(side+"LowerArm",side+"Hand",-x*.8,.45,-.2);
+        }
+      } else if(pose==="handsUp"){
+        for(const [side,x] of [["left",1],["right",-1]] as const){
+          point(side+"UpperArm",side+"LowerArm",x*.9,.45,.1);
+          point(side+"LowerArm",side+"Hand",x*.1,1,.05);
+        }
+      } else {
+        point("rightUpperArm","rightLowerArm",-.25,-.35,.9);
+        point("rightLowerArm","rightHand",.35,.75,.55);
+      }
+    },
     dance(time:number) {
       const hips=bone("hips"),chest=bone("chest");
       if(hips)hips.position.y+=Math.abs(Math.sin(time*2.1))*.032/(hips.parent!.getWorldScale(dir).y||1);
