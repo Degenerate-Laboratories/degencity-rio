@@ -1,8 +1,10 @@
 // Frame budget probe for the running game (dev server, default http://127.0.0.1:5173). Times the game's own
 // requestAnimationFrame callback (CPU) and the interval between frames over 300 frames per scenario, with the
-// renderer's draw and triangle counts and the hottest functions from a CPU profile.
+// renderer's draw and triangle counts and the hottest functions from a CPU profile. Crowd scenarios also report
+// walkers in play, walkers within 60 m, skinned actors and live ragdolls.
 // Usage: node scripts/check-frame.mjs [base url] [extra query, e.g. water=advanced] [--headed] [--gate] [--big]
 // --big measures at 1920 × 1080 CSS pixels on a 2× display (the game caps its pixel ratio).
+// --only=<names> runs the scenarios whose name starts with one of these, comma-separated (e.g. --only=forecourt,firefight).
 // --gate fails when a scenario's p95 callback time is over 16.7 ms or its p95 interval is over 20 ms.
 // Headless frames are vsync-capped: the interval shows dropped frames, the callback time shows the headroom.
 import { chromium } from "@playwright/test";
@@ -13,7 +15,34 @@ const browser = await chromium.launch({ channel: "chrome", headless: !flags.incl
 const q = (v, p) => v[Math.min(v.length - 1, Math.floor(v.length * p))];
 const failures = [];
 
-async function run(name, query, drive) {
+// Crowd numbers at the end of a scenario: walkers in play, walkers within 60 m of the player, people drawn with
+// their skinned model, and live ragdolls.
+const crowd = () => {
+  const street = globalThis.__street, me = globalThis.__controller?.state, people = [...(globalThis.__castPeople ?? [])];
+  if (!street || !me) return {};
+  const walking = street.peds.filter(p => p.state === "walk");
+  return { walkers: walking.length, near: walking.filter(p => Math.hypot(p.x - me.x, p.z - me.z) < 60).length,
+    actors: people.filter(p => p.actor?.root.visible).length, ragdolls: street.peds.filter(p => p.state === "ragdoll").length };
+};
+// A 10-second firefight round the player: a round every half second scares the street, and every other one
+// hits the nearest walker until it goes down.
+const firefight = () => {
+  const street = globalThis.__street, injuries = globalThis.__injuries;
+  let n = 0;
+  const id = setInterval(() => {
+    const me = globalThis.__controller.state;
+    street.scare(me.x, me.z, 48, 8);
+    if (n++ % 2) {
+      const ped = street.peds.filter(p => p.state === "walk" && p.spawn.look >= 0).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0];
+      if (ped) { const d = Math.hypot(ped.x - me.x, ped.z - me.z) || 1; injuries?.hitPed(ped, { x: ped.x, y: ped.y + 1.3, z: ped.z }, { x: (ped.x - me.x) / d, y: 0, z: (ped.z - me.z) / d }, 140); }
+    }
+    if (n >= 20) clearInterval(id);
+  }, 500);
+};
+
+const only = flags.find(f => f.startsWith("--only="))?.slice(7).split(",");
+async function run(name, query, drive, { frames = 300, during } = {}) {
+  if (only && !only.some(o => name.startsWith(o))) return;
   const context = await browser.newContext({ ...(flags.includes("--big") ? { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } }) }), page = await context.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e)));
@@ -33,11 +62,13 @@ async function run(name, query, drive) {
   const cdp = await context.newCDPSession(page);
   await cdp.send("Profiler.enable"); await cdp.send("Profiler.start");
   await page.evaluate(() => { const p = globalThis.__probe; p.cpu.length = p.gap.length = p.last = 0; p.on = true; if (globalThis.__gpuMs) globalThis.__gpuMs.length = 0; });
-  await page.waitForFunction(() => globalThis.__probe.cpu.length >= 300, null, { timeout: 120000 });
+  if (during) await page.evaluate(during);
+  await page.waitForFunction(n => globalThis.__probe.cpu.length >= n, frames, { timeout: 120000 });
   const r = await page.evaluate(() => {
     const p = globalThis.__probe; p.on = false; const d = document.querySelector("#view").dataset;
     return { cpu: p.cpu.slice().sort((a, b) => a - b), gap: p.gap.slice().sort((a, b) => a - b), profile: JSON.parse(d.profile ?? "{}"), renderer: d.renderer, ocean: d.ocean, gpu: (globalThis.__gpuMs ?? []).slice().sort((a, b) => a - b) };
   });
+  const people = await page.evaluate(crowd);
   const { profile } = await cdp.send("Profiler.stop");
   if (drive) await page.keyboard.up("KeyW");
   // Self time per function, as ms per frame.
@@ -46,7 +77,7 @@ async function run(name, query, drive) {
   const hot = [...self].filter(([k]) => !/^\((idle|program|garbage collector)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, ms]) => `    ${(ms / r.cpu.length).toFixed(2)} ms  ${k}`);
   const gc = [...self].find(([k]) => k.startsWith("(garbage collector)"))?.[1] ?? 0;
   const mean = r.gap.reduce((a, b) => a + b, 0) / r.gap.length;
-  console.log(`${name} [${r.renderer}, ${r.ocean}]  callback median ${q(r.cpu, .5).toFixed(1)} p95 ${q(r.cpu, .95).toFixed(1)} max ${r.cpu.at(-1).toFixed(1)} ms | interval mean ${mean.toFixed(1)} p95 ${q(r.gap, .95).toFixed(1)} max ${r.gap.at(-1).toFixed(1)} ms (${(1000 / mean).toFixed(0)} fps) | gpu ${r.gpu.length ? `median ${q(r.gpu, .5).toFixed(1)} p95 ${q(r.gpu, .95).toFixed(1)}` : "n/a"} ms | draws ${r.profile.draws} tris ${r.profile.triangles} | gc ${(gc / r.cpu.length).toFixed(2)} ms/frame`);
+  console.log(`${name} [${r.renderer}, ${r.ocean}]  callback median ${q(r.cpu, .5).toFixed(1)} p95 ${q(r.cpu, .95).toFixed(1)} max ${r.cpu.at(-1).toFixed(1)} ms | interval mean ${mean.toFixed(1)} p95 ${q(r.gap, .95).toFixed(1)} max ${r.gap.at(-1).toFixed(1)} ms (${(1000 / mean).toFixed(0)} fps) | gpu ${r.gpu.length ? `median ${q(r.gpu, .5).toFixed(1)} p95 ${q(r.gpu, .95).toFixed(1)}` : "n/a"} ms | draws ${r.profile.draws} tris ${r.profile.triangles} | walkers ${people.walkers} (${people.near} within 60 m) actors ${people.actors} ragdolls ${people.ragdolls} | gc ${(gc / r.cpu.length).toFixed(2)} ms/frame`);
   console.log(hot.join("\n"));
   if (errors.length) failures.push(`${name}: ${errors[0]}`);
   if (flags.includes("--gate") && (q(r.cpu, .95) > 16.7 || q(r.gap, .95) > 20)) failures.push(`${name}: over budget`);
@@ -58,5 +89,8 @@ try {
   await run("copa foot ", "at=copa", false);
   await run("copa drive", "at=copa", true);
   await run("copa air  ", "at=copa&eye=150,1", false);
+  await run("forecourt ", "at=race-atlantica", false);
+  await run("firefight ", "at=copa", false, { frames: 600, during: firefight });
+  await run("car crowd ", "at=race-atlantica", true);
 } finally { await browser.close(); }
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }

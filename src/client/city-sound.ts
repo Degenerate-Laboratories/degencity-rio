@@ -3,14 +3,39 @@
 // Shouts use the browser's speech voices (a Portuguese one when the system has it), so they need no recordings.
 // ponytail: synthesised sirens and a speech-voice crowd. Swap in recorded loops and barks once some are licensed.
 import { cityOutput, unlockAudio } from "./audio-context";
+import type { Bark } from "../drive/street";
 
 type Spot = { x: number; z: number };
-export type Shout = "near" | "hit" | "gun" | "cop";
+export type Shout = "near" | "hit" | "gun" | "cop" | Bark;
+/** Who is shouting: someone on the sand, anyone else on the street, or an officer. */
+export type ShoutGroup = "beach" | "street" | "police";
 const lines: Record<Shout, string[]> = {
   near: ["Ei!", "Cuidado!", "Tá maluco?", "Olha o carro!", "Devagar!", "Opa!"],
   hit: ["Ai!", "Socorro!", "Me ajuda!", "Ai, minha perna!"],
   gun: ["Ele tá armado!", "Corre!", "Socorro!", "Abaixa!", "Sai daí!"],
   cop: ["Parado!", "Mão na cabeça!", "Larga a arma!", "Polícia! Parado!"],
+  run: ["Corre, corre!", "Sai da frente!", "Vai, vai!", "Tão atirando!"],
+  hide: ["Abaixa atrás do carro!", "Se esconde!", "Aqui, atrás!"],
+  cower: ["Meu Deus…", "Não, não, não…", "Pelo amor de Deus!"],
+  beg: ["Calma, calma!", "Não atira!", "Tô com as mãos pra cima!", "Não fiz nada!"],
+  film: ["Tá gravando?", "Filma, filma!", "Olha isso!", "Vai viralizar…"],
+  body: ["Chama a ambulância!", "Tem gente caída!", "Ele não tá respirando!"],
+};
+/** Lines a group says in place of the street's own. */
+const groupLines: Record<ShoutGroup, Partial<Record<Shout, string[]>>> = {
+  street: {},
+  beach: {
+    run: ["Sai da areia!", "Corre pro calçadão!", "Larga a cadeira e corre!"],
+    hide: ["Atrás do quiosque!", "Abaixa na areia!"],
+    cower: ["Ai, meu Deus, meu Deus…", "Socorro, gente!"],
+    beg: ["Calma, moço!", "Tô só tomando sol!", "Não atira!"],
+    film: ["Filma daqui!", "Gente, olha isso!"],
+    body: ["Salva-vidas! Alguém!", "Tem um cara caído na areia!"],
+  },
+  police: {
+    body: ["Civil ferido!", "Manda o resgate!"],
+    run: ["Cerca ele!", "Vai pela esquerda!"],
+  },
 };
 /** Siren characters: base pitch, sweep and sweep rate for a patrol car's wail, the armoured unit's yelp and the fire engine's two-tone. */
 const sirenVoice: Record<string, [number, number, number, OscillatorType]> = {
@@ -25,8 +50,9 @@ export function createCitySound() {
   // The takeover party's soundsystem: a kick-and-bass loop scheduled a beat ahead and placed like the sirens are.
   let party: { at: Spot; gain: GainNode; pan: StereoPannerNode; next: number; step: number } | undefined;
   const STEP_TIME = 60 / 96 / 4;
-  const voices = () => speechSynthesis.getVoices();
-  const portuguese = () => voices().find(v => v.lang.startsWith("pt-BR")) ?? voices().find(v => v.lang.startsWith("pt"));
+  // Only voices the device speaks itself: a remote one (Chrome's "Google …" voices) would send each line to a server.
+  const voices = () => speechSynthesis.getVoices().filter(v => v.localService);
+  const portuguese = () => voices().find(v => v.lang.startsWith("pt-BR")) ?? voices().find(v => v.lang.startsWith("pt")) ?? voices().find(v => v.default) ?? voices()[0];
 
   /** Gain and stereo side for a sound at a point. */
   function place(at: Spot, reach: number) {
@@ -163,15 +189,16 @@ export function createCitySound() {
     },
     boom(at: Spot) { burst(at, 600, 1.4, 260, 1); burst(at, 600, 0.5, 1200, 0.4, "bandpass"); },
     /** Someone shouts. At most one voice at a time, and not more than about one a second. */
-    shout(at: Spot, kind: Shout) {
+    shout(at: Spot, kind: Shout, group: ShoutGroup = kind === "cop" ? "police" : "street") {
       if (this.muted || !("speechSynthesis" in window)) return;
       const { level } = place(at, 45), now = performance.now();
       if (level < 0.05 || now - lastShout < 1100) return;
       lastShout = now;
-      const say = new SpeechSynthesisUtterance(lines[kind][Math.floor(Math.random() * lines[kind].length)]);
+      const choice = groupLines[group][kind] ?? lines[kind], say = new SpeechSynthesisUtterance(choice[Math.floor(Math.random() * choice.length)]);
       const voice = portuguese();
-      say.lang = "pt-BR"; if (voice) say.voice = voice;
-      say.volume = Math.min(1, 0.35 + level); say.rate = 1.15 + Math.random() * 0.35; say.pitch = kind === "cop" ? 0.7 + Math.random() * 0.2 : 0.8 + Math.random() * 0.8;
+      if (!voice) return;
+      say.lang = "pt-BR"; say.voice = voice;
+      say.volume = Math.min(1, 0.35 + level); say.rate = 1.15 + Math.random() * 0.35; say.pitch = group === "police" ? 0.7 + Math.random() * 0.2 : 0.8 + Math.random() * 0.8;
       speechSynthesis.cancel(); speechSynthesis.speak(say);
     },
   };

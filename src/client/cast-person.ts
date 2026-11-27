@@ -6,7 +6,8 @@ import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";
 
-export type Pose="idle"|"walk"|"jog"|"seat"|"dance";
+/** `cower`, `handsUp` and `film` are a frightened walker's reactions, posed on the idle clip. */
+export type Pose="idle"|"walk"|"jog"|"seat"|"dance"|"cower"|"handsUp"|"film";
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 const civilian=roster.filter(r=>r.group!=="service");
 export function civilianId(seed:number,group?:string) {
@@ -96,6 +97,7 @@ export async function createCastRenderer(scene:T.Scene){
           actor.update(dt);
           if(person.ragdoll)person.ragdoll.pose(actor);
           else if(pose==="seat")actor.seat();
+          else if((pose==="cower"||pose==="handsUp"||pose==="film") && person.health>0)actor.react(pose);
           if(pose==="dance" && person.health>0)actor.dance(phase);
           actor.root.updateWorldMatrix(true,true);
         } else if(!person.hideBody){

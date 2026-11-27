@@ -105,11 +105,11 @@ let details:ReturnType<typeof createDistrictScenes>, regional:Awaited<ReturnType
 let lastX=0,lastZ=0,groundHeightAt=(_x:number,_z:number,_from?:number)=>0;
 let heat:ReturnType<typeof createHeat>|undefined,gun:Awaited<ReturnType<typeof createCityGun>>|undefined;
 let cityCar:Awaited<ReturnType<typeof createRaceCar>>|undefined,chopper:ReturnType<typeof createChopper>|undefined;
-let honkWait=2,nearShout=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
+let honkWait=2,nearShout=0,aimWait=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let fleet:ReturnType<typeof createCityFleet>|undefined;
 let player:CastPerson|undefined;
-const playerHit=new T.Vector3(),playerDirection=new T.Vector3();
+const playerHit=new T.Vector3(),playerDirection=new T.Vector3(),aimDirection=new T.Vector3();
 let castRenderer:Awaited<ReturnType<typeof createCastRenderer>>;
 let injuries:Awaited<ReturnType<typeof createCityInjuries>>|undefined;
 let publicWalkers:ReturnType<typeof createPublicWalkers>;
@@ -186,7 +186,8 @@ function hud(time: number) {
 
 /**
  * Other people on the street answer the player: drivers held up behind or beside the player's car honk, walkers
- * shout as a fast car passes close or someone is hit, and the crowd shouts at gunfire.
+ * shout as a fast car passes close or someone is hit, and the crowd shouts at gunfire. Walkers the player points a
+ * gun at raise their hands, and frightened walkers shout by what they are doing and where (on the sand or the street).
  */
 function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number) {
   if(!cityCar)return;
@@ -209,6 +210,15 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
     const near=street.peds.find(p=>p.state==="walk"&&Math.hypot(p.x-x,p.z-z)<7);
     if(near){citySound.shout(near,"near");nearShout=2.5;}
   }
+  if(!inCar&&gun&&gun.held!==0&&(aimWait-=dt)<=0){
+    aimWait=.25;
+    const look=camera.getWorldDirection(aimDirection),flat=Math.hypot(look.x,look.z)||1,ux=look.x/flat,uz=look.z/flat;
+    for(const p of street.peds){
+      const dx=p.x-x,dz=p.z-z,along=dx*ux+dz*uz;
+      if(along>1&&along<25&&Math.abs(dx*uz-dz*ux)<.6+along*.04)street.threat("aim",x,z,25,2.5,.8,p);
+    }
+  }
+  for(const {ped,bark} of street.barks.splice(0))citySound.shout(ped,bark,region.sandAt(ped.x,ped.z)>.3?"beach":"street");
 }
 
 function frame(time: number) {
@@ -436,10 +446,10 @@ async function boot() {
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
     boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
   if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);},solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
-    air:chopper,fired:at=>{for(const p of drive.city.sim.street.scare(at.x,at.z,48,8))citySound.shout(p,"gun");}});
+    air:chopper,fired:at=>{for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");}});
   groundHeightAt=groundHeight;
   // Frightened walkers keep out of buildings, walls and the water.
-  if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35);drive.city.sim.street.terrain=groundHeight;}
+  if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35);drive.city.sim.street.terrain=groundHeight;drive.city.sim.street.shelter={near:(x,z,r)=>traffic.near(x,z,r),blocks:(x,z)=>traffic.blocks(x,z,.3)};}
   // Police heat exists once there is a car and a gun that can do real damage.
   if(cityCar&&gun){
     const armed=gun;

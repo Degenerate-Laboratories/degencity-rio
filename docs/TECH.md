@@ -90,6 +90,18 @@ Start with one water draw plus one optional shore layer on low. Spend the next p
 
 **Baseline of the restored 2026-11-25 tree, measured 2026-11-26** (`make check-frame`, same machine and size). Advanced water off: frame callback 7.5–8.3 ms median, GPU 4–9 ms median and 8–12 ms p95, 597–730 draws, 2.3–2.5 M triangles, one callback of 105–112 ms at Copacabana while street actors load. Advanced water on: GPU 37.5–49.6 ms median. The Rio cast adds about 2 ms of CPU and 130–150 draws over the 2026-11-21 build.
 
+**Crowd scenarios, baseline before E1, measured 2026-11-26** (`make check-frame`, same machine and size, advanced water off, other agents' servers running beside it, so read the figures as noisy). `forecourt` stands at the Atlântica race start with its 26 spectators; `firefight` fires a round every half second for 10 s at Copacabana and drops the nearest walker with every other one; `car crowd` drives off from the race start. `--only=forecourt,firefight` runs a subset.
+
+| Scenario | Callback median / p95 | GPU median / p95 | Draws | Triangles | Walkers (within 60 m) | Skinned actors | Ragdolls |
+|---|---|---|---|---|---|---|---|
+| forecourt | 6.7 / 8.5 ms | 6.2 / 11.5 ms | 794 | 2.08 M | 210 (10) | 24 | 0 |
+| firefight | 8.4 / 10.7 ms | 4.5 / 10.1 ms | 729 | 2.64 M | 456 (1) | 10 | 2 |
+| car crowd | 7.5 / 11.4 ms | 2.6 / 3.5 ms | 614 | 2.11 M | 316 (8) | 24 | 1 |
+
+The firefight and the drive each have one callback of 115–130 ms, when street actors load.
+
+**With E1's crowd reactions, measured 2026-11-27** (same conditions, also noisy): forecourt median callback 6.8 ms and p95 8.5 ms; firefight 7.7 and 10.1 ms; car crowd 6.8 and 9.3 ms. All three are within the baseline. The reaction step costs 0.1 ms or less in the profile. A first version checked the ground ahead of every calm walker in the city and cost 0.6 ms in `canMove` in Lapa, where 663 walkers are live. The check now runs only within 90 m of the player.
+
 Load menu and shell first, then Vite chunks and starter map assets. Keep all required resources in the upload. Async-load physics, audio, world art and optional modes in bounded stages. Large sound, outfits and interiors can finish after initial control. Gate Play on two things only, the starter block’s collision and a supported initialized renderer. Set a timeout with a plain fallback and a Retry action if initialization fails. Try WebGPU, then WebGL2. If both fail, show an actionable desktop compatibility message without starting the game. Resume after a recoverable device or context loss with the same live local visit when possible. WebGPU-only enhancements cannot affect progression. Check native pointer lock and click-drag fallback under the hosted iframe. Test `1024×640`, `1366×768`, `1920×1080`, `2560×1440` and `3440×1440` and resize during play. Host facts and thresholds come from [OpenGame rules](https://opengame.io/rules), [Three.js](https://threejs.org/manual/pages/webgpurenderer) and [Pointer Lock documentation](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_Lock_API).
 
 ## Crowd rendering (E2 spike)

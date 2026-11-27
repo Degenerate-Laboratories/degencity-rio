@@ -322,4 +322,31 @@ export const drops: Drop[] = [
       { text: `4. Our gameplay clips are silent. The gym has layered gunshots, footsteps and casings, but our 60 fps frame-by-frame capture doesn't record audio yet.` },
     ],
   },
+  {
+    id: 'the-crowd-answers-back',
+    date: '2026-11-27',
+    status: 'draft',
+    order: 11,
+    topic: 'Chaos',
+    title: 'The crowd answers back',
+    hook: 'Until now a gunshot sent every walker running in a straight line. Now each one reacts in its own way. Some run, some take cover, some cower and some film. Point a gun at someone and they put their hands up.',
+    image: { file: 'crowd-reactions.jpg', alt: 'Three people on Avenida Atlântica: a woman with her hands raised, a man kneeling with his hands on his head, and a man in black holding a phone to his face', caption: 'Hands up, cowering and filming, posed over each character’s own idle clip.' },
+    play: { label: 'Turn Chaos on and fire a shot', href: '/play/' },
+    stack: ['three.js WebGPU', 'Rapier'],
+    how: [
+      'A shot, a blast, a fast car, a body on the ground and a raised gun are all the same kind of event: a threat with a position and a reach. Each walker answers it according to a temperament fixed by its seed.',
+      'Runners spread the panic to the people they pass, more weakly each time it is passed on, so it dies out. A fast car sends people sideways off its line instead of along it.',
+      'People taking cover crouch behind the nearest stall, bin, bench, car or wall on the far side from the threat.',
+      'Every frightened walker leaves a trail of points as it moves. Once things calm down it walks the trail back to its route, so it never takes a straight line through a building.',
+    ],
+    broke: [
+      'The first gate run found a walker standing inside a planter in Lapa. Its route ran straight through the bed. Calm walkers near the player now check the ground ahead and turn back. A fleeing walker also checks where its next step lands, as well as the ground ahead.',
+      'That ground check first ran for every walker in the city and took 0.6 ms of every frame. Now it only runs within 90 m of the player, and its cost dropped out of the profile.',
+      'Review found that a fast car froze the people it was meant to scatter. The car re-sends its threat every frame, and each repeat restarted the startled beat, so walkers stood in its path until it had passed. A startled walker now finishes its beat and then reacts to the latest threat.',
+    ],
+    links: [{ label: 'Explore the city', href: '/play/' }],
+    thread: [
+      { text: `Fire a shot on Copacabana now and the crowd doesn't all run the same way. Some run, some crouch behind a car or a kiosk, some cower, some stop and film. Point a gun at someone and they put their hands up. #opengamejam`, media: 'crowd-reactions.jpg' },
+    ],
+  },
 ]
