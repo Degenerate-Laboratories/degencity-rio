@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import {cameraPosition,exp,fog as fogged,max,mix,positionWorld,select,uniform} from "three/tsl";
 import coastalSky from "../world/assets/sky/coastal-sky.hdr?url";
 import {cityNight,cityWet} from "../world/city-materials";
 
@@ -26,7 +27,18 @@ export async function lightWorld(scene:T.Scene) {
   sky.mapping=T.EquirectangularReflectionMapping;
   scene.background=sky;scene.environment=sky;
   scene.backgroundIntensity=.89;scene.environmentIntensity=.55;
-  const fog=new T.FogExp2(0xb7c9cc,.00021);scene.fog=fog;
+  // Humid coastal haze in place of plain exponential fog. The wet air lies along the shore and thins with height
+  // (by e every 260 m), so the street fades into the far hills while a view from the hills or a helicopter stays
+  // clear. Toward the sun the haze takes the sun's colour.
+  const fog={color:new T.Color(0xb7c9cc),glow:new T.Color(0xfff2db),density:uniform(.00021)};
+  {
+    const color=uniform(fog.color),glow=uniform(fog.glow),scale=260;
+    const ray=positionWorld.sub(cameraPosition),far=ray.length(),k=ray.y.div(scale);
+    const thin=select(k.abs().greaterThan(.001),exp(k.negate()).oneMinus().div(k),k.mul(-.5).add(1));
+    const air=exp(max(cameraPosition.y,0).div(-scale)).mul(thin).add(.08);
+    const toward=max(ray.div(far).dot(uniform(sunDirection)),0).pow(6).mul(.55);
+    scene.fogNode=fogged(mix(color,glow,toward),exp(fog.density.mul(far).mul(air).negate()).oneMinus());
+  }
   const fill=new T.HemisphereLight(0xe0efff,0xb6a797,.35);
   const sun=new T.DirectionalLight(0xfff2db,2.18);
   const offset=sunDirection.clone().multiplyScalar(182);
@@ -68,7 +80,8 @@ export async function lightWorld(scene:T.Scene) {
     scene.backgroundIntensity=.89*(.03+.97*day)*(1-.6*cloud);
     scene.environmentIntensity=.55*(.12+.88*day)*(1-.35*cloud);
     fog.color.copy(dayFog).lerp(duskFog,warm*.55).lerp(cloudFog,cloud*day).lerp(nightFog,1-day);
-    fog.density=.00021+.0005*cloud+.0012*wet+.00012*(1-day);
+    fog.glow.copy(fog.color).lerp(sun.color,day*(1-cloud));
+    fog.density.value=.00021+.0005*cloud+.0012*wet+.00012*(1-day);
     ocean?.setDaylight((.04+.96*day)*(1-.45*cloud),day*(1-.85*cloud)+.04);
   }
   apply();

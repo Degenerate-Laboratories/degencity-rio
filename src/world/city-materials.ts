@@ -47,8 +47,9 @@ export function facadeMaterial(style:number,map=facadeTexture(style)){
   const clear=pane.mul(float(1).sub(blind));
   material.roughnessNode=mix(cityWet.mul(-.4).add(.84),r4.mul(.33).add(.12),clear);
   material.metalnessNode=clear.mul(r1.mul(.25).add(.05));
-  // About a third of rooms are lit after dark: most warm, some under cool tubes, a blind glows through.
-  const lit=step(r3,.34).mul(pane).mul(float(1).sub(blind.mul(.45)));
+  // About a third of rooms are lit after dark: most warm, some under cool tubes, a blind glows through. Far off,
+  // where a window is under a pixel, every pane glows at that share instead of flickering on and off.
+  const lit=mix(step(r3,.34),float(.34),far).mul(pane).mul(float(1).sub(blind.mul(.45)));
   // The room's own photograph (curtain, frame, plants) shades the light, so a lit pane is not a flat card.
   const room=photo.dot(vec3(.3,.59,.11)).mul(1.3).add(.15);
   const lamp=mix(vec3(1,.6,.28),vec3(.72,.84,1),step(.8,r1)).mul(r2.mul(.5).add(.55));
