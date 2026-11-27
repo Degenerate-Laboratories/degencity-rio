@@ -18,6 +18,7 @@ import {createCityFleet} from "./city-fleet";
 import {createRaceCar} from "./race-car";
 import {createHeat} from "./heat";
 import {CastPerson,createCastRenderer,people} from "./cast-person";
+import {createNet} from "./net";
 import {createCityInjuries} from "./city-injury";
 import {createCityGun} from "./city-gun";
 import {createPreviewLap} from "./preview-lap";
@@ -126,7 +127,7 @@ let gunSeenWait=0;
 let honkWait=2,nearShout=0,aimWait=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let fleet:ReturnType<typeof createCityFleet>|undefined;
-let player:CastPerson|undefined;
+let player:CastPerson|undefined,net:ReturnType<typeof createNet>|undefined,netWait=0,netX=0,netZ=0;
 const playerHit=new T.Vector3(),playerDirection=new T.Vector3(),aimDirection=new T.Vector3();
 let castRenderer:Awaited<ReturnType<typeof createCastRenderer>>;
 let injuries:Awaited<ReturnType<typeof createCityInjuries>>|undefined;
@@ -285,6 +286,16 @@ function frame(time: number) {
     }
   }
   story?.update(dt);
+  if(net){
+    net.update(dt);
+    if((netWait-=dt)<=0 && !story?.quiet){
+      netWait=.1;
+      const c=cityCar?.city.car,s=controller.state,moved=dt?Math.hypot(s.x-netX,s.z-netZ)/.1:0;
+      if(!onFoot && c)net.send({t:"s",x:c.pos.x,y:c.pos.y,z:c.pos.z,h:c.yaw,p:"seat",car:true});
+      else net.send({t:"s",x:s.x,y:groundHeightAt(s.x,s.z,camera.position.y),z:s.z,h:s.heading,p:moved>3.5?"jog":moved>.4?"walk":"idle"});
+      netX=s.x;netZ=s.z;
+    }
+  }
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
@@ -479,7 +490,9 @@ async function boot() {
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
     boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
   if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
-    air:chopper,fired:at=>{roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");}});
+    air:chopper,fired:at=>{
+      const d=camera.getWorldDirection(aimDirection);net?.send({t:"shot",from:at,to:{x:at.x+d.x*60,y:at.y+d.y*60,z:at.z+d.z*60}});
+      roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");}});
   groundHeightAt=groundHeight;
   // Frightened walkers keep out of buildings, walls and the water.
   if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35);drive.city.sim.street.terrain=groundHeight;drive.city.sim.street.shelter={near:(x,z,r)=>traffic.near(x,z,r),blocks:(x,z)=>traffic.blocks(x,z,.3)};}
@@ -523,6 +536,25 @@ async function boot() {
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera});
+  // Online play is optional: the game starts at once and others join in as the room connects.
+  let wasOnline=false,lastPeers=0;
+  net=createNet(scene,{
+    shot(from,to){
+      gun?.incoming(from,to);
+      const street=cityCar?.city.sim.street;
+      if(street)for(const p of street.threat("shot",from.x,from.z,48,8))citySound.shout(p,"gun");
+      roadPanic(from,45,10);
+    },
+    status(online,peers){
+      canvas.dataset.online=String(online);canvas.dataset.peers=String(peers);
+      if(online && !wasOnline)hudView.toast(`Online · sala ${net?.room ?? "rio"}`);
+      if(!online && wasOnline)hudView.toast("Offline · jogando sozinho");
+      if(peers>lastPeers)hudView.toast(`Jogador entrou · ${peers+1} na sala`);
+      else if(peers<lastPeers)hudView.toast(`Jogador saiu · ${peers+1} na sala`);
+      wasOnline=online;lastPeers=peers;
+    },
+  });
+  Object.assign(globalThis,{__net:net});
   fauna=createFauna(region,native);scene.add(fauna.group);
   beachSurface=await createBeachSurface();scene.add(beachSurface.mesh);
   ocean=await createOcean(renderer,scene,region,native&&advancedWater,lighting,beachSurface,camera);lighting.attachOcean(ocean);
@@ -566,7 +598,7 @@ void boot().catch(error => {
 });
 window.addEventListener("pagehide",e => {
   if (e.persisted) return;
-  encounters.clear();story?.dispose();
+  encounters.clear();story?.dispose();net?.dispose();
   streetLights?.dispose();
   void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); raceVenues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
   if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();

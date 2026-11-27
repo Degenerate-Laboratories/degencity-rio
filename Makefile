@@ -158,6 +158,11 @@ look:
 
 # Crowd clips: bake chosen Mixamo clips (VRM-normalized) into src/client/assets/crowd/clips.riomo.
 MIXAMO ?= /Volumes/DQ-8TB/gamedev/Degen-charature/studio/assets/mixamo
+# Online play: two windows in one room, a dropped network, and ?solo. Needs a dev or review server on BASE.
+.PHONY: check-net
+check-net:
+	node scripts/check-net.mjs $(BASE)
+
 .PHONY: bake-crowd-clips
 bake-crowd-clips:
 	node tools/crowd/bake-crowd-clips.mjs $(MIXAMO)

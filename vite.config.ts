@@ -2,11 +2,13 @@ import { defineConfig } from "vite";
 import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+// @ts-expect-error a plain JS module shared with the edge worker
+import { devRooms } from "./scripts/dev-rooms.mjs";
 
 export default defineConfig({
   base: "./",
   build: { assetsInlineLimit: 0 },
-  plugins: [{
+  plugins: [devRooms(), {
     name: "rio-offline-world", apply: "build",
     async writeBundle(options) {
       const out = resolve(options.dir ?? "dist");

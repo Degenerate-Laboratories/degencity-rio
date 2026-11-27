@@ -1,4 +1,6 @@
 import { receiveCombatMetrics } from "./combat-metrics.mjs";
+import { roomName } from "./room-relay.mjs";
+export { Room } from "./room-relay.mjs";
 
 const redirects = new Map([
   ["/index.html", "/"],
@@ -15,6 +17,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/gyms/combat/metrics") return receiveCombatMetrics(request, env, url.origin);
+    if (url.pathname.startsWith("/api/room/")) {
+      const room = env.ROOMS.get(env.ROOMS.idFromName(roomName(url.pathname.slice("/api/room/".length))));
+      return room.fetch(request);
+    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }

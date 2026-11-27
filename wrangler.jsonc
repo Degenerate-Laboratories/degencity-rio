@@ -10,13 +10,15 @@
   "ratelimits": [
     { "name": "COMBAT_METRICS_LIMIT", "namespace_id": "26112401", "simple": { "limit": 60, "period": 60 } }
   ],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "rooms-1", "new_sqlite_classes": ["Room"] }],
   "routes": [
     { "pattern": "degencity.ai/*", "zone_name": "degencity.ai" }
   ],
   "assets": {
     "directory": "./dist-public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/index.html", "/play", "/play/", "/rio", "/rio/*", "/rio.html", "/cities", "/cities/*", "/api/gyms/combat/metrics"],
+    "run_worker_first": ["/", "/index.html", "/play", "/play/", "/rio", "/rio/*", "/rio.html", "/cities", "/cities/*", "/api/gyms/combat/metrics", "/api/room/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   }

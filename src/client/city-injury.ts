@@ -154,7 +154,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       ray.origin.copy(o);ray.direction.copy(d);
       let best=reach,person:CastPerson|undefined,role=1;
       for(const candidate of people){
-        if(!candidate.visible || candidate.kind==="player")continue;
+        if(!candidate.visible || candidate.kind==="player" || candidate.kind==="remote")continue;
         const m=candidate.worldMatrix;
         center.set(0,candidate.pose==="seat"?1.2:.9,0).applyMatrix4(m);
         if(ray.distanceSqToPoint(center)>1.4**2)continue;
@@ -187,7 +187,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     },
     blast(at:V3){
       fx.blast(at);
-      for(const p of people)if(p.visible && p.kind!=="player"){
+      for(const p of people)if(p.visible && p.kind!=="player" && p.kind!=="remote"){
         const here=p.position.clone();here.y+=1;
         const d=here.distanceTo(at);if(d>=7)continue;
         hit(p,here,here.clone().sub(at).normalize(),200*(1-d/8));
@@ -203,7 +203,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       for(const car of vehicles){
         const fx=Math.sin(car.yaw),fz=-Math.cos(car.yaw),reach=Math.min(5,car.speed*dt);
         for(const p of people){
-          if(!p.visible || (p.ragdoll && p.ped?.state!=="down") || p.kind==="player" || p.kind==="passenger" || p.kind==="story passenger")continue;
+          if(!p.visible || (p.ragdoll && p.ped?.state!=="down") || p.kind==="player" || p.kind==="remote" || p.kind==="passenger" || p.kind==="story passenger")continue;
           const dx=p.position.x-car.x,dz=p.position.z-car.z,dy=p.position.y-car.y;
           if(p.kind==="rider" && p.root.userData.vehicle===car.source)continue;
           if(dy>car.height || dy< -1.65 || Math.abs(dx*fz-dz*fx)>car.width*.5+.22)continue;
