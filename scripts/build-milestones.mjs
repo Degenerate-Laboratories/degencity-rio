@@ -19,7 +19,9 @@ const ordered = [...milestones].sort((a, b) =>
 if (!ordered.length) throw new Error("Add at least one milestone to the journal.");
 // Drafts and their X threads appear only in the local preview: BLOG_DRAFTS=1.
 const preview = process.env.BLOG_DRAFTS === "1";
+// A draft with no clip or image yet is left out of the preview with a note, so the rest can still be read.
 const drops = allDrops.filter((drop) => preview || drop.status === "published")
+  .filter((drop) => drop.status === "published" || drop.video || drop.image || (console.warn(`Preview skips ${drop.id}: no media yet`), false))
   .sort((a, b) => b.date.localeCompare(a.date) || a.order - b.order);
 
 const slugs = new Set();

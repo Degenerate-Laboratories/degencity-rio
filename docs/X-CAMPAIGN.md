@@ -1,0 +1,26 @@
+# X campaign: late November progress
+
+Threads live with their posts in `src/content/drops.ts` (each post's `thread`). Preview every post and its thread with
+character counts at `make blog-preview` (127.0.0.1:4180). A post goes live on the devblog when its `status` is
+`published` and the site is rebuilt and deployed; post its thread on X the same day, after the page is up.
+
+One thread a day, mid-afternoon Brasília, recap first so the later threads have something to point back to.
+
+| Day | Post (`id`) | Lead media | Why this slot |
+|---|---|---|---|
+| Fri 28 Nov | `eight-days-in-rio` | city-look-dusk.jpg | Recap and promise of a thread a day |
+| Sat 29 Nov | `the-crowd-answers-back` | crowd-reactions.jpg | Most visible change on first play |
+| Sun 30 Nov | `the-police-fight-back` | chaos-tank.jpg | Strongest image (tank at five stars) |
+| Mon 1 Dec | `swim-off-copacabana` | under-copacabana.jpg, copacabana-surf.jpg | Beach and the Graphics panel |
+| Tue 2 Dec | `play-together-no-account` | online-room.jpg | Ask readers to join a room |
+| Wed 3 Dec | `two-thousand-people` | copacabana-surf.jpg | Tech post for developers |
+| Thu 4 Dec | `ten-runners-at-lapa` | (needs media: a court clip) | Combat gym update |
+| Fri 5 Dec | `rio-cast-body-damage` | (needs media) | Cast and wounds |
+| Sat 6 Dec | `combat-frame-pacing` | (needs media) | Frame pacing write-up |
+
+Rules carried from the drops file: each post is one paragraph (no line breaks), no `word.word` outside real links,
+links count as 23 characters, #opengamejam on the lead post. Every thread is a draft until the owner approves it.
+Nothing here is posted automatically.
+
+Clips would beat stills on X. The captures that exist are silent 60 fps frame-by-frame recordings
+(`scripts/capture-*-clips.mjs`); a Chaos and a swim clip are the next media to make.
