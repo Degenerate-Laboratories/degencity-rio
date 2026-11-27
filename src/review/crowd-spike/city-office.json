@@ -1,0 +1,58 @@
+{
+ "id": "city-office",
+ "sourceTriangles": 12917,
+ "triangles": 1750,
+ "vertices": 766,
+ "bones": 66,
+ "frames": 32,
+ "duration": 1.2333333492279053,
+ "layout": {
+  "index": {
+   "offset": 0,
+   "length": 5250
+  },
+  "colors": {
+   "offset": 10500,
+   "length": 2298
+  },
+  "rest": {
+   "offset": 12800,
+   "length": 2298
+  },
+  "restNormal": {
+   "offset": 21992,
+   "length": 2298
+  },
+  "joints": {
+   "offset": 31184,
+   "length": 3064
+  },
+  "weights": {
+   "offset": 37312,
+   "length": 3064
+  },
+  "vatPos": {
+   "offset": 49568,
+   "length": 98048
+  },
+  "vatNormal": {
+   "offset": 245664,
+   "length": 98048
+  },
+  "boneRows": {
+   "offset": 441760,
+   "length": 25344
+  }
+ },
+ "download": {
+  "posed": 48232,
+  "vat": 314112,
+  "skin": 118097
+ },
+ "textureBytes": {
+  "posed": 0,
+  "vat": 392192,
+  "skin": 101376
+ },
+ "maxBoneError": 1.6486232770118317e-7
+}

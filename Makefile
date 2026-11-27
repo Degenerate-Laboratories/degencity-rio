@@ -132,3 +132,14 @@ check-frame:
 .PHONY: check-chaos
 check-chaos:
 	node scripts/check-chaos.mjs $(BASE)
+
+# E2 crowd spike (review only). bake-crowd-spike bakes one street skin's walk clip as a far model, a vertex animation
+# texture and a bone texture into src/review/crowd-spike/. check-crowd-spike measures posed meshes, the vertex
+# animation texture and instanced skinning at 500, 2,000 and 5,000 people on both renderers (review server on BASE).
+# ARGS="--write" puts the table into docs/TECH.md; ARGS="--gate vat" fails if that option's 2,000 is over 3 ms GPU.
+.PHONY: bake-crowd-spike check-crowd-spike
+bake-crowd-spike:
+	node tools/crowd/bake-crowd-spike.mjs $(ARGS)
+
+check-crowd-spike:
+	node scripts/check-crowd-spike.mjs $(BASE) $(ARGS)
