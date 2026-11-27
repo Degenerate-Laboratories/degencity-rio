@@ -342,6 +342,7 @@ export const drops: Drop[] = [
     broke: [
       'The first gate run found a walker standing inside a planter in Lapa. Its route ran straight through the bed. Calm walkers near the player now check the ground ahead and turn back. A fleeing walker also checks where its next step lands, as well as the ground ahead.',
       'That ground check first ran for every walker in the city and took 0.6 ms of every frame. Now it only runs within 90 m of the player, and its cost dropped out of the profile.',
+      'Review found that a fast car froze the people it was meant to scatter. The car re-sends its threat every frame, and each repeat restarted the startled beat, so walkers stood in its path until it had passed. A startled walker now finishes its beat and then reacts to the latest threat.',
     ],
     links: [{ label: 'Explore the city', href: '/play/' }],
     thread: [
