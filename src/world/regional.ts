@@ -6,6 +6,7 @@ import {plazaGround} from "./regional-landmark-ground";
 import {beachElevation,seaFloor} from "./beach-ground";
 import data from "./data/regional.json";
 import sandy from "./data/shore-sand.json";
+import waterfront from "./data/waterfront.json";
 import {districtNames, getDistrict, insideShape, pedestrianRoads, type DistrictId, type Point, type Pose, type Road} from "./geography";
 import {findDriveRoute} from "./regional-route";
 
@@ -14,6 +15,25 @@ export type RegionOffset = Location & {y:number};
 export interface Segment {a:Point;b:Point;road:Road; along:number;length:number}
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
+// The Copacabana and Leme promenade and its cycle path are drawn as ribbons 20 cm over the terrain (prom-mesh.ts).
+// Each stretch is filed under the 16 m squares it reaches, so `groundHeight` can tell whether a point is on one and
+// people, cars and fallen bodies stand on the paving, not under it.
+const promenadeLevel=.205, promenadeCell=16, promenadeIndex=new Map<number,number[][]>();
+for(const [paths,half] of [[waterfront.walks,4.16],[waterfront.cycleways,1.4]] as const)for(const {points} of paths)for(let i=1;i<points.length;i++){
+  const [ax,az]=points[i-1],[bx,bz]=points[i],f=(v:number)=>Math.floor(v/promenadeCell);
+  for(let cx=f(Math.min(ax,bx)-half);cx<=f(Math.max(ax,bx)+half);cx++)for(let cz=f(Math.min(az,bz)-half);cz<=f(Math.max(az,bz)+half);cz++){
+    const k=cx*100003+cz;
+    if(!promenadeIndex.has(k))promenadeIndex.set(k,[]);
+    promenadeIndex.get(k)!.push([ax,az,bx,bz,half]);
+  }
+}
+function onPromenade(x:number,z:number){
+  for(const [ax,az,bx,bz,half] of promenadeIndex.get(Math.floor(x/promenadeCell)*100003+Math.floor(z/promenadeCell))??[]){
+    const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1));
+    if(Math.hypot(x-ax-dx*t,z-az-dz*t)<=half)return true;
+  }
+  return false;
+}
 const src=data as unknown as {
   boundary:Point[];water:Point[][][];coast:Point[][];green:Point[][][];roads:Road[];
   terrain:{x:number;z:number;stride:number;width:number;height:number;values:number[]};
@@ -295,7 +315,10 @@ export class Region {
       built.push(y);
       if(from===undefined && d<near){near=d;pick=y;}
     }
-    const ground=()=>this.streetHeight(x,z) ?? this.terrainHeight(x,z)+(strip?roadLevel:0);
+    const ground=()=>{
+      const base=this.streetHeight(x,z) ?? this.terrainHeight(x,z)+(strip?roadLevel:0);
+      return onPromenade(x,z)?Math.max(base,this.terrainHeight(x,z)+promenadeLevel):base;
+    };
     if(from===undefined)return pick??ground();
     built.push(ground());
     let under=-Infinity,lowest=Infinity;

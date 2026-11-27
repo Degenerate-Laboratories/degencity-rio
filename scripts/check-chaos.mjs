@@ -38,17 +38,44 @@ for (const place of ["at=copa", ""]) {
   fail(flight.near >= 3, `${name}: ${flight.near} walkers within 48 m of the shot`);
   fail(flight.fled >= flight.near * 0.7, `${name}: ${flight.fled} of ${flight.near} ran more than 3 m further off in 4 s (median ${flight.median.toFixed(1)} m), ${flight.cries} cried out`);
   fail(flight.stuck === 0, `${name}: ${flight.stuck} ended inside a wall or the water`);
-  // Knock down every walker within 60 m and see where the bodies end up.
+  // Knock down every walker within 60 m and see where the bodies end up. Each part is a capsule along its body's
+  // y axis: both ends are measured, less the radius, so a limb hanging under the ground or a torso sunk in it shows.
+  // The ground under a body is a flat slab, so a limb lying across a kerb may sit into it by the kerb's height.
   const bodies = await page.evaluate(async () => {
     const street = globalThis.__street, me = globalThis.__controller.state, ground = globalThis.__groundHeight;
     const near = street.peds.map((p, i) => [p, i]).filter(([p]) => p.state === "walk" && !p.external && Math.hypot(p.x - me.x, p.z - me.z) < 60).slice(0, 8);
     for (const [, i] of near) street.knockPed(i, { x: 2.5, y: 3, z: 1 });
-    await new Promise(r => setTimeout(r, 6000));
-    let lowest = Infinity, parts = 0;
-    for (const [p] of near) for (const part of p.parts.length ? p.parts.map(b => b.translation()) : p.pose.map(s => s.p)) { parts++; lowest = Math.min(lowest, part.y - ground(part.x, part.z, part.y + 1.5)); }
-    return { knocked: near.length, parts, lowest };
+    await new Promise(r => setTimeout(r, 300));
+    const shapes = near.map(([p]) => p.parts.map(b => { const c = b.collider(0); return { off: c.translationWrtParent()?.y ?? 0, half: c.halfHeight() || 0, r: c.radius() || 0 }; }));
+    await new Promise(r => setTimeout(r, 7500));
+    let lowest = Infinity, highest = -Infinity, parts = 0;
+    near.forEach(([p], n) => (p.parts.length ? p.parts.map(b => ({ p: b.translation(), q: b.rotation() })) : p.pose).forEach(({ p: at, q }, k) => {
+      const s = shapes[n][k], up = { x: 2 * (q.x * q.y - q.w * q.z), y: 1 - 2 * (q.x * q.x + q.z * q.z), z: 2 * (q.y * q.z + q.w * q.x) };
+      parts++;
+      for (const d of [s.off - s.half, s.off + s.half]) {
+        const e = { x: at.x + up.x * d, y: at.y + up.y * d, z: at.z + up.z * d }, floor = ground(e.x, e.z, e.y + 1.5);
+        lowest = Math.min(lowest, e.y - s.r - floor); highest = Math.max(highest, e.y + s.r - floor);
+      }
+    }));
+    // The same against what is drawn: the highest upward face under each body's hips. A body whose hips are below
+    // it lies under the paving, whatever the game's ground height says.
+    const T = await import(performance.getEntriesByType("resource").map(e => e.name).find(n => /deps\/three_webgpu\.js/.test(n)));
+    let scene = globalThis.__camera; while (scene.parent) scene = scene.parent;
+    const ray = new T.Raycaster(); ray.far = 3; ray.camera = globalThis.__camera;
+    let buried = 0, seen = 0, deepest = Infinity;
+    for (const [p] of near) {
+      const hips = (p.parts[0]?.translation() ?? p.pose[0]?.p);
+      if (!hips) continue;
+      ray.set(new T.Vector3(hips.x, hips.y + 0.5, hips.z), new T.Vector3(0, -1, 0));
+      const hit = ray.intersectObjects(scene.children, true).find(h => !h.object.isSkinnedMesh && !h.object.isInstancedMesh && !h.object.isSprite && h.face && Math.abs(h.face.normal.y) > 0.9);
+      if (!hit) continue;
+      seen++; deepest = Math.min(deepest, hips.y - hit.point.y); if (hips.y < hit.point.y - 0.02) buried++;
+    }
+    return { knocked: near.length, parts, lowest, highest, buried, seen, deepest };
   });
-  fail(bodies.knocked > 0 && bodies.lowest > -0.05, `${name}: ${bodies.knocked} knocked down, ${bodies.parts} parts, lowest ${bodies.lowest.toFixed(2)} m from the ground`);
+  fail(bodies.seen > 0 && bodies.buried === 0, `${name}: ${bodies.buried} of ${bodies.seen} bodies lie under the drawn surface (lowest hips ${bodies.deepest.toFixed(2)} m over it)`);
+  fail(bodies.knocked > 0 && bodies.lowest > -0.15, `${name}: ${bodies.knocked} knocked down, ${bodies.parts} parts, lowest point ${bodies.lowest.toFixed(2)} m from the ground`);
+  fail(bodies.highest < 0.75, `${name}: highest point of a body at rest ${bodies.highest.toFixed(2)} m over the ground`);
   await page.context().close();
 }
 

@@ -230,14 +230,16 @@ export class Street {
         }
         ped.panic = Math.max(0, ped.panic - dt);
       }
-      if (ped.state === "walk" && !ped.external && (this.tick + i) % (ped.fear ? 3 : 12) === 0) ped.y = (ped.fear ? this.terrain?.(ped.x, ped.z, ped.y + 1.2) : undefined) ?? this.host.groundAt(ped.x, ped.z, ped.y + 1.2) ?? ped.y;
-      // A floor under every ragdoll: the sim only holds ground mesh for streets, so on sand, plazas and verges a body
-      // would fall for ever. No part's centre goes below 7 cm over the city's own ground (`terrain`, set by the game).
+      if (ped.state === "walk" && !ped.external && (this.tick + i) % (ped.fear ? 3 : 12) === 0) ped.y = this.terrain?.(ped.x, ped.z, ped.y + 1.2) ?? this.host.groundAt(ped.x, ped.z, ped.y + 1.2) ?? ped.y;
+      // The game lays a flat slab of ground under each ragdoll (see city-injury). This is the net under that, for a
+      // part thrown clear of its slab or lying over a kerb: its centre of mass is held most of its radius over the
+      // city's own ground (`terrain`). Held by its joint instead, a limb swings up and stays up, because only its
+      // falls are stopped.
       if (ped.state === "ragdoll") for (const part of ped.parts) {
-        const t = part.translation(), floor = this.floorAt(t.x, t.z, t.y);
-        if (floor === undefined || !(t.y < floor + 0.07)) continue;
-        const v = part.linvel();
-        part.setTranslation({ x: t.x, y: floor + 0.07, z: t.z }, true);
+        const c = part.worldCom(), floor = this.floorAt(c.x, c.z, c.y), low = floor! + (part.collider(0).radius() || 0.07) * 0.7;
+        if (floor === undefined || !(c.y < low)) continue;
+        const t = part.translation(), v = part.linvel();
+        part.setTranslation({ x: t.x, y: t.y + low - c.y, z: t.z }, true);
         part.setLinvel({ x: v.x * 0.9, y: Math.max(0, v.y), z: v.z * 0.9 }, true);
       }
       if (ped.state === "walk") cars.forEach((car, carIndex) => {

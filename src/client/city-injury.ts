@@ -104,6 +104,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
   const fx=new WorkshopEffects(scene,10,collision);
   const ray=new T.Ray(), segment=new T.Line3(),center=new T.Vector3(),onRay=new T.Vector3(),onBody=new T.Vector3();
   const street=drive.sim.street;
+  const slabs:RAPIER.RigidBody[]=[];
   function knock(person:CastPerson,velocity:V3){
     if(person.ragdoll && person.ped?.state!=="down")return;
     if(!person.ped){
@@ -196,6 +197,15 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
           knock(p,v);hit(p,p.position.clone().add(new T.Vector3(0,.9,0)),new T.Vector3().copy(v).normalize(),Math.min(220,40+car.speed*4));p.health=0;
         }
       }
+      // Ground under every live ragdoll. The sim only holds mesh for streets, so each body gets a slab of its own,
+      // laid on the city's surface under its hips and solid to bodies alone. Spare slabs wait far below.
+      let live=0;
+      for(const ped of street.peds)if(ped.state==="ragdoll" && ped.parts[0]){
+        const t=ped.parts[0].translation();
+        if(!slabs[live])(slabs[live]=drive.sim.addMovingGround(5,5)).collider(0).setCollisionGroups(groups(GROUND,BODY));
+        drive.underlay(t.x,t.z,t.y+1.5,(x,z,from)=>ground(x,z,from??t.y+1.5)+.03,true,slabs[live++]); // underlay lays it 3 cm low, for wheels
+      }
+      for(;live<slabs.length;live++)slabs[live].setTranslation({x:0,y:-1000,z:0},false);
       for(const p of people)if(p.injury)p.injury.update(dt);
       fx.update(dt,p=>ground(p.x,p.z,p.y+.4));
     },
