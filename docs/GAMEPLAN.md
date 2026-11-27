@@ -21,6 +21,7 @@ Owner's direction: the goal is **Chaos mode**: a world that reacts, stars with t
 | 1 · Chaos, first pass | Done, on `chaos/gate-1`. `make check-chaos` passes. | Map → **Chaos on**. Fire a shot in a crowd; get two stars and stand your ground. |
 | 1b · Bodies on the ground | Done and deployed (2026-11-26, version `de0f6b50`). Each ragdoll gets its own ground slab; `groundHeight` knows the promenade sits 20 cm over the terrain. | Shoot people on the promenade and the sand. |
 | Review zoo | Done. `make review` → `/review/#zoo/all`: every .glb and .rioped in the repo (175) plus the weapons built in code. | |
+| 2 · Crowd reactions (E1) | Gate passed on `epic/e1-crowd-reactions`, not merged yet (2026-11-27). `make check-chaos BASE=http://127.0.0.1:5201` passed twice in a row. In the last run, across the shot, car and blast scenes, 22 walkers fled, 4 hid, 2 cowered and 3 filmed, and 1 raised its hands at a pointed gun. Nobody stood inside a wall 5 s or 50 s after any scene. Every walker whose last fright was over 30 s earlier was calm or still on its way back, and none of the calm ones was off its route. `make check-frame` passed its gate. Crowd scenarios against the baseline: forecourt 6.8 vs 6.7 ms median callback, firefight 7.7 vs 8.4, car crowd 6.8 vs 7.5. Other agents were running on the same machine, so the serial frame gate is still to run. | Map → **Chaos on**. Fire a shot on the promenade, point a gun at someone, drive along the beach. |
 
 All of the above is merged into `main`.
 
@@ -121,6 +122,8 @@ E6 (weapons) and the owner's Blender realism pass are merged into one epic, **E6
 6. Return path along walkable ground (street cells and sidewalks), never a straight line through a building.
 7. Barks per group with a cooldown, chosen by state.
 8. Extend `check-chaos` with the counts and the inside-a-wall test.
+
+**State (2026-11-27).** Tasks 1–8 are done on `epic/e1-crowd-reactions`. `Street.threat` is the event bus. Temperament comes from `temperament(look)`. Cover is found behind standing props, traffic cars and walls. Walkers return by retracing the trail they left. Barks go through `citySound.shout(at, bark, group)`. The poses are procedural and sit over the idle clip; no new clips were added. The serial frame gate is still to run.
 
 **Files likely touched.** `src/client/main.ts`, `src/client/city-crowd.ts`, `street-life.ts`, `street-actor.ts`, `src/client/city-sound.ts`, `scripts/check-chaos.mjs`, `scripts/check-frame.mjs`, `Makefile`.
 
