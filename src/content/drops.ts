@@ -325,7 +325,7 @@ export const drops: Drop[] = [
   {
     id: 'the-crowd-answers-back',
     date: '2026-11-27',
-    status: 'draft',
+    status: 'published',
     order: 11,
     topic: 'Chaos',
     title: 'The crowd answers back',
@@ -352,7 +352,7 @@ export const drops: Drop[] = [
   },  {
     id: 'the-police-fight-back',
     date: '2026-11-27',
-    status: 'draft',
+    status: 'published',
     order: 12,
     topic: 'Chaos',
     title: 'The police fight back',
@@ -379,7 +379,7 @@ export const drops: Drop[] = [
   {
     id: 'swim-off-copacabana',
     date: '2026-11-27',
-    status: 'draft',
+    status: 'published',
     order: 13,
     topic: 'World · Beach',
     title: 'Swim off Copacabana',
@@ -408,7 +408,7 @@ export const drops: Drop[] = [
   {
     id: 'play-together-no-account',
     date: '2026-11-27',
-    status: 'draft',
+    status: 'published',
     order: 14,
     topic: 'Online',
     title: 'Play together, no account',
@@ -434,7 +434,7 @@ export const drops: Drop[] = [
   {
     id: 'two-thousand-people',
     date: '2026-11-27',
-    status: 'draft',
+    status: 'published',
     order: 15,
     topic: 'Tech · Crowds',
     title: 'Drawing 2,000 people in under 3 ms',
@@ -458,7 +458,7 @@ export const drops: Drop[] = [
   {
     id: 'eight-days-in-rio',
     date: '2026-11-27',
-    status: 'draft',
+    status: 'published',
     order: 16,
     topic: 'Recap',
     title: 'Eight days in Rio',
