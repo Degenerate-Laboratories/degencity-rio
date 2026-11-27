@@ -35,12 +35,12 @@ for (const place of ["at=copa", ""]) {
     const cries = street.scare(at.x, at.z, 48, 8).length;
     await new Promise(r => setTimeout(r, 4000));
     const gained = near.map((p, i) => Math.hypot(p.x - at.x, p.z - at.z) - before[i]);
-    const still = near.filter((p, i) => gained[i] <= 3 && ["hiding", "cowering", "filming", "handsUp", "alarmed"].includes(p.mood)).length;
+    const still = near.filter((p, i) => gained[i] <= 3 && (p.sprint || ["down", "hiding", "cowering", "filming", "handsUp", "alarmed"].includes(p.mood))).length;
     return { near: near.length, cries, fled: gained.filter(g => g > 3).length, still, stuck: near.filter(p => p.state === "walk" && globalThis.__carBlocked(p.x, p.z, 0.2)).length,
       median: gained.slice().sort((a, b) => a - b)[gained.length >> 1] ?? 0 };
   });
   fail(flight.near >= 3, `${name}: ${flight.near} walkers within 48 m of the shot`);
-  fail(flight.fled + flight.still >= flight.near * 0.7, `${name}: ${flight.fled} of ${flight.near} ran more than 3 m further off in 4 s (median ${flight.median.toFixed(1)} m) and ${flight.still} hid, cowered or filmed; ${flight.cries} cried out`);
+  fail(flight.fled + flight.still >= flight.near * 0.7, `${name}: ${flight.fled} of ${flight.near} ran more than 3 m further off in 4 s (median ${flight.median.toFixed(1)} m) and ${flight.still} went flat, were getting up to sprint, hid, cowered or filmed; ${flight.cries} cried out`);
   fail(flight.stuck === 0, `${name}: ${flight.stuck} ended inside a wall or the water`);
   // Knock down every walker within 60 m and see where the bodies end up. Each part is a capsule along its body's
   // y axis: both ends are measured, less the radius, so a limb hanging under the ground or a torso sunk in it shows.
@@ -105,7 +105,7 @@ async function scene(page, name, act) {
   await page.waitForTimeout(5000);
   const soon = await page.evaluate(`(${where})()`), did = minus(soon.tally, before.tally);
   console.log(`     ${name}: ${JSON.stringify(did)} · now ${JSON.stringify(soon.moods)}`);
-  fail(did.fled + did.hid + did.cowered + did.filmed >= 3, `${name}: ${did.fled} fled, ${did.hid} hid, ${did.cowered} cowered, ${did.filmed} filmed`);
+  fail(did.fled + did.hid + did.cowered + did.dove + did.filmed >= 3, `${name}: ${did.dove} dove, ${did.fled} fled, ${did.hid} hid, ${did.cowered} cowered, ${did.filmed} filmed`);
   fail(soon.inWall === 0, `${name}: ${soon.inWall} of ${soon.walkers} walkers inside a wall 5 s on ${soon.walled}`);
   await page.waitForTimeout(45000);
   const late = await page.evaluate(`(${where})()`);
@@ -113,7 +113,7 @@ async function scene(page, name, act) {
   fail(late.strays === 0 && late.calmAgain >= late.scared * 0.75, `${name}: 50 s on, ${late.calmAgain} of ${late.scared} walkers last frightened over 30 s ago are calm again, ${late.strays} of them off their routes (now ${JSON.stringify(late.moods)})`);
   return did;
 }
-const seen = { fled: 0, hid: 0, cowered: 0, handsUp: 0, filmed: 0 };
+const seen = { fled: 0, hid: 0, cowered: 0, dove: 0, handsUp: 0, filmed: 0 };
 const add = did => { for (const k in seen) seen[k] += did[k]; };
 {
   const page = await open("at=copa");
@@ -161,7 +161,8 @@ const add = did => { for (const k in seen) seen[k] += did[k]; };
   add(await scene(page, "Lapa plaza blast", () => { const me = globalThis.__controller.state; globalThis.__streetLife.boom({ x: me.x + 4, y: globalThis.__groundHeight(me.x + 4, me.z), z: me.z }); }));
   await page.context().close();
 }
-fail(Object.values(seen).every(n => n > 0), `every response appears: ${JSON.stringify(seen)}`);
+// Gunfire and blasts now put walkers flat instead of cowering; cowering still answers a gun seen or a body.
+fail(Object.entries(seen).every(([k, n]) => n > 0 || k === "cowered"), `every response appears: ${JSON.stringify(seen)}`);
 
 // Gate 3: a drawn gun, drivers who panic, and a walker who survives a hit.
 {
@@ -195,13 +196,23 @@ fail(Object.values(seen).every(n => n > 0), `every response appears: ${JSON.stri
       await new Promise(r => setTimeout(r, 2500));
       hit = { flinch, health: person.health, mood: person.ped?.mood, state: person.ped?.state };
     }
-    return { gun, drivers, hit };
+    // Gunfire heard: everyone near goes flat, then after a lull gets up and sprints.
+    const ring = street.peds.filter(p => p.state === "walk" && !p.external && p.spawn.look >= 0 && d(p) < 30);
+    street.threat("shot", me.x, me.z, 48, 8);
+    await new Promise(r => setTimeout(r, 1200));
+    const flat = ring.filter(p => p.mood === "down").length;
+    await new Promise(r => setTimeout(r, 5000));
+    const sprinting = ring.filter(p => p.sprint && (p.pace ?? 0) > 4).length;
+    const dive = { ring: ring.length, flat, sprinting };
+    return { gun, drivers, hit, dive };
   });
   console.log("     gate 3:", JSON.stringify(r));
   fail(r.gun.found && r.gun.threat === "gun" && !!r.gun.mood, `a walker facing the drawn gun at under 9 m reacts (${r.gun.threat} · ${r.gun.mood})`);
   fail(r.drivers.fleeing >= 1, `drivers flee a shot by the road: ${r.drivers.fleeing} of ${r.drivers.near} fleeing, ${r.drivers.left} left their cars, ${r.drivers.running} of ${r.drivers.onFoot} drivers running`);
   fail(r.drivers.running === r.drivers.left, `every driver who left a car runs (${r.drivers.running} of ${r.drivers.left})`);
   fail(r.hit && r.hit.flinch > 0 && r.hit.health === 65 && ["fleeing", "hiding", "cowering", "filming", "alarmed"].includes(r.hit.mood), `a walker hit for 35 flinches and reacts (${JSON.stringify(r.hit)})`);
+  fail(r.dive.flat >= r.dive.ring * 0.7 && r.dive.flat > 0, `gunfire within 30 m puts walkers flat: ${r.dive.flat} of ${r.dive.ring} down 1.2 s on`);
+  fail(r.dive.sprinting > 0, `after the lull they get up and sprint: ${r.dive.sprinting} sprinting 6 s on`);
   await page.context().close();
 }
 

@@ -45,9 +45,10 @@ export interface Prop extends PropSpawn { body: RigidBody; broken: boolean; gone
 export type ThreatKind = "shot" | "blast" | "car" | "body" | "aim" | "gun" | "panic";
 /**
  * A walker's reaction, unset when calm. `alarmed` is the startled beat before it decides; `hiding` runs to cover
- * and crouches there; `returning` walks back along the way it came to the route it left.
+ * and crouches there; `down` has dived flat at gunfire or a blast and stays there until it goes quiet; `returning`
+ * walks back along the way it came to the route it left.
  */
-export type Mood = "alarmed" | "fleeing" | "hiding" | "cowering" | "handsUp" | "filming" | "returning";
+export type Mood = "alarmed" | "down" | "fleeing" | "hiding" | "cowering" | "handsUp" | "filming" | "returning";
 /** What a reacting walker shouts, for the game's sound. */
 export type Bark = "run" | "hide" | "cower" | "beg" | "film" | "body";
 /** How a walker answers a fright, fixed by its seed: run, take cover, cower where it stands, or stand off and film. */
@@ -67,6 +68,10 @@ export interface Ped {
   stance?: "aim" | "fire" | "runGun" | "kneel" | "cover";
   /** Speed over the ground this step in m/s, for the view's gait. Officers (look < 0) are moved by the heat. */
   pace?: number;
+  /** Wounded: it moves at 40% of its pace. */
+  limp?: boolean;
+  /** Down: the sim time it may get up (each shot or blast pushes it on), and seconds since it dived. Up again, it sprints. */
+  lull?: number; downFor?: number; sprint?: boolean;
   /** How the walker is reacting, to what, and how frightened it is (1 at the source of a threat, less as panic spreads). */
   mood?: Mood; threat?: ThreatKind; dread?: number;
   /** Where a hiding walker crouches, and whether it got there. */
@@ -132,7 +137,7 @@ export class Street {
   private ragdolls: number[] = [];
   private tick = 0;
   /** How many walkers have taken up each response since the street began. */
-  readonly tally = { fled: 0, hid: 0, cowered: 0, handsUp: 0, filmed: 0 };
+  readonly tally = { fled: 0, hid: 0, cowered: 0, dove: 0, handsUp: 0, filmed: 0 };
   /** Walkers who shouted, oldest first, for the game's sound. Whoever reads them takes them; at most 8 wait. */
   barks: { ped: Ped; bark: Bark }[] = [];
 
@@ -259,7 +264,7 @@ export class Street {
         const ahead = d > 1 && s.look >= 0 && (this.tick + i) % 24 === 0 && this.walkable && (!this.focus || (ped.x - this.focus.x) ** 2 + (ped.z - this.focus.z) ** 2 < 8100);
         if (d < 0.3 || ahead && !this.walkable!(ped.x + dx / d * 0.9, ped.z + dz / d * 0.9) && this.walkable!(ped.x, ped.z)) ped.toB = !ped.toB;
         else {
-          const pace = s.speed * (ped.panic > 0 ? 2.6 : ped.jogging ? 1.9 : 1);
+          const pace = s.speed * (ped.panic > 0 ? 2.6 : ped.jogging ? 1.9 : 1) * (ped.limp ? 0.4 : 1);
           ped.x += dx / d * pace * dt; ped.z += dz / d * pace * dt;
           ped.heading = Math.atan2(dx, -dz); ped.phase += pace * dt * 2.4;
           if (s.look >= 0) ped.pace = pace;
@@ -367,13 +372,19 @@ export class Street {
 
   /** Frighten one walker. True when it was calm (or on its way back) until now. */
   private alarm(ped: Ped, kind: ThreatKind, x: number, z: number, seconds: number, level: number, d: number) {
-    const r = this.host.random, fresh = !ped.mood || ped.mood === "returning";
+    const r = this.host.random, fresh = !ped.mood || ped.mood === "returning", fire = kind === "shot" || kind === "blast";
     ped.scaredAt = this.host.time;
+    if (fire && ped.mood === "down") { ped.lull = Math.max(ped.lull ?? 0, this.host.time + 2.5 + r() * 1.5); ped.panic = Math.max(ped.panic, seconds); return false; }
+    if (fire && !fresh && ped.mood !== "handsUp" && ped.mood !== "alarmed") {
+      ped.fear = { x, z }; ped.threat = kind; ped.dread = Math.max(level, ped.dread ?? 0); ped.panic = Math.max(ped.panic, seconds);
+      ped.mood = "alarmed"; ped.freeze = 0.05 + r() * 0.15; ped.cover = undefined;
+      return false;
+    }
     // A lesser fright from somewhere else does not turn someone already reacting to a greater one.
     if (!fresh && kind !== "aim" && level < (ped.dread ?? 0) * 0.8) { ped.panic = Math.max(ped.panic, seconds * 0.5); return false; }
     ped.fear = { x, z }; ped.threat = kind; ped.dread = Math.max(level, fresh ? 0 : ped.dread ?? 0); ped.panic = Math.max(ped.panic, seconds);
     if (fresh) {
-      ped.freeze = kind === "car" ? 0.05 + r() * 0.15 : 0.15 + d / 60 + r() * 0.5;
+      ped.freeze = kind === "car" || fire ? 0.05 + r() * 0.2 : 0.15 + d / 60 + r() * 0.5;
       ped.mood = "alarmed"; ped.cover = undefined;
       if (!ped.trail?.length) ped.trail = [ped.x, ped.z];
     } else if (ped.mood !== "alarmed" && (kind === "aim" ? ped.mood !== "handsUp" : (kind === "car" || kind === "blast" || d < 12) && ped.mood !== "fleeing" && !ped.cover?.in)) {
@@ -389,17 +400,19 @@ export class Street {
     const fear = ped.fear!, d = Math.hypot(ped.x - fear.x, ped.z - fear.z), t = temperament(ped.spawn.look), kind = ped.threat;
     let mood: Mood;
     if (kind === "aim") mood = "handsUp";
+    else if ((kind === "shot" || kind === "blast") && !ped.sprint) { mood = "down"; ped.lull = this.host.time + 2.5 + this.host.random() * 1.5; ped.downFor = 0; }
     else if (kind === "car") mood = "fleeing";
     else if (t === "filmer" && (d > 16 || kind === "body")) mood = "filming";
-    else if (t === "cowerer" && d < 50) mood = "cowering";
+    else if (t === "cowerer" && d < 50 && !ped.sprint) mood = "cowering";
     else if (t === "hider" && (ped.cover = this.findCover(ped, fear))) mood = "hiding";
     else mood = "fleeing";
     ped.mood = mood;
-    if (mood === "fleeing") this.tally.fled++;
+    if (mood === "down") this.tally.dove++;
+    else if (mood === "fleeing") this.tally.fled++;
     else if (mood === "cowering") this.tally.cowered++;
     else if (mood === "handsUp") this.tally.handsUp++;
     else if (mood === "filming") this.tally.filmed++;
-    const barks = { fleeing: "run", hiding: "hide", cowering: "cower", handsUp: "beg", filming: "film" } as const;
+    const barks = { down: "cower", fleeing: "run", hiding: "hide", cowering: "cower", handsUp: "beg", filming: "film" } as const;
     if (kind !== "car") this.bark(ped, kind === "body" && mood !== "filming" ? "body" : barks[mood as keyof typeof barks]);
   }
 
@@ -463,15 +476,22 @@ export class Street {
       if ((ped.freeze = (ped.freeze ?? 0) - dt) > 0) return face();
       this.choose(ped);
     }
+    if (ped.mood === "down") {
+      ped.heading = Math.atan2(ped.x - fear.x, -(ped.z - fear.z)); ped.pace = 0;
+      ped.downFor = (ped.downFor ?? 0) + dt; ped.panic = Math.max(ped.panic, 4);
+      if (this.host.time < (ped.lull ?? 0)) return;
+      ped.sprint = true; ped.threat = "panic"; this.choose(ped);
+      return;
+    }
     if (ped.panic === 0) {
       // Over. Walk back to the route the way it came.
-      ped.fear = ped.cover = undefined; ped.dread = 0; ped.pace = undefined;
+      ped.fear = ped.cover = undefined; ped.dread = 0; ped.pace = undefined; ped.sprint = false;
       ped.mood = ped.trail && ped.trail.length > 2 ? "returning" : undefined;
       if (!ped.mood) ped.trail = undefined;
       return;
     }
     ped.dread = Math.max(0, (ped.dread ?? 0) - dt * 0.08);
-    const run = Math.max(ped.spawn.speed, 1.3) * 2.7, away = Math.atan2(ped.x - fear.x, ped.z - fear.z);
+    const run = Math.max(ped.spawn.speed, 1.3) * (ped.sprint ? 4.2 : 2.7), away = Math.atan2(ped.x - fear.x, ped.z - fear.z);
     if (ped.mood === "fleeing") { this.go(ped, away, run, dt); return; }
     if (ped.mood === "hiding" && ped.cover && !ped.cover.in) {
       const c = ped.cover, dx = c.x - ped.x, dz = c.z - ped.z, d = Math.hypot(dx, dz);
@@ -489,6 +509,7 @@ export class Street {
    * leaves a trail to come back by.
    */
   private go(ped: Ped, heading: number, pace: number, dt: number, mark = true) {
+    if (ped.limp) pace *= 0.4;
     const side = ped.spawn.look % 2 ? 1 : -1;
     for (const turn of [0, 0.6, -0.6, 1.25, -1.25, 1.9, -1.9]) {
       const a = heading + turn * side, dx = Math.sin(a), dz = Math.cos(a);

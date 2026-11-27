@@ -20,6 +20,7 @@ const pick = {
   injuredRun: "Injured_Run", injuredWalk: "Injured_Walk", injuredIdle: "Injured_Hurting_Idle",
   rifleAim: "Rifle_Aiming_Idle", rifleFire: "Firing_Rifle", rifleRun: "Rifle_Run", rifleWalk: "Rifle_Walk",
   rifleKneel: "Rifle_Kneel_Idle", cover: "Cover_Idle",
+  dive: "Standing_Dive_Forward", prone: "Prone_Idle", laying: "Laying_Idle", ducking: "Ducking", sprint: "Sprint", fastRun: "Fast_Run",
 };
 // mixamorig joint → VRM humanoid bone (three-vrm's mixamo map, fingers left out: the crowd LODs carry few).
 const bones = {

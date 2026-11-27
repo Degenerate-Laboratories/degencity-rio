@@ -120,8 +120,17 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     person.health=Math.max(0,person.health-amount);
     if(person.ped)person.ped.panic=2.8;
     street.scare(at.x,at.z,28,7);
-    // One who survives the hit flinches and stands a moment before it runs.
-    if(person.health>0){person.flinch=.8;if(person.ped?.mood==="alarmed")person.ped.freeze=Math.max(person.ped.freeze??0,.8);}
+    // One who survives the hit flinches and stands a moment, whatever it was doing (a runner too), then gets away
+    // from the shooter; badly hurt, it limps.
+    const ped=person.ped;
+    if(person.health>0){
+      person.flinch=1;
+      if(ped && ped.state==="walk" && !ped.external && ped.spawn.look>=0){
+        Object.assign(ped,{mood:"alarmed",threat:"shot",fear:{x:at.x-dir.x*15,z:at.z-dir.z*15},freeze:Math.max(ped.freeze??0,1),dread:1,cover:undefined});
+        ped.panic=Math.max(ped.panic,8);
+      }
+      if(ped && person.health<70)ped.limp=true;
+    }
     if(!person.health && (!person.ragdoll || person.ped?.state==="down"))knock(person,{x:dir.x*3,y:1.2,z:dir.z*3});
     person.forced=true;
     person.injury??=new CityInjury(person,scene,drive,organs.scene,fx);

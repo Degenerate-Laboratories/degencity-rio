@@ -117,7 +117,8 @@ function roadPanic(at:{x:number;z:number},radius:number,seconds:number){
     const x=c.x+Math.cos(c.yaw)*1.7,z=c.z+Math.sin(c.yaw)*1.7,ax=x-at.x,az=z-at.z,d=Math.hypot(ax,az)||1;
     let look=Math.floor(Math.random()*1e5);while(temperament(look)!=="runner")look++;
     const i=street.addPed({ax:x,az:z,bx:x+ax/d*60,bz:z+az/d*60,y:groundHeightAt(x,z,c.y+1),speed:1.3,look});
-    street.threat("shot",at.x,at.z,1e4,seconds,1,street.peds[i]);out.push(street.peds[i]);
+    // Out of the car and away at a sprint, not down beside it.
+    street.peds[i].sprint=true;street.threat("panic",at.x,at.z,1e4,seconds,1,street.peds[i]);out.push(street.peds[i]);
   }
   return out;
 }

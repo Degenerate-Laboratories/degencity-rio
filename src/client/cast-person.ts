@@ -8,7 +8,7 @@ import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";
 
 /** `cower`, `handsUp` and `film` are a frightened walker's reactions. */
-export type Pose="idle"|"walk"|"jog"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover";
+export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"prone"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover";
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 // Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
 const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
@@ -27,7 +27,7 @@ function clipFor(pose:Pose,person:CastPerson) {
     case "cower":case "handsUp":case "film":case "dance":case "seat":case "idle":case "aim":return "rifleAim";
   }
   switch(pose){
-    case "walk":case "jog":return pose;
+    case "walk":case "jog":case "sprint":case "dive":case "prone":return pose;
     case "cower":return v%2?"terrified":"scared";
     case "handsUp":return "handsUp";
     case "film":return "texting";
@@ -126,8 +126,8 @@ export async function createCastRenderer(scene:T.Scene){
         const pose=person.pose,phase=clock*person.speed+person.phase;
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
-          const clip=clipFor(pose,person),gait=clip==="jog"||clip==="walk";
-          actor.play(clip,person.health<=0?0:gait?person.speed:1,person.phase);
+          const clip=clipFor(pose,person),gait=clip==="jog"||clip==="walk"||clip==="sprint",once=clip==="dive"||clip.startsWith("hit");
+          actor.play(clip,person.health<=0?0:gait?person.speed:1,once?0:person.phase);
           actor.update(dt);
           if(person.ragdoll)person.ragdoll.pose(actor);
           else if(pose==="seat")actor.seat();
