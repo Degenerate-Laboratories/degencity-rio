@@ -1,0 +1,77 @@
+import * as T from "three/webgpu";
+import {CastPerson,civilianId} from "../client/cast-person";
+import {region} from "./regional";
+
+// The beach round the player: women lying and sitting on towels on the sand, and swimmers off the shore. A 9 m grid
+// decides from a hash what, if anything, is in each cell, so the same people are there each time it is passed.
+const cell=9,reach=140;
+const towelColors=[0xe94f37,0xf6c344,0x2fa3c9,0xffffff,0x8bc34a,0xe86fa9,0x3f51b5];
+type Kind="lie"|"sit"|"swim"|"tread";
+type Spot={kind:Kind;person:CastPerson;towel?:T.Mesh;x:number;z:number;yaw:number;swim:number};
+
+function hash(i:number,j:number){let h=Math.imul(i,73856093)^Math.imul(j,19349663);h=Math.imul(h^h>>>13,1274126177);return (h^h>>>16)>>>0;}
+/** Beach skins: mostly the bikini cast, the rest the older beach set. */
+const skin=(h:number)=>civilianId(h,h%10<8?"bikini":"beach");
+
+export function createBeachPeople(){
+  const group=new T.Group(),live=new Map<string,Spot>(),empty=new Set<string>();
+  const towel=new T.BoxGeometry(.95,.02,1.9),towels=towelColors.map(color=>new T.MeshStandardMaterial({color,roughness:.95}));
+  group.name="Beach people";
+  let wait=0;
+  function decide(i:number,j:number,water:number):Spot|undefined{
+    const h=hash(i,j),r=(n:number)=>(hash(h,n)%1000)/1000;
+    const x=(i+.2+r(1)*.6)*cell,z=(j+.2+r(2)*.6)*cell,ground=region.terrainHeight(x,z),yaw=r(3)*Math.PI*2;
+    let kind:Kind|undefined;
+    if(region.sandAt(x,z)>.6 && ground>water+.25 && r(4)<.25)kind=r(5)<.7?"lie":"sit";
+    else if(ground<water-.8 && ground>water-3 && r(4)<.3)kind=r(5)<.6?"swim":"tread";
+    if(!kind)return;
+    const person=new CastPerson(skin(h),kind==="lie"||kind==="sit"?"sunbather":"swimmer",group,h);
+    person.pose=kind;
+    const spot:Spot={kind,person,x,z,yaw,swim:r(6)<.5?1:-1};
+    if(kind==="lie"||kind==="sit"){
+      spot.towel=new T.Mesh(towel,towels[h%towels.length]);spot.towel.receiveShadow=true;
+      spot.towel.position.set(x,ground+.01,z);spot.towel.rotation.y=yaw;group.add(spot.towel);
+    }
+    place(spot,water,0);
+    return spot;
+  }
+  function place(s:Spot,water:number,dt:number){
+    const root=s.person.root;
+    if(s.kind==="swim"){
+      // ponytail: swims to and fro along its heading, turning back short of the shallows or open water.
+      const fx=Math.sin(s.yaw),fz=Math.cos(s.yaw),nx=s.x+fx*s.swim*.5*dt,nz=s.z+fz*s.swim*.5*dt,g=region.terrainHeight(nx,nz);
+      if(g>water-.7 || g<water-3.5)s.swim=-s.swim;else{s.x=nx;s.z=nz;}
+      root.position.set(s.x,water-.35,s.z);root.rotation.set(0,s.yaw+(s.swim<0?Math.PI:0),0);
+    } else if(s.kind==="tread"){
+      root.position.set(s.x,water-1.05,s.z);root.rotation.set(0,s.yaw,0);
+    } else {
+      root.position.set(s.x,region.terrainHeight(s.x,s.z)+.02,s.z);root.rotation.set(0,s.yaw,0);
+    }
+  }
+  function drop(key:string){
+    const s=live.get(key);if(!s)return;
+    if(!s.person.adopted)s.person.dispose();
+    s.towel?.removeFromParent();live.delete(key);
+  }
+  return {group,
+    update(dt:number,x:number,z:number,water:number){
+      if((wait-=dt)<=0){
+        wait=.5;
+        const ci=Math.floor(x/cell),cj=Math.floor(z/cell),n=Math.ceil(reach/cell);
+        for(const key of [...live.keys(),...empty]){
+          const [i,j]=key.split(",").map(Number);
+          if(Math.abs(i-ci)>n+1 || Math.abs(j-cj)>n+1){drop(key);empty.delete(key);}
+        }
+        for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){
+          const key=i+","+j;
+          if(live.has(key)||empty.has(key)||((i-ci)**2+(j-cj)**2)*cell*cell>reach*reach)continue;
+          const s=decide(i,j,water);
+          if(s)live.set(key,s);else empty.add(key);
+        }
+      }
+      for(const s of live.values())if(s.person.health>0 && !s.person.adopted)place(s,water,dt);
+    },
+    stats(){return [...live.values()].map(s=>({kind:s.kind,id:s.person.id,x:s.x,z:s.z,adopted:s.person.adopted,actor:!!s.person.actor}));},
+    dispose(){for(const key of [...live.keys()])drop(key);towel.dispose();towels.forEach(m=>m.dispose());group.removeFromParent();},
+  };
+}

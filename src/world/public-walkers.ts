@@ -71,7 +71,8 @@ export function createPublicWalkers() {
       }).filter(v=>v.d<105**2).sort((a,b)=>a.d-b.d).slice(0,7).map(v=>v.person);
       for(const [p,actor] of live)if(!near.includes(p)){if(!actor.adopted)actor.dispose();live.delete(p);}
       for(const p of near)if(!live.has(p)) {
-        const actor=new CastPerson(civilianId(p.phase*10000,p.beach?"beach":undefined),"promenade",group,p.phase*100);
+        // Mostly the bikini cast on the sand.
+        const seed=p.phase*10000,actor=new CastPerson(civilianId(seed,p.beach?(Math.floor(seed)%10<7?"bikini":"beach"):undefined),"promenade",group,p.phase*100);
         actor.pose=Math.abs(p.speed)>2?"jog":"walk";
         actor.speed=Math.abs(p.speed)/(actor.pose==="jog"?3.1:1.4);
         live.set(p,actor);

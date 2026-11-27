@@ -8,7 +8,7 @@ import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";
 
 /** `cower`, `handsUp` and `film` are a frightened walker's reactions. */
-export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover";
+export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"lie"|"sit"|"swim"|"tread"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover";
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 // Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
 const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
@@ -31,6 +31,9 @@ function clipFor(pose:Pose,person:CastPerson) {
     case "walk":case "jog":case "sprint":case "dive":case "prone":case "rise":case "crouch":return pose;
     case "crawl":return v%2?"crawl":"crawl2";
     case "duck":return "ducking";
+    case "lie":return ["lie","lie2","lie3","lie4"][v%4];
+    case "sit":return v%2?"sit":"sit2";
+    case "swim":case "tread":return pose;
     case "cower":return v%2?"terrified":"scared";
     case "handsUp":return "handsUp";
     case "film":return "texting";
@@ -65,6 +68,8 @@ export class CastPerson {
   forced=false;
   /** Handed from a scripted crowd to the street sim, which now moves it and owns it. */
   adopted=false;
+  /** Where an adopted walker came from, to hand it back to once it is calm. */
+  home?:T.Object3D;
   hideBody=false;
   fall=0;
   readonly position=new T.Vector3();
@@ -82,7 +87,7 @@ export class CastPerson {
   }
 }
 const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion();
-const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise"]);
+const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim"]);
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
   const batches=castBatches(scene);
@@ -141,7 +146,7 @@ export async function createCastRenderer(scene:T.Scene){
           actor.root.updateWorldMatrix(true,true);
           actor.place(person.health>0 && !person.ragdoll);
         } else if(!person.hideBody){
-          const frame=pose==="seat"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
+          const frame=pose==="seat"||pose==="sit"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
           if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}

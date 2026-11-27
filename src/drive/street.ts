@@ -150,6 +150,8 @@ export class Street {
   private readonly course?: Course;
 
   constructor(host: StreetHost, course?: Course) { this.host = host; this.course = course; }
+  /** Sim seconds. */
+  get time() { return this.host.time; }
 
   addProp(spawn: PropSpawn) {
     const kind = propKinds[spawn.kind], [hx, hy, hz] = kind.half;

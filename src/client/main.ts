@@ -6,6 +6,7 @@ import {createAqueduct,archesView} from "../world/lapa-aqueduct";
 import {createOcean} from "../world/ocean";
 import {advancedWater,chaos,setAdvancedWater} from "./settings";
 import {createPublicWalkers} from "../world/public-walkers";
+import {createBeachPeople} from "../world/beach-people";
 import {createRoadLighting} from "../world/road-lighting";
 import {createHarbour,harbourDeck} from "../world/marina-harbour";
 import {createWaterfront} from "../world/waterfront";
@@ -131,7 +132,7 @@ let player:CastPerson|undefined,net:ReturnType<typeof createNet>|undefined,netWa
 const playerHit=new T.Vector3(),playerDirection=new T.Vector3(),aimDirection=new T.Vector3();
 let castRenderer:Awaited<ReturnType<typeof createCastRenderer>>;
 let injuries:Awaited<ReturnType<typeof createCityInjuries>>|undefined;
-let publicWalkers:ReturnType<typeof createPublicWalkers>;
+let publicWalkers:ReturnType<typeof createPublicWalkers>,beachPeople:ReturnType<typeof createBeachPeople>;
 let forest:ReturnType<typeof startForest>|undefined;
 let streetLights:ReturnType<typeof createRoadLighting>;
 let harbour:ReturnType<typeof createHarbour>;
@@ -299,7 +300,7 @@ function frame(time: number) {
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
-  details.update(dt);publicWalkers.update(dt,x,z);raceVenues.update(dt,x,z);forest?.update(camera,dt);
+  details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
@@ -458,7 +459,7 @@ async function boot() {
   streetLights=createRoadLighting();scene.add(streetLights.group);
   aqueduct=createAqueduct();aqueduct.update(0);scene.add(aqueduct.group);
   harbour=createHarbour();scene.add(harbour.group);
-  waterfront=createWaterfront();publicWalkers=createPublicWalkers();scene.add(waterfront.group,publicWalkers.group);
+  waterfront=createWaterfront();publicWalkers=createPublicWalkers();beachPeople=createBeachPeople();scene.add(waterfront.group,publicWalkers.group,beachPeople.group);
   raceVenues=createRaceVenues();scene.add(raceVenues.group);
   const start=region.spawn("lapa");details.stream(start.x,start.z);
   traffic=createTraffic(region,details.surface,start,region.car("lapa"));scene.add(traffic.group);
@@ -528,7 +529,7 @@ async function boot() {
       }});
   }
   if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>heat?.add(2));
-  Object.assign(globalThis,{__roadPanic:roadPanic,__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__details:details});
+  Object.assign(globalThis,{__roadPanic:roadPanic,__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__details:details,__beach:beachPeople});
   controller=createWorldController(scene,camera,canvas,{
     waterLevel:()=>ocean?.waterHeight??0,
     groundHeight,carBlocked,
@@ -600,6 +601,6 @@ window.addEventListener("pagehide",e => {
   if (e.persisted) return;
   encounters.clear();story?.dispose();net?.dispose();
   streetLights?.dispose();
-  void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); raceVenues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
+  void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
   if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();
 });

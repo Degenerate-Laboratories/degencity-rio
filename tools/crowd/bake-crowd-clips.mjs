@@ -24,6 +24,9 @@ const pick = {
   // Standing_Dive_Forward is a somersault back up to a crouch: Run_To_Dive lands flat and serves both.
   dive: "Run_To_Dive", prone: "Prone_Idle", crawl: "Low_Crawl", crawl2: "Crawling",
   rise: "Prone_To_Crouch_Transition", ducking: "Ducking", sprint: "Sprint", crouch: "Crouch_Idle_02_Looking_Around",
+  // The beach: sunbathers lying and sitting on the sand, swimmers off the shore.
+  lie: "Female_Laying_Pose", lie2: "Female_Laying_Pose_2", lie3: "Female_Laying_Pose_3", lie4: "Female_Laying_Pose_4",
+  sit: "Female_Sitting_Pose", sit2: "Female_Sitting_Pose_4", swim: "Swimming", tread: "Treading_Water",
 };
 // mixamorig joint → VRM humanoid bone (three-vrm's mixamo map, fingers left out: the crowd LODs carry few).
 const bones = {
@@ -37,7 +40,7 @@ const fps = 20, library = process.argv[2];
 if (!library) throw Error("Pass the Mixamo library folder (with catalog.json).");
 const catalog = JSON.parse(readFileSync(join(library, "catalog.json"), "utf8"));
 const header = {fps, bones: Object.values(bones), clips: []}, chunks = [];
-const qa = new T.Quaternion(), rest = new T.Quaternion(), parent = new T.Quaternion();
+const qa = new T.Quaternion(), rest = new T.Quaternion(), parent = new T.Quaternion(), world = new T.Quaternion(), at = new T.Vector3();
 for (const [name, id] of Object.entries(pick)) {
   const entry = catalog.clips.find(c => c.id === id);
   if (!entry) throw Error("Not in catalog: " + id);
@@ -45,7 +48,9 @@ for (const [name, id] of Object.entries(pick)) {
   if (createHash("sha256").update(raw).digest("hex") !== entry.sha256) throw Error("Hash differs: " + id);
   const asset = new FBXLoader().parse(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), "");
   const clip = asset.animations[0];
-  const hipsHeight = asset.getObjectByName("mixamorigHips").position.y;
+  const hipsNode = asset.getObjectByName("mixamorigHips");
+  asset.updateMatrixWorld(true);
+  const hipsHeight = hipsNode.getWorldPosition(new T.Vector3()).y;
   const frames = Math.max(2, Math.round(clip.duration * fps) + 1);
   const data = new Int16Array(frames * (header.bones.length * 4 + 1));
   const mixer = new T.AnimationMixer(asset); mixer.clipAction(clip).play();
@@ -57,13 +62,16 @@ for (const [name, id] of Object.entries(pick)) {
   let o = 0;
   for (let f = 0; f < frames; f++) {
     mixer.setTime(Math.min(f / fps, clip.duration));
-    for (const r of rests) {
-      // three-vrm's mixamo retarget: normalized = parentRestWorld * local * restWorld⁻¹ (VRM 1 axes).
-      qa.copy(r.node.quaternion).premultiply(r.parent).multiply(r.inv);
+    asset.updateMatrixWorld(true);
+    for (const [k, r] of rests.entries()) {
+      // three-vrm's mixamo retarget: normalized = parentRestWorld * local * restWorld⁻¹ (VRM 1 axes). The hips take
+      // their parent's pose too: Mixamo's static poses (lying, sitting) turn the armature root, not the hips.
+      if (k === 0) qa.copy(r.node.getWorldQuaternion(world)).multiply(r.inv);
+      else qa.copy(r.node.quaternion).premultiply(r.parent).multiply(r.inv);
       data[o++] = qa.x * 32767; data[o++] = qa.y * 32767; data[o++] = qa.z * 32767; data[o++] = qa.w * 32767;
     }
     // ponytail: only hip height is kept, as a fraction of rest height; the crowd moves the root itself.
-    data[o++] = Math.max(-32767, Math.min(32767, rests[0].node.position.y / hipsHeight * 16384));
+    data[o++] = Math.max(-32767, Math.min(32767, rests[0].node.getWorldPosition(at).y / hipsHeight * 16384));
   }
   header.clips.push({name, source: id, sha256: entry.sha256, frames});
   console.log(name.padEnd(12), (clip.duration).toFixed(2) + " s");

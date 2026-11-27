@@ -1,4 +1,5 @@
-"""Prepare the tested v03 cast LODs and bake the checked motions onto their original joints."""
+"""Prepare a tested cast's LODs and bake the checked motions onto their original joints, adding it to the roster.
+Usage: stage-street-cast.py <characters checkout> <pinned jog glb> [cast, default v03]"""
 import gzip
 import hashlib
 import io
@@ -12,7 +13,8 @@ from PIL import Image
 
 root = Path(__file__).resolve().parents[2]
 source = Path(sys.argv[1]).resolve()
-cache = source / "cache/degencity-rio/cast-v03"
+cast = sys.argv[3] if len(sys.argv) > 3 else "v03"
+cache = source / f"cache/degencity-rio/cast-{cast}"
 target = root / "src/client/assets/crowd"
 
 def glb(raw):
@@ -66,7 +68,7 @@ for file in sorted((cache / "loader-checks").glob("*-check.json")):
     if report["states"]["testsPassed"] and report["corruptRejected"] and report["abortedRejected"]:
         reports.update(dict.fromkeys(report["result"], report))
 pins = {name:digest for digest, name in (line.split() for line in (cache / "lod-sha256.txt").read_text().splitlines())}
-actors = json.loads((source / "data/rio-cast-v03.json").read_text())["actors"]
+actors = json.loads((source / f"data/rio-cast-{cast}.json").read_text())["actors"]
 target.mkdir(exist_ok=True, parents=True)
 with tempfile.TemporaryDirectory() as tmp:
     temp = Path(tmp)
@@ -75,5 +77,8 @@ with tempfile.TemporaryDirectory() as tmp:
     for row in roster:
         raw = (temp / (row["id"]+".animated")).read_bytes()
         (target / (row["id"]+".rioped")).write_bytes(gzip.compress(raw, compresslevel=7, mtime=0))
-    (target / "roster.json").write_text(json.dumps(roster, indent=2)+"\n")
+    # Casts staged earlier stay; one staged again replaces its own rows.
+    staged = {row["id"] for row in roster}
+    kept = [row for row in json.loads((target / "roster.json").read_text()) if row["id"] not in staged] if (target / "roster.json").exists() else []
+    (target / "roster.json").write_text(json.dumps(kept + roster, indent=2)+"\n")
     print(f"{len(roster)} ready actors staged")

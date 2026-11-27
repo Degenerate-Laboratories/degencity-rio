@@ -157,7 +157,7 @@ vehicle carries a fictional name. The patrol car is the city's own sedan (Inners
 plain white with roof beacons. Police, crews and marks in this game are fictional.
 
 Street cast and city armory
-43 original adult Rio characters by DegenCity Rio and Meshy. The street edition uses reduced
+62 original adult Rio characters by DegenCity Rio and Meshy (cast v03 and v04). The street edition uses reduced
 clothed meshes, resized textures, locally baked motion and distance meshes derived from each character.
 The player's forearms and hand colour come from Léo. The first-person grip retains the finger topology and controls credited above.
 Lia's original gym costume also appears in story rides.

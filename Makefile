@@ -158,6 +158,16 @@ look:
 
 # Crowd clips: bake chosen Mixamo clips (VRM-normalized) into src/client/assets/crowd/clips.riomo.
 MIXAMO ?= /Volumes/DQ-8TB/gamedev/Degen-charature/studio/assets/mixamo
+# Street cast: stage a tested cast from the characters checkout into the roster, then rebake the distance meshes.
+CHARACTERS ?= /Volumes/DQ-8TB/gamedev/DegenQuest-characters
+JOG ?= /Volumes/DQ-8TB/gamedev/DegenQuest-v32/projects/game/src/world/assets/mp-jog.glb
+CAST ?= v04
+.PHONY: stage-cast bake-crowd-lod
+stage-cast:
+	python3 tools/cast/stage-street-cast.py $(CHARACTERS) $(JOG) $(CAST)
+bake-crowd-lod:
+	node tools/cast/bake-crowd-lod.mjs
+
 # Online play: two windows in one room, a dropped network, and ?solo. Needs a dev or review server on BASE.
 .PHONY: check-net
 check-net:

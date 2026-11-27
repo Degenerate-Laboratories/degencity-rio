@@ -213,5 +213,100 @@
     "id": "ambulance-2",
     "grade": "polished",
     "group": "service"
+  },
+  {
+    "id": "bikini-ipanema",
+    "grade": "acceptable",
+    "group": "bikini"
+  },
+  {
+    "id": "bikini-copacabana",
+    "grade": "acceptable",
+    "group": "bikini"
+  },
+  {
+    "id": "bikini-barra",
+    "grade": "acceptable",
+    "group": "bikini"
+  },
+  {
+    "id": "bikini-leme",
+    "grade": "acceptable",
+    "group": "bikini"
+  },
+  {
+    "id": "bikini-arpoador",
+    "grade": "acceptable",
+    "group": "bikini"
+  },
+  {
+    "id": "stripper-neon",
+    "grade": "acceptable",
+    "group": "stripper"
+  },
+  {
+    "id": "stripper-velvet",
+    "grade": "acceptable",
+    "group": "stripper"
+  },
+  {
+    "id": "stripper-gold",
+    "grade": "acceptable",
+    "group": "stripper"
+  },
+  {
+    "id": "stripper-carnaval",
+    "grade": "acceptable",
+    "group": "stripper"
+  },
+  {
+    "id": "streetwalker-lapa",
+    "grade": "polished",
+    "group": "streetwalker"
+  },
+  {
+    "id": "streetwalker-centro",
+    "grade": "acceptable",
+    "group": "streetwalker"
+  },
+  {
+    "id": "streetwalker-avenida",
+    "grade": "acceptable",
+    "group": "streetwalker"
+  },
+  {
+    "id": "streetwalker-vila",
+    "grade": "acceptable",
+    "group": "streetwalker"
+  },
+  {
+    "id": "streetwalker-motel",
+    "grade": "polished",
+    "group": "streetwalker"
+  },
+  {
+    "id": "homeless-sw-viaduct",
+    "grade": "acceptable",
+    "group": "homeless-streetwalker"
+  },
+  {
+    "id": "homeless-sw-praca",
+    "grade": "acceptable",
+    "group": "homeless-streetwalker"
+  },
+  {
+    "id": "homeless-sw-rodoviaria",
+    "grade": "acceptable",
+    "group": "homeless-streetwalker"
+  },
+  {
+    "id": "homeless-sw-tunnel",
+    "grade": "acceptable",
+    "group": "homeless-streetwalker"
+  },
+  {
+    "id": "homeless-sw-beachfront",
+    "grade": "polished",
+    "group": "homeless-streetwalker"
   }
 ]

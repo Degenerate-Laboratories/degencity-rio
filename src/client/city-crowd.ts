@@ -8,7 +8,7 @@ import roster from "./assets/crowd/roster.json";
 const foreground=roster.filter(r=>r.grade==="polished" && r.group!=="service");
 // Scripted crowds (promenade, district residents, plaza, race spectators) walk fixed rails. Near trouble they are
 // handed to the street sim, so every civilian on screen reacts with the same brain.
-const scripted=new Set(["promenade","district","plaza","spectator"]);
+const scripted=new Set(["promenade","district","plaza","spectator","sunbather"]);
 export function createCityCrowd(parent:T.Object3D,street:Street) {
   const peds=street.peds;
   const slots=new Map<Ped,CastPerson>();
@@ -26,7 +26,7 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
         // ponytail: a 12 m route along the way it faced; after the fright it walks back and paces that.
         const {x:fx,z:fz}=person.root.getWorldDirection(pivot);
         const ped=peds[street.addPed({ax:at.x,az:at.z,bx:at.x+fx*12,bz:at.z+fz*12,y:at.y,speed:1.2,look:person.variant})];
-        person.adopted=true;person.ped=ped;parent.attach(person.root);slots.set(ped,person);
+        person.adopted=true;person.ped=ped;person.home=person.root.parent??undefined;parent.attach(person.root);slots.set(ped,person);
         ped.makeRagdoll=(world,velocity)=>{person.ragdoll=new CastRagdoll(person,ped,world,velocity);};
       }
     },
@@ -43,7 +43,12 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
       for(const [index,p] of peds.entries()){
         if(p.external)continue;
         let person=slots.get(p);
-        if(person?.adopted && p.state==="walk" && !p.mood && (p.x-x)**2+(p.z-z)**2>150**2)street.releasePed(p);
+        // Calm again and back where it was: hand it back to its own crowd (a sunbather to its towel, a walker to its route).
+        if(person?.adopted && person.home && p.state==="walk" && !p.mood && p.panic<=0 && street.time-(p.scaredAt??0)>8){
+          slots.delete(p);street.releasePed(p);
+          person.home.attach(person.root);Object.assign(person,{adopted:false,ped:undefined,home:undefined});
+          continue;
+        }
         if(p.state==="gone"){if(person){person.dispose();slots.delete(p);}continue;}
         if(!person){
           const officer=p.spawn.look<0;
