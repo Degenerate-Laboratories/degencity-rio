@@ -1,8 +1,8 @@
 // Public play rooms: a relay with no accounts, names or storage. Each player gets a random id for the session;
-// whatever one sends (its position, a shot) goes to the others in the room as is, stamped with that id. A room
+// whatever one sends (its position and car, a shot, its sky) goes to the others in the room as is, stamped with that id. A room
 // exists only while someone is in it.
 export const roomCap = 16;
-const kinds = new Set(["s", "shot"]);
+const kinds = new Set(["s", "shot", "w"]);
 
 /** A room name from a URL path tail: lowercase letters, digits and dashes, or the public room. */
 export function roomName(tail) {

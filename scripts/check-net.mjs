@@ -26,6 +26,31 @@ const where = await b.evaluate(() => { const s = globalThis.__controller.state; 
 const seen = await a.evaluate(w => [...globalThis.__castPeople].filter(p => p.kind === "remote").map(p => Math.hypot(p.root.position.x - w.x, p.root.position.z - w.z)), where);
 fail(seen.length === 1 && seen[0] < 1, `each sees the other where it stands (${seen.map(d => d.toFixed(2))} m off)`);
 
+// A draws B as B's own character, not a street skin.
+const models = await a.evaluate(() => [...globalThis.__castPeople].filter(p => p.kind === "remote").map(p => p.id));
+fail(models.length === 1 && models[0] === "leo", `the other player shows as their own character (${models})`);
+
+// B gets into its car: A draws that car, then nothing once B is out again.
+const entered = await b.evaluate(async () => {
+  for (let i = 0; i < 40 && !globalThis.__controller.state.canEnter; i++) await new Promise(r => setTimeout(r, 100));
+  dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE", bubbles: true })); await new Promise(r => setTimeout(r, 200));
+  dispatchEvent(new KeyboardEvent("keyup", { code: "KeyE", bubbles: true }));
+  return globalThis.__controller.state.mode;
+});
+await a.waitForFunction(() => globalThis.__net.cars.length === 1, null, { timeout: 15000 }).catch(() => {});
+const drawn = await a.evaluate(() => globalThis.__net.cars);
+fail(entered === "drive" && drawn.length === 1, `the other player's car is drawn as their car (B ${entered}, A draws ${JSON.stringify(drawn)})`);
+await b.keyboard.press("KeyE");
+await a.waitForFunction(() => globalThis.__net.cars.length === 0, null, { timeout: 5000 }).catch(() => {});
+fail((await a.evaluate(() => globalThis.__net.cars.length)) === 0, "and gone when they step out");
+
+// One sky: whoever joined first keeps the hour and weather for the room.
+await a.evaluate(() => globalThis.__light.setHour(3));
+await b.evaluate(() => globalThis.__light.setHour(15));
+await a.waitForTimeout(4000);
+const [ha, hb] = await Promise.all([a, b].map(p => p.evaluate(() => globalThis.__light.clock.hour)));
+fail(Math.abs(ha - hb) < .1, `both players see the same hour (${ha.toFixed(2)} · ${hb.toFixed(2)})`);
+
 // A fires: B's walkers near A hear it.
 const heard = await b.evaluate(() => { const st = globalThis.__street; return st.tally.dove + st.tally.fled; });
 await a.evaluate(() => globalThis.__gun?.fire?.());

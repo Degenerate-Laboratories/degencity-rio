@@ -87,7 +87,7 @@ export function createTraffic(geography:Geography,surface:DrivingSurface,observe
 /** Vehicles circulate on directed mapped lanes. Only the occupied area needs live bodies. */
 function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingSurface,observer:WorldPose,parked?:WorldPose) {
   const network=makeNetwork(geography.roads);
-  const playerVehicles:TrafficPose[]=[];
+  const playerVehicles:TrafficPose[]=[],remoteVehicles:TrafficPose[]=[];
   const art=createTrafficArt(cap+64);
   const cars:Driver[]=[];
   let state=1, nextId=0, time=0, nextCheck=0, turns=0, retired=0;
@@ -169,7 +169,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
     originX=view.x;originZ=view.z;network.clearReservations();
     populate(parking?{...view,carX:parking.x,carZ:parking.z}:view,true);
     for(const car of cars)updateGround(car,0);
-    art.update([...cars.filter(c=>!c.done),...playerVehicles]);
+    art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);
     stats();
   }
   function stats() {
@@ -428,10 +428,12 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
         if(cars.length<cap)populate(view,moved>220);
         nextCheck=time+1.25;originX=view.x;originZ=view.z;
       }
-      art.update([...cars.filter(c=>!c.done),...playerVehicles]);stats();
+      art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);stats();
     },
     /** The cars within reach of a point that are still driving their lanes. */
     playerVehicles,
+    /** Cars other players in the room drive, drawn with the traffic. */
+    remoteVehicles,
     vehiclesNear(x:number,z:number,r:number):TrafficCar[]{return cars.filter(c=>!c.done && Math.hypot(c.x-x,c.z-z)<r);},
     near(x:number,z:number,radius:number):TrafficCar[] {return cars.filter(c=>!c.seized&&!c.done&&(c.x-x)**2+(c.z-z)**2<radius*radius);},
     /**
@@ -593,7 +595,7 @@ interface Ask {car:Rider; gate:Gate; conns:number[]; rank:number; fx:number; fz:
   forced:boolean}
 
 function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:WorldPose,parked?:WorldPose) {
-  const playerVehicles:TrafficPose[]=[];
+  const playerVehicles:TrafficPose[]=[],remoteVehicles:TrafficPose[]=[];
   const art=createTrafficArt(cap+64);
   const cars:Rider[]=[];
   let state=1,nextId=0,time=0,nextCheck=0,turns=0,retired=0,leftMap=0;
@@ -837,7 +839,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     originX=view.x;originZ=view.z;
     populate(parking?{...view,carX:parking.x,carZ:parking.z}:view,true);
     for(const car of cars)updateGround(car,0);
-    art.update([...cars.filter(c=>!c.done),...playerVehicles]);stats();
+    art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);stats();
   }
   function stats(){
     Object.assign(art.group.userData,{activeCars:cars.length,movingCars:cars.filter(v=>v.speed>.4).length,
@@ -1412,10 +1414,12 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
         if(cars.length<cap)populate(view,moved>220);
         nextCheck=time+1.25;originX=view.x;originZ=view.z;
       }
-      art.update([...cars.filter(c=>!c.done),...playerVehicles]);stats();
+      art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);stats();
     },
     /** The cars within reach of a point that are still driving their lanes. */
     playerVehicles,
+    /** Cars other players in the room drive, drawn with the traffic. */
+    remoteVehicles,
     vehiclesNear(x:number,z:number,r:number):TrafficCar[]{return cars.filter(c=>!c.done && Math.hypot(c.x-x,c.z-z)<r);},
     near(x:number,z:number,radius:number):TrafficCar[]{return cars.filter(c=>!c.seized&&!c.done&&(c.x-x)**2+(c.z-z)**2<radius*radius);},
     /**

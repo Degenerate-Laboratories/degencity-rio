@@ -131,6 +131,7 @@ let graphics:ReturnType<typeof createGraphicsPanel>|undefined;
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let fleet:ReturnType<typeof createCityFleet>|undefined;
 let player:CastPerson|undefined,net:ReturnType<typeof createNet>|undefined,netWait=0,netX=0,netZ=0;
+const netLean=new T.Euler(0,0,0,"YXZ"),netQuat=new T.Quaternion();
 const playerHit=new T.Vector3(),playerDirection=new T.Vector3(),aimDirection=new T.Vector3();
 let castRenderer:Awaited<ReturnType<typeof createCastRenderer>>;
 let injuries:Awaited<ReturnType<typeof createCityInjuries>>|undefined;
@@ -294,8 +295,14 @@ function frame(time: number) {
     if((netWait-=dt)<=0 && !story?.quiet){
       netWait=.1;
       const c=cityCar?.city.car,s=controller.state,moved=dt?Math.hypot(s.x-netX,s.z-netZ)/.1:0;
-      if(!onFoot && c)net.send({t:"s",x:c.pos.x,y:c.pos.y,z:c.pos.z,h:c.yaw,p:"seat",car:true});
-      else net.send({t:"s",x:s.x,y:groundHeightAt(s.x,s.z,camera.position.y),z:s.z,h:s.heading,p:moved>3.5?"jog":moved>.4?"walk":"idle"});
+      const m=player?.id;
+      if(!onFoot && c){
+        // The car they are in, so others draw it: a taken city car by its body type, the race car by its spec.
+        const r=c.body.rotation(),e=netLean.setFromQuaternion(netQuat.set(r.x,r.y,r.z,r.w)),skin=fleet?.current.skin,k=(n:number)=>Math.round(n*1e3)/1e3;
+        net.send({t:"s",x:c.pos.x,y:c.pos.y,z:c.pos.z,h:c.yaw,p:"seat",m,v:{k:skin?.type??c.spec.id,c:skin?.paint??c.spec.colors[0],taxi:skin?.taxi,
+          pi:k(-e.x),ro:k(-e.z),st:k(c.steer),br:c.brakeLight>.1}});
+      }
+      else net.send({t:"s",x:s.x,y:groundHeightAt(s.x,s.z,camera.position.y),z:s.z,h:s.heading,p:moved>3.5?"jog":moved>.4?"walk":"idle",m});
       netX=s.x;netZ=s.z;
     }
   }
@@ -541,7 +548,15 @@ async function boot() {
   Object.assign(globalThis,{__controller:controller,__camera:camera});
   // Online play is optional: the game starts at once and others join in as the room connects.
   let wasOnline=false,lastPeers=0;
+  let skyHeld=false;
   net=createNet(scene,{
+    vehicles:traffic.remoteVehicles,
+    sky:{
+      get:()=>lighting.clock,
+      set(hour,weather){if(lighting.clock.auto)skyHeld=true;lighting.setHour(hour);if(skyHeld)lighting.setWeather(weather as "clear");},
+      release(){if(skyHeld)lighting.setWeather("auto");skyHeld=false;},
+      night:()=>lighting.clock.night,
+    },
     shot(from,to){
       gun?.incoming(from,to);
       const street=cityCar?.city.sim.street;

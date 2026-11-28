@@ -86,6 +86,8 @@ Five-minute score is **100 per event completed + 25 per distinct district reache
 
 Create a public room or join a public list directly. Auto-assign a session display label and icon. Show the multiplayer host IP disclosure on the Online screen next to Join or Create. The browser keeps an opaque reconnect ticket in memory for the live connection and a 45-second reconnect window. It is sent automatically, with no player-entered credentials or code.
 
+What ships now (`src/client/net.ts`, `make check-net`): a relay room where each player sends its position, pose, character and the car it is in ten times a second, and its shots. Others draw that player as their own character, and their car as the race car model or the city body they took. The player who has been in the room longest keeps everyone's hour and weather. Walkers, traffic, wrecks and police still run separately in each window: a shot frightens each window's own crowd.
+
 | Mode | Rules and result |
 | --- | --- |
 | **Free Roam** | 2–4 guests share marked events, vehicles and patrols. One waiting guest can drive in free roam. Cars and props remain available from safe spawns. Choose a round from the staging screen. |
