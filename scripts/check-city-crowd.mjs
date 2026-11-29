@@ -22,10 +22,10 @@ try {
   await page.goto(url.href,{waitUntil:"domcontentloaded"});await play();
   const info=await page.evaluate(()=>{
     const g=window.__gun,actors=window.__streetLife.crowd.actors();
-    const cards=g.weapons();return {renderer:document.querySelector("#view").dataset.renderer,held:cards[g.held],slots:cards.length,actors};
+    const cards=g.weapons();return {renderer:document.querySelector("#view").dataset.renderer,held:cards[g.held],slots:cards.length,locked:cards.filter(c=>c.locked).length,actors};
   });
   console.log("entry",JSON.stringify(info));
-  assert.equal(info.renderer,backend==="webgl2"?"WebGL 2":"WebGPU");assert.equal(info.held.id,"pump");assert.equal(info.slots,33);
+  assert.equal(info.renderer,backend==="webgl2"?"WebGL 2":"WebGPU");assert.equal(info.held.id,"unarmed");assert.equal(info.slots,33);assert.equal(info.locked,32);
   assert.equal(new Set(info.actors.map(a=>a.id)).size,10);
   assert(await page.evaluate(()=>window.__camera.getObjectByName("Léo · first-person arms")?.geometry.index.count>6000));
   await page.waitForFunction(before=>{
@@ -38,11 +38,15 @@ try {
     const gaps=stamps.slice(1).map((n,i)=>n-stamps[i]).sort((a,b)=>a-b);
     return {median:+gaps[45].toFixed(1),p95:+gaps[85].toFixed(1),frames:gaps.length};
   });
+  // Weapons start locked: a number key does nothing until one is bought.
+  await page.keyboard.press("5");assert.equal(await page.evaluate(()=>window.__gun.held),0);
+  await page.evaluate(()=>{const g=window.__gun;g.grant("minigun");g.grant("heavy");g.equip(0);});
   await page.keyboard.press("5");assert.equal(await page.evaluate(()=>window.__gun.weapons()[window.__gun.held].id),"minigun");
   await page.keyboard.down("Tab");await page.keyboard.press("ArrowRight");await page.keyboard.up("Tab");
   assert.equal(await page.evaluate(()=>window.__gun.held),6);
   const result=await page.evaluate(()=>{
     const g=window.__gun;
+    for(const c of g.weapons())if(c.id!=="unarmed")g.grant(c.id==="pistol"?"sidearm":c.id);
     const names=g.weapons().map((_,i)=>{g.equip(i);return g.weapons()[g.held].id;});
     g.equip(5);g.shoot();const left=g.ammo;g.equip(3);g.equip(5);
     return {distinct:new Set(names).size,left,saved:g.ammo};
@@ -70,7 +74,8 @@ try {
   await page.waitForTimeout(350);await page.screenshot({path:"/private/tmp/rio-city-crowd-"+backend+".png"});
   const impacts=await page.evaluate(()=>{
     const g=window.__gun,c=window.__camera.position,street=window.__raceCar.sim.street;
-    const p=street.peds.filter(p=>p.state==="walk").sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
+    // One standing: the minigun burst above can leave the nearest flat on the ground, under the shot.
+    const p=street.peds.filter(p=>p.state==="walk"&&p.mood!=="down").sort((a,b)=>Math.hypot(a.x-c.x,a.z-c.z)-Math.hypot(b.x-c.x,b.z-c.z))[0];
     g.equip(3);const hits=[];
     for(let i=0;i<2;i++)hits.push(g.shoot({x:p.x,y:p.y+1.2,z:p.z}));
     return {hits,state:p.state,ammo:g.ammo};
@@ -78,17 +83,24 @@ try {
   console.log("city interaction",JSON.stringify({review,impacts}));
   assert(impacts.hits[0]?.startsWith("body"));assert.equal(impacts.state,"ragdoll");assert.equal(impacts.ammo,4);
   await page.waitForFunction(()=>window.__injuries.stats().some(s=>s.wounds && s.blood<1),null,{timeout:30000});
+  // Restart keeps the weapons bought and the rounds left in them.
   await page.keyboard.press("m");await page.locator("#restart").click();
-  assert.equal(await page.evaluate(()=>window.__gun.ammo),6);
+  assert.deepEqual(await page.evaluate(()=>[window.__gun.weapons()[window.__gun.held].id,window.__gun.ammo]),["pump",4]);
   await page.keyboard.press("m");await page.locator("#places [data-id=beach]").click();await page.locator("#arrive").click();
   await page.waitForFunction(()=>document.querySelector("#view").dataset.district==="copa" && window.__streetLife.crowd.actors().length===10,null,{timeout:90000});
-  await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:120000});
-  await context.setOffline(true);await page.reload({waitUntil:"domcontentloaded"});await play();
-  assert.equal(await page.evaluate(()=>window.__gun.weapons()[window.__gun.held].id),"pump");
+  // Offline play comes from the service worker, which only a production build registers: a dev server skips this step.
+  const offline=!await page.evaluate(()=>!!document.querySelector('script[src*="/@vite/client"]'));
+  if(offline){
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:120000});
+    await context.setOffline(true);await page.reload({waitUntil:"domcontentloaded"});await play();
+    assert.equal(await page.evaluate(()=>window.__gun.weapons()[window.__gun.held].id),"unarmed");
+  } else console.log("offline skipped: dev server has no service worker");
   const story=new URL(url);story.searchParams.set("story","1.01");
   await page.goto(story.href,{waitUntil:"domcontentloaded"});
   await page.getByRole("button",{name:"Play",exact:true}).click();
   await page.waitForFunction(()=>window.__story?.scene==="1.01" && window.__raceVenues?.stats().cast.length===26,null,{timeout:120000});
+  // Own the slot first, so only the campaign's disarm can keep the key from drawing it.
+  await page.evaluate(()=>{const g=window.__gun;g.grant("minigun");g.equip(0);});
   await page.keyboard.press("5");
   assert.equal(await page.evaluate(()=>window.__gun.held),0);
   story.searchParams.set("story","1.03");
@@ -99,5 +111,5 @@ try {
   assert.deepEqual(passengers,["leo","lia"]);
   await page.screenshot({path:"/private/tmp/rio-story-seats-"+backend+".png"});
   assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);assert.deepEqual([...outside],[]);
-  console.log(JSON.stringify({backend,citySlots:33,frameMs,tenDistinctMovingRunners:true,review,impacts,restart:true,travel:true,offline:true,heldTriggerAndReload:true,campaignSpectators:26,passengers}));
+  console.log(JSON.stringify({backend,citySlots:33,frameMs,tenDistinctMovingRunners:true,review,impacts,restart:true,travel:true,offline,heldTriggerAndReload:true,campaignSpectators:26,passengers}));
 } finally {await browser.close();}

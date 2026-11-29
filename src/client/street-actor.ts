@@ -3,7 +3,7 @@ import {loadModel} from "../gyms/combat/assets";
 import {crowdClips} from "./crowd-clips";
 
 /** Transitions: each plays once from its start and holds its last frame until the next clip takes over. */
-const once = new Set(["dive", "rise", "ducking", "hit", "hit2", "hit3"]);
+const once = new Set(["dive", "rise", "ducking", "hit", "hit2", "hit3", "punch"]);
 const urls = import.meta.glob<string>("./assets/crowd/*.rioped", { eager: true, import: "default", query: "?url" });
 
 async function loadSkin(id: string, signal: AbortSignal) {

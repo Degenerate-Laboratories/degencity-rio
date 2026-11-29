@@ -7,8 +7,8 @@ import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";
 
-/** `cower`, `handsUp` and `film` are a frightened walker's reactions. */
-export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"lie"|"sit"|"swim"|"tread"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover";
+/** `cower`, `handsUp` and `film` are a frightened walker's reactions; `fight` and `punch` a brawler's guard and swing. */
+export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"lie"|"sit"|"swim"|"tread"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover"|"fight"|"punch";
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 // Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
 const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
@@ -33,7 +33,7 @@ function clipFor(pose:Pose,person:CastPerson) {
     case "duck":return "ducking";
     case "lie":return ["lie","lie2","lie3","lie4"][v%4];
     case "sit":return v%2?"sit":"sit2";
-    case "swim":case "tread":return pose;
+    case "swim":case "tread":case "fight":case "punch":return pose;
     case "cower":return v%2?"terrified":"scared";
     case "handsUp":return "handsUp";
     case "film":return "texting";

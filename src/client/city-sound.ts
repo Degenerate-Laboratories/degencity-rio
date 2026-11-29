@@ -1,5 +1,5 @@
 // The street's own sounds, synthesised in the page: responders' sirens, other drivers' horns, the police helicopter's
-// rotor and door gun, explosions, and people shouting. Each is placed by distance and side from the camera.
+// rotor and door gun, explosions, people shouting, and cash picked up. Each is placed by distance and side from the camera.
 // Shouts use the browser's speech voices (a Portuguese one when the system has it), so they need no recordings.
 // ponytail: synthesised sirens and a speech-voice crowd. Swap in recorded loops and barks once some are licensed.
 import { cityOutput, unlockAudio } from "./audio-context";
@@ -188,6 +188,20 @@ export function createCitySound() {
       for (let i = 0; i < rounds; i++) { burst(at, 380, 0.07, 1500, 0.35, "bandpass", i / 18); burst(at, 380, 0.09, 180, 0.3, "lowpass", i / 18); }
     },
     boom(at: Spot) { burst(at, 600, 1.4, 260, 1); burst(at, 600, 0.5, 1200, 0.4, "bandpass"); },
+    /** The paint booth's spray guns: a long hiss with a hard edge as it starts. */
+    spray(at: Spot) { burst(at, 40, 1.5, 2400, 0.45, "bandpass"); burst(at, 40, 1.1, 6500, 0.22, "highpass", 0.05); },
+    /** The player picks up cash: two quick bright blips over a rustle of notes. */
+    cash() {
+      if (!ctx || !master) return;
+      const now = ctx.currentTime;
+      [1319, 1976].forEach((f, i) => {
+        const o = ctx!.createOscillator(), gain = ctx!.createGain(), t = now + i * 0.07;
+        o.type = "triangle"; o.frequency.value = f;
+        gain.gain.setValueAtTime(0.001, t); gain.gain.linearRampToValueAtTime(0.16, t + 0.006); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        o.connect(gain).connect(master!); o.start(t); o.stop(t + 0.15);
+      });
+      burst(listener, 10, 0.12, 3800, 0.22, "bandpass"); burst(listener, 10, 0.1, 5200, 0.16, "highpass", 0.08);
+    },
     /** Someone shouts. At most one voice at a time, and not more than about one a second. */
     shout(at: Spot, kind: Shout, group: ShoutGroup = kind === "cop" ? "police" : "street") {
       if (this.muted || !("speechSynthesis" in window)) return;

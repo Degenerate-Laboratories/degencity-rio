@@ -43,6 +43,10 @@ export class ViewModel {
   private weapon: WeaponId = "sidearm";
   rotor?: THREE.Object3D;
   private slash = 0;
+  private jab = 0;
+  private side = 1;
+  /** Right-hand finger joints: their grip on the pistol, and a closed fist. */
+  private readonly fingers: { bone: THREE.Object3D; grip: THREE.Quaternion; fist: THREE.Quaternion }[] = [];
   private readonly port: THREE.Object3D;
   private readonly hand: THREE.Object3D;
   private readonly upper: THREE.Object3D;
@@ -98,6 +102,12 @@ export class ViewModel {
     this.root.add(this.pose);
     this.restUpper.copy(this.upper.quaternion);
     this.restFore.copy(this.fore.quaternion);
+    // Four fingers curl 80° at each knuckle and the thumb folds 60° across them.
+    const curl = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -80 * deg), fold = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -60 * deg);
+    for (const [n, fist] of [5, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 19, 21, 22].map(n => [n, n > 20 ? fold : curl] as const)) {
+      const bone = model.getObjectByName("Bone_R0" + String(n).padStart(2, "0"));
+      if (bone) this.fingers.push({ bone, grip: bone.quaternion.clone(), fist });
+    }
   }
 
   /** Slide cycle and wrist kick for one round. The slide stays back on the last one. */
@@ -112,6 +122,7 @@ export class ViewModel {
 
   equip(id: WeaponId) {
     this.weapon = id;
+    for (const f of this.fingers) f.bone.quaternion.copy(f.grip);
     this.rotor = undefined;
     this.reset();
     const packed = this.armory?.get(id);
@@ -138,10 +149,21 @@ export class ViewModel {
 
   swing() { this.slash = 0.23; }
 
+  /** Bare hands: no weapon shown, the arms framed as for the sidearm. */
+  bare() {
+    this.equip("sidearm");
+    for (const part of this.weaponParts) part.visible = false;
+    for (const tool of this.tools.values()) tool.visible = false;
+    for (const f of this.fingers) f.bone.quaternion.copy(f.fist);
+  }
+
+  /** A straight jab, each one from the other side. */
+  punch() { this.jab = 0.26; this.side = -this.side; }
+
   reset() {
     this.locked = this.dropped = false;
     this.slideT = 1; this.reload = 0;
-    this.slash = 0;
+    this.slash = this.jab = 0;
     for (const spring of [this.flip, this.push, this.twist, this.swayX, this.swayY]) spring.x = spring.v = 0;
   }
 
@@ -163,6 +185,8 @@ export class ViewModel {
     this.time += dt;
     this.slash = Math.max(0, this.slash - dt);
     const swing = Math.sin(this.slash / 0.23 * Math.PI);
+    this.jab = Math.max(0, this.jab - dt);
+    const jab = this.jab && key(1 - this.jab / 0.26, [[0, 0], [0.3, 1], [1, 0]]);
     // The rig keeps its own field of view while the world zooms and widens around it.
     const wide = Math.tan(s.fov * deg / 2) / Math.tan((hipFov + (aimFov - hipFov) * s.aim) * deg / 2);
     this.root.scale.set(scale * wide, scale * wide, scale);
@@ -180,13 +204,13 @@ export class ViewModel {
     const longGun = weapons[this.weapon].length >= 0.39;
     const sightHeight = this.weapon === "minigun" ? 0.15 : longGun ? 0.119 : this.sightY;
     this.pose.position.set(
-      (longGun ? 0.102 : 0.062) * hip + sprint * -0.015 + r * -0.065 + s.bobX * bob + lagX * 0.06,
-      (longGun ? -0.175 : -0.094) * hip - sightHeight * aim - sprint * 0.035 + r * 0.1 + s.bobY * bob + breath + lagY * 0.05,
-      (longGun ? -0.49 : -0.335) * hip - 0.48 * aim + sprint * 0.05 + r * 0.03 + back,
+      (longGun ? 0.102 : 0.062) * hip + sprint * -0.015 + r * -0.065 + s.bobX * bob + lagX * 0.06 - jab * this.side * 0.03,
+      (longGun ? -0.175 : -0.094) * hip - sightHeight * aim - sprint * 0.035 + r * 0.1 + s.bobY * bob + breath + lagY * 0.05 + jab * 0.03,
+      (longGun ? -0.49 : -0.335) * hip - 0.48 * aim + sprint * 0.05 + r * 0.03 + back - jab * 0.16,
     );
     e.set(
-      (1.2 * hip - sprint * 16 + r * 30) * deg + kick + lagY * 0.6 + swing * 0.24,
-      (2.2 * hip + sprint * 34 + r * 10) * deg + lagX * 0.8 - swing * 0.75,
+      (1.2 * hip - sprint * 16 + r * 30) * deg + kick + lagY * 0.6 + swing * 0.24 + jab * 0.12,
+      (2.2 * hip + sprint * 34 + r * 10) * deg + lagX * 0.8 - swing * 0.75 + jab * this.side * 0.12,
       (-2 * hip + sprint * 16 - r * 36) * deg + roll * 0.05 + s.bobRoll * bob - lagX * 0.5 - swing * 0.4,
       "YXZ",
     );

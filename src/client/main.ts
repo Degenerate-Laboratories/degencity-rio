@@ -14,7 +14,7 @@ import {createWaterfront} from "../world/waterfront";
 import {createBeachSurface} from "../world/beach-surface";
 import {createFauna} from "../world/coastal-fauna";
 import {createTraffic,type TrafficCar} from "../world/traffic";
-import {temperament,type Ped} from "../drive/street";
+import {fights,temperament,type Ped} from "../drive/street";
 import {createWorldController} from "../world/controller";
 import {createCityFleet} from "./city-fleet";
 import {createRaceCar} from "./race-car";
@@ -23,6 +23,8 @@ import {CastPerson,createCastRenderer,people} from "./cast-person";
 import {createNet} from "./net";
 import {createCityInjuries} from "./city-injury";
 import {createCityGun} from "./city-gun";
+import {createCashDrops,createDeliveries,createMugging,reais,wallet} from "./money";
+import {createVenues} from "./venues";
 import {createPreviewLap} from "./preview-lap";
 import {circuits} from "../world/circuits";
 import {startForest} from "../world/forest";
@@ -80,6 +82,8 @@ const hudView=createHud({
   caption:text=>{el("subtitles").textContent=text;},
 });
 const canvas = el<HTMLCanvasElement>("view");
+const showCash=(change:number)=>{hudView.cash(wallet.cash,change);canvas.dataset.cash=String(wallet.cash);};
+wallet.onChange=showCash;showCash(0);
 const profile=new URLSearchParams(location.search).has("profile");
 // GPU time of the render and compute passes of each frame, for scripts/check-frame.mjs.
 const gpuMs:number[]=[];Object.assign(globalThis,{__gpuMs:gpuMs});
@@ -109,6 +113,9 @@ let details:ReturnType<typeof createDistrictScenes>, regional:Awaited<ReturnType
 let lastX=0,lastZ=0,groundHeightAt=(_x:number,_z:number,_from?:number)=>0;
 let heat:ReturnType<typeof createHeat>|undefined,gun:Awaited<ReturnType<typeof createCityGun>>|undefined;
 let cityCar:Awaited<ReturnType<typeof createRaceCar>>|undefined,chopper:ReturnType<typeof createChopper>|undefined;
+let cashDrops:ReturnType<typeof createCashDrops>|undefined,mugging:ReturnType<typeof createMugging>|undefined,deliveries:ReturnType<typeof createDeliveries>|undefined;
+// Where the player stands, for walkers squaring up to it.
+const foe={x:0,z:0};
 /**
  * Drivers near something frightening flee, running lights. Some who were stopped leave the car in the road and run
  * away from it on foot.
@@ -142,7 +149,7 @@ let harbour:ReturnType<typeof createHarbour>;
 let waterfront:ReturnType<typeof createWaterfront>;
 let beachSurface:Awaited<ReturnType<typeof createBeachSurface>>;
 let aqueduct:ReturnType<typeof createAqueduct>;
-let raceVenues:ReturnType<typeof createRaceVenues>;
+let raceVenues:ReturnType<typeof createRaceVenues>,venues:ReturnType<typeof createVenues>|undefined;
 const roadUsers:{x:number;y:number;z:number}[]=[];
 let worldTime=0;
 let district:DistrictId="lapa",staging:DistrictId|null=null,selected:MapStop="lapa",arrival:MapStop="lapa";
@@ -167,8 +174,13 @@ function restartStreet() {
   if (story?.quiet) gun?.equip(0);
 }
 function travel(stop:MapStop) {
-  injuries?.clear();fleet?.reset();
-  if(cityCar)cityCar.city.sim.street.restartWalkers(new Set(cityCar.city.liveCells));
+  injuries?.clear();fleet?.reset();cashDrops?.clear();mugging?.clear();venues?.close();deliveries?.fail();
+  if(cityCar){
+    const street=cityCar.city.sim.street;street.restartWalkers(new Set(cityCar.city.liveCells));
+    // Walkers with no street cell (adopted crowds) skip the restart: end their fights here so none follows the player.
+    for(const ped of street.peds)if(ped.mood==="brawling")street.provoke(ped,ped.foe??ped,false);
+    street.swings.length=0;
+  }
   const id=stopDistrict(stop),pose=stopPose(stop),race=raceAt(stop);
   // At a race start the car waits on the first grid slot, pointing down the course.
   const car=race?{x:race.x-race.fx*6+race.fz*race.half*.45,z:race.z-race.fz*6-race.fx*race.half*.45,yaw:race.yaw}:region.car(id);
@@ -184,7 +196,8 @@ function hud(time: number) {
   el("street").textContent = streetName===el("place").textContent?"":streetName;
   el("car-state").textContent = driving ? "" : gun ? "" : "On foot";
   el("car-state").hidden = !!gun || driving;
-  el("aim").hidden = driving || !gun || gun.held===0;
+  el("aim").hidden = driving || !gun?.firearm;
+  el("cash").hidden = !!story?.quiet;
   const car=cityCar?.city.car;
   hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:0);
   const held=gun?.weapons()[gun.held];
@@ -196,9 +209,15 @@ function hud(time: number) {
   const flash=Math.floor(time/300)%2;
   for(const u of heat?.unitList??[])cellRadar.push({x:u.x,z:u.z,color:u.type==="viatura"||u.type==="blindado"?(flash?"#ff4040":"#4a7dff"):u.type==="bombeiro"?"#ff8a3a":"#c8d05a"});
   const air=chopper?.position;if(air)cellRadar.push({x:air.x,z:air.z,color:"#ffffff",size:5.5});
+  if(!story?.quiet)cellRadar.push(...venues?.dots??[]);
+  // A delivery: its light on the radar, yellow to pick up and green to drop off, and its clock under the cash.
+  const job=deliveries?.current,jobLine=deliveries?.line(s);
+  if(job)cellRadar.push({...job.target,color:job.stage==="pickup"?"#ffd23f":"#4fe36a",size:5.5});
+  el("job").hidden=!jobLine;el("job").textContent=jobLine??"";el("job").className=job&&job.left<10?"late":"";
   canvas.dataset.mode = s.mode;
-  el("hint").textContent = !driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : s.canEnter ? "E  ·  Enter car" : driving ? (s.canExit ? "E  ·  Leave car" : "") :
-    time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "";
+  const live=!story?.quiet && (heat?.health??100)>0,venue=live?venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
+  el("hint").textContent = venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Assaltar" : s.canEnter ? "E  ·  Enter car" : driving ? (s.canExit ? "E  ·  Leave car" : "") :
+    time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "");
   drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,[],cellRadar);
   canvas.dataset.traffic=String(traffic.group.userData.activeCars);
   canvas.dataset.movingTraffic=String(traffic.group.userData.movingCars);
@@ -215,6 +234,11 @@ function hud(time: number) {
 function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number) {
   if(!cityCar)return;
   const street=cityCar.city.sim.street;
+  foe.x=x;foe.z=z;mugging?.update(dt);
+  // No fist fight with someone in a car: a brawler gives up and runs rather than walking into the body.
+  if(inCar)for(const ped of street.peds)if(ped.mood==="brawling")street.provoke(ped,foe,false);
+  // A brawler's swing that reaches the player on foot: a few points and a thud, and no one else takes fright.
+  for(const ped of street.swings.splice(0))if(!inCar&&heat&&heat.health>0){heat.hurt(6+Math.random()*3,{x:ped.x,y:ped.y+1.4,z:ped.z},"fist");gun?.struck();}
   for(const e of cityCar.city.events){
     if(e.type==="pedHit"){
       const ped=street.peds[e.ped];if(ped)injuries?.hitPed(ped,e.at,{x:0,y:.15,z:1},Math.min(220,40+e.speed*4));
@@ -233,12 +257,13 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
     const near=street.peds.find(p=>p.state==="walk"&&Math.hypot(p.x-x,p.z-z)<7);
     if(near){citySound.shout(near,"near");nearShout=2.5;}
   }
-  if(!inCar&&gun&&gun.held!==0&&(aimWait-=dt)<=0){
+  if(!inCar&&gun?.firearm&&(aimWait-=dt)<=0){
     aimWait=.25;
     const look=camera.getWorldDirection(aimDirection),flat=Math.hypot(look.x,look.z)||1,ux=look.x/flat,uz=look.z/flat;
     for(const p of street.peds){
       const dx=p.x-x,dz=p.z-z,along=dx*ux+dz*uz;
-      if(along>1&&along<25&&Math.abs(dx*uz-dz*ux)<.6+along*.04)street.threat("aim",x,z,25,2.5,.8,p);
+      // One squaring up to the player's fists puts its hands up as soon as a gun comes out.
+      if(along>1&&along<25&&Math.abs(dx*uz-dz*ux)<.6+along*.04||p.mood==="brawling")street.threat("aim",x,z,25,2.5,.8,p);
     }
     // A drawn gun is seen by walkers facing the player within 10 m (25 m once aimed) with nothing in between, though
     // about one in four (on the phone, looking elsewhere) never notices, and by drivers close by.
@@ -268,7 +293,7 @@ function frame(time: number) {
   cityCar?.life.focus(streetFocus.x,streetFocus.z,!story?.quiet);
   controller.update(dt);
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
-  gun?.update(dt,onFoot && !down && !story?.quiet && !hudView.busy);
+  gun?.update(dt,onFoot && !down && !story?.quiet && !hudView.busy && !venues?.busy);
   if(player){
     const drive=!onFoot && cityCar;
     player.root.visible=!story?.quiet;
@@ -309,7 +334,7 @@ function frame(time: number) {
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
-  details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);forest?.update(camera,dt);
+  details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
@@ -323,6 +348,8 @@ function frame(time: number) {
     }
     lastX=x;lastZ=z;
     if(!story?.quiet)streetReactions(dt,x,z,inCar,speed);
+    cashDrops?.update(dt,chest,story?.quiet||down?0:inCar?2.8:1.3);
+    if(!story?.quiet)deliveries?.update(dt,controller.state);
   }
   fauna.update(dt,x,z);encounters.update(dt);
   lighting.tick(dt,camera);
@@ -331,7 +358,7 @@ function frame(time: number) {
   if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
   citySound.muted=!ambience.enabled||map.open;
   citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
-  citySound.party(raceVenues?.nearVenue?.());
+  citySound.party((story?.quiet?undefined:venues?.party())??raceVenues?.nearVenue?.());
   citySound.sirens(heat?.unitList??[]);citySound.rotor(chopper?.position);
   trafficSound?.update(dt,traffic.near(camera.position.x,camera.position.z,150),{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0])},!ambience.enabled||map.open);
   if(time-lastHud>150 || lastHud<0) {hud(time);lastHud=time;}
@@ -374,7 +401,7 @@ for (const dest of landmarks) {
 }
 function openMap() {
   if (!started || map.open) return;
-  encounters.stop();hudView.close();
+  encounters.stop();hudView.close();venues?.close();
   controller.setActive(false);
   ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);
   map.showModal(); select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
@@ -398,10 +425,13 @@ el("sound").onclick = () => {
 };
 window.addEventListener("keydown",event => {
   if (!started || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
-  if (!map.open && event.code === "KeyF" && controller.state.mode==="foot") {
-    void encounters.speak(controller.state.x,controller.state.z);
+  if (!map.open && !hudView.busy && event.code === "KeyF") {
+    // A venue first (the shop, the club, the paint booth from the car), then anyone to talk to, then a mugging.
+    const s=controller.state,live=!story?.quiet && (heat?.health??100)>0;
+    if (!(live && venues?.use(s)) && s.mode==="foot" && (encounters.near(s.x,s.z) || !(live && mugging?.start()))) void encounters.speak(s.x,s.z);
   }
   if (event.code === "KeyB" && controller.state.mode==="drive") cityCar?.audio.horn(true);
+  if (event.code === "KeyQ" && !map.open && !story?.quiet) gun?.equip(0);
   if (event.code === "KeyM" || event.code === "Escape") {
     event.preventDefault();
     if (map.open) resume(); else openMap();
@@ -470,6 +500,13 @@ async function boot() {
   harbour=createHarbour();scene.add(harbour.group);
   waterfront=createWaterfront();publicWalkers=createPublicWalkers();beachPeople=createBeachPeople();scene.add(waterfront.group,publicWalkers.group,beachPeople.group);
   raceVenues=createRaceVenues();scene.add(raceVenues.group);
+  venues=createVenues({quiet:()=>!!story?.quiet,ground:(x,z)=>groundHeightAt(x,z),gun:()=>gun,heat:()=>heat,toast:(text,kind)=>hudView.toast(text,kind),
+    caption:text=>{el("subtitles").textContent=text;},spray:at=>citySound.spray(at),job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):"Agora não tenho nada pra você. Passa mais tarde.",
+    // A taken car is drawn by the traffic renderer from its paint. The player's own car carries a clearcoat only on
+    // its paint, or on the whole livery where the model bakes it into one texture, which the colour then tints.
+    repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
+      else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
+  scene.add(venues.group);
   const start=region.spawn("lapa");details.stream(start.x,start.z);
   traffic=createTraffic(region,details.surface,start,region.car("lapa"));scene.add(traffic.group);
   // The city car is one of the driving gym's race cars on real physics: /?car=<id> picks which, /?car=hatch keeps
@@ -484,9 +521,10 @@ async function boot() {
   // What stops a race car or a shot outright: buildings, walls, venue structures and the waterfront. Lamps, street
   // furniture and traffic are left to the physics world, so they can be hit.
   // A planted island is a kerb the car hops onto (its ground stands 0.18 m up); only its tree is solid.
-  const carBlocked=(x:number,z:number,r:number)=>!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r);
+  const carBlocked=(x:number,z:number,r:number)=>!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
   // Which rule stops a car at a point, for review in the console.
-  const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)?"venue":"";
+  const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)||venues?.blocks(x,z,r)?"venue":"";
+  deliveries=createDeliveries(scene,{ground:(x,z)=>groundHeightAt(x,z),solid:carBlocked,heat:n=>heat?.add(n),toast:(text,kind)=>hudView.toast(text,kind),paid:()=>citySound.cash()});
   // On foot the player carries the combat gym's sidearm, firing into the same physics world the car drives in.
   const drive=cityCar;
   if(drive){
@@ -496,13 +534,29 @@ async function boot() {
       const velocity=bound.body.linvel();return {...c,speed:Math.hypot(velocity.x,velocity.z),velocity};
     }));
     player=new CastPerson("leo","player",scene);player.hideBody=true;
+    // Walkers who go down leave cash; the player's own body and campaign scenes do not.
+    cashDrops=createCashDrops(scene,drive.city.sim.street,{
+      skip:ped=>!!story?.quiet||ped===player?.ped||[...people].some(p=>p.ped===ped&&p.kind==="remote"),
+      picked:(_at,n)=>{citySound.cash();hudView.toast("+"+reais(n),"cash");}});
+    const street=drive.city.sim.street;
+    mugging=createMugging(street,cashDrops,{foe,firearm:()=>!!gun?.firearm,heat:n=>heat?.add(n),adopt:(x,z,r)=>drive.life.crowd.adopt(x,z,r),
+      where:()=>{const s=controller.state,l=camera.getWorldDirection(aimDirection),f=Math.hypot(l.x,l.z)||1;return {x:s.x,z:s.z,ux:l.x/f,uz:l.z/f};}});
   }
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
     boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
   if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
     air:chopper,fired:at=>{
       const d=camera.getWorldDirection(aimDirection);net?.send({t:"shot",from:at,to:{x:at.x+d.x*60,y:at.y+d.y*60,z:at.z+d.z*60}});
-      roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");}});
+      roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");},
+    // A fighter squares up to the player; anyone else, or a fighter beaten under 35, runs, and those close by take fright.
+    punched:person=>{
+      const at=person.position,street=drive.city.sim.street;
+      if(!person.ped)drive.life.crowd.adopt(at.x,at.z,.5);
+      if(!person.ped||story?.quiet)return;
+      const fight=fights(person.ped.spawn.look)&&person.health>=35;
+      street.provoke(person.ped,foe,fight);
+      if(!fight)street.threat("panic",at.x,at.z,6,4,.5);
+    }});
   groundHeightAt=groundHeight;
   // Frightened walkers keep out of buildings, walls and the water.
   if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35);drive.city.sim.street.terrain=groundHeight;drive.city.sim.street.shelter={near:(x,z,r)=>traffic.near(x,z,r),blocks:(x,z)=>traffic.blocks(x,z,.3)};}
@@ -512,13 +566,13 @@ async function boot() {
     const drive=cityCar;
     heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>{armed.incoming(from,to);drive.city.sim.street.scare(from.x,from.z,30,5);roadPanic(from,30,8);},boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},
       hard:()=>chaos.on,
-      wounded(amount,remaining,from){
+      wounded(amount,remaining,from,kind){
         if(!player || !injuries || !player.visible)return;
         playerHit.set(0,1.22,0).applyMatrix4(player.worldMatrix);
         if(from)playerDirection.copy(playerHit).sub(from).normalize();
         else camera.getWorldDirection(playerDirection).negate();
         player.health=remaining+amount;
-        injuries.hit(player,playerHit,playerDirection,amount);
+        injuries.hit(player,playerHit,playerDirection,amount,false,kind&&{quiet:true,blunt:true});
       },
       shout:at=>citySound.shout(at,"cop"),
       show(stars,health){
@@ -529,25 +583,33 @@ async function boot() {
         lastStars=stars;chaosStars=Math.max(chaosStars,stars);
       },
       down(){
-        // Knocked down: a beat to take it in, then back to the district's start with a clean slate.
+        // Knocked down: a beat to take it in, then back to the district's start with a clean slate. The hospital
+        // bills a tenth of the cash (R$ 100 at least, never more than there is) and every weapon is lost.
         // In Chaos mode the notice carries how long the player lasted, the most stars reached and the best time.
         const lasted=Math.round((performance.now()-chaosSince)/1000),clock=(s:number)=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
-        el("down").textContent=chaos.on?`DERRUBADO · ${clock(lasted)} · ${"★".repeat(chaosStars)||"sem estrelas"} · recorde ${clock(chaos.best(lasted))}`:"DERRUBADO";
-        el("down").hidden=false;
-        setTimeout(()=>{el("down").hidden=true;chaosSince=performance.now();chaosStars=0;heat?.clear();chopper?.clear();restartStreet();travel(district);},2600);
+        const bill=story?.quiet?0:Math.min(wallet.cash,Math.max(100,Math.round(wallet.cash*.1)));
+        el("down").innerHTML=`<b>${chaos.on?`DERRUBADO · ${clock(lasted)} · ${"★".repeat(chaosStars)||"sem estrelas"} · recorde ${clock(chaos.best(lasted))}`:"DERRUBADO"}</b>`+
+          (story?.quiet?"":`<small>Hospital · −${reais(bill)} · armas perdidas</small>`);
+        el("down").hidden=false;deliveries?.fail();venues?.close();
+        setTimeout(()=>{
+          el("down").hidden=true;chaosSince=performance.now();chaosStars=0;heat?.clear();chopper?.clear();
+          if(!story?.quiet){wallet.spend(Math.min(bill,wallet.cash));gun?.strip();}
+          restartStreet();travel(district);
+        },2600);
       }});
   }
   if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>heat?.add(2));
-  Object.assign(globalThis,{__roadPanic:roadPanic,__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__details:details,__beach:beachPeople});
+  Object.assign(globalThis,{__roadPanic:roadPanic,__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__venues:venues,__details:details,__beach:beachPeople,__money:{wallet,drops:cashDrops,fights,jobs:deliveries,
+    mug:(ped?:Ped)=>mugging?.start(ped&&[...people].find(p=>p.ped===ped))}});
   controller=createWorldController(scene,camera,canvas,{
     waterLevel:()=>ocean?.waterHeight??0,
     groundHeight,carBlocked,
     canMove:(x,z,r,drive=false)=>(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
-      !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)
+      !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r)
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera});
   // Online play is optional: the game starts at once and others join in as the room connects.
-  let wasOnline=false,lastPeers=0;
+  let wasOnline=false,lastPeers=0,joinedRoom=false,lostAt=0;
   let skyHeld=false;
   net=createNet(scene,{
     vehicles:traffic.remoteVehicles,
@@ -565,8 +627,13 @@ async function boot() {
     },
     status(online,peers){
       canvas.dataset.online=String(online);canvas.dataset.peers=String(peers);
-      if(online && !wasOnline)hudView.toast(`Online · sala ${net?.room ?? "rio"}`);
-      if(!online && wasOnline)hudView.toast("Offline · jogando sozinho");
+      // A room's cash and weapons last as long as the visit: everyone joins bare-handed with the same R$ 100.
+      // A reconnect inside the 45 s window is the same visit and keeps them.
+      if(online && !wasOnline){
+        if(!joinedRoom||performance.now()-lostAt>45000){wallet.reset();gun?.strip();cashDrops?.clear();mugging?.clear();deliveries?.fail();venues?.close();}
+        joinedRoom=true;hudView.toast(`Online · sala ${net?.room ?? "rio"}`);
+      }
+      if(!online && wasOnline){lostAt=performance.now();hudView.toast("Offline · jogando sozinho");}
       if(peers>lastPeers)hudView.toast(`Jogador entrou · ${peers+1} na sala`);
       else if(peers<lastPeers)hudView.toast(`Jogador saiu · ${peers+1} na sala`);
       wasOnline=online;lastPeers=peers;
@@ -619,6 +686,6 @@ window.addEventListener("pagehide",e => {
   if (e.persisted) return;
   encounters.clear();story?.dispose();net?.dispose();
   streetLights?.dispose();
-  void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
+  void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
   if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();
 });

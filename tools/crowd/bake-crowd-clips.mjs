@@ -27,6 +27,8 @@ const pick = {
   // The beach: sunbathers lying and sitting on the sand, swimmers off the shore.
   lie: "Female_Laying_Pose", lie2: "Female_Laying_Pose_2", lie3: "Female_Laying_Pose_3", lie4: "Female_Laying_Pose_4",
   sit: "Female_Sitting_Pose", sit2: "Female_Sitting_Pose_4", swim: "Swimming", tread: "Treading_Water",
+  // A walker who fights back: a boxing guard, and one cross punch per swing.
+  fight: "Fighting_Idle", punch: "Punching",
 };
 // mixamorig joint → VRM humanoid bone (three-vrm's mixamo map, fingers left out: the crowd LODs carry few).
 const bones = {

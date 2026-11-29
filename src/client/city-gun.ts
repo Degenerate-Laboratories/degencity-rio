@@ -9,11 +9,13 @@ import type { Surface } from "../gyms/combat/court";
 import { Effects } from "../gyms/combat/fx";
 import { tuning } from "../gyms/combat/sim";
 import { ViewModel } from "../gyms/combat/viewmodel";
-import type {createCityInjuries} from "./city-injury";
+import type {Blow,createCityInjuries} from "./city-injury";
+import type { CastPerson } from "./cast-person";
 import { loadCourtArmory } from "../gyms/combat/court-armory";
 import { courtWeaponNames, firearmSlots, weaponChoices, weapons, type WeaponId } from "../gyms/combat/weapons";
 import type { TrafficCar } from "../world/traffic";
 import { dimensions } from "../world/traffic-fleet";
+import { stock } from "./venues";
 
 export interface GunWorld {
   drive: CityDrive;
@@ -31,10 +33,14 @@ export interface GunWorld {
   air?: { hit(o: V3, d: V3, reach: number): number | undefined; damage(): void };
   /** A round has been fired from here: the street reacts. */
   fired?(at: V3): void;
+  /** A punch landed on someone still standing: they answer it. */
+  punched?(person: CastPerson): void;
 }
 type V3 = { x: number; y: number; z: number };
 const metal = new Set(["lamp", "signal", "sign", "hydrant", "bin", "barrier", "cart"]);
-// Keep unarmed and the pistol at the indices used by the campaign.
+// Bare fists: a jab every .45 s within arm's reach. A head blow counts half as much again, not four times, and bruises.
+const fist = { interval: .45, reach: 1.4, damage: 12, head: 1.5 }, blow: Blow = { quiet: true, blunt: true };
+// Slot 0 is unarmed, the slot the campaign holds the player to.
 const order = [...firearmSlots, ...weaponChoices.map(([id])=>id).filter(id=>!firearmSlots.includes(id))];
 interface Arm { id: string; icon: string; weapon?: WeaponId; name: string; magazine: number }
 export const arms: Arm[] = [
@@ -48,10 +54,9 @@ export const arms: Arm[] = [
     else if (profile.pellets > 1) icon = "shotgun";
     else if (profile.length < 0.56) icon = profile.automatic ? "machine" : "pistol";
     return { id: id === "sidearm" ? "pistol" : id, icon, weapon: id,
-      name: courtWeaponNames[id] ?? profile.label, magazine: profile.magazine };
+      name: stock.find(s => s.id === id)?.name ?? courtWeaponNames[id] ?? profile.label, magazine: profile.magazine };
   }),
 ];
-const startSlot = 1 + order.indexOf("pump");
 
 export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, world: GunWorld) {
   const audio = new GymAudio(), [sidearm, armory, player] = await Promise.all([
@@ -70,15 +75,16 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   const fx = new Effects(scene, lights);
   fx.mountFlash(0, view.muzzleNode, 0.44);
   const street = world.drive.sim.street, physics = world.drive.sim.world, near = camera.near;
-  const rounds = arms.map(a => a.magazine);
-  let held = startSlot, ammo = rounds[held], cooldown = 0, reload = 0, reloadSpan = 0, reloadEmpty = false, trigger = false, aiming = false, aim = 0, lookX = 0, lookY = 0, armed = false;
-  view.equip("pump");
+  // The player starts with nothing and buys weapons: the slots owned, the rounds in each magazine and the spare rounds.
+  const owned = new Set([0]), rounds = arms.map(() => 0), reserve = arms.map(() => 0);
+  const slot = (id: WeaponId) => arms.findIndex(a => a.weapon === id);
+  let held = 0, ammo = 0, cooldown = 0, reload = 0, reloadSpan = 0, reloadEmpty = false, trigger = false, aiming = false, aim = 0, lookX = 0, lookY = 0, armed = false;
   let queued = false, sinceShot = 1;
   const direction = new T.Vector3();
   const o = new T.Vector3(), d = new T.Vector3(), muzzle = new T.Vector3(), up = new T.Vector3();
 
   const locked = () => document.pointerLockElement === canvas;
-  const press = (event: MouseEvent) => { if (!armed || !locked()) return; if (event.button === 0) {trigger = true; queued=true;} if (event.button === 2) aiming = true; audio.resume(); };
+  const press = (event: MouseEvent) => { if (!armed || !locked()) return; if (event.button === 0) {trigger = true; queued=true;} if (event.button === 2 && held) aiming = true; audio.resume(); };
   const release = (event: MouseEvent) => { if (event.button === 0) trigger = false; if (event.button === 2) aiming = false; };
   const move = (event: MouseEvent) => { if (locked()) { lookX += event.movementX; lookY += event.movementY; } };
   const key = (event: KeyboardEvent) => { if (event.code === "KeyR" && armed && !event.repeat) startReload(); };
@@ -90,13 +96,13 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     const id=arms[held].weapon;
     if (!id) return;
     const w=weapons[id];
-    if (w.blade || reload>0 || ammo>=w.magazine+w.chamber) return;
+    if (w.blade || reload>0 || ammo>=w.magazine+w.chamber || !reserve[held]) return;
     reloadEmpty = ammo === 0; reload = reloadSpan = reloadEmpty ? w.reloadEmpty : w.reload;
     audio.reload(reloadEmpty, reloadSpan);
   }
 
-  /** The nearest thing along the ray, and what to do to it. */
-  function trace(reach: number, damage: number, blade:boolean) {
+  /** The nearest thing along the ray, and what to do to it. A `melee` blow shoves nothing and knocks nothing over. */
+  function trace(reach: number, damage: number, blade:boolean, melee = false) {
     let best = reach, normal: V3 = { x: -d.x, y: -d.y, z: -d.z }, surface: Surface = "concrete", act: (() => void) | undefined;
     const at = (t: number): V3 => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
     // 1. The physics world.
@@ -110,7 +116,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       if (body && prop >= 0) {
         const kind = street.props[prop].kind;
         surface = metal.has(kind) ? "metal" : "wood";
-        act = () => {
+        act = melee ? undefined : () => {
           if (street.knockProp(prop, { x: d.x * 5, y: 2.5, z: d.z * 5 })) world.mayhem(kind === "lamp" || kind === "signal" ? 2 : 1);
           else body.applyImpulseAtPoint({ x: d.x * 30, y: d.y * 30 + 8, z: d.z * 30 }, point, true);
         };
@@ -119,9 +125,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         const castBody=fallen || owner;
         surface = castBody ? "body" : "metal";
         act = () => {
-          body.applyImpulseAtPoint({x:d.x*(castBody?25:220),y:d.y*25+(castBody?6:40),z:d.z*(castBody?25:220)},point,true);
-          if(fallen)world.injuries.hitPed(fallen,point,d,damage,blade);
-          else if(owner)world.injuries.hit(owner,point,d,damage,blade);
+          if(!melee)body.applyImpulseAtPoint({x:d.x*(castBody?25:220),y:d.y*25+(castBody?6:40),z:d.z*(castBody?25:220)},point,true);
+          if(fallen)world.injuries.hitPed(fallen,point,d,damage,blade,melee?blow:undefined);
+          else if(owner)world.injuries.hit(owner,point,d,damage,blade,melee?blow:undefined);
         };
       }
     }
@@ -129,7 +135,10 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     if(castHit){
       best=castHit.distance;surface="body";normal={x:-d.x,y:-d.y,z:-d.z};
       const point=at(best);
-      act=()=>{if(world.injuries.hit(castHit.person,point,d,damage*castHit.scale,blade))world.mayhem(6);};
+      act=()=>{
+        if(world.injuries.hit(castHit.person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,melee?blow:undefined))world.mayhem(6);
+        else if(melee && castHit.person.health>0)world.punched?.(castHit.person);
+      };
     }
     // 3. Traffic: a box each, in its own frame. Near the race car a traffic car is also a physics body, which the ray
     // above has already hit on its surface, so cars are looked up by centre up to 9 m past that hit.
@@ -146,7 +155,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       best = enter; surface = "metal"; normal = { x: -d.x, y: 0, z: -d.z };
       // A light vehicle is shoved off its line by the hit. Lorries, the armoured unit and the tank shrug a pistol off.
       // The shove is sized for the fleet table's mass and scaled to the body's own, so every car moves as far as that.
-      act = size.mass > 3000 ? undefined : () => { const body = world.wreck(car), k = body.collider(0).mass() / size.mass; body.applyImpulseAtPoint({ x: d.x * 260 * k, y: 60 * k, z: d.z * 260 * k }, at(enter), true); };
+      act = size.mass > 3000 || melee ? undefined : () => { const body = world.wreck(car), k = body.collider(0).mass() / size.mass; body.applyImpulseAtPoint({ x: d.x * 260 * k, y: 60 * k, z: d.z * 260 * k }, at(enter), true); };
     }
     // 4. The helicopter, a sphere in the air.
     const aloft = world.air?.hit(o, d, best);
@@ -195,26 +204,51 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     return result;
   }
 
+  /** One jab along the view, or straight at `target` for a scripted check: a thud on a body, a whoosh on a miss. */
+  function punch(target?: V3) {
+    audio.volume=world.muted()?0:.8;
+    camera.getWorldPosition(o); camera.getWorldDirection(d);
+    if (target) d.set(target.x-o.x,target.y-o.y,target.z-o.z).normalize();
+    view.punch();
+    const shot=trace(fist.reach,fist.damage,false,true);
+    if(!shot.struck){audio.swing();return "nothing";}
+    if(shot.surface==="body")audio.play("impact_punch_medium",.8,shot.point,.1,1);
+    else {audio.swing();audio.impact(shot.surface,shot.point);}
+    shot.act?.();
+    return shot.surface+" at "+shot.metres.toFixed(1)+" m";
+  }
+
   function equip(i:number) {
-    if(!arms[i] || i===held)return;
+    if(!arms[i] || i===held || !owned.has(i))return;
     rounds[held]=ammo;held=i;ammo=rounds[i];cooldown=reload=aim=0;queued=trigger=aiming=false;
     const id=arms[i].weapon;
-    if(id)view.equip(id);
+    if(id)view.equip(id);else view.bare();
   }
+  view.bare();
   return {
     get ammo() { return ammo; },
-    /** The wheel's slots, with rounds left in each magazine. */
-    weapons() { return arms.map((a, i) => ({ id: a.id, icon:a.icon, name: a.name, magazine: a.magazine || undefined, ammo: i === held ? ammo : rounds[i] })); },
+    /** The wheel's slots, with rounds left in each magazine and spare. Slots not owned are locked. */
+    weapons() { return arms.map((a, i) => ({ id: a.id, icon:a.icon, name: a.name, magazine: a.magazine || undefined, ammo: i === held ? ammo : rounds[i], reserve: reserve[i], locked: !owned.has(i) })); },
     get held() { return held; },
+    /** A gun in hand, not bare hands or a blade. */
+    get firearm() { const id=arms[held].weapon; return !!id && !weapons[id].blade; },
     /** Aiming down the sights. */
     get aiming() { return aiming; },
-    /** Take a weapon from the wheel. Its magazine is as it was left. */
+    /** Take an owned weapon from the wheel. Its magazine is as it was left. */
     equip,
-    reset() {
-      equip(startSlot);
-      arms.forEach((a,i)=>rounds[i]=a.magazine);ammo=rounds[held];
-      queued=trigger=aiming=false;reload=cooldown=aim=0;view.equip("pump");
+    /** A weapon bought: a full magazine and two more spare, in hand. */
+    grant(id: WeaponId) {
+      const i=slot(id);
+      owned.add(i);rounds[i]=arms[i].magazine;reserve[i]+=arms[i].magazine*2;
+      if(i===held)ammo=rounds[i];else equip(i);
     },
+    /** Spare magazines for a weapon already owned. */
+    buyAmmo(id: WeaponId, mags: number) { const i=slot(id); if(owned.has(i))reserve[i]+=arms[i].magazine*mags; },
+    owns: (id: WeaponId) => owned.has(slot(id)),
+    /** Knocked down: every weapon and round is lost. */
+    strip() { equip(0); owned.clear(); owned.add(0); rounds.fill(0); reserve.fill(0); ammo=0; },
+    /** A restart in place: the same weapons and rounds, with nothing half done. */
+    reset() { queued=trigger=aiming=false;reload=cooldown=aim=0; },
     /** Someone else's round: its report from where it was fired and its streak to where it went. */
     incoming(from: V3, to: V3) {
       audio.volume = world.muted() ? 0 : 0.8;
@@ -224,9 +258,13 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     },
     /** One round now, along the view or at a point. Returns what it struck, for scripted checks. */
     shoot: fire,
+    /** One jab now, as `shoot`. */
+    punch,
+    /** A walker's punch lands on the player. */
+    struck() { audio.volume=world.muted()?0:.8; audio.hurt(); },
     /** `onFoot` shows the weapon and takes the trigger. In a car it is put away. */
     update(dt: number, onFoot: boolean) {
-      const ready = onFoot && held !== 0;
+      const ready = onFoot;
       if (armed !== ready) { armed = ready; queued = trigger = aiming = false; camera.near = onFoot ? 0.03 : near; camera.updateProjectionMatrix(); }
       view.root.visible = armed;
       aim += ((aiming && reload <= 0 ? 1 : 0) - aim) * Math.min(1, dt / tuning.adsTime * 2);
@@ -236,12 +274,15 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       if(!locked()){queued=trigger=aiming=false;}
       if(id) {
         const w=weapons[id];
-        if(reload>0 && (reload-=dt)<=0) ammo=w.magazine+(reloadEmpty?0:w.chamber);
+        if(reload>0 && (reload-=dt)<=0){const take=Math.min(w.magazine+(reloadEmpty?0:w.chamber)-ammo,reserve[held]);ammo+=take;reserve[held]-=take;}
         cooldown-=dt;
         while(armed && (queued || trigger && w.automatic) && cooldown<=0 && reload<=0) {
           fire();queued=false;cooldown+=w.interval;
         }
         cooldown=Math.max(0,cooldown);
+      } else {
+        cooldown=Math.max(0,cooldown-dt);
+        while(armed && (queued || trigger) && cooldown<=0) {punch();queued=false;cooldown+=fist.interval;}
       }
       view.update({
         dt, fov: camera.fov, aim, sprint: 0, reduce: 1, bobX: 0, bobY: 0, bobRoll: 0, lookX, lookY,

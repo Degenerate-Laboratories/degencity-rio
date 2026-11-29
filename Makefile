@@ -7,7 +7,7 @@ BASE ?= http://127.0.0.1:$(PORT)
 .PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev
 
 help:
-	@echo "make install | check | dev | review | build | build-review | build-public | preview | preview-review"
+	@echo "make install | check | dev | review | build | build-review | build-public | preview | preview-review | check-money"
 
 install:
 	npm ci
@@ -132,6 +132,12 @@ check-frame:
 .PHONY: check-chaos
 check-chaos:
 	node scripts/check-chaos.mjs $(BASE)
+
+# The money loop in the running game (dev server on BASE): unarmed start, a punch answered, cash from a body and a
+# mugging, the gun shop, the club, a delivery, the paint booth and the hospital bill. OUT=<dir> keeps screenshots.
+.PHONY: check-money
+check-money:
+	node scripts/check-money.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT))
 
 # E2 crowd spike (review only). bake-crowd-spike bakes one street skin's walk clip as a far model, a vertex animation
 # texture and a bone texture into src/review/crowd-spike/. check-crowd-spike measures posed meshes, the vertex

@@ -37,6 +37,14 @@ The rotated Rio study square places Christ the Redeemer near a corner and spans 
 | J · Flamengo and Santos Dumont | M7 hearing and buyout alternatives | Fictional covered hearing platform reached from a public Flamengo turnout. Santos Dumont is an everyday landside arrival with travelers and a designated pickup lane. |
 | K · Corcovado / Christ the Redeemer | Orientation and night skyline | Place real terrain and landmark scale within the review map. At street height, nearby palms, utility wires and hillside massing do most of the work. |
 
+**Money venues in the current build (November 29).** Three fictional places, dressed in code where they stand, each with a lit sign, a glowing ring to stand in and a dot on the radar.
+
+| Venue | Function | Outline and approach |
+| --- | --- | --- |
+| Armaria Tiro Certo | Gun shop: weapons and magazines for cash | A kiosk with an orange board and a striped awning on the Joaquim Silva plaza in Lapa, about 28 m from the arrival. F at its counter opens the stock list. Orange radar dot. |
+| Lua Vermelha | Club: tips and delivery work | A neon front with a crescent moon on the plaza end of the next block up, a rope line and a bouncer, and an open stage with three poles where four dancers from the street cast dance. A tip at the stage is R$ 20. Gerente Duda by the door hands out deliveries. Separate from the earlier design’s Maré Alta; the dancers stay clothed. Pink radar dot. |
+| Pintura Rápida Copa | Paint booth: a new colour and no stars | A frame over one-way Rua Xavier da Silveira, about 80 m from the Copacabana arrival, with signs facing both ways. Drive in, stop and press F. Blue radar dot. |
+
 ## Things
 
 | Thing | Gameplay use and feedback |
@@ -88,6 +96,7 @@ M1 and M4 guarantee R$42,000 total. M3 costs at most R$8,000. Pre-finale mandato
 | **Shoreline Sprint** | Two timed laps. Pass the signed gates in order. Restart a wreck at the race staging point. | First success grants one repair voucher. |
 | **Show Money** | Win two relay markers while Bia reads competing sponsors on air. Use the same interact-and-hold actions as Prime Time. | Marks a playable foot route between the garage and radio on the map. |
 | **Right of Return** | Reclaim a marked worker’s car from a staged Night Detail block, then take the coast or inland turn to Oficina Sol. | First success grants a repair voucher. |
+| **Duda’s deliveries** (current build) | Ask Gerente Duda at Lua Vermelha. Pick up at a yellow light column 150–600 m off, then drop off at a green one 600–1800 m further, each on a named street. Each leg has its own clock of 40 s plus the distance at 14 m/s, shown with the distance under the cash. A **Pacote** pays R$ 200–400 by distance; a **Produto**, a sealed parcel, pays three times that and brings about one star on pickup. The two alternate. Late, knocked down, or after fast travel or a map restart, the job is lost. Duda has the next one 10 s after. | Free-roam cash only. |
 
 The existing five-minute [Chaos rules](SYSTEMS.md#chaos) score event completion, cleared searches and discovered districts. Campaign choices stay in solo state. Guests share the same roads, controller and vehicles and start every room on equal terms.
 

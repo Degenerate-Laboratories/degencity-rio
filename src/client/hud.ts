@@ -1,8 +1,9 @@
-// The play HUD beyond the radar: wanted stars, health, the weapon in hand, the speedometer, the clock, short
+// The play HUD beyond the radar: cash, wanted stars, health, the weapon in hand, the speedometer, the clock, short
 // notices, a red edge when hurt, the weapon wheel (hold Tab) and the phone (P). Plain DOM over the canvas.
 import type { Weather } from "./light";
+import { reais } from "./money";
 
-export interface WeaponCard { id: string; name: string; icon?: string; ammo?: number; magazine?: number; locked?: boolean }
+export interface WeaponCard { id: string; name: string; icon?: string; ammo?: number; magazine?: number; reserve?: number; locked?: boolean }
 export interface Contact { name: string; note: string; call(): string }
 export interface HudHooks {
   weapons(): WeaponCard[];
@@ -35,15 +36,16 @@ const icons: Record<string, string> = {
 const svg = (id: string) => `<svg viewBox="0 0 48 36" aria-hidden="true">${icons[id] ?? icons.machine}</svg>`;
 
 export function createHud(hooks: HudHooks) {
-  const stars = $("heat"), health = $("health"), weapon = $("weapon"), speedo = $("speedo"), toasts = $("toasts"), hurt = $("hurt"), clock = $("clock");
+  const stars = $("heat"), health = $("health"), weapon = $("weapon"), speedo = $("speedo"), toasts = $("toasts"), hurt = $("hurt"), clock = $("clock"), money = $("cash");
   const wheel = $("wheel"), phone = $("phone"), screen = $("phone-screen");
   stars.innerHTML = "<i></i>".repeat(5);
   let wheelOpen = false, wheelX = 0, wheelY = 0, pick = -1, shownWeapon = "", lastHealth = 100;
   let phoneOpen = false, page: "home" | "contacts" | "weather" | "call" = "home", focus = 0, calling: number | undefined;
 
-  function toast(text: string) {
+  /** A short notice; `cash` shows it green, for money. */
+  function toast(text: string, kind?: "cash") {
     const item = document.createElement("div");
-    item.textContent = text; toasts.prepend(item);
+    item.textContent = text; if (kind) item.className = kind; toasts.prepend(item);
     while (toasts.children.length > 3) toasts.lastElementChild!.remove();
     setTimeout(() => item.classList.add("out"), 3600);
     setTimeout(() => item.remove(), 4200);
@@ -198,12 +200,17 @@ export function createHud(hooks: HudHooks) {
       if (value < lastHealth - 0.5) { hurt.style.opacity = String(Math.min(0.85, 0.35 + (lastHealth - value) / 25)); setTimeout(() => { hurt.style.opacity = "0"; }, 120); }
       lastHealth = value;
     },
+    /** Cash in hand. A change makes it pop. */
+    cash(value: number, change = 0) {
+      money.textContent = reais(value);
+      if (change) { money.classList.remove("pop"); void money.offsetWidth; money.classList.add("pop"); }
+    },
     /** The weapon in hand on foot, or nothing in a car. */
     weapon(card: WeaponCard | undefined) {
-      const key = card ? card.id + card.ammo : "";
+      const key = card ? card.id + card.ammo + "/" + card.reserve : "";
       if (key === shownWeapon) return;
       shownWeapon = key; weapon.hidden = !card;
-      if (card) weapon.innerHTML = `${svg(card.icon ?? card.id)}<div><b>${card.magazine ? card.ammo : ""}</b><small>${card.magazine ? "/ " + card.magazine + " · " + card.name : card.name}</small></div>`;
+      if (card) weapon.innerHTML = `${svg(card.icon ?? card.id)}<div><b>${card.magazine ? card.ammo : ""}</b><small>${card.magazine ? "/ " + (card.reserve ?? card.magazine) + " · " + card.name : card.name}</small></div>`;
     },
     /** Speed, gear and nitro while driving; nothing on foot. */
     speed(kmh: number | undefined, gear: string, nitro: number) {

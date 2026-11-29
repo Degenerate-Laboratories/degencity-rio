@@ -20,7 +20,10 @@ async function open(query) {
   await page.goto(`${base}/?${query}`);
   await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
   await page.click("#play");
-  await page.waitForFunction(() => globalThis.__street && globalThis.__heat && globalThis.__controller, null, { timeout: 60000 });
+  await page.waitForFunction(() => globalThis.__street && globalThis.__heat && globalThis.__controller && globalThis.__gun, null, { timeout: 60000 });
+  // The player now starts bare-handed. Every scene here was set with the shotgun it used to start with drawn (those
+  // near it stand with raised hands), so it is handed that again.
+  await page.evaluate(() => globalThis.__gun.grant("pump"));
   await page.waitForTimeout(5000);
   return page;
 }
@@ -257,7 +260,10 @@ fail(Object.entries(seen).every(([k, n]) => n > 0 || k === "cowered"), `every re
       const off = street.peds.filter(p => p.state === "walk" && p.spawn.look < 0);
       for (const p of off) seen[p.stance ?? "none"] = (seen[p.stance ?? "none"] || 0) + 1;
       army = Math.max(army, off.filter(p => p.spawn.look === -2).length); most = Math.max(most, off.length);
-      if (t === 45 && off.length) {
+      // Shot while no other officer is down: one already down has called backup, so the units are at their most
+      // before this shot and can't rise.
+      const felled = street.peds.some(p => p.spawn.look < 0 && p.state !== "walk" && p.state !== "gone");
+      if (!backup && off.length && (t >= 45 || t >= 20 && !felled)) {
         const before = heat.units, cop = off.find(p => p.spawn.look === -1) ?? off[0];
         globalThis.__injuries.hitPed(cop, { x: cop.x, y: cop.y + 1.3, z: cop.z }, { x: 1, y: 0, z: 0 }, 500);
         let after = before;

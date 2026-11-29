@@ -46,9 +46,9 @@ export type ThreatKind = "shot" | "blast" | "car" | "body" | "aim" | "gun" | "pa
 /**
  * A walker's reaction, unset when calm. `alarmed` is the startled beat before it decides; `hiding` runs to cover
  * and crouches there; `down` has dived flat at gunfire or a blast and stays there until it goes quiet; `returning`
- * walks back along the way it came to the route it left.
+ * walks back along the way it came to the route it left; `brawling` squares up to the one who hit it and swings back.
  */
-export type Mood = "alarmed" | "down" | "fleeing" | "hiding" | "cowering" | "handsUp" | "filming" | "returning";
+export type Mood = "alarmed" | "down" | "fleeing" | "hiding" | "cowering" | "handsUp" | "filming" | "returning" | "brawling";
 /** What a reacting walker shouts, for the game's sound. */
 export type Bark = "run" | "hide" | "cower" | "beg" | "film" | "body";
 /** How a walker answers a fright, fixed by its seed: run, take cover, cower where it stands, or stand off and film. */
@@ -57,6 +57,8 @@ export function temperament(look: number): Temperament {
   const h = Math.imul(look + 1, 2654435761) >>> 24;
   return h < 105 ? "runner" : h < 165 ? "hider" : h < 210 ? "cowerer" : "filmer";
 }
+/** Whether a walker hits back when hit with fists: about seven in ten, on a hash of its own so its fright stays as it was. */
+export function fights(look: number) { return (Math.imul(look ^ 0x5bd1, 2246822519) >>> 20) % 10 < 7; }
 
 /** A walker between two points. `ride` sits on a motorcycle until it is hit. */
 export interface PedSpawn { ax: number; az: number; bx: number; bz: number; y: number; speed: number; look: number; cell?: string }
@@ -79,6 +81,8 @@ export interface Ped {
   ground?: "dive" | "runDive" | "prone" | "crawl" | "rise" | "duck"; riseAt?: number;
   /** How the walker is reacting, to what, and how frightened it is (1 at the source of a threat, less as panic spreads). */
   mood?: Mood; threat?: ThreatKind; dread?: number;
+  /** Brawling: who it fights (kept up to date by the game), when its next swing lands, and how long the foe has been out of reach. */
+  foe?: { x: number; z: number }; swingAt?: number; lost?: number;
   /** Where a hiding walker crouches, and whether it got there. */
   cover?: { x: number; z: number; in?: boolean };
   /** The way back: points the walker passed since it left its route, x then z, oldest first. */
@@ -145,6 +149,8 @@ export class Street {
   readonly tally = { fled: 0, hid: 0, cowered: 0, dove: 0, handsUp: 0, filmed: 0 };
   /** Walkers who shouted, oldest first, for the game's sound. Whoever reads them takes them; at most 8 wait. */
   barks: { ped: Ped; bark: Bark }[] = [];
+  /** Brawlers' swings that reached their foe since the game last looked, for it to hurt the player. */
+  swings: Ped[] = [];
 
   private readonly host: StreetHost;
   private readonly course?: Course;
@@ -348,6 +354,8 @@ export class Street {
 
   /** Told of every threat to a whole area before the walkers in it react, so the game can hand them more walkers. */
   onThreat?: (x: number, z: number, radius: number) => void;
+  /** Told once when a walker or rider first goes down, set by the game: a body knocked again does not count. */
+  onFall?: (ped: Ped, i: number) => void;
 
   /** A shot here: walkers within `radius` react for about `seconds`. Returns the few who cry out, for the game's sound. */
   scare(x: number, z: number, radius: number, seconds: number) { return this.threat("shot", x, z, radius, seconds); }
@@ -369,6 +377,22 @@ export class Street {
       if (this.alarm(ped, kind, x, z, seconds * (0.7 + r() * 0.6), level, d) && cries.length < 3 && r() < 0.3) cries.push(ped);
     }
     return cries;
+  }
+
+  /**
+   * Hit with fists, or threatened with them, at close range: `fight` squares the walker up to `foe` (the game moves
+   * that point with the player), otherwise it runs from it. Officers keep to their own orders.
+   */
+  provoke(ped: Ped, foe: { x: number; z: number }, fight: boolean) {
+    if (ped.state !== "walk" || ped.external || ped.spawn.look < 0) return;
+    if (!ped.trail?.length) ped.trail = [ped.x, ped.z];
+    Object.assign(ped, { scaredAt: this.host.time, fear: { x: foe.x, z: foe.z }, threat: "panic", dread: 1, cover: undefined, ground: undefined, freeze: 0, sprint: false });
+    if (fight) {
+      if (ped.mood !== "brawling") ped.swingAt = this.host.time + 0.5 + this.host.random() * 0.4;
+      Object.assign(ped, { mood: "brawling", foe, lost: 0 }); ped.panic = Math.max(ped.panic, 4);
+    } else {
+      Object.assign(ped, { mood: "fleeing", foe: undefined }); ped.panic = Math.max(ped.panic, 6); this.tally.fled++; this.bark(ped, "run");
+    }
   }
 
   /** Panic passed on by a running walker: the calm ones within a few metres of it catch some of its fright. */
@@ -518,6 +542,22 @@ export class Street {
       if (this.host.time >= (ped.lull ?? 0)) { ped.ground = "rise"; ped.riseAt = t; }
       return;
     }
+    if (ped.mood === "brawling") {
+      // Close in at a run, square up at arm's length and swing every second or so. A foe gone 25 m for 3 s is let go.
+      const foe = ped.foe!, dx = foe.x - ped.x, dz = foe.z - ped.z, d = Math.hypot(dx, dz) || 1e-6;
+      ped.lost = d > 25 ? (ped.lost ?? 0) + dt : 0;
+      if (ped.lost > 3) { ped.foe = undefined; ped.panic = 0; }
+      else {
+        ped.panic = Math.max(ped.panic, 4); ped.fear = foe;
+        if (d > 1.1) this.go(ped, Math.atan2(dx, dz), Math.min(Math.max(ped.spawn.speed, 1.3) * 2.7, (d - 1) / dt), dt);
+        else { if (d < 0.8) this.go(ped, Math.atan2(-dx, -dz), 1, dt); ped.heading = Math.atan2(dx, -dz); ped.pace = 0; }
+        if (this.host.time >= ped.swingAt!) {
+          ped.swingAt = this.host.time + 0.9 + this.host.random() * 0.5;
+          if (d < 1.5 && (Math.sin(ped.heading) * dx - Math.cos(ped.heading) * dz) / d > 0.5) { this.swings.push(ped); if (this.swings.length > 8) this.swings.shift(); }
+        }
+        return;
+      }
+    }
     if (ped.panic === 0) {
       // Over. Walk back to the route the way it came.
       ped.fear = ped.cover = undefined; ped.dread = 0; ped.pace = undefined; ped.sprint = false;
@@ -651,7 +691,9 @@ export class Street {
       else world.createImpulseJoint(RAPIER.JointData.spherical(a, b), ped.parts[part.parent], ped.parts[n], true);
     });
     }
+    const first = ped.state === "walk" || ped.state === "ride";
     ped.state = "ragdoll"; ped.hitAt = this.host.time; ped.mood = ped.fear = ped.trail = undefined;
+    if (first) this.onFall?.(ped, i);
     this.ragdolls.push(i);
     this.threat("body", ped.x, ped.z, 14, 6, 0.6);
     if (this.ragdolls.length > (ped.makeRagdoll?32:streetTuning.ragdollCap)) {

@@ -18,7 +18,8 @@ export interface Response {
   /** Sight and sound of a round fired at the player, and of the tank's shell landing. */
   shot(from: V3, to: V3): void;
   boom(at: V3): void;
-  wounded?(amount:number, remaining:number, from?:V3):void;
+  /** `fist`: a walker's punch, which bruises and frightens no one. */
+  wounded?(amount:number, remaining:number, from?:V3, kind?:"fist"):void;
   show(stars: number, health: number): void;
   /** The player has run out of health. */
   down(): void;
@@ -81,12 +82,13 @@ export function createHeat(world: Response) {
     return true;
   };
   let immortal = false;
-  function hurt(amount: number, from?:V3) {
+  function hurt(amount: number, from?:V3, kind?:"fist") {
     if (health <= 0 || immortal) return;
     health = Math.max(0, health - amount); sinceHurt = 0;
-    world.wounded?.(amount, health, from);
+    world.wounded?.(amount, health, from, kind);
     if (health === 0) world.down();
   }
+  function wipe() { points = stars = 0; calm = unseen = 0; for (const u of units) world.traffic.recall(u); units.length = 0; closing.clear(); standDown(); }
   function standDown() {
     for (const o of officers) if (world.street.peds[o.ped].state === "walk") world.street.peds[o.ped].state = "gone";
     officers.length = 0; crews.clear(); cannon.clear(); bound.clear(); backup = -1;
@@ -119,7 +121,9 @@ export function createHeat(world: Response) {
     /** Something witnessed: a broken lamp is worth 1 or 2, a wrecked car 4, a person 6. */
     add(n: number) { if (n > 0) { points = Math.min(points + n * (world.hard?.() ? 1.5 : 1), 75); calm = 0; spotted = true; } },
     /** Start again clean: no stars, full health, every unit sent home. */
-    clear() { points = stars = 0; health = 100; calm = unseen = 0; for (const u of units) world.traffic.recall(u); units.length = 0; closing.clear(); standDown(); },
+    clear() { wipe(); health = 100; },
+    /** The paint booth: no stars and every unit sent home, health as it is. */
+    wipe,
     /** `at` is the player's chest; `speed` and `inCar` make them harder to hit. */
     update(dt: number, at: V3, speed: number, inCar: boolean) {
       const hard = world.hard?.() ?? false;

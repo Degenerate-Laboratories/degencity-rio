@@ -164,7 +164,7 @@ Lia's original gym costume also appears in story rides.
 City wound surfaces, cut meshes, fitted interior art and blood effects share the combat workshop implementation. Avatar modification and corporate
 use by the author are authorized. DegenCity Rio reserves standalone asset redistribution.
 Locomotion uses the project's Mixamo idle, walk and jog clips baked into each character.
-Street idles, phone calls, talk, samba, fright and hands-up reactions are Adobe Mixamo clips retargeted to the VRM humanoid (tools/crowd/bake-crowd-clips.mjs).
+Street idles, phone calls, talk, samba, fright and hands-up reactions, a fighting guard and a punch are Adobe Mixamo clips retargeted to the VRM humanoid (tools/crowd/bake-crowd-clips.mjs).
 https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html
 Weapon geometry adapted from Low Poly Weapon Asset Pack by r2detta, CGTrader Royalty Free
 License (no AI). In-game meshes have new grip transforms and materials.

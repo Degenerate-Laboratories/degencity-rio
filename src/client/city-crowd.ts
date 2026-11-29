@@ -8,7 +8,7 @@ import roster from "./assets/crowd/roster.json";
 const foreground=roster.filter(r=>r.grade==="polished" && r.group!=="service");
 // Scripted crowds (promenade, district residents, plaza, race spectators) walk fixed rails. Near trouble they are
 // handed to the street sim, so every civilian on screen reacts with the same brain.
-const scripted=new Set(["promenade","district","plaza","spectator","sunbather"]);
+export const scripted=new Set(["promenade","district","plaza","spectator","sunbather"]);
 export function createCityCrowd(parent:T.Object3D,street:Street) {
   const peds=street.peds;
   const slots=new Map<Ped,CastPerson>();
@@ -66,7 +66,7 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
         if(p.state==="walk" || p.state==="ride"){
           const pace=p.pace??p.spawn.speed*(p.panic>0?2.6:p.jogging?1.9:1);
           person.pose=p.stance && p.state==="walk"?p.stance:p.mood==="down"?p.ground??"prone":p.sprint&&pace>4?"sprint":p.state==="ride"?"seat":
-            p.mood==="cowering"?"cower":p.mood==="hiding"&&p.cover?.in?"crouch":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
+            p.mood==="brawling"&&!pace?(p.swingAt!-street.time<.4?"punch":"fight"):p.mood==="cowering"?"cower":p.mood==="hiding"&&p.cover?.in?"crouch":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
           person.speed=pace>0 && p.mood!=="down"?pace/(pace>4?5.5:pace>2?3.1:1.4):1;
           person.root.position.set(p.x,p.y,p.z);person.root.rotation.set(0,Math.PI-p.heading,0);
         } else if(person.ragdoll){person.health=0;person.pose="idle";}

@@ -15,6 +15,8 @@ import type {V3} from "../gyms/combat/sim";
 import type {SolidHit} from "../gyms/combat/wounds/solids";
 
 interface Hit {local:T.Vector3;dir:T.Vector3;amount:number;blade:boolean}
+/** A fist: `quiet` frightens no one else and leaves the one hit to the street's own answer; `blunt` bruises, never cuts. */
+export interface Blow {quiet?:boolean;blunt?:boolean}
 const v=new T.Vector3(), point=new T.Vector3(), along=new T.Vector3();
 const endRoles=["chest","neck",null,"leftLowerArm","leftHand","rightLowerArm","rightHand","leftLowerLeg","leftFoot","rightLowerLeg","rightFoot"];
 const rad=[.2,.21,.15,.09,.085,.09,.085,.12,.1,.12,.1];
@@ -117,23 +119,25 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     }
     street.knockPed(street.peds.indexOf(person.ped),velocity);
   }
-  function hit(person:CastPerson,at:V3,dir:V3,amount:number,blade=false){
+  function hit(person:CastPerson,at:V3,dir:V3,amount:number,blade=false,blow:Blow={}){
     const alive=person.health>0;
     person.health=Math.max(0,person.health-amount);
     if(person.ped)person.ped.panic=2.8;
-    street.scare(at.x,at.z,28,7);
+    if(!blow.quiet)street.scare(at.x,at.z,28,7);
     // One who survives the hit flinches and stands a moment, whatever it was doing (a runner too), then gets away
     // from the shooter; badly hurt, it limps.
     const ped=person.ped;
     if(person.health>0){
       person.flinch=1;
-      if(ped && ped.state==="walk" && !ped.external && ped.spawn.look>=0){
+      if(ped && ped.state==="walk" && !ped.external && ped.spawn.look>=0 && !blow.quiet){
         Object.assign(ped,{mood:"alarmed",threat:"shot",fear:{x:at.x-dir.x*15,z:at.z-dir.z*15},freeze:Math.max(ped.freeze??0,1),dread:1,cover:undefined});
         ped.panic=Math.max(ped.panic,8);
       }
       if(ped && person.health<70)ped.limp=true;
     }
     if(!person.health && (!person.ragdoll || person.ped?.state==="down"))knock(person,{x:dir.x*3,y:1.2,z:dir.z*3});
+    // A bruise needs no wound rig: a fatal blow has its ragdoll rig from knock() above.
+    if(blow.blunt){fx.impact(at,{x:-dir.x,y:-dir.y,z:-dir.z},blade,alive && !person.health);return alive && !person.health;}
     person.forced=true;
     person.injury??=new CityInjury(person,scene,drive,organs.scene,fx);
     const inverse=person.worldMatrix.clone().invert();
@@ -143,9 +147,9 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
   }
   return {
     fx,hit,
-    hitPed(ped:import("../drive/street").Ped,at:V3,dir:V3,amount:number,blade=false){
+    hitPed(ped:import("../drive/street").Ped,at:V3,dir:V3,amount:number,blade=false,blow?:Blow){
       const person=[...people].find(p=>p.ped===ped);
-      if(person)hit(person,at,dir,amount,blade);
+      if(person)hit(person,at,dir,amount,blade,blow);
     },
     pieceOwner(handle:number){
       for(const person of people)if(person.injury?.ownsPiece(handle))return person;
