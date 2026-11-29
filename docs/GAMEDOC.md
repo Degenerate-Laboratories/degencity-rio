@@ -98,7 +98,7 @@ M1 and M4 guarantee R$42,000 total. M3 costs at most R$8,000. Pre-finale mandato
 | **Right of Return** | Reclaim a marked worker’s car from a staged Night Detail block, then take the coast or inland turn to Oficina Sol. | First success grants a repair voucher. |
 | **Duda’s deliveries** (current build) | Ask Gerente Duda at Lua Vermelha. Pick up at a yellow light column 150–600 m off, then drop off at a green one 600–1800 m further, each on a named street. Each leg has its own clock of 40 s plus the distance at 14 m/s, shown with the distance under the cash. A **Pacote** pays R$ 200–400 by distance; a **Produto**, a sealed parcel, pays three times that and brings about one star on pickup. The two alternate. Late, knocked down, or after fast travel or a map restart, the job is lost. Duda has the next one 10 s after. | Free-roam cash only. |
 
-The existing five-minute [Chaos rules](SYSTEMS.md#chaos) score event completion, cleared searches and discovered districts. Campaign choices stay in solo state. Guests share the same roads, controller and vehicles and start every room on equal terms.
+The existing five-minute [Chaos rules](SYSTEMS.md#chaos) score event completion, cleared searches and discovered districts. Campaign choices stay in solo state. Guests share the same roads, controller and vehicles. Each brings their own locally saved cash and weapons (the soft account); street cash and jobs belong to the room visit.
 
 ## Identity and artistic needs
 

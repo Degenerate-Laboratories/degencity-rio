@@ -23,7 +23,7 @@ import {CastPerson,createCastRenderer,people} from "./cast-person";
 import {createNet} from "./net";
 import {createCityInjuries} from "./city-injury";
 import {createCityGun} from "./city-gun";
-import {createCashDrops,createDeliveries,createMugging,reais,wallet} from "./money";
+import {createCashDrops,createDeliveries,createMugging,reais,save,wallet} from "./money";
 import {createVenues} from "./venues";
 import {createPreviewLap} from "./preview-lap";
 import {circuits} from "../world/circuits";
@@ -82,7 +82,14 @@ const hudView=createHud({
   caption:text=>{el("subtitles").textContent=text;},
 });
 const canvas = el<HTMLCanvasElement>("view");
-const showCash=(change:number)=>{hudView.cash(wallet.cash,change);canvas.dataset.cash=String(wallet.cash);};
+// The soft account: cash and weapons saved in this browser shortly after each change, and as the page goes.
+save.load();
+let saving=0;
+const store=()=>save.write(gun?.kit()??save.kit,heat?.stars??0);
+const keep=()=>{clearTimeout(saving);saving=window.setTimeout(store,300);};
+// Another tab saved: take its cash and weapons, so this one never writes its older copy back over them.
+window.addEventListener("storage",e=>{if(e.key!=="rio-save")return;clearTimeout(saving);save.load(e.newValue);gun?.strip();gun?.restore(save.kit);showCash(0);});
+const showCash=(change:number)=>{hudView.cash(wallet.cash,change);canvas.dataset.cash=String(wallet.cash);if(change)keep();};
 wallet.onChange=showCash;showCash(0);
 const profile=new URLSearchParams(location.search).has("profile");
 // GPU time of the render and compute passes of each frame, for scripts/check-frame.mjs.
@@ -418,6 +425,12 @@ el("water").onclick=()=>setAdvancedWater(!advancedWater);
 let chaosSince=performance.now(),chaosStars=0;
 function showChaos(){el("chaos").setAttribute("aria-pressed",String(chaos.on));el("chaos").textContent=chaos.on?"Chaos on":"Chaos off";canvas.dataset.chaos=String(chaos.on);}
 showChaos();
+// New game wipes the soft account: R$ 100, bare hands. The first click asks, a second within 3 s does it.
+let wipeAsked=0;
+el("new-game").onclick=()=>{
+  if(performance.now()-wipeAsked>3000){wipeAsked=performance.now();el("new-game").textContent="Click again to start over";setTimeout(()=>el("new-game").textContent="New game",3000);return;}
+  wipeAsked=0;el("new-game").textContent="New game";gun?.strip();wallet.reset();save.write([]);hudView.toast("Novo jogo · R$ 100 e mãos vazias");
+};
 el("chaos").onclick=()=>{chaos.set(!chaos.on);chaosSince=performance.now();chaosStars=0;showChaos();hudView.toast(chaos.on?"Modo caos · sobreviva":"Modo caos desligado");};
 el("sound").onclick = () => {
   ambience.enabled = !ambience.enabled;
@@ -438,7 +451,7 @@ window.addEventListener("keydown",event => {
   }
 });
 window.addEventListener("keyup",event => { if (event.code === "KeyB") cityCar?.audio.horn(false); });
-document.addEventListener("visibilitychange",() => { if (document.hidden) openMap(); });
+document.addEventListener("visibilitychange",() => { if (document.hidden) { openMap(); if (ready) store(); } });
 el<HTMLCanvasElement>("street-plan").onclick=event=>{const id=hitStop(el("street-plan"),event);if(id)select(id);};
 const credits = el("credits");
 credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="./geography/rio-map.zip" download>Download the Rio map data</a> · <a href="./world-credits.txt" target="_blank" rel="noopener">World credits and licenses</a>.';
@@ -449,6 +462,8 @@ function begin() {
   started = true; startedAt=performance.now();
   el("entry").hidden=true; el("hud").hidden=false;
   controller.setActive(true); canvas.focus(); hud(startedAt); hudView.start();
+  // Left while wanted: the police are still looking (free roam only), and the save forgets it once they have the scent.
+  if(storyStart===undefined && !campaign && save.stars){heat?.restore(save.stars);save.stars=0;}
   if(storyStart!==undefined || campaign){
     if(!story){
       const outcome=new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined;
@@ -557,6 +572,7 @@ async function boot() {
       street.provoke(person.ped,foe,fight);
       if(!fight)street.threat("panic",at.x,at.z,6,4,.5);
     }});
+  gun?.restore(save.kit);
   groundHeightAt=groundHeight;
   // Frightened walkers keep out of buildings, walls and the water.
   if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35);drive.city.sim.street.terrain=groundHeight;drive.city.sim.street.shelter={near:(x,z,r)=>traffic.near(x,z,r),blocks:(x,z)=>traffic.blocks(x,z,.3)};}
@@ -591,9 +607,10 @@ async function boot() {
         el("down").innerHTML=`<b>${chaos.on?`DERRUBADO · ${clock(lasted)} · ${"★".repeat(chaosStars)||"sem estrelas"} · recorde ${clock(chaos.best(lasted))}`:"DERRUBADO"}</b>`+
           (story?.quiet?"":`<small>Hospital · −${reais(bill)} · armas perdidas</small>`);
         el("down").hidden=false;deliveries?.fail();venues?.close();
+        // Billed and stripped at once and saved, so a reload during the notice is no way out of it.
+        if(!story?.quiet){wallet.spend(bill);gun?.strip();save.write([]);}
         setTimeout(()=>{
           el("down").hidden=true;chaosSince=performance.now();chaosStars=0;heat?.clear();chopper?.clear();
-          if(!story?.quiet){wallet.spend(Math.min(bill,wallet.cash));gun?.strip();}
           restartStreet();travel(district);
         },2600);
       }});
@@ -627,10 +644,10 @@ async function boot() {
     },
     status(online,peers){
       canvas.dataset.online=String(online);canvas.dataset.peers=String(peers);
-      // A room's cash and weapons last as long as the visit: everyone joins bare-handed with the same R$ 100.
-      // A reconnect inside the 45 s window is the same visit and keeps them.
+      // Cash and weapons are the player's own (the soft account) and come along into a room. The street's loose
+      // cash, robberies and jobs belong to the visit: a reconnect inside the 45 s window is the same visit and keeps them.
       if(online && !wasOnline){
-        if(!joinedRoom||performance.now()-lostAt>45000){wallet.reset();gun?.strip();cashDrops?.clear();mugging?.clear();deliveries?.fail();venues?.close();}
+        if(!joinedRoom||performance.now()-lostAt>45000){cashDrops?.clear();mugging?.clear();deliveries?.fail();venues?.close();}
         joinedRoom=true;hudView.toast(`Online · sala ${net?.room ?? "rio"}`);
       }
       if(!online && wasOnline){lostAt=performance.now();hudView.toast("Offline · jogando sozinho");}
@@ -683,6 +700,7 @@ void boot().catch(error => {
   el("load").textContent="The world could not open. Enable WebGL 2 or WebGPU in this browser and retry.";
 });
 window.addEventListener("pagehide",e => {
+  if (ready) store();
   if (e.persisted) return;
   encounters.clear();story?.dispose();net?.dispose();
   streetLights?.dispose();

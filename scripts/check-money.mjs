@@ -9,7 +9,8 @@
 // - F at Gerente Duda starts a delivery, which pays once picked up and dropped off;
 // - at the paint booth, with two stars, F is refused while the police can see the car, and once out of sight it
 //   repaints the car, charges 150 + 250 per star and clears the stars;
-// - knocked down, the player wakes 2.6 s later with the hospital bill paid, no weapons and full health.
+// - knocked down, the player wakes 2.6 s later with the hospital bill paid, no weapons and full health;
+// - the soft account: cash, weapons and rounds come back after a reload, and New game on the map starts again.
 // Usage: node scripts/check-money.mjs [base url] [screenshot dir] [--headed]
 import { mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
@@ -240,6 +241,41 @@ const woke = await page.evaluate(() => { const g = globalThis.__gun; return { ca
 fail(woke.cash === pre - bill, `the hospital bills R$ ${bill}: ${pre} → ${woke.cash}`);
 fail(woke.held === 0 && !woke.owns && woke.locked === woke.slots - 1, `every weapon lost (${woke.locked} locked, holding slot ${woke.held})`);
 fail(woke.health === 100 && woke.hidden, `awake at full health (${woke.health})`);
+
+// The soft account: a reload brings back the cash, the pistol and its rounds, with fists out.
+await page.evaluate(() => { globalThis.__gun.grant("sidearm"); globalThis.__money.wallet.earn(77); globalThis.__heat.add(13); });
+await page.waitForFunction(() => globalThis.__heat.stars === 2, null, { timeout: 5000 });
+const kept = await page.evaluate(() => ({ cash: globalThis.__money.wallet.cash, kit: globalThis.__gun.kit() }));
+await page.waitForTimeout(800);
+const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("rio-save")));
+fail(stored?.cash === kept.cash && stored.kit.length === 1 && typeof stored.key === "string", `saved in this browser (${JSON.stringify(stored)})`);
+await page.reload();
+await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
+await page.click("#play");
+await page.waitForFunction(() => globalThis.__money && globalThis.__gun, null, { timeout: 60000 });
+const back = await page.evaluate(() => ({ stars: globalThis.__heat.stars, cash: globalThis.__money.wallet.cash, hud: document.getElementById("cash").textContent, kit: globalThis.__gun.kit(), held: globalThis.__gun.held,
+  key: JSON.parse(localStorage.getItem("rio-save")).key }));
+fail(back.cash === kept.cash && back.hud.includes(kept.cash.toLocaleString("pt-BR")) && JSON.stringify(back.kit) === JSON.stringify(kept.kit) && back.held === 0 && back.key === stored.key,
+  `a reload brings it back (R$ ${back.cash}, ${JSON.stringify(back.kit)}, holding slot ${back.held})`);
+fail(back.stars === 2, `and the two stars with it: a reload is no escape (${back.stars})`);
+// A reload during the knockdown notice still pays the bill and loses the gun.
+await page.evaluate(() => globalThis.__heat.immortal = false);
+const before = await cash(), owed = Math.min(before, Math.max(100, Math.round(before * .1)));
+await page.evaluate(() => globalThis.__heat.hurt(999)); await page.waitForTimeout(300);
+await page.reload();
+await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
+await page.click("#play");
+await page.waitForFunction(() => globalThis.__money && globalThis.__gun, null, { timeout: 60000 });
+const after = await page.evaluate(() => ({ cash: globalThis.__money.wallet.cash, owns: globalThis.__gun.owns("sidearm") }));
+fail(after.cash === before - owed && !after.owns, `a reload while knocked down still bills R$ ${owed} and takes the gun (${before} → ${after.cash})`);
+await page.evaluate(() => globalThis.__gun.grant("sidearm"));
+// New game: the first click asks, the second starts over.
+await page.keyboard.press("KeyM"); await page.waitForTimeout(400);
+await page.click("#new-game"); await page.waitForTimeout(200);
+const asked = await page.evaluate(() => globalThis.__money.wallet.cash);
+await page.click("#new-game"); await page.waitForTimeout(400);
+const fresh = await page.evaluate(() => ({ cash: globalThis.__money.wallet.cash, owns: globalThis.__gun.owns("sidearm"), saved: JSON.parse(localStorage.getItem("rio-save")) }));
+fail(asked === after.cash && fresh.cash === 100 && !fresh.owns && fresh.saved.cash === 100 && fresh.saved.kit.length === 0, `New game asks once, then starts over (${JSON.stringify(fresh)})`);
 
 await browser.close();
 if (failures.length) { console.error("\n" + failures.join("\n")); process.exit(1); }

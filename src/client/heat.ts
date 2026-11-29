@@ -122,6 +122,8 @@ export function createHeat(world: Response) {
     add(n: number) { if (n > 0) { points = Math.min(points + n * (world.hard?.() ? 1.5 : 1), 75); calm = 0; spotted = true; } },
     /** Start again clean: no stars, full health, every unit sent home. */
     clear() { wipe(); health = 100; },
+    /** Back from a save with police on the player's tail: the points for that many stars. */
+    restore(n: number) { if (n > 0) { points = starAt[Math.min(n, 5) - 1]; calm = 0; spotted = true; } },
     /** The paint booth: no stars and every unit sent home, health as it is. */
     wipe,
     /** `at` is the player's chest; `speed` and `inCar` make them harder to hit. */

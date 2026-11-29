@@ -1,5 +1,5 @@
-// The player's cash: fictional reais kept in this page's memory only, R$ 100 at each load and again when a room
-// connects. Walkers who go down leave a green stack of notes where their body comes to rest, as in the old top-down
+// The player's cash: fictional reais, R$ 100 on a first visit, then kept with the weapons in this browser's soft
+// account (the save below). Walkers who go down leave a green stack of notes where their body comes to rest, as in the old top-down
 // crime games, and the player takes it by walking or driving over it.
 import * as T from "three/webgpu";
 import { fights, type Ped, type Street } from "../drive/street";
@@ -19,6 +19,27 @@ export const wallet = {
   /** False, and nothing taken, when the player cannot afford it. */
   spend(n: number) { n = Math.round(n); if (n > this.cash) return false; this.cash -= n; this.onChange?.(-n); return true; },
   reset() { this.cash = 100; this.onChange?.(0); },
+};
+
+/**
+ * The soft account: a random key and the player's progress (cash, weapons, rounds) in this browser's localStorage.
+ * No server and nothing secret: clearing site data, or New game on the map, starts again.
+ */
+const SAVE = "rio-save";
+export type Kit = { id: string; ammo: number; reserve: number }[];
+export const save = {
+  key: "", kit: [] as Kit, stars: 0,
+  /** Read the save (or another tab's newer one, as `raw`). Anything malformed is dropped, not trusted. */
+  load(raw = (() => { try { return localStorage.getItem(SAVE); } catch { return null; } })()) {
+    let s: { key?: unknown; cash?: unknown; kit?: unknown; stars?: unknown } = {};
+    try { s = JSON.parse(raw ?? "{}") ?? {}; } catch { /* a broken save starts again */ }
+    this.key = typeof s.key === "string" ? s.key : this.key || Math.random().toString(36).slice(2, 10);
+    wallet.cash = typeof s.cash === "number" && Number.isFinite(s.cash) ? Math.max(0, Math.round(s.cash)) : 100;
+    this.kit = Array.isArray(s.kit) ? s.kit.filter((k): k is Kit[number] => !!k && typeof k === "object" && typeof k.id === "string") : [];
+    this.stars = typeof s.stars === "number" ? Math.max(0, Math.min(5, Math.round(s.stars))) || 0 : 0;
+  },
+  /** `stars`: the police on the player's tail as the page goes, so a reload is no escape from them. */
+  write(kit: Kit, stars = 0) { this.kit = kit; this.stars = stars; try { localStorage.setItem(SAVE, JSON.stringify({ key: this.key, cash: wallet.cash, kit, stars })); } catch { /* storage off: play on unsaved */ } },
 };
 
 /** Civilians carry R$ 5–60, mostly little, and about one in six nothing; officers and soldiers R$ 40–150. */

@@ -247,6 +247,13 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     owns: (id: WeaponId) => owned.has(slot(id)),
     /** Knocked down: every weapon and round is lost. */
     strip() { equip(0); owned.clear(); owned.add(0); rounds.fill(0); reserve.fill(0); ammo=0; },
+    /** What is owned, for the save: each weapon's magazine and spare rounds. */
+    kit() { return [...owned].filter(i=>i).map(i=>({ id: arms[i].weapon!, ammo: i===held?ammo:rounds[i], reserve: reserve[i] })); },
+    /** Back from the save: unknown ids are skipped, rounds clamped; the player starts with fists out. */
+    restore(kit: { id: string; ammo: number; reserve: number }[]) {
+      for(const k of kit){const i=slot(k.id as WeaponId);if(i<1)continue;owned.add(i);
+        rounds[i]=Math.max(0,Math.min(arms[i].magazine+weapons[arms[i].weapon!].chamber,Math.round(+k.ammo||0)));reserve[i]=Math.max(0,Math.round(+k.reserve||0));}
+    },
     /** A restart in place: the same weapons and rounds, with nothing half done. */
     reset() { queued=trigger=aiming=false;reload=cooldown=aim=0; },
     /** Someone else's round: its report from where it was fired and its streak to where it went. */
