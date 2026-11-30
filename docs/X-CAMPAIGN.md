@@ -14,9 +14,13 @@ One thread a day, mid-afternoon Brasília, recap first so the later threads have
 | Mon 1 Dec | `swim-off-copacabana` | under-copacabana.jpg, copacabana-surf.jpg | Beach and the Graphics panel |
 | Tue 2 Dec | `play-together-no-account` | online-room.jpg | Ask readers to join a room |
 | Wed 3 Dec | `two-thousand-people` | copacabana-surf.jpg | Tech post for developers |
-| Thu 4 Dec | `ten-runners-at-lapa` | (needs media: a court clip) | Combat gym update |
-| Fri 5 Dec | `rio-cast-body-damage` | (needs media) | Cast and wounds |
-| Sat 6 Dec | `combat-frame-pacing` | (needs media) | Frame pacing write-up |
+| Thu 4 Dec | `first-gameplay-reel` | rio-reel-v04.mp4 | The two-minute reel; strongest clip so far |
+| Fri 5 Dec | `three-days-broke-in-rio` | fists-guard.jpg | Recap of the money loop, clubs and saves |
+| Sat 6 Dec | `start-broke` | start-broke.mp4 | Rob, buy, repaint |
+| Sun 7 Dec | `fists-that-box-back` | fists-box-back.mp4 | First-person boxing |
+| Mon 8 Dec | `the-police-follow-you-in` | venus-follow.mp4 | Walk-in venues |
+| Tue 9 Dec | `saved-in-your-browser` | map-venues.mp4 | Soft account and fast travel |
+| later | `ten-runners-at-lapa`, `rio-cast-body-damage`, `combat-frame-pacing` | (need media) | Combat gym drafts, now behind the city work |
 
 Rules carried from the drops file: each post is one paragraph (no line breaks), no `word.word` outside real links,
 links count as 23 characters, #opengamejam on the lead post. Every thread is a draft until the owner approves it.
