@@ -7,7 +7,7 @@ BASE ?= http://127.0.0.1:$(PORT)
 .PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev
 
 help:
-	@echo "make install | check | dev | review | build | build-review | build-public | preview | preview-review | check-money"
+	@echo "make install | check | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs"
 
 install:
 	npm ci
@@ -135,6 +135,11 @@ check-chaos:
 
 # The money loop in the running game (dev server on BASE): unarmed start, a punch answered, cash from a body and a
 # mugging, the gun shop, the club, a delivery, the paint booth and the hospital bill. OUT=<dir> keeps screenshots.
+# E11 Street Work: Nando's first jobs played through, from a clean profile (scripts/check-jobs.mjs).
+.PHONY: check-jobs
+check-jobs:
+	node scripts/check-jobs.mjs $(BASE)
+
 .PHONY: check-money
 check-money:
 	node scripts/check-money.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT))

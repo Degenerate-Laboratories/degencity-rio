@@ -1,0 +1,229 @@
+// E11 Street Work: the job runner. One job at a time: talk to the giver (F), buy what the job needs at its shop, do the
+// task, go back and get paid. A light column marks where to go next, chevrons on the road lead there and the radar
+// draws the same route. Givers stand at their spots; the little shops are kiosks on the pavement.
+import * as T from "three/webgpu";
+import {VenueKit} from "../world/venue-kit";
+import {region} from "../world/regional";
+import {glow,ring,sign} from "./interiors";
+import {CastPerson} from "./cast-person";
+import {reais,save,wallet} from "./money";
+import {givers,jobs,shopName,shops,type Job,type Spot} from "../content/jobs";
+import type {WeaponId} from "../gyms/combat/weapons";
+
+type Player={mode:"foot"|"drive";x:number;z:number;speedKmh:number};
+type Point=[number,number];
+const COLOR={giver:0xffd23f,need:0xff9a3a,task:0xe5483b,back:0x4fe36a};
+const css=(c:number)=>"#"+c.toString(16).padStart(6,"0");
+const near=(a:Spot,b:Spot,r:number)=>Math.hypot(a.x-b.x,a.z-b.z)<r;
+
+/** A kiosk whose front (+z) faces the nearest road: a box with a counter window, a striped awning and a lit sign. */
+function kiosk(kind:"acai"|"ferragem",name:string){
+  const k=new VenueKit(),[body,stripe,ink]=kind==="acai"?[0x4a1f5c,0x8e3fb0,"#e6b8ff"]:[0x3b3f45,0xd8a12a,"#ffd36b"];
+  k.wall(body,0,1.4,0,2.6,2.8,1.8,"paint");k.box(0x1a1a1a,0,2.9,0,2.9,.16,2.1,"paint");
+  k.box(0xffe8c8,0,1.65,.92,1.9,.9,.04,"light");k.box(0x6b5a45,0,1.1,1.1,2.2,.08,.5,"metal");
+  for(let i=0;i<6;i++)k.part("box","paint",i%2?0xf3ecdc:stripe,-1.25+i*.5,2.55,1.55,.5,.06,1.1,.3);
+  sign(k,name.toUpperCase(),0,3.35,.6,2.8,.55,ink,"#140d18");
+  k.custom(new T.BoxGeometry(2.6,.05,.05),glow(stripe),0,2.95,1.06);
+  ring(k,COLOR.need,0,1.8,.9);
+  return k;
+}
+
+export function createJobs(scene:T.Scene,hooks:{
+  ground(x:number,z:number):number;
+  toast(text:string,kind?:"cash"):void;
+  caption(text:string):void;
+  paid():void;
+  gun():{owns(id:WeaponId):boolean}|undefined;
+  /** True while the player sits in a car taken off the street. */
+  stolen():boolean;
+  /** Health 0–100, and back to full. */
+  health():number;
+  heal():void;
+  saved():void;
+  /** The player's own look: a giver wearing it stands in another. */
+  look():string;
+}){
+  const group=new T.Group();group.name="Street work";scene.add(group);
+  // Progress lives in the soft account's save, which main.ts writes shortly after each change.
+  const job=()=>save.work.job&&jobs.find(j=>j.id===save.work.job!.id);
+  /** The next job a giver has: the first of theirs not done. One at a time, so none while another is in hand. */
+  const offered=(giver:string)=>save.work.job?undefined:jobs.find(j=>j.giver===giver&&!save.work.done.includes(j.id));
+
+  // Givers: standing people, turned to the player when close.
+  const people=new Map<string,CastPerson>();
+  function dress(){
+    for(const p of people.values())p.dispose();people.clear();
+    for(const g of givers){
+      const p=new CastPerson(g.look===hooks.look()?"city-office":g.look,"giver",group,g.id.length*7);
+      p.root.userData.role=g.id;people.set(g.id,p);
+    }
+  }
+  // Kiosks: placed on the ground once it has streamed in, like the gun shop.
+  const stands=shops.map(s=>{
+    const road=region.nearbyRoad(s.at.x,s.at.z,true),c=road.s&&{x:road.s.a[0]+(road.s.b[0]-road.s.a[0])*road.t,z:road.s.a[1]+(road.s.b[1]-road.s.a[1])*road.t};
+    const yaw=c?Math.atan2(c.x-s.at.x,c.z-s.at.z):0,k=kiosk(s.kind,s.name);k.group.name=s.name;
+    const placed=k.finish({x:s.at.x,y:0,z:s.at.z,yaw});placed.group.visible=false;group.add(placed.group);
+    // The counter's ring, 1.8 m out in front, is where F works.
+    return {shop:s,placed,counter:{x:s.at.x+Math.sin(yaw)*1.8,z:s.at.z+Math.cos(yaw)*1.8},set:false};
+  });
+
+  // The marker: a column of light and a ring on the ground.
+  const light=new T.MeshBasicMaterial({transparent:true,opacity:.28,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false,fog:false});
+  const floor=new T.MeshBasicMaterial({transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
+  const marker=new T.Group();marker.name="Job marker";marker.visible=false;
+  const column=new T.Mesh(new T.CylinderGeometry(1,1,90,20,1,true).translate(0,44,0),light),base=new T.Mesh(new T.RingGeometry(2.2,2.8,40).rotateX(-Math.PI/2),floor);
+  base.position.y=.1;base.renderOrder=2;marker.add(column,base);group.add(marker);
+  // Chevrons along the road to the target, every 6 m for the next ~250 m.
+  const CHEVRONS=42,arrow=new T.Shape([new T.Vector2(-.9,-.5),new T.Vector2(0,.5),new T.Vector2(.9,-.5),new T.Vector2(.9,-.05),new T.Vector2(0,.95),new T.Vector2(-.9,-.05)].reverse());
+  const chevronMat=new T.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false,toneMapped:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4});
+  const chevrons=new T.InstancedMesh(new T.ShapeGeometry(arrow).rotateX(Math.PI/2),chevronMat,CHEVRONS);
+  chevrons.frustumCulled=false;chevrons.count=0;chevrons.renderOrder=3;group.add(chevrons);
+  const m4=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),pos=new T.Vector3(),one=new T.Vector3(1.4,1,1.4);
+
+  let route:Point[]=[],routeTo:Spot|undefined,routeAt=0,time=0,talking=0;
+  const say=(lines:string[])=>{
+    // Each line for 3 s, then clear.
+    const id=++talking;lines.forEach((l,i)=>setTimeout(()=>{if(talking===id)hooks.caption(l);},i*3000));
+    setTimeout(()=>{if(talking===id)hooks.caption("");},lines.length*3000);
+  };
+  const giverOf=(j:Job)=>givers.find(g=>g.id===j.giver)!;
+  const shopSpot=(id:string)=>stands.find(s=>s.shop.id===id)?.counter;
+
+  /** Where to go now, its colour and the HUD's instruction. */
+  function target(s:Player):{at:Spot;color:number;text:string}|undefined{
+    const j=job();
+    if(!j){
+      const open=givers.filter(g=>offered(g.id)).sort((a,b)=>Math.hypot(a.at.x-s.x,a.at.z-s.z)-Math.hypot(b.at.x-s.x,b.at.z-s.z))[0];
+      return open&&{at:open.at,color:COLOR.giver,text:`Fale com ${open.name} · ${open.at.name}`};
+    }
+    const step=save.work.job!.step;
+    if(step==="need"){
+      const at=j.need.shop==="armaria"?armaria:shopSpot(j.need.shop);
+      return at&&{at,color:COLOR.need,text:`Compre ${j.need.label} na ${shopName(j.need.shop)} · ${reais(j.need.price)}`};
+    }
+    if(step==="back")return {at:giverOf(j).at,color:COLOR.back,text:`Volte pro ${giverOf(j).name} · ${giverOf(j).at.name}`};
+    const t=j.task;
+    if("boost" in t)return hooks.stolen()?{at:t.boost.to,color:COLOR.task,text:`Leve o carro pra ${t.boost.to.name}`}
+      :{at:t.boost.near,color:COLOR.task,text:`Roube um carro · ${t.boost.near.name}`};
+    const who=t.who&&givers.find(g=>g.id===t.who);
+    return {at:t.goto,color:COLOR.task,text:who?`Entregue pro ${who.name} · ${t.goto.name}`:t.take?`Pegue o ${t.take} · ${t.goto.name}`:`Vá até ${t.goto.name}`};
+  }
+  let armaria:Spot={x:0,z:0};
+
+  function advance(step:"task"|"back",text:string){save.work.job!.step=step;hooks.toast(text);hooks.saved();}
+  function finish(j:Job){
+    save.work.done.push(j.id);save.work.job=undefined;wallet.earn(j.pay);hooks.paid();
+    hooks.toast(`${j.title} · +${reais(j.pay)}`,"cash");say(j.close);hooks.saved();
+  }
+
+  /** What F does here, if anything. */
+  function action(s:Player):{label:string;use():void}|undefined{
+    if(s.mode!=="foot")return;
+    const j=job();
+    for(const g of givers){
+      if(!near(s,g.at,2.2))continue;
+      const next=offered(g.id);
+      if(next)return {label:`F  ·  Falar com ${g.name}`,use(){save.work.job={id:next.id,step:"need",bag:[]};say(next.open);hooks.toast(`Trampo · ${next.title}`);hooks.saved();}};
+      if(j&&save.work.job!.step==="back"&&j.giver===g.id)return {label:`F  ·  Entregar pro ${g.name}`,use:()=>finish(j)};
+      if(j&&save.work.job!.step==="task"&&"goto" in j.task&&j.task.who===g.id&&(!j.task.give||save.work.job!.bag.includes(j.task.give)))
+        return {label:`F  ·  Entregar pro ${g.name}`,use(){save.work.job!.bag=save.work.job!.bag.filter(b=>b!==(j.task as {give?:string}).give);say([`${g.name.toUpperCase()}: Valeu. Fala pro ${giverOf(j).name} que tá tudo certo.`]);advance("back",`Entregue · volte pro ${giverOf(j).name}`);}};
+    }
+    for(const st of stands){
+      if(!near(s,st.counter,1.6))continue;
+      const shop=st.shop,need=j&&save.work.job!.step==="need"&&j.need.shop===shop.id?j.need:undefined;
+      if(need)return {label:`F  ·  Comprar ${need.label} ${reais(need.price)}`,use(){
+        if(!wallet.spend(need.price)){hooks.toast(`Sem grana · falta ${reais(need.price-wallet.cash)}`);return;}
+        save.work.job!.bag.push(need.item);advance("task",`Comprou ${need.label}`);
+      }};
+      if(shop.sells){const sells=shop.sells;return {label:`F  ·  ${sells.label} ${reais(sells.price)}`,use(){
+        if(hooks.health()>=100){hooks.toast("Tá de barriga cheia");return;}
+        if(!wallet.spend(sells.price)){hooks.toast(`Sem grana · custa ${reais(sells.price)}`);return;}
+        hooks.heal();hooks.toast(`${sells.label} · vida cheia`);
+      }};}
+      return {label:`${shop.name} · nada pra você hoje`,use(){}};
+    }
+  }
+
+  return {
+    group,
+    set armaria(at:Spot){armaria=at;},
+    dress,
+    /** The route the chevrons follow, for the radar. */
+    get route(){return route;},
+    /** For checks and the radar. */
+    get current(){const j=job();return j&&{id:j.id,step:save.work.job!.step,bag:[...save.work.job!.bag]};},
+    target,
+    prompt:(s:Player)=>action(s)?.label,
+    use(s:Player){const a=action(s);a?.use();return !!a;},
+    /** The HUD's two lines, or nothing. */
+    line(s:Player){
+      const t=target(s),j=job();if(!t)return;
+      const head=j?`${giverOf(j).name.toUpperCase()} · ${j.title.toUpperCase()} ${jobs.filter(o=>o.giver===j.giver).indexOf(j)+1}/${jobs.filter(o=>o.giver===j.giver).length}`:"TRAMPO";
+      return {head,text:`${t.text} · ${Math.round(Math.hypot(t.at.x-s.x,t.at.z-s.z)/10)*10} m`};
+    },
+    /** Joining a room drops the job in hand; what is done stays done. */
+    drop(){if(save.work.job){save.work.job=undefined;hooks.saved();}},
+    /** New game. */
+    clear(){save.work={done:[]};hooks.saved();},
+    update(dt:number,s:Player){
+      time+=dt;
+      for(const g of givers){
+        const p=people.get(g.id);if(!p)continue;
+        const y=hooks.ground(g.at.x,g.at.z),face=Math.hypot(s.x-g.at.x,s.z-g.at.z)<12?Math.atan2(s.x-g.at.x,-(s.z-g.at.z)):0;
+        p.root.position.set(g.at.x,y,g.at.z);p.root.rotation.set(0,Math.PI-face,0);
+      }
+      for(const st of stands){
+        const d=Math.hypot(s.x-st.shop.at.x,s.z-st.shop.at.z),show=d<320;
+        if(show&&!st.set){st.placed.group.position.y=hooks.ground(st.shop.at.x,st.shop.at.z);st.set=d<160;}
+        st.placed.group.visible=show;
+      }
+      // Tasks done by being there.
+      const j=job();
+      // The gun shop's own panel sells the gun: the need is met once it is owned.
+      if(j&&save.work.job!.step==="need"&&j.need.shop==="armaria"&&hooks.gun()?.owns(j.need.item as WeaponId)){save.work.job!.bag.push(j.need.item);advance("task",`Comprou ${j.need.label}`);}
+      if(j&&save.work.job!.step==="task"){
+        const t=j.task;
+        if("goto" in t&&t.take&&near(s,t.goto,4)){save.work.job!.bag.push(t.take);advance("back",`Pegou o ${t.take} · volte pro ${giverOf(j).name}`);}
+        if("boost" in t&&hooks.stolen()&&s.mode==="drive"&&near(s,t.boost.to,8)&&s.speedKmh<8)advance("back",`Carro entregue · volte pro ${giverOf(j).name}`);
+      }
+      const t=target(s);
+      marker.visible=!!t;chevrons.count=0;
+      if(!t){route=[];routeTo=undefined;return;}
+      light.color.setHex(t.color);floor.color.setHex(t.color);chevronMat.color.setHex(t.color);
+      marker.position.set(t.at.x,hooks.ground(t.at.x,t.at.z),t.at.z);
+      const close=Math.hypot(t.at.x-s.x,t.at.z-s.z);
+      // The column is for finding it from afar; up close it would only wall off the view.
+      column.visible=close>12;light.opacity=Math.min(.28,close/90);
+      const pulse=1+.08*Math.sin(time*3.2);base.scale.set(pulse,1,pulse);
+      // Route on a new target, or once a second when the player has left it by 30 m.
+      const off=()=>route.reduce((m,[x,z])=>Math.min(m,Math.hypot(x-s.x,z-s.z)),Infinity)>30;
+      if(close<40)route=[];
+      else if(routeTo!==t.at||(time-routeAt>1&&off())){routeTo=t.at;routeAt=time;
+        // ponytail: one-way streets cut some Lapa nodes off; the reversed route, then a straight line, still guide.
+        route=region.route(s,t.at);if(!route.length)route=region.route(t.at,s).reverse();
+        route=[[s.x,s.z],...route,[t.at.x,t.at.z]];}
+      if(route.length<2)return;
+      // Chevrons from the route point nearest the player, 6 m apart, pointing along it.
+      let i=0,best=Infinity;route.forEach(([x,z],k)=>{const d=Math.hypot(x-s.x,z-s.z);if(d<best){best=d;i=k;}});
+      let left=8,n=0;
+      for(;i<route.length-1&&n<CHEVRONS;i++){
+        const [ax,az]=route[i],[bx,bz]=route[i+1],len=Math.hypot(bx-ax,bz-az);if(!len)continue;
+        const yaw=Math.atan2(bx-ax,bz-az);
+        for(;left<len&&n<CHEVRONS;left+=6){
+          const x=ax+(bx-ax)*left/len,z=az+(bz-az)*left/len;
+          m4.compose(pos.set(x,hooks.ground(x,z)+.08,z),q.setFromAxisAngle(up,yaw),one);chevrons.setMatrixAt(n++,m4);
+        }
+        left-=len;
+      }
+      chevrons.count=n;chevrons.instanceMatrix.needsUpdate=true;
+    },
+    /** Radar dots: givers with work in yellow, the target in its colour, kiosks in their kind's colour. */
+    blips(s:Player){
+      const out:{x:number;z:number;color:string;size?:number}[]=[];
+      for(const st of stands)if(near(s,st.shop.at,300))out.push({...st.shop.at,color:st.shop.kind==="acai"?"#b070e0":"#cfd6d0",size:3.5});
+      for(const g of givers)if(offered(g.id))out.push({...g.at,color:css(COLOR.giver),size:4.5});
+      const t=target(s);if(t)out.push({...t.at,color:css(t.color),size:5.5});
+      return out;
+    },
+  };
+}

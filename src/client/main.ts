@@ -25,6 +25,8 @@ import {createCityInjuries} from "./city-injury";
 import {createCityGun} from "./city-gun";
 import {createCashDrops,createDeliveries,createMugging,reais,save,wallet} from "./money";
 import {createVenues} from "./venues";
+import {createJobs} from "./jobs";
+import roster from "./assets/crowd/roster.json";
 import {createPreviewLap} from "./preview-lap";
 import {circuits} from "../world/circuits";
 import {startForest} from "../world/forest";
@@ -120,6 +122,7 @@ let details:ReturnType<typeof createDistrictScenes>, regional:Awaited<ReturnType
 let lastX=0,lastZ=0,groundHeightAt=(_x:number,_z:number,_from?:number)=>0;
 let heat:ReturnType<typeof createHeat>|undefined,gun:Awaited<ReturnType<typeof createCityGun>>|undefined;
 let cityCar:Awaited<ReturnType<typeof createRaceCar>>|undefined,chopper:ReturnType<typeof createChopper>|undefined;
+let jobs:ReturnType<typeof createJobs>|undefined;
 let cashDrops:ReturnType<typeof createCashDrops>|undefined,mugging:ReturnType<typeof createMugging>|undefined,deliveries:ReturnType<typeof createDeliveries>|undefined;
 // Where the player stands, for walkers squaring up to it.
 const foe={x:0,z:0};
@@ -220,12 +223,17 @@ function hud(time: number) {
   // A delivery: its light on the radar, yellow to pick up and green to drop off, and its clock under the cash.
   const job=deliveries?.current,jobLine=deliveries?.line(s);
   if(job)cellRadar.push({...job.target,color:job.stage==="pickup"?"#ffd23f":"#4fe36a",size:5.5});
-  el("job").hidden=!jobLine;el("job").textContent=jobLine??"";el("job").className=job&&job.left<10?"late":"";
+  // Street work (E11): its two lines when no delivery is running, its blips and its route on the radar.
+  const work=story?.quiet||job?undefined:jobs?.line(s),target=work&&jobs?.target(s);
+  if(!story?.quiet&&jobs)cellRadar.push(...jobs.blips(s));
+  el("job").hidden=!jobLine&&!work;el("job").className=job&&job.left<10?"late":"";
+  if(work){el("job").innerHTML="";const head=document.createElement("b"),line=document.createElement("small");head.textContent=work.head;line.textContent=work.text;el("job").append(head,line);}
+  else el("job").textContent=jobLine??"";
   canvas.dataset.mode = s.mode;
-  const live=!story?.quiet && (heat?.health??100)>0,venue=live?venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
+  const live=!story?.quiet && (heat?.health??100)>0,venue=live?jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
   el("hint").textContent = venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Assaltar" : s.canEnter ? "E  ·  Enter car" : driving ? (s.canExit ? "E  ·  Leave car" : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "");
-  drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,[],cellRadar);
+  drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,target?jobs!.route:[],cellRadar,target?"#"+target.color.toString(16).padStart(6,"0"):undefined);
   canvas.dataset.traffic=String(traffic.group.userData.activeCars);
   canvas.dataset.movingTraffic=String(traffic.group.userData.movingCars);
   canvas.dataset.x=s.x.toFixed(2);canvas.dataset.z=s.z.toFixed(2);
@@ -360,7 +368,7 @@ function frame(time: number) {
     lastX=x;lastZ=z;
     if(!story?.quiet)streetReactions(dt,x,z,inCar,speed);
     cashDrops?.update(dt,chest,story?.quiet||down?0:inCar?2.8:1.3);
-    if(!story?.quiet)deliveries?.update(dt,controller.state);
+    if(!story?.quiet){deliveries?.update(dt,controller.state);jobs?.update(dt,controller.state);}
   }
   fauna.update(dt,x,z);encounters.update(dt);
   lighting.tick(dt,camera);
@@ -433,7 +441,15 @@ showChaos();
 let wipeAsked=0;
 el("new-game").onclick=()=>{
   if(performance.now()-wipeAsked>3000){wipeAsked=performance.now();el("new-game").textContent="Click again to start over";setTimeout(()=>el("new-game").textContent="New game",3000);return;}
-  wipeAsked=0;el("new-game").textContent="New game";gun?.strip();wallet.reset();save.write([]);hudView.toast("Novo jogo · R$ 100 e mãos vazias");
+  wipeAsked=0;el("new-game").textContent="New game";gun?.strip();wallet.reset();jobs?.clear();save.write([]);hudView.toast("Novo jogo · R$ 100 e mãos vazias");
+};
+// Pick your character (E11): any look in the roster, the cast first. Saved, and what others see in a room.
+const lookPick=el<HTMLSelectElement>("look");
+for(const r of [...roster].sort((a,b)=>+(b.group==="cast")-+(a.group==="cast"))){const o=document.createElement("option");o.value=r.id;o.textContent=r.id.replace(/-/g," ");lookPick.append(o);}
+lookPick.value=save.look||"leo";
+lookPick.onchange=()=>{
+  save.look=lookPick.value;keep();jobs?.dress();
+  if(player){player.dispose();player=new CastPerson(save.look,"player",scene);player.hideBody=controller.state.mode==="foot";}
 };
 el("chaos").onclick=()=>{chaos.set(!chaos.on);chaosSince=performance.now();chaosStars=0;showChaos();hudView.toast(chaos.on?"Modo caos · sobreviva":"Modo caos desligado");};
 el("sound").onclick = () => {
@@ -445,7 +461,7 @@ window.addEventListener("keydown",event => {
   if (!map.open && !hudView.busy && event.code === "KeyF") {
     // A venue first (the shop, the club, the paint booth from the car), then anyone to talk to, then a mugging.
     const s=controller.state,live=!story?.quiet && (heat?.health??100)>0;
-    if (!(live && venues?.use(s)) && s.mode==="foot" && (encounters.near(s.x,s.z) || !(live && mugging?.start()))) void encounters.speak(s.x,s.z);
+    if (!(live && (jobs?.use(s) || venues?.use(s))) && s.mode==="foot" && (encounters.near(s.x,s.z) || !(live && mugging?.start()))) void encounters.speak(s.x,s.z);
   }
   if (event.code === "KeyB" && controller.state.mode==="drive") cityCar?.audio.horn(true);
   if (event.code === "KeyQ" && !map.open && !story?.quiet) gun?.equip(0);
@@ -526,6 +542,9 @@ async function boot() {
     repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
       else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
   scene.add(venues.group);
+  jobs=createJobs(scene,{ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:text=>{el("subtitles").textContent=text;},paid:()=>citySound.cash(),
+    gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&!!fleet?.current.skin,health:()=>heat?.health??100,heal:()=>heat?.heal(),saved:keep,look:()=>save.look||"leo"});
+  jobs.armaria=venues.spots.gun;jobs.dress();
   const start=region.spawn("lapa");details.stream(start.x,start.z);
   traffic=createTraffic(region,details.surface,start,region.car("lapa"));scene.add(traffic.group);
   // The city car is one of the driving gym's race cars on real physics: /?car=<id> picks which, /?car=hatch keeps
@@ -552,7 +571,7 @@ async function boot() {
       if(!bound || bound.mode==="follow")return c;
       const velocity=bound.body.linvel();return {...c,speed:Math.hypot(velocity.x,velocity.z),velocity};
     }));
-    player=new CastPerson("leo","player",scene);player.hideBody=true;
+    player=new CastPerson(save.look||"leo","player",scene);player.hideBody=true;
     // Walkers who go down leave cash; the player's own body and campaign scenes do not.
     cashDrops=createCashDrops(scene,drive.city.sim.street,{
       skip:ped=>!!story?.quiet||ped===player?.ped||[...people].some(p=>p.ped===ped&&p.kind==="remote"),
@@ -620,7 +639,7 @@ async function boot() {
       }});
   }
   if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>heat?.add(2));
-  Object.assign(globalThis,{__roadPanic:roadPanic,__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__venues:venues,__details:details,__beach:beachPeople,__money:{wallet,drops:cashDrops,fights,jobs:deliveries,
+  Object.assign(globalThis,{__jobs:jobs,__roadPanic:roadPanic,__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__venues:venues,__details:details,__beach:beachPeople,__money:{wallet,drops:cashDrops,fights,jobs:deliveries,
     mug:(ped?:Ped)=>mugging?.start(ped&&[...people].find(p=>p.ped===ped))}});
   controller=createWorldController(scene,camera,canvas,{
     waterLevel:()=>ocean?.waterHeight??0,
@@ -653,7 +672,7 @@ async function boot() {
       // Cash and weapons are the player's own (the soft account) and come along into a room. The street's loose
       // cash, robberies and jobs belong to the visit: a reconnect inside the 45 s window is the same visit and keeps them.
       if(online && !wasOnline){
-        if(!joinedRoom||performance.now()-lostAt>45000){cashDrops?.clear();mugging?.clear();deliveries?.fail();venues?.close();}
+        if(!joinedRoom||performance.now()-lostAt>45000){cashDrops?.clear();mugging?.clear();deliveries?.fail();jobs?.drop();venues?.close();}
         joinedRoom=true;hudView.toast(`Online · sala ${net?.room ?? "rio"}`);
       }
       if(!online && wasOnline){lostAt=performance.now();hudView.toast("Offline · jogando sozinho");}

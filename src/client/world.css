@@ -19,7 +19,7 @@ dialog{color:#23332b;border:none;border-radius:5px;width:min(780px,95vw);padding
 #weapon svg{width:54px;height:40px;fill:#faf5e7;filter:drop-shadow(0 1px 3px #000a)}#weapon b{display:block;font:800 1.6rem/1 Inter,Arial,sans-serif;text-align:right}#weapon small{font-size:.75rem;opacity:.8}
 #cash{font:800 1.75rem/1 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;color:#8ff59c;transform-origin:right;text-shadow:0 0 1px #08330f,0 2px 0 #08330f,0 0 10px #0a2a12}
 #cash.pop{animation:cash .45s ease-out}@keyframes cash{30%{transform:scale(1.18);color:#e2ffe6}}
-#job{font:800 .9rem/1 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#ffe07a;padding:.4rem .75rem;background:linear-gradient(270deg,#142722e6,#14272200);border-right:3px solid #ffd23f}#job.late{color:#ff8a7a;border-right-color:#e5483b}
+#job{font:800 .9rem/1 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:#ffe07a;padding:.4rem .75rem;background:linear-gradient(270deg,#142722e6,#14272200);border-right:3px solid #ffd23f}#job b,#job small{display:block}#job small{font-weight:600;font-size:.78rem;letter-spacing:0;margin-top:.3rem;color:#f3edd3}#look-pick{font-size:.83rem;color:#304838}#look-pick select{margin-left:.3rem}#job.late{color:#ff8a7a;border-right-color:#e5483b}
 #heat{display:flex;gap:4px;filter:drop-shadow(0 2px 4px #000c)}
 #heat i{width:26px;height:26px;background:#ffffff2e;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 #heat i.on{background:linear-gradient(#ffe27a,#f0a92b)}#heat.search i.on{animation:search .55s steps(2) infinite}

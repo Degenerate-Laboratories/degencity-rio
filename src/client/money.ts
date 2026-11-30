@@ -22,24 +22,30 @@ export const wallet = {
 };
 
 /**
- * The soft account: a random key and the player's progress (cash, weapons, rounds) in this browser's localStorage.
+ * The soft account: a random key and the player's progress (cash, weapons, rounds, look, jobs) in this browser's localStorage.
  * No server and nothing secret: clearing site data, or New game on the map, starts again.
  */
 const SAVE = "rio-save";
 export type Kit = { id: string; ammo: number; reserve: number }[];
+/** E11 job progress (jobs.ts): jobs done and the one in hand. */
+export type Work = { done: string[]; job?: { id: string; step: "need" | "task" | "back"; bag: string[] } };
+const strings = (a: unknown) => Array.isArray(a) ? a.filter((v): v is string => typeof v === "string") : [];
 export const save = {
-  key: "", kit: [] as Kit, stars: 0,
+  key: "", kit: [] as Kit, stars: 0, look: "", work: { done: [] } as Work,
   /** Read the save (or another tab's newer one, as `raw`). Anything malformed is dropped, not trusted. */
   load(raw = (() => { try { return localStorage.getItem(SAVE); } catch { return null; } })()) {
-    let s: { key?: unknown; cash?: unknown; kit?: unknown; stars?: unknown } = {};
+    let s: { key?: unknown; cash?: unknown; kit?: unknown; stars?: unknown; look?: unknown; work?: { done?: unknown; job?: { id?: unknown; step?: unknown; bag?: unknown } } } = {};
     try { s = JSON.parse(raw ?? "{}") ?? {}; } catch { /* a broken save starts again */ }
     this.key = typeof s.key === "string" ? s.key : this.key || Math.random().toString(36).slice(2, 10);
     wallet.cash = typeof s.cash === "number" && Number.isFinite(s.cash) ? Math.max(0, Math.round(s.cash)) : 100;
     this.kit = Array.isArray(s.kit) ? s.kit.filter((k): k is Kit[number] => !!k && typeof k === "object" && typeof k.id === "string") : [];
     this.stars = typeof s.stars === "number" ? Math.max(0, Math.min(5, Math.round(s.stars))) || 0 : 0;
+    this.look = typeof s.look === "string" ? s.look : "";
+    const w = s.work && typeof s.work === "object" ? s.work : {}, j = w.job;
+    this.work = { done: strings(w.done), job: j && typeof j.id === "string" && (j.step === "need" || j.step === "task" || j.step === "back") ? { id: j.id, step: j.step, bag: strings(j.bag) } : undefined };
   },
   /** `stars`: the police on the player's tail as the page goes, so a reload is no escape from them. */
-  write(kit: Kit, stars = 0) { this.kit = kit; this.stars = stars; try { localStorage.setItem(SAVE, JSON.stringify({ key: this.key, cash: wallet.cash, kit, stars })); } catch { /* storage off: play on unsaved */ } },
+  write(kit: Kit, stars = 0) { this.kit = kit; this.stars = stars; try { localStorage.setItem(SAVE, JSON.stringify({ key: this.key, cash: wallet.cash, kit, stars, look: this.look, work: this.work })); } catch { /* storage off: play on unsaved */ } },
 };
 
 /** Civilians carry R$ 5–60, mostly little, and about one in six nothing; officers and soldiers R$ 40–150. */

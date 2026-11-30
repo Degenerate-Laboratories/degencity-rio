@@ -298,7 +298,7 @@ if (job) {
   if (job) {
     const pay = job.pay; s0 = await cash();
     await leg(5);
-    const done = await page.evaluate(() => ({ job: globalThis.__money.jobs.current, cash: globalThis.__money.wallet.cash, line: document.getElementById("job").hidden }));
+    const done = await page.evaluate(() => ({ job: globalThis.__money.jobs.current, cash: globalThis.__money.wallet.cash, line: (j => j.hidden || !/ENTREGA|PEGAR/.test(j.textContent))(document.getElementById("job")) }));
     fail(!done.job && done.cash === s0 + pay && done.line && (await toasts()).some(t => t === "Entrega feita · +R$ " + pay.toLocaleString("pt-BR")), `delivered: R$ ${s0} → ${done.cash} (+${pay})`);
   }
 }

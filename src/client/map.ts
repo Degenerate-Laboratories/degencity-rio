@@ -97,7 +97,7 @@ export function hitStop(canvas:HTMLCanvasElement,event:MouseEvent) {
   return hits.filter(m=>Math.hypot(px-m.x,py-m.y)<20).sort((a,b)=>d(a)-d(b))[0]?.id;
 }
 /** `blips` mark responders and the helicopter on the radar, in their own colours. */
-export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = [],blips:{x:number;z:number;color:string;size?:number}[]=[]) {
+export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = [],blips:{x:number;z:number;color:string;size?:number}[]=[],routeColor="#ffbd61") {
   const ctx=canvas.getContext("2d")!,w=canvas.width,h=canvas.height,overview=!!selected;
   const scale=overview?Math.min((w-46)/areaWidth,(h-30)/areaHeight):1.24;
   const x=overview?(bounds.maxX+bounds.minX)/2:state.x,z=overview?(bounds.maxZ+bounds.minZ)/2:state.z;
@@ -116,6 +116,8 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
         ctx.lineWidth=Math.max(1.5,seg.road.width*.6*scale);ctx.beginPath();ctx.moveTo(px(seg.a[0]),pz(seg.a[1]));ctx.lineTo(px(seg.b[0]),pz(seg.b[1]));ctx.stroke();
       }
     }
+    // A job's route, over the streets.
+    if(route.length){ctx.beginPath();route.forEach(([a,b],i)=>i?ctx.lineTo(px(a),pz(b)):ctx.moveTo(px(a),pz(b)));ctx.lineWidth=4;ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=routeColor;ctx.stroke();}
   }else{
     ctx.beginPath();route.forEach(([a,b],i)=>i?ctx.lineTo(px(a),pz(b)):ctx.moveTo(px(a),pz(b)));
     ctx.lineWidth=3;ctx.lineJoin="round";ctx.strokeStyle="#ffbd61";ctx.stroke();
