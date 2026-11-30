@@ -51,11 +51,13 @@ Escort, races and photo modes are left out on purpose.
 
 **Lifecycle.**
 - Knockdown (main.ts:605-619) bills, strips and calls `travel(district)`, which resets the fleet and moves the player (main.ts:184). The job resumes from the district start with the bag kept and the current step reset: a `goto` keeps its target; a `boost` re-spawns its car at `near`; a `knockout` target that went down before the player did already completed the step, otherwise a fresh one spawns. The map's Restart does the same.
-- **Fast travel.** The map's free Fast travel (main.ts:424, every stop in destinations.ts:48-54) stays as it is outside a job. During a job it becomes the Táxi Mar Azul fare (main.ts:67), R$ 40–120 by distance, and it is off during a `boost` step, because `travel()` resets the fleet.
+- **No fast travel (owner, 2026-11-30): the player drives.** The map's Fast travel (main.ts:424) stays only as a dev tool while the gates are built; G9 removes it from the map. No taxi. Restart and knockdown still return to the district arrival.
 - New game clears progress.
 - **Rooms.** Jobs run in a room per window, like deliveries: boost and knockout targets are local to each window (SYSTEMS.md:97). Joining a room drops the job in hand; rank and `done` come along, like cash.
 
-**Save.** `save` (money.ts:28-43) gains `work:{v:1, done:string[], met:string[], seen:string[], job?:{id,step,bag}}`. `load` and `write` drop it when malformed. Needs the owner's answer to Risk 1 and the AGENTS.md:7 and SYSTEMS.md:89 edits before G1 merges.
+**Save.** `save` (money.ts:28-43) gains `look` and `work:{v:1, done:string[], met:string[], seen:string[], job?:{id,step,bag}}`. `load` and `write` drop malformed parts. The owner allows saving anything locally (2026-11-30); AGENTS.md and SYSTEMS.md are updated.
+
+**Pick your character (owner, 2026-11-30).** The player chooses any look from the full crowd roster (`src/client/assets/crowd/roster.json`, 62 looks, cast first). The picker sits on the M map beside New game, so the opener stays one notice and Play; a first visit opens the map on the picker once. The choice is `save.look`, drives `new CastPerson(look,"player")` (main.ts:555) and is already what rooms send as the model (net.ts:64, 86). If the player wears a giver's look, that giver uses a stand-in look. About 40 lines, in G1.
 
 ## Guidance
 
@@ -72,7 +74,7 @@ All layers read one `nav` target set by `jobs.ts`: `{x, z, door?, color, label}`
    - `build()` samples `canMove` every 2 m in the detail districts (l.25-30). Prebuild the graph in an idle callback after load so the first job route doesn't hitch; that is separate from the ≤ 3 ms A* budget.
    - Route once per step and cache. Re-route at most once a second, and only when over 25 m from the line.
    - **3D line:** one `InstancedMesh` of 48 chevrons every 6 m along the next ~280 m, y and half-width from `courseThrough` (circuits.ts:47-86, in try/catch), 6 cm above the road, additive, `depthWrite` off, `polygonOffset`.
-4. **Map.** M shows the job target as a pin with the route, and `places.ts` blips for givers and seen shops (not `MapStop` buttons). Labels on hover.
+4. **Map.** M shows the job target as a pin with the route, and `places.ts` blips for givers and seen shops. Labels on hover. No travel buttons once G9 removes fast travel.
 5. **Objective text.** `#job` becomes two lines: `NANDO · FERRO 2/4` and `Compre a Pistola .40 na Armaria Tiro Certo · 120 m`.
 6. **Signs.** Every shop has a tall lit sign readable from the road.
 
@@ -105,7 +107,7 @@ Weapons above your rank show locked in the Armaria panel.
 | 4 | 9 | 1,000–1,600 | 11,200 | 650 | Fuzil 3,500 (+420), Rifle 5,000 (+600) |
 | 5 | 8 | 1,500–3,000 | 17,300 | 1,885 | Lança-Rojão 12,000 (+1,440) |
 
-The chain pays R$ 40,650; job buys and every gun with ammo cost about R$ 31,000. The taxi fare, hospital (10%, min R$ 100, every weapon) and paint booth (R$ 150 + 250 a star) take the rest.
+The chain pays R$ 40,650; job buys and every gun with ammo cost about R$ 31,000. The hospital (10%, min R$ 100, every weapon) and paint booth (R$ 150 + 250 a star) take the rest.
 
 ## Content plan
 
@@ -222,7 +224,7 @@ Luana replaces the earlier Dona Zezé, who had no model; "Açaí da Zezé" stays
 | # | Title | Buy | Task | Pay |
 |---|---|---|---|---|
 | 1 | Mala | `roupas-copa`: suit 300 | goto @Clube Órion reception who:city-office give:suit | 2,000 |
-| 2 | Passaporte | `penhor-copa`: travel wallet 60 | goto @Santos Dumont landside car:true take:passport (taxi back allowed) | 2,500 |
+| 2 | Passaporte | `penhor-copa`: travel wallet 60 | goto @Santos Dumont landside car:true take:passport | 2,500 |
 | 3 | Reboque | `ferragem-copa`: slim-jim 60 | boost sedan near a fictional Night Detail lot, Botafogo, to the Posto 6 hotel garage; turn-in clean:true | 2,800 |
 | 4 | Final | `penhor-copa`: gold watch 1,200 | goto @Davi's estate (−662, 947) who:davi give:watch | 3,000 |
 
@@ -233,7 +235,7 @@ After Carol 4 the rest is free roam.
 | Type | n | Sells |
 |---|---|---|
 | Açaí bar (Açaí da Zezé plus independents) | 36 | Açaí bowl R$ 12, full health (`heat.heal()`); job items |
-| Headshop | 30 | Legal paraphernalia under a green-leaf sign: lighters, papers, grinders, narguilé kits, the sealed *Lata Verde* tin (errand item). See Risk 3 |
+| Headshop | 30 | Legal paraphernalia under a green-leaf sign: lighters, papers, grinders, narguilé kits, the sealed *Lata Verde* tin (errand item). |
 | Lanchonete | 4 | Coxinha R$ 8, full health; ice, quentinha. Includes the hand-placed Santa Marta shop |
 | Ferragem | 3 | Slim-jim, blades, gloves, strap, cable, strippers |
 | Conserto de celular | 3 | Burner, phone case, USB stick |
@@ -262,7 +264,7 @@ By bairro (açaí / headshop / errand). Only bairros with at least 5 km of driva
 
 ### Discovery
 
-Walking within 6 m of a shop or landmark marks it `seen`: it lights up on the map and becomes a taxi stop. The map footer shows `Lojas 31/86 · Lugares 14/20` (landmarks: the districts, race starts, beach, arches, five venues, the Arpoador rock, the Urca waterfront, Largo do Machado). All açaí bars seen pays R$ 1,000 once.
+Walking within 6 m of a shop or landmark marks it `seen`: it lights up on the map. The map footer shows `Lojas 31/86 · Lugares 14/20` (landmarks: the districts, race starts, beach, arches, five venues, the Arpoador rock, the Urca waterfront, Largo do Machado). All açaí bars seen pays R$ 1,000 once.
 
 ## Interiors
 
@@ -303,16 +305,16 @@ Estimate until `--plan` exists:
 **Frame budget.** Every gate stays within the GAMEPLAN baseline (p95 ≤ 8 ms CPU, ≤ 10 ms GPU) in the `check-frame` Copacabana scenario. Markers and chevrons add ≤ 3 draw calls. A* runs at most once a second in ≤ 3 ms. The 86 shops add ≤ 0.5 ms CPU in Copacabana.
 
 ### Before G1 merges
-- Owner answers Risk 1 (saved progress). Update AGENTS.md:7 and SYSTEMS.md:89 to match.
+- Done 2026-11-30: owner answers; AGENTS.md:7 and SYSTEMS.md soft account updated.
 - GAMESHEET.md:5: the next milestone becomes "E11 · Street Work"; the Act I line moves under the shelved screenplay.
 - docs/GAMEPLAN.md gains E11 after E9, linking this doc.
 
 ### G1 · Slice: Nando 1–3
-**Scope.** Nando and Caio outdoors with arrows. nando-1 (buy an açaí at a new counter-front Açaí do Arco → give it to Caio), nando-2 (Pistola at the Armaria → take the envelope at Largo da Lapa), nando-3 (slim-jim at Ferragem Riachuelo → boost a hatch to the garage ring). Two counter fronts from the shared kit with lit signs; `interact.ts` with their entries and the givers; `?place`. Markers, radar route and blips, chevrons, A* fixes and idle prebuild. Two-line `#job`. Pay and the finished-job count. `save.work` with reload resume. Boost `tag` in both `dispatch` implementations. The fast-travel and knockdown rules. `check-jobs PLAN=1`.
+**Scope.** Nando and Caio outdoors with arrows. nando-1 (buy an açaí at a new counter-front Açaí do Arco → give it to Caio), nando-2 (Pistola at the Armaria → take the envelope at Largo da Lapa), nando-3 (slim-jim at Ferragem Riachuelo → boost a hatch to the garage ring). Two counter fronts from the shared kit with lit signs; `interact.ts` with their entries and the givers; `?place`. Markers, radar route and blips, chevrons, A* fixes and idle prebuild. Two-line `#job`. The character picker and `save.look`. Pay and the finished-job count. `save.work` with reload resume. Boost `tag` in both `dispatch` implementations. The fast-travel and knockdown rules. `check-jobs PLAN=1`.
 
 **Files.** New: `src/content/jobs.ts`, `src/client/{jobs,givers,markers,gps,interact,shop-fronts}.ts`, `scripts/check-jobs.mjs`. Edited: `src/world/regional-route.ts`, `src/world/traffic.ts`, `src/client/{map,money,city-fleet,main}.ts`, `index.html`, `Makefile`, the docs above.
 
-**Exit.** The three jobs play by hand from a clean profile; time logged. The line follows the road and re-routes after a wrong turn. Reload resumes the step. Knockdown during the boost re-spawns the car. Fast travel is charged during a job and off during the boost. New game clears progress. `check-money` passes. `--plan` totals and a human leg speed are in DEVLOG.
+**Exit.** The three jobs play by hand from a clean profile; time logged. The line follows the road and re-routes after a wrong turn. Reload resumes the step. Knockdown during the boost re-spawns the car. The picked look shows in the car and to a second window in a room, and survives reload. New game clears progress. `check-money` passes. `--plan` totals and a human leg speed are in DEVLOG.
 
 **Check.** `make check-jobs` (`?solo&time=11&weather=clear`) plays nando-1..3 through `__jobs`, `__controller` teleports, F presses, `__gun` and `__fleet`; asserts cash deltas, `done`, the saved resume, a non-empty route at every step, and the record lint.
 
@@ -324,8 +326,8 @@ Estimate until `--plan` exists:
 **Scope.** `make shops` writes `shops.json`; all 84 counter fronts. `interact.ts` takes over the venues if-chain. Radar shop blips at scale.
 **Exit.** Every shop is reachable from a road, its counter outside solids, and sells. **Check.** New `make check-shops`: kerb route, clear counter (`__carBlocked`), menu opens, a buy works, 86/86. `check-money` (venues unchanged). `check-frame` Copacabana.
 
-### G4 · Map, rank, taxi; rank 2
-**Scope.** `places.ts` blips, `seen`, the map footer counter. Rank thresholds and the Armaria lock. Taxi stops at met givers and seen places. Rafa and Luana chains; `heat` on `goto`, `clean` turn-in.
+### G4 · Map, rank; rank 2
+**Scope.** `places.ts` blips, `seen`, the map footer counter. Rank thresholds and the Armaria lock. Rafa and Luana chains; `heat` on `goto`, `clean` turn-in.
 **Exit.** Rank 2 completes. **Check.** `check-jobs` to rank 2.
 
 ### G5 · Interiors grid; Davi
@@ -345,18 +347,21 @@ Estimate until `--plan` exists:
 **Exit.** F at Duda gives the chain job first, then deliveries; rank 4 completes. **Check.** `check-jobs` to rank 4; `check-money` (deliveries).
 
 ### G9 · Rank 5 and the timed run
-**Scope.** Rádio Horizonte walk-in. Bia and Carol chains. The açaí discovery reward. Docs: GAMESHEET Money loop; GAMEDOC People, Places and Side activities (and the stale Campaign state); the devblog.
+**Scope.** Rádio Horizonte walk-in. Bia and Carol chains. The açaí discovery reward. Fast travel removed from the map. Docs: GAMESHEET Money loop; GAMEDOC People, Places and Side activities (and the stale Campaign state); the devblog.
 **Exit.** One owner playthrough from New game to Dono, timed per tier: main chain ≥ 2 h. **Check.** `make check-jobs ALL=1` (all 44 headless), `check-money`, `check-net` (a room join drops the job in hand and keeps the rank).
 
 ## Later (not in E11)
 
 Safehouses with respawn and a saved car; car purchase and repairs; engine upgrades; armour I and II; partial-heal items; the açaí loyalty card; the lighter skin (no cosmetics system exists); the Trampos phone app; map legend toggles; Ipanema shops (off the road map).
 
-## Risks and open questions for the owner
+## Owner decisions (2026-11-30)
 
-1. **Saved progress versus AGENTS.md (blocks G1).** Rank, finished jobs, met givers and seen shops would join cash and weapons in the soft account, and the job in hand would survive a solo reload. AGENTS.md:7 and SYSTEMS.md:89 say only cash and weapons. OK to extend it, with the job in hand still expiring on room join?
-2. **Who you play.** Léo, with Lia as a rank 3 giver. GAMEDOC People still lists Lia as the player from the retired campaign. Confirm Léo.
-3. **Head shops.** Default is "Headshop" with a green-leaf sign selling legal paraphernalia and a sealed *Lata Verde* errand tin; GAMEDOC.md:55 already names Davi's drug cash. Plainer or more explicit (within the rules)?
-4. **Fast travel.** Free travel stays outside jobs; during a job it is the paid fare, and off during a boost. Remove free travel entirely instead?
-5. **Givers.** Luana replaces Dona Zezé (in-roster look); Caio uses a stand-in until he has a sheet. OK?
-6. **Shop depth.** 84 counter fronts plus 6 walk-ins. Walking into every shop is about 2–3 more days of placement and a heavier frame. Counter fronts first?
+1. Save anything locally: rank, jobs, met givers, seen shops, the job in hand and the look join the soft account.
+2. No fixed lead: the player picks any look from the full roster.
+3. Headshop with a green-leaf sign, legal paraphernalia: fine.
+4. No fast travel and no taxi: the player drives. Fast travel stays as a dev tool until G9 removes it.
+
+## Open questions
+
+1. **Givers.** Luana replaces Dona Zezé (in-roster look); Caio uses a stand-in until he has a sheet. OK?
+2. **Shop depth.** 84 counter fronts plus 6 walk-ins. Walking into every shop is about 2–3 more days of placement and a heavier frame. Counter fronts first?
