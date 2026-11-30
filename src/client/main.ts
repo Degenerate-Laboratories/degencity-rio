@@ -29,7 +29,7 @@ import {createPreviewLap} from "./preview-lap";
 import {circuits} from "../world/circuits";
 import {startForest} from "../world/forest";
 import {createDistrictScenes,disposeGroup} from "./district-scenes";
-import {landmarks,raceAt,stopDistrict,type MapStop} from "./destinations";
+import {landmarks,raceAt,stopDistrict,venueAt,type MapStop} from "./destinations";
 import {createRaceVenues} from "../world/race-venues";
 import {bedHeight,blocksBedTree,inBoulevardBed} from "../world/boulevard-plan";
 import { lightWorld } from "./light";
@@ -189,8 +189,8 @@ function travel(stop:MapStop) {
     street.swings.length=0;
   }
   const id=stopDistrict(stop),pose=stopPose(stop),race=raceAt(stop);
-  // At a race start the car waits on the first grid slot, pointing down the course.
-  const car=race?{x:race.x-race.fx*6+race.fz*race.half*.45,z:race.z-race.fz*6-race.fx*race.half*.45,yaw:race.yaw}:region.car(id);
+  // At a race start the car waits on the first grid slot, pointing down the course; at a venue, at the kerb outside.
+  const car=race?{x:race.x-race.fx*6+race.fz*race.half*.45,z:race.z-race.fz*6-race.fx*race.half*.45,yaw:race.yaw}:venueAt(stop)?.car??region.car(id);
   details.stream(pose.x,pose.z);regional.update(pose.x,pose.z);
   traffic.reset(pose,car);controller.reset(pose,car);arrival=stop;
   track(pose.x,pose.z);lastHud=-1;

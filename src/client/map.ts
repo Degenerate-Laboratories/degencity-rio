@@ -42,13 +42,14 @@ function chart(district: District) {
 
 import {region} from "../world/regional";
 import {archesView} from "../world/lapa-aqueduct";
-import {landmarks,raceAt,type MapStop} from "./destinations";
+import {landmarks,raceAt,venueAt,type MapStop} from "./destinations";
 import {circuits,circuitCourse} from "../world/circuits";
 import type {DistrictId} from "../world/geography";
 /** Where a traveller arrives. At a race start that is on the forecourt side of the road, level with the line. */
 export const stopPose=(id:MapStop)=>{
   const race=raceAt(id);
   if(race)return {x:race.x-race.fz*race.side*(race.half+3),z:race.z+race.fx*race.side*(race.half+3),yaw:race.yaw};
+  const venue=venueAt(id);if(venue)return venue.at;
   return id==="arches"?archesView:id==="beach"?beachView:region.spawn(id as DistrictId);
 };
 
@@ -85,12 +86,15 @@ function regionalChart() {
   return atlas;
 }
 
-const labelShift:Record<string,Point>={lapa:[-30,7],arches:[-30,-18],marina:[28,5],airport:[20,-8],hillside:[-26,5],estate:[-33,-8],copa:[-24,-4],beach:[21,13],
-  "race-tuneis":[24,-12],"race-reboucas":[-24,14],"race-aterro":[26,4],"race-atlantica":[-26,10]};
-const hits:{id:MapStop;x:number;y:number}[]=[];
+const labelShift:Record<string,Point>={lapa:[-30,-2],arches:[-30,-18],marina:[28,5],airport:[20,-8],hillside:[-26,5],estate:[-33,6],copa:[-24,-12],beach:[26,4],
+  "race-tuneis":[-24,8],"race-reboucas":[-24,14],"race-aterro":[26,4],"race-atlantica":[28,-2],"race-lapa":[24,-2],
+  "gun-shop":[-30,20],"paint-shop":[24,-20],farol:[22,-6],venus:[-26,6],orion:[32,20]};
+const hits:{id:MapStop;x:number;y:number;r?:number}[]=[];
 export function hitStop(canvas:HTMLCanvasElement,event:MouseEvent) {
   const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*canvas.width/rect.width,py=(event.clientY-rect.top)*canvas.height/rect.height;
-  return hits.filter(m=>Math.hypot(px-m.x,py-m.y)<20).sort((a,b)=>Math.hypot(px-a.x,py-a.y)-Math.hypot(px-b.x,py-b.y))[0]?.id;
+  // A venue pin is a ring, hit on the ring: a place's dot inside it wins in the middle.
+  const d=(m:typeof hits[number])=>Math.abs(Math.hypot(px-m.x,py-m.y)-(m.r??0));
+  return hits.filter(m=>Math.hypot(px-m.x,py-m.y)<20).sort((a,b)=>d(a)-d(b))[0]?.id;
 }
 /** `blips` mark responders and the helicopter on the radar, in their own colours. */
 export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = [],blips:{x:number;z:number;color:string;size?:number}[]=[]) {
@@ -116,15 +120,20 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
     ctx.beginPath();route.forEach(([a,b],i)=>i?ctx.lineTo(px(a),pz(b)):ctx.moveTo(px(a),pz(b)));
     ctx.lineWidth=3;ctx.lineJoin="round";ctx.strokeStyle="#ffbd61";ctx.stroke();
     hits.length=0;ctx.font="600 15px system-ui";ctx.lineWidth=3;
-    for(const place of landmarks) {
+    // Venues first, so a place's dot stays visible inside a venue ring.
+    for(const place of [...landmarks].sort((a,b)=>+!!venueAt(b.id)-+!!venueAt(a.id))) {
       const p=stopPose(place.id),sx=px(p.x),sz=pz(p.z),[dx,dz]=labelShift[place.id]??[22,-10];
-      const color=place.id===selected?"#ffcd77":"#f3edd3";
-      ctx.beginPath();ctx.moveTo(sx,sz);ctx.lineTo(sx+dx,sz+dz);ctx.strokeStyle=color;ctx.lineWidth=1;ctx.stroke();
-      ctx.beginPath();ctx.arc(sx,sz,place.id===selected?5:3,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+      const color=place.id===selected?"#ffcd77":"#f3edd3",dot=venueAt(place.id)?.dot;
+      ctx.beginPath();ctx.moveTo(sx,sz);ctx.lineTo(sx+dx,sz+dz);ctx.strokeStyle=dot??color;ctx.lineWidth=1;ctx.stroke();
+      // A venue: a hollow ring in its radar dot's colour, edged dark.
+      ctx.beginPath();ctx.arc(sx,sz,dot?(place.id===selected?7.5:6):place.id===selected?5:3,0,Math.PI*2);
+      if(dot){ctx.strokeStyle="#0b1513";ctx.lineWidth=4.5;ctx.stroke();ctx.strokeStyle=place.id===selected?color:dot;ctx.lineWidth=2.5;ctx.stroke();}
+      else{ctx.fillStyle=color;ctx.fill();}
+      ctx.fillStyle=color;
       ctx.textAlign=dx<0?"right":"left";ctx.textBaseline="middle";ctx.strokeStyle="#192f2c";ctx.lineWidth=4;
       const tx=sx+dx+(dx<0?-3:3),tz=sz+dz;
       ctx.strokeText(place.name,tx,tz);ctx.fillText(place.name,tx,tz);
-      hits.push({id:place.id,x:sx,y:sz},{id:place.id,x:tx+(dx<0?-1:1)*ctx.measureText(place.name).width/2,y:tz});
+      hits.push({id:place.id,x:sx,y:sz,r:dot?6:0},{id:place.id,x:tx+(dx<0?-1:1)*ctx.measureText(place.name).width/2,y:tz});
     }
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
   }

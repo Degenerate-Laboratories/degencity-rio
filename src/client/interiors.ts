@@ -540,7 +540,7 @@ const orion:Room={name:"Clube Órion",x:-1598.13,z:7747.57,yaw:-.8721,y:12.2,w:1
     k.box(granite,dr,-.6,d+.35,2.4,1.06,.7);k.floor(dr,d+.35,2.4,.7,-.07);
   },
 };
-const rooms=[farol,venus,orion];
+export const rooms=[farol,venus,orion];
 // Under a room put up where the ground ran uneven, the ground is levelled to the street (regional.ts pads).
 for(const r of rooms)if(r.level)region.pads.push({x:r.x,z:r.z,...r.level,level:true});
 

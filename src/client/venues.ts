@@ -20,8 +20,8 @@ export const stock:{id:WeaponId;name:string;price:number}[]=[
 const ammoPrice=(price:number)=>Math.round(price*.012)*10;
 // Placed against __carBlocked in the browser: the gun shop stands on the Joaquim Silva plaza facing the street and
 // the paint booth straddles one-way Xavier da Silveira. Each venue's local +z is the way its front faces.
-const sites={gun:{x:21.3,z:19.4,yaw:-1.07},paint:{x:-1024,z:6865.5,yaw:-1.81}};
-const tint={gun:0xff9a3a,paint:0x4aa8ff};
+export const sites={gun:{x:21.3,z:19.4,yaw:-1.07},paint:{x:-1024,z:6865.5,yaw:-1.81}};
+export const tint={gun:0xff9a3a,paint:0x4aa8ff};
 
 /** Armaria Tiro Certo: a kiosk shop with an awning, a lit board and a counter window. */
 function gunShop(k:VenueKit){

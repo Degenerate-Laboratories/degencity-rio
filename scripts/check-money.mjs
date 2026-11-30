@@ -22,6 +22,8 @@
 //   repaints the car, charges 150 + 250 per star and clears the stars;
 // - knocked down inside the lounge, the player wakes 2.6 s later outside with the hospital bill paid, no weapons and
 //   full health;
+// - each venue is a map stop: fast travel lands the player outside its door, facing it and clear of walls, with the car
+//   on a road near by, in the right district; in through the door, the counter's prompt shows, and Restart returns there;
 // - the soft account: cash, weapons and rounds come back after a reload, and New game on the map starts again.
 // Usage: node scripts/check-money.mjs [base url] [screenshot dir] [--headed]
 import { mkdir } from "node:fs/promises";
@@ -437,6 +439,40 @@ fail(woke.cash === pre - bill, `the hospital bills R$ ${bill}: ${pre} → ${woke
 fail(woke.held === 0 && !woke.owns && woke.locked === woke.slots - 1, `every weapon lost (${woke.locked} locked, holding slot ${woke.held})`);
 fail(woke.health === 100 && woke.hidden, `awake at full health (${woke.health})`);
 fail(downIn && !await inside(), "knocked down inside the lounge, the player wakes outside");
+
+// The venues on the map: each a stop with its own button; fast travel lands the player on foot outside its door (or
+// beside the car in the paint booth), clear of every wall, facing it, with the car on a road near by; from there the
+// door leads in, and at the counter the venue's prompt shows.
+const stops = { "gun-shop": ["Armaria Tiro Certo", 0, 2, "lapa", "gun", "Armaria"], "paint-shop": ["Pintura Rápida Copa", 0, 0, "copa", "", "Pintar"],
+  farol: ["Farol do Lido", 0, 8.5, "copa", "meal", "Prato feito"], venus: ["Boate Vênus", 3.2, 11.1, "copa", "stage", "Gorjeta"], orion: ["Clube Órion", 3.8, 13.7, "copa", "dose", "Dose de uísque"] };
+for (const [id, [venue, dx, dz, district, spot, prompt]] of Object.entries(stops)) {
+  await page.keyboard.press("KeyM"); await page.waitForTimeout(400);
+  const button = page.locator(`#places [data-id=${id}]`), listed = await button.count();
+  if (listed) { await button.click(); await page.locator("#arrive").click(); }
+  await page.waitForTimeout(3000);
+  const door = await local(venue, dx, dz);
+  const a = await page.evaluate(([door, venue]) => {
+    const s = globalThis.__controller.state, ahead = Math.sin(s.heading) * (door.x - s.x) - Math.cos(s.heading) * (door.z - s.z), off = Math.hypot(door.x - s.x, door.z - s.z);
+    return { mode: s.mode, off: +off.toFixed(1), facing: +(ahead / off).toFixed(2), blocked: globalThis.__carBlocked(s.x, s.z, .34), inside: globalThis.__venues.rooms.inside(s.x, s.z),
+      car: +Math.hypot(s.carX - s.x, s.carZ - s.z).toFixed(1), road: globalThis.__details.surface.canMove(s.carX, s.carZ, 1.3, true), district: document.querySelector("canvas").dataset.district,
+      title: document.getElementById("district-name").textContent, map: document.getElementById("map").open };
+  }, [door, venue]);
+  fail(listed === 1 && a.title === venue && !a.map && a.mode === "foot" && a.off < 15 && a.facing > .9 && !a.blocked && !a.inside && a.car < 15 && a.road && a.district === district,
+    `the map's ${venue}: fast travel lands outside, ${a.off} m from the door, facing it, the car ${a.car} m off on a road (${JSON.stringify(a)})`);
+  await shot("money-stop-" + id);
+  if (id === "paint-shop") { await page.keyboard.press("KeyE"); await page.waitForTimeout(1500); }
+  else if (id !== "gun-shop") {
+    await walk(4500);
+    fail(await inside(), `and walks straight in through the ${venue}'s door`);
+    const at = await page.evaluate(spot => globalThis.__venues.spots[spot], spot); await stand(at.x, at.z, door.x, door.z);
+  } else await walk(1500);
+  await page.waitForTimeout(600);
+  fail((await hint()).includes(prompt), `there the hint reads "${await hint()}"`);
+}
+// Restart in the lounge, the last stop: back outside its door.
+await page.keyboard.press("KeyM"); await page.waitForTimeout(400); await page.click("#restart"); await page.waitForTimeout(1500);
+const orionDoor = await local("Clube Órion", 3.8, 13.7), redo = await page.evaluate(d => { const s = globalThis.__controller.state; return +Math.hypot(s.x - d.x, s.z - d.z).toFixed(1); }, orionDoor);
+fail(!await inside() && redo < 15, `Restart at the lounge puts the player back outside its door (${redo} m)`);
 
 // The soft account: a reload brings back the cash, the pistol and its rounds, with fists out.
 await page.evaluate(() => { globalThis.__gun.grant("sidearm"); globalThis.__money.wallet.earn(77); globalThis.__heat.add(13); });
