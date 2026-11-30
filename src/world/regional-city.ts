@@ -8,7 +8,7 @@ import {landscapeMaterial,landscapeUv} from "./regional-landscape";
 import {loadWoodland} from "./regional-woodland";
 import * as T from "three/webgpu";
 import { region, type Segment } from "./regional";
-import { getDistrict, hash, pedestrianRoads, type DistrictId, type Point } from "./geography";
+import { getDistrict, hash, opened, pedestrianRoads, type DistrictId, type Point } from "./geography";
 import { dissolving, glazingTexture, facadeMaterial,roadTexture,sidewalkTexture } from "./city-materials";
 import {loadSkyline} from "./regional-skyline";
 import {groundCell,mouthSide} from "./ground";
@@ -21,7 +21,7 @@ const tileUrls=import.meta.glob("./data/blocks/*.json",{query:"?url",import:"def
 type BuildingRow=[number,number,...number[][]];
 type V=[number,number,number];
 const tint=new T.Color();
-class Faces {
+export class Faces {
   xyz:number[]=[];uv:number[]=[];rgb:number[]=[];
   tri(a:V,b:V,c:V,hex:number,uv?:number[]){
     this.xyz.push(...a,...b,...c);tint.setHex(hex);
@@ -191,7 +191,7 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
     const rings=packed.map(row=>{const p:Point[]=[];for(let k=0;k+1<row.length;k+=2)p.push([ox+row[k]/2,oz+row[k+1]/2]);return p;});
     const outline=rings[0];if(!outline || outline.length<3)continue;
     // A race start forecourt is an open lot: nothing stands on it.
-    if(region.pads.some(p=>outline.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3)))continue;
+    if(region.pads.some(p=>!p.level&&outline.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3))||opened.has(String(id)))continue;
     solids.push(rings);
     const zone=region.nearestDistrict(...outline[0]),seed=hash(String(id));
     const top=buildingShell(surfaces,rings,zone,seed,sourceHeight,frontagePlan(key,index,id),grade,false);

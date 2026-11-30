@@ -9,6 +9,8 @@ export interface ChopperWorld {
   ground(x: number, z: number, from?: number): number;
   /** Buildings and walls in plan. */
   solid(x: number, z: number, radius: number): boolean;
+  /** Under a roof the crew can neither see nor hit anyone. */
+  roofed?(x: number, z: number): boolean;
   /** A round's streak and report, from the gun to where it went. */
   shot(from: V3, to: V3): void;
   hurt(amount: number): void;
@@ -59,6 +61,7 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
   let phase: "gone" | "hunting" | "leaving" | "falling" = "gone", wait = 0, hp = tough, yaw = 0, spin = 0, angle = 0, cooldown = 4, rounds = 0, roundWait = 0, seen = false, blink = 0;
 
   function sees(to: V3) {
+    if (world.roofed?.(to.x, to.z)) return false;
     const span = Math.hypot(to.x - pos.x, to.y - pos.y, to.z - pos.z);
     for (let d = 3; d < span - 1.5; d += 2) {
       const t = d / span, x = pos.x + (to.x - pos.x) * t, y = pos.y + (to.y - pos.y) * t, z = pos.z + (to.z - pos.z) * t;
@@ -122,6 +125,8 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
       seen = far < 150 && sees(at);
       cooldown -= dt;
       if (rounds === 0 && cooldown <= 0 && seen && far < 115) { rounds = burstRounds; roundWait = 0; cooldown = 3.4; }
+      // A burst started outside stops once the player is under a roof.
+      if (rounds > 0 && world.roofed?.(at.x, at.z)) rounds = 0;
       if (rounds > 0 && (roundWait -= dt) <= 0) {
         rounds--; roundWait = 1 / 18;
         const muzzle = { x: pos.x + Math.cos(yaw) * 1.3, y: pos.y - 0.5, z: pos.z + Math.sin(yaw) * 1.3 };

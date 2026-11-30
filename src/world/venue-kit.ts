@@ -24,8 +24,11 @@ function inRect(rect: Rect, x: number, z: number, r = 0) {
 
 export class VenueKit {
   readonly group = new T.Group();
+  /** Parts and meshes added while `inside` is set: a room's furnishings, in a group of their own its owner can hide. */
+  readonly inner = new T.Group();
+  inside = false;
   readonly anchors: VenueAnchor[] = [];
-  private readonly batches = new Map<string, { shape: Primitive; finish: Finish; parts: Part[] }>();
+  private readonly batches = new Map<string, { shape: Primitive; finish: Finish; inside: boolean; parts: Part[] }>();
   private readonly floors: (Rect & { height: number | ((x: number, z: number) => number) })[] = [];
   private readonly obstacles: Rect[] = [];
   private readonly solids: Rect[] = [];
@@ -46,10 +49,10 @@ export class VenueKit {
   }
   part(shape: Primitive, finish: Finish, color: number, x: number, y: number, z: number,
     width: number, height: number, depth: number, rx = 0, ry = 0, rz = 0) {
-    const key = shape + finish;
+    const key = shape + finish + (this.inside ? " inside" : "");
     let batch = this.batches.get(key);
     if (!batch) {
-      batch = { shape, finish, parts: [] };
+      batch = { shape, finish, inside: this.inside, parts: [] };
       this.batches.set(key, batch);
     }
     const matrix = new T.Matrix4().compose(new T.Vector3(x, y, z),
@@ -75,7 +78,7 @@ export class VenueKit {
     const mesh = new T.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     mesh.receiveShadow = true;
-    this.group.add(mesh);
+    (this.inside ? this.inner : this.group).add(mesh);
     for(const value of Object.values(material))if(value instanceof T.Texture)this.textures.add(value);
     return mesh;
   }
@@ -119,14 +122,15 @@ export class VenueKit {
       glass: { metalness: .23, roughness: .19 }, leaf: { roughness: .81 },
       light: { emissive: 0xffbc72, emissiveIntensity: 1.15, roughness: .22 },
     };
-    for (const { shape: key, finish, parts } of this.batches.values()) {
+    for (const { shape: key, finish, inside, parts } of this.batches.values()) {
       const batch = new T.InstancedMesh(shape[key](), new T.MeshStandardMaterial(finishes[finish]), parts.length);
       parts.forEach((part, i) => { batch.setMatrixAt(i, part.matrix); batch.setColorAt(i, part.color); });
       batch.receiveShadow = true;
       batch.castShadow = finish !== "light";
       batch.computeBoundingSphere();
-      this.group.add(batch);
+      (inside ? this.inner : this.group).add(batch);
     }
+    if (this.inner.children.length) this.group.add(this.inner);
     this.batches.clear();
     this.group.position.set(placement.x, placement.y, placement.z);
     this.group.rotation.y = placement.yaw;
@@ -153,7 +157,7 @@ export class VenueKit {
       heightAt, blocks,
       contains: (x: number, z: number) => heightAt(x,z) !== undefined || blocks(x,z),
       dispose: () => {
-        const meshes = this.group.children.filter((child): child is T.Mesh => child instanceof T.Mesh);
+        const meshes = [...this.group.children, ...this.inner.children].filter((child): child is T.Mesh => child instanceof T.Mesh);
         const materials = new Set<T.Material>();
         for (const m of meshes) {
           m.geometry.dispose();

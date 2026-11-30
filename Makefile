@@ -184,6 +184,9 @@ bake-crowd-lod:
 check-net:
 	node scripts/check-net.mjs $(BASE)
 
-.PHONY: bake-crowd-clips
+.PHONY: bake-crowd-clips bake-fp-fists
 bake-crowd-clips:
 	node tools/crowd/bake-crowd-clips.mjs $(MIXAMO)
+# First-person fists: Mixamo boxing clips as wrist, forearm and hand paths for the city's bare hands (src/client/assets/fp-fists.riomo).
+bake-fp-fists:
+	node tools/combat/bake-fp-fists.mjs $(MIXAMO)

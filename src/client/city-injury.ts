@@ -6,6 +6,7 @@ import {dimensions} from "../world/traffic-fleet";
 import type {TrafficCar} from "../world/traffic";
 import type {CityDrive} from "../drive/city";
 import {people,type CastPerson} from "./cast-person";
+import {boxer} from "../drive/street";
 import {loadModel} from "../gyms/combat/assets";
 import {DestructibleBody,injuryRoles} from "../gyms/combat/destruction";
 import {addBindAttribute} from "../gyms/combat/wounds/field";
@@ -15,8 +16,14 @@ import type {V3} from "../gyms/combat/sim";
 import type {SolidHit} from "../gyms/combat/wounds/solids";
 
 interface Hit {local:T.Vector3;dir:T.Vector3;amount:number;blade:boolean}
-/** A fist: `quiet` frightens no one else and leaves the one hit to the street's own answer; `blunt` bruises, never cuts. */
-export interface Blow {quiet?:boolean;blunt?:boolean}
+/**
+ * A fist: `quiet` frightens no one else and leaves the one hit to the street's own answer; `blunt` bruises, never cuts.
+ * `zone` and `strike` (the player's jab, cross, hookL, hookR or upper) pick how it is taken;
+ * `blocked` comes back true when the one hit covered up in time.
+ */
+export interface Blow {quiet?:boolean;blunt?:boolean;zone?:"head"|"body";strike?:string;blocked?:boolean}
+/** Crowd reaction clips' lengths in seconds (bake-crowd-clips). */
+const reactions:Record<string,number>={headL:1.23,headR:1.17,headS:1.23,headBig:1.53,gut:1.2,gutBig:1.4,body:1.6,kidney:1.13,liver:2.8,blockHigh:.95,blockBody:.85};
 const v=new T.Vector3(), point=new T.Vector3(), along=new T.Vector3();
 const endRoles=["chest","neck",null,"leftLowerArm","leftHand","rightLowerArm","rightHand","leftLowerLeg","leftFoot","rightLowerLeg","rightFoot"];
 const rad=[.2,.21,.15,.09,.085,.09,.085,.12,.1,.12,.1];
@@ -109,6 +116,10 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
   const ray=new T.Ray(), segment=new T.Line3(),center=new T.Vector3(),onRay=new T.Vector3(),onBody=new T.Vector3();
   const street=drive.sim.street;
   const slabs:RAPIER.RigidBody[]=[];
+  // Those a fist laid out: each falls with its clip, and the body takes over for the last of the drop (begun on the
+  // ground, its limbs would sink into it and kick it over).
+  const falling=new Map<CastPerson,number>();
+  let clock=0,keys=0;
   function knock(person:CastPerson,velocity:V3){
     if(person.ragdoll && person.ped?.state!=="down")return;
     if(!person.ped){
@@ -119,8 +130,22 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     }
     street.knockPed(street.peds.indexOf(person.ped),velocity);
   }
+  /** How one still standing takes a fist: by where it landed, from which hand and how hard; floored by a hook or uppercut when nearly beaten. */
+  function reel(person:CastPerson,before:number,dir:V3,blow:Blow){
+    const ped=person.ped,s=blow.strike??"",m=person.worldMatrix.elements,hook=s.startsWith("hook"),walking=ped?.state==="walk";
+    if(blow.blocked || ped?.mood==="down")return;
+    if(walking && (hook || s==="upper") && person.health<20 && street.floor(ped!)){person.flinch=0;return;}
+    // The blow's way against the way it faces: from behind, it lands on the kidneys.
+    const behind=(dir.x*m[8]+dir.z*m[10])/Math.hypot(m[8],m[10])>.3,big=s==="upper" || person.health<25;
+    const clip=blow.zone==="head"?(big?"headBig":s==="jab"?"headS":s==="hookL"?"headL":"headR")
+      :behind?"kidney":before>=35 && person.health<35?"liver":s==="upper"?"gutBig":hook?"body":"gut";
+    person.react={clip,key:++keys};person.flinch=reactions[clip]-.15;
+    // A body shot to the liver drops it to a knee whatever it was doing; otherwise a reaction lasts while it reels.
+    if(walking){if(clip==="liver")ped!.held=0;person.flinch=Math.min(person.flinch,street.stagger(ped!,clip==="liver"?2.4:person.flinch)+.15);}
+  }
   function hit(person:CastPerson,at:V3,dir:V3,amount:number,blade=false,blow:Blow={}){
-    const alive=person.health>0;
+    const alive=person.health>0,before=person.health;
+    if(blow.blunt && alive && person.guard>0){amount*=.25;blow.blocked=true;}
     person.health=Math.max(0,person.health-amount);
     if(person.ped)person.ped.panic=2.8;
     if(!blow.quiet)street.scare(at.x,at.z,28,7);
@@ -128,14 +153,17 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     // from the shooter; badly hurt, it limps.
     const ped=person.ped;
     if(person.health>0){
-      person.flinch=1;
+      if(blow.blunt)reel(person,before,dir,blow);
+      else {person.flinch=1;person.react=undefined;}
       if(ped && ped.state==="walk" && !ped.external && ped.spawn.look>=0 && !blow.quiet){
         Object.assign(ped,{mood:"alarmed",threat:"shot",fear:{x:at.x-dir.x*15,z:at.z-dir.z*15},freeze:Math.max(ped.freeze??0,1),dread:1,cover:undefined});
         ped.panic=Math.max(ped.panic,8);
       }
       if(ped && person.health<70)ped.limp=true;
     }
-    if(!person.health && (!person.ragdoll || person.ped?.state==="down"))knock(person,{x:dir.x*3,y:1.2,z:dir.z*3});
+    // Knocked out by a fist it drops with the clip first, then lies as a body; any other death throws it down at once.
+    if(!person.health && blow.blunt && (falling.has(person) || alive && !person.ragdoll && person.ped && street.floor(person.ped)))falling.set(person,falling.get(person)??clock+1.1);
+    else if(!person.health && (!person.ragdoll || person.ped?.state==="down"))knock(person,{x:dir.x*3,y:1.2,z:dir.z*3});
     // A bruise needs no wound rig: a fatal blow has its ragdoll rig from knock() above.
     if(blow.blunt){fx.impact(at,{x:-dir.x,y:-dir.y,z:-dir.z},blade,alive && !person.health);return alive && !person.health;}
     person.forced=true;
@@ -153,6 +181,18 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     },
     pieceOwner(handle:number){
       for(const person of people)if(person.injury?.ownsPiece(handle))return person;
+    },
+    /**
+     * A strike starting along the ray: a brawler facing it may cover up before it lands (one in five, a boxer one in
+     * two), high for the head and low for the body. Its swing is cut short.
+     */
+    brace(o:V3,d:V3,reach:number){
+      const t=this.trace(o,d,reach),person=t?.person,ped=person?.ped,m=person?.worldMatrix.elements;
+      if(!person || !ped || !m || ped.mood!=="brawling" || person.health<=0 || person.flinch>0)return;
+      if(-(d.x*m[8]+d.z*m[10])/Math.hypot(m[8],m[10])<.5 || Math.random()>(boxer(ped.spawn.look)?.5:.2))return;
+      const clip=t.role===2?"blockHigh":"blockBody";
+      person.react={clip,key:++keys};person.flinch=reactions[clip];person.guard=.6;street.stagger(ped,.5);
+      return clip;
     },
     trace(o:V3,d:V3,reach:number){
       ray.origin.copy(o);ray.direction.copy(d);
@@ -187,7 +227,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
           if(person===candidate && onBody.distanceTo(segment.end)<.25)role=2;
         }
       }
-      return person?{person,distance:best,scale:zone[role]}:undefined;
+      return person?{person,distance:best,scale:zone[role],role}:undefined;
     },
     blast(at:V3){
       fx.blast(at);
@@ -198,6 +238,11 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       }
     },
     update(dt:number){
+      clock+=dt;
+      for(const [person,at] of falling)if(clock>=at || person.ped?.state!=="walk"){
+        falling.delete(person);
+        if(person.ped?.state==="walk")knock(person,{x:0,y:0,z:0});
+      }
       // Extend the street sim's player-car sweep to every visible crowd and every nearby traffic body.
       const focus=drive.walkerFocus??drive.car.pos;
       const vehicles:{x:number;y:number;z:number;yaw:number;length:number;width:number;height:number;vx:number;vz:number;speed:number;source?:TrafficCar}[]=nearCars(focus.x,focus.z,175).filter(c=>c.speed>2.5).map(c=>({
@@ -230,6 +275,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       fx.update(dt,p=>ground(p.x,p.z,p.y+.4));
     },
     clear(){
+      falling.clear();
       for(const p of people){p.injury?.dispose();p.injury=undefined;p.releasePed?.();p.ragdoll=undefined;p.forced=false;p.health=100;p.fall=0;}
       fx.clear();
     },

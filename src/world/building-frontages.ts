@@ -186,8 +186,10 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
         if(business && width>2.8){
           const slot=kind%8,sw=Math.min(width*.90,4.8),cx=(left+right)*.5;
           const u=(slot%2)*.5+.003,v=(3-Math.floor(slot/2))*.25+.003;
+          // Seen from outside, a ring of positive signed area runs right to left along its edges: lay the lettering back.
+          const [u0,u1]=outerSign>0?[u+.494,u]:[u,u+.494];
           quad(surfaces.sign,point(cx-sw/2,h+.015,-.10),point(cx+sw/2,h+.015,-.10),
-            point(cx+sw/2,fasciaY-.025,-.10),point(cx-sw/2,fasciaY-.025,-.10),0xf8f0df,u,v,u+.494,v+.244);
+            point(cx+sw/2,fasciaY-.025,-.10),point(cx-sw/2,fasciaY-.025,-.10),0xf8f0df,u0,v,u1,v+.244);
         }
         if(top>fasciaY+.01){
           quad(body,point(start,fasciaY),point(end,fasciaY),point(end,top),point(start,top),baseTint,

@@ -9,12 +9,15 @@ import roster from "./assets/crowd/roster.json";
 
 /** The car a player is in: a city body type (drawn by the traffic batches) or a race car's spec id, its paint and lean. */
 export interface NetCar {k:string;c:number;taxi?:boolean;pi?:number;ro?:number;st?:number;br?:boolean}
-/** What one player tells the room ten times a second: where it stands or drives, how it moves, who it is and what it drives. */
-export interface NetState {x:number;y:number;z:number;h:number;p:Pose;m?:string;v?:NetCar}
+/**
+ * What one player tells the room ten times a second: where it stands or drives, how it moves, who it is and what it
+ * drives; while it throws a punch, the strike (a crowd clip) and a count that tells one from the next.
+ */
+export interface NetState {x:number;y:number;z:number;h:number;p:Pose;m?:string;v?:NetCar;a?:string;n?:number}
 type RemoteCar={key:string;pose?:TrafficPose;view?:CarView;stub?:ReturnType<typeof stubCar>};
 type Remote={person:CastPerson;model:string;car?:RemoteCar;from:NetState;to:NetState;at:number;seen:number};
 const V=(o:{x:unknown;y:unknown;z:unknown})=>[o.x,o.y,o.z].every(Number.isFinite);
-const poses=new Set<Pose>(["idle","walk","jog","sprint","seat"]);
+const poses=new Set<Pose>(["idle","walk","jog","sprint","seat","fight","punch"]),strikes=new Set(["jab","cross","hookL","hookR","upper"]);
 const models=new Set(roster.map(r=>r.id));
 const num=(v:unknown)=>Number.isFinite(v)?v as number:0;
 function netCar(v:unknown):NetCar|undefined{
@@ -58,7 +61,8 @@ export function createNet(scene:T.Object3D,hooks:{shot(from:T.Vector3,to:T.Vecto
       let m;try{m=JSON.parse(String(e.data));}catch{return;}
       if(typeof m?.id!=="string")return;
       if(m.t==="bye")drop(m.id);
-      else if(m.t==="s" && V(m) && Number.isFinite(m.h))state(m.id,{x:m.x,y:m.y,z:m.z,h:m.h,p:poses.has(m.p)?m.p:"idle",m:models.has(m.m)?m.m:undefined,v:netCar(m.v)});
+      else if(m.t==="s" && V(m) && Number.isFinite(m.h))state(m.id,{x:m.x,y:m.y,z:m.z,h:m.h,p:poses.has(m.p)?m.p:"idle",m:models.has(m.m)?m.m:undefined,v:netCar(m.v),
+        ...(strikes.has(m.a) && Number.isFinite(m.n) && {a:m.a,n:m.n})});
       else if(m.t==="w" && Number.isFinite(m.hr) && Number.isFinite(m.up) && ["clear","cloudy","rain"].includes(m.wx) && m.up>clock-joined){
         hooks.sky.set(m.hr,m.wx);following=clock+10;
       }
@@ -84,7 +88,7 @@ export function createNet(scene:T.Object3D,hooks:{shot(from:T.Vector3,to:T.Vecto
   }
   const current=(r:Remote):NetState=>{
     const k=Math.min(1,(clock-r.at)/.1),a=r.from,b=r.to,dh=Math.atan2(Math.sin(b.h-a.h),Math.cos(b.h-a.h));
-    return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k,h:a.h+dh*k,p:b.p,v:b.v};
+    return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k,h:a.h+dh*k,p:b.p,v:b.v,a:b.a,n:b.n};
   };
   function dropCar(r:Remote){
     const c=r.car;r.car=undefined;if(!c)return;
@@ -121,7 +125,7 @@ export function createNet(scene:T.Object3D,hooks:{shot(from:T.Vector3,to:T.Vecto
       for(const [id,r] of remotes){
         if(clock-r.seen>10){drop(id);continue;}
         const s=current(r),v=s.v;
-        r.person.pose=s.p;r.person.speed=s.p==="jog"?1.2:1;
+        r.person.pose=s.p;r.person.speed=s.p==="jog"?1.2:1;r.person.swing=s.a?{clip:s.a,key:s.n!}:undefined;
         r.person.root.position.set(s.x,s.y-(v?.55:0),s.z);r.person.root.rotation.set(0,Math.PI-s.h,0);
         if(r.car?.key!==(v&&v.k+":"+v.c)){dropCar(r);if(v)seat(r,v);}
         const c=r.car;if(!c || !v)continue;

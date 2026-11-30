@@ -2,14 +2,26 @@
 // - the player starts with R$ 100, bare hands and every weapon locked;
 // - a walker who fights back, punched, squares up and takes the player's health down;
 // - a walker killed leaves a green stack within 9 s, and walking onto it pays what it holds;
+// - a click throws the next strike of the chain, which lands at its clip's contact and not before, and the one hit reels
+//   with a reaction clip; a fist that finishes someone drops them with the knockdown clip before they lie as a body;
 // - F with a gun drawn robs the walker in front, who drops cash at its feet; Q puts the gun away;
 // - F at the gun shop opens its counter, a click buys a gun or two magazines for one owned, and what costs too much
 //   is greyed out; F closes it;
-// - the club's four dancers are on the stage, and a tip there costs R$ 20;
-// - F at Gerente Duda starts a delivery, which pays once picked up and dropped off;
+// - Farol do Lido: its glass front stops the player beside the door, in through the door, a prato feito at the counter
+//   costs R$ 15 and brings health back to full, and out again; a woman on its corner whose skin has a middle finger
+//   only still closes her hands into fists;
+// - F at Gerente Duda, in Farol do Lido, starts a delivery, which pays once picked up and dropped off;
+// - inside the Farol with three stars: the helicopter comes but cannot see the player, and the clock that loses stars
+//   stands still while nobody sees them; once outside the helicopter sees them;
+// - Boate Vênus: its front wall stops the player beside the door, in through it, four dancers on the stage, a tip there
+//   costs R$ 20, and out again; a brawler follows the player in through the door and the curtain; Restart on the map
+//   from inside puts the player back outside;
+// - Clube Órion: in through its door (the hall's back wall stops the player) and the hall's curtain, a dose of whisky
+//   at the bar costs R$ 50 and brings health back to full, and out again;
 // - at the paint booth, with two stars, F is refused while the police can see the car, and once out of sight it
 //   repaints the car, charges 150 + 250 per star and clears the stars;
-// - knocked down, the player wakes 2.6 s later with the hospital bill paid, no weapons and full health;
+// - knocked down inside the lounge, the player wakes 2.6 s later outside with the hospital bill paid, no weapons and
+//   full health;
 // - the soft account: cash, weapons and rounds come back after a reload, and New game on the map starts again.
 // Usage: node scripts/check-money.mjs [base url] [screenshot dir] [--headed]
 import { mkdir } from "node:fs/promises";
@@ -51,11 +63,24 @@ const bring = async (fighter, metres) => page.evaluate(async ([fighter, metres])
     && (!p.ped.mood || p.ped.mood === "returning") && fights(p.ped.spawn.look) === fighter && d(p) < 150).sort((a, b) => d(a) - d(b))[0];
   if (!person) return;
   const ped = person.ped, x = me.x + look.x / f * metres, z = me.z + look.z / f * metres;
-  Object.assign(ped, { x, z, heading: Math.atan2(me.x - x, -(me.z - z)) }); Object.assign(ped.spawn, { ax: x, bx: x, az: z, bz: z });
+  // One on its way back to its route would walk off along its trail.
+  Object.assign(ped, { x, z, heading: Math.atan2(me.x - x, -(me.z - z)), mood: undefined, trail: undefined }); Object.assign(ped.spawn, { ax: x, bx: x, az: z, bz: z });
   for (let t = 0; t < 50 && !(person.actor && d(person) < metres + .3); t++) await new Promise(r => setTimeout(r, 100));
   globalThis.__picked = person;
   return { look: ped.spawn.look, drawn: !!person.actor, off: d(person) };
 }, [fighter, metres]);
+
+const inside = () => page.evaluate(() => { const s = globalThis.__controller.state; return globalThis.__venues.rooms.inside(s.x, s.z); });
+// Where the player stands in a venue's own frame.
+const there = venue => page.evaluate(venue => { const s = globalThis.__controller.state, v = globalThis.__venues.group.getObjectByName(venue).worldToLocal(globalThis.__camera.position.clone().set(s.x, 0, s.z)); return { x: v.x, z: v.z }; }, venue);
+const walk = async (ms, key = "KeyW") => { await page.keyboard.down(key); await page.waitForTimeout(ms); await page.keyboard.up(key); };
+// Walk at a venue's front beside its door, from 13 m out: where the wall stops the player.
+const bump = async (venue, x) => {
+  const from = await local(venue, x, 13), to = await local(venue, x, 0);
+  await stand(from.x, from.z, to.x, to.z); await page.waitForTimeout(1500); await walk(3500);
+  return { ...await there(venue), inside: await inside() };
+};
+const calm = () => page.evaluate(() => { const me = globalThis.__controller.state; for (const c of globalThis.__traffic.near(me.x, me.z, 80)) { globalThis.__traffic.seize(c); globalThis.__traffic.retire(c); } });
 
 // Entry.
 const entry = await page.evaluate(() => {
@@ -89,9 +114,49 @@ fail(mug.amount >= 20 && mug.amount <= 90 && mug.off < 1.5, `F robs the walker h
 await page.keyboard.press("KeyQ");
 fail(await page.evaluate(() => globalThis.__gun.held === 0 && !globalThis.__gun.firearm && globalThis.__gun.owns("sidearm")), "Q puts the gun away and keeps it");
 
+// Fists through the mouse: a click on a calm walker throws the chain's first strike, timed frame by frame. First the
+// robbery's fright dies down, or the one brought here could catch it from a runner and go.
+await page.waitForTimeout(3000);
+await calm();
+const boxer = await bring(true, 1.0);
+console.log("     boxer", JSON.stringify(boxer));
+await page.click("canvas"); await page.waitForFunction(() => document.pointerLockElement === document.querySelector("canvas"));
+await page.waitForTimeout(1200);
+const watch = page.evaluate(async () => {
+  const person = globalThis.__picked, g = globalThis.__gun, h0 = person.health, n0 = g.thrown.n, frame = () => new Promise(r => requestAnimationFrame(r));
+  let before = 0, at, dt = 0, last = performance.now();
+  for (let t = 0; t < 90 && at === undefined; t++) {
+    await frame(); const now = performance.now(); dt = Math.max(dt, (now - last) / 1000); last = now;
+    if (g.thrown.n === n0) continue;
+    if (person.health < h0) at = g.thrown.ago; else before = g.thrown.ago;
+  }
+  await new Promise(r => setTimeout(r, 150));
+  return { name: g.thrown.name, contact: g.thrown.contact, before: +before.toFixed(3), at: at && +at.toFixed(3), dt: +dt.toFixed(3), react: person.react?.clip, clip: person.actor?.clip };
+});
+await page.waitForTimeout(50); await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up();
+const strike = await watch;
+await shot("money-fist-reel");
+fail(!!boxer && strike.at !== undefined && strike.before < strike.contact && strike.at >= strike.contact - .02 && strike.at < strike.contact + strike.dt + .05,
+  `a click throws a ${strike.name} that lands at its contact (${strike.contact} s): unhurt at ${strike.before} s, hit at ${strike.at} s (frames up to ${strike.dt} s)`);
+fail(/^(head[SLRB]|headBig|gut|gutBig|body|kidney|liver)$/.test(strike.react ?? "") && strike.clip === strike.react, `the one hit reels with a reaction clip (${strike.react}, playing ${strike.clip})`);
+const ko = await page.evaluate(async () => {
+  // A cross to the body as the player's fist lands it, on one left with 2 health.
+  const person = globalThis.__picked, p = person.position, me = globalThis.__controller.state, d = Math.hypot(p.x - me.x, p.z - me.z); person.health = 2;
+  const hit = globalThis.__injuries.hit(person, { x: p.x, y: p.y + 1.2, z: p.z }, { x: (p.x - me.x) / d, y: 0, z: (p.z - me.z) / d }, 12, false, { quiet: true, blunt: true, zone: "body", strike: "cross" });
+  await new Promise(r => setTimeout(r, 350));
+  const falling = { hit, health: person.health, ground: person.ped?.ground, clip: person.actor?.clip, state: person.ped?.state };
+  return falling;
+});
+await shot("money-fist-ko");
+await page.waitForTimeout(1500);
+ko.after = await page.evaluate(() => globalThis.__picked.ped?.state);
+fail(ko.health === 0 && ko.ground === "ko" && ko.clip === "ko" && ko.state === "walk", `a fist that finishes it plays the knockdown first (${JSON.stringify(ko)})`);
+fail(ko.after === "ragdoll" || ko.after === "down", `then it lies as a body (${ko.after})`);
+await page.evaluate(() => document.exitPointerLock());
+
 // A punch on one who fights back.
 await page.waitForTimeout(3000);
-await page.evaluate(() => { const me = globalThis.__controller.state; for (const c of globalThis.__traffic.near(me.x, me.z, 60)) { globalThis.__traffic.seize(c); globalThis.__traffic.retire(c); } });
+await calm();
 const foe = await bring(true, 1.0);
 console.log("     fighter", JSON.stringify(foe));
 await page.waitForTimeout(400);
@@ -156,22 +221,58 @@ fail(s1.cash === s0.cash - 1250 && s1.reserve === s0.reserve + 2 * s1.magazine, 
 await page.keyboard.press("KeyF"); await page.waitForTimeout(200);
 fail(await page.evaluate(() => document.getElementById("shop").hidden && !document.getElementById("map").open), "F closes the counter");
 
-// The club: dancers on the stage, and a tip.
-const stage = await local("Lua Vermelha", -6, 3.6), view = await local("Lua Vermelha", -4, 17);
-await stand(view.x, view.z, stage.x, stage.z);
-const dancers = await page.waitForFunction(() => [...globalThis.__castPeople].filter(p => p.kind === "dancer" && p.actor).length === 4, null, { timeout: 30000 }).then(() => true, () => false);
-await page.waitForTimeout(1500);
-fail(dancers, "four dancers on the club's stage");
-await shot("money-club-stage");
-const tip = await page.evaluate(() => globalThis.__venues.spots.stage);
-await stand(tip.x, tip.z, stage.x, stage.z); await page.waitForTimeout(400);
+// Farol do Lido: the glass front, the door, a prato feito at the counter.
+const front0 = await bump("Farol do Lido", 8.3);
+fail(!front0.inside && front0.z > 8.5 && front0.z < 9.6, `the Farol's glass front stops the player beside the door (z ${front0.z.toFixed(2)})`);
+const farolIn = await local("Farol do Lido", 0, 13), farolHall = await local("Farol do Lido", 0, 0);
+await stand(farolIn.x, farolIn.z, farolHall.x, farolHall.z); await page.waitForTimeout(1500);
+await shot("money-farol-door");
+await walk(4000);
+fail(await inside(), "walks in through the Farol's door");
+const bar = await local("Farol do Lido", -8.6, 1.6), meal = await page.evaluate(() => globalThis.__venues.spots.meal);
+await stand(meal.x, meal.z, bar.x, bar.z); await page.waitForTimeout(3000);
+await page.evaluate(() => globalThis.__heat.hurt(40)); await page.waitForTimeout(300);
 s0 = await cash();
+fail((await hint()).includes("Prato feito R$ 15"), `at the counter the hint reads "${await hint()}"`);
+await shot("money-farol-counter");
 await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
-fail(await cash() === s0 - 20 && (await toasts()).some(t => t.startsWith("Gorjeta")), "a tip at the stage costs R$ 20");
+fail(await cash() === s0 - 15 && await page.evaluate(() => globalThis.__heat.health) === 100, "a prato feito costs R$ 15 and brings health back to full");
+const farolDoor = await local("Farol do Lido", 0, 4);
+await stand(farolDoor.x, farolDoor.z, farolIn.x, farolIn.z); await page.waitForTimeout(300); await walk(4000);
+fail(!await inside(), "walks out through the Farol's door");
+// A skin with a middle finger only (one of the corner's women) still closes its hands: the fingertips come back into
+// the palm, mean distance along the hand from the wrist, open and clenched.
+await page.waitForFunction(() => [...globalThis.__castPeople].some(p => p.id === "streetwalker-avenida" && p.actor), null, { timeout: 20000 }).catch(() => {});
+const mitten = await page.evaluate(() => {
+  const a = [...globalThis.__castPeople].find(p => p.id === "streetwalker-avenida" && p.actor)?.actor, V = globalThis.__camera.position.constructor, M = globalThis.__camera.matrix.constructor;
+  if (!a || a.bone("leftIndexProximal")) return;
+  const along = side => {
+    const hand = a.bone(side + "Hand"), v = new V(); let sum = 0, n = 0; a.root.updateMatrixWorld(true);
+    a.root.traverse(m => {
+      if (!m.isSkinnedMesh) return;
+      for (const b of m.skeleton.bones) b.updateWorldMatrix(true, false);
+      const h = m.skeleton.bones.indexOf(hand), k = m.skeleton.bones.indexOf(a.bone(side + "MiddleProximal")); if (h < 0 || k < 0) return;
+      const bind = new M().copy(m.skeleton.boneInverses[h]).invert(), at = new V().setFromMatrixPosition(bind), axis = new V().setFromMatrixPosition(new M().copy(m.skeleton.boneInverses[k]).invert()).sub(at), r = axis.length();
+      // Skinned by hand from the bones alone, then into the hand's frame as bound: no mesh or parent transform enters.
+      const back = new M().multiplyMatrices(bind, new M().copy(hand.matrixWorld).invert()), pos = m.geometry.attributes.position, si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+      for (let i = 0; i < pos.count; i++) {
+        const p0 = new V().fromBufferAttribute(pos, i).applyMatrix4(m.bindMatrix), b = p0.clone().sub(at), t = b.dot(axis) / r / r;
+        if (t < 1.35 || t > 2.2 || b.addScaledVector(axis, -t).length() > .8 * r) continue;
+        v.set(0, 0, 0);
+        for (let k = 0; k < 4; k++) { const j = si.getComponent(i, k), w = sw.getComponent(i, k); if (w) v.addScaledVector(p0.clone().applyMatrix4(m.skeleton.boneInverses[j]).applyMatrix4(m.skeleton.bones[j].matrixWorld), w); }
+        sum += v.applyMatrix4(back).sub(at).dot(axis) / r; n++;
+      }
+    });
+    return sum / Math.max(1, n);
+  };
+  a.fist(false); const open = ["left", "right"].map(along); a.fist(true); const shut = ["left", "right"].map(along); a.fist(false);
+  return { open: open.map(x => +x.toFixed(3)), shut: shut.map(x => +x.toFixed(3)) };
+});
+fail(!!mitten && mitten.shut.every((x, i) => x < mitten.open[i] * .7), `a hand with one finger rigged closes into a fist (fingertips ${JSON.stringify(mitten)} m along the hand)`);
 
 // A delivery for Gerente Duda.
-const duda = await page.evaluate(() => globalThis.__venues.spots.duda);
-await stand(duda.x, duda.z, stage.x, stage.z); await page.waitForTimeout(400);
+const duda = await page.evaluate(() => globalThis.__venues.spots.duda), desk = await local("Farol do Lido", 2.6, -4.3);
+await stand(duda.x, duda.z, desk.x, desk.z); await page.waitForTimeout(400);
 fail((await hint()).includes("Pedir trampo"), `at Duda the hint reads "${await hint()}"`);
 await page.keyboard.press("KeyF"); await page.waitForTimeout(400);
 let job = await page.evaluate(() => globalThis.__money.jobs.current);
@@ -200,6 +301,98 @@ if (job) {
   }
 }
 
+// Three stars inside the Farol: the helicopter comes but cannot see in, and the stars stay while the player is unseen.
+const room = await local("Farol do Lido", 3, -1), beach = await local("Farol do Lido", 0, 20);
+await stand(room.x, room.z, farolIn.x, farolIn.z); await page.waitForTimeout(1500);
+await page.evaluate(() => { globalThis.__heat.immortal = true; globalThis.__heat.add(25); });
+const watched = [];
+for (let i = 0; i < 44; i++) {
+  await page.waitForTimeout(500);
+  watched.push(await page.evaluate(() => { const c = globalThis.__chopper, h = globalThis.__heat, s = globalThis.__controller.state, p = c.position;
+    return { stars: h.stars, clearing: h.clearing, searching: h.searching, spotted: c.spotted, d: p ? Math.hypot(p.x - s.x, p.z - s.z) : 999, inside: globalThis.__venues.rooms.inside(s.x, s.z) }; }));
+}
+const over = watched.filter(w => w.d < 60), hiding = watched.filter(w => w.searching);
+fail(over.length > 5 && watched.every(w => w.inside && !w.spotted), `the helicopter circles ${Math.round(Math.min(...over.map(w => w.d)))} m off but never sees the player inside (${over.length} looks)`);
+fail(hiding.length > 10 && watched.every(w => w.stars === 3 && w.clearing > 23.9), `unseen inside for ${hiding.length / 2} s, the clock that loses stars stands still (${Math.min(...watched.map(w => w.clearing)).toFixed(2)} s left of 24)`);
+await stand(beach.x, beach.z, farolIn.x, farolIn.z);
+const seenOut = await page.waitForFunction(() => globalThis.__chopper.spotted, null, { timeout: 15000 }).then(() => true, () => false);
+await page.waitForTimeout(600);
+await shot("money-farol-wanted");
+fail(seenOut, "outside on the beach the helicopter sees the player");
+await page.evaluate(() => { globalThis.__heat.clear(); globalThis.__chopper.clear(); globalThis.__heat.immortal = false; });
+
+// Boate Vênus: the front wall, in through the door, the dancers, a tip, and out again.
+// Bare-handed: a gun pointed at a dancer puts her hands up and sends her off the stage.
+await page.evaluate(() => globalThis.__gun.equip(0));
+const front1 = await bump("Boate Vênus", -2.5);
+fail(!front1.inside && front1.z > 11.1 && front1.z < 12.2, `the club's front wall stops the player beside the door (z ${front1.z.toFixed(2)})`);
+const street = await local("Boate Vênus", 3.2, 16), hall = await local("Boate Vênus", 3.2, 0), stage = await local("Boate Vênus", -1, -4);
+await stand(street.x, street.z, hall.x, hall.z); await page.waitForTimeout(3000);
+await shot("money-venus-door");
+await page.keyboard.down("KeyW"); await page.waitForTimeout(4500); await page.keyboard.up("KeyW");
+fail(await inside(), "walks in through the club's door");
+const dancers = await page.waitForFunction(() => [...globalThis.__castPeople].filter(p => p.root.userData.role === "dancer" && p.actor && p.pose === "dance").length === 4, null, { timeout: 30000 }).then(() => true, () => false);
+fail(dancers, "four dancers on the club's stage");
+const tip = await page.evaluate(() => globalThis.__venues.spots.stage);
+await stand(tip.x, tip.z, stage.x, stage.z); await page.waitForTimeout(1500);
+await shot("money-venus-stage");
+s0 = await cash();
+fail((await hint()).includes("Gorjeta R$ 20"), `at the stage the hint reads "${await hint()}"`);
+await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
+fail(await cash() === s0 - 20 && (await toasts()).some(t => t.startsWith("Gorjeta")), "a tip at the stage costs R$ 20");
+await stand(hall.x, hall.z, street.x, street.z); await page.waitForTimeout(300);
+await page.keyboard.down("KeyW"); await page.waitForTimeout(5000); await page.keyboard.up("KeyW");
+fail(!await inside(), "walks out through the door");
+// A brawler punched on the pavement follows the player, who backs in, through the door and the curtain.
+const pavement = await local("Boate Vênus", 3.2, 13.6), avenue = await local("Boate Vênus", 3.2, 30);
+await stand(pavement.x, pavement.z, avenue.x, avenue.z); await page.waitForTimeout(3000);
+await calm(); await page.evaluate(() => globalThis.__heat.immortal = true);
+const chaser = await bring(true, 1.0);
+console.log("     chaser", JSON.stringify(chaser));
+await page.evaluate(() => { const p = globalThis.__picked.position; globalThis.__gun.punch({ x: p.x, y: p.y + 1.2, z: p.z }); });
+const followed = [];
+await page.keyboard.down("KeyS");
+for (let i = 0; i < 20; i++) {
+  await page.waitForTimeout(500);
+  if (i === 14) await page.keyboard.up("KeyS");
+  const f = await page.evaluate(() => { const p = globalThis.__picked.ped, s = globalThis.__controller.state, g = globalThis.__venues.group.getObjectByName("Boate Vênus"), v = g.worldToLocal(globalThis.__camera.position.clone().set(p.x, 0, p.z));
+    return { z: +v.z.toFixed(2), mood: p.mood, state: p.state, off: +Math.hypot(p.x - s.x, p.z - s.z).toFixed(2) }; });
+  followed.push(f);
+  if (i === 7) await shot("money-venus-brawler");
+}
+const last = followed.at(-1);
+console.log("     followed", followed.map(f => f.z).join(" "));
+fail(!!chaser && followed.some(f => f.z > 11.1) && last.z < 7.6 && last.off < 2 && last.mood === "brawling" && last.state === "walk", `a brawler follows the player in through the door and the curtain (${JSON.stringify(last)})`);
+await page.evaluate(() => globalThis.__heat.immortal = false);
+await page.keyboard.press("KeyM"); await page.waitForTimeout(400);
+await page.click("#restart"); await page.waitForTimeout(1500);
+const restarted = await page.evaluate(() => ({ mode: globalThis.__controller.state.mode, brawling: globalThis.__street.peds.filter(p => p.mood === "brawling").length, map: document.getElementById("map").open }));
+fail(!await inside() && restarted.mode === "foot" && !restarted.brawling && !restarted.map, `Restart from inside the club: back outside, on foot, the fight over (${JSON.stringify(restarted)})`);
+
+// Clube Órion: in through the door and the curtain, a dose at the bar, and out again.
+const kerb = await local("Clube Órion", 3.8, 17), hall2 = await local("Clube Órion", 3.8, 11), curtain = await local("Clube Órion", -1.5, 5);
+await stand(kerb.x, kerb.z, hall2.x, hall2.z); await page.waitForTimeout(3000);
+await shot("money-orion-door");
+await page.keyboard.down("KeyW"); await page.waitForTimeout(5000); await page.keyboard.up("KeyW");
+let at = await there("Clube Órion");
+fail(await inside() && at.z > 9 && at.z < 10, `walks in through the lounge's door, and the hall's back wall stops the player (z ${at.z.toFixed(2)})`);
+const lounge = await local("Clube Órion", -1.5, 12);
+await stand(lounge.x, lounge.z, curtain.x, curtain.z); await page.waitForTimeout(300);
+await page.keyboard.down("KeyW"); await page.waitForTimeout(1500); await page.keyboard.up("KeyW");
+at = await there("Clube Órion");
+fail(await inside() && at.z < 8.5, `through the hall's curtain into the lounge (z ${at.z.toFixed(2)})`);
+const dose = await page.evaluate(() => globalThis.__venues.spots.dose), shelf = await local("Clube Órion", -7, 2);
+await stand(dose.x, dose.z, shelf.x, shelf.z); await page.waitForTimeout(2500);
+await page.evaluate(() => globalThis.__heat.hurt(40)); await page.waitForTimeout(300);
+s0 = await cash();
+fail((await hint()).includes("Dose de uísque R$ 50"), `at the bar the hint reads "${await hint()}"`);
+await shot("money-orion-bar");
+await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
+fail(await cash() === s0 - 50 && await page.evaluate(() => globalThis.__heat.health) === 100, "a dose costs R$ 50 and brings health back to full");
+await stand(hall2.x, hall2.z, kerb.x, kerb.z); await page.waitForTimeout(300);
+await page.keyboard.down("KeyW"); await page.waitForTimeout(3000); await page.keyboard.up("KeyW");
+fail(!await inside(), "walks out through the lounge's door");
+
 // The paint booth in Copacabana, in the car, with two stars.
 const paint = await page.evaluate(() => globalThis.__venues.spots.paint);
 const colours = () => page.evaluate(() => { const c = new Set(); globalThis.__raceCar.car && globalThis.__camera.parent.traverse(n => { for (const m of [n.material ?? []].flat()) if (m.clearcoat === 1) c.add(m.color.getHexString()); }); return [...c].sort().join(); });
@@ -226,9 +419,11 @@ fail(hidden && painted.cash === s0 - 650 && painted.stars === 0 && painted.units
 fail(paint1 !== paint0, `the car takes a new colour (${paint0} → ${paint1})`);
 await page.waitForTimeout(2500);
 await shot("money-paint-after");
-await page.keyboard.up("Space");
 
-// Knocked down: the bill, the weapons, and a fresh start.
+// Knocked down inside the lounge: the bill, the weapons, and a fresh start outside.
+await page.keyboard.up("Space");
+await stand(lounge.x, lounge.z, curtain.x, curtain.z); await page.waitForTimeout(1500);
+const downIn = await inside();
 await page.evaluate(() => globalThis.__money.wallet.earn(3000));
 const pre = await cash(), bill = Math.min(pre, Math.max(100, Math.round(pre * .1)));
 await page.evaluate(() => globalThis.__heat.hurt(999)); await page.waitForTimeout(500);
@@ -241,6 +436,7 @@ const woke = await page.evaluate(() => { const g = globalThis.__gun; return { ca
 fail(woke.cash === pre - bill, `the hospital bills R$ ${bill}: ${pre} → ${woke.cash}`);
 fail(woke.held === 0 && !woke.owns && woke.locked === woke.slots - 1, `every weapon lost (${woke.locked} locked, holding slot ${woke.held})`);
 fail(woke.health === 100 && woke.hidden, `awake at full health (${woke.health})`);
+fail(downIn && !await inside(), "knocked down inside the lounge, the player wakes outside");
 
 // The soft account: a reload brings back the cash, the pistol and its rounds, with fists out.
 await page.evaluate(() => { globalThis.__gun.grant("sidearm"); globalThis.__money.wallet.earn(77); globalThis.__heat.add(13); });

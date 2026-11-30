@@ -154,7 +154,7 @@ export function createMugging(street: Street, drops: ReturnType<typeof createCas
       if (!person.ped) hooks.adopt(person.position.x, person.position.z, .5);
       const ped = person.ped, { x, z } = hooks.where();
       if (!ped || ped.state !== "walk") return false;
-      if (!hooks.firearm() && fights(ped.spawn.look)) street.provoke(ped, hooks.foe, true);
+      if (!hooks.firearm() && fights(ped.spawn.look) && person.actor?.clenches !== false) street.provoke(ped, hooks.foe, true);
       else {
         street.threat("aim", x, z, 25, 4, .8, ped);
         if (!held.some(h => h.ped === ped)) held.push({ ped, person, t: 0, up: 0 });

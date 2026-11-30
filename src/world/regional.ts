@@ -153,8 +153,9 @@ export class Region {
   private heights=new Map<Road,{start:number;end:number;length:number}>();
   private streetHeights=new Map<string,StreetHeights>();
   private solidTiles=new Map<string,Point[][][]>();
-  /** Level, drivable forecourts beside the road, such as the race start venues. */
-  readonly pads:{x:number;z:number;r:number;y:number}[]=[];
+  /** Level, drivable forecourts beside the road, such as the race start venues; a `level` pad only levels the ground,
+   * as under an indoor venue, and clears and opens nothing. */
+  readonly pads:{x:number;z:number;r:number;y:number;level?:boolean}[]=[];
   /** Smoothed heights of the drivable network, and the cut and fill that brings the ground to them. */
   readonly grade:RoadGrade;
   constructor(){
@@ -335,7 +336,7 @@ export class Region {
   /** `beds` false lets a car's solid test ignore planted islands, which a car hops onto. */
   canMove(x:number,z:number,radius=.34,driving=false,beds=true) {
     if(!Number.isFinite(x+z+radius)||!this.inside(x,z)||(beds&&blocksBoulevardBed(x,z,radius)))return false;
-    if(this.pads.some(p=>Math.hypot(x-p.x,z-p.z)<p.r-radius))return true;
+    if(this.pads.some(p=>!p.level&&Math.hypot(x-p.x,z-p.z)<p.r-radius))return true;
     const id=this.districtAt(x,z);
     if(driving){
       const tile=this.streetHeights.get(Math.floor(x/this.cellSize)+"_"+Math.floor(z/this.cellSize));

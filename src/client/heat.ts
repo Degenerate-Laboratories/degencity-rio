@@ -27,6 +27,12 @@ export interface Response {
   shout?(at: { x: number; z: number }): void;
   /** Chaos mode: a bigger turnout, crews that close in on foot, better aim, harder hits and slow recovery. */
   hard?(): boolean;
+  /** Inside a building: the clock that loses stars stands still there, and officers follow in by the door. */
+  indoors?(x: number, z: number): boolean;
+  /** Walls too thin for `solid`'s samples: how far along a line it first meets one, if it does. */
+  cut?(ax: number, az: number, bx: number, bz: number): number | undefined;
+  /** Where to head for `t` from `f` when a doorway is in the way, if anywhere other than straight at it. */
+  route?(fx: number, fz: number, tx: number, tz: number): { x: number; z: number } | undefined;
 }
 const starAt = [3, 12, 25, 40, 60], clearAfter = [12, 18, 24, 32, 42];
 /** How many of each vehicle are out at 0 to 5 stars. */
@@ -65,19 +71,22 @@ export function createHeat(world: Response) {
     }
     return { spot: { ...want }, behind: false };
   }
-  /** Run toward a point, stopping for walls. True on arrival or when the way is blocked. */
+  /** Run toward a point, by a doorway when one is in the way and round a post or a corner. True on arrival or when blocked. */
   function run(o: Officer, tx: number, tz: number, speed: number, dt: number) {
-    const ped = world.street.peds[o.ped], gap = Math.hypot(tx - ped.x, tz - ped.z);
-    if (gap < 0.4) return true;
-    const s = Math.min(gap, speed * dt), nx = ped.x + (tx - ped.x) / gap * s, nz = ped.z + (tz - ped.z) / gap * s;
-    if (world.solid(nx, nz, 0.3)) return true;
-    ped.heading = Math.atan2(tx - ped.x, -(tz - ped.z));
+    const ped = world.street.peds[o.ped];
+    if (Math.hypot(tx - ped.x, tz - ped.z) < 0.4) return true;
+    const way = world.route?.(ped.x, ped.z, tx, tz) ?? { x: tx, z: tz }, s = Math.min(Math.hypot(way.x - ped.x, way.z - ped.z), speed * dt);
+    const turn = [0, 0.6, -0.6, 1.25, -1.25].find(t => { const a = Math.atan2(way.x - ped.x, way.z - ped.z) + t; return !world.solid(ped.x + Math.sin(a) * s, ped.z + Math.cos(a) * s, 0.3); });
+    if (turn === undefined) return true;
+    const a = Math.atan2(way.x - ped.x, way.z - ped.z) + turn, nx = ped.x + Math.sin(a) * s, nz = ped.z + Math.cos(a) * s;
+    ped.heading = Math.atan2(nx - ped.x, -(nz - ped.z));
     ped.x = nx; ped.z = nz; ped.y = world.ground(nx, nz, ped.y + 1); ped.spawn.ax = ped.spawn.bx = nx; ped.spawn.az = ped.spawn.bz = nz;
     ped.pace = speed; ped.phase += s * 2.4;
     return false;
   }
   const sees = (from: V3, to: V3) => {
     const span = Math.hypot(to.x - from.x, to.z - from.z);
+    if (world.cut?.(from.x, from.z, to.x, to.z) !== undefined) return false;
     for (let d = 2; d < span - 1; d += 1.5) if (world.solid(from.x + (to.x - from.x) * d / span, from.z + (to.z - from.z) * d / span, 0.05)) return false;
     return true;
   };
@@ -122,6 +131,8 @@ export function createHeat(world: Response) {
     add(n: number) { if (n > 0) { points = Math.min(points + n * (world.hard?.() ? 1.5 : 1), 75); calm = 0; spotted = true; } },
     /** Start again clean: no stars, full health, every unit sent home. */
     clear() { wipe(); health = 100; },
+    /** A meal: health back to full, unless already down. */
+    heal() { if (health > 0) health = 100; },
     /** Back from a save with police on the player's tail: the points for that many stars. */
     restore(n: number) { if (n > 0) { points = starAt[Math.min(n, 5) - 1]; calm = 0; spotted = true; } },
     /** The paint booth: no stars and every unit sent home, health as it is. */
@@ -138,7 +149,9 @@ export function createHeat(world: Response) {
       if (seen || spotted || !stars) { target.x = at.x; target.z = at.z; unseen = 0; if (stars) calm = 0; }
       else unseen += dt;
       spotted = false;
-      calm += dt; sinceHurt += dt;
+      // Indoors the clock stands still: a room is no place to wait out the police.
+      if (!(stars && world.indoors?.(at.x, at.z))) calm += dt;
+      sinceHurt += dt;
       if (health > 0 && sinceHurt > (hard ? 9 : 5)) health = Math.min(100, health + (hard ? 4 : 10) * dt);
       if (stars && calm > clearAfter[stars - 1] * (hard ? 1.5 : 1)) { points = stars > 1 ? starAt[stars - 2] : 0; calm = 0; }
       stars = starAt.filter(t => points >= t).length;
@@ -197,9 +210,14 @@ export function createHeat(world: Response) {
         if (!mine.length || mine.some(o => o.moving) || !(hard || unseen > 4)) continue;
         const swat = mine[0].swat, turn = swat ? mine.find(o => o.k === 0) ?? mine[0] : mine[Math.floor(clock / 4) % mine.length];
         const ped = world.street.peds[turn.ped], far = Math.hypot(ped.x - target.x, ped.z - target.z);
-        if (far < 13) continue;
+        // The player has gone indoors out of sight: this one goes in after them, through the door (or, already in,
+        // round the inner wall between them).
+        const inside = !!world.indoors?.(target.x, target.z) && (!world.indoors?.(ped.x, ped.z) || world.cut?.(ped.x, ped.z, target.x, target.z) !== undefined);
+        if (far < 13 && !inside) continue;
         const dx = (target.x - ped.x) / far, dz = (target.z - ped.z) / far, go = Math.min(9, far - 12), side = (turn.k % 2 ? 1 : -1) * 2.5;
-        const c = coverAt({ x: ped.x + dx * go - dz * side, z: ped.z + dz * go + dx * side }, turn.k);
+        // Two metres short of them, if that is still indoors with no wall between it and them; else where they stand.
+        const short = { x: target.x - dx * 2, z: target.z - dz * 2 };
+        const c = inside ? { spot: world.indoors?.(short.x, short.z) && world.cut?.(short.x, short.z, target.x, target.z) === undefined ? short : { x: target.x, z: target.z }, behind: false } : coverAt({ x: ped.x + dx * go - dz * side, z: ped.z + dz * go + dx * side }, turn.k);
         Object.assign(turn, { spot: c.spot, behind: c.behind, moving: true });
         if (swat) for (const o of mine) if (o !== turn) { o.spot = undefined; o.moving = true; }
       }

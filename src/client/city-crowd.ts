@@ -2,7 +2,7 @@ import * as T from "three/webgpu";
 import type {Ped} from "../drive/street";
 import {CastRagdoll} from "./cast-ragdoll";
 import {CastPerson,civilianId,people} from "./cast-person";
-import type {Street} from "../drive/street";
+import {swingKinds,type Street} from "../drive/street";
 import roster from "./assets/crowd/roster.json";
 
 const foreground=roster.filter(r=>r.grade==="polished" && r.group!=="service");
@@ -17,12 +17,14 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
   return {
     get size(){return slots.size;},
     person(p:Ped){return slots.get(p);},
+    /** True when a wall stands between a fright at a and someone at b, who then neither hears nor sees it. */
+    shield:undefined as ((ax:number,az:number,bx:number,bz:number)=>boolean)|undefined,
     /** Hand every live scripted walker within `radius` to the street sim, keeping its rig, wounds and health. */
     adopt(x:number,z:number,radius:number){
       for(const person of people){
         if(!scripted.has(person.kind) || person.adopted || person.ped || person.health<=0 || !person.visible)continue;
         const at=person.position;
-        if((at.x-x)**2+(at.z-z)**2>radius*radius)continue;
+        if((at.x-x)**2+(at.z-z)**2>radius*radius||this.shield?.(x,z,at.x,at.z))continue;
         // ponytail: a 12 m route along the way it faced; after the fright it walks back and paces that.
         const {x:fx,z:fz}=person.root.getWorldDirection(pivot);
         const ped=peds[street.addPed({ax:at.x,az:at.z,bx:at.x+fx*12,bz:at.z+fz*12,y:at.y,speed:1.2,look:person.variant})];
@@ -64,9 +66,12 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
         }
         p.jogging=jog && runners.has(p) && p.state==="walk";
         if(p.state==="walk" || p.state==="ride"){
-          const pace=p.pace??p.spawn.speed*(p.panic>0?2.6:p.jogging?1.9:1);
+          const pace=p.pace??p.spawn.speed*(p.panic>0?2.6:p.jogging?1.9:1),now=street.time;
+          // A brawler's swing plays from its start to its arm back at guard, the last one's recovery included.
+          const swing=p.mood==="brawling"?[p.swing,p.last].find(s=>s && now>=s.at && now<s.at+swingKinds[s.k].end):undefined;
+          person.swing=swing && {clip:swingKinds[swing.k].clip,key:swing.at};
           person.pose=p.stance && p.state==="walk"?p.stance:p.mood==="down"?p.ground??"prone":p.sprint&&pace>4?"sprint":p.state==="ride"?"seat":
-            p.mood==="brawling"&&!pace?(p.swingAt!-street.time<.4?"punch":"fight"):p.mood==="cowering"?"cower":p.mood==="hiding"&&p.cover?.in?"crouch":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
+            p.mood==="brawling"&&!pace?(swing?"punch":"fight"):p.mood==="cowering"?"cower":p.mood==="hiding"&&p.cover?.in?"crouch":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
           person.speed=pace>0 && p.mood!=="down"?pace/(pace>4?5.5:pace>2?3.1:1.4):1;
           person.root.position.set(p.x,p.y,p.z);person.root.rotation.set(0,Math.PI-p.heading,0);
         } else if(person.ragdoll){person.health=0;person.pose="idle";}

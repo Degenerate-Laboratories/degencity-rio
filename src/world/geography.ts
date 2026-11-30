@@ -21,6 +21,9 @@ export const districtNames: Record<DistrictId, string> = {
   marina: "Marina da Glória", estate: "Santa Teresa", airport: "Santos Dumont",
 };
 const data = raw as unknown as Record<DistrictId, Data>;
+/** Mapped buildings an indoor venue stands in place of (client/interiors.ts): neither drawn nor solid, in a district
+ * (way ids) or the regional city (row ids). */
+export const opened = new Set(["way/1047144243/0","1046905675"]);
 export const pedestrianRoads = new Set(["footway","steps","pedestrian","path","cycleway"]);
 export const stairYaw = 2.0523;
 const stairDir = { x: -Math.sin(stairYaw), z: -Math.cos(stairYaw) };
@@ -91,6 +94,7 @@ export class District {
     this.datum = this.sample(0,0);
     this.venue = id === "copa" || id === "hillside" ? null : id==="marina" ? charterBerth : { x:id==="lapa"?stairDir.x*4.7:0, z:id==="lapa"?stairDir.z*4.7:0, yaw:id === "lapa" ? stairYaw : 0 };
     for (const b of this.map.buildings) {
+      if (opened.has(b.id)) continue;
       const xs = b.rings[0].map(p=>p[0]), zs = b.rings[0].map(p=>p[1]);
       this.buildings.add(b,Math.min(...xs)-3,Math.min(...zs)-3,Math.max(...xs)+3,Math.max(...zs)+3);
     }

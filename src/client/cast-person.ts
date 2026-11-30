@@ -7,14 +7,19 @@ import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";
 
-/** `cower`, `handsUp` and `film` are a frightened walker's reactions; `fight` and `punch` a brawler's guard and swing. */
-export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"lie"|"sit"|"swim"|"tread"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover"|"fight"|"punch";
+/**
+ * `cower`, `handsUp` and `film` are a frightened walker's reactions; `fight` and `punch` a brawler's guard and swing (its
+ * clip in `swing`), `ko` and `getUp` one knocked down by a fist.
+ */
+export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"lie"|"sit"|"swim"|"tread"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover"|"fight"|"punch"|"ko"|"getUp";
+/** A one-shot crowd clip, replayed from its start whenever `key` changes. */
+export type Act={clip:string;key:number};
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 // Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
 const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
 function clipFor(pose:Pose,person:CastPerson) {
   const v=person.variant,hurt=person.health>0&&person.health<70;
-  if(person.flinch>0&&person.health>0)return ["hit","hit2","hit3"][v%3];
+  if(person.flinch>0&&person.health>0)return person.react?.clip??["body","hit2","hit3"][v%3];
   if(hurt&&(pose==="walk"||pose==="jog"))return pose==="jog"?"injuredRun":"injuredWalk";
   if(hurt&&(pose==="idle"||pose==="seat"))return "injuredIdle";
   // Officers and soldiers carry rifles: never a phone call in a firefight.
@@ -33,7 +38,8 @@ function clipFor(pose:Pose,person:CastPerson) {
     case "duck":return "ducking";
     case "lie":return ["lie","lie2","lie3","lie4"][v%4];
     case "sit":return v%2?"sit":"sit2";
-    case "swim":case "tread":case "fight":case "punch":return pose;
+    case "swim":case "tread":case "fight":case "ko":case "getUp":return pose;
+    case "punch":return person.swing?.clip??"cross";
     case "cower":return v%2?"terrified":"scared";
     case "handsUp":return "handsUp";
     case "film":return "texting";
@@ -55,8 +61,13 @@ export class CastPerson {
   pose:Pose="idle";
   speed=1;
   health=100;
-  /** Seconds left of a flinch from a hit it survived. */
+  /** Seconds left of a flinch from a hit it survived, played as `react` (a fist's reaction or a block) when set. */
   flinch=0;
+  react?:Act;
+  /** Seconds a block it is covering up with still holds. */
+  guard=0;
+  /** The swing a brawler or a remote player is throwing, while its pose is `punch`. */
+  swing?:Act;
   ped?:Ped;
   ragdoll?:CastRagdoll;
   releasePed?:()=>void;
@@ -89,7 +100,7 @@ export class CastPerson {
 const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion();
 /** How many people nearest the camera get the rigged model, and within what range; the graphics panel sets these. */
 export const castDetail={count:24,range:38};
-const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim"]);
+const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim","ko","getUp"]);
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
   const batches=castBatches(scene);
@@ -135,13 +146,14 @@ export async function createCastRenderer(scene:T.Scene){
         const actor=person.actor;
         if(actor)actor.root.visible=person.visible && !person.hideBody;
         if(!person.visible)continue;
-        person.flinch-=dt;
+        person.flinch-=dt;person.guard-=dt;
         const pose=person.pose,phase=clock*person.speed+person.phase;
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
-          const clip=clipFor(pose,person),gait=clip==="jog"||clip==="walk"||clip==="sprint";
-          actor.play(clip,person.health<=0?0:gait?person.speed:1,person.phase);
+          const clip=clipFor(pose,person),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
+          actor.play(clip,person.health<=0&&pose!=="ko"?0:gait?person.speed:1,person.phase,reacting?person.react?.key:pose==="punch"?person.swing?.key:0);
           actor.update(dt);
+          actor.fist(person.health>0&&(pose==="fight"||pose==="punch"));
           if(person.ragdoll)person.ragdoll.pose(actor);
           else if(pose==="seat")actor.seat();
           else if(pose==="film" && person.health>0)actor.film();

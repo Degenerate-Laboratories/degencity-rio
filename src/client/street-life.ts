@@ -58,7 +58,8 @@ function spawnsFor(cell: string) {
   const props: PropSpawn[] = [], peds: PedSpawn[] = [];
   const stand = (kind: PropKind, x: number, z: number, yaw: number) => {
     const y = walkHeight(x, z);
-    if (y === undefined || !region.canMove(x, z, 0.45)) return false;
+    // The pavement before an indoor venue (a levelled pad) is kept clear for its door.
+    if (y === undefined || !region.canMove(x, z, 0.45) || region.pads.some(p => p.level && Math.hypot(x - p.x, z - p.z) < p.r + 4)) return false;
     props.push({ kind, x, y, z, yaw, cell });
     return true;
   };

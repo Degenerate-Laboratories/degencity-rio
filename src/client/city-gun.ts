@@ -9,6 +9,8 @@ import type { Surface } from "../gyms/combat/court";
 import { Effects } from "../gyms/combat/fx";
 import { tuning } from "../gyms/combat/sim";
 import { ViewModel } from "../gyms/combat/viewmodel";
+import { Spring } from "../gyms/combat/spring";
+import { createFpFists } from "./fp-fists";
 import type {Blow,createCityInjuries} from "./city-injury";
 import type { CastPerson } from "./cast-person";
 import { loadCourtArmory } from "../gyms/combat/court-armory";
@@ -25,6 +27,8 @@ export interface GunWorld {
   wreck(car: TrafficCar): RAPIER.RigidBody;
   /** Buildings and walls. */
   solid(x: number, z: number, radius: number): boolean;
+  /** Walls too thin for `solid`'s samples: how far along a line, as a share of it, it first meets one. */
+  cut?(ax: number, az: number, bx: number, bz: number): number | undefined;
   ground(x: number, z: number, from: number): number;
   boom(at: V3): void;
   mayhem(points: number): void;
@@ -38,8 +42,9 @@ export interface GunWorld {
 }
 type V3 = { x: number; y: number; z: number };
 const metal = new Set(["lamp", "signal", "sign", "hydrant", "bin", "barrier", "cart"]);
-// Bare fists: a jab every .45 s within arm's reach. A head blow counts half as much again, not four times, and bruises.
-const fist = { interval: .45, reach: 1.4, damage: 12, head: 1.5 }, blow: Blow = { quiet: true, blunt: true };
+// Bare fists: each strike lands at its clip's contact, within arm's reach. A head blow counts half as much again, not four
+// times, and bruises.
+const fist = { reach: 1.4, damage: 12, head: 1.5 }, blow: Blow = { quiet: true, blunt: true };
 // Slot 0 is unarmed, the slot the campaign holds the player to.
 const order = [...firearmSlots, ...weaponChoices.map(([id])=>id).filter(id=>!firearmSlots.includes(id))];
 interface Arm { id: string; icon: string; weapon?: WeaponId; name: string; magazine: number }
@@ -72,14 +77,19 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   const view = new ViewModel(sidearm.scene, armory), lights = [0, 1].map(() => new T.PointLight(0xffc27a, 0, 9, 1.8));
   scene.add(camera, ...lights);
   camera.add(view.root);
-  const fx = new Effects(scene, lights);
+  const fx = new Effects(scene, lights), fists = await createFpFists(view.root);
+  // The head: a small kick when a fist lands, a snap when a walker's lands on the player.
+  const jolt = [0, 1, 2].map(() => new Spring(160, .55, 2));
   fx.mountFlash(0, view.muzzleNode, 0.44);
   const street = world.drive.sim.street, physics = world.drive.sim.world, near = camera.near;
   // The player starts with nothing and buys weapons: the slots owned, the rounds in each magazine and the spare rounds.
   const owned = new Set([0]), rounds = arms.map(() => 0), reserve = arms.map(() => 0);
   const slot = (id: WeaponId) => arms.findIndex(a => a.weapon === id);
   let held = 0, ammo = 0, cooldown = 0, reload = 0, reloadSpan = 0, reloadEmpty = false, trigger = false, aiming = false, aim = 0, lookX = 0, lookY = 0, armed = false;
-  let queued = false, sinceShot = 1;
+  let queued = false, sinceShot = 1, landing = -1, guarded = false;
+  // The strike thrown last (its name, a count that tells one from the next, seconds since and when it lands), for the blow,
+  // for others online and for checks.
+  const thrown = { name: "", n: 0, ago: 9, contact: 0 };
   const direction = new T.Vector3();
   const o = new T.Vector3(), d = new T.Vector3(), muzzle = new T.Vector3(), up = new T.Vector3();
 
@@ -131,13 +141,18 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         };
       }
     }
+    // 2. Indoor walls, which the samples of 5. would step over.
+    const wall=world.cut?.(o.x,o.z,o.x+d.x*best,o.z+d.z*best);
+    if(wall!==undefined){best*=wall;surface="plaster";normal={x:-d.x,y:0,z:-d.z};act=undefined;}
     const castHit=world.injuries.trace(o,d,best);
     if(castHit){
       best=castHit.distance;surface="body";normal={x:-d.x,y:-d.y,z:-d.z};
       const point=at(best);
       act=()=>{
-        if(world.injuries.hit(castHit.person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,melee?blow:undefined))world.mayhem(6);
+        const b:Blow|undefined=melee?{...blow,zone:castHit.role===2?"head":"body",strike:thrown.name}:undefined;
+        if(world.injuries.hit(castHit.person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b))world.mayhem(6);
         else if(melee && castHit.person.health>0)world.punched?.(castHit.person);
+        guarded=!!b?.blocked;
       };
     }
     // 3. Traffic: a box each, in its own frame. Near the race car a traffic car is also a physics body, which the ray
@@ -204,23 +219,26 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     return result;
   }
 
-  /** One jab along the view, or straight at `target` for a scripted check: a thud on a body, a whoosh on a miss. */
+  /** A fist landing along the view, or straight at `target` for a scripted check: a thud on a body, a whoosh on a miss. */
   function punch(target?: V3) {
     audio.volume=world.muted()?0:.8;
     camera.getWorldPosition(o); camera.getWorldDirection(d);
     if (target) d.set(target.x-o.x,target.y-o.y,target.z-o.z).normalize();
-    view.punch();
     const shot=trace(fist.reach,fist.damage,false,true);
     if(!shot.struck){audio.swing();return "nothing";}
-    if(shot.surface==="body")audio.play("impact_punch_medium",.8,shot.point,.1,1);
-    else {audio.swing();audio.impact(shot.surface,shot.point);}
+    jolt[0].v+=.3;guarded=false;
     shot.act?.();
-    return shot.surface+" at "+shot.metres.toFixed(1)+" m";
+    // Into a guard it lands on forearms: a duller, lower knock.
+    if(shot.surface==="body")audio.play(guarded?"impact_soft_medium":"impact_punch_medium",guarded?.65:.8,shot.point,.1,guarded?.8:1);
+    else {audio.swing();audio.impact(shot.surface,shot.point);}
+    return shot.surface+" at "+shot.metres.toFixed(1)+" m"+(guarded?" blocked":"");
   }
+
+  function throwStrike() { const s=fists.strike(); Object.assign(thrown,{name:s.name,n:thrown.n+1,ago:0,contact:s.contact}); return s; }
 
   function equip(i:number) {
     if(!arms[i] || i===held || !owned.has(i))return;
-    rounds[held]=ammo;held=i;ammo=rounds[i];cooldown=reload=aim=0;queued=trigger=aiming=false;
+    rounds[held]=ammo;held=i;ammo=rounds[i];cooldown=reload=aim=0;queued=trigger=aiming=false;landing=-1;fists.cancel();
     const id=arms[i].weapon;
     if(id)view.equip(id);else view.bare();
   }
@@ -246,7 +264,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     buyAmmo(id: WeaponId, mags: number) { const i=slot(id); if(owned.has(i))reserve[i]+=arms[i].magazine*mags; },
     owns: (id: WeaponId) => owned.has(slot(id)),
     /** Knocked down: every weapon and round is lost. */
-    strip() { equip(0); owned.clear(); owned.add(0); rounds.fill(0); reserve.fill(0); ammo=0; },
+    strip() { landing=-1; equip(0); owned.clear(); owned.add(0); rounds.fill(0); reserve.fill(0); ammo=0; },
     /** What is owned, for the save: each weapon's magazine and spare rounds. */
     kit() { return [...owned].filter(i=>i).map(i=>({ id: arms[i].weapon!, ammo: i===held?ammo:rounds[i], reserve: reserve[i] })); },
     /** Back from the save: unknown ids are skipped, rounds clamped; the player starts with fists out. */
@@ -255,7 +273,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         rounds[i]=Math.max(0,Math.min(arms[i].magazine+weapons[arms[i].weapon!].chamber,Math.round(+k.ammo||0)));reserve[i]=Math.max(0,Math.round(+k.reserve||0));}
     },
     /** A restart in place: the same weapons and rounds, with nothing half done. */
-    reset() { queued=trigger=aiming=false;reload=cooldown=aim=0; },
+    reset() { queued=trigger=aiming=false;reload=cooldown=aim=0;landing=-1;fists.cancel(); },
     /** Someone else's round: its report from where it was fired and its streak to where it went. */
     incoming(from: V3, to: V3) {
       audio.volume = world.muted() ? 0 : 0.8;
@@ -265,17 +283,23 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     },
     /** One round now, along the view or at a point. Returns what it struck, for scripted checks. */
     shoot: fire,
-    /** One jab now, as `shoot`. */
-    punch,
+    /** One strike now, landing at once, as `shoot`. */
+    punch(target?: V3) { throwStrike(); return punch(target); },
+    fists,
+    /** The strike thrown last. */
+    thrown,
     /** A walker's punch lands on the player. */
-    struck() { audio.volume=world.muted()?0:.8; audio.hurt(); },
+    struck() {
+      audio.volume=world.muted()?0:.8; audio.hurt();
+      const side=Math.random()<.5?-1:1;jolt[0].v+=.85;jolt[1].v+=side*1.3;jolt[2].v+=side;
+    },
     /** `onFoot` shows the weapon and takes the trigger. In a car it is put away. */
     update(dt: number, onFoot: boolean) {
       const ready = onFoot;
-      if (armed !== ready) { armed = ready; queued = trigger = aiming = false; camera.near = onFoot ? 0.03 : near; camera.updateProjectionMatrix(); }
+      if (armed !== ready) { armed = ready; queued = trigger = aiming = false; landing = -1; fists.cancel(); camera.near = onFoot ? 0.03 : near; camera.updateProjectionMatrix(); }
       view.root.visible = armed;
       aim += ((aiming && reload <= 0 ? 1 : 0) - aim) * Math.min(1, dt / tuning.adsTime * 2);
-      sinceShot+=dt;
+      sinceShot+=dt;thrown.ago+=dt;
       if(view.rotor)view.rotor.rotation.z+=dt*30*Math.exp(-7*sinceShot);
       const id=arms[held].weapon;
       if(!locked()){queued=trigger=aiming=false;}
@@ -289,12 +313,21 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         cooldown=Math.max(0,cooldown);
       } else {
         cooldown=Math.max(0,cooldown-dt);
-        while(armed && (queued || trigger) && cooldown<=0) {punch();queued=false;cooldown+=fist.interval;}
+        while(armed && (queued || trigger) && cooldown<=0) {
+          const s=throwStrike();landing=s.contact;queued=false;cooldown+=s.interval;
+          // A brawler in the way may see it coming and cover up.
+          camera.getWorldPosition(o); camera.getWorldDirection(d); world.injuries.brace(o,d,fist.reach+.3);
+        }
+        if(landing>=0 && (landing-=dt)<0){landing=-1;punch();}
       }
       view.update({
         dt, fov: camera.fov, aim, sprint: 0, reduce: 1, bobX: 0, bobY: 0, bobRoll: 0, lookX, lookY,
         reloading: reload > 0, reloadProgress: reloadSpan ? 1 - reload / reloadSpan : 0, reloadEmpty, empty: ammo === 0,
       });
+      fists.update(dt, armed && !id);
+      const [pitch, yaw, roll] = jolt.map(j => j.step(dt));
+      // The view rocks a little with the boxer's chest.
+      if (armed) { camera.rotateY(yaw); camera.rotateX(pitch); camera.rotateZ(roll - fists.sway * .04); }
       lookX = lookY = 0;
       fx.update(dt, { debris: [] } as never, 1);
       audio.listen(camera.getWorldPosition(o), camera.getWorldDirection(d), up.set(0, 1, 0).applyQuaternion(camera.quaternion));

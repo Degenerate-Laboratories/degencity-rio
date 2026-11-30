@@ -16,7 +16,7 @@ import hillsideTrees from "./data/hillside-trees.json";
 import copaRoofs from "./data/copa-roofs.json";
 import hillsideRoofs from "./data/hillside-roofs.json";
 import {broadleafCrown,mixers} from "./forest-crown";
-import { District, hash, insideShape, pedestrianRoads, type Point, type Road } from "./geography";
+import { District, hash, insideShape, opened, pedestrianRoads, type Point, type Road } from "./geography";
 import { glazingTexture, facadeMaterial, facadeTexture, roadTexture, sidewalkTexture, waveTexture } from "./city-materials";
 
 type Vertex = [number,number,number];
@@ -294,6 +294,7 @@ export function createCity(district:District, standalone=true, handTrees?:(trees
     const surfaces={walls,masonry:roofs,display,glass,sign};
     const grade=(x:number,z:number)=>district.groundHeight(x,z);
     for(const [index,building] of district.map.buildings.entries()){
+      if(opened.has(building.id))continue;
       const id=Number(building.id.split("/")[1]),plan=frontagePlan("@"+district.id,index,id);
       const seed=hash(building.id);
       const roof=buildingShell(surfaces,building.rings,district.id,seed,building.height,plan,grade,true,building.type);

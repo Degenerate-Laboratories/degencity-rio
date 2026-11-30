@@ -334,7 +334,11 @@ function frame(time: number) {
         net.send({t:"s",x:c.pos.x,y:c.pos.y,z:c.pos.z,h:c.yaw,p:"seat",m,v:{k:skin?.type??c.spec.id,c:skin?.paint??c.spec.colors[0],taxi:skin?.taxi,
           pi:k(-e.x),ro:k(-e.z),st:k(c.steer),br:c.brakeLight>.1}});
       }
-      else net.send({t:"s",x:s.x,y:groundHeightAt(s.x,s.z,camera.position.y),z:s.z,h:s.heading,p:moved>3.5?"jog":moved>.4?"walk":"idle",m});
+      else {
+        // Bare-handed, a strike made standing shows as its punch (on the move, the gait: the clip is stand-in-place) and a fight just had as the guard, so others see the same blows.
+        const f=gun?.held===0?gun.thrown:undefined,gait=moved>3.5?"jog":moved>.4?"walk":"idle",p=f&&f.ago<.75&&gait==="idle"?"punch":f&&f.ago<4&&gait==="idle"?"fight":gait;
+        net.send({t:"s",x:s.x,y:groundHeightAt(s.x,s.z,camera.position.y),z:s.z,h:s.heading,p,m,...(p==="punch"&&{a:f!.name,n:f!.n})});
+      }
       netX=s.x;netZ=s.z;
     }
   }
@@ -365,7 +369,7 @@ function frame(time: number) {
   if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
   citySound.muted=!ambience.enabled||map.open;
   citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
-  citySound.party((story?.quiet?undefined:venues?.party())??raceVenues?.nearVenue?.());
+  citySound.party(venues?.party()??raceVenues?.nearVenue?.());
   citySound.sirens(heat?.unitList??[]);citySound.rotor(chopper?.position);
   trafficSound?.update(dt,traffic.near(camera.position.x,camera.position.z,150),{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0])},!ambience.enabled||map.open);
   if(time-lastHud>150 || lastHud<0) {hud(time);lastHud=time;}
@@ -516,7 +520,7 @@ async function boot() {
   waterfront=createWaterfront();publicWalkers=createPublicWalkers();beachPeople=createBeachPeople();scene.add(waterfront.group,publicWalkers.group,beachPeople.group);
   raceVenues=createRaceVenues();scene.add(raceVenues.group);
   venues=createVenues({quiet:()=>!!story?.quiet,ground:(x,z)=>groundHeightAt(x,z),gun:()=>gun,heat:()=>heat,toast:(text,kind)=>hudView.toast(text,kind),
-    caption:text=>{el("subtitles").textContent=text;},spray:at=>citySound.spray(at),job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):"Agora não tenho nada pra você. Passa mais tarde.",
+    caption:text=>{el("subtitles").textContent=text;},spray:at=>citySound.spray(at),night:()=>lighting.clock.night,job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):"Agora não tenho nada pra você. Passa mais tarde.",
     // A taken car is drawn by the traffic renderer from its paint. The player's own car carries a clearcoat only on
     // its paint, or on the whole livery where the model bakes it into one texture, which the colour then tints.
     repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
@@ -532,7 +536,7 @@ async function boot() {
   // Play clicked while the world loaded ran before the race car existed: start its engine now.
   if(requested&&cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput());
   const raceCar=lap?createPreviewLap(scene,lap):cityCar;
-  const groundHeight=(x:number,z:number,from?:number)=>harbourDeck(x,z)??raceVenues.heightAt(x,z)??details.surface.groundHeight(x,z,from)+(inBoulevardBed(x,z)?bedHeight:0);
+  const groundHeight=(x:number,z:number,from?:number)=>harbourDeck(x,z)??raceVenues.heightAt(x,z)??venues?.rooms.heightAt(x,z)??details.surface.groundHeight(x,z,from)+(inBoulevardBed(x,z)?bedHeight:0);
   // What stops a race car or a shot outright: buildings, walls, venue structures and the waterfront. Lamps, street
   // furniture and traffic are left to the physics world, so they can be hit.
   // A planted island is a kerb the car hops onto (its ground stands 0.18 m up); only its tree is solid.
@@ -557,9 +561,9 @@ async function boot() {
     mugging=createMugging(street,cashDrops,{foe,firearm:()=>!!gun?.firearm,heat:n=>heat?.add(n),adopt:(x,z,r)=>drive.life.crowd.adopt(x,z,r),
       where:()=>{const s=controller.state,l=camera.getWorldDirection(aimDirection),f=Math.hypot(l.x,l.z)||1;return {x:s.x,z:s.z,ux:l.x/f,uz:l.z/f};}});
   }
-  if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
+  if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,roofed:(x,z)=>!!venues?.rooms.roofed(x,z),shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
     boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
-  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},solid:carBlocked,ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
+  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},solid:carBlocked,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
     air:chopper,fired:at=>{
       const d=camera.getWorldDirection(aimDirection);net?.send({t:"shot",from:at,to:{x:at.x+d.x*60,y:at.y+d.y*60,z:at.z+d.z*60}});
       roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");},
@@ -568,20 +572,20 @@ async function boot() {
       const at=person.position,street=drive.city.sim.street;
       if(!person.ped)drive.life.crowd.adopt(at.x,at.z,.5);
       if(!person.ped||story?.quiet)return;
-      const fight=fights(person.ped.spawn.look)&&person.health>=35;
+      const fight=fights(person.ped.spawn.look)&&person.health>=35&&person.actor?.clenches!==false;
       street.provoke(person.ped,foe,fight);
       if(!fight)street.threat("panic",at.x,at.z,6,4,.5);
     }});
   gun?.restore(save.kit);
   groundHeightAt=groundHeight;
-  // Frightened walkers keep out of buildings, walls and the water.
-  if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35);drive.city.sim.street.terrain=groundHeight;drive.city.sim.street.shelter={near:(x,z,r)=>traffic.near(x,z,r),blocks:(x,z)=>traffic.blocks(x,z,.3)};}
+  // Frightened walkers keep out of buildings, walls, furniture and the water; one after the player indoors takes the door.
+  if(drive){drive.city.sim.street.walkable=(x,z)=>!carBlocked(x,z,.35)&&!venues?.blocks(x,z,.35,true);drive.city.sim.street.route=(fx,fz,tx,tz)=>venues?.rooms.route(fx,fz,tx,tz);drive.city.sim.street.shield=drive.life.crowd.shield=(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz)!==undefined;drive.city.sim.street.terrain=groundHeight;drive.city.sim.street.shelter={near:(x,z,r)=>traffic.near(x,z,r),blocks:(x,z)=>traffic.blocks(x,z,.3)};}
   // Police heat exists once there is a car and a gun that can do real damage.
   if(cityCar&&gun){
     const armed=gun;
     const drive=cityCar;
     heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>{armed.incoming(from,to);drive.city.sim.street.scare(from.x,from.z,30,5);roadPanic(from,30,8);},boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},
-      hard:()=>chaos.on,
+      hard:()=>chaos.on,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),indoors:(x,z)=>!!venues?.rooms.inside(x,z),route:(fx,fz,tx,tz)=>venues?.rooms.route(fx,fz,tx,tz),
       wounded(amount,remaining,from,kind){
         if(!player || !injuries || !player.visible)return;
         playerHit.set(0,1.22,0).applyMatrix4(player.worldMatrix);
@@ -620,9 +624,11 @@ async function boot() {
     mug:(ped?:Ped)=>mugging?.start(ped&&[...people].find(p=>p.ped===ped))}});
   controller=createWorldController(scene,camera,canvas,{
     waterLevel:()=>ocean?.waterHeight??0,
-    groundHeight,carBlocked,
+    // A car's wheels and outline, however small their circles, never come into a room: its doorway is a person's.
+    // Nor through a terrace's tables.
+    groundHeight,carBlocked:(x,z,r)=>carBlocked(x,z,r)||!!venues?.blocks(x,z,r,true)||!!venues?.rooms.inside(x,z),
     canMove:(x,z,r,drive=false)=>(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
-      !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r)
+      !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera});
   // Online play is optional: the game starts at once and others join in as the room connects.

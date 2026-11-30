@@ -9,14 +9,15 @@ globalThis.self = globalThis; globalThis.window = globalThis;
 const T = await import("three");
 const {FBXLoader} = await import("three/examples/jsm/loaders/FBXLoader.js");
 
-// Game name → Mixamo clip id. Ambient idles, then fright reactions, then dances.
+// Game name → Mixamo clip id, or [id, from, to, rate]: a segment of the source in seconds, played at `rate`.
+// Ambient idles, then fright reactions, then dances.
 const pick = {
   phone: "Talking_On_A_Cell_Phone", texting: "Texting_While_Standing", look: "Look_Around",
   talk: "Talking", talk2: "Talking_2", argue: "Standing_Arguing", happy: "Happy_Idle",
   drink: "Drinking", wait: "Standing_Idle_Looking_Ver._1", old: "Old_Man_Idle", clap: "Clapping",
   terrified: "Terrified", scared: "Scared", handsUp: "Hostage_Situation_Idle_-_Hostage",
   samba: "Samba_Dancing", samba2: "Samba_Dancing_2", samba3: "Samba_Dancing_4",
-  hit: "Hit_Reaction", hit2: "Hit_To_Body", hit3: "Head_Hit",
+  hit2: "Hit_To_Body", hit3: "Head_Hit",
   injuredRun: "Injured_Run", injuredWalk: "Injured_Walk", injuredIdle: "Injured_Hurting_Idle",
   rifleAim: "Rifle_Aiming_Idle", rifleFire: "Firing_Rifle", rifleRun: "Rifle_Run", rifleWalk: "Rifle_Walk",
   rifleKneel: "Rifle_Kneel_Idle", cover: "Cover_Idle",
@@ -27,8 +28,17 @@ const pick = {
   // The beach: sunbathers lying and sitting on the sand, swimmers off the shore.
   lie: "Female_Laying_Pose", lie2: "Female_Laying_Pose_2", lie3: "Female_Laying_Pose_3", lie4: "Female_Laying_Pose_4",
   sit: "Female_Sitting_Pose", sit2: "Female_Sitting_Pose_4", swim: "Swimming", tread: "Treading_Water",
-  // A walker who fights back: a boxing guard, and one cross punch per swing.
-  fight: "Fighting_Idle", punch: "Punching",
+  // A walker who fights back. Guards; swings cut to a short wind-up, contact in seconds into the segment (street.ts
+  // swingKinds): jab .27, cross .37, hookL .4, hookR .45, upper .37, upperL .35, jabCross .3 and .57.
+  fight: "Bouncing_Fight_Idle", fight2: "Fighting_Idle",
+  jab: ["Lead_Jab", .1, .9], cross: ["Punching", 0, .87], hookL: ["Punching_4", .2, 1.2], hookR: ["Punching_2", 0, 1],
+  upper: ["Boxing_7", .33, 1.15], upperL: ["Boxing_9", .35, 1.3], jabCross: ["Jab_Cross", .1, 1.4],
+  // Taking a punch, by where it lands and from which hand (city-injury.ts reactions), and covering up.
+  headL: "Head_Hit_7", headR: "Head_Hit_3", headS: "Head_Hit_8", headBig: "Head_Hit_6",
+  gut: "Stomach_Hit", gutBig: "Big_Stomach_Hit", body: "Hit_Reaction_6", kidney: "Kidney_Hit",
+  blockHigh: ["Center_Block_2", .15, 1.1], blockBody: ["Block", 1.5, 2.35],
+  // Put down: knocked out onto its back, a body shot to one knee and up, and up off its back (the lying start cut, sped up).
+  ko: "Stunned", liver: "Livershot_Knockdown", getUp: ["Stand_Up_2", 1.4, 6.4, 1.3],
 };
 // mixamorig joint → VRM humanoid bone (three-vrm's mixamo map, fingers left out: the crowd LODs carry few).
 const bones = {
@@ -41,9 +51,10 @@ const bones = {
 const fps = 20, library = process.argv[2];
 if (!library) throw Error("Pass the Mixamo library folder (with catalog.json).");
 const catalog = JSON.parse(readFileSync(join(library, "catalog.json"), "utf8"));
-const header = {fps, bones: Object.values(bones), clips: []}, chunks = [];
+const header = {library: catalog.source, revision: catalog.revision, terms: catalog.terms, fps, bones: Object.values(bones), clips: []}, chunks = [];
 const qa = new T.Quaternion(), rest = new T.Quaternion(), parent = new T.Quaternion(), world = new T.Quaternion(), at = new T.Vector3();
-for (const [name, id] of Object.entries(pick)) {
+for (const [name, use] of Object.entries(pick)) {
+  const [id, from = 0, to, rate = 1] = [use].flat();
   const entry = catalog.clips.find(c => c.id === id);
   if (!entry) throw Error("Not in catalog: " + id);
   const raw = readFileSync(join(library, entry.file));
@@ -53,7 +64,7 @@ for (const [name, id] of Object.entries(pick)) {
   const hipsNode = asset.getObjectByName("mixamorigHips");
   asset.updateMatrixWorld(true);
   const hipsHeight = hipsNode.getWorldPosition(new T.Vector3()).y;
-  const frames = Math.max(2, Math.round(clip.duration * fps) + 1);
+  const span = ((to ?? clip.duration) - from) / rate, frames = Math.max(2, Math.round(span * fps) + 1);
   const data = new Int16Array(frames * (header.bones.length * 4 + 1));
   const mixer = new T.AnimationMixer(asset); mixer.clipAction(clip).play();
   // Rest rotations come from the file's bind pose, before the mixer moves anything.
@@ -63,7 +74,7 @@ for (const [name, id] of Object.entries(pick)) {
   });
   let o = 0;
   for (let f = 0; f < frames; f++) {
-    mixer.setTime(Math.min(f / fps, clip.duration));
+    mixer.setTime(Math.min(from + f / fps * rate, clip.duration));
     asset.updateMatrixWorld(true);
     for (const [k, r] of rests.entries()) {
       // three-vrm's mixamo retarget: normalized = parentRestWorld * local * restWorld⁻¹ (VRM 1 axes). The hips take
@@ -75,8 +86,8 @@ for (const [name, id] of Object.entries(pick)) {
     // ponytail: only hip height is kept, as a fraction of rest height; the crowd moves the root itself.
     data[o++] = Math.max(-32767, Math.min(32767, rests[0].node.getWorldPosition(at).y / hipsHeight * 16384));
   }
-  header.clips.push({name, source: id, sha256: entry.sha256, frames});
-  console.log(name.padEnd(12), (clip.duration).toFixed(2) + " s");
+  header.clips.push({name, source: id, sha256: entry.sha256, frames, ...(to !== undefined && {from, to, rate})});
+  console.log(name.padEnd(12), span.toFixed(2) + " s");
   chunks.push(Buffer.from(data.buffer));
 }
 const json = Buffer.from(JSON.stringify(header));

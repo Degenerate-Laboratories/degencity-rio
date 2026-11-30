@@ -59,6 +59,19 @@ export function temperament(look: number): Temperament {
 }
 /** Whether a walker hits back when hit with fists: about seven in ten, on a hash of its own so its fright stays as it was. */
 export function fights(look: number) { return (Math.imul(look ^ 0x5bd1, 2246822519) >>> 20) % 10 < 7; }
+/** A brawler who has boxed: one in four covers up more often. */
+export function boxer(look: number) { return (Math.imul(look ^ 0x2c1b, 3266489917) >>> 22) % 4 === 0; }
+/**
+ * A brawler's swings: its crowd clip (bake-crowd-clips), when each blow lands and when the arm is back at guard, in
+ * seconds from the clip's start; `deck` deals them, the straights most often.
+ */
+export const swingKinds = [
+  { clip: "jab", hits: [0.27], end: 0.8 }, { clip: "cross", hits: [0.37], end: 0.87 }, { clip: "hookL", hits: [0.4], end: 1 },
+  { clip: "hookR", hits: [0.45], end: 1 }, { clip: "upper", hits: [0.37], end: 0.82 }, { clip: "upperL", hits: [0.35], end: 0.95 },
+  { clip: "jabCross", hits: [0.3, 0.57], end: 1.3 },
+];
+const deck = [0, 0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 5, 6, 6];
+type Swing = { k: number; at: number; n: number };
 
 /** A walker between two points. `ride` sits on a motorcycle until it is hit. */
 export interface PedSpawn { ax: number; az: number; bx: number; bz: number; y: number; speed: number; look: number; cell?: string }
@@ -78,11 +91,17 @@ export interface Ped {
    * Where a downed walker is in its drop: diving (from a stand or at a run), flat, crawling away, getting up, or
    * only ducking at a distant shot. The view plays one clip for each; the sim moves it to match.
    */
-  ground?: "dive" | "runDive" | "prone" | "crawl" | "rise" | "duck"; riseAt?: number;
+  ground?: "dive" | "runDive" | "prone" | "crawl" | "rise" | "duck" | "ko" | "getUp"; riseAt?: number;
   /** How the walker is reacting, to what, and how frightened it is (1 at the source of a threat, less as panic spreads). */
   mood?: Mood; threat?: ThreatKind; dread?: number;
-  /** Brawling: who it fights (kept up to date by the game), when its next swing lands, and how long the foe has been out of reach. */
-  foe?: { x: number; z: number }; swingAt?: number; lost?: number;
+  /**
+   * Brawling: who it fights (kept up to date by the game), when its next blow lands, and how long the foe has been out
+   * of reach. `swing` is the swing under way or next (its kind, start and blows landed), `last` the one before, whose
+   * recovery may still be playing.
+   */
+  foe?: { x: number; z: number }; swingAt?: number; lost?: number; swing?: Swing; last?: Swing;
+  /** Reeling from a blow: the sim time until which it stands where it is. */
+  held?: number;
   /** Where a hiding walker crouches, and whether it got there. */
   cover?: { x: number; z: number; in?: boolean };
   /** The way back: points the walker passed since it left its route, x then z, oldest first. */
@@ -346,6 +365,10 @@ export class Street {
   floorAt(x: number, z: number, y: number) { return this.terrain?.(x, z, y + 1.5) ?? this.host.groundAt(x, z, y + 1.5); }
   /** Where a walker may run, set by the game: false inside buildings, walls and water. Unset, anywhere. */
   walkable?: (x: number, z: number) => boolean;
+  /** Set by the game: true when a wall stands between a fright at a and a walker at b, who then takes no notice of it. */
+  shield?: (ax: number, az: number, bx: number, bz: number) => boolean;
+  /** Set by the game: where to head for `t` from `f` when a doorway is in the way, if not straight at it. */
+  route?: (fx: number, fz: number, tx: number, tz: number) => { x: number; z: number } | undefined;
   /** Where the player is, set by the game: calm walkers far from it are not kept off what their route crosses. */
   focus?: { x: number; z: number };
 
@@ -372,7 +395,7 @@ export class Street {
     for (const ped of one ? [one] : this.peds) {
       if (ped.state !== "walk" || ped.external || ped.spawn.look < 0) continue;
       const d = Math.hypot(ped.x - x, ped.z - z);
-      if (d > radius) continue;
+      if (d > radius || !one && this.shield?.(x, z, ped.x, ped.z)) continue;
       if (kind === "body" && level <= 0.5 && (ped.mood && ped.mood !== "returning" || this.host.time - (ped.scaredAt ?? -99) < 25)) continue;
       if (this.alarm(ped, kind, x, z, seconds * (0.7 + r() * 0.6), level, d) && cries.length < 3 && r() < 0.3) cries.push(ped);
     }
@@ -384,15 +407,45 @@ export class Street {
    * that point with the player), otherwise it runs from it. Officers keep to their own orders.
    */
   provoke(ped: Ped, foe: { x: number; z: number }, fight: boolean) {
-    if (ped.state !== "walk" || ped.external || ped.spawn.look < 0) return;
+    if (ped.state !== "walk" || ped.external || ped.spawn.look < 0 || ped.ground === "ko" || ped.ground === "getUp") return;
     if (!ped.trail?.length) ped.trail = [ped.x, ped.z];
     Object.assign(ped, { scaredAt: this.host.time, fear: { x: foe.x, z: foe.z }, threat: "panic", dread: 1, cover: undefined, ground: undefined, freeze: 0, sprint: false });
     if (fight) {
-      if (ped.mood !== "brawling") ped.swingAt = this.host.time + 0.5 + this.host.random() * 0.4;
+      if (ped.mood !== "brawling") this.swingFrom(ped, Math.max(this.host.time, ped.held ?? 0) + 0.2 + this.host.random() * 0.4);
       Object.assign(ped, { mood: "brawling", foe, lost: 0 }); ped.panic = Math.max(ped.panic, 4);
     } else {
       Object.assign(ped, { mood: "fleeing", foe: undefined }); ped.panic = Math.max(ped.panic, 6); this.tally.fled++; this.bark(ped, "run");
     }
+  }
+
+  /** Deal a brawler its next swing, starting at `start`. */
+  private swingFrom(ped: Ped, start: number) {
+    const k = deck[Math.floor(this.host.random() * deck.length)];
+    ped.last = ped.swing; ped.swing = { k, at: start, n: 0 }; ped.swingAt = start + swingKinds[k].hits[0];
+  }
+
+  /**
+   * A blow it took: it stands reeling for `seconds`, a swing under way cut short, then swings again. Reeling or just
+   * over it, it shrugs off what else lands and keeps to its time, so a flurry cannot stop it hitting back. Returns the
+   * seconds it still reels.
+   */
+  stagger(ped: Ped, seconds: number) {
+    const t = this.host.time;
+    if (t < (ped.held ?? -9) + 1.2) return Math.max(0, ped.held! - t);
+    ped.held = t + seconds;
+    if (ped.mood === "brawling") { this.swingFrom(ped, ped.held + 0.15 + this.host.random() * 0.3); ped.last = undefined; }
+    return seconds;
+  }
+
+  /** Put down where it stands by a blow: it falls on its back, and after a while gets up and runs, unless the game lays it out first. */
+  floor(ped: Ped) {
+    if (ped.state !== "walk" || ped.external || ped.spawn.look < 0) return false;
+    if (ped.ground === "ko") return true;
+    if (!ped.trail?.length) ped.trail = [ped.x, ped.z];
+    Object.assign(ped, { mood: "down", ground: "ko", downFor: 0, lull: this.host.time + 6 + this.host.random() * 4, fear: ped.foe ?? ped.fear ?? { x: ped.x, z: ped.z },
+      threat: "panic", foe: undefined, swing: undefined, last: undefined, held: 0, pace: 0, sprint: false, cover: undefined });
+    ped.panic = Math.max(ped.panic, 4);
+    return true;
   }
 
   /** Panic passed on by a running walker: the calm ones within a few metres of it catch some of its fright. */
@@ -521,12 +574,23 @@ export class Street {
   private react(ped: Ped, dt: number) {
     const fear = ped.fear!, face = () => { ped.heading = Math.atan2(fear.x - ped.x, -(fear.z - ped.z)); ped.pace = 0; };
     ped.panic = Math.max(0, ped.panic - dt);
+    if ((ped.held ?? 0) > this.host.time && ped.mood !== "down") { ped.pace = 0; return; }
     if (ped.mood === "alarmed") {
       if ((ped.freeze = (ped.freeze ?? 0) - dt) > 0) return face();
       this.choose(ped);
     }
     if (ped.mood === "down") {
       const t = ped.downFor = (ped.downFor ?? 0) + dt, g = ped.ground, away = Math.atan2(ped.x - fear.x, ped.z - fear.z);
+      if (g === "ko" || g === "getUp") {
+        // The clips fall and rise in place: it slides a metre back as it goes down, and forward over its feet as it stands.
+        const up = t - (ped.riseAt ?? 0), f = g === "ko" ? (t < 1.4 ? -0.7 : 0) : up > 2.2 && up < 3.55 ? 0.45 : 0;
+        const x = ped.x + Math.sin(ped.heading) * f * dt, z = ped.z - Math.cos(ped.heading) * f * dt;
+        if (f && (!this.walkable || this.walkable(x, z))) { ped.x = x; ped.z = z; }
+        ped.pace = 0; ped.panic = Math.max(ped.panic, 4);
+        if (g === "ko" && this.host.time >= ped.lull!) { ped.ground = "getUp"; ped.riseAt = t; }
+        if (g === "getUp" && up > 3.85) { Object.assign(ped, { ground: undefined, mood: "fleeing", sprint: true }); ped.panic = 6; this.tally.fled++; this.bark(ped, "run"); }
+        return;
+      }
       ped.heading = Math.atan2(ped.x - fear.x, -(ped.z - fear.z)); ped.pace = 0; ped.panic = Math.max(ped.panic, 4);
       const up = () => { ped.ground = undefined; ped.sprint = true; ped.threat = "panic"; this.choose(ped); };
       if (g === "duck") { if (t > 1.3) up(); return; }
@@ -549,11 +613,16 @@ export class Street {
       if (ped.lost > 3) { ped.foe = undefined; ped.panic = 0; }
       else {
         ped.panic = Math.max(ped.panic, 4); ped.fear = foe;
-        if (d > 1.1) this.go(ped, Math.atan2(dx, dz), Math.min(Math.max(ped.spawn.speed, 1.3) * 2.7, (d - 1) / dt), dt);
+        // A foe just the other side of a wall is not in reach: it goes round by the doorway.
+        const walled = d < 1.5 && !!this.shield?.(ped.x, ped.z, foe.x, foe.z), way = d > 1.1 || walled ? this.route?.(ped.x, ped.z, foe.x, foe.z) : undefined;
+        if (d > 1.1 || walled) this.go(ped, way ? Math.atan2(way.x - ped.x, way.z - ped.z) : Math.atan2(dx, dz), Math.min(Math.max(ped.spawn.speed, 1.3) * 2.7, walled ? Infinity : (d - 1) / dt), dt);
         else { if (d < 0.8) this.go(ped, Math.atan2(-dx, -dz), 1, dt); ped.heading = Math.atan2(dx, -dz); ped.pace = 0; }
         if (this.host.time >= ped.swingAt!) {
-          ped.swingAt = this.host.time + 0.9 + this.host.random() * 0.5;
-          if (d < 1.5 && (Math.sin(ped.heading) * dx - Math.cos(ped.heading) * dz) / d > 0.5) { this.swings.push(ped); if (this.swings.length > 8) this.swings.shift(); }
+          // Each blow of the swing lands at its contact; after the last, the next swing starts as this one's arm comes back.
+          const s = ped.swing!, kind = swingKinds[s.k];
+          if (d < 1.5 && !walled && (Math.sin(ped.heading) * dx - Math.cos(ped.heading) * dz) / d > 0.5) { this.swings.push(ped); if (this.swings.length > 8) this.swings.shift(); }
+          if (++s.n < kind.hits.length) ped.swingAt = s.at + kind.hits[s.n];
+          else this.swingFrom(ped, s.at + kind.end * 0.75 + 0.1 + this.host.random() * 0.45);
         }
         return;
       }
