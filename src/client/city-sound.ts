@@ -1,7 +1,8 @@
 // The street's own sounds, synthesised in the page: responders' sirens, other drivers' horns, the police helicopter's
 // rotor and door gun, explosions, people shouting, and cash picked up. Each is placed by distance and side from the camera.
-// Shouts use the browser's speech voices (a Portuguese one when the system has it), so they need no recordings.
-// ponytail: synthesised sirens and a speech-voice crowd. Swap in recorded loops and barks once some are licensed.
+// Shouts play recorded lines bundled with the game (public/sound/voice/manifest.json, filled by E9); never the
+// browser's speech synthesis. Until a line is recorded, that shout is silent.
+// ponytail: synthesised sirens. Swap in recorded loops once some are licensed.
 import { cityOutput, unlockAudio } from "./audio-context";
 import type { Bark } from "../drive/street";
 
@@ -9,7 +10,8 @@ type Spot = { x: number; z: number };
 export type Shout = "near" | "hit" | "gun" | "cop" | Bark;
 /** Who is shouting: someone on the sand, anyone else on the street, or an officer. */
 export type ShoutGroup = "beach" | "street" | "police";
-const lines: Record<Shout, string[]> = {
+/** The lines to record (E9), by shout. */
+export const lines: Record<Shout, string[]> = {
   near: ["Ei!", "Cuidado!", "Tá maluco?", "Olha o carro!", "Devagar!", "Opa!"],
   hit: ["Ai!", "Socorro!", "Me ajuda!", "Ai, minha perna!"],
   gun: ["Ele tá armado!", "Corre!", "Socorro!", "Abaixa!", "Sai daí!"],
@@ -22,7 +24,7 @@ const lines: Record<Shout, string[]> = {
   body: ["Chama a ambulância!", "Tem gente caída!", "Ele não tá respirando!"],
 };
 /** Lines a group says in place of the street's own. */
-const groupLines: Record<ShoutGroup, Partial<Record<Shout, string[]>>> = {
+export const groupLines: Record<ShoutGroup, Partial<Record<Shout, string[]>>> = {
   street: {},
   beach: {
     run: ["Sai da areia!", "Corre pro calçadão!", "Larga a cadeira e corre!"],
@@ -50,9 +52,17 @@ export function createCitySound() {
   // The takeover party's soundsystem: a kick-and-bass loop scheduled a beat ahead and placed like the sirens are.
   let party: { at: Spot; gain: GainNode; pan: StereoPannerNode; next: number; step: number } | undefined;
   const STEP_TIME = 60 / 96 / 4;
-  // Only voices the device speaks itself: a remote one (Chrome's "Google …" voices) would send each line to a server.
-  const voices = () => speechSynthesis.getVoices().filter(v => v.localService);
-  const portuguese = () => voices().find(v => v.lang.startsWith("pt-BR")) ?? voices().find(v => v.lang.startsWith("pt")) ?? voices().find(v => v.default) ?? voices()[0];
+  // Recorded shouts by group and kind, decoded once the manifest has loaded: {"street":{"gun":["street-gun-1.ogg"]}}.
+  const recorded: Partial<Record<ShoutGroup, Partial<Record<Shout, AudioBuffer[]>>>> = {};
+  async function loadVoices(c: AudioContext) {
+    const base = new URL("./sound/voice/", document.baseURI);
+    type Manifest = Record<string, Record<string, string[]>>;
+    const manifest: Manifest = await fetch(new URL("manifest.json", base)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    for (const [group, kinds] of Object.entries(manifest)) for (const [kind, files] of Object.entries(kinds)) {
+      const buffers = await Promise.all(files.map(f => fetch(new URL(f, base)).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).catch(() => undefined)));
+      ((recorded[group as ShoutGroup] ??= {})[kind as Shout] = buffers.filter((b): b is AudioBuffer => !!b));
+    }
+  }
 
   /** Gain and stereo side for a sound at a point. */
   function place(at: Spot, reach: number) {
@@ -95,7 +105,7 @@ export function createCitySound() {
       source.connect(filter).connect(chop).connect(gain).connect(pan).connect(master);
       source.start(); blade.start();
       rotor = { gain, pan };
-      speechSynthesis.getVoices();
+      void loadVoices(ctx);
     },
     /** Each frame: where the camera is and which way it faces. */
     listen(x: number, z: number, yaw: number) {
@@ -204,16 +214,15 @@ export function createCitySound() {
     },
     /** Someone shouts. At most one voice at a time, and not more than about one a second. */
     shout(at: Spot, kind: Shout, group: ShoutGroup = kind === "cop" ? "police" : "street") {
-      if (this.muted || !("speechSynthesis" in window)) return;
-      const { level } = place(at, 45), now = performance.now();
-      if (level < 0.05 || now - lastShout < 1100) return;
+      if (this.muted || !ctx || !master) return;
+      const clips = recorded[group]?.[kind]?.length ? recorded[group]![kind]! : recorded.street?.[kind] ?? [];
+      const { level, side } = place(at, 45), now = performance.now();
+      if (!clips.length || level < 0.05 || now - lastShout < 1100) return;
       lastShout = now;
-      const choice = groupLines[group][kind] ?? lines[kind], say = new SpeechSynthesisUtterance(choice[Math.floor(Math.random() * choice.length)]);
-      const voice = portuguese();
-      if (!voice) return;
-      say.lang = "pt-BR"; say.voice = voice;
-      say.volume = Math.min(1, 0.35 + level); say.rate = 1.15 + Math.random() * 0.35; say.pitch = group === "police" ? 0.7 + Math.random() * 0.2 : 0.8 + Math.random() * 0.8;
-      speechSynthesis.cancel(); speechSynthesis.speak(say);
+      const source = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
+      source.buffer = clips[Math.floor(Math.random() * clips.length)]; source.playbackRate.value = 0.95 + Math.random() * 0.1;
+      gain.gain.value = Math.min(1, 0.35 + level); pan.pan.value = side;
+      source.connect(gain).connect(pan).connect(master); source.start();
     },
   };
 }
