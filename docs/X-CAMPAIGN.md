@@ -26,5 +26,8 @@ Rules carried from the drops file: each post is one paragraph (no line breaks), 
 links count as 23 characters, #opengamejam on the lead post. Every thread is a draft until the owner approves it.
 Nothing here is posted automatically.
 
+Approved by the owner on 30 Nov 2026: the threads of the six 30 Nov posts (first-gameplay-reel through
+saved-in-your-browser), as written in `src/content/drops.ts`. Post each on its day in the table above.
+
 Clips would beat stills on X. The captures that exist are silent 60 fps frame-by-frame recordings
 (`scripts/capture-*-clips.mjs`); a Chaos and a swim clip are the next media to make.

@@ -485,7 +485,7 @@ export const drops: Drop[] = [
   {
     id: "three-days-broke-in-rio",
     date: '2026-11-30',
-    status: 'draft',
+    status: 'published',
     order: 17,
     topic: "Recap",
     title: "Three days: from tourist to hustler",
@@ -517,7 +517,7 @@ export const drops: Drop[] = [
   {
     id: "first-gameplay-reel",
     date: '2026-11-30',
-    status: 'draft',
+    status: 'published',
     order: 18,
     topic: "Video",
     title: "Welcome to Rio: the first reel",
@@ -545,7 +545,7 @@ export const drops: Drop[] = [
   {
     id: "start-broke",
     date: '2026-11-30',
-    status: 'draft',
+    status: 'published',
     order: 19,
     topic: "Free roam · Money",
     title: "Start with R$ 100 and your fists",
@@ -576,7 +576,7 @@ export const drops: Drop[] = [
   {
     id: "fists-that-box-back",
     date: '2026-11-30',
-    status: 'draft',
+    status: 'published',
     order: 20,
     topic: "Free roam · Fighting",
     title: "Your fists, and theirs",
@@ -609,7 +609,7 @@ export const drops: Drop[] = [
   {
     id: "the-police-follow-you-in",
     date: '2026-11-30',
-    status: 'draft',
+    status: 'published',
     order: 21,
     topic: "Free roam · Venues",
     title: "Three doors you can walk through",
@@ -644,7 +644,7 @@ export const drops: Drop[] = [
   {
     id: "saved-in-your-browser",
     date: '2026-11-30',
-    status: 'draft',
+    status: 'published',
     order: 22,
     topic: "Free roam · Save and online",
     title: "Remembered, with no account",
