@@ -1,4 +1,5 @@
 import type {Road} from "./geography";
+import {bakedGrade,gradeFingerprint} from "./road-grade-bake";
 
 /** Flat ground kept beside the asphalt, and the widest band over which a cut or fill returns to the natural slope. */
 export const SHOULDER=6,BLEND=24;
@@ -33,6 +34,8 @@ interface Profile {at:Float64Array;h:Float64Array;pieces:Piece[]}
  * portal to portal across however many source ways they were mapped as.
  */
 export class RoadGrade {
+  /** The last grade solved or read, for the bake script. */
+  static solved:{print:number;h:Float64Array;level:Uint8Array}|undefined;
   private cells=new Map<number,Piece[]>();
   private profiles=new Map<Road,Profile>();
   readonly pieces:Piece[]=[];
@@ -80,6 +83,10 @@ export class RoadGrade {
       // only lightly, so a stub of tunnel follows the bore beside it rather than the hill above.
       mass[i]=held[i]?1e7:!built[i]?mass[i]:open[i]?open[i]*.2:degree[i]<2?mass[i]*.02:1e-4;
     }
+    // The solve below depends only on the map data, so the build bakes its result (src/world/data/road-grade.b64,
+    // `make bake-road-grade`). A bake made from other data is ignored and the solve runs here as before.
+    const print=gradeFingerprint(X,Z,raw,held,ea.length);
+    const {h,level}=bakedGrade(print,n,ea.length)??(()=>{
     // Roads keep to the low ground: no point stands higher than its neighbours allow at the steepest grade.
     const low=Float64Array.from(raw);
     for(let sweep=0,changed=true;changed && sweep<400;sweep++){
@@ -195,6 +202,9 @@ export class RoadGrade {
         if(degree[k]===2 && !held[k] && !tied.has(k))h[k]=(h[nodes[i-1]]+2*h[k]+h[nodes[i+1]])/4;
       }
     }
+    return {h,level};
+    })();
+    RoadGrade.solved={print,h,level};
     let made=0;const flat=new Set<Piece>();
     for(const {road,nodes,at} of plans){
       const pieces:Piece[]=[];

@@ -12,6 +12,11 @@ help:
 install:
 	npm ci
 
+# After a dependency is added or changed in package.json: install it and update the lockfile.
+.PHONY: deps
+deps:
+	npm install
+
 check:
 	npm run check
 
@@ -71,6 +76,26 @@ roads:
 .PHONY: story
 story:
 	node scripts/build-story.mjs
+
+# Boot time of a served public build, stage by stage (see scripts/boot-time.mjs).
+URL ?= http://127.0.0.1:4190/play/?start=1
+.PHONY: boot-time
+boot-time:
+	node scripts/boot-time.mjs "$(URL)"
+
+# The road grade's solved heights, read at boot instead of solved (about a second). Rerun after map data changes;
+# the public build fails while the bake is stale.
+.PHONY: bake-road-grade
+bake-road-grade:
+	node tools/world/bake-road-grade.mjs
+
+# OpenGame (the jam host): its CLI, pinned. `make opengame ARGS="help --json"` runs any CLI command.
+OPENGAME_CLI ?= 0.13.13
+.PHONY: opengame-cli opengame
+opengame-cli:
+	npm i -g @opengamehq/cli@$(OPENGAME_CLI)
+opengame:
+	opengame $(ARGS)
 
 # Publishes dist-public to degencity.ai. Run `make build-public` first and note the live version for rollback.
 .PHONY: deploy deployments
@@ -188,11 +213,6 @@ stage-cast:
 	python3 tools/cast/stage-street-cast.py $(CHARACTERS) $(JOG) $(CAST)
 bake-crowd-lod:
 	node tools/cast/bake-crowd-lod.mjs
-
-# Online play: two windows in one room, a dropped network, and ?solo. Needs a dev or review server on BASE.
-.PHONY: check-net
-check-net:
-	node scripts/check-net.mjs $(BASE)
 
 .PHONY: bake-crowd-clips bake-fp-fists
 bake-crowd-clips:

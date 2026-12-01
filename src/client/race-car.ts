@@ -16,17 +16,19 @@ import { roadLevel, walkLevel } from "../world/street-plan";
 export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, hooks: StreetHooks = {}): Promise<RaceCar & { city: CityDrive; life: ReturnType<typeof createStreetLife>; view: CarView; audio: GymAudio }> {
   // The player's car carries two and a half times its weight, so traffic and street furniture give way to it.
   const spec = heavy(cars.find(c => c.id === id) ?? cars[0], 2.5);
-  // ponytail: a second copy of the street deck. Share the city's own tiles and the heights it already computed
-  // for drawing once this is the default car; each ground cell costs about 60 ms to build as it is.
+  // The same street deck the city drew from (fetched once). Each ground cell costs about 60 ms to build.
   const deck = await loadStreetDeck();
+  performance.mark("boot:car-deck");
   const drive = await CityDrive.create(spec, {
     tiles: deck.tiles, scale: deck.scale, cell: deck.cell, roadLevel, walkLevel,
     height: (x, z) => region.terrainHeight(x, z),
     hidden: (x, z) => mouthSide(x, z) === 1,
     strips: structureStrips,
   }, { x: at.x, y: region.groundHeight(at.x, at.z), z: at.z, yaw: at.yaw });
+  performance.mark("boot:car-drive");
   const view = new CarView(drive.car, await loadCarKit(spec), spec.colors[0], true, 0x39e6ff,"nando"), car = drive.car;
   scene.add(view.group);
+  performance.mark("boot:car-kit");
   // A handle for browser checks and the console.
   // Lamps, traffic lights, carts, stands and walkers on the streets round the car, all breakable.
   const life = createStreetLife(scene, drive, hooks);

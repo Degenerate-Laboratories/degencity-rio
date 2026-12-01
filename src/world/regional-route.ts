@@ -17,14 +17,15 @@ function build(region:Region){
     return i;
   };
   for(const r of region.roads){
-    if(pedestrianRoads.has(r.kind))continue;
+    // Footpaths and steps are for walking guidance only; walking needs no clearance check, a car does.
+    const footOnly=pedestrianRoads.has(r.kind);
     let previous=index(r.points[0]);
     for(let i=1;i<r.points.length;i++){
       const next=index(r.points[i]),a=out[previous],b=out[next];
       const weight=Math.hypot(a.point[0]-b.point[0],a.point[1]-b.point[1]);
       const touchesDetail=region.districtAt(...a.point)||region.districtAt(...b.point);
       const nearArches=a.point[0]>-175 && a.point[0]<-15 && a.point[1]>-420 && a.point[1]<-75;
-      let clear=weight>0;
+      let clear=weight>0&&!footOnly;
       if(clear && (touchesDetail || nearArches)){
         const dx=(b.point[0]-a.point[0])/weight,dz=(b.point[1]-a.point[1])/weight,steps=Math.ceil(weight/2);
         for(let s=0;s<=steps && clear;s++)for(const axle of [-1.03,0,1.03]){
@@ -35,8 +36,8 @@ function build(region:Region){
       if(clear){
         if(r.oneway!==-1){a.neighbors.push([next,weight]);drive.push([previous,next,weight]);}
         if(r.oneway!==1){b.neighbors.push([previous,weight]);drive.push([next,previous,weight]);}
-        a.walk.push([next,weight]);b.walk.push([previous,weight]);walk.push([previous,next,weight],[next,previous,weight]);
       }
+      if(weight>0){a.walk.push([next,weight]);b.walk.push([previous,weight]);walk.push([previous,next,weight],[next,previous,weight]);}
       previous=next;
     }
   }
@@ -90,6 +91,20 @@ function onPiece(a:Point,b:Point,x:number,z:number){
  * leave no way for is guided along the walking graph instead. Returns the points from the player's piece to the
  * target's piece, or nothing.
  */
+// The six pieces nearest a target, in one pass, kept for the last target asked of each list (re-routes reuse it).
+const endCache=new WeakMap<Edge[],{x:number;z:number;ends:{k:number;at:ReturnType<typeof onPiece>}[]}>();
+function nearestPieces(list:Edge[],nodes:Node[],to:P){
+  const had=endCache.get(list);if(had&&had.x===to.x&&had.z===to.z)return had.ends;
+  const ends:{k:number;at:ReturnType<typeof onPiece>}[]=[];
+  for(let k=0;k<list.length;k++){
+    const a=nodes[list[k][0]].point,b=nodes[list[k][1]].point;
+    // Cheap reject: both ends of the piece farther than the worst kept by more than the piece is long.
+    if(ends.length===6){const w=ends[5].at.off+list[k][2];if(Math.abs(a[0]-to.x)>w&&Math.abs(b[0]-to.x)>w||Math.abs(a[1]-to.z)>w&&Math.abs(b[1]-to.z)>w)continue;}
+    const at=onPiece(a,b,to.x,to.z);
+    if(ends.length<6||at.off<ends[5].at.off){ends.push({k,at});ends.sort((p,q)=>p.at.off-q.at.off);if(ends.length>6)ends.pop();}
+  }
+  endCache.set(list,{x:to.x,z:to.z,ends});return ends;
+}
 export function findGuideRoute(region:Region,from:P,to:P,{heading,foot=false}:{heading?:number;foot?:boolean}={}):Point[]{
   const nodes=graphs.get(region)??build(region),all=edges.get(nodes)!;
   const go=(walking:boolean):Point[]=>{
@@ -107,7 +122,7 @@ export function findGuideRoute(region:Region,from:P,to:P,{heading,foot=false}:{h
     });
     if(start<0)return [];
     // The end: the six nearest pieces; a piece is reached from its first node, then along it to the target's spot.
-    const ends=list.map((e,k)=>({k,at:onPiece(nodes[e[0]].point,nodes[e[1]].point,to.x,to.z)})).sort((p,q)=>p.at.off-q.at.off).slice(0,6);
+    const ends=nearestPieces(list,nodes,to);
     const finish=new Map<number,{rest:number;point:Point}>();
     for(const {k,at} of ends){const e=list[k],rest=e[2]*at.t+at.off,had=finish.get(e[0]);if(!had||rest<had.rest)finish.set(e[0],{rest,point:at.point});}
     // Search over pieces, not nodes, so turning back the way one came costs a U-turn: 250 m, paid only where a dead
@@ -118,19 +133,23 @@ export function findGuideRoute(region:Region,from:P,to:P,{heading,foot=false}:{h
     reach(start,list[start][2]*(1-startAt!.t),-1);
     // Without a heading (on foot, or stopped) the piece may be taken either way.
     const rev=back(start);if(heading===undefined&&rev!==undefined)reach(rev,list[rev][2]*startAt!.t,-1);
-    let best=Infinity,goal=-1;
+    let best=Infinity,goal=-1,near=-1,nearOff=Infinity;
     // Already on the target's piece, ahead of the player: straight there.
     const same=ends.find(x=>x.k===start);if(same&&same.at.t>=startAt!.t){best=list[start][2]*(same.at.t-startAt!.t);goal=-2;}
     while(todo.values.length){
       const [k,cost]=todo.take();if(cost>dist[k])continue;if(cost>=best)break;
       const [u,v]=list[k],f=finish.get(v);if(f&&cost+f.rest<best){best=cost+f.rest;goal=k;}
+      // The reachable spot nearest the target, for a target no street reaches by car (it is walked from there).
+      const off=Math.hypot(nodes[v].point[0]-to.x,nodes[v].point[1]-to.z);if(off<nearOff){nearOff=off;near=k;}
       for(const n of out[v])reach(n,cost+list[n][2]+(list[n][1]===u?UTURN:0),k);
     }
     if(goal===-2)return [startAt!.point,same!.at.point];
-    if(goal<0)return [];
-    const path:Point[]=[];for(let k=goal;k!==-1;k=prev[k])path.push(nodes[list[k][1]].point);
-    return [startAt!.point,...path.reverse(),finish.get(list[goal][1])!.point];
+    const trail=(end:number)=>{const path:Point[]=[];for(let k=end;k!==-1;k=prev[k])path.push(nodes[list[k][1]].point);return path.reverse();};
+    if(goal>=0)return [startAt!.point,...trail(goal),finish.get(list[goal][1])!.point];
+    // Driving, and no street reaches the target: drive to the nearest spot one does; the caller's last leg is the walk.
+    return !walking&&near>=0?[startAt!.point,...trail(near)]:[];
   };
   if(foot)return go(true);
+  // A driver the car graph cannot place on a street at all (a footpath, a plaza) is guided along the walking graph.
   const road=go(false);return road.length?road:go(true);
 }

@@ -226,7 +226,7 @@ export async function createRegionalCity(){
   // Tunnel linings carry their own light: the vault is lit by its lamps, whatever the sun is doing outside.
   const lining=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
   const land=landscapeMaterial(),all=[plain,asphalt,stone,land,lining,...faces,...shops];
-  const tileRequests = new Set<Promise<void>>();
+  const tileRequests = new Map<string,Promise<void>>();
   const tiles=new Map<string,T.Group>(),loads=new Map<string,AbortController>();let dead=false,last="";
   // A cell's buildings dissolve in over its distant massing instead of popping: each mesh draws through a dithered
   // twin of its material until the fade is over.
@@ -243,10 +243,11 @@ export async function createRegionalCity(){
   // Near ground is built one cell a frame, nearest first, so crossing into new cells at speed never stalls a frame.
   const grounds=new Map<string,T.Mesh|null>();let wanted:string[]=[];
   const far=terrain(group,land),focusTerrain=far.focus;
-  function ground(){
+  // `open` re-cuts the coarse terrain under the built cells; a batch (boot) does it once at the end instead.
+  function ground(open=true){
     const key=wanted.shift();if(key===undefined)return false;
     const mesh=groundCell(key,land);grounds.set(key,mesh);if(mesh)group.add(mesh);
-    far.open(new Set(grounds.keys()));
+    if(open)far.open(new Set(grounds.keys()));
     return true;
   }historicPaving(group,stone);const skyline=loadSkyline(group,land),woodland=loadWoodland(group),landmarks=createRegionalLandmarks(group);
   const boulevard=createBoulevard(group,(x,z)=>region.terrainHeight(x,z));
@@ -288,12 +289,21 @@ export async function createRegionalCity(){
             fades.set(k,{meshes,start:performance.now()});skyline.fade(k,0);
           })
           .catch(error=>{if(!ctrl.signal.aborted)console.warn("Regional buildings unavailable",k,error);})
-          .finally(()=>{if(loads.get(k)===ctrl)loads.delete(k);tileRequests.delete(request);});
-        tileRequests.add(request);
+          .finally(()=>{if(loads.get(k)===ctrl)loads.delete(k);if(tileRequests.get(k)===request)tileRequests.delete(k);});
+        tileRequests.set(k,request);
       }
     }
   }
   function dispose(){dead=true;boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
     clearGeometry(group);tiles.clear();grounds.clear();fades.clear();twins.forEach(m=>m.dispose());for(const m of all){(m as T.MeshStandardNodeMaterial).map?.dispose();m.dispose();}}
-  return {group,update,dispose, waitForTiles: () => {while(ground());return Promise.all([...tileRequests]);}};
+  /** Boot waits for the cells within `reach` of the player's cell (1: the 3×3 round it); the outer ring streams in
+   * after the first frame like any cell crossed while driving. */
+  return {group,update,dispose, waitForTiles: (reach=1) => {
+    const [cx,cz]=last.split("_").map(Number),inReach=(k:string)=>{const [i,j]=k.split("_").map(Number);return Math.max(Math.abs(i-cx),Math.abs(j-cz))<=reach;};
+    const later=wanted.filter(k=>!inReach(k));wanted=wanted.filter(inReach);
+    while(ground(false));wanted=later;far.open(new Set(grounds.keys()));
+    // Behind the loading screen the boot cells' buildings skip their fade-in, so the first frame draws (and the boot
+    // compile builds) their real façade materials, not the dithered twins.
+    return Promise.all([...tileRequests].filter(([k])=>inReach(k)).map(([,q])=>q)).then(()=>{for(const f of fades.values())f.start=-Infinity;dissolve();});
+  }};
 }

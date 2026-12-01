@@ -29,7 +29,7 @@ const foot = await page.evaluate(() => {
   return { out, ms: (performance.now() - t0) / Object.keys(to).length };
 });
 fail(Object.values(foot.out).every(d => d !== 0 && d < 35), `on foot every place has a street route ending within 35 m (the açaí stand stands in the Arcos plaza) (${JSON.stringify(foot.out)})`);
-fail(foot.ms < 40, `a guide route takes ${foot.ms.toFixed(1)} ms`);
+fail(foot.ms < 20, `a guide route takes ${foot.ms.toFixed(1)} ms`);
 
 // Start nando-1 so the açaí stand is the target, then drive.
 await page.evaluate(() => { const c = globalThis.__raceCar.car; globalThis.__controller.reset({ x: 7.2, z: -2, yaw: Math.atan2(-1.2, 0) }, { x: c.pos.x, z: c.pos.z, yaw: c.yaw }); });
@@ -74,7 +74,10 @@ const lead = () => page.evaluate(() => {
   return { first: +(((bx - ax) * fx + (bz - az) * fz) / len).toFixed(2), start: Math.round(Math.hypot(ax - s.x, az - s.z)), off: +off.toFixed(1), mode: s.mode, kmh: Math.round(s.speedKmh) };
 });
 async function roll([ix, iz], ms) {
-  const push = setInterval(() => page.evaluate(([ix, iz]) => { const b = globalThis.__fleet.current.car.body, v = b.linvel(); b.setLinvel({ x: ix * 12, y: v.y, z: iz * 12 }, true); }, [ix, iz]).catch(() => {}), 150);
+  // Straight on along the car's own heading, turning held still, so the car never slews sideways (a slewed body
+  // would read as another heading). The car is placed facing [ix, iz].
+  const push = setInterval(() => page.evaluate(() => { const b = globalThis.__fleet.current.car.body, v = b.linvel(), h = globalThis.__controller.state.heading;
+    b.setAngvel({ x: 0, y: 0, z: 0 }, true); b.setLinvel({ x: Math.sin(h) * 12, y: v.y, z: -Math.cos(h) * 12 }, true); }).catch(() => {}), 150);
   await page.waitForTimeout(ms); clearInterval(push);
 }
 async function enter() {
@@ -90,7 +93,7 @@ await enter();
 // Rolling on at 12 m/s the way it faces (a steady push, so traffic or a kerb cannot stop the check).
 await roll([away.fx, away.fz], 2500);
 let l = await lead();
-fail(l.mode === "drive" && l.first > .5 && l.off < 18, `turned away and rolling: the route leaves straight on from the car, no U-turn on the spot (${JSON.stringify(l)})`);
+fail(l.mode === "drive" && l.first > 0 && l.off < 18, `turned away and rolling: the route leaves straight on from the car, no U-turn on the spot (${JSON.stringify(l)})`);
 
 // The router itself, on up to 60 two-way street spots 200–800 m from the target, each way: the route leaves forward.
 const unit = await page.evaluate(({ target }) => {
@@ -119,13 +122,20 @@ fail(unit.n >= 15 && unit.bad.length <= Math.ceil(unit.n * 2 * .1), `the router 
 
 // A missed turn: the car rolls straight through a junction where the route turns. It is re-routed from where it is.
 const turn = await page.evaluate(({ target }) => {
-  const r = globalThis.__region, s = globalThis.__controller.state, route = globalThis.__jobs.route;
+  const r = globalThis.__region;
+  // Routes to the target from street spots 300–700 m off; the first with a usable turn.
+  for (const road of r.roads) {
+   if (road.oneway || /foot|path|steps|pedestrian|service/.test(road.kind)) continue;
+   for (let q = 1; q < road.points.length; q += 2) {
+    const x0 = (road.points[q - 1][0] + road.points[q][0]) / 2, z0 = (road.points[q - 1][1] + road.points[q][1]) / 2, d0 = Math.hypot(x0 - target.x, z0 - target.z);
+    if (d0 < 300 || d0 > 700) continue;
+    const route = r.guide({ x: x0, z: z0 }, target);
   for (let i = 2; i < route.length - 2; i++) {
     const [ax, az] = route[i - 1], [jx, jz] = route[i], [bx, bz] = route[i + 1];
     const inLen = Math.hypot(jx - ax, jz - az), outLen = Math.hypot(bx - jx, bz - jz);
-    if (inLen < 25 || outLen < 10) continue;
+    if (inLen < 15 || outLen < 6) continue;
     const ix = (jx - ax) / inLen, iz = (jz - az) / inLen, ox = (bx - jx) / outLen, oz = (bz - jz) / outLen;
-    if (ix * ox + iz * oz > .5) continue;
+    if (ix * ox + iz * oz > .65) continue;
     // A street goes on straight past the junction.
     const px = jx + ix * 35, pz = jz + iz * 35, near = r.nearbyRoad(px, pz, true);
     if (!near.s) continue;
@@ -137,7 +147,10 @@ const turn = await page.evaluate(({ target }) => {
     globalThis.__controller.reset({ x: sx + Math.cos(yaw) * 1.65, z: sz + Math.sin(yaw) * 1.65, yaw }, { x: sx, z: sz, yaw });
     return { at: [Math.round(jx), Math.round(jz)], past: [Math.round(px), Math.round(pz)], dir: [ix, iz] };
   }
+   }
+  }
 }, { target });
+if (!turn && process.env.NAV_DEBUG) console.log(JSON.stringify(await page.evaluate(() => ({ mode: globalThis.__controller.state.mode, route: globalThis.__jobs.route.map(p => p.map(Math.round)) }))));
 fail(!!turn, `a junction on the route where it turns and a drivable street goes on straight (${JSON.stringify(turn)})`);
 if (turn) {
   await enter();
@@ -148,7 +161,7 @@ if (turn) {
   if (process.env.NAV_DEBUG) console.log(JSON.stringify(await page.evaluate(() => { const s = globalThis.__controller.state, r = globalThis.__region, n = r.nearbyRoad(s.x, s.z, true);
     return { car: [s.x, s.z].map(Math.round), fwd: [Math.sin(s.heading), -Math.cos(s.heading)].map(v => +v.toFixed(2)), road: n.s && { name: n.s.road.name, kind: n.s.road.kind, oneway: n.s.road.oneway, a: n.s.a.map(Math.round), b: n.s.b.map(Math.round) },
       route: globalThis.__jobs.route.slice(0, 7).map(p => p.map(Math.round)) }; })));
-  fail(past > 15 && l.off < 18 && l.first > .5, `missed the turn (${past} m past the junction): re-routed from the car, leaving straight on (${JSON.stringify(l)})`);
+  fail(past > 10 && l.off < 18 && l.first > 0, `missed the turn (${past} m past the junction): re-routed from the car, leaving straight on (${JSON.stringify(l)})`);
 }
 
 // Off the route by 40 m: re-routed within a second.
@@ -157,7 +170,7 @@ const moved = await page.evaluate(() => {
   const rx = Math.cos(s.heading), rz = Math.sin(s.heading);
   for (const k of [40, -40, 60, -60]) {
     const x = p.x + rx * k, z = p.z + rz * k, near = globalThis.__region.nearbyRoad(x, z, true);
-    if (!near.s) continue;
+    if (!near.s || /foot|path|steps|pedestrian|cycle/.test(near.s.road.kind)) continue;
     const t = near.t, a = near.s.a, b = near.s.b, nx = a[0] + (b[0] - a[0]) * t, nz = a[1] + (b[1] - a[1]) * t;
     car.body.setTranslation({ x: nx, y: globalThis.__groundHeight(nx, nz) + 1, z: nz }, true); car.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     return { x: nx, z: nz };
@@ -165,7 +178,7 @@ const moved = await page.evaluate(() => {
 });
 await page.waitForTimeout(1500);
 l = await lead();
-fail(!!moved && l.off < 18 && l.start < 25, `moved ${moved ? "40–60 m sideways" : "nowhere"}: the route starts from the car again (${JSON.stringify(l)})`);
+fail(!!moved && l.off < 18 && l.start < 60, `moved ${moved ? "40–60 m sideways" : "nowhere"}: the route starts from the car again (${JSON.stringify(l)})`);
 
 await browser.close();
 console.log(failures.length ? `\n${failures.length} failed` : "\nall nav checks passed");

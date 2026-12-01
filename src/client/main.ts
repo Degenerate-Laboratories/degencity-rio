@@ -20,7 +20,6 @@ import {createCityFleet} from "./city-fleet";
 import {createRaceCar} from "./race-car";
 import {createHeat} from "./heat";
 import {CastPerson,createCastRenderer,people} from "./cast-person";
-import {createNet} from "./net";
 import {createCityInjuries} from "./city-injury";
 import {createCityGun} from "./city-gun";
 import {createCashDrops,createDeliveries,createMugging,reais,save,wallet} from "./money";
@@ -47,6 +46,9 @@ import {cityOutput,unlockAudio} from "./audio-context";
 import {createChopper} from "./chopper";
 import {createStory,type Story,type StoryWorld} from "../story";
 import {rideEngine} from "../story/ride-engine";
+import {og} from "@opengamehq/sdk";
+// Boot stages are marked boot:<stage> on the performance timeline, to time loading against OpenGame's budget.
+performance.mark("boot:main-module");
 
 function el<K extends HTMLElement = HTMLElement>(id: string) { return document.getElementById(id) as K; }
 
@@ -151,8 +153,7 @@ let honkWait=2,nearShout=0,aimWait=0,lastStars=0,cellRadar:{x:number;z:number;co
 let graphics:ReturnType<typeof createGraphicsPanel>|undefined;
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let fleet:ReturnType<typeof createCityFleet>|undefined;
-let player:CastPerson|undefined,net:ReturnType<typeof createNet>|undefined,netWait=0,netX=0,netZ=0;
-const netLean=new T.Euler(0,0,0,"YXZ"),netQuat=new T.Quaternion();
+let player:CastPerson|undefined;
 const playerHit=new T.Vector3(),playerDirection=new T.Vector3(),aimDirection=new T.Vector3();
 let castRenderer:Awaited<ReturnType<typeof createCastRenderer>>;
 let injuries:Awaited<ReturnType<typeof createCityInjuries>>|undefined;
@@ -334,26 +335,6 @@ function frame(time: number) {
     }
   }
   story?.update(dt);
-  if(net){
-    net.update(dt);
-    if((netWait-=dt)<=0 && !story?.quiet){
-      netWait=.1;
-      const c=cityCar?.city.car,s=controller.state,moved=dt?Math.hypot(s.x-netX,s.z-netZ)/.1:0;
-      const m=player?.id;
-      if(!onFoot && c){
-        // The car they are in, so others draw it: a taken city car by its body type, the race car by its spec.
-        const r=c.body.rotation(),e=netLean.setFromQuaternion(netQuat.set(r.x,r.y,r.z,r.w)),skin=fleet?.current.skin,k=(n:number)=>Math.round(n*1e3)/1e3;
-        net.send({t:"s",x:c.pos.x,y:c.pos.y,z:c.pos.z,h:c.yaw,p:"seat",m,v:{k:skin?.type??c.spec.id,c:skin?.paint??c.spec.colors[0],taxi:skin?.taxi,
-          pi:k(-e.x),ro:k(-e.z),st:k(c.steer),br:c.brakeLight>.1}});
-      }
-      else {
-        // Bare-handed, a strike made standing shows as its punch (on the move, the gait: the clip is stand-in-place) and a fight just had as the guard, so others see the same blows.
-        const f=gun?.held===0?gun.thrown:undefined,gait=moved>3.5?"jog":moved>.4?"walk":"idle",p=f&&f.ago<.75&&gait==="idle"?"punch":f&&f.ago<4&&gait==="idle"?"fight":gait;
-        net.send({t:"s",x:s.x,y:groundHeightAt(s.x,s.z,camera.position.y),z:s.z,h:s.heading,p,m,...(p==="punch"&&{a:f!.name,n:f!.n})});
-      }
-      netX=s.x;netZ=s.z;
-    }
-  }
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
@@ -486,6 +467,8 @@ function begin() {
   started = true; startedAt=performance.now();
   el("entry").hidden=true; el("hud").hidden=false;
   controller.setActive(true); canvas.focus(); hud(startedAt); hudView.start();
+  // OpenGame times "time to playable" to this call: the first frame drawn after Play, with the player in control.
+  requestAnimationFrame(()=>og.ready());
   // Left while wanted: the police are still looking (free roam only), and the save forgets it once they have the scent.
   if(storyStart===undefined && !campaign && save.stars){heat?.restore(save.stars);save.stars=0;}
   if(storyStart!==undefined || campaign){
@@ -524,16 +507,20 @@ async function boot() {
   const temporal=webgpu&&advancedWater;
   renderer = new T.WebGPURenderer({canvas,antialias:!temporal,forceWebGL,reversedDepthBuffer:webgpu,trackTimestamp:profile&&webgpu});
   await renderer.init();
+  performance.mark("boot:renderer");
   canvas.dataset.renderer = "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2";
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.03; resize();
   renderer.shadowMap.enabled=true;
   castRenderer=await createCastRenderer(scene);
+  performance.mark("boot:cast-renderer");
   lighting = await lightWorld(scene);
+  performance.mark("boot:lighting");
   const native=canvas.dataset.renderer==="WebGPU";
   // WebGPU draws forest and street trees with the botanical renderer. WebGL 2 keeps the simpler trees.
   if(native)forest=startForest(scene,renderer);
   details=createDistrictScenes(scene);regional=await createRegionalCity();scene.add(regional.group);
+  performance.mark("boot:regional-city");
   streetLights=createRoadLighting();scene.add(streetLights.group);
   aqueduct=createAqueduct();aqueduct.update(0);scene.add(aqueduct.group);
   harbour=createHarbour();scene.add(harbour.group);
@@ -555,7 +542,9 @@ async function boot() {
   // the original hatchback with no physics world, street life, gun or heat.
   const wanted=new URLSearchParams(location.search).get("car")??"trovao",raceId=wanted==="hatch"?null:wanted;
   // ?lap=<circuit id> plays a preview lap: the hatchback drives the circuit by itself on closed roads.
+  performance.mark("boot:before-race-car");
   cityCar=!lap&&raceId?await createRaceCar(scene,raceId,region.car("lapa"),{knockLamp:(x,z)=>streetLights.knock(x,z),traffic,mayhem:n=>heat?.add(n)}):undefined;
+  performance.mark("boot:race-car");
   // Play clicked while the world loaded ran before the race car existed: start its engine now.
   if(requested&&cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput());
   const raceCar=lap?createPreviewLap(scene,lap):cityCar;
@@ -570,6 +559,7 @@ async function boot() {
   // On foot the player carries the combat gym's sidearm, firing into the same physics world the car drives in.
   const drive=cityCar;
   if(drive){
+  performance.mark("boot:before-injuries");
     injuries=await createCityInjuries(scene,drive.city,groundHeight,carBlocked,(x,z,r)=>traffic.vehiclesNear(x,z,r).map(c=>{
       const bound=drive.life.bodies?.bound.get(c);
       if(!bound || bound.mode==="follow")return c;
@@ -586,9 +576,9 @@ async function boot() {
   }
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,roofed:(x,z)=>!!venues?.rooms.roofed(x,z),shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
     boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(15);hudView.toast("Helicopter down");}});
+  performance.mark("boot:before-gun");
   if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},solid:carBlocked,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
     air:chopper,fired:at=>{
-      const d=camera.getWorldDirection(aimDirection);net?.send({t:"shot",from:at,to:{x:at.x+d.x*60,y:at.y+d.y*60,z:at.z+d.z*60}});
       roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");},
     // A fighter squares up to the player; anyone else, or a fighter beaten under 35, runs, and those close by take fright.
     punched:person=>{
@@ -654,41 +644,11 @@ async function boot() {
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region});
-  // Online play is optional: the game starts at once and others join in as the room connects.
-  let wasOnline=false,lastPeers=0,joinedRoom=false,lostAt=0;
-  let skyHeld=false;
-  net=createNet(scene,{
-    vehicles:traffic.remoteVehicles,
-    sky:{
-      get:()=>lighting.clock,
-      set(hour,weather){if(lighting.clock.auto)skyHeld=true;lighting.setHour(hour);if(skyHeld)lighting.setWeather(weather as "clear");},
-      release(){if(skyHeld)lighting.setWeather("auto");skyHeld=false;},
-      night:()=>lighting.clock.night,
-    },
-    shot(from,to){
-      gun?.incoming(from,to);
-      const street=cityCar?.city.sim.street;
-      if(street)for(const p of street.threat("shot",from.x,from.z,48,8))citySound.shout(p,"gun");
-      roadPanic(from,45,10);
-    },
-    status(online,peers){
-      canvas.dataset.online=String(online);canvas.dataset.peers=String(peers);
-      // Cash and weapons are the player's own (the soft account) and come along into a room. The street's loose
-      // cash, robberies and jobs belong to the visit: a reconnect inside the 45 s window is the same visit and keeps them.
-      if(online && !wasOnline){
-        if(!joinedRoom||performance.now()-lostAt>45000){cashDrops?.clear();mugging?.clear();deliveries?.fail();jobs?.drop();venues?.close();}
-        joinedRoom=true;hudView.toast(`Online · room ${net?.room ?? "rio"}`);
-      }
-      if(!online && wasOnline){lostAt=performance.now();hudView.toast("Offline · playing solo");}
-      if(peers>lastPeers)hudView.toast(`Player joined · ${peers+1} in the room`);
-      else if(peers<lastPeers)hudView.toast(`Player left · ${peers+1} in the room`);
-      wasOnline=online;lastPeers=peers;
-    },
-  });
-  Object.assign(globalThis,{__net:net});
   fauna=createFauna(region,native);scene.add(fauna.group);
   beachSurface=await createBeachSurface();scene.add(beachSurface.mesh);
+  performance.mark("boot:beach");
   ocean=await createOcean(renderer,scene,region,native&&advancedWater,lighting,beachSurface,camera);lighting.attachOcean(ocean);
+  performance.mark("boot:ocean");
   track(start.x,start.z);controller.setActive(false);
   // ?at=<map stop> opens the world there, for review links such as /?start=1&at=copa.
   const at=new URLSearchParams(location.search).get("at");
@@ -703,18 +663,26 @@ async function boot() {
     details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;
   }
   await regional.waitForTiles();
+  performance.mark("boot:tiles");
   // Bake the leaf and impostor atlases behind the loading screen: one render per step.
   for(let i=0;forest && !forest.ready && i<600;i++){forest.update(camera,0);await new Promise(r=>setTimeout(r));}
+  performance.mark("boot:forest");
   details.update(0);
   lighting.follow(camera,0);
   canvas.dataset.ocean=ocean.update(0,camera);
-  await ocean.compile();
+  // Nothing animates behind the loading screen, so let three's boot compile yield to the main thread (scheduler.yield)
+  // instead of waiting a whole frame every 8 ms: three takes that path when the document reports hidden.
+  Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});
+  try{await ocean.compile();}finally{Reflect.deleteProperty(document,"hidden");}
+  performance.mark("boot:ocean-compile");
   ocean.render(0);
   const gpu = renderer.backend as {device?: {queue: {onSubmittedWorkDone():Promise<void>}}};
   await gpu.device?.queue.onSubmittedWorkDone();
+  performance.mark("boot:gpu-drain");
   window.addEventListener("resize",resize);
   graphics=createGraphicsPanel(renderer,scene,ocean.post,resize);el("graphics-button").onclick=()=>graphics?.toggle();
   await renderer.setAnimationLoop(frame);
+  performance.mark("boot:loop");
   ready = true; canvas.dataset.ready="true";
   if (requested) begin();
   if (import.meta.env.PROD && "serviceWorker" in navigator) {
@@ -731,7 +699,7 @@ void boot().catch(error => {
 window.addEventListener("pagehide",e => {
   if (ready) store();
   if (e.persisted) return;
-  encounters.clear();story?.dispose();net?.dispose();
+  encounters.clear();story?.dispose();
   streetLights?.dispose();
   void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
   if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();

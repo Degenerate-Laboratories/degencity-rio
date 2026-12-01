@@ -44,9 +44,11 @@ const lotL = (across: number, back: number) => ({ x: line.x - line.fz * across -
 const gold: Pose = { ...lotL(9, 5), yaw: line.yaw };
 // The driver's door of the gold coupé, and the spot the objective asks the player to reach.
 const door = from(gold, 0, -2.2);
-// The grid: the player ahead on the left, Faísca behind on the right.
-const grid = raceGrid("lapa");
-const gridPlayer: Pose = { x: grid.player.x, z: grid.player.z, yaw: grid.player.yaw };
+// The grid: the player ahead on the left, Faísca behind on the right. Planned on first use, not at module load: it
+// routes the lap over the road graph (about 0.4 s of boot otherwise).
+let planned: ReturnType<typeof raceGrid> | undefined;
+const grid = () => planned ??= raceGrid("lapa");
+const gridPlayer = (): Pose => ({ x: grid().player.x, z: grid().player.z, yaw: grid().player.yaw });
 
 // Night holds from about 18:30 to 05:30. The sun is warmest at 17:30 and 06:30.
 // The sun sets at 18 and rises at 6 in src/client/light.ts; half an hour either side it is still full day.
@@ -71,12 +73,12 @@ export const act1Stage: Record<string, SceneStage> = {
   // Out of the forecourt, onto the road and up to the grid behind the start line.
   "1.03": {
     at: gold, hour: NIGHT, weather: "clear", cruise: 8,
-    route: [[253.2, 97.4], [grid.player.x, grid.player.z]],
+    get route(): [number, number][] { return [[253.2, 97.4], [grid().player.x, grid().player.z]]; },
     seats: duo,
   },
   // The staged race: the player's physics car on the grid, Faísca's black Onça behind, gates round the lap.
   "1.04": {
-    at: gridPlayer, car: gridPlayer, inCar: true, hour: NIGHT, weather: "clear", seats: duo,
+    get at() { return gridPlayer(); }, get car() { return gridPlayer(); }, inCar: true, hour: NIGHT, weather: "clear", seats: duo,
     on: {
       "race:start": async ({ world, ui, wait, until, eachFrame }) => {
         const host = world.race;
@@ -116,13 +118,13 @@ export const act1Stage: Record<string, SceneStage> = {
   },
   // Kerb wide on both cars back at the line, the crowd spilling in.
   "1.05": {
-    at: kerb(gridPlayer), car: gridPlayer, hour: NIGHT, weather: "clear",
-    shot: { kind: "fixed", ...above(from(gridPlayer, 9, 5), 1.7), look: above(gridPlayer, 0.9) },
+    get at() { return kerb(gridPlayer()); }, get car() { return gridPlayer(); }, hour: NIGHT, weather: "clear",
+    get shot() { return { kind: "fixed" as const, ...above(from(gridPlayer(), 9, 5), 1.7), look: above(gridPlayer(), 0.9) }; },
     leave: () => { lapaRace?.dispose(); lapaRace = undefined; },
   },
   // The lap home: down Rua Joaquim Silva to the kerb at the hall, alone. The memory takes over a quarter in.
   "1.06": {
-    at: gridPlayer, hour: NIGHT, weather: "clear", cruise: 8,
+    get at() { return gridPlayer(); }, hour: NIGHT, weather: "clear", cruise: 8,
     route: [[253.2, 97.4], [204.1, 78.4], [54.6, 87.5], [20.3, 37.4]],
     seats: { "LÉO": "driver" },
   },

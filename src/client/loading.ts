@@ -1,3 +1,7 @@
+import "./preload";
+import {og} from "@opengamehq/sdk";
+// The OpenGame handshake starts first, before the world loads; off OpenGame it resolves at once and does nothing.
+void og.init();
 import {unlockAudio} from "./audio-context";
 // Keep the illustrated entry responsive while the larger world module starts.
 const entry = document.getElementById("entry")!;

@@ -2,10 +2,14 @@ import * as T from "three/webgpu";
 import deckUrl from "./data/street-deck.bin?url";
 import {readStreetPlan,roadLevel,walkLevel,StreetHeights,type StreetTile,type Indices} from "./street-plan";
 
-export async function loadStreetDeck() {
-  const response = await fetch(deckUrl);
-  if(!response.ok)throw new Error("Rio street deck "+response.status);
-  return readStreetPlan(await response.arrayBuffer());
+/** The street deck, fetched and read once: the city's tiles and the car's ground share it (both only read it). */
+let deck:Promise<ReturnType<typeof readStreetPlan>>|undefined;
+export function loadStreetDeck() {
+  return deck??=(async()=>{
+    const response = await fetch(deckUrl);
+    if(!response.ok){deck=undefined;throw new Error("Rio street deck "+response.status);}
+    return readStreetPlan(await response.arrayBuffer());
+  })();
 }
 
 export function drawStreetTile(group:T.Group,tile:StreetTile,cell:number,scale:number,ground:(x:number,z:number)=>number,

@@ -92,6 +92,8 @@ Five-minute score is **100 per event completed + 25 per distinct district reache
 
 ## Online
 
+**Removed 2026-12-01 (owner): the game is single player.** The client's room code (`net.ts`) and its check are gone; the edge Worker's `Room` Durable Object is still deployed and unused. The design below is kept for reference.
+
 Create a public room or join a public list directly. Auto-assign a session display label and icon. Show the multiplayer host IP disclosure on the Online screen next to Join or Create. The browser keeps an opaque reconnect ticket in memory for the live connection and a 45-second reconnect window. It is sent automatically, with no player-entered credentials or code.
 
 What ships now (`src/client/net.ts`, `make check-net`): a relay room where each player sends its position, pose, character and the car it is in ten times a second, and its shots. Others draw that player as their own character, and their car as the race car model or the city body they took. The player who has been in the room longest keeps everyone's hour and weather. Walkers, traffic, wrecks and police still run separately in each window: a shot frightens each window's own crowd. Cash, dropped stacks and deliveries are each window's own too. Each player's cash and weapons come from their own soft account and go with them into a room. When a room is joined any stacks, robbery or delivery under way are dropped; a reconnect within the 45-second window keeps them.
