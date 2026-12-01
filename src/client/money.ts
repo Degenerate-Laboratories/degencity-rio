@@ -252,10 +252,10 @@ export function createDeliveries(scene: T.Scene, hooks: {
     line(at: Spot) {
       const to = target();
       if (!job || !to) return;
-      return `${job.stage === "pickup" ? "PEGAR " + job.kind.toUpperCase() : "ENTREGA"} · ${clock(job.left)} · ${Math.round(Math.hypot(to.x - at.x, to.z - at.z) / 10) * 10} m`;
+      return `${job.stage === "pickup" ? (job.kind === "Pacote" ? "PICK UP PACKAGE" : "PICK UP PRODUCT") : "DELIVER"} · ${clock(job.left)} · ${Math.round(Math.hypot(to.x - at.x, to.z - at.z) / 10) * 10} m`;
     },
     /** Lost: knocked down, or off to another district. */
-    fail(text = "Entrega perdida") { end(text); },
+    fail(text = "Delivery lost") { end(text); },
     update(dt: number, at: Spot) {
       time += dt; rest -= dt;
       const to = target();
@@ -263,13 +263,13 @@ export function createDeliveries(scene: T.Scene, hooks: {
       const d = Math.hypot(to.x - at.x, to.z - at.z);
       // Far ground has no buildings yet: once it has streamed in, a spot under a wall moves to the road's middle.
       if (!job.checked && d < 150) { job.checked = true; if (hooks.solid(to.x, to.z, .6)) Object.assign(to, to.centre); }
-      if ((job.left -= dt) <= 0) return end("Tempo esgotado · entrega perdida");
+      if ((job.left -= dt) <= 0) return end("Out of time · delivery lost");
       if (job.stage === "pickup" && d < 4) {
         job.stage = "dropoff"; job.left = leg(job.pickup, job.dropoff); job.checked = false;
-        if (job.kind === "Produto") { hooks.heat(4); hooks.toast("Produto quente · a polícia tá de olho"); }
-        else hooks.toast("Pacote na mão · leva pra " + region.roadName(job.dropoff.x, job.dropoff.z));
+        if (job.kind === "Produto") { hooks.heat(4); hooks.toast("Hot product · the police are watching"); }
+        else hooks.toast("Package in hand · take it to " + region.roadName(job.dropoff.x, job.dropoff.z));
       } else if (job.stage === "dropoff" && d < 5) {
-        wallet.earn(job.pay); hooks.paid(); hooks.toast("Entrega feita · +" + reais(job.pay), "cash"); end();
+        wallet.earn(job.pay); hooks.paid(); hooks.toast("Delivered · +" + reais(job.pay), "cash"); end();
         return;
       }
       const now = target()!, yellow = job.stage === "pickup";

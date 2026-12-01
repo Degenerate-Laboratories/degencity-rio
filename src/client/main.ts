@@ -63,17 +63,17 @@ let favour=-Infinity;
 function subtitle(pt:string,en?:string){const s=el("subtitles");s.textContent=pt;if(en){const e=document.createElement("small");e.textContent=en;s.append(e);}}
 // Phone contacts. Fictional people and services; the cast's own numbers go to voicemail until the writer gives them lines.
 const contacts:Contact[]=[
-  {name:"Beto",note:"Oficina · traz o carro",call:()=>controller.state.mode==="drive"?["Você já tá no carro, parceiro.","You're already in the car, pal."]:bringCar()?["Teu carro tá aí do lado. Cuida dele.","Your car's right next to you. Take care of it."]:["Não consigo chegar aí. Vai pra rua que eu levo.","I can't get there. Get to a street and I'll bring it."]},
-  {name:"Dona Célia",note:"Advogada · uma estrela a menos",call:()=>{
+  {name:"Beto",note:"Garage · brings your car",call:()=>controller.state.mode==="drive"?["Você já tá no carro, parceiro.","You're already in the car, pal."]:bringCar()?["Teu carro tá aí do lado. Cuida dele.","Your car's right next to you. Take care of it."]:["Não consigo chegar aí. Vai pra rua que eu levo.","I can't get there. Get to a street and I'll bring it."]},
+  {name:"Dona Célia",note:"Lawyer · one star less",call:()=>{
     if(!heat?.stars)return ["Tá tudo limpo, querido. Me liga quando precisar.","You're clean, dear. Call me when you need me."];
     if(performance.now()-favour<120000)return ["Já te ajudei hoje. Se vira um pouco.","I already helped you today. Manage on your own a bit."];
     favour=performance.now();heat.drop();return ["Deixa comigo. Some por um tempo.","Leave it to me. Lie low for a while."];}},
-  {name:"Táxi Mar Azul",note:"Viagem rápida pelo mapa",call:()=>{setTimeout(openMap,900);return ["Pra onde, chefe? Escolhe no mapa.","Where to, boss? Pick it on the map."];}},
-  {name:"Disque-Bagunça",note:"Chama a polícia",call:()=>{heat?.add(14);return ["Quer barulho? Já liguei pra eles.","Want trouble? I've already called them."];}},
-  ...["Lia Nascimento","Davi Vale","Beatriz Rocha","Nando Lima"].map(name=>({name,note:"Caixa postal",call:()=>[`Caixa postal de ${name}. Deixe seu recado após o sinal.`,`${name}'s voicemail. Leave a message after the tone.`] as [string,string]})),
+  {name:"Táxi Mar Azul",note:"A quick ride across the map",call:()=>{setTimeout(openMap,900);return ["Pra onde, chefe? Escolhe no mapa.","Where to, boss? Pick it on the map."];}},
+  {name:"Disque-Bagunça",note:"Calls the police",call:()=>{heat?.add(14);return ["Quer barulho? Já liguei pra eles.","Want trouble? I've already called them."];}},
+  ...["Lia Nascimento","Davi Vale","Beatriz Rocha","Nando Lima"].map(name=>({name,note:"Voicemail",call:()=>[`Caixa postal de ${name}. Deixe seu recado após o sinal.`,`${name}'s voicemail. Leave a message after the tone.`] as [string,string]})),
 ];
 const hudView=createHud({
-  weapons:()=>gun?.weapons()??[{id:"unarmed",name:"Desarmado"}],
+  weapons:()=>gun?.weapons()??[{id:"unarmed",name:"Unarmed"}],
   current:()=>gun?.held??0,
   equip:i=>{if(!story?.quiet)gun?.equip(i);},
   contacts,
@@ -233,7 +233,7 @@ function hud(time: number) {
   else el("job").textContent=jobLine??"";
   canvas.dataset.mode = s.mode;
   const live=!story?.quiet && (heat?.health??100)>0,venue=live?jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
-  el("hint").textContent = venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Assaltar" : s.canEnter ? "E  ·  Enter car" : driving ? (s.canExit ? "E  ·  Leave car" : "") :
+  el("hint").textContent = venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? "E  ·  Enter car" : driving ? (s.canExit ? "E  ·  Leave car" : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "");
   drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,target?jobs!.route:[],cellRadar,target?"#"+target.color.toString(16).padStart(6,"0"):undefined);
   canvas.dataset.traffic=String(traffic.group.userData.activeCars);
@@ -443,7 +443,7 @@ showChaos();
 let wipeAsked=0;
 el("new-game").onclick=()=>{
   if(performance.now()-wipeAsked>3000){wipeAsked=performance.now();el("new-game").textContent="Click again to start over";setTimeout(()=>el("new-game").textContent="New game",3000);return;}
-  wipeAsked=0;el("new-game").textContent="New game";gun?.strip();wallet.reset();jobs?.clear();save.write([]);hudView.toast("Novo jogo · R$ 100 e mãos vazias");
+  wipeAsked=0;el("new-game").textContent="New game";gun?.strip();wallet.reset();jobs?.clear();save.write([]);hudView.toast("New game · R$ 100 and empty hands");
 };
 // Pick your character (E11): any look in the roster, the cast first. Saved, and what others see in a room.
 const lookPick=el<HTMLSelectElement>("look");
@@ -453,7 +453,7 @@ lookPick.onchange=()=>{
   save.look=lookPick.value;keep();jobs?.dress();
   if(player){player.dispose();player=new CastPerson(save.look,"player",scene);player.hideBody=controller.state.mode==="foot";}
 };
-el("chaos").onclick=()=>{chaos.set(!chaos.on);chaosSince=performance.now();chaosStars=0;showChaos();hudView.toast(chaos.on?"Modo caos · sobreviva":"Modo caos desligado");};
+el("chaos").onclick=()=>{chaos.set(!chaos.on);chaosSince=performance.now();chaosStars=0;showChaos();hudView.toast(chaos.on?"Chaos mode · survive":"Chaos mode off");};
 el("sound").onclick = () => {
   ambience.enabled = !ambience.enabled;
   el("sound").setAttribute("aria-pressed",String(ambience.enabled)); el("sound").textContent = ambience.enabled ? "Sound on" : "Sound off";
@@ -583,7 +583,7 @@ async function boot() {
       where:()=>{const s=controller.state,l=camera.getWorldDirection(aimDirection),f=Math.hypot(l.x,l.z)||1;return {x:s.x,z:s.z,ux:l.x/f,uz:l.z/f};}});
   }
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,roofed:(x,z)=>!!venues?.rooms.roofed(x,z),shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
-    boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(15);hudView.toast("Helicóptero abatido");}});
+    boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(15);hudView.toast("Helicopter down");}});
   if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},solid:carBlocked,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
     air:chopper,fired:at=>{
       const d=camera.getWorldDirection(aimDirection);net?.send({t:"shot",from:at,to:{x:at.x+d.x*60,y:at.y+d.y*60,z:at.z+d.z*60}});
@@ -619,8 +619,8 @@ async function boot() {
       show(stars,health){
         canvas.dataset.heat=String(stars);canvas.dataset.health=String(Math.round(health));
         hudView.heat(stars,heat?.searching??false);hudView.health(health);
-        if(stars>lastStars)hudView.toast(stars>=3&&lastStars<3?"Procurado · helicóptero a caminho":`Procurado · ${stars} ${stars>1?"estrelas":"estrela"}`);
-        else if(stars<lastStars)hudView.toast(stars?"Perderam sua pista · uma estrela a menos":"Livre · a polícia desistiu");
+        if(stars>lastStars)hudView.toast(stars>=3&&lastStars<3?"Wanted · helicopter on the way":`Wanted · ${stars} ${stars>1?"stars":"star"}`);
+        else if(stars<lastStars)hudView.toast(stars?"They lost your trail · one star less":"Free · the police gave up");
         lastStars=stars;chaosStars=Math.max(chaosStars,stars);
       },
       down(){
@@ -629,8 +629,8 @@ async function boot() {
         // In Chaos mode the notice carries how long the player lasted, the most stars reached and the best time.
         const lasted=Math.round((performance.now()-chaosSince)/1000),clock=(s:number)=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
         const bill=story?.quiet?0:Math.min(wallet.cash,Math.max(100,Math.round(wallet.cash*.1)));
-        el("down").innerHTML=`<b>${chaos.on?`DERRUBADO · ${clock(lasted)} · ${"★".repeat(chaosStars)||"sem estrelas"} · recorde ${clock(chaos.best(lasted))}`:"DERRUBADO"}</b>`+
-          (story?.quiet?"":`<small>Hospital · −${reais(bill)} · armas perdidas</small>`);
+        el("down").innerHTML=`<b>${chaos.on?`KNOCKED DOWN · ${clock(lasted)} · ${"★".repeat(chaosStars)||"no stars"} · best ${clock(chaos.best(lasted))}`:"KNOCKED DOWN"}</b>`+
+          (story?.quiet?"":`<small>Hospital · −${reais(bill)} · weapons lost</small>`);
         el("down").hidden=false;deliveries?.fail();venues?.close();
         // Billed and stripped at once and saved, so a reload during the notice is no way out of it.
         if(!story?.quiet){wallet.spend(bill);gun?.strip();save.write([]);}
@@ -675,11 +675,11 @@ async function boot() {
       // cash, robberies and jobs belong to the visit: a reconnect inside the 45 s window is the same visit and keeps them.
       if(online && !wasOnline){
         if(!joinedRoom||performance.now()-lostAt>45000){cashDrops?.clear();mugging?.clear();deliveries?.fail();jobs?.drop();venues?.close();}
-        joinedRoom=true;hudView.toast(`Online · sala ${net?.room ?? "rio"}`);
+        joinedRoom=true;hudView.toast(`Online · room ${net?.room ?? "rio"}`);
       }
-      if(!online && wasOnline){lostAt=performance.now();hudView.toast("Offline · jogando sozinho");}
-      if(peers>lastPeers)hudView.toast(`Jogador entrou · ${peers+1} na sala`);
-      else if(peers<lastPeers)hudView.toast(`Jogador saiu · ${peers+1} na sala`);
+      if(!online && wasOnline){lostAt=performance.now();hudView.toast("Offline · playing solo");}
+      if(peers>lastPeers)hudView.toast(`Player joined · ${peers+1} in the room`);
+      else if(peers<lastPeers)hudView.toast(`Player left · ${peers+1} in the room`);
       wasOnline=online;lastPeers=peers;
     },
   });

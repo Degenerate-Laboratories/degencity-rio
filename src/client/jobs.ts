@@ -94,19 +94,19 @@ export function createJobs(scene:T.Scene,hooks:{
     const j=job();
     if(!j){
       const open=givers.filter(g=>offered(g.id)).sort((a,b)=>Math.hypot(a.at.x-s.x,a.at.z-s.z)-Math.hypot(b.at.x-s.x,b.at.z-s.z))[0];
-      return open&&{at:open.at,color:COLOR.giver,text:`Fale com ${open.name} · ${open.at.name}`};
+      return open&&{at:open.at,color:COLOR.giver,text:`Talk to ${open.name} · ${open.at.name}`};
     }
     const step=save.work.job!.step;
     if(step==="need"){
       const at=j.need.shop==="armaria"?armaria:shopSpot(j.need.shop);
-      return at&&{at,color:COLOR.need,text:`Compre ${j.need.label} na ${shopName(j.need.shop)} · ${reais(j.need.price)}`};
+      return at&&{at,color:COLOR.need,text:`Buy ${j.need.label} at ${shopName(j.need.shop)} · ${reais(j.need.price)}`};
     }
-    if(step==="back")return {at:giverOf(j).at,color:COLOR.back,text:`Volte pro ${giverOf(j).name} · ${giverOf(j).at.name}`};
+    if(step==="back")return {at:giverOf(j).at,color:COLOR.back,text:`Go back to ${giverOf(j).name} · ${giverOf(j).at.name}`};
     const t=j.task;
-    if("boost" in t)return hooks.stolen()?{at:t.boost.to,color:COLOR.task,text:`Leve o carro pra ${t.boost.to.name}`}
-      :{at:t.boost.near,color:COLOR.task,text:`Roube um carro · ${t.boost.near.name}`};
+    if("boost" in t)return hooks.stolen()?{at:t.boost.to,color:COLOR.task,text:`Take the car to ${t.boost.to.name}`}
+      :{at:t.boost.near,color:COLOR.task,text:`Steal a car · ${t.boost.near.name}`};
     const who=t.who&&givers.find(g=>g.id===t.who);
-    return {at:t.goto,color:COLOR.task,text:who?`Entregue pro ${who.name} · ${t.goto.name}`:t.take?`Pegue o ${t.take} · ${t.goto.name}`:`Vá até ${t.goto.name}`};
+    return {at:t.goto,color:COLOR.task,text:who?`Bring it to ${who.name} · ${t.goto.name}`:t.take?`Pick up the ${t.take} · ${t.goto.name}`:`Go to ${t.goto.name}`};
   }
   let armaria:Spot={x:0,z:0};
 
@@ -123,24 +123,24 @@ export function createJobs(scene:T.Scene,hooks:{
     for(const g of givers){
       if(!near(s,g.at,2.2))continue;
       const next=offered(g.id);
-      if(next)return {label:`F  ·  Falar com ${g.name}`,use(){save.work.job={id:next.id,step:"need",bag:[]};say(next.open);hooks.toast(`Trampo · ${next.title}`);hooks.saved();}};
-      if(j&&save.work.job!.step==="back"&&j.giver===g.id)return {label:`F  ·  Entregar pro ${g.name}`,use:()=>finish(j)};
+      if(next)return {label:`F  ·  Talk to ${g.name}`,use(){save.work.job={id:next.id,step:"need",bag:[]};say(next.open);hooks.toast(`Job · ${next.title}`);hooks.saved();}};
+      if(j&&save.work.job!.step==="back"&&j.giver===g.id)return {label:`F  ·  Report to ${g.name}`,use:()=>finish(j)};
       if(j&&save.work.job!.step==="task"&&"goto" in j.task&&j.task.who===g.id&&(!j.task.give||save.work.job!.bag.includes(j.task.give)))
-        return {label:`F  ·  Entregar pro ${g.name}`,use(){save.work.job!.bag=save.work.job!.bag.filter(b=>b!==(j.task as {give?:string}).give);say([[`${g.name.toUpperCase()}: Valeu. Fala pro ${giverOf(j).name} que tá tudo certo.`,`Thanks. Tell ${giverOf(j).name} it's all good.`]]);advance("back",`Entregue · volte pro ${giverOf(j).name}`);}};
+        return {label:`F  ·  Hand over to ${g.name}`,use(){save.work.job!.bag=save.work.job!.bag.filter(b=>b!==(j.task as {give?:string}).give);say([[`${g.name.toUpperCase()}: Valeu. Fala pro ${giverOf(j).name} que tá tudo certo.`,`Thanks. Tell ${giverOf(j).name} it's all good.`]]);advance("back",`Handed over · go back to ${giverOf(j).name}`);}};
     }
     for(const st of stands){
       if(!near(s,st.counter,1.6))continue;
       const shop=st.shop,need=j&&save.work.job!.step==="need"&&j.need.shop===shop.id?j.need:undefined;
-      if(need)return {label:`F  ·  Comprar ${need.label} ${reais(need.price)}`,use(){
-        if(!wallet.spend(need.price)){hooks.toast(`Sem grana · falta ${reais(need.price-wallet.cash)}`);return;}
-        save.work.job!.bag.push(need.item);advance("task",`Comprou ${need.label}`);
+      if(need)return {label:`F  ·  Buy ${need.label} ${reais(need.price)}`,use(){
+        if(!wallet.spend(need.price)){hooks.toast(`Not enough cash · ${reais(need.price-wallet.cash)} short`);return;}
+        save.work.job!.bag.push(need.item);advance("task",`Bought ${need.label}`);
       }};
       if(shop.sells){const sells=shop.sells;return {label:`F  ·  ${sells.label} ${reais(sells.price)}`,use(){
-        if(hooks.health()>=100){hooks.toast("Tá de barriga cheia");return;}
-        if(!wallet.spend(sells.price)){hooks.toast(`Sem grana · custa ${reais(sells.price)}`);return;}
-        hooks.heal();hooks.toast(`${sells.label} · vida cheia`);
+        if(hooks.health()>=100){hooks.toast("You're already full");return;}
+        if(!wallet.spend(sells.price)){hooks.toast(`Not enough cash · it costs ${reais(sells.price)}`);return;}
+        hooks.heal();hooks.toast(`${sells.label} · full health`);
       }};}
-      return {label:`${shop.name} · nada pra você hoje`,use(){}};
+      return {label:`${shop.name} · nothing for you today`,use(){}};
     }
   }
 
@@ -158,7 +158,7 @@ export function createJobs(scene:T.Scene,hooks:{
     /** The HUD's two lines, or nothing. */
     line(s:Player){
       const t=target(s),j=job();if(!t)return;
-      const head=j?`${giverOf(j).name.toUpperCase()} · ${j.title.toUpperCase()} ${jobs.filter(o=>o.giver===j.giver).indexOf(j)+1}/${jobs.filter(o=>o.giver===j.giver).length}`:"TRAMPO";
+      const head=j?`${giverOf(j).name.toUpperCase()} · ${j.title.toUpperCase()} ${jobs.filter(o=>o.giver===j.giver).indexOf(j)+1}/${jobs.filter(o=>o.giver===j.giver).length}`:"JOB";
       return {head,text:`${t.text} · ${Math.round(Math.hypot(t.at.x-s.x,t.at.z-s.z)/10)*10} m`};
     },
     /** Joining a room drops the job in hand; what is done stays done. */
@@ -180,11 +180,11 @@ export function createJobs(scene:T.Scene,hooks:{
       // Tasks done by being there.
       const j=job();
       // The gun shop's own panel sells the gun: the need is met once it is owned.
-      if(j&&save.work.job!.step==="need"&&j.need.shop==="armaria"&&hooks.gun()?.owns(j.need.item as WeaponId)){save.work.job!.bag.push(j.need.item);advance("task",`Comprou ${j.need.label}`);}
+      if(j&&save.work.job!.step==="need"&&j.need.shop==="armaria"&&hooks.gun()?.owns(j.need.item as WeaponId)){save.work.job!.bag.push(j.need.item);advance("task",`Bought ${j.need.label}`);}
       if(j&&save.work.job!.step==="task"){
         const t=j.task;
-        if("goto" in t&&t.take&&near(s,t.goto,4)){save.work.job!.bag.push(t.take);advance("back",`Pegou o ${t.take} · volte pro ${giverOf(j).name}`);}
-        if("boost" in t&&hooks.stolen()&&s.mode==="drive"&&near(s,t.boost.to,8)&&s.speedKmh<8)advance("back",`Carro entregue · volte pro ${giverOf(j).name}`);
+        if("goto" in t&&t.take&&near(s,t.goto,4)){save.work.job!.bag.push(t.take);advance("back",`Got the ${t.take} · go back to ${giverOf(j).name}`);}
+        if("boost" in t&&hooks.stolen()&&s.mode==="drive"&&near(s,t.boost.to,8)&&s.speedKmh<8)advance("back",`Car delivered · go back to ${giverOf(j).name}`);
       }
       const t=target(s);
       marker.visible=!!t;chevrons.count=0;

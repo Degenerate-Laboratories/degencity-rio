@@ -46,7 +46,7 @@ let s = await state();
 fail(!s.job && /Nando/.test(s.target?.text ?? ""), `no job: the marker points at Nando (${s.target?.text})`);
 await go(s.target);
 s = await state();
-fail(/Falar com Nando/.test(s.hint), `at Nando the hint offers the job (${s.hint})`);
+fail(/Talk to Nando/.test(s.hint), `at Nando the hint offers the job (${s.hint})`);
 await press();
 s = await state();
 fail(s.job?.id === "nando-1" && s.job.step === "need", `F starts nando-1 (${JSON.stringify(s.job)})`);
@@ -64,7 +64,7 @@ s = await state();
 fail(s.cash === cash0 - 12 && s.job.step === "task" && s.job.bag.includes("acai"), `the açaí costs R$ 12 and is in the bag (${cash0} → ${s.cash}, ${JSON.stringify(s.job)})`);
 await go(s.target);
 s = await state();
-fail(/Entregar pro Caio/.test(s.hint), `at Caio the hint offers the hand-over (${s.hint})`);
+fail(/Hand over to Caio/.test(s.hint), `at Caio the hint offers the hand-over (${s.hint})`);
 await press();
 s = await state();
 fail(s.job.step === "back" && !s.job.bag.includes("acai"), `handed over: back to Nando (${JSON.stringify(s.job)})`);
@@ -106,7 +106,7 @@ await press();
 s = await state();
 await go(s.target); await press();
 s = await state();
-fail(s.job?.id === "nando-3" && s.job.step === "task" && /Roube/.test(s.target.text), `the picklock bought; now steal a car (${s.target?.text})`);
+fail(s.job?.id === "nando-3" && s.job.step === "task" && /Steal a car/.test(s.target.text), `the picklock bought; now steal a car (${s.target?.text})`);
 const near = s.target;
 await go(near, 2500);
 const took = await page.evaluate(() => {
@@ -121,7 +121,7 @@ fail(took, "a traffic car close to Mem de Sá");
 await press("KeyE");
 await page.waitForFunction(() => globalThis.__controller.state.mode === "drive", null, { timeout: 8000 }).catch(() => {});
 s = await state();
-fail(/Leve o carro/.test(s.target?.text ?? ""), `in the stolen car the marker moves to the garage (${s.target?.text})`);
+fail(/Take the car/.test(s.target?.text ?? ""), `in the stolen car the marker moves to the garage (${s.target?.text})`);
 // Set the car down at the garage, at rest.
 await page.evaluate(({ x, z }) => {
   const car = globalThis.__fleet.current.car, y = globalThis.__groundHeight(x, z) + 1;

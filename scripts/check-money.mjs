@@ -100,7 +100,7 @@ await page.evaluate(() => globalThis.__gun.grant("sidearm"));
 const victim = await bring(false, 1.8);
 console.log("     victim", JSON.stringify(victim));
 await page.waitForTimeout(400);
-fail(!!victim && (await hint()).includes("Assaltar"), `a walker in front: the hint reads "${await hint()}"`);
+fail(!!victim && (await hint()).includes("Rob"), `a walker in front: the hint reads "${await hint()}"`);
 const stacks0 = await page.evaluate(() => globalThis.__money.drops.stacks.length);
 await page.keyboard.press("KeyF");
 const mug = await page.evaluate(async n => {
@@ -210,13 +210,13 @@ await page.evaluate(() => globalThis.__money.wallet.earn(2000));
 await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
 const counter = await page.evaluate(() => ({ open: !document.getElementById("shop").hidden, rows: [...document.querySelectorAll("#shop button")].map(b => ({ name: b.querySelector("b").textContent, note: b.querySelector("small").textContent, disabled: b.disabled })) }));
 fail(counter.open && counter.rows.length === 7, `F opens the counter (${counter.rows.map(r => r.name).join(", ")})`);
-fail(counter.rows[1]?.note.startsWith("Munição") && !counter.rows[1].disabled, `the pistol already owned sells ammunition (${counter.rows[1]?.note})`);
+fail(counter.rows[1]?.note.startsWith("Ammo") && !counter.rows[1].disabled, `the pistol already owned sells ammunition (${counter.rows[1]?.note})`);
 fail(counter.rows[6]?.disabled && !counter.rows[2]?.disabled, "what costs more than the cash in hand is greyed out");
 await shot("money-gun-panel");
 let s0 = await page.evaluate(() => ({ cash: globalThis.__money.wallet.cash, reserve: globalThis.__gun.weapons().find(c => c.id === "pistol").reserve }));
 await page.click('#shop button[data-i="2"]'); await page.waitForTimeout(200);
 let s1 = await page.evaluate(() => { const g = globalThis.__gun, c = g.weapons()[g.held]; return { cash: globalThis.__money.wallet.cash, owns: g.owns("compact"), held: c.name, ammo: g.ammo, magazine: c.magazine }; });
-fail(s1.owns && s1.cash === s0.cash - 1200 && s1.held === "Sub Mosquito" && s1.ammo === s1.magazine, `a click buys the Sub Mosquito for R$ 1.200, loaded and in hand (${JSON.stringify(s1)})`);
+fail(s1.owns && s1.cash === s0.cash - 1200 && s1.held === "Mosquito SMG" && s1.ammo === s1.magazine, `a click buys the Mosquito SMG for R$ 1.200, loaded and in hand (${JSON.stringify(s1)})`);
 await page.click('#shop button[data-i="1"]'); await page.waitForTimeout(200);
 s1 = await page.evaluate(() => ({ cash: globalThis.__money.wallet.cash, reserve: globalThis.__gun.weapons().find(c => c.id === "pistol").reserve, magazine: globalThis.__gun.weapons().find(c => c.id === "pistol").magazine }));
 fail(s1.cash === s0.cash - 1250 && s1.reserve === s0.reserve + 2 * s1.magazine, `two pistol magazines for R$ 50 (spare ${s0.reserve} → ${s1.reserve})`);
@@ -235,7 +235,7 @@ const bar = await local("Farol do Lido", -8.6, 1.6), meal = await page.evaluate(
 await stand(meal.x, meal.z, bar.x, bar.z); await page.waitForTimeout(3000);
 await page.evaluate(() => globalThis.__heat.hurt(40)); await page.waitForTimeout(300);
 s0 = await cash();
-fail((await hint()).includes("Prato feito R$ 15"), `at the counter the hint reads "${await hint()}"`);
+fail((await hint()).includes("Plate lunch R$ 15"), `at the counter the hint reads "${await hint()}"`);
 await shot("money-farol-counter");
 await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
 fail(await cash() === s0 - 15 && await page.evaluate(() => globalThis.__heat.health) === 100, "a prato feito costs R$ 15 and brings health back to full");
@@ -275,7 +275,7 @@ fail(!!mitten && mitten.shut.every((x, i) => x < mitten.open[i] * .7), `a hand w
 // A delivery for Gerente Duda.
 const duda = await page.evaluate(() => globalThis.__venues.spots.duda), desk = await local("Farol do Lido", 2.6, -4.3);
 await stand(duda.x, duda.z, desk.x, desk.z); await page.waitForTimeout(400);
-fail((await hint()).includes("Pedir trampo"), `at Duda the hint reads "${await hint()}"`);
+fail((await hint()).includes("Ask for work"), `at Duda the hint reads "${await hint()}"`);
 await page.keyboard.press("KeyF"); await page.waitForTimeout(400);
 let job = await page.evaluate(() => globalThis.__money.jobs.current);
 fail(job?.stage === "pickup", `F at Duda starts a job: ${JSON.stringify(job)}`);
@@ -298,8 +298,8 @@ if (job) {
   if (job) {
     const pay = job.pay; s0 = await cash();
     await leg(5);
-    const done = await page.evaluate(() => ({ job: globalThis.__money.jobs.current, cash: globalThis.__money.wallet.cash, line: (j => j.hidden || !/ENTREGA|PEGAR/.test(j.textContent))(document.getElementById("job")) }));
-    fail(!done.job && done.cash === s0 + pay && done.line && (await toasts()).some(t => t === "Entrega feita · +R$ " + pay.toLocaleString("pt-BR")), `delivered: R$ ${s0} → ${done.cash} (+${pay})`);
+    const done = await page.evaluate(() => ({ job: globalThis.__money.jobs.current, cash: globalThis.__money.wallet.cash, line: (j => j.hidden || !/DELIVER|PICK UP/.test(j.textContent))(document.getElementById("job")) }));
+    fail(!done.job && done.cash === s0 + pay && done.line && (await toasts()).some(t => t === "Delivered · +R$ " + pay.toLocaleString("pt-BR")), `delivered: R$ ${s0} → ${done.cash} (+${pay})`);
   }
 }
 
@@ -339,9 +339,9 @@ const tip = await page.evaluate(() => globalThis.__venues.spots.stage);
 await stand(tip.x, tip.z, stage.x, stage.z); await page.waitForTimeout(1500);
 await shot("money-venus-stage");
 s0 = await cash();
-fail((await hint()).includes("Gorjeta R$ 20"), `at the stage the hint reads "${await hint()}"`);
+fail((await hint()).includes("Tip R$ 20"), `at the stage the hint reads "${await hint()}"`);
 await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
-fail(await cash() === s0 - 20 && (await toasts()).some(t => t.startsWith("Gorjeta")), "a tip at the stage costs R$ 20");
+fail(await cash() === s0 - 20 && (await toasts()).some(t => t.startsWith("Tip")), "a tip at the stage costs R$ 20");
 await stand(hall.x, hall.z, street.x, street.z); await page.waitForTimeout(300);
 await page.keyboard.down("KeyW"); await page.waitForTimeout(5000); await page.keyboard.up("KeyW");
 fail(!await inside(), "walks out through the door");
@@ -387,7 +387,7 @@ const dose = await page.evaluate(() => globalThis.__venues.spots.dose), shelf = 
 await stand(dose.x, dose.z, shelf.x, shelf.z); await page.waitForTimeout(2500);
 await page.evaluate(() => globalThis.__heat.hurt(40)); await page.waitForTimeout(300);
 s0 = await cash();
-fail((await hint()).includes("Dose de uísque R$ 50"), `at the bar the hint reads "${await hint()}"`);
+fail((await hint()).includes("Shot of whisky R$ 50"), `at the bar the hint reads "${await hint()}"`);
 await shot("money-orion-bar");
 await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
 fail(await cash() === s0 - 50 && await page.evaluate(() => globalThis.__heat.health) === 100, "a dose costs R$ 50 and brings health back to full");
@@ -407,11 +407,11 @@ fail(await page.evaluate(() => globalThis.__controller.state.mode) === "drive", 
 await shot("money-paint");
 await page.evaluate(() => { globalThis.__heat.add(13); globalThis.__money.wallet.earn(1000); }); await page.waitForTimeout(400);
 const paint0 = await colours();
-fail(await page.evaluate(() => globalThis.__heat.stars) === 2 && (await hint()).includes("Pintar R$ 650"), `two stars: the hint reads "${await hint()}"`);
+fail(await page.evaluate(() => globalThis.__heat.stars) === 2 && (await hint()).includes("Repaint R$ 650"), `two stars: the hint reads "${await hint()}"`);
 s0 = await cash();
 await page.evaluate(() => globalThis.__heat.spot());
 await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
-fail(await cash() === s0 && await page.evaluate(() => globalThis.__heat.stars) === 2 && (await toasts()).some(t => t.startsWith("Estão te vendo")), "refused while the police can see the car");
+fail(await cash() === s0 && await page.evaluate(() => globalThis.__heat.stars) === 2 && (await toasts()).some(t => t.startsWith("They can see you")), "refused while the police can see the car");
 // Out of sight: no unit or officer has eyes on the car for 2 s.
 const hidden = await page.waitForFunction(() => globalThis.__heat.searching, null, { timeout: 40000 }).then(() => true, () => false);
 await page.keyboard.press("KeyF"); await page.waitForTimeout(500);
@@ -431,7 +431,7 @@ const pre = await cash(), bill = Math.min(pre, Math.max(100, Math.round(pre * .1
 await page.evaluate(() => globalThis.__heat.hurt(999)); await page.waitForTimeout(500);
 const notice = await page.evaluate(() => document.getElementById("down").textContent);
 await shot("money-down");
-fail(notice.includes(`Hospital · −R$ ${bill.toLocaleString("pt-BR")} · armas perdidas`), `the notice: "${notice}"`);
+fail(notice.includes(`Hospital · −R$ ${bill.toLocaleString("pt-BR")} · weapons lost`), `the notice: "${notice}"`);
 await page.waitForTimeout(2800);
 const woke = await page.evaluate(() => { const g = globalThis.__gun; return { cash: globalThis.__money.wallet.cash, held: g.held, locked: g.weapons().filter(c => c.locked).length, slots: g.weapons().length,
   owns: g.owns("compact") || g.owns("sidearm"), health: globalThis.__heat.health, hidden: document.getElementById("down").hidden }; });
@@ -443,8 +443,8 @@ fail(downIn && !await inside(), "knocked down inside the lounge, the player wake
 // The venues on the map: each a stop with its own button; fast travel lands the player on foot outside its door (or
 // beside the car in the paint booth), clear of every wall, facing it, with the car on a road near by; from there the
 // door leads in, and at the counter the venue's prompt shows.
-const stops = { "gun-shop": ["Armaria Tiro Certo", 0, 2, "lapa", "gun", "Armaria"], "paint-shop": ["Pintura Rápida Copa", 0, 0, "copa", "", "Pintar"],
-  farol: ["Farol do Lido", 0, 8.5, "copa", "meal", "Prato feito"], venus: ["Boate Vênus", 3.2, 11.1, "copa", "stage", "Gorjeta"], orion: ["Clube Órion", 3.8, 13.7, "copa", "dose", "Dose de uísque"] };
+const stops = { "gun-shop": ["Armaria Tiro Certo", 0, 2, "lapa", "gun", "Armaria"], "paint-shop": ["Pintura Rápida Copa", 0, 0, "copa", "", "Repaint"],
+  farol: ["Farol do Lido", 0, 8.5, "copa", "meal", "Plate lunch"], venus: ["Boate Vênus", 3.2, 11.1, "copa", "stage", "Tip"], orion: ["Clube Órion", 3.8, 13.7, "copa", "dose", "Shot of whisky"] };
 for (const [id, [venue, dx, dz, district, spot, prompt]] of Object.entries(stops)) {
   await page.keyboard.press("KeyM"); await page.waitForTimeout(400);
   const button = page.locator(`#places [data-id=${id}]`), listed = await button.count();

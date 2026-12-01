@@ -12,10 +12,10 @@ type Spot={x:number;z:number};
 type Placed=ReturnType<VenueKit["finish"]>;
 /** What the gun shop sells, under its own names. Ammunition is two magazines for about an eighth of the price. */
 export const stock:{id:WeaponId;name:string;price:number}[]=[
-  {id:"knife",name:"Faca de Cozinha",price:120},{id:"sidearm",name:"Pistola .40 Sentinela",price:400},
-  {id:"compact",name:"Sub Mosquito",price:1200},{id:"pump",name:"Escopeta Trovão",price:1800},
-  {id:"carbine",name:"Fuzil Patrulha",price:3500},{id:"marksman",name:"Rifle Longo",price:5000},
-  {id:"launcher",name:"Lança-Rojão",price:12000},
+  {id:"knife",name:"Kitchen Knife",price:120},{id:"sidearm",name:".40 Sentinel Pistol",price:400},
+  {id:"compact",name:"Mosquito SMG",price:1200},{id:"pump",name:"Thunder Shotgun",price:1800},
+  {id:"carbine",name:"Patrol Rifle",price:3500},{id:"marksman",name:"Long Rifle",price:5000},
+  {id:"launcher",name:"Rocket Launcher",price:12000},
 ];
 const ammoPrice=(price:number)=>Math.round(price*.012)*10;
 // Placed against __carBlocked in the browser: the gun shop stands on the Joaquim Silva plaza facing the street and
@@ -92,18 +92,18 @@ export function createVenues(hooks:VenueHooks){
   const rows=()=>stock.map(s=>{
     const owned=!!hooks.gun()?.owns(s.id),blade=s.id==="knife";
     const price=owned?blade?0:ammoPrice(s.price):s.price;
-    return {...s,owned,price,note:owned?blade?"Já é sua":"Munição · 2 pentes":"",can:!(owned&&blade)&&wallet.cash>=price};
+    return {...s,owned,price,note:owned?blade?"Already yours":"Ammo · 2 magazines":"",can:!(owned&&blade)&&wallet.cash>=price};
   });
   function draw(){
     const list=rows();
-    panel.innerHTML=`<b>ARMARIA TIRO CERTO</b><span>${reais(wallet.cash)} na mão</span><div>${list.map((r,i)=>
-      `<button data-i="${i}" class="${i===focus?"focus":""}"${r.can?"":" disabled"}><b>${r.name}</b><small>${r.note}</small><em>${r.owned&&r.id==="knife"?"—":reais(r.price)}</em></button>`).join("")}</div><small>↑↓ · Enter compra · Esc ou F fecha</small>`;
+    panel.innerHTML=`<b>ARMARIA TIRO CERTO</b><span>${reais(wallet.cash)} cash</span><div>${list.map((r,i)=>
+      `<button data-i="${i}" class="${i===focus?"focus":""}"${r.can?"":" disabled"}><b>${r.name}</b><small>${r.note}</small><em>${r.owned&&r.id==="knife"?"—":reais(r.price)}</em></button>`).join("")}</div><small>↑↓ · Enter buys · Esc or F closes</small>`;
   }
   function buy(i:number){
     const r=rows()[i],gun=hooks.gun();
     if(!r||!gun||!r.can||!wallet.spend(r.price))return false;
     if(r.owned)gun.buyAmmo(r.id,2);else gun.grant(r.id);
-    hooks.toast(r.owned?`Munição · ${r.name}`:`Comprou · ${r.name}`);draw();return true;
+    hooks.toast(r.owned?`Ammo · ${r.name}`:`Bought · ${r.name}`);draw();return true;
   }
   function openShop(open:boolean){
     shopOpen=open;panel.hidden=!open;
@@ -144,36 +144,36 @@ export function createVenues(hooks:VenueHooks){
     if(s.mode==="drive"){
       if(!near(spots.paint,3.4)||s.speedKmh>12)return;
       const stars=hooks.heat()?.stars??0,cost=150+250*stars;
-      return {label:`F  ·  Pintar ${reais(cost)}`,use(){
+      return {label:`F  ·  Repaint ${reais(cost)}`,use(){
         const heat=hooks.heat();
-        if(heat&&heat.stars>0&&!heat.searching){hooks.toast("Estão te vendo · some da vista primeiro");return;}
-        if(!wallet.spend(cost)){hooks.toast(`Sem grana · a pintura custa ${reais(cost)}`);return;}
+        if(heat&&heat.stars>0&&!heat.searching){hooks.toast("They can see you · get out of sight first");return;}
+        if(!wallet.spend(cost)){hooks.toast(`Not enough cash · the paint job costs ${reais(cost)}`);return;}
         const color=paints.filter(c=>c!==lastPaint)[Math.floor(Math.random()*(paints.length-1))];lastPaint=color;
         hooks.repaint(color);heat?.wipe();spray(s,color);
-        hooks.toast(stars?"Carro pintado · a polícia perdeu você":"Carro pintado");
+        hooks.toast(stars?"Car repainted · the police lost you":"Car repainted");
       }};
     }
     if(near(spots.gun,1.6))return {label:"F  ·  Armaria",use:()=>openShop(true)};
-    if((rooms.who("duda")?.health??0)>0&&near(spots.duda,1.4))return {label:"F  ·  Pedir trampo",use(){
+    if((rooms.who("duda")?.health??0)>0&&near(spots.duda,1.4))return {label:"F  ·  Ask for work",use(){
       const [pt,en]=hooks.job();hooks.caption("Gerente Duda: "+pt,en);setTimeout(()=>hooks.caption(""),4000);
     }};
     // A prato feito at the counter: R$ 15, and health back to full.
-    if(near(spots.meal,1.3))return {label:"F  ·  Prato feito R$ 15",use(){
+    if(near(spots.meal,1.3))return {label:"F  ·  Plate lunch R$ 15",use(){
       const heat=hooks.heat();
-      if(!heat||heat.health>=100){hooks.toast("Tá de barriga cheia");return;}
-      if(!wallet.spend(15)){hooks.toast("Sem grana · o prato custa R$ 15");return;}
-      heat.heal();hooks.toast("Prato feito · vida cheia");
+      if(!heat||heat.health>=100){hooks.toast("You're already full");return;}
+      if(!wallet.spend(15)){hooks.toast("Not enough cash · the plate costs R$ 15");return;}
+      heat.heal();hooks.toast("Plate lunch · full health");
     }};
     // A dose of whisky at the club's bar: R$ 50, and health back to full.
-    if(near(spots.dose,1.3))return {label:"F  ·  Dose de uísque R$ 50",use(){
+    if(near(spots.dose,1.3))return {label:"F  ·  Shot of whisky R$ 50",use(){
       const heat=hooks.heat();
-      if(!heat||heat.health>=100){hooks.toast("Já tá bem servido");return;}
-      if(!wallet.spend(50)){hooks.toast("Sem grana · a dose custa R$ 50");return;}
-      heat.heal();hooks.toast("Dose de uísque · vida cheia");
+      if(!heat||heat.health>=100){hooks.toast("You've had enough");return;}
+      if(!wallet.spend(50)){hooks.toast("Not enough cash · a shot costs R$ 50");return;}
+      heat.heal();hooks.toast("Shot of whisky · full health");
     }};
-    if(rooms.who("dancer")&&near(spots.stage,1.3))return {label:"F  ·  Gorjeta R$ 20",use(){
-      if(!wallet.spend(20)){hooks.toast("Sem grana pra gorjeta");return;}
-      rooms.tip(s);hooks.toast("Gorjeta · ela manda um beijo");
+    if(rooms.who("dancer")&&near(spots.stage,1.3))return {label:"F  ·  Tip R$ 20",use(){
+      if(!wallet.spend(20)){hooks.toast("Not enough cash to tip");return;}
+      rooms.tip(s);hooks.toast("Tip · she blows you a kiss");
     }};
   }
 

@@ -49,7 +49,7 @@ const fist = { reach: 1.4, damage: 12, head: 1.5 }, blow: Blow = { quiet: true, 
 const order = [...firearmSlots, ...weaponChoices.map(([id])=>id).filter(id=>!firearmSlots.includes(id))];
 interface Arm { id: string; icon: string; weapon?: WeaponId; name: string; magazine: number }
 export const arms: Arm[] = [
-  { id: "unarmed", icon:"unarmed", name: "Desarmado", magazine: 0 },
+  { id: "unarmed", icon:"unarmed", name: "Unarmed", magazine: 0 },
   ...order.map(id => {
     const profile = weapons[id];
     let icon = "long";

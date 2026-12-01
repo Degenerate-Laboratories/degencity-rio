@@ -21,7 +21,7 @@ export interface HudHooks {
 }
 
 const $ = (id: string) => document.getElementById(id)!;
-const weatherName: Record<Weather, string> = { clear: "Sol", cloudy: "Nublado", rain: "Chuva" };
+const weatherName: Record<Weather, string> = { clear: "Clear", cloudy: "Cloudy", rain: "Rain" };
 const icons: Record<string, string> = {
   unarmed: '<path d="M14 30c-3 0-5-2-5-5V15c0-2 1-3 3-3s3 1 3 3V9c0-2 1-3 3-3s3 1 3 3v-1c0-2 1-3 3-3s3 1 3 3v2c0-2 1-3 3-3s3 1 3 3v12c0 6-4 10-10 10z"/>',
   pistol: '<path d="M4 9h34l2 3v4H24l-2 3-1 9h-8l2-10-2-2H4z"/>',
@@ -67,7 +67,7 @@ export function createHud(hooks: HudHooks) {
       return `<button data-i="${start+i}" class="${w.locked ? "locked" : ""}${start+i === pick ? " on" : ""}" style="left:${50 + Math.cos(a) * 36}%;top:${50 + Math.sin(a) * 36}%">${svg(w.locked ? "locked" : w.icon ?? w.id)}<small>${w.locked ? "—" : w.name}</small></button>`;
     }).join("");
     const chosen = list[pick];
-    wheel.querySelector(".hub b")!.textContent = chosen && !chosen.locked ? chosen.name : "Armas";
+    wheel.querySelector(".hub b")!.textContent = chosen && !chosen.locked ? chosen.name : "Weapons";
     wheel.querySelector(".hub span")!.textContent = "‹  "+(wheelPage+1)+" / "+Math.ceil(list.length/pageSize)+"  ›";
     wheel.querySelector(".hub")!.setAttribute("title","Scroll or use left and right arrows");
     wheel.style.setProperty("--n", String(n));
@@ -95,11 +95,11 @@ export function createHud(hooks: HudHooks) {
 
   // Phone: home screen of apps, a contact list that calls, and a weather and time app for the day clock.
   const apps = [
-    { id: "contacts", name: "Contatos", glyph: "☎" }, { id: "map", name: "Mapa", glyph: "◎" },
-    { id: "weather", name: "Clima", glyph: "☂" }, { id: "sound", name: "Som", glyph: "♪" },
+    { id: "contacts", name: "Contacts", glyph: "☎" }, { id: "map", name: "Map", glyph: "◎" },
+    { id: "weather", name: "Weather", glyph: "☂" }, { id: "sound", name: "Sound", glyph: "♪" },
   ];
-  const skies: [string, Weather | "auto"][] = [["Sol", "clear"], ["Nublado", "cloudy"], ["Chuva", "rain"], ["Automático", "auto"]];
-  const hours: [string, number][] = [["Manhã", 8], ["Tarde", 15], ["Pôr do sol", 18], ["Noite", 22]];
+  const skies: [string, Weather | "auto"][] = [["Clear", "clear"], ["Cloudy", "cloudy"], ["Rain", "rain"], ["Auto", "auto"]];
+  const hours: [string, number][] = [["Morning", 8], ["Afternoon", 15], ["Sunset", 18], ["Night", 22]];
   const stamp = (hour: number) => `${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor(hour % 1 * 60)).padStart(2, "0")}`;
   function items() { return [...screen.querySelectorAll<HTMLElement>("[data-go]")]; }
   function drawPhone() {
@@ -107,17 +107,17 @@ export function createHud(hooks: HudHooks) {
     $("phone-time").textContent = stamp(w.hour);
     if (page === "home") {
       screen.innerHTML = `<div class="big">${stamp(w.hour)}</div><div class="date">Rio · ${weatherName[w.weather]}</div><div class="apps">${apps.map(a =>
-        `<button data-go="${a.id}"><span>${a.glyph}</span>${a.id === "sound" ? (hooks.sound() ? "Som ligado" : "Som mudo") : a.name}</button>`).join("")}</div>`;
+        `<button data-go="${a.id}"><span>${a.glyph}</span>${a.id === "sound" ? (hooks.sound() ? "Sound on" : "Sound off") : a.name}</button>`).join("")}</div>`;
     } else if (page === "contacts") {
-      screen.innerHTML = `<h4>Contatos</h4><div class="list">${hooks.contacts.map((c, i) =>
+      screen.innerHTML = `<h4>Contacts</h4><div class="list">${hooks.contacts.map((c, i) =>
         `<button data-go="call:${i}"><span class="face">${c.name[0]}</span><b>${c.name}</b><small>${c.note}</small></button>`).join("")}</div>`;
     } else if (page === "weather") {
-      screen.innerHTML = `<h4>Clima</h4><div class="now">${weatherName[w.weather]}${w.auto ? " · auto" : ""}</div><div class="grid">${skies.map(([n, v]) =>
+      screen.innerHTML = `<h4>Weather</h4><div class="now">${weatherName[w.weather]}${w.auto ? " · auto" : ""}</div><div class="grid">${skies.map(([n, v]) =>
         `<button data-go="sky:${v}" class="${(v === "auto" ? w.auto : !w.auto && w.weather === v) ? "on" : ""}">${n}</button>`).join("")}</div>
-        <h4>Hora</h4><div class="grid">${hours.map(([n, h]) => `<button data-go="hour:${h}">${n}</button>`).join("")}</div>`;
+        <h4>Time</h4><div class="grid">${hours.map(([n, h]) => `<button data-go="hour:${h}">${n}</button>`).join("")}</div>`;
     } else if (calling !== undefined) {
       const c = hooks.contacts[calling];
-      screen.innerHTML = `<div class="calling"><span class="face ring">${c.name[0]}</span><b>${c.name}</b><small id="call-state">Chamando…</small></div>`;
+      screen.innerHTML = `<div class="calling"><span class="face ring">${c.name[0]}</span><b>${c.name}</b><small id="call-state">Calling…</small></div>`;
     }
     focus = Math.min(focus, Math.max(0, items().length - 1));
     items().forEach((el, i) => el.classList.toggle("focus", i === focus));
@@ -134,7 +134,7 @@ export function createHud(hooks: HudHooks) {
         if (calling !== index || !phoneOpen) return;
         const [line, en] = hooks.contacts[index].call();
         const state = document.getElementById("call-state");
-        if (state) state.textContent = "Em chamada";
+        if (state) state.textContent = "Connected";
         hooks.caption(`${hooks.contacts[index].name}: ${line}`, en);
         setTimeout(() => { hooks.caption(""); if (calling === index) { calling = undefined; page = "contacts"; if (phoneOpen) drawPhone(); } }, 3800);
       }, 1500);
