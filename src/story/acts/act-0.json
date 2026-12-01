@@ -1,0 +1,457 @@
+{
+  "act": 0,
+  "title": "TOMORROW NIGHT",
+  "scenes": [
+    {
+      "id": "0.01",
+      "title": "Sunday",
+      "mode": "PLAY",
+      "slug": "INT. LÉO AND LUANA'S ROOM, ROOF OF A HOUSE AT THE TOP OF SANTA MARTA · DUSK",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "0.01.01",
+          "speaker": "LUANA",
+          "channel": "PHONE",
+          "text": "Leaving the pool now. Twenty minutes. Is our palace clean?"
+        },
+        {
+          "kind": "line",
+          "id": "0.01.02",
+          "speaker": "LÉO",
+          "text": "Spotless. Like a hotel."
+        },
+        {
+          "kind": "line",
+          "id": "0.01.03",
+          "speaker": "LUANA",
+          "channel": "PHONE",
+          "text": "Liar. I can hear the pizza box from here."
+        },
+        {
+          "kind": "event",
+          "family": "objective",
+          "note": "Tidy up before Luana gets home. The shirt on the floor, the cans, the pizza box on the bed, the dishes by the stove.",
+          "strong": "Tidy up before Luana gets home."
+        },
+        {
+          "kind": "line",
+          "id": "0.01.04",
+          "speaker": "LÉO",
+          "note": "to himself, at the window",
+          "text": "Look at that. Millionaires pay for this view."
+        }
+      ]
+    },
+    {
+      "id": "0.02",
+      "title": "Home",
+      "mode": "STORY",
+      "slug": "INT. THE ROOM · DUSK",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "cast",
+          "arg": "home",
+          "note": "Luana just inside the door, the swim bag on her shoulder."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.01",
+          "speaker": "LUANA",
+          "text": "Okay. Who are you, and what did you do with my boyfriend?"
+        },
+        {
+          "kind": "line",
+          "id": "0.02.02",
+          "speaker": "LÉO",
+          "text": "He moved out. I'm the new one. I clean."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.03",
+          "speaker": "LUANA",
+          "note": "laughing, arms round his neck",
+          "text": "Keep him. You smell of detergent. It's very romantic."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.04",
+          "speaker": "LÉO",
+          "text": "Look at it, Lu. The whole city at our feet, and we pay four hundred a month."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.05",
+          "speaker": "LUANA",
+          "text": "Four hundred and late."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.06",
+          "speaker": "LÉO",
+          "text": "One day. A balcony, down there by the sea."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.07",
+          "speaker": "LUANA",
+          "text": "I don't want down there. I want this, with the rent paid. And my mother's roof fixed."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.08",
+          "speaker": "LUANA",
+          "note": "drops the bag on the table, heads for the shower",
+          "text": "Shower. Don't touch my stuff."
+        },
+        {
+          "kind": "event",
+          "family": "door",
+          "arg": "bathroom",
+          "note": "She goes into the shower room and the water starts."
+        }
+      ]
+    },
+    {
+      "id": "0.03",
+      "title": "Don't Touch My Stuff",
+      "mode": "PLAY",
+      "slug": "INT. THE ROOM · NIGHT",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "0.03.01",
+          "speaker": "LÉO",
+          "note": "to himself",
+          "text": "\"Don't touch my stuff.\" Says the woman who took my phone charger in March."
+        },
+        {
+          "kind": "event",
+          "family": "objective",
+          "note": "Look in her bag. On the table.",
+          "strong": "Look in her bag."
+        },
+        {
+          "kind": "line",
+          "id": "0.03.02",
+          "speaker": "LÉO",
+          "note": "lifting out a velvet box",
+          "text": "Joalheria Atlântica. A gold watch. Earrings. And an empty box."
+        },
+        {
+          "kind": "line",
+          "id": "0.03.03",
+          "speaker": "LÉO",
+          "text": "Lu?"
+        }
+      ]
+    },
+    {
+      "id": "0.04",
+      "title": "Thrown From a Car",
+      "mode": "STORY",
+      "slug": "INT. THE ROOM · NIGHT",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "cast",
+          "arg": "necklace",
+          "note": "Luana in the shower-room doorway, Léo by the table."
+        },
+        {
+          "kind": "event",
+          "family": "film",
+          "arg": "p01",
+          "note": "Luana in the shower-room doorway in a towel, hair wet, the gold necklace from the empty box on her collarbone. Shoulders up, warm lamp light, the city behind Léo in the window."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.01",
+          "speaker": "LUANA",
+          "text": "Don't look at me like that."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.02",
+          "speaker": "LÉO",
+          "text": "Like what? Like my girlfriend's wearing a car round her neck?"
+        },
+        {
+          "kind": "line",
+          "id": "0.04.03",
+          "speaker": "LUANA",
+          "text": "Somebody threw it out of a car window. On Voluntários. I picked it up. That's all."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.04",
+          "speaker": "LÉO",
+          "text": "People throw cigarette ends out of cars, Lu. Not gold."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.05",
+          "speaker": "LUANA",
+          "text": "Rich people throw everything."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.06",
+          "speaker": "LÉO",
+          "text": "Then rich people come looking for it."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.07",
+          "speaker": "LUANA",
+          "note": "quiet",
+          "text": "My mother's roof leaks onto my brother's bed. Tomorrow I sell this in the Saara and the roof is done. One day's work."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.08",
+          "speaker": "LÉO",
+          "text": "We don't do this. It's the one thing we have that the people who do have nothing of."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.09",
+          "speaker": "LUANA",
+          "text": "You and your principles."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.10",
+          "speaker": "LÉO",
+          "text": "Tomorrow we find out whose it is. If there's a reward, your mother gets her roof and nobody comes up the hill."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.11",
+          "speaker": "LUANA",
+          "text": "And if there's no reward?"
+        },
+        {
+          "kind": "line",
+          "id": "0.04.12",
+          "speaker": "LÉO",
+          "text": "Then I fix the roof myself. I'm very handy. I cleaned."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.13",
+          "speaker": "LUANA",
+          "note": "laughing despite herself",
+          "text": "Idiot. Okay. Tomorrow."
+        }
+      ]
+    },
+    {
+      "id": "0.05",
+      "title": "Lights Out",
+      "mode": "PLAY",
+      "slug": "INT. THE ROOM · NIGHT",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "objective",
+          "note": "Get some sleep. Lie down on the bed.",
+          "strong": "Get some sleep."
+        },
+        {
+          "kind": "event",
+          "family": "cut",
+          "arg": "black",
+          "note": "Title: 03:12."
+        },
+        {
+          "kind": "event",
+          "family": "sound",
+          "arg": "knock",
+          "note": "Three knocks at the door, then three more."
+        },
+        {
+          "kind": "line",
+          "id": "0.05.01",
+          "speaker": "LUANA",
+          "note": "whispering",
+          "channel": "O.S.",
+          "text": "Léo. The door."
+        }
+      ]
+    },
+    {
+      "id": "0.06",
+      "title": "Three Knocks",
+      "mode": "PLAY",
+      "slug": "INT. THE ROOM · NIGHT",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "0.06.01",
+          "speaker": "DANI",
+          "channel": "O.S.",
+          "text": "Lu? Lu, it's me. Open up. Please."
+        },
+        {
+          "kind": "event",
+          "family": "objective",
+          "note": "Answer the door.",
+          "strong": "Answer the door."
+        },
+        {
+          "kind": "line",
+          "id": "0.06.02",
+          "speaker": "LÉO",
+          "text": "Dani? It's three in the morning—"
+        },
+        {
+          "kind": "line",
+          "id": "0.06.03",
+          "speaker": "DANI",
+          "note": "shaking, not looking at him",
+          "text": "I'm sorry. I'm so sorry, Léo."
+        },
+        {
+          "kind": "event",
+          "family": "film",
+          "arg": "p02",
+          "note": "The door kicked wide. Four men in charcoal hoodies with a yellow owl's eyes stencilled on the chest fill the doorway behind Dani. Os Corujas."
+        }
+      ]
+    },
+    {
+      "id": "0.07",
+      "title": "The Owls",
+      "mode": "STORY",
+      "slug": "INT. THE ROOM · NIGHT",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "film",
+          "arg": "p03",
+          "note": "Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the bed in an old T-shirt. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.01",
+          "speaker": "TOMÉ",
+          "text": "Nice view. You can see the whole city. You can see who's coming up, too, if you look."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.02",
+          "speaker": "TOMÉ",
+          "text": "Last night my courier comes off his bike on Voluntários. He's lying in the road, and a pretty girl picks up his bag and runs."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.03",
+          "speaker": "LUANA",
+          "text": "There was jewellery. That's all that was in it. I swear on my mother—"
+        },
+        {
+          "kind": "line",
+          "id": "0.07.04",
+          "speaker": "TOMÉ",
+          "text": "There was jewellery. And under the jewellery there were two kilos."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.05",
+          "speaker": "LÉO",
+          "text": "There's nothing else here. Look anywhere you want. Take the gold."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.06",
+          "speaker": "TOMÉ",
+          "text": "I looked. The gold's here. My two kilos aren't."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.07",
+          "speaker": "TOMÉ",
+          "text": "Two kilos is a hundred thousand reais. You have until tomorrow night."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.08",
+          "speaker": "LÉO",
+          "text": "A hundred thousand? Look at this place!"
+        },
+        {
+          "kind": "line",
+          "id": "0.07.09",
+          "speaker": "TOMÉ",
+          "text": "I'm looking. That's why she comes with me. So you don't move house."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.10",
+          "speaker": "LUANA",
+          "text": "Léo!"
+        },
+        {
+          "kind": "event",
+          "family": "film",
+          "arg": "p04",
+          "note": "On the lane below, Luana with her wrists tied, sat between two riders on a motorbike. The bikes go down the hill, tail lights through the alleys, the city lit up below."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.11",
+          "speaker": "TOMÉ",
+          "channel": "O.S.",
+          "text": "Tomorrow night. Not a minute later. Call the police and you never see her again."
+        }
+      ]
+    },
+    {
+      "id": "0.08",
+      "title": "Tomorrow",
+      "mode": "PLAY",
+      "slug": "EXT. THE LANE BELOW THE ROOM, SANTA MARTA · DAWN",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "cut",
+          "arg": "black",
+          "note": "Title: DEGENCITY RIO. Card: A hundred thousand reais by tomorrow night."
+        },
+        {
+          "kind": "event",
+          "family": "cast",
+          "arg": "lane",
+          "note": "Dani on the lane beside him, arms wrapped round herself."
+        },
+        {
+          "kind": "line",
+          "id": "0.08.01",
+          "speaker": "DANI",
+          "text": "I'm sorry. I'm so sorry, Léo."
+        },
+        {
+          "kind": "line",
+          "id": "0.08.02",
+          "speaker": "LÉO",
+          "text": "Go home, Dani. Lock your door."
+        },
+        {
+          "kind": "line",
+          "id": "0.08.03",
+          "speaker": "LÉO",
+          "note": "to himself",
+          "text": "A phone, forty reais and one day."
+        },
+        {
+          "kind": "event",
+          "family": "objective",
+          "note": "Get Luana back. A hundred thousand reais, or the two kilos, by tomorrow night.",
+          "strong": "Get Luana back."
+        }
+      ]
+    }
+  ]
+}

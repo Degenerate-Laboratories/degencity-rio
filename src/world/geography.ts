@@ -23,7 +23,10 @@ export const districtNames: Record<DistrictId, string> = {
 const data = raw as unknown as Record<DistrictId, Data>;
 /** Mapped buildings an indoor venue stands in place of (client/interiors.ts): neither drawn nor solid, in a district
  * (way ids) or the regional city (row ids). */
-export const opened = new Set(["way/1047144243/0","1046905675"]);
+// The mapped house at the top of Santa Marta whose place Léo and Luana's room takes (interiors.ts `casa`).
+export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0"]);
+/** Ground kept clear of forest, in world metres: round Léo and Luana's room, so its window looks out over the hill. */
+export const clearings=[{x:-1580.06,z:3400.59,r:13}];
 export const pedestrianRoads = new Set(["footway","steps","pedestrian","path","cycleway"]);
 export const stairYaw = 2.0523;
 const stairDir = { x: -Math.sin(stairYaw), z: -Math.cos(stairYaw) };

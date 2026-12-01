@@ -26,7 +26,7 @@ type Guest={id:string;kind:string;x:number;z:number;yaw:number;seed:number;role?
  * round it, `r` from its middle, to `y`.
  */
 type Light=[number,number,number,number,number,number];
-interface Room{name:string;x:number;z:number;yaw:number;y:number;w:number;d:number;door:number;wide:number;shell:number;seed:number;dot:string;gates?:[number,number,number][];zone?:DistrictId;
+interface Room{bare?:boolean;name:string;x:number;z:number;yaw:number;y:number;w:number;d:number;door:number;wide:number;shell:number;seed:number;dot:string;gates?:[number,number,number][];zone?:DistrictId;
   cell?:boolean;level?:{r:number;y:number};
   lights:Light[];back?:[number,(Light|null)[]];music?:[number,number];spots:Record<string,[number,number]>;guests:Guest[];build(k:VenueKit,low:(r:Rect)=>void):void}
 
@@ -538,7 +538,63 @@ const orion:Room={name:"Clube Órion",x:-1598.13,z:7747.57,yaw:-.8721,y:12.2,w:1
     k.box(granite,dr,-.6,d+.35,2.4,1.06,.7);k.floor(dr,d+.35,2.4,.7,-.07);
   },
 };
-export const rooms=[farol,venus,orion];
+
+/** What the prologue (src/story/stage/prologue.ts) moves in Léo and Luana's room: the mess, her bag, the front door. */
+export const casaProps:{mess:T.Mesh[];bag?:T.Mesh;door?:T.Mesh}={mess:[]};
+/**
+ * Léo and Luana's room: one room built on the laje of a house in the top row of Santa Marta, over a tall brick base
+ * where the hill falls away, with a window the width of the wall looking down over the favela to the bay. It replaces
+ * the mapped house there (geography.ts `opened`). Local +z, the window wall with the front door at its east end, faces
+ * south-east; the shower-room door is in the back wall.
+ */
+export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1.141,y:188,w:8,d:6,door:2.9,wide:1,shell:0,seed:0x1e0a,dot:"#ff7a59",zone:"hillside",
+  lights:[[-1.6,2.45,-.4,0xffd2a0,7,6],[1.6,2.45,-1,0xffe2bc,6,5],[2.9,2.3,3.9,0xffc890,3,4]],
+  spots:{},guests:[],
+  build(k,low){
+    const W=8,D=6,h=W/2,d=D/2,H=2.8,brick=0xa4573c,plaster=0xeadfc9,slab=0xb9b1a2;
+    // The base, brick down past the lowest ground under the footprint, and the room's floor on it.
+    k.box(brick,0,-3.6,0,W,7.2,D);k.floor(0,0,W,D,0);
+    k.wall(plaster,-h+.1,H/2,0,.2,H,D);k.wall(plaster,h-.1,H/2,0,.2,H,D);k.wall(plaster,0,H/2,-d+.1,W,H,.2);
+    // The window wall: a sill, the glass, the header; the front doorway at x 2.4–3.4, wall past it.
+    k.wall(plaster,-.8,.45,d-.1,6.2,.9,.2);k.wall(plaster,3.7,H/2,d-.1,.6,H,.2);k.box(plaster,-.25,2.62,d-.1,7.3,.36,.2);
+    const glass=new T.MeshStandardMaterial({color:0xa8c8cc,transparent:true,opacity:.12,roughness:.05,metalness:.2,depthWrite:false,side:T.DoubleSide});
+    k.custom(new T.BoxGeometry(6.2,1.54,.03),glass,-.8,1.67,d-.1);
+    for(const x of [-3.9,-2.35,-.8,.75,2.3])k.part("box","metal",0xe8e8e8,x,1.67,d-.1,.06,1.56,.08);
+    k.part("box","metal",0xe8e8e8,-.8,1.67,d-.1,6.2,.05,.08);
+    // Bare brick outside, the laje over it with a blue water tank, a little slab outside the door.
+    for(const [x,y,z,w,hh,dd] of [[-h-.02,H/2-.1,0,.04,H+.2,D+.04],[h+.02,H/2-.1,0,.04,H+.2,D+.04],[0,H/2-.1,-d-.02,W+.04,H+.2,.04],
+      [-.8,.45,d+.02,6.2,.9,.04],[3.7,H/2,d+.02,.6,H,.04],[-.25,2.62,d+.02,7.3,.36,.04]])k.box(brick,x,y,z,w,hh,dd);
+    k.box(slab,0,H+.1,0,W+.3,.2,D+.3);k.part("column","paint",0x2f5f9e,-2.6,H+.75,-1.6,1.1,1.1,1.1);
+    k.box(slab,2.9,-.1,d+.8,1.8,.2,1.6);k.floor(2.9,d+.8,1.8,1.6,0);
+    k.custom(new T.BoxGeometry(W-.4,.04,D-.4),new T.MeshStandardMaterial({color:0xf3eee4,emissive:0x3a2e22,roughness:.9}),0,H-.02,0);
+    k.inside=true;
+    k.custom(new T.PlaneGeometry(W-.4,D-.4).rotateX(-Math.PI/2),tiles(W-.4,D-.4),0,.01,0);
+    // The bed, head to the west wall; the table and two chairs; the counter and two-ring stove; the shower-room door.
+    k.box(0x6a4a33,-2.9,.22,-.9,2,.44,1.5,"paint");k.box(0xf2efe6,-2.9,.5,-.9,1.96,.14,1.46,"paint");
+    k.box(0xb8322c,-2.55,.59,-.9,1.3,.04,1.5,"paint");for(const z of [-1.3,-.5])k.box(0xffffff,-3.6,.63,z,.36,.12,.6,"paint");
+    low({x:-2.9,z:-.9,w:2,d:1.5});
+    table(k,low,.9,-.3,0xd8c7a0,[[-1,0],[1,0]]);
+    k.box(0xe9e4da,2.6,.45,-2.6,2.2,.9,.6,"paint");k.box(0x222428,3.1,.92,-2.6,.6,.04,.5,"metal");low({x:2.6,z:-2.6,w:2.2,d:.6});
+    k.box(0x7a5a3c,-.6,1.02,-d+.22,.82,2.04,.05,"paint");k.part("column","metal",0xc9c9c9,-.28,1,-d+.26,.05,.05,.05);
+    // A fan on the floor and the saint on the wall, as rooms up the hill have.
+    k.part("column","metal",0xd8d8d8,3.5,.5,-.6,.05,1,.05);k.custom(new T.CylinderGeometry(.24,.24,.08,18).rotateX(Math.PI/2),glow(0xdedede,.5),3.5,1.05,-.6);
+    k.box(0x3a5f9a,h-.13,1.7,1,.03,.5,.36,"paint");
+    // The weekend's mess, which the first scene clears.
+    const m=(c:number)=>new T.MeshStandardMaterial({color:c,roughness:.8});
+    casaProps.mess=[
+      k.custom(new T.BoxGeometry(.55,.03,.42),m(0x2e6fbf),-.9,.02,1.3),
+      k.custom(new T.CylinderGeometry(.033,.033,.12,10),m(0xd02a2a),.3,.06,1),
+      k.custom(new T.CylinderGeometry(.033,.033,.12,10),m(0xd02a2a),.95,.84,-.15),
+      k.custom(new T.BoxGeometry(.42,.05,.42),m(0xc8a46a),-2.4,.62,-.6),
+      k.custom(new T.CylinderGeometry(.13,.13,.07,16),m(0xf4f4f0),2.2,.94,-2.55),
+    ];
+    casaProps.mess[0].rotation.y=.5;casaProps.mess[3].rotation.y=-.3;
+    casaProps.bag=k.custom(new T.BoxGeometry(.48,.3,.24),m(0x3f7f5a),.75,.93,-.3);casaProps.bag.visible=false;
+    k.inside=false;
+    casaProps.door=k.custom(new T.BoxGeometry(1,2.1,.05),m(0x6b4a2e),2.9,1.05,d-.1);
+  },
+};
+export const rooms=[farol,venus,orion,casa];
 export const clubs={venus,orion};
 /** Without flags.clubs (src/content/flags.ts) the two clubs stand closed: their buildings and fronts as ever, a shutter
  * down over the door, nobody inside and no counter. */
@@ -571,9 +627,12 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
     // The storeys above: the city's own plain shell on the footprint, from the ground floor's ceiling up.
     const surfaces={walls:[0,1,2,3].map(()=>new Faces()),masonry:new Faces(),glass:new Faces(),display:new Faces(),sign:new Faces()};
     const ring4=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const p=world(a*room.w/2,b*room.d/2);return [p.x,p.z] as [number,number];});
-    const top=buildingShell(surfaces,[ring4],"copa",room.seed,room.shell,undefined,()=>room.y+5.05,false);
-    surfaces.masonry.tri([ring4[2][0],top,ring4[2][1]],[ring4[1][0],top,ring4[1][1]],[ring4[0][0],top,ring4[0][1]],0xb3aa99);
-    surfaces.masonry.tri([ring4[3][0],top,ring4[3][1]],[ring4[2][0],top,ring4[2][1]],[ring4[0][0],top,ring4[0][1]],0xb3aa99);
+    // A bare room builds its own outside and roof.
+    if(!room.bare){
+      const top=buildingShell(surfaces,[ring4],"copa",room.seed,room.shell,undefined,()=>room.y+5.05,false);
+      surfaces.masonry.tri([ring4[2][0],top,ring4[2][1]],[ring4[1][0],top,ring4[1][1]],[ring4[0][0],top,ring4[0][1]],0xb3aa99);
+      surfaces.masonry.tri([ring4[3][0],top,ring4[3][1]],[ring4[2][0],top,ring4[2][1]],[ring4[0][0],top,ring4[0][1]],0xb3aa99);
+    }
     const shell=new T.Group();shell.name=room.name+" storeys";
     surfaces.walls.forEach((f,i)=>f.xyz.length&&f.mesh(shell,facadeMaterial(i),"Storeys",true));surfaces.masonry.mesh(shell,roof,"Roof",true);
     group.add(k.group,shell);

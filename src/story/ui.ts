@@ -10,7 +10,7 @@ export function createStoryUi(): StoryUi {
     return el;
   };
   const layer = add(document.body, "div", "story-ui");
-  const black = add(layer, "div", "story-black"), card = add(layer, "div", "story-card");
+  const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
   const objective = add(layer, "div", "story-objective"), title = add(layer, "div", "story-title");
   const caption = add(layer, "div", "story-caption"), hint = add(layer, "div", "story-hint");
   const choice = add(layer, "div", "story-choice");
@@ -82,6 +82,16 @@ export function createStoryUi(): StoryUi {
     card(lines = []) {
       card.replaceChildren();
       for (const line of lines) add(card, "p", "", line);
+    },
+    film(id, note = "") {
+      film.replaceChildren();
+      if (!id) return;
+      // The rendered clip if it has been dropped in, else its still, else the shot as written.
+      const words = () => { film.replaceChildren(); add(film, "p", "shot", note); };
+      const still = () => { film.replaceChildren(); const img = add(film, "img"); img.onerror = words; img.src = `/film/stills/${id}.webp`; };
+      const video = add(film, "video");
+      Object.assign(video, { autoplay: true, playsInline: true, onerror: still });
+      video.src = `/film/cutscenes/${id}.mp4`;
     },
     hint(text = "") { hint.textContent = text; },
     choose(prompt) { return ask(prompt, true); },

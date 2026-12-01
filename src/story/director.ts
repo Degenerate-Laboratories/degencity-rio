@@ -6,6 +6,7 @@ import { createRide } from "./ride";
 import { acts, findScene, nextScene } from "./script";
 import { createCameraRig } from "./shots";
 import { act1Stage } from "./stage/act-1";
+import { prologueStage } from "./stage/prologue";
 import { createStoryUi } from "./ui";
 import type { CarMount, ControllerState, CoursePoint, EventRow, LineRow, Ride, SceneContext, SceneScript, SceneStage, Seat, Shot, Story, StoryWorld } from "./types";
 
@@ -66,11 +67,12 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     ride = undefined;
     course = []; along = [0]; reached = 0;
     ui.card();
+    ui.film();
   }
 
   async function open(next: SceneScript) {
     stage.leave?.();
-    scene = next; stage = act1Stage[next.id] ?? {}; row = -1; skipping = false;
+    scene = next; stage = prologueStage[next.id] ?? act1Stage[next.id] ?? {}; row = -1; skipping = false;
     updaters.clear();
     watched = next.mode === "STORY" || next.mode === "RIDE";
     document.body.dataset.storyScene = next.id;
@@ -212,6 +214,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     else if (event.family === "cut" && event.arg === "black") await blackout(event);
     else if (event.family === "race") await race(event);
     else if (event.family === "choice") await choose(event);
+    else if (event.family === "film") { ui.hint("Space · Skip"); ui.film(event.arg, event.note); await wait(1.2); }
     else await wait(0.8);
   }
 

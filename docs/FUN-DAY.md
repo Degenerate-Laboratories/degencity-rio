@@ -408,3 +408,24 @@ Per AGENTS.md, every gate verifies normal entry, restart, fallback and completio
 3. ElevenLabs Pro, with all 27 shipped lines recast so every voice comes from one source.
 4. Lia is an optional romance.
 5. Táxi Mar Azul is removed; Rafa's real-time moto ride replaces it (G3).
+
+### The owner's plot (2026-12-01, replaces §4's *Meia Chave*)
+
+The game opens as a boyfriend simulator and turns. Léo and Luana rent a room on a roof at the top of Santa Marta. He tidies up before she gets home, she arrives, and they are happy. He finds jewellery in her bag; she comes out of the shower wearing the necklace and says it was thrown from a car. In fact she saw a courier come off his motorbike and ran with the bag. Léo talks her out of selling it and promises to find the owner.
+
+At 03:12 her friend Dani knocks, and Os Corujas come in behind her. They tie up Léo and Dani: two kilos were under the jewellery and are missing. Dani hid them, which nobody knows yet. Léo owes R$ 100,000 by tomorrow night, and Luana leaves tied on the back of a motorbike. The prologue ends at dawn on the lane with a phone, the cast and one goal.
+
+Everything after the prologue is about saving her:
+- Permadeath restarts in the favela.
+- Chaos is the cost of staying alive, not the point.
+
+Built so far:
+- Screenplay `## PROLOGUE` (0.01–0.08).
+- The room (`interiors.ts` `casa`).
+- Staging (`src/story/stage/prologue.ts`).
+- Film slots `p01`–`p04`, each needing a still or clip from the owner.
+
+Next:
+- The deadline clock.
+- Permadeath with the favela restart.
+- Missions rebuilt around the debt and the search, with Dani's lie as the mid-game turn.

@@ -78,7 +78,7 @@ try {
       return best;
     };
 
-    for (const scene of acts[0].scenes) {
+    for (const scene of acts.find(act => act.act === 1).scenes) {
       const stage = act1Stage[scene.id], fail = text => failures.push(`${scene.id} ${text}`), notes = [];
       if (!stage) { fail("has no staging"); continue; }
       for (const [what, pose, car] of [["at", stage.at, stage.inCar], ["car", stage.car, true]]) {

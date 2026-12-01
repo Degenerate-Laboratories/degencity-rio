@@ -15,7 +15,7 @@ try {
   page.on("console",msg=>{if(msg.type()==="error")consoleErrors.push(msg.text());if(msg.type()==="warning")warnings.add(msg.text());});
   page.on("response",res=>{if(res.status()>=400)networkFailures.push([res.status(),res.url()]);});
   page.on("request",req=>{if(/^https?:/.test(req.url()) && new URL(req.url()).origin!==new URL(base).origin)outside.add(req.url());});
-  const url=new URL(base);
+  const url=new URL(base);url.searchParams.set("freeroam","1");
   if(backend==="webgl2")url.searchParams.set("renderer","webgl2");
   const view=page.locator("#view");
   async function state(){return view.evaluate(el=>({...el.dataset}));}

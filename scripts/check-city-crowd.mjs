@@ -11,7 +11,7 @@ page.on("pageerror",e=>{errors.push(String(e));console.error(e.message);});
 page.on("response",r=>{if(r.status()>=400)failures.push([r.status(),r.url()]);});
 page.on("request",r=>{if(/^https?:/.test(r.url()) && new URL(r.url()).origin!==new URL(base).origin) outside.add(r.url());});
 page.on("console",m=>{if(m.type()==="error" || m.text().includes("Street cast unavailable"))console.error(m.text().slice(0,350));});
-const url=new URL(base);
+const url=new URL(base);url.searchParams.set("freeroam","1");
 if(backend==="webgl2")url.searchParams.set("renderer","webgl2");
 async function play(){
   await page.getByRole("button",{name:"Play",exact:true}).click({timeout:60000});

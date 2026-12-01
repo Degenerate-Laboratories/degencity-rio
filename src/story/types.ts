@@ -153,6 +153,9 @@ export interface StoryUi {
   black(on: boolean, seconds?: number): Promise<void>;
   /** Text on the black screen, one entry per line. Call with nothing to clear. */
   card(lines?: string[]): void;
+  /** A cutscene slot over the scene: public/film/cutscenes/<id>.mp4, else stills/<id>.webp, else `note` as text.
+   *  Captions show over it. Call with nothing to clear. */
+  film(id?: string, note?: string): void;
   /** A small key hint, e.g. "Space · Skip". */
   hint(text?: string): void;
   /** An ask the game carries on around: resolves "yes" or "no". Used for choices such as the race cheat. */

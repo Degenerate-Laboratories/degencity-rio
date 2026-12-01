@@ -4,12 +4,14 @@ The screenplay is the program. `make story` compiles [the screenplay](../game-co
 
 ## Play it
 
-The game opens in free roam. `?campaign=1` starts Act I when Play is pressed, and `?story=<scene>` jumps straight to a scene.
+A plain link plays the prologue (scenes 0.01–0.08, Léo and Luana's room at the top of Santa Marta) from Play the first time, then opens in free roam. `?campaign=1` plays the prologue again, any other query opens in free roam (`?freeroam` says so), and `?story=<scene>` jumps straight to a scene. Each act stops at its last scene: the prologue hands the city over at 0.08. Act I (1.01–1.15) is the earlier draft's, kept playable by `?story=1.01`.
 
 | Link | What it plays |
 | --- | --- |
-| `/?campaign=1` | Act I from the prologue on Play |
-| `/?story=1.01` | Act I from the prologue, skipping the notice |
+| `/` | The prologue on Play, the first time |
+| `/?campaign=1` | The prologue on Play, every time |
+| `/?story=0.04` | The prologue from the necklace scene |
+| `/?story=1.01` | Act I from its opening, skipping the notice |
 | `/?story=1.07` | From any scene |
 | `/?story=1.11&outcome=lose` | The losing takes after the race |
 

@@ -101,10 +101,11 @@ const profile=new URLSearchParams(location.search).has("profile");
 const gpuMs:number[]=[];Object.assign(globalThis,{__gpuMs:gpuMs});
 const lap=circuits.find(c=>c.id===new URLSearchParams(location.search).get("lap"))?.id;
 // ?story=<scene id> plays the screenplay from that scene, e.g. ?story=1.01; &outcome=lose takes the losing race.
-// The game opens in free roam; ?campaign=1 opts back into Act I from Play.
+// A plain link plays the prologue from Play once (0.08's leave marks it seen), then opens in free roam; ?campaign=1
+// plays it again, and any other query (the review and check links, ?freeroam) opens in free roam.
 const params=new URLSearchParams(location.search);
 const storyStart=params.get("story")??undefined;
-const campaign=params.has("campaign");
+const campaign=params.has("campaign")||!location.search&&!localStorage.getItem("degencity.prologue");
 let story:Story|undefined;
 const rideSound=rideEngine();
 // ?eye=<metres up>,<radians down>,<metres ahead> moves the review camera off the player: &eye=150,1 for an aerial view,

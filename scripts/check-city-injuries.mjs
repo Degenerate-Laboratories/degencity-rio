@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {chromium} from "@playwright/test";
-const base=new URL(process.argv[2]||"http://127.0.0.1:5195/");
+const base=new URL(process.argv[2]||"http://127.0.0.1:5195/");base.searchParams.set("freeroam","1");
 const gl=process.argv.includes("--gl");if(gl)base.searchParams.set("renderer","webgl2");
 const all=JSON.parse(await readFile(new URL("../src/client/assets/crowd/roster.json",import.meta.url)));
 const ids=process.argv.includes("--all")?all.map(r=>r.id):["leo","ambulance-1","beach-grandma","serginho"];

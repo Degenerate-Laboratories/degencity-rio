@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
-const url=new URL(process.argv[2]||"http://127.0.0.1:5193/");
+const url=new URL(process.argv[2]||"http://127.0.0.1:5193/");url.searchParams.set("freeroam","1");
 if(process.argv.includes("--gl"))url.searchParams.set("renderer","webgl2");
 const browser=await chromium.launch({channel:"chrome",args:["--enable-unsafe-swiftshader","--mute-audio"]});
 try{

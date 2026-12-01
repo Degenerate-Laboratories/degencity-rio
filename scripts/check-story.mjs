@@ -61,7 +61,7 @@ try {
     await page.waitForFunction(scene => document.body.dataset.storyScene !== scene, a.scene, { timeout: 60000 });
   }
   const expected = [];
-  for (let n = Number(from.split(".")[1]); n <= Number(to.split(".")[1]); n++) expected.push(`1.${String(n).padStart(2, "0")}`);
+  for (let n = Number(from.split(".")[1]); n <= Number(to.split(".")[1]); n++) expected.push(`${from.split(".")[0]}.${String(n).padStart(2, "0")}`);
   assert.deepEqual(seen, expected, "every scene played once, in order");
 
   // The losing race takes the lose lines at Leme.

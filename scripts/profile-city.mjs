@@ -5,7 +5,7 @@ import {writeFile} from "node:fs/promises";
 import {chromium} from "@playwright/test";
 
 const [target="http://127.0.0.1:4176",file="/tmp/rio-profile.json",cycles="4",backend="auto"]=process.argv.slice(2);
-const url=new URL(target);url.searchParams.set("profile","1");
+const url=new URL(target);url.searchParams.set("profile","1");url.searchParams.set("freeroam","1");
 if(backend==="webgl2")url.searchParams.set("renderer","webgl2");
 const browser=await chromium.launch({channel:"chrome",args:["--mute-audio"]});
 const samples=[],issues=[];

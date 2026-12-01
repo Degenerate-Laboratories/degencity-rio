@@ -2,7 +2,7 @@ import * as T from "three/webgpu";
 import canopyFile from "./data/regional-canopy.bin?url";
 import hillsideTrees from "./data/hillside-trees.json";
 import {region,segmentProjection} from "./regional";
-import {getDistrict} from "./geography";
+import {clearings,getDistrict} from "./geography";
 import {createBotany,type Plant} from "./botany";
 import {botanyReach} from "./forest-crown";
 
@@ -35,7 +35,7 @@ export function createForest(scene:T.Scene,renderer:T.WebGPURenderer){
     return NaN;
   }
   function blocked(x:number,z:number,radius:number){
-    if(region.isOcean(x,z))return true;
+    if(region.isOcean(x,z)||clearings.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+radius*.6))return true;
     if(region.segmentsAt(x,z).some(s=>segmentProjection(x,z,s).d2<(s.road.width*.5+Math.min(6,radius*.6)+1.5)**2))return true;
     const id=region.districtAt(x,z);if(!id)return false;
     // Inside a detailed district the trunk also stays clear of its buildings, lanes and reserved ground.

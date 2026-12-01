@@ -41,8 +41,9 @@ readFileSync(root + source, "utf8").split(/\r?\n/).forEach((raw, index) => {
   }
 
   if (line.startsWith("## ")) {
-    const title = line.match(/^## ACT ([IVX]+) · (.+)$/);
-    act = title ? { act: roman(title[1]), title: title[2], scenes: [] } : undefined;
+    // The prologue is act 0: `## PROLOGUE · Title`, scenes 0.01 on.
+    const title = line.match(/^## (?:ACT ([IVX]+)|PROLOGUE) · (.+)$/);
+    act = title ? { act: title[1] ? roman(title[1]) : 0, title: title[2], scenes: [] } : undefined;
     if (act) acts.push(act);
     scene = undefined;
     return;

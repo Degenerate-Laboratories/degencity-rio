@@ -125,6 +125,7 @@ check-story:
 	node scripts/build-story.mjs --check
 	node scripts/check-story-places.mjs $(BASE)
 	node scripts/check-story.mjs $(BASE)
+	node scripts/check-story.mjs $(BASE) 0.01 0.08
 
 # Ambient traffic in the running game (dev server on BASE): Lapa 180 s and Copacabana 120 s on foot. Fails on
 # jams (under 20 moving cars), cars driving through each other (over 100 overlap samples a minute) or cost.
