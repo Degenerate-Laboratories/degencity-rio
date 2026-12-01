@@ -20,14 +20,14 @@ async function check(path, status, { method = "GET", destination } = {}) {
     const html = await response.text();
     assert.match(html, /rel="canonical" href="https:\/\/degencity\.ai\/"/);
     assert.match(html, /href="\/play\/\?start=1"/);
-    assert.match(html, /src="\/play\/loading\/montage\.js"/);
+    assert.match(html, /href="\/fonts\/anton\.woff2"/);
   } else {
     await response.body?.cancel();
   }
 }
 
 await check("/?from=bookmark", 200);
-for (const path of ["/", "/play/", "/devblog/", "/review/", "/gyms/combat/", "/gyms/combat/workshop/", article, "/play/loading/cast.json", "/play/sw.js"]) {
+for (const path of ["/", "/play/", "/devblog/", "/review/", "/gyms/combat/", "/gyms/combat/workshop/", article, "/play/loading/cast.json", "/play/sw.js", "/fonts/anton.woff2"]) {
   await check(path, 200, { method: "HEAD" });
 }
 for (const [legacy, destination] of [

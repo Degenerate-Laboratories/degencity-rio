@@ -113,7 +113,7 @@ function threadPreview(drop) {
   </section>`;
 }
 
-function page({ title, description, path, cover, body, active, article = false }) {
+function page({ title, description, path, cover, body, active, article = false, bodyClass = "" }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -129,10 +129,11 @@ function page({ title, description, path, cover, body, active, article = false }
   <meta property="og:image:alt" content="${escape(cover.alt)}">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="${site}${path}">
+  <link rel="preload" href="${home}fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${home}journal.css">
   <title>${escape(title)}</title>
 </head>
-<body>
+<body${bodyClass ? ` class="${bodyClass}"` : ""}>
   <a class="skip" href="#main">Skip to content</a>
   <header class="masthead">
     <nav class="wrap" aria-label="Site navigation">
@@ -172,32 +173,49 @@ const overview = {
 };
 files.add(overview.file);
 
+// The landing page: a cover of panels (the cast's poster halves and real gameplay captures) around a title plate.
+const panels = [
+  { cast: "lia", name: "Lia Nascimento", role: "Car thief", alt: "Lia Nascimento, mechanic and car thief, leaning on a green car", x: 16 },
+  { still: "chaos-tank.jpg", alt: "A tank across Avenida Atlântica at five stars" },
+  { cast: "nando", name: "Nando Lima", role: "Hands out the work", alt: "Nando Lima, nightclub shift lead, with a clipboard", x: 30 },
+  { cast: "ferraz", name: "Captain Ferraz", role: "Off-duty, on the take", alt: "Captain Ferraz in sunglasses outside a diner", x: 24 },
+  { still: "night-atlantica.jpg", alt: "The red race car at night on the Copacabana promenade" },
+  { still: "fists-guard.jpg", alt: "Fists up on the promenade against a man in a dark shirt" },
+  { cast: "beatriz", name: "Beatriz Rocha", role: "Radio presenter", alt: "Beatriz Rocha, radio presenter, at the mic", x: 20 },
+];
+for (const panel of panels) if (panel.still) files.add(panel.still);
+const latest = [...drops.map((drop) => ({ ...drop, href: dropPath(drop), cover: dropCover(drop) })),
+  ...ordered.filter((post) => !post.legacyMilestone).map((post) => ({ ...post, href: fullPost(post) }))].slice(0, 3);
+
 writePage("index.html", page({
   title: "DegenCity Rio",
-  description: "An original browser crime game set in Copacabana. Follow the development of DegenCity Rio for OpenGame Game Jam #1.",
+  description: "An original browser crime game set in Rio. Steal cars, run jobs for the street and lose the police, from Lapa to Copacabana.",
   path: home,
   cover: overview,
+  bodyClass: "home",
   body: `
-    <section class="launch" aria-labelledby="launch-title">
-      <div class="launch-copy">
-        <p class="eyebrow">OpenGame Game Jam #1</p>
-        <h1 id="launch-title">DegenCity Rio<span>.</span></h1>
-
-        <p>Explore Lapa, coastal avenues, hillside lanes and the bay on foot or by car. Contains mature themes.</p>
-        <div class="launch-actions">
-          <a class="button primary" href="${play}?start=1">Play</a>
-          <a class="button" href="${journal}">Devblog <span aria-hidden="true">↗</span></a>
+    <section class="cover" aria-labelledby="launch-title">
+      ${panels.map((panel, index) => `<figure class="panel p${index + 1}${panel.cast ? " cast" : ""}">
+        <img src="${panel.cast ? `${play}loading/${panel.cast}.webp` : media(panel.still)}" alt="${escape(panel.alt)}"${panel.x !== undefined ? ` style="object-position:${panel.x}% 0"` : ""}${index < 3 ? ' fetchpriority="high"' : ' loading="lazy"'}>
+        ${panel.name ? `<figcaption><b>${escape(panel.name)}</b><small>${escape(panel.role)}</small></figcaption>` : ""}
+      </figure>`).join("")}
+      <div class="plate">
+        <p class="tag">A browser crime game</p>
+        <h1 id="launch-title">DegenCity <span>Rio</span></h1>
+        <p class="pitch">Steal a car. Run a job. Lose the cops. Lapa to Copacabana, straight in your browser.</p>
+        <div class="plate-actions">
+          <a class="play" href="${play}?start=1">Play now</a>
+          <a class="more" href="${journal}">Devblog</a>
         </div>
+        <p class="rating">Mature · violence, crime, drugs, strong language</p>
       </div>
-      <figure class="launch-cast" data-montage>
-        <img id="slide" src="${play}loading/lia.webp" alt="Lia Nascimento" data-slide="lia" width="1280" height="853" fetchpriority="high">
-      </figure>
-      <script defer src="${play}loading/montage.js"></script>
     </section>
-    <section class="launch-news" aria-labelledby="launch-news-title">
-      <h2 id="launch-news-title">From the Devblog</h2>
-      <ul>${[...drops.map((drop) => ({ ...drop, href: dropPath(drop) })), ...ordered.filter((post) => !post.legacyMilestone).map((post) => ({ ...post, href: fullPost(post) }))].slice(0, 3).map((post) => `
-        <li><span>${escape(post.topic)}</span><a href="${post.href}">${escape(post.title)}</a></li>`).join("")}</ul>
+    <section class="street" aria-labelledby="launch-news-title">
+      <h2 id="launch-news-title">Word on the street</h2>
+      <ul>${latest.map((post) => `
+        <li><a href="${post.href}">
+          ${post.cover ? `<img src="${media(post.cover.file)}" alt="" loading="lazy">` : ""}
+          <span>${escape(post.topic)}</span><b>${escape(post.title)}</b></a></li>`).join("")}</ul>
     </section>`,
 }));
 
@@ -307,6 +325,9 @@ for (const post of ordered) {
 
 mkdirSync(join(output, "media"), { recursive: true });
 copyFileSync(join(root, "blog", "site.css"), join(output, "journal.css"));
+// Anton (SIL OFL 1.1), subset to Latin; its licence ships beside it.
+mkdirSync(join(output, "fonts"), { recursive: true });
+for (const file of ["anton.woff2", "anton-OFL.txt"]) copyFileSync(join(root, "blog", "fonts", file), join(output, "fonts", file));
 for (const file of files) {
   copyFileSync(join(root, "blog", "media", file), join(output, "media", file));
 }
