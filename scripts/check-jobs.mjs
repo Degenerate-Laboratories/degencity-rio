@@ -7,6 +7,7 @@
 // - the pistol bought at the Armaria's own panel meets nando-2's need;
 // - nando-3's car only counts when it is a stolen one, stopped at the garage;
 // - a reload keeps the jobs done and the step in hand, and the picked look;
+// - wanted at a turn-in, the giver refuses and the marker goes to cover, where lying low clears the stars;
 // - New game clears the jobs.
 // Usage: node scripts/check-jobs.mjs [base url] [--headed]
 import { chromium } from "@playwright/test";
@@ -96,6 +97,27 @@ await page.reload(); await open();
 s = await state();
 const look = await page.evaluate(() => [...globalThis.__castPeople].find(p => p.kind === "player")?.id);
 fail(s.job?.id === "nando-2" && s.job.step === "back" && s.done.includes("nando-1") && look === "bia", `after a reload: ${JSON.stringify(s.job)}, done ${s.done}, look ${look}`);
+// Wanted at a turn-in: Nando refuses, the guidance moves to cover, and lying low at a counter clears the stars.
+const nandoAt = s.target;
+await page.evaluate(() => { globalThis.__heat.add(14); globalThis.__money.wallet.earn(500); });
+await page.waitForTimeout(500);
+s = await state();
+const stars = await page.evaluate(() => globalThis.__heat.stars);
+fail(stars > 0 && /Lose the heat/.test(s.target?.text ?? ""), `wanted (${stars}★): the marker goes to cover (${s.target?.text})`);
+const cover = s.target;
+await go(nandoAt);
+s = await state();
+const refusedAt = s.cash;
+await press();
+s = await state();
+fail(/Wanted/.test(s.hint) && s.job?.step === "back" && s.cash === refusedAt, `at Nando while wanted: refused (${s.hint})`);
+await go(cover);
+s = await state();
+fail(/Lie low/.test(s.hint), `at cover the hint offers to lie low (${s.hint})`);
+const c0 = s.cash; await press();
+s = await state();
+const after = await page.evaluate(() => globalThis.__heat.stars);
+fail(after === 0 && s.cash === c0 - 100 * stars && /Go back to Nando/.test(s.target?.text ?? ""), `lay low: no stars, R$ ${100 * stars} paid, back to Nando (${c0} → ${s.cash}, ${s.target?.text})`);
 const cash3 = s.cash;
 await go(s.target); await press();
 s = await state();

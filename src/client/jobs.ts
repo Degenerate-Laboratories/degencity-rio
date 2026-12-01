@@ -7,12 +7,13 @@ import {region} from "../world/regional";
 import {glow,ring,sign} from "./interiors";
 import {CastPerson} from "./cast-person";
 import {reais,save,wallet} from "./money";
+import {coverPrice,lieLowPrice} from "./venues";
 import {givers,jobs,shopName,shops,type Job,type Line,type Spot} from "../content/jobs";
 import type {WeaponId} from "../gyms/combat/weapons";
 
 type Player={mode:"foot"|"drive";x:number;z:number;speedKmh:number};
 type Point=[number,number];
-const COLOR={giver:0xffd23f,need:0xff9a3a,task:0xe5483b,back:0x4fe36a};
+const COLOR={giver:0xffd23f,need:0xff9a3a,task:0xe5483b,back:0x4fe36a,cover:0x4aa8ff};
 const css=(c:number)=>"#"+c.toString(16).padStart(6,"0");
 const near=(a:Spot,b:Spot,r:number)=>Math.hypot(a.x-b.x,a.z-b.z)<r;
 
@@ -39,6 +40,9 @@ export function createJobs(scene:T.Scene,hooks:{
   /** Health 0–100, and back to full. */
   health():number;
   heal():void;
+  /** Wanted stars, and losing them. */
+  stars():number;
+  hide():void;
   saved():void;
   /** The player's own look: a giver wearing it stands in another. */
   look():string;
@@ -96,19 +100,27 @@ export function createJobs(scene:T.Scene,hooks:{
       const open=givers.filter(g=>offered(g.id)).sort((a,b)=>Math.hypot(a.at.x-s.x,a.at.z-s.z)-Math.hypot(b.at.x-s.x,b.at.z-s.z))[0];
       return open&&{at:open.at,color:COLOR.giver,text:`Talk to ${open.name} · ${open.at.name}`};
     }
-    const step=save.work.job!.step;
+    const step=save.work.job!.step,t=j.task;
+    // No giver takes a turn-in with the police on the player: the guidance goes to the nearest cover first, the paint
+    // booth from a car or any kiosk counter.
+    if(hooks.stars()&&(step==="back"||step==="task"&&"goto" in t&&t.who)){
+      const stars=hooks.stars();
+      const spots=[...stands.map(st=>({at:st.counter,text:`Lose the heat · lie low at ${st.shop.name} · ${reais(lieLowPrice(stars))}`})),
+        ...(s.mode==="drive"?[{at:paint,text:`Lose the heat · repaint at Pintura Rápida Copa · ${reais(coverPrice(stars))}`}]:[])];
+      const c=spots.sort((a,b)=>Math.hypot(a.at.x-s.x,a.at.z-s.z)-Math.hypot(b.at.x-s.x,b.at.z-s.z))[0];
+      return {at:c.at,color:COLOR.cover,text:c.text};
+    }
     if(step==="need"){
       const at=j.need.shop==="armaria"?armaria:shopSpot(j.need.shop);
       return at&&{at,color:COLOR.need,text:`Buy ${j.need.label} at ${shopName(j.need.shop)} · ${reais(j.need.price)}`};
     }
     if(step==="back")return {at:giverOf(j).at,color:COLOR.back,text:`Go back to ${giverOf(j).name} · ${giverOf(j).at.name}`};
-    const t=j.task;
     if("boost" in t)return hooks.stolen()?{at:t.boost.to,color:COLOR.task,text:`Take the car to ${t.boost.to.name}`}
       :{at:t.boost.near,color:COLOR.task,text:`Steal a car · ${t.boost.near.name}`};
     const who=t.who&&givers.find(g=>g.id===t.who);
     return {at:t.goto,color:COLOR.task,text:who?`Bring it to ${who.name} · ${t.goto.name}`:t.take?`Pick up the ${t.take} · ${t.goto.name}`:`Go to ${t.goto.name}`};
   }
-  let armaria:Spot={x:0,z:0};
+  let armaria:Spot={x:0,z:0},paint:Spot={x:0,z:0};
 
   function advance(step:"task"|"back",text:string){save.work.job!.step=step;hooks.toast(text);hooks.saved();}
   function finish(j:Job){
@@ -123,6 +135,10 @@ export function createJobs(scene:T.Scene,hooks:{
     for(const g of givers){
       if(!near(s,g.at,2.2))continue;
       const next=offered(g.id);
+      const turnIn=j&&(save.work.job!.step==="back"&&j.giver===g.id||save.work.job!.step==="task"&&"goto" in j.task&&j.task.who===g.id);
+      if(turnIn&&hooks.stars())return {label:`Wanted · lose the heat before ${g.name} will talk`,use(){
+        say([[`${g.name.toUpperCase()}: Tá maluco? Vem com a polícia atrás de você? Some primeiro.`,"Are you crazy? Coming here with the cops on you? Lose them first."]]);
+      }};
       if(next)return {label:`F  ·  Talk to ${g.name}`,use(){save.work.job={id:next.id,step:"need",bag:[]};say(next.open);hooks.toast(`Job · ${next.title}`);hooks.saved();}};
       if(j&&save.work.job!.step==="back"&&j.giver===g.id)return {label:`F  ·  Report to ${g.name}`,use:()=>finish(j)};
       if(j&&save.work.job!.step==="task"&&"goto" in j.task&&j.task.who===g.id&&(!j.task.give||save.work.job!.bag.includes(j.task.give)))
@@ -130,7 +146,11 @@ export function createJobs(scene:T.Scene,hooks:{
     }
     for(const st of stands){
       if(!near(s,st.counter,1.6))continue;
-      const shop=st.shop,need=j&&save.work.job!.step==="need"&&j.need.shop===shop.id?j.need:undefined;
+      const shop=st.shop,need=j&&save.work.job!.step==="need"&&j.need.shop===shop.id?j.need:undefined,wanted=hooks.stars();
+      if(wanted)return {label:`F  ·  Lie low ${reais(lieLowPrice(wanted))}`,use(){
+        if(!wallet.spend(lieLowPrice(wanted))){hooks.toast(`Not enough cash · lying low costs ${reais(lieLowPrice(wanted))}`);return;}
+        hooks.hide();hooks.toast(`Lay low at ${shop.name} · the police gave up`);
+      }};
       if(need)return {label:`F  ·  Buy ${need.label} ${reais(need.price)}`,use(){
         if(!wallet.spend(need.price)){hooks.toast(`Not enough cash · ${reais(need.price-wallet.cash)} short`);return;}
         save.work.job!.bag.push(need.item);advance("task",`Bought ${need.label}`);
@@ -147,6 +167,7 @@ export function createJobs(scene:T.Scene,hooks:{
   return {
     group,
     set armaria(at:Spot){armaria=at;},
+    set paint(at:Spot){paint=at;},
     dress,
     /** The route the chevrons follow, for the radar. */
     get route(){return route;},
