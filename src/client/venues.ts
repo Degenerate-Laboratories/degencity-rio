@@ -19,7 +19,7 @@ export const stock:{id:WeaponId;name:string;price:number}[]=[
 ];
 const ammoPrice=(price:number)=>Math.round(price*.012)*10;
 /** What a respray that loses the police costs, by stars. Lying low at a counter is free. */
-export const coverPrice=(stars:number)=>150+250*stars;
+export const coverPrice=(stars:number)=>500+500*stars;
 // Placed against __carBlocked in the browser: the gun shop stands on the Joaquim Silva plaza facing the street and
 // the paint booth straddles one-way Xavier da Silveira. Each venue's local +z is the way its front faces.
 export const sites={gun:{x:21.3,z:19.4,yaw:-1.07},paint:{x:-1024,z:6865.5,yaw:-1.81}};
@@ -59,7 +59,7 @@ export interface VenueHooks {
   quiet():boolean;
   ground(x:number,z:number):number;
   gun():{owns(id:WeaponId):boolean;grant(id:WeaponId):void;buyAmmo(id:WeaponId,mags:number):void}|undefined;
-  heat():{stars:number;searching:boolean;health:number;wipe():void;heal():void}|undefined;
+  heat():{stars:number;searching:boolean;health:number;wipe():void;heal():void;hide():boolean}|undefined;
   toast(text:string,kind?:"cash"):void;
   caption(text:string,en?:string):number|void;
   /** The car the player sits in takes this paint. */
@@ -147,8 +147,9 @@ export function createVenues(hooks:VenueHooks){
     if(s.mode==="drive"){
       if(!near(spots.paint,3.4)||s.speedKmh>12)return;
       const stars=hooks.heat()?.stars??0,cost=coverPrice(stars);
-      return {label:`F  ·  Repaint ${reais(cost)}`,use(){
+      return {label:stars>3?"Too hot for a respray · lose a star first":`F  ·  Repaint ${reais(cost)}`,use(){
         const heat=hooks.heat();
+        if(heat&&heat.stars>3){hooks.toast("Too hot for a respray · lose a star first");return;}
         if(heat&&heat.stars>0&&!heat.searching){hooks.toast("They can see you · get out of sight first");return;}
         if(!wallet.spend(cost)){hooks.toast(`Not enough cash · the paint job costs ${reais(cost)}`);return;}
         const color=paints.filter(c=>c!==lastPaint)[Math.floor(Math.random()*(paints.length-1))];lastPaint=color;
@@ -160,10 +161,12 @@ export function createVenues(hooks:VenueHooks){
     if((rooms.who("duda")?.health??0)>0&&near(spots.duda,1.4))return {label:"F  ·  Ask for work",use(){
       const [pt,en]=hooks.job(),said=hooks.caption("Gerente Duda: "+pt,en)||0;setTimeout(()=>hooks.caption(""),Math.max(4000,said+400));
     }};
-    // Wanted at a bar counter: lie low in the back (free) until the police give up.
+    // Wanted at a bar counter: lie low in the back (free), out of sight and at two stars or fewer, which speeds the clock.
+    // Hotter than that, the counter serves as usual.
     const wanted=hooks.heat()?.stars??0;
-    if(wanted&&(near(spots.meal,1.3)||near(spots.dose,1.3)))return {label:"F  ·  Lie low",use(){
-      hooks.heat()?.wipe();hooks.toast("Lay low · the police gave up");
+    if(wanted&&wanted<=2&&(near(spots.meal,1.3)||near(spots.dose,1.3)))return {label:"F  ·  Lie low",use(){
+      if(hooks.heat()?.hide())hooks.toast("Lying low in the back · stay put out of sight");
+      else hooks.toast(wanted>2?"Too hot to lie low · lose a star first":"They can see you · get out of sight first");
     }};
     // A prato feito at the counter: R$ 15, and health back to full.
     if(near(spots.meal,1.3))return {label:"F  ·  Plate lunch R$ 15",use(){

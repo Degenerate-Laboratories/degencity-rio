@@ -12,6 +12,7 @@ import { SLAB, STEP } from "../drive/sim";
 import { sweeps } from "../drive/street";
 import { region } from "../world/regional";
 import type { TrafficCar, TrafficEvent } from "../world/traffic";
+import type { Witness } from "./heat";
 import { dimensions, type BodyType } from "../world/traffic-fleet";
 
 /** Cars within this many metres of the race car get a body. */
@@ -36,8 +37,8 @@ const MASS: Partial<Record<BodyType, number>> = { hatch: 1100, sedan: 1300, van:
 const MASS_OTHER = 1450;
 /** Vehicles over this mass in the fleet table (buses, lorries, armoured units, the tank) never come loose from a hit. */
 const FIXED_ABOVE = 3000;
-/** Heat for knocking a car out of its lane. A wreck adds 4, a responder 8, as before. */
-const KNOCK_HEAT = 1;
+/** Heat for knocking a car out of its lane: none. A wreck adds 3 if police see it, a responder 20 whoever sees it. */
+const KNOCK_HEAT = 0;
 /** A knocked car is at rest under this speed in m/s and spin in rad/s, and upright within this many radians. */
 const REST_SPEED = 0.5, REST_SPIN = 0.5, UPRIGHT = 0.3;
 /** Seconds at rest before a knocked car drives on. */
@@ -94,7 +95,7 @@ interface Bound {
   rest: number; since: number; annoyed: number;
 }
 
-export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, mayhem?: (points: number) => void) {
+export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, mayhem?: (points: number, who?: Witness) => void) {
   const sim = drive.sim, world = sim.world, bound = new Map<TrafficCar, Bound>(), loose: Bound[] = [];
   // The city draws its cars nose to +Z at a heading; a body's nose is -Z.
   const flip = new T.Quaternion().setFromAxisAngle(T.Object3D.DEFAULT_UP, Math.PI), euler = new T.Euler(), q = new T.Quaternion(), p = new T.Vector3();
@@ -199,7 +200,7 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     }
     const wreck = closing >= WRECK_FROM;
     loosen(b, wreck ? "wreck" : "knock", fault);
-    if (fault) mayhem?.(wreck ? (t.chase ? 8 : 4) : KNOCK_HEAT);
+    if (fault) mayhem?.(wreck ? (t.chase ? 20 : 3) : KNOCK_HEAT, t.chase ? "known" : "police");
     note(wreck ? "wreck" : "knock", t, closing);
     return true;
   }
@@ -246,7 +247,7 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     /** A car is wrecked outright, as by a shot: the body it has, or a new one, comes loose and is returned. */
     wreck(t: TrafficCar) {
       const b = bound.get(t) ?? bind(t);
-      if (b.mode === "follow") mayhem?.(t.chase ? 8 : 4);
+      if (b.mode === "follow") mayhem?.(t.chase ? 20 : 3, t.chase ? "known" : "police");
       loosen(b, "wreck", true);
       note("wreck", t, 0);
       return b.body;

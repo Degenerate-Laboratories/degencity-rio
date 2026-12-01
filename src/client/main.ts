@@ -61,17 +61,14 @@ function bringCar() {
   }
   return false;
 }
-let favour=-Infinity;
 // A spoken line on screen: the Portuguese, and its English subtitle under it, with its recorded clip if there is one.
 // Returns the clip's length in ms, so the caller can hold the caption until the line is said.
 function subtitle(pt:string,en?:string){const s=el("subtitles");s.textContent=pt;if(en){const e=document.createElement("small");e.textContent=en;s.append(e);}return dialogueVoice.say(pt);}
 // Phone contacts. Fictional people and services; the cast's own numbers go to voicemail until the writer gives them lines.
 const contacts:Contact[]=[
   {name:"Beto",note:"Garage · brings your car",call:()=>controller.state.mode==="drive"?["Você já tá no carro, parceiro.","You're already in the car, pal."]:bringCar()?["Teu carro tá aí do lado. Cuida dele.","Your car's right next to you. Take care of it."]:["Não consigo chegar aí. Vai pra rua que eu levo.","I can't get there. Get to a street and I'll bring it."]},
-  {name:"Dona Célia",note:"Lawyer · one star less",call:()=>{
-    if(!heat?.stars)return ["Tá tudo limpo, querido. Me liga quando precisar.","You're clean, dear. Call me when you need me."];
-    if(performance.now()-favour<120000)return ["Já te ajudei hoje. Se vira um pouco.","I already helped you today. Manage on your own a bit."];
-    favour=performance.now();heat.drop();return ["Deixa comigo. Some por um tempo.","Leave it to me. Lie low for a while."];}},
+  {name:"Dona Célia",note:"Lawyer",call:()=>!heat?.stars?["Tá tudo limpo, querido. Me liga quando precisar.","You're clean, dear. Call me when you need me."]
+    :["Com a polícia em cima de você agora? Não posso fazer nada, querido. Some primeiro.","With the police on you right now? I can't do a thing, dear. Lose them first."]},
   {name:"Táxi Mar Azul",note:"A quick ride across the map",call:()=>{setTimeout(openMap,900);return ["Pra onde, chefe? Escolhe no mapa.","Where to, boss? Pick it on the map."];}},
   {name:"Disque-Bagunça",note:"Calls the police",call:()=>{heat?.add(14);return ["Quer barulho? Já liguei pra eles.","Want trouble? I've already called them."];}},
   ...["Lia Nascimento","Davi Vale","Beatriz Rocha","Nando Lima"].map(name=>({name,note:"Voicemail",call:()=>[`Caixa postal de ${name}. Deixe seu recado após o sinal.`,`${name}'s voicemail. Leave a message after the tone.`] as [string,string]})),
@@ -283,7 +280,10 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
     for(const p of street.peds){
       const dx=p.x-x,dz=p.z-z,along=dx*ux+dz*uz;
       // One squaring up to the player's fists puts its hands up as soon as a gun comes out.
-      if(along>1&&along<25&&Math.abs(dx*uz-dz*ux)<.6+along*.04||p.mood==="brawling")street.threat("aim",x,z,25,2.5,.8,p);
+      const aimed=along>1&&along<25&&Math.abs(dx*uz-dz*ux)<.6+along*.04;
+      if(aimed||p.mood==="brawling")street.threat("aim",x,z,25,2.5,.8,p);
+      // A witness on the phone drops it with a gun on them, even lying flat.
+      if(aimed&&p===heat?.caller)heat.hush();
     }
     // A drawn gun is seen by walkers facing the player within 10 m (25 m once aimed) with nothing in between, though
     // about one in four (on the phone, looking elsewhere) never notices, and by drivers close by.
@@ -344,7 +344,7 @@ function frame(time: number) {
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
     const inCar=controller.state.mode==="drive";
     const chest=inCar?{x,y:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
-    if(!story?.quiet)heat?.update(dt,chest,speed,inCar);
+    if(!story?.quiet)heat?.update(dt,chest,speed,inCar,inCar&&!!fleet?.current.skin);
     if(heat&&chopper&&!story?.quiet){
       chopper.update(dt,chest,heat.stars,speed,inCar,lighting.clock.night);
       if(chopper.spotted)heat.spot();
@@ -534,7 +534,7 @@ async function boot() {
       else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
   scene.add(venues.group);
   jobs=createJobs(scene,{ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
-    gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&!!fleet?.current.skin,health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.wipe(),saved:keep,look:()=>save.look||"leo",camera});
+    gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&!!fleet?.current.skin,health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.hide()??false,saved:keep,look:()=>save.look||"leo",camera});
   jobs.armaria=venues.spots.gun;jobs.paint=venues.spots.paint;jobs.dress();
   const start=region.spawn("lapa");details.stream(start.x,start.z);
   traffic=createTraffic(region,details.surface,start,region.car("lapa"));scene.add(traffic.group);
@@ -543,7 +543,7 @@ async function boot() {
   const wanted=new URLSearchParams(location.search).get("car")??"trovao",raceId=wanted==="hatch"?null:wanted;
   // ?lap=<circuit id> plays a preview lap: the hatchback drives the circuit by itself on closed roads.
   performance.mark("boot:before-race-car");
-  cityCar=!lap&&raceId?await createRaceCar(scene,raceId,region.car("lapa"),{knockLamp:(x,z)=>streetLights.knock(x,z),traffic,mayhem:n=>heat?.add(n)}):undefined;
+  cityCar=!lap&&raceId?await createRaceCar(scene,raceId,region.car("lapa"),{knockLamp:(x,z)=>streetLights.knock(x,z),traffic,mayhem:(n,who)=>heat?.report(n,who)}):undefined;
   performance.mark("boot:race-car");
   // Play clicked while the world loaded ran before the race car existed: start its engine now.
   if(requested&&cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput());
@@ -555,7 +555,7 @@ async function boot() {
   const carBlocked=(x:number,z:number,r:number)=>!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
   // Which rule stops a car at a point, for review in the console.
   const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)||venues?.blocks(x,z,r)?"venue":"";
-  deliveries=createDeliveries(scene,{ground:(x,z)=>groundHeightAt(x,z),solid:carBlocked,heat:n=>heat?.add(n),toast:(text,kind)=>hudView.toast(text,kind),paid:()=>citySound.cash()});
+  deliveries=createDeliveries(scene,{ground:(x,z)=>groundHeightAt(x,z),solid:carBlocked,heat:n=>heat?.report(n,"police")??false,toast:(text,kind)=>hudView.toast(text,kind),paid:()=>citySound.cash()});
   // On foot the player carries the combat gym's sidearm, firing into the same physics world the car drives in.
   const drive=cityCar;
   if(drive){
@@ -571,15 +571,15 @@ async function boot() {
       skip:ped=>!!story?.quiet||ped===player?.ped||[...people].some(p=>p.ped===ped&&p.kind==="remote"),
       picked:(_at,n)=>{citySound.cash();hudView.toast("+"+reais(n),"cash");}});
     const street=drive.city.sim.street;
-    mugging=createMugging(street,cashDrops,{foe,firearm:()=>!!gun?.firearm,heat:n=>heat?.add(n),adopt:(x,z,r)=>drive.life.crowd.adopt(x,z,r),
+    mugging=createMugging(street,cashDrops,{foe,firearm:()=>!!gun?.firearm,heat:n=>heat?.report(n),adopt:(x,z,r)=>drive.life.crowd.adopt(x,z,r),
       where:()=>{const s=controller.state,l=camera.getWorldDirection(aimDirection),f=Math.hypot(l.x,l.z)||1;return {x:s.x,z:s.z,ux:l.x/f,uz:l.z/f};}});
   }
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,roofed:(x,z)=>!!venues?.rooms.roofed(x,z),shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
-    boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(15);hudView.toast("Helicopter down");}});
+    boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(30);hudView.toast("Helicopter down");}});
   performance.mark("boot:before-gun");
-  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},solid:carBlocked,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),ground:groundHeight,mayhem:n=>heat?.add(n),muted:()=>!ambience.enabled,
+  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{const killed=injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);return killed;},solid:carBlocked,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),ground:groundHeight,mayhem:(n,who)=>heat?.report(n,who),muted:()=>!ambience.enabled,
     air:chopper,fired:at=>{
-      roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");},
+      roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");heat?.gunfire(at);},
     // A fighter squares up to the player; anyone else, or a fighter beaten under 35, runs, and those close by take fright.
     punched:person=>{
       const at=person.position,street=drive.city.sim.street;
@@ -599,6 +599,11 @@ async function boot() {
     const drive=cityCar;
     heat=createHeat({traffic,street:drive.city.sim.street,ground:groundHeight,solid:carBlocked,shot:(from,to)=>{armed.incoming(from,to);drive.city.sim.street.scare(from.x,from.z,30,5);roadPanic(from,30,8);},boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},
       hard:()=>chaos.on,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),indoors:(x,z)=>!!venues?.rooms.inside(x,z),route:(fx,fz,tx,tz)=>venues?.rooms.route(fx,fz,tx,tz),
+      adopt:(x,z,r)=>drive.life.crowd.adopt(x,z,r),
+      // A witness on the phone: six seconds to stop the call (aim at them, knock them down or get 40 m away). Not over a
+      // story scene or another line, and its caption clears only if still its own.
+      call:()=>{const s=el("subtitles"),line="Alô, polícia? Tem um maluco aqui!";if(story?.quiet||s.textContent)return;
+        const said=subtitle(line,"Hello, police? There's a maniac here!")||0;setTimeout(()=>{if(s.textContent?.startsWith(line))subtitle("");},Math.max(3500,said+400));},
       wounded(amount,remaining,from,kind){
         if(!player || !injuries || !player.visible)return;
         playerHit.set(0,1.22,0).applyMatrix4(player.worldMatrix);
@@ -632,7 +637,8 @@ async function boot() {
         },2600);
       }});
   }
-  if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>heat?.add(2));
+  // A car taken from a driver is a carjack; one parked, left at a venue or abandoned by its driver is a theft.
+  if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>{const c=fleet?.current.skin as {done?:boolean;abandoned?:boolean}|undefined;heat?.stole(!!c&&"done" in c&&!c.abandoned);});
   Object.assign(globalThis,{__jobs:jobs,__roadPanic:roadPanic,__street:drive?.city.sim.street,__fleet:fleet,__castPeople:people,__injuries:injuries,__traffic:traffic,__gun:gun,__heat:heat,__chopper:chopper,__light:lighting,__carBlocked:carBlocked,__carBlockedWhy:carBlockedWhy,__groundHeight:groundHeight,__raceVenues:raceVenues,__venues:venues,__details:details,__beach:beachPeople,__money:{wallet,drops:cashDrops,fights,jobs:deliveries,
     mug:(ped?:Ped)=>mugging?.start(ped&&[...people].find(p=>p.ped===ped))}});
   controller=createWorldController(scene,camera,canvas,{

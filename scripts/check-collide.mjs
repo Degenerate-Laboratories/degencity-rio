@@ -37,9 +37,10 @@ async function run() {
     // Hold the race car's inputs: the controller's handbrake on a parked car is ignored.
     const held = { throttle: 0, brake: 0, steer: 0, handbrake: 1, nos: 0 };
     Object.defineProperty(car, "input", { get: () => new Proxy(held, { set: () => true }), set() {} });
-    // Heat as points, and the cost of each fixed step.
+    // Heat as points, and the cost of each fixed step. Crimes go through `report`, counted here whether or not anyone saw them.
     let points = 0;
     const add = heat.add; heat.add = n => { points += n; add(n); };
+    const report = heat.report; heat.report = (n, who) => { points += n; return report(n, who); };
     const stepMs = [], step = drive.sim.step.bind(drive.sim);
     drive.sim.step = () => { const t = performance.now(); step(); stepMs.push(performance.now() - t); };
     let lowest = { below: 0 };
@@ -139,7 +140,7 @@ async function run() {
         if (!c.seized) deepest = Math.max(deepest, -g);
         // The car's own pose and its body's centre, each measured off the lane line.
         if (!c.seized && b) { const t = b.body.translation(); laneOff = Math.max(laneOff, offLane(c, c.x, c.z), offLane(c, t.x, t.z)); }
-        for (const e of drive.events) street += e.type === "pedHit" ? 6 : e.type !== "break" ? 0 : e.kind === "lamp" || e.kind === "signal" ? 2 : e.kind === "fruit" || e.kind === "crate" ? 0 : 1;
+        for (const e of drive.events) street += e.type === "pedHit" ? 8 : e.type !== "break" ? 0 : e.kind === "lamp" || e.kind === "signal" ? 2 : e.kind === "fruit" || e.kind === "crate" ? 0 : 1;
         mode = b?.mode ?? "gone"; modes.add(mode);
         if (b && b.mode !== "follow") { const v = b.body.linvel(); targetSpeed = Math.max(targetSpeed, Math.hypot(v.x, v.z)); }
         events.push(...drain());
@@ -211,7 +212,7 @@ async function run() {
       while (performance.now() - t1 < 5000) {
         await frame(); watchFalls();
         if (!unit.seized) closest = Math.min(closest, gap(unit));
-        for (const e of drive.events) street += e.type === "pedHit" ? 6 : e.type !== "break" ? 0 : e.kind === "lamp" || e.kind === "signal" ? 2 : e.kind === "fruit" || e.kind === "crate" ? 0 : 1;
+        for (const e of drive.events) street += e.type === "pedHit" ? 8 : e.type !== "break" ? 0 : e.kind === "lamp" || e.kind === "signal" ? 2 : e.kind === "fruit" || e.kind === "crate" ? 0 : 1;
         events.push(...drain().filter(e => e.car === unit));
       }
       responders.push({ room, type: unit.type, speed: +speed.toFixed(2), closest: +closest.toFixed(2), unitSpeedAfter: +unit.speed.toFixed(2), mode: bodies.bound.get(unit)?.mode ?? "unbound",

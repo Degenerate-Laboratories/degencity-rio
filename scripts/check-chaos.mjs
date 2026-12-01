@@ -252,7 +252,7 @@ fail(Object.entries(seen).every(([k, n]) => n > 0 || k === "cowered"), `every re
   const page = await open("at=copa&chaos=1");
   const r = await page.evaluate(async () => {
     const heat = globalThis.__heat, street = globalThis.__street, seen = {};
-    heat.immortal = true; heat.add(45);
+    heat.immortal = true; heat.add(70);
     let army = 0, most = 0, backup;
     for (let t = 0; t < 60; t++) {
       heat.spot();
@@ -289,7 +289,7 @@ const stand = async chaos => {
     const heat = globalThis.__heat, street = globalThis.__street, samples = [];
     let moved = 0, first, downAt;
     const started = performance.now();
-    heat.add(13);
+    heat.add(26);
     for (let t = 0; t < 45; t++) {
       heat.spot();
       await new Promise(r => setTimeout(r, 1000));

@@ -1,14 +1,16 @@
 // Police heat and what answers it. Wrecking the street earns points, points make stars, and each star count has
 // a response that only then turns out: patrol cars first, a fire engine once people are hurt at three stars, an
 // armoured unit at four and the army's tank at five. Calm for long enough loses a star. Star caps and clear
-// times follow docs/SYSTEMS.md. Responders are traffic: they drive the road network toward the player, pull up
+// times follow docs/FUN-DAY.md §7. Only a crime the police see, or one a civilian in sight phones in, counts. Responders are traffic: they drive the road network toward the player, pull up
 // short, and are as breakable as anything else on it. Officers stand by a stopped patrol car and fire; the tank
 // fires its gun. The player has health, which comes back after a few quiet seconds.
-import type { Street } from "../drive/street";
+import type { Ped, Street } from "../drive/street";
 import type { TrafficCar } from "../world/traffic";
 import type { BodyType } from "../world/traffic-fleet";
 
 type V3 = { x: number; y: number; z: number };
+/** Who can report a crime: police or a civilian in sight (`any`), police only, or no one needed (`known`). */
+export type Witness = "any" | "police" | "known";
 export interface Response {
   traffic: { near?(x: number, z: number, radius: number): TrafficCar[]; dispatch(type: BodyType, target: { x: number; z: number }, nearest?: number, farthest?: number): TrafficCar | undefined; recall(car: TrafficCar): void };
   street: Street;
@@ -33,8 +35,12 @@ export interface Response {
   cut?(ax: number, az: number, bx: number, bz: number): number | undefined;
   /** Where to head for `t` from `f` when a doorway is in the way, if anywhere other than straight at it. */
   route?(fx: number, fz: number, tx: number, tz: number): { x: number; z: number } | undefined;
+  /** Hand the scripted crowd within `radius` to the street sim, so anyone there can be a witness. */
+  adopt?(x: number, z: number, radius: number): void;
+  /** A civilian has started phoning the police about the player. */
+  call?(at: { x: number; z: number }): void;
 }
-const starAt = [3, 12, 25, 40, 60], clearAfter = [12, 18, 24, 32, 42];
+const starAt = [10, 25, 45, 70, 100], clearAfter = [12, 18, 26, 36, 50], cap = 110;
 /** How many of each vehicle are out at 0 to 5 stars. */
 const response: [BodyType, number[]][] = [["viatura", [0, 1, 2, 2, 3, 3]], ["bombeiro", [0, 0, 0, 1, 1, 1]], ["blindado", [0, 0, 0, 0, 1, 1]], ["tanque", [0, 0, 0, 0, 0, 1]]];
 /** The same in Chaos mode: two cars at the first star, the armoured unit from three, the tank from four. */
@@ -45,7 +51,10 @@ export const officerLook = -1;
 export const armyLook = -2;
 
 export function createHeat(world: Response) {
-  let points = 0, calm = 0, stars = 0, next = 0, health = 100, sinceHurt = 9, shown = "", look = 0, seen = false, unseen = 0, spotted = false;
+  let points = 0, calm = 0, stars = 0, next = 0, health = 100, sinceHurt = 9, shown = "", look = 0, seen = false, unseen = 0, spotted = false, eyes = false, quiet = 0, hot = Infinity;
+  // The player's chest as of the last update; a civilian's call under way; the spot of a lie-low; gunfire already reported.
+  const me = { x: 0, y: 0, z: 0 }, shots: { x: number; z: number; t: number }[] = [];
+  let call: { ped: Ped; x: number; z: number; left: number; points: number; t: number } | undefined, hiding: { x: number; z: number } | undefined;
   // Where responders are sent: the player's last known position, which only moves while someone can see them.
   const target = { x: 0, z: 0 }, units: TrafficCar[] = [], crews = new Map<TrafficCar, number[]>(), cannon = new Map<TrafficCar, number>();
   // How close each unit has come, and when it last got closer, to replace one that circles at a distance.
@@ -55,7 +64,7 @@ export function createHeat(world: Response) {
    * where it ducks and comes up to fire, else it kneels in the open. `k` is its place in its crew, whose members
    * move one at a time while the rest cover (a SWAT crew moves as a stack behind its leader instead).
    */
-  type Officer = { ped: number; wait: number; unit: TrafficCar; k: number; swat: boolean; spot?: { x: number; z: number }; moving: boolean; behind: boolean; up: boolean; peek: number; fire: number };
+  type Officer = { ped: number; wait: number; unit: TrafficCar; k: number; swat: boolean; spot?: { x: number; z: number }; moving: boolean; behind: boolean; up: boolean; peek: number; fire: number; shelled?: boolean };
   const officers: Officer[] = [];
   const bound = new Map<TrafficCar, number>();
   let clock = 0, backup = -1;
@@ -97,13 +106,48 @@ export function createHeat(world: Response) {
     world.wounded?.(amount, health, from, kind);
     if (health === 0) world.down();
   }
-  function wipe() { points = stars = 0; calm = unseen = 0; for (const u of units) world.traffic.recall(u); units.length = 0; closing.clear(); standDown(); }
+  function wipe() { points = stars = 0; calm = unseen = 0; call = hiding = undefined; hot = Infinity; shots.length = 0; for (const u of units) world.traffic.recall(u); units.length = 0; closing.clear(); standDown(); }
   function standDown() {
     for (const o of officers) if (world.street.peds[o.ped].state === "walk") world.street.peds[o.ped].state = "gone";
     officers.length = 0; crews.clear(); cannon.clear(); bound.clear(); backup = -1;
   }
+  function add(n: number) { if (n > 0) { points = Math.min(points + n * (world.hard?.() ? 1.5 : 1), cap); calm = quiet = 0; spotted = true; hiding = undefined; } }
+  /** The nearest civilian within 25 m of the player with nothing in between. */
+  function witness() {
+    world.adopt?.(me.x, me.z, 25);
+    let best: Ped | undefined, near = 25;
+    for (const p of world.street.peds) {
+      if (p.state !== "walk" || p.external || p.spawn.look < 0 || p.mood === "handsUp" || p.ground === "ko" || p.ground === "getUp") continue;
+      const d = Math.hypot(p.x - me.x, p.z - me.z);
+      if (d < near && sees({ x: p.x, y: p.y + 1.6, z: p.z }, me)) { best = p; near = d; }
+    }
+    return best;
+  }
+  /** A crime: police who see the player count it at once; else a civilian in sight phones it in. True when someone will. */
+  function report(n: number, who: Witness = "any") {
+    if (n <= 0) return false;
+    if (who === "known" || eyes || spotted) { add(n); return true; }
+    if (who === "police") return false;
+    if (call) { call.points += n; return true; }
+    const ped = witness();
+    if (!ped) return false;
+    call = { ped, x: me.x, z: me.z, left: 6, points: n, t: clock };
+    world.call?.(ped);
+    return true;
+  }
+  /** The call is off: gunfire it was to report goes unheard, so the next round can be reported. */
+  function drop() { for (let i = shots.length; i--;) if (shots[i].t >= call!.t) shots.splice(i, 1); call = undefined; }
   return {
     get stars() { return stars; },
+    /** For browser checks: the points behind the stars, and whether a civilian is on the phone. */
+    get points() { return points; },
+    get calling() { return !!call; },
+    /** The civilian on the phone, if any. */
+    get caller() { return call?.ped; },
+    /** A gun pointed at the caller, even one lying flat: the call is off. */
+    hush() { if (call) drop(); },
+    /** Police (or the helicopter) have the player in sight. */
+    get seen() { return eyes; },
     get health() { return health; },
     /** For browser checks only: the player takes no damage, so a response can be watched to the end. */
     set immortal(on: boolean) { immortal = on; },
@@ -115,8 +159,6 @@ export function createHeat(world: Response) {
     get searching() { return stars > 0 && unseen > 2; },
     /** Seconds of not being seen left before a star is lost. */
     get clearing() { return stars ? Math.max(0, clearAfter[stars - 1] - calm) : 0; },
-    /** A favour called in: one star fewer, at once. */
-    drop() { points = stars > 1 ? starAt[stars - 2] : 0; calm = 0; },
     /** The player fired near here: officers behind cover within 25 m duck for a moment. */
     suppress(x: number, z: number) {
       for (const o of officers) {
@@ -127,8 +169,19 @@ export function createHeat(world: Response) {
     /** Someone else's sighting this frame, such as the helicopter's. */
     spot() { spotted = true; },
     hurt,
-    /** Something witnessed: a broken lamp is worth 1 or 2, a wrecked car 4, a person 6. */
-    add(n: number) { if (n > 0) { points = Math.min(points + n * (world.hard?.() ? 1.5 : 1), 75); calm = 0; spotted = true; } },
+    /** Points the police know of already, such as an officer hurt or the helicopter downed. */
+    add,
+    report,
+    /** A round fired: one report per 10 s within 50 m, once someone has heard it. */
+    gunfire(at: V3) {
+      if (shots.some(s => clock - s.t < 10 && Math.hypot(s.x - at.x, s.z - at.z) < 50)) return;
+      if (report(3)) shots.push({ x: at.x, z: at.z, t: clock });
+    },
+    /** A car taken: unless police saw it, it is reported missing 90 s on (a civilian's call is cut off, but the caller
+     * has the plate), and police who see the player in it then add 4. Each theft sets this for the car just taken. */
+    stole(driver: boolean) { const known = eyes || spotted; report(driver ? 8 : 4); hot = known ? Infinity : clock + 90; },
+    /** Lie low here: only out of sight and at two stars or fewer. The clock that loses stars runs three times as fast while the player stays put unseen. */
+    hide() { if (!stars || stars > 2 || eyes) return false; hiding = { x: me.x, z: me.z }; return true; },
     /** Start again clean: no stars, full health, every unit sent home. */
     clear() { wipe(); health = 100; },
     /** A meal: health back to full, unless already down. */
@@ -137,22 +190,36 @@ export function createHeat(world: Response) {
     restore(n: number) { if (n > 0) { points = starAt[Math.min(n, 5) - 1]; calm = 0; spotted = true; } },
     /** The paint booth: no stars and every unit sent home, health as it is. */
     wipe,
-    /** `at` is the player's chest; `speed` and `inCar` make them harder to hit. */
-    update(dt: number, at: V3, speed: number, inCar: boolean) {
+    /** `at` is the player's chest; `speed` and `inCar` make them harder to hit. `stolen`: the car is one taken off the street. */
+    update(dt: number, at: V3, speed: number, inCar: boolean, stolen = false) {
       const hard = world.hard?.() ?? false;
+      me.x = at.x; me.y = at.y; me.z = at.z;
       // A unit or officer within sight resets the search; out of sight, the clock that loses stars runs.
       if ((look -= dt) <= 0) {
         look = 0.4;
         seen = units.some(u => !u.seized && !u.done && Math.hypot(u.x - at.x, u.z - at.z) < 60 && sees({ x: u.x, y: u.y + 1.5, z: u.z }, at))
           || officers.some(o => { const p = world.street.peds[o.ped]; return Math.hypot(p.x - at.x, p.z - at.z) < 70 && sees({ x: p.x, y: p.y + 1.5, z: p.z }, at); });
       }
+      eyes = seen || spotted;
       if (seen || spotted || !stars) { target.x = at.x; target.z = at.z; unseen = 0; if (stars) calm = 0; }
       else unseen += dt;
       spotted = false;
-      // Indoors the clock stands still: a room is no place to wait out the police.
-      if (!(stars && world.indoors?.(at.x, at.z))) calm += dt;
+      clock += dt;
+      // A civilian's call goes through after 6 s, unless the caller is made to put their hands up, is knocked down,
+      // or the player gets 40 m from where it began. A caller struck down in front of another witness only passes the
+      // call on, and its clock starts again. A stolen car reported missing counts once police see it.
+      if (call && (call.ped.state !== "walk" || call.ped.ground === "ko")) { const n = call.points; call = undefined; report(n); }
+      else if (call && (call.ped.mood === "handsUp" || Math.hypot(at.x - call.x, at.z - call.z) > 40)) drop();
+      else if (call && (call.left -= dt) <= 0) { const n = call.points; call = undefined; add(n); }
+      if (stolen && inCar && clock > hot && seen) { hot = Infinity; add(4); }
+      for (let i = shots.length; i--;) if (clock - shots[i].t >= 10) shots.splice(i, 1);
+      if (hiding && (eyes || !stars || Math.hypot(at.x - hiding.x, at.z - hiding.z) > 4)) hiding = undefined;
+      // Indoors the clock stands still: a room is no place to wait out the police. Lying low runs it three times as fast.
+      calm += hiding ? dt * 3 : stars && world.indoors?.(at.x, at.z) ? 0 : dt;
       sinceHurt += dt;
-      if (health > 0 && sinceHurt > (hard ? 9 : 5)) health = Math.min(100, health + (hard ? 4 : 10) * dt);
+      if (health > 0 && health < 50 && sinceHurt > (hard ? 9 : 6)) health = Math.min(50, health + (hard ? 4 : 5) * dt);
+      // Points short of the next star fade, a point a second, 5 s after the last report.
+      if ((quiet += dt) > 5) points = Math.max(stars ? starAt[stars - 1] : 0, points - dt);
       if (stars && calm > clearAfter[stars - 1] * (hard ? 1.5 : 1)) { points = stars > 1 ? starAt[stars - 2] : 0; calm = 0; }
       stars = starAt.filter(t => points >= t).length;
       const state = stars + " " + Math.round(health);
@@ -161,12 +228,11 @@ export function createHeat(world: Response) {
 
       // Officers run to cover, duck and come up to fire. In Chaos mode, or once they have lost sight of the player,
       // a crew closes in one member at a time while the rest cover it; a SWAT crew moves as a stack behind its leader.
-      clock += dt;
       for (let i = officers.length - 1; i >= 0; i--) {
         const o = officers[i], ped = world.street.peds[o.ped], far = Math.hypot(ped.x - at.x, ped.z - at.z);
         if (ped.state !== "walk") {
-          // A fallen officer calls for backup: more heat, and an extra unit for the next 45 s.
-          if (ped.state !== "gone") { backup = clock + 45; points = Math.min(points + 3, 75); world.shout?.(ped); }
+          // A fallen officer calls for backup: an extra unit for the next 45 s, and more heat unless the tank's shell did it.
+          if (ped.state !== "gone") { backup = clock + 45; if (!o.shelled) add(25); world.shout?.(ped); }
           officers.splice(i, 1); continue;
         }
         if (far > 110) { ped.state = "gone"; officers.splice(i, 1); continue; }
@@ -197,10 +263,10 @@ export function createHeat(world: Response) {
         const muzzle = { x: ped.x, y: ped.y + (o.behind ? 1.4 : 1.0), z: ped.z };
         if (!sees(muzzle, at)) continue;
         o.fire = 0.35;
-        const aim = hard ? Math.max(0.12, Math.min(0.75, 0.6 + 0.04 * stars - far / 160)) : Math.max(0.06, Math.min(0.45, 0.5 - far / 140));
-        const hit = Math.random() < aim * (speed > 8 ? 0.35 : 1) * (inCar ? 0.6 : 1);
+        const aim = hard ? Math.max(0.12, Math.min(0.75, 0.6 + 0.04 * stars - far / 160)) : Math.max(0.06, Math.min(0.55, 0.6 - far / 140));
+        const hit = Math.random() < aim * (speed > 8 ? 0.55 : 1) * (inCar ? 0.8 : 1);
         world.shot(muzzle, hit ? at : { x: at.x + (Math.random() - 0.5) * 3, y: at.y + Math.random() * 1.5, z: at.z + (Math.random() - 0.5) * 3 });
-        if (hit) hurt(hard ? (inCar ? 4 + 2 * stars : 10 + 3 * stars) : inCar ? 4 : 11,muzzle);
+        if (hit) hurt(hard ? (inCar ? 4 + 2 * stars : 10 + 3 * stars) : inCar ? 7 : 11,muzzle);
       }
       // Each crew sends its next member forward every few seconds, the rest holding; a SWAT crew sends its leader.
       if (health > 0) for (const u of crews.keys()) {
@@ -246,6 +312,7 @@ export function createHeat(world: Response) {
             cannon.set(u, 4.5);
             const miss = 2 + Math.min(8, speed * 0.5), land = { x: at.x + (Math.random() - 0.5) * miss, y: world.ground(at.x, at.z, at.y), z: at.z + (Math.random() - 0.5) * miss };
             world.shot({ x: u.x, y: u.y + 2.4, z: u.z }, land);
+            for (const o of officers) { const p = world.street.peds[o.ped]; if (Math.hypot(p.x - land.x, p.z - land.z) < 7) o.shelled = true; }
             world.boom(land);
             const near = Math.hypot(land.x - at.x, land.z - at.z);
             if (near < 7) hurt((inCar ? 22 : 45) * (1 - near / 7),land);

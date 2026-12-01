@@ -34,7 +34,7 @@ export const cast: readonly CastMember[] = [
   },
   {
     id: "lia", name: "Lia Nascimento", age: "32", role: "Playable · mechanic and co-owner", group: "Playable", art: "lia", done: 1,
-    look: "Long dark curls, level stare, floral tattoo on the right shoulder, strong forearms. Red bikini and striped track jacket on the beach. Oxblood work jacket and tied-back hair at the garage.",
+    look: "Long dark curls, level stare, floral tattoo on the right shoulder, strong forearms. Oxblood work jacket, jeans and tied-back hair at the garage.",
     story: "Léo’s ex and the reason the car runs. She negotiates the deals, keeps the crew paid and sits with Nando’s family. Davi offers her the partnership Léo thought was his. She takes it and leads her own crew.",
     home: "Rua Marechal Francisco de Moura, 74, casa 2, Santa Marta. Upstairs from her grandmother Dona Célia.",
     seat: "The wheel of her own car. The first time she hands Léo the keys in silence is a scene.",
@@ -75,7 +75,7 @@ export const cast: readonly CastMember[] = [
   },
   {
     id: "bia", name: "Beatriz “Bia” Rocha", age: "39", role: "Radio presenter", group: "Cast", art: "beatriz", done: 1,
-    look: "Full curls with braids at the temples, tinted shades, an assessing expression, cigarette in hand. Black bikini top under a loose dark layer, gold hoops.",
+    look: "Full curls with braids at the temples, tinted shades, an assessing expression, cigarette in hand. Studio clothes: a loose dark shirt over a black tee, headphones round her neck, gold hoops.",
     story: "First drop-off on night one. She has the old tape of Serginho taking song requests. When Léo buys her station and asks for his version on air, she asks whether he is calling as a friend or as the owner.",
     home: "Rua Duvivier, 64, ap. 603, Copacabana. Records on the enclosed balcony.",
     seat: "Back seat, behind the driver, window down.",
@@ -83,7 +83,7 @@ export const cast: readonly CastMember[] = [
   },
   {
     id: "dani", name: "Daniela “Dani” Rocha", age: "34", role: "Bia’s sister · wedding hair and makeup", group: "Cast", art: "copa-green-floral", done: 1,
-    look: "Long dark hair with a yellow flower, green floral bikini. Bright, quick, already half out of the door.",
+    look: "Long dark hair with a yellow flower, a salon apron over a green floral blouse, brushes in the pocket. Bright, quick, already half out of the door.",
     story: "Uses her sister as cover to get to the takeover, and talks Léo into stopping there. Lia’s friend. She finds the cassette deck that plays Serginho’s tape.",
     home: "Rua Duvivier, 64, ap. 603, Copacabana. Same front door as Bia.",
     seat: "Back seat, leaning between the front seats.",
@@ -99,7 +99,7 @@ export const cast: readonly CastMember[] = [
   },
   {
     id: "carol", name: "Carolina “Carol” Azevedo", age: "36", role: "Hotel receptionist", group: "Cast", art: "copa-yellow-green", done: 1,
-    look: "Blonde bun, yellow-green bikini, gold jewelry.",
+    look: "Blonde bun, hotel uniform: fitted blazer, name badge, gold jewelry.",
     story: "Worked hotel weddings with Léo when he hauled speakers. Still calls the crew boss Leozinho do som in public. Her pickup takes Léo to the pool where he first meets Ferraz.",
     home: "Rua Francisco Sá, 58, ap. 302, Copacabana, Posto 6. With her father and her son Pedro.",
     seat: "Front passenger, bag on her knees.",
@@ -107,14 +107,14 @@ export const cast: readonly CastMember[] = [
   },
   {
     id: "luana", name: "Luana Ribeiro", age: "29", role: "Swimming teacher", group: "Cast", art: "copa-olive", done: 1,
-    look: "Short Afro, olive string bikini, dark shades.",
+    look: "Short Afro, dark shades. Swim-coach one-piece under olive shorts, a whistle on a cord.",
     story: "Teaches Pedro and Clara to swim. The pool is where Léo’s two lives first share a room.",
     home: "Rua Xavier da Silveira, 112, ap. 208, Copacabana.",
     voice: "Calm, carrying, used to being heard over water.",
   },
   {
     id: "marlene", name: "Marlene Viana", age: "64", role: "Léo’s mother · residents’ association president", group: "Needs a sheet", done: 0,
-    look: "To design. Retired school secretary: reading glasses on a cord, a folder under her arm, sensible sandals.",
+    look: "To design. Retired school secretary in a housedress: reading glasses on a cord, a folder under her arm, sensible sandals.",
     story: "Won a close election because people trust her to read an agreement to the last page. In Act IV she holds the vote and makes her son wait outside.",
     home: "Santa Marta, Botafogo.",
     seat: "Front passenger. Turns the music down herself.",

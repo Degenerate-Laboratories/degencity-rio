@@ -10,8 +10,8 @@ type Kind="lie"|"sit"|"swim"|"tread";
 type Spot={kind:Kind;person:CastPerson;towel?:T.Object3D;x:number;z:number;yaw:number;swim:number};
 
 function hash(i:number,j:number){let h=Math.imul(i,73856093)^Math.imul(j,19349663);h=Math.imul(h^h>>>13,1274126177);return (h^h>>>16)>>>0;}
-/** Beach skins: mostly the bikini cast, the rest the older beach set. */
-const skin=(h:number)=>civilianId(h,h%10<8?"bikini":"beach");
+/** Beach skins: mostly the beach set (shorts, tees), under a third the bikini cast. */
+const skin=(h:number)=>civilianId(h,(h>>>8)%10<3?"bikini":"beach");
 
 export function createBeachPeople(){
   const group=new T.Group(),live=new Map<string,Spot>(),empty=new Set<string>();

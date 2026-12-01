@@ -19,7 +19,7 @@
 // - Clube Órion: in through its door (the hall's back wall stops the player) and the hall's curtain, a dose of whisky
 //   at the bar costs R$ 50 and brings health back to full, and out again;
 // - at the paint booth, with two stars, F is refused while the police can see the car, and once out of sight it
-//   repaints the car, charges 150 + 250 per star and clears the stars;
+//   repaints the car, charges 500 + 500 per star and clears the stars;
 // - knocked down inside the lounge, the player wakes 2.6 s later outside with the hospital bill paid, no weapons and
 //   full health;
 // - each venue is a map stop: fast travel lands the player outside its door, facing it and clear of walls, with the car
@@ -243,11 +243,11 @@ fail(await cash() === s0 - 15 && await page.evaluate(() => globalThis.__heat.hea
 const farolDoor = await local("Farol do Lido", 0, 4);
 await stand(farolDoor.x, farolDoor.z, farolIn.x, farolIn.z); await page.waitForTimeout(300); await walk(4000);
 fail(!await inside(), "walks out through the Farol's door");
-// A skin with a middle finger only (one of the corner's women) still closes its hands: the fingertips come back into
+// A skin with a middle finger only (the corner's umbrella seller) still closes its hands: the fingertips come back into
 // the palm, mean distance along the hand from the wrist, open and clenched.
-await page.waitForFunction(() => [...globalThis.__castPeople].some(p => p.id === "streetwalker-avenida" && p.actor), null, { timeout: 20000 }).catch(() => {});
+await page.waitForFunction(() => [...globalThis.__castPeople].some(p => p.id === "local-umbrella-seller" && p.actor), null, { timeout: 20000 }).catch(() => {});
 const mitten = await page.evaluate(() => {
-  const a = [...globalThis.__castPeople].find(p => p.id === "streetwalker-avenida" && p.actor)?.actor, V = globalThis.__camera.position.constructor, M = globalThis.__camera.matrix.constructor;
+  const a = [...globalThis.__castPeople].find(p => p.id === "local-umbrella-seller" && p.actor)?.actor, V = globalThis.__camera.position.constructor, M = globalThis.__camera.matrix.constructor;
   if (!a || a.bone("leftIndexProximal")) return;
   const along = side => {
     const hand = a.bone(side + "Hand"), v = new V(); let sum = 0, n = 0; a.root.updateMatrixWorld(true);
@@ -307,7 +307,7 @@ if (job) {
 // Three stars inside the Farol: the helicopter comes but cannot see in, and the stars stay while the player is unseen.
 const room = await local("Farol do Lido", 3, -1), beach = await local("Farol do Lido", 0, 20);
 await stand(room.x, room.z, farolIn.x, farolIn.z); await page.waitForTimeout(1500);
-await page.evaluate(() => { globalThis.__heat.immortal = true; globalThis.__heat.add(25); });
+await page.evaluate(() => { globalThis.__heat.immortal = true; globalThis.__heat.add(50); });
 const watched = [];
 for (let i = 0; i < 44; i++) {
   await page.waitForTimeout(500);
@@ -317,7 +317,7 @@ for (let i = 0; i < 44; i++) {
 // One slow frame may tick the clock before the room counts the player inside; standing still means no more than that.
 const over = watched.filter(w => w.d < 60), hiding = watched.filter(w => w.searching);
 fail(over.length > 5 && watched.every(w => w.inside && !w.spotted), `the helicopter circles ${Math.round(Math.min(...over.map(w => w.d)))} m off but never sees the player inside (${over.length} looks)`);
-fail(hiding.length > 10 && watched.every(w => w.stars === 3 && w.clearing >= 23.75), `unseen inside for ${hiding.length / 2} s, the clock that loses stars stands still (${Math.min(...watched.map(w => w.clearing)).toFixed(2)} s left of 24)`);
+fail(hiding.length > 10 && watched.every(w => w.stars === 3 && w.clearing >= 25.75), `unseen inside for ${hiding.length / 2} s, the clock that loses stars stands still (${Math.min(...watched.map(w => w.clearing)).toFixed(2)} s left of 26)`);
 await stand(beach.x, beach.z, farolIn.x, farolIn.z);
 const seenOut = await page.waitForFunction(() => globalThis.__chopper.spotted, null, { timeout: 15000 }).then(() => true, () => false);
 await page.waitForTimeout(600);
@@ -407,9 +407,9 @@ await page.keyboard.press("KeyE"); await page.waitForTimeout(1500);
 await page.keyboard.down("Space");
 fail(await page.evaluate(() => globalThis.__controller.state.mode) === "drive", "in the car at the paint booth");
 await shot("money-paint");
-await page.evaluate(() => { globalThis.__heat.add(13); globalThis.__money.wallet.earn(1000); }); await page.waitForTimeout(400);
+await page.evaluate(() => { globalThis.__heat.add(30); globalThis.__money.wallet.earn(2000); }); await page.waitForTimeout(400);
 const paint0 = await colours();
-fail(await page.evaluate(() => globalThis.__heat.stars) === 2 && (await hint()).includes("Repaint R$ 650"), `two stars: the hint reads "${await hint()}"`);
+fail(await page.evaluate(() => globalThis.__heat.stars) === 2 && (await hint()).includes("Repaint R$ 1.500"), `two stars: the hint reads "${await hint()}"`);
 s0 = await cash();
 await page.evaluate(() => globalThis.__heat.spot());
 await page.keyboard.press("KeyF"); await page.waitForTimeout(300);
@@ -419,7 +419,7 @@ const hidden = await page.waitForFunction(() => globalThis.__heat.searching, nul
 await page.keyboard.press("KeyF"); await page.waitForTimeout(500);
 const painted = await page.evaluate(() => ({ cash: globalThis.__money.wallet.cash, stars: globalThis.__heat.stars, units: globalThis.__heat.units }));
 const paint1 = await colours();
-fail(hidden && painted.cash === s0 - 650 && painted.stars === 0 && painted.units === 0, `out of sight it paints for R$ 650 and the stars go (${JSON.stringify(painted)})`);
+fail(hidden && painted.cash === s0 - 1500 && painted.stars === 0 && painted.units === 0, `out of sight it paints for R$ 1.500 and the stars go (${JSON.stringify(painted)})`);
 fail(paint1 !== paint0, `the car takes a new colour (${paint0} → ${paint1})`);
 await page.waitForTimeout(2500);
 await shot("money-paint-after");
@@ -477,7 +477,7 @@ const orionDoor = await local("Clube Órion", 3.8, 13.7), redo = await page.eval
 fail(!await inside() && redo < 15, `Restart at the lounge puts the player back outside its door (${redo} m)`);
 
 // The soft account: a reload brings back the cash, the pistol and its rounds, with fists out.
-await page.evaluate(() => { globalThis.__gun.grant("sidearm"); globalThis.__money.wallet.earn(77); globalThis.__heat.add(13); });
+await page.evaluate(() => { globalThis.__gun.grant("sidearm"); globalThis.__money.wallet.earn(77); globalThis.__heat.add(30); });
 await page.waitForFunction(() => globalThis.__heat.stars === 2, null, { timeout: 5000 });
 const kept = await page.evaluate(() => ({ cash: globalThis.__money.wallet.cash, kit: globalThis.__gun.kit() }));
 await page.waitForTimeout(800);

@@ -181,6 +181,11 @@ check-nav:
 check-money:
 	node scripts/check-money.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT))
 
+# Calor 2.0 wanted stars in the running game (dev server on BASE): only witnessed crimes count, and the §7.2 table.
+.PHONY: check-heat
+check-heat:
+	node scripts/check-heat.mjs $(BASE)
+
 # E2 crowd spike (review only). bake-crowd-spike bakes one street skin's walk clip as a far model, a vertex animation
 # texture and a bone texture into src/review/crowd-spike/. check-crowd-spike measures posed meshes, the vertex
 # animation texture and instanced skinning at 500, 2,000 and 5,000 people on both renderers (review server on BASE).

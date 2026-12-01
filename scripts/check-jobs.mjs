@@ -8,7 +8,8 @@
 // - the pistol bought at the Armaria's own panel meets nando-2's need;
 // - nando-3's car only counts when it is a stolen one, stopped at the garage;
 // - a reload keeps the jobs done and the step in hand, and the picked look;
-// - wanted at a turn-in, the giver refuses and the marker goes to cover, where lying low clears the stars;
+// - wanted at a turn-in, the giver refuses and the marker goes to cover, where lying low (free, out of sight) runs the
+//   star off three times as fast, never at once;
 // - the nightclubs are off: not on the map, and Boate Vênus's door is shut;
 // - New game clears the jobs.
 // Usage: node scripts/check-jobs.mjs [base url] [--headed]
@@ -104,7 +105,7 @@ await page.reload(); await open();
 s = await state();
 const look = await page.evaluate(() => [...globalThis.__castPeople].find(p => p.kind === "player")?.id);
 fail(s.job?.id === "nando-2" && s.job.step === "back" && s.done.includes("nando-1") && look === "bia", `after a reload: ${JSON.stringify(s.job)}, done ${s.done}, look ${look}`);
-// Wanted at a turn-in: Nando refuses, the guidance moves to cover, and lying low at a counter (free) clears the stars.
+// Wanted at a turn-in: Nando refuses, the guidance moves to cover, and lying low at a counter (free) runs the star off.
 const nandoAt = s.target;
 await page.evaluate(() => { globalThis.__heat.add(14); globalThis.__money.wallet.earn(500); });
 await page.waitForTimeout(500);
@@ -122,9 +123,14 @@ await go(cover);
 s = await state();
 fail(/Lie low/.test(s.hint), `at cover the hint offers to lie low (${s.hint})`);
 const c0 = s.cash; await press();
+const still = await page.evaluate(() => globalThis.__heat.stars);
+const lying = await page.evaluate(() => [...document.querySelectorAll("#toasts *")].map(t => t.textContent).find(t => /Lying low/.test(t)));
+fail(still > 0 && lying, `lay low: taken ("${lying}"), no instant wipe (${still}★ just after F)`);
+const lowFor = await page.evaluate(async () => { const t0 = performance.now(); while (globalThis.__heat.stars && performance.now() - t0 < 20000) await new Promise(r => setTimeout(r, 100)); return (performance.now() - t0) / 1000; });
 s = await state();
 const after = await page.evaluate(() => globalThis.__heat.stars);
-fail(after === 0 && s.cash === c0 && /Go back to Nando/.test(s.target?.text ?? ""), `lay low: no stars, free, back to Nando (${c0} → ${s.cash}, ${s.target?.text})`);
+// The 1★ clock is 12 s and a few have run already: three times as fast, what is left takes well under 6 s.
+fail(after === 0 && lowFor < 6 && s.cash === c0 && /Go back to Nando/.test(s.target?.text ?? ""), `lay low: the star runs off in ${lowFor.toFixed(1)} s (under 6), free, back to Nando (${c0} → ${s.cash}, ${s.target?.text})`);
 const cash3 = s.cash;
 await go(s.target); await press();
 s = await state();

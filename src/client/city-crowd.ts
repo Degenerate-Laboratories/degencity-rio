@@ -1,11 +1,12 @@
 import * as T from "three/webgpu";
 import type {Ped} from "../drive/street";
 import {CastRagdoll} from "./cast-ragdoll";
-import {CastPerson,civilianId,people} from "./cast-person";
+import {CastPerson,adultOnly,civilianId,people} from "./cast-person";
 import {swingKinds,type Street} from "../drive/street";
 import roster from "./assets/crowd/roster.json";
 
-const foreground=roster.filter(r=>r.grade==="polished" && r.group!=="service");
+const shown=roster.filter(r=>!adultOnly.has(r.group));
+const foreground=shown.filter(r=>r.grade==="polished" && r.group!=="service");
 // Scripted crowds (promenade, district residents, plaza, race spectators) walk fixed rails. Near trouble they are
 // handed to the street sim, so every civilian on screen reacts with the same brain.
 export const scripted=new Set(["promenade","district","plaza","spectator","sunbather"]);
@@ -54,7 +55,7 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
         if(p.state==="gone"){if(person){person.dispose();slots.delete(p);}continue;}
         if(!person){
           const officer=p.spawn.look<0;
-          let id=officer?(p.spawn.look===-2?"army-":"police-")+(1+index%2):p.state==="ride"?"rafa":roster[p.spawn.look%roster.length].id;
+          let id=officer?(p.spawn.look===-2?"army-":"police-")+(1+index%2):p.state==="ride"?"rafa":shown[p.spawn.look%shown.length].id;
           if(runners.has(p)){
             for(let i=0;used.has(id) && i<roster.length;i++)id=i<foreground.length?foreground[(p.spawn.look+i)%foreground.length].id:civilianId(p.spawn.look+i);
             used.add(id);

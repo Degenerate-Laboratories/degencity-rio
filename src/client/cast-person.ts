@@ -48,7 +48,9 @@ function clipFor(pose:Pose,person:CastPerson) {
     default:return person.id.includes("grandma")&&v%2?"old":ambient[v%ambient.length];
   }
 }
-const civilian=roster.filter(r=>r.group!=="service");
+// Jam rules: these skins stay out of every public crowd (only the flagged-off clubs use them).
+export const adultOnly=new Set(["streetwalker","homeless-streetwalker","stripper"]);
+const civilian=roster.filter(r=>r.group!=="service"&&!adultOnly.has(r.group));
 export function civilianId(seed:number,group?:string) {
   const choices=group?civilian.filter(r=>r.group===group):civilian;
   return choices[Math.abs(Math.floor(seed))%choices.length].id;

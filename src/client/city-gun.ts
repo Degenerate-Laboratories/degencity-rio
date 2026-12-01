@@ -16,6 +16,7 @@ import type { CastPerson } from "./cast-person";
 import { loadCourtArmory } from "../gyms/combat/court-armory";
 import { courtWeaponNames, firearmSlots, weaponChoices, weapons, type WeaponId } from "../gyms/combat/weapons";
 import type { TrafficCar } from "../world/traffic";
+import type { Witness } from "./heat";
 import { dimensions } from "../world/traffic-fleet";
 import { stock } from "./venues";
 
@@ -30,8 +31,9 @@ export interface GunWorld {
   /** Walls too thin for `solid`'s samples: how far along a line, as a share of it, it first meets one. */
   cut?(ax: number, az: number, bx: number, bz: number): number | undefined;
   ground(x: number, z: number, from: number): number;
-  boom(at: V3): void;
-  mayhem(points: number): void;
+  /** A blast: how many people (not officers) it killed. */
+  boom(at: V3): number | void;
+  mayhem(points: number, who?: Witness): void;
   muted(): boolean;
   /** Something in the air a round can strike (the police helicopter): distance along the ray, and what a hit does. */
   air?: { hit(o: V3, d: V3, reach: number): number | undefined; damage(): void };
@@ -41,6 +43,9 @@ export interface GunWorld {
   punched?(person: CastPerson): void;
 }
 type V3 = { x: number; y: number; z: number };
+// People already counted as hurt, so a second round into the same one adds nothing more until it dies (or is up again
+// at full health after a restart).
+const hurtOnce = new WeakSet<CastPerson>();
 const metal = new Set(["lamp", "signal", "sign", "hydrant", "bin", "barrier", "cart"]);
 // Bare fists: each strike lands at its clip's contact, within arm's reach. A head blow counts half as much again, not four
 // times, and bruises.
@@ -127,7 +132,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         const kind = street.props[prop].kind;
         surface = metal.has(kind) ? "metal" : "wood";
         act = melee ? undefined : () => {
-          if (street.knockProp(prop, { x: d.x * 5, y: 2.5, z: d.z * 5 })) world.mayhem(kind === "lamp" || kind === "signal" ? 2 : 1);
+          if (street.knockProp(prop, { x: d.x * 5, y: 2.5, z: d.z * 5 })) world.mayhem(kind === "lamp" || kind === "signal" ? 2 : 1, "police");
           else body.applyImpulseAtPoint({ x: d.x * 30, y: d.y * 30 + 8, z: d.z * 30 }, point, true);
         };
       } else if (body?.isDynamic()) {
@@ -150,8 +155,12 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       const point=at(best);
       act=()=>{
         const b:Blow|undefined=melee?{...blow,zone:castHit.role===2?"head":"body",strike:thrown.name}:undefined;
-        if(world.injuries.hit(castHit.person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b))world.mayhem(6);
-        else if(melee && castHit.person.health>0)world.punched?.(castHit.person);
+        // A person hurt is 8 the first time and 14 in all once killed; an officer hurt is 15 (heat counts one down).
+        const person=castHit.person,cop=(person.ped?.spawn.look??0)<0,first=!hurtOnce.has(person)||person.health>=100;
+        if(!melee)hurtOnce.add(person);
+        if(world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b)){if(!cop)world.mayhem(first?14:6);}
+        else if(melee && person.health>0)world.punched?.(person);
+        else if(!melee && first && person.health>0)world.mayhem(cop?15:8,cop?"known":"any");
         guarded=!!b?.blocked;
       };
     }
@@ -213,9 +222,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         if(i===0)audio.impact(shot.surface,shot.point);
         result=shot.surface+" at "+shot.metres.toFixed(1)+" m";shot.act?.();
       }
-      if(w.blast) {world.boom(shot.point);audio.blast(shot.point);}
+      if(w.blast) {const killed=world.boom(shot.point);if(killed)world.mayhem(14*killed);audio.blast(shot.point);}
     }
-    if (!w.blade) {world.mayhem(.5);world.fired?.(o);}
+    if (!w.blade) world.fired?.(o);
     return result;
   }
 

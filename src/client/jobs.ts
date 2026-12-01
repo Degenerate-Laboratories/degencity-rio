@@ -40,9 +40,9 @@ export function createJobs(scene:T.Scene,hooks:{
   /** Health 0–100, and back to full. */
   health():number;
   heal():void;
-  /** Wanted stars, and losing them. */
+  /** Wanted stars, and lying low to lose them: false when refused (seen, or over two stars). */
   stars():number;
-  hide():void;
+  hide():boolean;
   saved():void;
   /** The player's own look: a giver wearing it stands in another. */
   look():string;
@@ -133,12 +133,13 @@ export function createJobs(scene:T.Scene,hooks:{
     }
     const step=save.work.job!.step,t=j.task;
     // No giver takes a turn-in with the police on the player: the guidance goes to the nearest cover first, the paint
-    // booth from a car or any kiosk counter.
+    // booth from a car or any kiosk counter. Too hot for one (a kiosk over two stars, the booth over three), it says to
+    // lose stars first and comes after any that would take the player now.
     if(hooks.stars()&&(step==="back"||step==="task"&&"goto" in t&&t.who)){
-      const stars=hooks.stars();
-      const spots=[...stands.map(st=>({at:st.counter,text:`Lose the heat · lie low at ${st.shop.name}`})),
-        ...(s.mode==="drive"?[{at:paint,text:`Lose the heat · repaint at Pintura Rápida Copa · ${reais(coverPrice(stars))}`}]:[])];
-      const c=spots.sort((a,b)=>Math.hypot(a.at.x-s.x,a.at.z-s.z)-Math.hypot(b.at.x-s.x,b.at.z-s.z))[0];
+      const stars=hooks.stars(),first=(most:number)=>stars>most?`Lose ${stars-most}★ first · then `:"Lose the heat · ";
+      const spots=[...stands.map(st=>({at:st.counter,hot:stars>2,text:`${first(2)}lie low at ${st.shop.name}`})),
+        ...(s.mode==="drive"?[{at:paint,hot:stars>3,text:`${first(3)}repaint at Pintura Rápida Copa · ${reais(coverPrice(stars))}`}]:[])];
+      const c=spots.sort((a,b)=>+a.hot-+b.hot||Math.hypot(a.at.x-s.x,a.at.z-s.z)-Math.hypot(b.at.x-s.x,b.at.z-s.z))[0];
       return {at:c.at,color:COLOR.cover,text:c.text};
     }
     if(step==="need"){
@@ -178,8 +179,9 @@ export function createJobs(scene:T.Scene,hooks:{
     for(const st of stands){
       if(!near(s,st.counter,1.6))continue;
       const shop=st.shop,need=j&&save.work.job!.step==="need"&&j.need.shop===shop.id?j.need:undefined,wanted=hooks.stars();
-      if(wanted)return {label:"F  ·  Lie low",use(){
-        hooks.hide();hooks.toast(`Lay low at ${shop.name} · the police gave up`);
+      if(wanted&&wanted<=2)return {label:"F  ·  Lie low",use(){
+        if(hooks.hide())hooks.toast(`Lying low at ${shop.name} · stay put out of sight`);
+        else hooks.toast(wanted>2?"Too hot to lie low · lose a star first":"They can see you · get out of sight first");
       }};
       if(need)return {label:`F  ·  Buy ${need.label} ${reais(need.price)}`,use(){
         if(!wallet.spend(need.price)){hooks.toast(`Not enough cash · ${reais(need.price-wallet.cash)} short`);return;}

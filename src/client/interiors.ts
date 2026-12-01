@@ -110,12 +110,12 @@ const farol:Room={name:"Farol do Lido",x:513.54,z:5513.7,yaw:.43,y:3.8,w:25,d:17
     {id:"city-office",kind:"plaza",x:-7.2,z:-3.1,yaw:-Math.PI/2,seed:3},
     {id:"local-arpoador-uncle",kind:"plaza",x:-7.2,z:-1.7,yaw:-Math.PI/2-.3,seed:21},
     {id:"beach-tourist",kind:"plaza",x:6.3,z:.2,yaw:-2.6,seed:9},
-    // The corner: women on the pavement off the terrace's west end, talking, more of them after dark.
-    {id:"streetwalker-lapa",kind:"plaza",x:-11.6,z:12.9,yaw:-0.79,seed:4},
-    {id:"streetwalker-avenida",kind:"plaza",x:-12.5,z:13.8,yaw:2.36,seed:14},
-    {id:"streetwalker-motel",kind:"plaza",x:-10.9,z:14.3,yaw:-2.04,seed:11,night:true},
-    {id:"streetwalker-centro",kind:"plaza",x:-13.2,z:12.6,yaw:0.80,seed:2,night:true},
-    {id:"streetwalker-vila",kind:"plaza",x:-12.0,z:15.0,yaw:-3.11,seed:9,night:true},
+    // The corner: people on the pavement off the terrace's west end, talking, more of them after dark.
+    {id:"city-student",kind:"plaza",x:-11.6,z:12.9,yaw:-0.79,seed:4},
+    {id:"local-umbrella-seller",kind:"plaza",x:-12.5,z:13.8,yaw:2.36,seed:14},
+    {id:"city-motoboy",kind:"plaza",x:-10.9,z:14.3,yaw:-2.04,seed:11,night:true},
+    {id:"beach-volley",kind:"plaza",x:-13.2,z:12.6,yaw:0.80,seed:2,night:true},
+    {id:"beach-altinha",kind:"plaza",x:-12.0,z:15.0,yaw:-3.11,seed:9,night:true},
   ],
   build(k,low){
     const W=25,D=17,h=W/2,d=D/2,wall=0xf0e4cf,wood=0x4a2f20,frame=0x2c2f33;
@@ -444,9 +444,6 @@ const orion:Room={name:"Clube Órion",x:-1598.13,z:7747.57,yaw:-.8721,y:12.2,w:1
     {id:"city-office",kind:"staff",x:-6.7,z:2.6,yaw:Math.PI/2,seed:11},
     {id:"stripper-velvet",kind:"plaza",x:-1.5,z:-7.6,yaw:.25,seed:2,pose:"dance"},
     {id:"stripper-gold",kind:"plaza",x:1.5,z:-7.6,yaw:-.25,seed:5,pose:"dance"},
-    {id:"streetwalker-avenida",kind:"plaza",x:-3.9,z:-1.9,yaw:.7,seed:6},
-    {id:"streetwalker-centro",kind:"plaza",x:3.6,z:-3.6,yaw:-2.5,seed:13},
-    {id:"streetwalker-vila",kind:"plaza",x:2.4,z:5.9,yaw:-2.3,seed:17},
     {id:"local-arpoador-uncle",kind:"plaza",x:7,z:5.2,yaw:-Math.PI/2,seed:21,pose:"sit"},
     {id:"beach-tourist",kind:"plaza",x:-4.4,z:.4,yaw:-Math.PI/2,seed:9},
   ],

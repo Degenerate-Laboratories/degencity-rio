@@ -13,6 +13,7 @@ import lampData from "../world/data/street-lights.json";
 import controlData from "../world/data/traffic-controls.json";
 import { region } from "../world/regional";
 import type { TrafficCar } from "../world/traffic";
+import type { Witness } from "./heat";
 import { live } from "../world/traffic/control";
 import { isSurfaceStreet } from "../world/street-plan";
 import { createTrafficBodies, type TrafficHooks } from "./traffic-bodies";
@@ -102,8 +103,9 @@ function spawnsFor(cell: string) {
 export interface StreetHooks {
   knockLamp?(x: number, z: number): void;
   traffic?: TrafficHooks;
-  /** Told what the car just wrecked, in heat points: street furniture 1, a lamp or signal 2, a vehicle 4, a responder 8, a person 6. */
-  mayhem?(points: number): void;
+  /** Told what the car just did, in heat points and who can report it: street furniture 1 and a lamp or signal 2 (police
+   * only), a wrecked vehicle 3 (police only), a responder 20, a person 8. */
+  mayhem?(points: number, who?: Witness): void;
 }
 // Heights of a signal's red, amber and green lamps above the middle of its pole (propShapes.signal), how far in front
 // of the pole a lens sits over each, and the lens colours: lit, and dark for a lamp that is off.
@@ -231,11 +233,11 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
       // What the car just did to the street: dust, sparks, and a burst where a stand let go of its fruit.
       for (const e of drive.events) {
         if (e.type === "break") {
-          hooks.mayhem?.(e.kind === "lamp" || e.kind === "signal" ? 2 : e.kind === "fruit" || e.kind === "crate" ? 0 : 1);
+          hooks.mayhem?.(e.kind === "lamp" || e.kind === "signal" ? 2 : e.kind === "fruit" || e.kind === "crate" ? 0 : 1, "police");
           fx.puff(e.at, e.kind === "stall" || e.kind === "cart" ? 0xffc46b : 0xcfc6b4, 2.4, 0.8);
           if (e.kind === "lamp" || e.kind === "signal" || e.kind === "sign" || e.kind === "hydrant") fx.burst(e.at, 16, 8);
           if (e.kind === "stall" || e.kind === "cart" || e.kind === "kiosk") fx.burst(e.at, 22, 9);
-        } else if (e.type === "pedHit") { hooks.mayhem?.(6); fx.puff(e.at, 0xd8cdb8, 1.4, 0.5); street.threat("body", e.at.x, e.at.z, 26, 6, 0.8); }
+        } else if (e.type === "pedHit") { hooks.mayhem?.(8); fx.puff(e.at, 0xd8cdb8, 1.4, 0.5); street.threat("body", e.at.x, e.at.z, 26, 6, 0.8); }
         else if (e.type === "crash" && e.force > drive.car.spec.mass * 120) fx.burst(e.at, 8, 6);
       }
       bodies?.update(dt);

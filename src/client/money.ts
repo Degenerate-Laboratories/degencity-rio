@@ -134,7 +134,7 @@ export function createCashDrops(scene: T.Scene, street: Street, hooks: { skip(pe
 /**
  * Mugging, on F: the nearest civilian in front within 2.2 m. With a gun drawn everyone gives in; bare-handed (or with
  * a blade) those who fight back square up instead. One who keeps its hands up for a second drops its cash at its
- * feet and runs. Each pays once a visit, and each mugging is 1.5 heat.
+ * feet and runs. Each pays once a visit, and each mugging is 3 heat if someone sees it (the victim may phone it in).
  */
 export function createMugging(street: Street, drops: ReturnType<typeof createCashDrops>, hooks: {
   where(): { x: number; z: number; ux: number; uz: number }; adopt(x: number, z: number, radius: number): void;
@@ -175,7 +175,7 @@ export function createMugging(street: Street, drops: ReturnType<typeof createCas
         if (h.up >= 1) {
           robbed.add(ped).add(h.person);
           drops.drop(ped.x, street.floorAt(ped.x, ped.z, ped.y) ?? ped.y, ped.z, 20 + Math.round(Math.random() * 70));
-          hooks.heat(1.5); street.provoke(ped, hooks.foe, false);
+          street.provoke(ped, hooks.foe, false); hooks.heat(3);
         }
         if (h.up >= 1 || (h.t += dt) > 3 || ped.state !== "walk" || !close) held.splice(i, 1);
       }
@@ -215,7 +215,7 @@ function kerb(from: Spot, min: number, max: number, solid: (x: number, z: number
  */
 export function createDeliveries(scene: T.Scene, hooks: {
   ground(x: number, z: number): number; solid(x: number, z: number, r: number): boolean;
-  heat(n: number): void; toast(text: string, kind?: "cash"): void; paid(): void;
+  heat(n: number): boolean; toast(text: string, kind?: "cash"): void; paid(): void;
 }) {
   const light = new T.MeshBasicMaterial({ transparent: true, opacity: .3, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false, fog: false });
   const floor = new T.MeshBasicMaterial({ transparent: true, opacity: .6, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
@@ -266,7 +266,7 @@ export function createDeliveries(scene: T.Scene, hooks: {
       if ((job.left -= dt) <= 0) return end("Out of time · delivery lost");
       if (job.stage === "pickup" && d < 4) {
         job.stage = "dropoff"; job.left = leg(job.pickup, job.dropoff); job.checked = false;
-        if (job.kind === "Produto") { hooks.heat(4); hooks.toast("Hot product · the police are watching"); }
+        if (job.kind === "Produto") hooks.toast(hooks.heat(6) ? "Hot product · the police saw the pickup" : "Hot product · picked up unseen");
         else hooks.toast("Package in hand · take it to " + region.roadName(job.dropoff.x, job.dropoff.z));
       } else if (job.stage === "dropoff" && d < 5) {
         wallet.earn(job.pay); hooks.paid(); hooks.toast("Delivered · +" + reais(job.pay), "cash"); end();
