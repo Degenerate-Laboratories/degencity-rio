@@ -1,7 +1,8 @@
 import type { DistrictId } from "../world/geography";
 import { region } from "../world/regional";
 import { raceStarts } from "../world/circuits";
-import { rooms } from "./interiors";
+import { rooms, clubs } from "./interiors";
+import { flags } from "../content/flags";
 import { sites, tint } from "./venues";
 
 export const destinations: { id: DistrictId; name: string; description: string }[] = [
@@ -33,15 +34,18 @@ function arrive(o:Pose,[x,z]:number[],[tx,tz]:number[],car?:Pose){
   const at=frame(o,x,z),to=frame(o,tx,tz);
   return {at:{...at,yaw:Math.atan2(to.x-at.x,at.z-to.z)},car:car??kerb(at)};
 }
-const [farol,venus,orion]=rooms,hex=(c:number)=>"#"+c.toString(16).padStart(6,"0");
+const [farol]=rooms,{venus,orion}=clubs,hex=(c:number)=>"#"+c.toString(16).padStart(6,"0");
 /** The money venues (venues.ts, interiors.ts) as map stops, each pinned in its radar dot's colour. */
 export const venueStops=[
   {id:"gun-shop" as const,name:"Armaria Tiro Certo",dot:hex(tint.gun),description:"Walk up to the counter window of the gun kiosk on the Joaquim Silva plaza. Guns, and magazines for those you own, for cash.",...arrive(sites.gun,[0,6.5],[0,3.3])},
   {id:"paint-shop" as const,name:"Pintura Rápida Copa",dot:hex(tint.paint),description:"The car waits in the paint booth over Xavier da Silveira. A new colour from R$ 150 loses the police once they cannot see you.",
     ...arrive(sites.paint,[2.6,0],[0,0],{...frame(sites.paint,0,0),yaw:-sites.paint.yaw})},
   {id:"farol" as const,name:farol.name,dot:farol.dot,description:"Walk in from the beach side of the bar on the Lido corner. A prato feito at the counter is R$ 15; Gerente Duda at the pass has deliveries.",...arrive(farol,[farol.door,13],[farol.door,farol.d/2])},
+  // The clubs only with flags.clubs.
+  ...(flags.clubs?[
   {id:"venus" as const,name:venus.name,dot:venus.dot,description:"Climb the steps off Avenida Atlântica past the doorman into the club. The dancers on the stage take R$ 20 tips.",...arrive(venus,[venus.door,14.5],[venus.door,venus.d/2])},
   {id:"orion" as const,name:orion.name,dot:orion.dot,description:"Find the bronze door of the lounge on a short Arpoador street. The bar pours whisky at R$ 50 a dose.",...arrive(orion,[orion.door,16.5],[orion.door,orion.d/2])},
+  ]:[]),
 ];
 export const venueAt=(id:string)=>venueStops.find(v=>v.id===id);
 

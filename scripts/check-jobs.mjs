@@ -9,6 +9,7 @@
 // - nando-3's car only counts when it is a stolen one, stopped at the garage;
 // - a reload keeps the jobs done and the step in hand, and the picked look;
 // - wanted at a turn-in, the giver refuses and the marker goes to cover, where lying low clears the stars;
+// - the nightclubs are off: not on the map, and Boate Vênus's door is shut;
 // - New game clears the jobs.
 // Usage: node scripts/check-jobs.mjs [base url] [--headed]
 import { chromium } from "@playwright/test";
@@ -44,6 +45,9 @@ const go = async (at, wait = 700) => {
 };
 const press = async (key = "KeyF") => { await page.keyboard.press(key); await page.waitForTimeout(400); };
 
+// The nightclubs are off by default: neither is on the map.
+const clubs = await page.evaluate(() => [...document.querySelectorAll("#places button")].map(b => b.dataset.id).filter(id => id === "venus" || id === "orion"));
+fail(!clubs.length, `the nightclubs are off: not on the map (${clubs})`);
 let s = await state();
 fail(!s.job && /Nando/.test(s.target?.text ?? ""), `no job: the marker points at Nando (${s.target?.text})`);
 await go(s.target);
@@ -162,6 +166,18 @@ await go(s.target); await press();
 s = await state();
 fail(!s.job && s.cash === cash4 + 300 && ["nando-1", "nando-2", "nando-3"].every(id => s.done.includes(id)), `nando-3 pays R$ 300; three jobs done (${cash4} → ${s.cash})`);
 fail(!s.target, `Nando has no more work for now (${s.target?.text})`);
+
+// The clubs are closed: walking straight at Boate Vênus's door for 2.5 s leaves the player outside.
+const venusShut = await page.evaluate(() => {
+  const r = { x: -1102, z: 7082.95, yaw: 1.362, door: 3.2, d: 22.2 }, c = Math.cos(r.yaw), s = Math.sin(r.yaw);
+  const lx = r.door, lz = r.d / 2 + 1.6, x = r.x + c * lx + s * lz, z = r.z - s * lx + c * lz, car = globalThis.__raceCar.car;
+  globalThis.__controller.reset({ x, z, yaw: -r.yaw }, { x: car.pos.x, z: car.pos.z, yaw: car.yaw });
+  return { x, z };
+});
+await page.waitForTimeout(3000);
+await page.keyboard.down("KeyW"); await page.waitForTimeout(2500); await page.keyboard.up("KeyW");
+const venusIn = await page.evaluate(() => { const s = globalThis.__controller.state; return { inside: !!globalThis.__venues.rooms.inside(s.x, s.z), moved: 0, x: s.x, z: s.z }; });
+fail(!venusIn.inside, `Boate Vênus is shut: walking at its door leaves the player outside (${JSON.stringify(venusIn)})`);
 
 // New game clears them.
 await page.evaluate(() => { globalThis.__controller.setActive(false); document.getElementById("new-game").click(); document.getElementById("new-game").click(); });

@@ -142,7 +142,8 @@ export function createVenues(hooks:VenueHooks){
   type Use={label:string;use():void};
   /** What F does here, if anything. */
   function action(s:Player):Use|undefined{
-    const near=(p:Spot,r:number)=>Math.hypot(p.x-s.x,p.z-s.z)<r;
+    // A room switched off by a flag (src/content/flags.ts) leaves its counter spot undefined.
+    const near=(p:Spot|undefined,r:number)=>!!p&&Math.hypot(p.x-s.x,p.z-s.z)<r;
     if(s.mode==="drive"){
       if(!near(spots.paint,3.4)||s.speedKmh>12)return;
       const stars=hooks.heat()?.stars??0,cost=coverPrice(stars);

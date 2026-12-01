@@ -10,6 +10,7 @@ import {Faces} from "../world/regional-city";
 import {region} from "../world/regional";
 import {getDistrict,type DistrictId} from "../world/geography";
 import {CastPerson,type Pose} from "./cast-person";
+import {flags} from "../content/flags";
 
 type Spot={x:number;z:number};
 type Rect={x:number;z:number;w:number;d:number};
@@ -541,6 +542,10 @@ const orion:Room={name:"Clube Órion",x:-1598.13,z:7747.57,yaw:-.8721,y:12.2,w:1
   },
 };
 export const rooms=[farol,venus,orion];
+export const clubs={venus,orion};
+/** Without flags.clubs (src/content/flags.ts) the two clubs stand closed: their buildings and fronts as ever, a shutter
+ * down over the door, nobody inside and no counter. */
+const closed=(r:Room)=>!flags.clubs&&(r===venus||r===orion);
 // Under a room put up where the ground ran uneven, the ground is levelled to the street (regional.ts pads).
 for(const r of rooms)if(r.level)region.pads.push({x:r.x,z:r.z,...r.level,level:true});
 
@@ -555,7 +560,9 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
     // Its walls, outer and inner (the doorways left out of them), for sight and shots to stop at.
     k.wall=(c,x,y,z,w,h,d,f)=>{walls.push({x,z,w,d});wall(c,x,y,z,w,h,d,f);};
     room.build(k,r=>lows.push(r));k.inside=true;
-    for(const [id,[x,z]] of Object.entries(room.spots))rings[id]=ring(k,{meal:0x4fe36a,stage:0xff4fa8}[id]??0xffb34a,x,z,id==="meal"||id==="dose"?.9:1,.04);
+    // Closed: a dark shutter fills the doorway in the front wall.
+    if(closed(room))k.wall(0x24242a,room.door,1.31,room.d/2-.15,room.wide+.04,2.62,.34,"metal");
+    if(!closed(room))for(const [id,[x,z]] of Object.entries(room.spots))rings[id]=ring(k,{meal:0x4fe36a,stage:0xff4fa8}[id]??0xffb34a,x,z,id==="meal"||id==="dose"?.9:1,.04);
     k.group.name=room.name;
     const fit=k.finish({x:room.x,y:room.y,z:room.z,yaw:room.yaw});
     // Indoors the sky's reflections are mostly shut out.
@@ -576,14 +583,14 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
     return {room,fit,lows,walls,rings,local,world,within,shell,inner:k.inner,people:undefined as CastPerson[]|undefined,dark:false};
   });
   const spots:Record<string,Spot>={};
-  for(const p of placed)for(const [id,[x,z]] of Object.entries(p.room.spots))spots[id]=p.world(x,z);
+  for(const p of placed)if(!closed(p.room))for(const [id,[x,z]] of Object.entries(p.room.spots))spots[id]=p.world(x,z);
   const near=(p:typeof placed[number],x:number,z:number,r:number)=>Math.hypot(x-p.room.x,z-p.room.z)<Math.hypot(p.room.w,p.room.d)/2+6+r;
   /** The room whose footprint holds this point. */
   const inside=(x:number,z:number)=>placed.find(p=>near(p,x,z,0)&&p.within(p.local(x,z)));
 
   function gather(p:typeof placed[number]){
     const night=hooks.night()>.5;p.dark=night;
-    p.people=p.room.guests.filter(g=>!g.night||night).map(g=>{
+    p.people=p.room.guests.filter(g=>!closed(p.room)&&(!g.night||night)).map(g=>{
       const person=new CastPerson(g.id,g.kind,p.fit.group,g.seed),at=p.world(g.x,g.z);
       person.root.position.set(g.x,(p.fit.heightAt(at.x,at.z)??hooks.ground(at.x,at.z))-p.room.y,g.z);person.root.rotation.y=g.yaw;
       if(g.role)person.root.userData.role=g.role;
@@ -618,7 +625,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
      * Walls stop everything; `low` adds the furniture, which stops people but not shots or sight. Nothing car-sized
      * (a respawn's circle) fits in a room; a car driven at a doorway asks `inside` as well (main.ts).
      */
-    blocks:(x:number,z:number,r:number,low=false)=>placed.some(p=>near(p,x,z,r)&&(p.fit.blocks(x,z,r)||r>=1&&p.within(p.local(x,z))||
+    blocks:(x:number,z:number,r:number,low=false)=>placed.some(p=>near(p,x,z,r)&&(p.fit.blocks(x,z,r)||(r>=1||closed(p.room))&&p.within(p.local(x,z))||
       low&&p.lows.some(q=>{const [lx,lz]=p.local(x,z),dx=Math.max(Math.abs(lx-q.x)-q.w/2,0),dz=Math.max(Math.abs(lz-q.z)-q.d/2,0);return dx*dx+dz*dz<=r*r;}))),
     /**
      * Where someone at `f` going for `t` should head when one is inside a room and the other is not: the point just

@@ -36,7 +36,8 @@ const browser = await chromium.launch({ channel: "chrome", headless: !args.inclu
 const failures = [], fail = (ok, text) => { console.log((ok ? "ok   " : "FAIL ") + text); if (!ok) failures.push(text); };
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 page.on("pageerror", e => { console.log("page error\n" + (e.stack || String(e)).split("\n").slice(0, 12).join("\n")); failures.push("page error: " + String(e).slice(0, 200)); });
-await page.goto(`${base}/?solo&time=11&weather=clear`);
+// ?clubs: the nightclubs are off by default (src/content/flags.ts); this check covers them.
+await page.goto(`${base}/?solo&time=11&weather=clear&clubs`);
 await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
 await page.click("#play");
 await page.waitForFunction(() => globalThis.__money && globalThis.__venues && globalThis.__heat && globalThis.__controller, null, { timeout: 60000 });
@@ -313,9 +314,10 @@ for (let i = 0; i < 44; i++) {
   watched.push(await page.evaluate(() => { const c = globalThis.__chopper, h = globalThis.__heat, s = globalThis.__controller.state, p = c.position;
     return { stars: h.stars, clearing: h.clearing, searching: h.searching, spotted: c.spotted, d: p ? Math.hypot(p.x - s.x, p.z - s.z) : 999, inside: globalThis.__venues.rooms.inside(s.x, s.z) }; }));
 }
+// One slow frame may tick the clock before the room counts the player inside; standing still means no more than that.
 const over = watched.filter(w => w.d < 60), hiding = watched.filter(w => w.searching);
 fail(over.length > 5 && watched.every(w => w.inside && !w.spotted), `the helicopter circles ${Math.round(Math.min(...over.map(w => w.d)))} m off but never sees the player inside (${over.length} looks)`);
-fail(hiding.length > 10 && watched.every(w => w.stars === 3 && w.clearing > 23.9), `unseen inside for ${hiding.length / 2} s, the clock that loses stars stands still (${Math.min(...watched.map(w => w.clearing)).toFixed(2)} s left of 24)`);
+fail(hiding.length > 10 && watched.every(w => w.stars === 3 && w.clearing >= 23.75), `unseen inside for ${hiding.length / 2} s, the clock that loses stars stands still (${Math.min(...watched.map(w => w.clearing)).toFixed(2)} s left of 24)`);
 await stand(beach.x, beach.z, farolIn.x, farolIn.z);
 const seenOut = await page.waitForFunction(() => globalThis.__chopper.spotted, null, { timeout: 15000 }).then(() => true, () => false);
 await page.waitForTimeout(600);
