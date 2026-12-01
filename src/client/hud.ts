@@ -16,8 +16,8 @@ export interface HudHooks {
   weather(): { hour: number; weather: Weather; auto: boolean };
   setWeather(w: Weather | "auto"): void;
   setHour(h: number): void;
-  /** Captions for a phone call, shown where dialogue goes. */
-  caption(text: string, en?: string): void;
+  /** Captions for a phone call, shown where dialogue goes. Returns the recorded line's length in ms, if any. */
+  caption(text: string, en?: string): number | void;
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -135,8 +135,8 @@ export function createHud(hooks: HudHooks) {
         const [line, en] = hooks.contacts[index].call();
         const state = document.getElementById("call-state");
         if (state) state.textContent = "Connected";
-        hooks.caption(`${hooks.contacts[index].name}: ${line}`, en);
-        setTimeout(() => { hooks.caption(""); if (calling === index) { calling = undefined; page = "contacts"; if (phoneOpen) drawPhone(); } }, 3800);
+        const said = hooks.caption(`${hooks.contacts[index].name}: ${line}`, en) || 0;
+        setTimeout(() => { hooks.caption(""); if (calling === index) { calling = undefined; page = "contacts"; if (phoneOpen) drawPhone(); } }, Math.max(3800, said + 400));
       }, 1500);
       return;
     }

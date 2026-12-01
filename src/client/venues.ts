@@ -61,7 +61,7 @@ export interface VenueHooks {
   gun():{owns(id:WeaponId):boolean;grant(id:WeaponId):void;buyAmmo(id:WeaponId,mags:number):void}|undefined;
   heat():{stars:number;searching:boolean;health:number;wipe():void;heal():void}|undefined;
   toast(text:string,kind?:"cash"):void;
-  caption(text:string,en?:string):void;
+  caption(text:string,en?:string):number|void;
   /** The car the player sits in takes this paint. */
   repaint(color:number):void;
   spray(at:Spot):void;
@@ -157,7 +157,7 @@ export function createVenues(hooks:VenueHooks){
     }
     if(near(spots.gun,1.6))return {label:"F  ·  Armaria",use:()=>openShop(true)};
     if((rooms.who("duda")?.health??0)>0&&near(spots.duda,1.4))return {label:"F  ·  Ask for work",use(){
-      const [pt,en]=hooks.job();hooks.caption("Gerente Duda: "+pt,en);setTimeout(()=>hooks.caption(""),4000);
+      const [pt,en]=hooks.job(),said=hooks.caption("Gerente Duda: "+pt,en)||0;setTimeout(()=>hooks.caption(""),Math.max(4000,said+400));
     }};
     // Wanted at a bar counter: pay to lie low in the back until the police give up.
     const wanted=hooks.heat()?.stars??0;

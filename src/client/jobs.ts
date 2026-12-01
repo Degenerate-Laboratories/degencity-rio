@@ -32,7 +32,7 @@ function kiosk(kind:"acai"|"ferragem",name:string){
 export function createJobs(scene:T.Scene,hooks:{
   ground(x:number,z:number):number;
   toast(text:string,kind?:"cash"):void;
-  caption(text:string,en?:string):void;
+  caption(text:string,en?:string):number|void;
   paid():void;
   gun():{owns(id:WeaponId):boolean}|undefined;
   /** True while the player sits in a car taken off the street. */
@@ -86,9 +86,13 @@ export function createJobs(scene:T.Scene,hooks:{
 
   let route:Point[]=[],routeTo:Spot|undefined,routeAt=0,time=0,talking=0;
   const say=(lines:Line[])=>{
-    // Each line for 3 s, with its English under it, then clear.
-    const id=++talking;lines.forEach(([pt,en],i)=>setTimeout(()=>{if(talking===id)hooks.caption(pt,en);},i*3000));
-    setTimeout(()=>{if(talking===id)hooks.caption("");},lines.length*3000);
+    // Each line for 3 s, or until its recorded clip has been said, with its English under it, then clear.
+    const id=++talking,line=(i:number)=>{
+      if(talking!==id)return;
+      if(i===lines.length){hooks.caption("");return;}
+      const said=hooks.caption(lines[i][0],lines[i][1])||0;setTimeout(()=>line(i+1),Math.max(3000,said+400));
+    };
+    line(0);
   };
   const giverOf=(j:Job)=>givers.find(g=>g.id===j.giver)!;
   const shopSpot=(id:string)=>stands.find(s=>s.shop.id===id)?.counter;

@@ -1,0 +1,110 @@
+{
+ "NANDO: Ô, tu é novo por aqui? Tenho um trampo fácil.": [
+  "nando-1-open-1.ogg",
+  3.2
+ ],
+ "NANDO: Leva um açaí pro Caio, lá na barbearia. Ele tá me devendo um favor.": [
+  "nando-1-open-2.ogg",
+  4.16
+ ],
+ "NANDO: O Caio gostou? Beleza. Toma aqui, pelo corre.": [
+  "nando-1-close-1.ogg",
+  4.16
+ ],
+ "NANDO: Tem um envelope me esperando no Largo da Lapa.": [
+  "nando-2-open-1.ogg",
+  2.72
+ ],
+ "NANDO: Mas ninguém vai lá de mão vazia. Compra um ferro na Armaria.": [
+  "nando-2-open-2.ogg",
+  3.2
+ ],
+ "NANDO: Envelope inteiro. Tu é de confiança.": [
+  "nando-2-close-1.ogg",
+  3.52
+ ],
+ "NANDO: Um cliente quer um carro. Qualquer um, desde que chegue rodando.": [
+  "nando-3-open-1.ogg",
+  4.16
+ ],
+ "NANDO: Pega uma chave mixa na Ferragem Riachuelo, rouba um na Mem de Sá e leva pra garagem.": [
+  "nando-3-open-2.ogg",
+  4.96
+ ],
+ "NANDO: Chegou inteiro? Quase. Tá pago.": [
+  "nando-3-close-1.ogg",
+  2.88
+ ],
+ "NANDO: Tá maluco? Vem com a polícia atrás de você? Some primeiro.": [
+  "nando-refuse.ogg",
+  3.68
+ ],
+ "CAIO: Tá maluco? Vem com a polícia atrás de você? Some primeiro.": [
+  "caio-refuse.ogg",
+  3.2
+ ],
+ "CAIO: Valeu. Fala pro Nando que tá tudo certo.": [
+  "caio-handover-nando.ogg",
+  2.88
+ ],
+ "Beto: Você já tá no carro, parceiro.": [
+  "beto-in-car.ogg",
+  1.6
+ ],
+ "Beto: Teu carro tá aí do lado. Cuida dele.": [
+  "beto-brought.ogg",
+  2.24
+ ],
+ "Beto: Não consigo chegar aí. Vai pra rua que eu levo.": [
+  "beto-cant.ogg",
+  2.56
+ ],
+ "Dona Célia: Tá tudo limpo, querido. Me liga quando precisar.": [
+  "celia-clean.ogg",
+  3.36
+ ],
+ "Dona Célia: Já te ajudei hoje. Se vira um pouco.": [
+  "celia-already.ogg",
+  2.56
+ ],
+ "Dona Célia: Deixa comigo. Some por um tempo.": [
+  "celia-drop.ogg",
+  3.36
+ ],
+ "Táxi Mar Azul: Pra onde, chefe? Escolhe no mapa.": [
+  "taxi.ogg",
+  2.4
+ ],
+ "Disque-Bagunça: Quer barulho? Já liguei pra eles.": [
+  "disque.ogg",
+  2.24
+ ],
+ "Lia Nascimento: Caixa postal de Lia Nascimento. Deixe seu recado após o sinal.": [
+  "voicemail-lia.ogg",
+  4.32
+ ],
+ "Davi Vale: Caixa postal de Davi Vale. Deixe seu recado após o sinal.": [
+  "voicemail-davi.ogg",
+  4.48
+ ],
+ "Beatriz Rocha: Caixa postal de Beatriz Rocha. Deixe seu recado após o sinal.": [
+  "voicemail-beatriz.ogg",
+  4.64
+ ],
+ "Nando Lima: Caixa postal de Nando Lima. Deixe seu recado após o sinal.": [
+  "voicemail-nando.ogg",
+  3.52
+ ],
+ "Gerente Duda: Você já tá com uma entrega. Anda!": [
+  "duda-busy.ogg",
+  2.24
+ ],
+ "Gerente Duda: Calma. Daqui a pouco tem mais.": [
+  "duda-rest.ogg",
+  2.08
+ ],
+ "Gerente Duda: Agora não tenho nada pra você. Passa mais tarde.": [
+  "duda-none.ogg",
+  3.36
+ ]
+}

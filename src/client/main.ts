@@ -41,6 +41,7 @@ import {createSoundscape} from "./soundscape";
 import {drawRegionMap,hitStop,stopPose} from "./map";
 import {createHud,type Contact} from "./hud";
 import {createCitySound} from "./city-sound";
+import {createDialogueVoice} from "./dialogue-voice";
 import {createTrafficSound} from "./traffic-sound";
 import {cityOutput,unlockAudio} from "./audio-context";
 import {createChopper} from "./chopper";
@@ -59,8 +60,9 @@ function bringCar() {
   return false;
 }
 let favour=-Infinity;
-// A spoken line on screen: the Portuguese, and its English subtitle under it.
-function subtitle(pt:string,en?:string){const s=el("subtitles");s.textContent=pt;if(en){const e=document.createElement("small");e.textContent=en;s.append(e);}}
+// A spoken line on screen: the Portuguese, and its English subtitle under it, with its recorded clip if there is one.
+// Returns the clip's length in ms, so the caller can hold the caption until the line is said.
+function subtitle(pt:string,en?:string){const s=el("subtitles");s.textContent=pt;if(en){const e=document.createElement("small");e.textContent=en;s.append(e);}return dialogueVoice.say(pt);}
 // Phone contacts. Fictional people and services; the cast's own numbers go to voicemail until the writer gives them lines.
 const contacts:Contact[]=[
   {name:"Beto",note:"Garage · brings your car",call:()=>controller.state.mode==="drive"?["Você já tá no carro, parceiro.","You're already in the car, pal."]:bringCar()?["Teu carro tá aí do lado. Cuida dele.","Your car's right next to you. Take care of it."]:["Não consigo chegar aí. Vai pra rua que eu levo.","I can't get there. Get to a street and I'll bring it."]},
@@ -114,7 +116,7 @@ const play = el<HTMLButtonElement>("play");
 const arrive = el<HTMLButtonElement>("arrive");
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(68,1,.12,21000);
-const ambience = new Ambience(),soundscape=createSoundscape(),citySound=createCitySound();
+const ambience = new Ambience(),soundscape=createSoundscape(),citySound=createCitySound(),dialogueVoice=createDialogueVoice(()=>!ambience.enabled);
 // Made on the Play gesture, so no audio context exists before one.
 let trafficSound:ReturnType<typeof createTrafficSound>|undefined;
 const encounters = new Encounters(scene,text=>{ el("subtitles").textContent=text; });
@@ -511,7 +513,7 @@ function storyWorld():StoryWorld {
 }
 play.onclick = () => {
   if (failed) { location.reload(); return; }
-  try { ambience.start();soundscape.resume();citySound.start();trafficSound??=createTrafficSound();if(cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput()); } catch { ambience.enabled = false; }
+  try { ambience.start();soundscape.resume();citySound.start();dialogueVoice.start();trafficSound??=createTrafficSound();if(cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput()); } catch { ambience.enabled = false; }
   begin();
 };
 

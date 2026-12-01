@@ -8,7 +8,7 @@ Written 2026-11-30 from the owner's request, revised the same day after review. 
 
 Ten givers hand out 44 short jobs across the map, tier by tier, from Lapa to Arpoador. Every job has the same four beats. Each one pays, counts toward rank, and sends you somewhere new. Rank opens the next givers and guns; the shops give the cash somewhere to go. The main chain is sized to at least 2 h at 30 m/s (measured by `check-jobs --plan`, below); discovery, Duda's deliveries and Chaos add about another hour.
 
-**The screenplay is shelved, not deleted.** `src/story/`, `make story` and `make check-story` stay as they are, behind `?campaign=1` and `?story=<id>` (main.ts:99-102). Nothing in this epic runs through the director. Its `quiet` flag switches off the money loop (director.ts:29, 243), so jobs never depend on it. Cast names and homes come from `src/content/cast.ts`, for flavour only. Job lines are new 2–4 line captions with no recorded voice; E9 can voice them later.
+**The screenplay is shelved, not deleted.** `src/story/`, `make story` and `make check-story` stay as they are, behind `?campaign=1` and `?story=<id>` (main.ts:99-102). Nothing in this epic runs through the director. Its `quiet` flag switches off the money loop (director.ts:29, 243), so jobs never depend on it. Cast names and homes come from `src/content/cast.ts`, for flavour only. Job lines are new 2–4 line captions, each voiced in Portuguese by a bundled recording (`public/sound/lines/`, made with `tools/voice/lines.py`) and subtitled in English.
 
 ## Core loop and mission grammar
 

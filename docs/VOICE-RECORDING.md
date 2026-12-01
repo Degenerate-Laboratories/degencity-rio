@@ -24,6 +24,15 @@ Loud delivery directions such as shouting push a cloned voice to roughly twice i
 
 Only described, synthetic voices belong in this pipeline. Do not mint a voice from a recording of a real person without their written consent.
 
+## Quest lines
+
+`tools/voice/lines.py` records the game's spoken job, phone and Duda lines. Its sheet (`artifacts/private-authoring/voices/lines.json`) maps each speaker to an audition candidate and lists each line with its caption exactly as the game shows it. Every take passes the same pitch, drift and transcription gates as an audition line. The masters and the review page `lines.html` stay with the private files. The game gets mono Opus in `public/sound/lines/` and a manifest from caption to file and length. `src/client/dialogue-voice.ts` plays a clip when its caption shows, stops it when the next caption replaces it, and holds the caption until the line ends. Lines built from street names or prices stay caption-only.
+
+```sh
+python3 tools/voice/lines.py artifacts/private-authoring/voices/lines.json
+open artifacts/private-authoring/voices/lines.html
+```
+
 ## Generate or import the master
 
 Set the workspace, approved script path, and voice ID for this session. The following command prints the intended take path and checks the cache. Both this dry run and local WAV import work offline.
