@@ -459,7 +459,7 @@ window.addEventListener("keyup",event => { if (event.code === "KeyB") cityCar?.a
 document.addEventListener("visibilitychange",() => { if (document.hidden) { openMap(); if (ready) store(); } });
 el<HTMLCanvasElement>("street-plan").onclick=event=>{const id=hitStop(el("street-plan"),event);if(id)select(id);};
 const credits = el("credits");
-credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="./geography/rio-map.zip" download>Download the Rio map data</a> · <a href="./world-credits.txt" target="_blank" rel="noopener">World credits and licenses</a>.';
+credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="https://degencity.ai/play/geography/rio-map.zip" download>Download the Rio map data (degencity.ai/play/geography/rio-map.zip)</a> · <a href="./world-credits.txt" target="_blank" rel="noopener">World credits and licenses</a>.';
 
 function begin() {
   requested = true;
