@@ -4,13 +4,16 @@ import type {Region} from "./regional";
 import {aqueductBlocks} from "./lapa-aqueduct";
 
 type P={x:number;z:number};
-type Node={point:Point;neighbors:[number,number][]};
-const graphs=new WeakMap<Region,Node[]>();
+/** `neighbors` obey one-way streets (driving); `walk` goes both ways along every drivable street (on foot). */
+type Node={point:Point;neighbors:[number,number][];walk:[number,number][]};
+/** Each street piece once per direction it can be travelled: [from, to, length]. */
+type Edge=[number,number,number];
+const graphs=new WeakMap<Region,Node[]>(),edges=new WeakMap<Node[],{drive:Edge[];walk:Edge[]}>(),outs=new WeakMap<Edge[],number[][]>();
 function build(region:Region){
-  const out:Node[]=[], ids=new Map<string,number>();
+  const out:Node[]=[], ids=new Map<string,number>(), drive:Edge[]=[], walk:Edge[]=[];
   const index=(p:Point)=>{
     const k=Math.round(p[0]*10)+","+Math.round(p[1]*10);let i=ids.get(k);
-    if(i===undefined){i=out.length;ids.set(k,i);out.push({point:p,neighbors:[]});}
+    if(i===undefined){i=out.length;ids.set(k,i);out.push({point:p,neighbors:[],walk:[]});}
     return i;
   };
   for(const r of region.roads){
@@ -30,13 +33,14 @@ function build(region:Region){
         }
       }
       if(clear){
-        if(r.oneway!==-1)a.neighbors.push([next,weight]);
-        if(r.oneway!==1)b.neighbors.push([previous,weight]);
+        if(r.oneway!==-1){a.neighbors.push([next,weight]);drive.push([previous,next,weight]);}
+        if(r.oneway!==1){b.neighbors.push([previous,weight]);drive.push([next,previous,weight]);}
+        a.walk.push([next,weight]);b.walk.push([previous,weight]);walk.push([previous,next,weight],[next,previous,weight]);
       }
       previous=next;
     }
   }
-  graphs.set(region,out);return out;
+  graphs.set(region,out);edges.set(out,{drive,walk});return out;
 }
 // A binary min-heap keeps map routing practical even for trips across the full city.
 class Queue {
@@ -72,4 +76,61 @@ export function findDriveRoute(region:Region,from:P,to:P):Point[]{
   if(!Number.isFinite(dist[end]))return [];
   const path:Point[]=[];for(let i=end;i!==-1;i=prev[i])path.push(nodes[i].point);
   return path.reverse();
+}
+
+/** Where (x, z) falls on the piece a→b: how far along (0–1), the point, and how far off. */
+function onPiece(a:Point,b:Point,x:number,z:number){
+  const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
+  const px=a[0]+dx*t,pz=a[1]+dz*t;return {t,point:[px,pz] as Point,off:Math.hypot(px-x,pz-z)};
+}
+/**
+ * The way to guide a player, not a race line. It starts on the street piece the player is on, in the direction they
+ * face when a heading is given (a missed turn is followed on to the next junction, not answered with a U-turn), and
+ * ends on the street piece nearest the target. On foot one-way streets do not count. A driver the one-way streets
+ * leave no way for is guided along the walking graph instead. Returns the points from the player's piece to the
+ * target's piece, or nothing.
+ */
+export function findGuideRoute(region:Region,from:P,to:P,{heading,foot=false}:{heading?:number;foot?:boolean}={}):Point[]{
+  const nodes=graphs.get(region)??build(region),all=edges.get(nodes)!;
+  const go=(walking:boolean):Point[]=>{
+    const list=walking?all.walk:all.drive;
+    let out=outs.get(list);
+    if(!out){out=nodes.map(()=>[] as number[]);list.forEach((e,k)=>out![e[0]].push(k));outs.set(list,out);}
+    // The start: the nearest piece, one that runs the way the player faces winning a near tie (within 12 m).
+    const fx=heading===undefined?0:Math.sin(heading),fz=heading===undefined?0:-Math.cos(heading);
+    let start=-1,startAt:ReturnType<typeof onPiece>|undefined,score=Infinity;
+    list.forEach((e,k)=>{
+      const a=nodes[e[0]].point,b=nodes[e[1]].point,at=onPiece(a,b,from.x,from.z);if(at.off>60)return;
+      const along=heading===undefined?0:((b[0]-a[0])*fx+(b[1]-a[1])*fz)/(e[2]||1);
+      const cost=at.off+(heading===undefined?0:along<-.2?12:along<.2?4:0);
+      if(cost<score){score=cost;start=k;startAt=at;}
+    });
+    if(start<0)return [];
+    // The end: the six nearest pieces; a piece is reached from its first node, then along it to the target's spot.
+    const ends=list.map((e,k)=>({k,at:onPiece(nodes[e[0]].point,nodes[e[1]].point,to.x,to.z)})).sort((p,q)=>p.at.off-q.at.off).slice(0,6);
+    const finish=new Map<number,{rest:number;point:Point}>();
+    for(const {k,at} of ends){const e=list[k],rest=e[2]*at.t+at.off,had=finish.get(e[0]);if(!had||rest<had.rest)finish.set(e[0],{rest,point:at.point});}
+    // Search over pieces, not nodes, so turning back the way one came costs a U-turn: 250 m, paid only where a dead
+    // end or the one-way streets leave nothing better.
+    const UTURN=250,prev=new Int32Array(list.length).fill(-1),dist=new Float64Array(list.length).fill(Infinity),todo=new Queue();
+    const reach=(k:number,cost:number,from:number)=>{if(cost<dist[k]){dist[k]=cost;prev[k]=from;todo.add(k,cost);}};
+    const back=(k:number)=>out![list[k][1]].find(f=>list[f][1]===list[k][0]);
+    reach(start,list[start][2]*(1-startAt!.t),-1);
+    // Without a heading (on foot, or stopped) the piece may be taken either way.
+    const rev=back(start);if(heading===undefined&&rev!==undefined)reach(rev,list[rev][2]*startAt!.t,-1);
+    let best=Infinity,goal=-1;
+    // Already on the target's piece, ahead of the player: straight there.
+    const same=ends.find(x=>x.k===start);if(same&&same.at.t>=startAt!.t){best=list[start][2]*(same.at.t-startAt!.t);goal=-2;}
+    while(todo.values.length){
+      const [k,cost]=todo.take();if(cost>dist[k])continue;if(cost>=best)break;
+      const [u,v]=list[k],f=finish.get(v);if(f&&cost+f.rest<best){best=cost+f.rest;goal=k;}
+      for(const n of out[v])reach(n,cost+list[n][2]+(list[n][1]===u?UTURN:0),k);
+    }
+    if(goal===-2)return [startAt!.point,same!.at.point];
+    if(goal<0)return [];
+    const path:Point[]=[];for(let k=goal;k!==-1;k=prev[k])path.push(nodes[list[k][1]].point);
+    return [startAt!.point,...path.reverse(),finish.get(list[goal][1])!.point];
+  };
+  if(foot)return go(true);
+  const road=go(false);return road.length?road:go(true);
 }

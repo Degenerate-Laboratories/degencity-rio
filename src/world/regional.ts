@@ -8,7 +8,7 @@ import data from "./data/regional.json";
 import sandy from "./data/shore-sand.json";
 import waterfront from "./data/waterfront.json";
 import {districtNames, getDistrict, insideShape, pedestrianRoads, type DistrictId, type Point, type Pose, type Road} from "./geography";
-import {findDriveRoute} from "./regional-route";
+import {findDriveRoute,findGuideRoute} from "./regional-route";
 
 type Location = {x:number;z:number};
 export type RegionOffset = Location & {y:number};
@@ -373,5 +373,7 @@ export class Region {
     return true;
   }
   route(from:Location,to:Location):Point[] {return findDriveRoute(this,from,to);}
+  /** The way to guide a player there: see findGuideRoute. */
+  guide(from:Location,to:Location,options?:{heading?:number;foot?:boolean}):Point[] {return findGuideRoute(this,from,to,options);}
 }
 export const region=new Region();

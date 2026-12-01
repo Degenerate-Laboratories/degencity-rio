@@ -11,7 +11,7 @@ import {coverPrice,lieLowPrice} from "./venues";
 import {givers,jobs,shopName,shops,type Job,type Line,type Spot} from "../content/jobs";
 import type {WeaponId} from "../gyms/combat/weapons";
 
-type Player={mode:"foot"|"drive";x:number;z:number;speedKmh:number};
+type Player={mode:"foot"|"drive";x:number;z:number;speedKmh:number;heading:number};
 type Point=[number,number];
 const COLOR={giver:0xffd23f,need:0xff9a3a,task:0xe5483b,back:0x4fe36a,cover:0x4aa8ff};
 const css=(c:number)=>"#"+c.toString(16).padStart(6,"0");
@@ -84,7 +84,7 @@ export function createJobs(scene:T.Scene,hooks:{
   chevrons.frustumCulled=false;chevrons.count=0;chevrons.renderOrder=3;group.add(chevrons);
   const m4=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),pos=new T.Vector3(),one=new T.Vector3(1.4,1,1.4);
 
-  let route:Point[]=[],routeTo:Spot|undefined,routeAt=0,time=0,talking=0;
+  let route:Point[]=[],routeTo:Spot|undefined,routeAt=0,time=0,talking=0,wrongWay=0;
   const say=(lines:Line[])=>{
     // Each line for 3 s, or until its recorded clip has been said, with its English under it, then clear.
     const id=++talking,line=(i:number)=>{
@@ -220,17 +220,35 @@ export function createJobs(scene:T.Scene,hooks:{
       // The column is for finding it from afar; up close it would only wall off the view.
       column.visible=close>12;light.opacity=Math.min(.28,close/90);
       const pulse=1+.08*Math.sin(time*3.2);base.scale.set(pulse,1,pulse);
-      // Route on a new target, or once a second when the player has left it by 30 m.
-      const off=()=>route.reduce((m,[x,z])=>Math.min(m,Math.hypot(x-s.x,z-s.z)),Infinity)>30;
+      // Where the player is on the route: the nearest piece of it, how far along, and how far off.
+      const driving=s.mode==="drive"&&s.speedKmh>5;
+      const where=()=>{
+        let seg=-1,off=Infinity,along=0,corner=false;
+        for(let k=0;k<route.length-1;k++){
+          const [ax,az]=route[k],[bx,bz]=route[k+1],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz;if(!l2)continue;
+          const raw=((s.x-ax)*dx+(s.z-az)*dz)/l2,f=Math.max(0,Math.min(1,raw)),d=Math.hypot(ax+dx*f-s.x,az+dz*f-s.z);
+          // Nearest to a bend of the route, beyond the piece leading into it: the player went on past the turn.
+          if(d<off){off=d;seg=k;along=f*Math.sqrt(l2);corner=raw>1&&k<route.length-2;}
+        }
+        return {seg,off,along,corner};
+      };
+      let at=where();
+      // Driving against the route for a moment (a missed turn, a U-turn) counts as leaving it.
+      if(driving&&at.seg>=0){
+        const [ax,az]=route[at.seg],[bx,bz]=route[at.seg+1],len=Math.hypot(bx-ax,bz-az)||1;
+        const facing=(Math.sin(s.heading)*(bx-ax)-Math.cos(s.heading)*(bz-az))/len;
+        wrongWay=facing<-.3?wrongWay+dt:0;
+      }else wrongWay=0;
+      // Route again on a new target, or (twice a second at most) once the player is 18 m off it, 10 m on past a turn
+      // or going against it.
       if(close<40)route=[];
-      else if(routeTo!==t.at||(time-routeAt>1&&off())){routeTo=t.at;routeAt=time;
-        // ponytail: one-way streets cut some Lapa nodes off; the reversed route, then a straight line, still guide.
-        route=region.route(s,t.at);if(!route.length)route=region.route(t.at,s).reverse();
-        route=[[s.x,s.z],...route,[t.at.x,t.at.z]];}
-      if(route.length<2)return;
-      // Chevrons from the route point nearest the player, 6 m apart, pointing along it.
-      let i=0,best=Infinity;route.forEach(([x,z],k)=>{const d=Math.hypot(x-s.x,z-s.z);if(d<best){best=d;i=k;}});
-      let left=8,n=0;
+      else if(routeTo!==t.at||(time-routeAt>.5&&(at.off>18||at.corner&&at.off>10||wrongWay>.8))){routeTo=t.at;routeAt=time;wrongWay=0;
+        const way=region.guide(s,t.at,{heading:driving?s.heading:undefined,foot:s.mode==="foot"});
+        // ponytail: no street leads there (it never happened in G1's places): a straight line still points the way.
+        route=[[s.x,s.z],...way,[t.at.x,t.at.z]];at=where();}
+      if(route.length<2||at.seg<0)return;
+      // Chevrons from the player's spot on the route, 6 m apart, pointing along it.
+      let i=at.seg,left=at.along+8,n=0;
       for(;i<route.length-1&&n<CHEVRONS;i++){
         const [ax,az]=route[i],[bx,bz]=route[i+1],len=Math.hypot(bx-ax,bz-az);if(!len)continue;
         const yaw=Math.atan2(bx-ax,bz-az);

@@ -653,7 +653,7 @@ async function boot() {
     canMove:(x,z,r,drive=false)=>(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
-  Object.assign(globalThis,{__controller:controller,__camera:camera});
+  Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region});
   // Online play is optional: the game starts at once and others join in as the room connects.
   let wasOnline=false,lastPeers=0,joinedRoom=false,lostAt=0;
   let skyHeld=false;

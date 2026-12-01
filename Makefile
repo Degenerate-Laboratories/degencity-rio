@@ -140,6 +140,11 @@ check-chaos:
 check-jobs:
 	node scripts/check-jobs.mjs $(BASE)
 
+# Job guidance in the running game (dev server on BASE): heading-aware routes, missed turns, wrong way, off route.
+.PHONY: check-nav
+check-nav:
+	node scripts/check-nav.mjs $(BASE)
+
 .PHONY: check-money
 check-money:
 	node scripts/check-money.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT))
