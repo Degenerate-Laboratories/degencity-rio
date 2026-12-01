@@ -18,8 +18,8 @@ export const stock:{id:WeaponId;name:string;price:number}[]=[
   {id:"launcher",name:"Rocket Launcher",price:12000},
 ];
 const ammoPrice=(price:number)=>Math.round(price*.012)*10;
-/** What losing the police costs, by stars: a respray at the paint booth, or (cheaper, on foot) lying low at a counter. */
-export const coverPrice=(stars:number)=>150+250*stars,lieLowPrice=(stars:number)=>100*stars;
+/** What a respray that loses the police costs, by stars. Lying low at a counter is free. */
+export const coverPrice=(stars:number)=>150+250*stars;
 // Placed against __carBlocked in the browser: the gun shop stands on the Joaquim Silva plaza facing the street and
 // the paint booth straddles one-way Xavier da Silveira. Each venue's local +z is the way its front faces.
 export const sites={gun:{x:21.3,z:19.4,yaw:-1.07},paint:{x:-1024,z:6865.5,yaw:-1.81}};
@@ -159,10 +159,9 @@ export function createVenues(hooks:VenueHooks){
     if((rooms.who("duda")?.health??0)>0&&near(spots.duda,1.4))return {label:"F  ·  Ask for work",use(){
       const [pt,en]=hooks.job(),said=hooks.caption("Gerente Duda: "+pt,en)||0;setTimeout(()=>hooks.caption(""),Math.max(4000,said+400));
     }};
-    // Wanted at a bar counter: pay to lie low in the back until the police give up.
+    // Wanted at a bar counter: lie low in the back (free) until the police give up.
     const wanted=hooks.heat()?.stars??0;
-    if(wanted&&(near(spots.meal,1.3)||near(spots.dose,1.3)))return {label:`F  ·  Lie low ${reais(lieLowPrice(wanted))}`,use(){
-      if(!wallet.spend(lieLowPrice(wanted))){hooks.toast(`Not enough cash · lying low costs ${reais(lieLowPrice(wanted))}`);return;}
+    if(wanted&&(near(spots.meal,1.3)||near(spots.dose,1.3)))return {label:"F  ·  Lie low",use(){
       hooks.heat()?.wipe();hooks.toast("Lay low · the police gave up");
     }};
     // A prato feito at the counter: R$ 15, and health back to full.

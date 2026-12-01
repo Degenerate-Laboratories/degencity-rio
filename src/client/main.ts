@@ -547,7 +547,7 @@ async function boot() {
       else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
   scene.add(venues.group);
   jobs=createJobs(scene,{ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
-    gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&!!fleet?.current.skin,health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.wipe(),saved:keep,look:()=>save.look||"leo"});
+    gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&!!fleet?.current.skin,health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.wipe(),saved:keep,look:()=>save.look||"leo",camera});
   jobs.armaria=venues.spots.gun;jobs.paint=venues.spots.paint;jobs.dress();
   const start=region.spawn("lapa");details.stream(start.x,start.z);
   traffic=createTraffic(region,details.surface,start,region.car("lapa"));scene.add(traffic.group);

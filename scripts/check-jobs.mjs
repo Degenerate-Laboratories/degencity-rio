@@ -1,7 +1,8 @@
 // E11 Street Work in the running game (dev server on BASE), solo, from a clean profile. Plays Nando's first three
 // jobs the way a player does (F at the giver, F at the counter, the gun shop's panel, being there, a stolen car) and
 // checks that:
-// - with no job in hand the marker points at Nando, and F there starts nando-1, his lines subtitled in English;
+// - with no job in hand the marker points at Nando, and F there starts nando-1, his lines subtitled in English, and
+//   the pointer arrow shows;
 // - far from the target a route is drawn (chevrons and radar) and the HUD names the next step;
 // - each need costs its price at its shop, each task moves the job on, and the turn-in pays once;
 // - the pistol bought at the Armaria's own panel meets nando-2's need;
@@ -51,6 +52,8 @@ fail(/Talk to Nando/.test(s.hint), `at Nando the hint offers the job (${s.hint})
 await press();
 s = await state();
 fail(s.job?.id === "nando-1" && s.job.step === "need", `F starts nando-1 (${JSON.stringify(s.job)})`);
+const pointer = await page.evaluate(() => { const p = globalThis.__jobs.group.getObjectByName("Job pointer"); return p && { visible: p.visible, renderOrder: p.renderOrder }; });
+fail(pointer?.visible && pointer.renderOrder > 100, `the pointer arrow shows over the view (${JSON.stringify(pointer)})`);
 const sub = await page.evaluate(() => { const e = document.getElementById("subtitles"); return { all: e.textContent, en: e.querySelector("small")?.textContent }; });
 fail(/NANDO:/.test(sub.all) && /easy job/.test(sub.en ?? ""), `Nando speaks with an English subtitle (${sub.all})`);
 
@@ -97,7 +100,7 @@ await page.reload(); await open();
 s = await state();
 const look = await page.evaluate(() => [...globalThis.__castPeople].find(p => p.kind === "player")?.id);
 fail(s.job?.id === "nando-2" && s.job.step === "back" && s.done.includes("nando-1") && look === "bia", `after a reload: ${JSON.stringify(s.job)}, done ${s.done}, look ${look}`);
-// Wanted at a turn-in: Nando refuses, the guidance moves to cover, and lying low at a counter clears the stars.
+// Wanted at a turn-in: Nando refuses, the guidance moves to cover, and lying low at a counter (free) clears the stars.
 const nandoAt = s.target;
 await page.evaluate(() => { globalThis.__heat.add(14); globalThis.__money.wallet.earn(500); });
 await page.waitForTimeout(500);
@@ -117,7 +120,7 @@ fail(/Lie low/.test(s.hint), `at cover the hint offers to lie low (${s.hint})`);
 const c0 = s.cash; await press();
 s = await state();
 const after = await page.evaluate(() => globalThis.__heat.stars);
-fail(after === 0 && s.cash === c0 - 100 * stars && /Go back to Nando/.test(s.target?.text ?? ""), `lay low: no stars, R$ ${100 * stars} paid, back to Nando (${c0} → ${s.cash}, ${s.target?.text})`);
+fail(after === 0 && s.cash === c0 && /Go back to Nando/.test(s.target?.text ?? ""), `lay low: no stars, free, back to Nando (${c0} → ${s.cash}, ${s.target?.text})`);
 const cash3 = s.cash;
 await go(s.target); await press();
 s = await state();
