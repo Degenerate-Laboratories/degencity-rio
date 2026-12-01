@@ -1,6 +1,7 @@
 import * as T from "three/webgpu";
 import type {VRM, VRMHumanBoneName} from "@pixiv/three-vrm";
 import url from "./assets/crowd/clips.riomo?url";
+import { unpack } from "./unpack";
 
 /** Mixamo clips baked in VRM-normalized form by `make bake-crowd-clips`, turned into each skin's raw-bone clips. */
 type Baked = {fps:number;bones:VRMHumanBoneName[];clips:{name:string;frames:number}[];data:Int16Array[]};
@@ -8,7 +9,7 @@ let baked:Promise<Baked>|undefined;
 function load() {
   return baked ??= fetch(url).then(async (r):Promise<Baked> => {
     if (!r.ok || !r.body) throw Error("The crowd clips could not load.");
-    const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const buf = await unpack(r);
     const n = new Uint32Array(buf, 0, 1)[0];
     const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
     let at = 4 + n + (4 - n % 4) % 4;

@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import url from "./assets/fp-fists.riomo?url";
+import { unpack } from "./unpack";
 
 /**
  * First-person boxing for the city's bare hands: a Mixamo guard and strikes baked by `make bake-fp-fists` (wrist, forearm
@@ -24,7 +25,7 @@ const Y = new T.Vector3(0, 1, 0), m = new T.Matrix4(), m2 = new T.Matrix4(), v =
 export async function createFpFists(root: T.Object3D) {
   const r = await fetch(url);
   if (!r.ok || !r.body) throw Error("The fist clips could not load.");
-  const buf = await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const buf = await unpack(r);
   const n = new Uint32Array(buf, 0, 1)[0], head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
   let at = 4 + n + (4 - n % 4) % 4;
   const clips = new Map<string, Clip>(head.clips.map((c: Clip) => { const data = new Float32Array(buf, at, c.frames * stride); at += data.byteLength; return [c.name, { ...c, data }]; }));

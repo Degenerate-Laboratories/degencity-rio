@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import url from "./assets/crowd/cast-lod.rio?url";
+import {unpack} from "./unpack";
 
 const material = new T.MeshStandardMaterial({ vertexColors:true, roughness:.85 });
 const shapes = new Map<string,T.BufferGeometry[]>();
@@ -10,7 +11,7 @@ export function loadCastLods() {
   return loading ??= (async()=>{
     const response=await fetch(url);
     if(!response.ok || !response.body)throw Error("City crowd geometry unavailable");
-    const bytes=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    const bytes=new Uint8Array(await unpack(response));
     const data=new DataView(bytes.buffer), decoder=new TextDecoder();
     let at=0;
     while(at<bytes.length) {

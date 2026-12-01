@@ -89,11 +89,12 @@ boot-time:
 bake-road-grade:
 	node tools/world/bake-road-grade.mjs
 
-# The game alone for OpenGame (opengame.json runs it): OpenGame refuses archives, so the OSM data download stays on
-# degencity.ai, where the credits link to it.
+# The game alone for OpenGame (opengame.json runs it). OpenGame refuses archives in a game: the OSM data download
+# stays on degencity.ai (the credits link to it), and the gzip-baked cast and clip assets ship unpacked.
 .PHONY: build-opengame
 build-opengame: build
 	rm -f dist/geography/rio-map.zip
+	node tools/opengame-unpack.mjs dist
 
 # OpenGame (the jam host): its CLI, pinned. `make opengame ARGS="help --json"` runs any CLI command.
 OPENGAME_CLI ?= 0.13.13
