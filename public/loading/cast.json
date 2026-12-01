@@ -1,5 +1,12 @@
 [
   {
+    "id": "leo",
+    "label": "Léo Viana",
+    "src": "loading/leo.webp",
+    "width": 1280,
+    "height": 853
+  },
+  {
     "id": "lia",
     "label": "Lia Nascimento",
     "src": "loading/lia.webp",
