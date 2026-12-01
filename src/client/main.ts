@@ -59,16 +59,18 @@ function bringCar() {
   return false;
 }
 let favour=-Infinity;
+// A spoken line on screen: the Portuguese, and its English subtitle under it.
+function subtitle(pt:string,en?:string){const s=el("subtitles");s.textContent=pt;if(en){const e=document.createElement("small");e.textContent=en;s.append(e);}}
 // Phone contacts. Fictional people and services; the cast's own numbers go to voicemail until the writer gives them lines.
 const contacts:Contact[]=[
-  {name:"Beto",note:"Oficina · traz o carro",call:()=>controller.state.mode==="drive"?"Você já tá no carro, parceiro.":bringCar()?"Teu carro tá aí do lado. Cuida dele.":"Não consigo chegar aí. Vai pra rua que eu levo."},
+  {name:"Beto",note:"Oficina · traz o carro",call:()=>controller.state.mode==="drive"?["Você já tá no carro, parceiro.","You're already in the car, pal."]:bringCar()?["Teu carro tá aí do lado. Cuida dele.","Your car's right next to you. Take care of it."]:["Não consigo chegar aí. Vai pra rua que eu levo.","I can't get there. Get to a street and I'll bring it."]},
   {name:"Dona Célia",note:"Advogada · uma estrela a menos",call:()=>{
-    if(!heat?.stars)return "Tá tudo limpo, querido. Me liga quando precisar.";
-    if(performance.now()-favour<120000)return "Já te ajudei hoje. Se vira um pouco.";
-    favour=performance.now();heat.drop();return "Deixa comigo. Some por um tempo.";}},
-  {name:"Táxi Mar Azul",note:"Viagem rápida pelo mapa",call:()=>{setTimeout(openMap,900);return "Pra onde, chefe? Escolhe no mapa.";}},
-  {name:"Disque-Bagunça",note:"Chama a polícia",call:()=>{heat?.add(14);return "Quer barulho? Já liguei pra eles.";}},
-  ...["Lia Nascimento","Davi Vale","Beatriz Rocha","Nando Lima"].map(name=>({name,note:"Caixa postal",call:()=>`Caixa postal de ${name}. Deixe seu recado após o sinal.`})),
+    if(!heat?.stars)return ["Tá tudo limpo, querido. Me liga quando precisar.","You're clean, dear. Call me when you need me."];
+    if(performance.now()-favour<120000)return ["Já te ajudei hoje. Se vira um pouco.","I already helped you today. Manage on your own a bit."];
+    favour=performance.now();heat.drop();return ["Deixa comigo. Some por um tempo.","Leave it to me. Lie low for a while."];}},
+  {name:"Táxi Mar Azul",note:"Viagem rápida pelo mapa",call:()=>{setTimeout(openMap,900);return ["Pra onde, chefe? Escolhe no mapa.","Where to, boss? Pick it on the map."];}},
+  {name:"Disque-Bagunça",note:"Chama a polícia",call:()=>{heat?.add(14);return ["Quer barulho? Já liguei pra eles.","Want trouble? I've already called them."];}},
+  ...["Lia Nascimento","Davi Vale","Beatriz Rocha","Nando Lima"].map(name=>({name,note:"Caixa postal",call:()=>[`Caixa postal de ${name}. Deixe seu recado após o sinal.`,`${name}'s voicemail. Leave a message after the tone.`] as [string,string]})),
 ];
 const hudView=createHud({
   weapons:()=>gun?.weapons()??[{id:"unarmed",name:"Desarmado"}],
@@ -81,7 +83,7 @@ const hudView=createHud({
   weather:()=>lighting.clock,
   setWeather:w=>lighting.setWeather(w),
   setHour:h=>lighting.setHour(h),
-  caption:text=>{el("subtitles").textContent=text;},
+  caption:subtitle,
 });
 const canvas = el<HTMLCanvasElement>("view");
 // The soft account: cash and weapons saved in this browser shortly after each change, and as the page goes.
@@ -536,13 +538,13 @@ async function boot() {
   waterfront=createWaterfront();publicWalkers=createPublicWalkers();beachPeople=createBeachPeople();scene.add(waterfront.group,publicWalkers.group,beachPeople.group);
   raceVenues=createRaceVenues();scene.add(raceVenues.group);
   venues=createVenues({quiet:()=>!!story?.quiet,ground:(x,z)=>groundHeightAt(x,z),gun:()=>gun,heat:()=>heat,toast:(text,kind)=>hudView.toast(text,kind),
-    caption:text=>{el("subtitles").textContent=text;},spray:at=>citySound.spray(at),night:()=>lighting.clock.night,job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):"Agora não tenho nada pra você. Passa mais tarde.",
+    caption:subtitle,spray:at=>citySound.spray(at),night:()=>lighting.clock.night,job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):["Agora não tenho nada pra você. Passa mais tarde.","Nothing for you right now. Come back later."],
     // A taken car is drawn by the traffic renderer from its paint. The player's own car carries a clearcoat only on
     // its paint, or on the whole livery where the model bakes it into one texture, which the colour then tints.
     repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
       else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
   scene.add(venues.group);
-  jobs=createJobs(scene,{ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:text=>{el("subtitles").textContent=text;},paid:()=>citySound.cash(),
+  jobs=createJobs(scene,{ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
     gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&!!fleet?.current.skin,health:()=>heat?.health??100,heal:()=>heat?.heal(),saved:keep,look:()=>save.look||"leo"});
   jobs.armaria=venues.spots.gun;jobs.dress();
   const start=region.spawn("lapa");details.stream(start.x,start.z);

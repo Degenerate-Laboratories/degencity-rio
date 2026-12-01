@@ -32,29 +32,34 @@ export type Need = { shop: string; item: string; label: string; price: number };
 export type Task =
   | { goto: Place; who?: string; give?: string; take?: string }
   | { boost: { near: Place; to: Place } };
-export type Job = { id: string; giver: string; title: string; open: string[]; need: Need; task: Task; close: string[]; pay: number };
+/** A spoken line: the Portuguese, and its English subtitle. */
+export type Line = [pt: string, en: string];
+export type Job = { id: string; giver: string; title: string; open: Line[]; need: Need; task: Task; close: Line[]; pay: number };
 
 export const jobs: Job[] = [
   {
     id: "nando-1", giver: "nando", title: "Recado",
-    open: ["NANDO: Ô, tu é novo por aqui? Tenho um trampo fácil.", "NANDO: Leva um açaí pro Caio, lá na barbearia. Ele tá me devendo um favor."],
+    open: [["NANDO: Ô, tu é novo por aqui? Tenho um trampo fácil.", "Hey, you new around here? I've got an easy job."],
+      ["NANDO: Leva um açaí pro Caio, lá na barbearia. Ele tá me devendo um favor.", "Take an açaí to Caio at the barbershop. He owes me a favour."]],
     need: { shop: "acai-arco", item: "acai", label: "um açaí", price: 12 },
     task: { goto: places.caio, who: "caio", give: "acai" },
-    close: ["NANDO: O Caio gostou? Beleza. Toma aqui, pelo corre."], pay: 350,
+    close: [["NANDO: O Caio gostou? Beleza. Toma aqui, pelo corre.", "Caio liked it? Nice. Here, for the run."]], pay: 350,
   },
   {
     id: "nando-2", giver: "nando", title: "Ferro",
-    open: ["NANDO: Tem um envelope me esperando no Largo da Lapa.", "NANDO: Mas ninguém vai lá de mão vazia. Compra um ferro na Armaria."],
+    open: [["NANDO: Tem um envelope me esperando no Largo da Lapa.", "There's an envelope waiting for me at Largo da Lapa."],
+      ["NANDO: Mas ninguém vai lá de mão vazia. Compra um ferro na Armaria.", "But nobody goes there empty-handed. Buy a piece at the Armaria."]],
     need: { shop: "armaria", item: "sidearm", label: "a Pistola .40", price: 400 },
     task: { goto: places.largo, take: "envelope" },
-    close: ["NANDO: Envelope inteiro. Tu é de confiança."], pay: 250,
+    close: [["NANDO: Envelope inteiro. Tu é de confiança.", "Envelope's sealed. You're trustworthy."]], pay: 250,
   },
   {
     id: "nando-3", giver: "nando", title: "Chave",
-    open: ["NANDO: Um cliente quer um carro. Qualquer um, desde que chegue rodando.", "NANDO: Pega uma chave mixa na Ferragem Riachuelo, rouba um na Mem de Sá e leva pra garagem."],
+    open: [["NANDO: Um cliente quer um carro. Qualquer um, desde que chegue rodando.", "A client wants a car. Any car, as long as it arrives running."],
+      ["NANDO: Pega uma chave mixa na Ferragem Riachuelo, rouba um na Mem de Sá e leva pra garagem.", "Get a picklock at Ferragem Riachuelo, steal one on Mem de Sá and take it to the garage."]],
     need: { shop: "ferragem-riachuelo", item: "mixa", label: "uma chave mixa", price: 60 },
     task: { boost: { near: places.memDeSa, to: places.garagem } },
-    close: ["NANDO: Chegou inteiro? Quase. Tá pago."], pay: 300,
+    close: [["NANDO: Chegou inteiro? Quase. Tá pago.", "In one piece? Almost. You're paid."]], pay: 300,
   },
 ];
 

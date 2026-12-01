@@ -7,7 +7,7 @@ import {region} from "../world/regional";
 import {glow,ring,sign} from "./interiors";
 import {CastPerson} from "./cast-person";
 import {reais,save,wallet} from "./money";
-import {givers,jobs,shopName,shops,type Job,type Spot} from "../content/jobs";
+import {givers,jobs,shopName,shops,type Job,type Line,type Spot} from "../content/jobs";
 import type {WeaponId} from "../gyms/combat/weapons";
 
 type Player={mode:"foot"|"drive";x:number;z:number;speedKmh:number};
@@ -31,7 +31,7 @@ function kiosk(kind:"acai"|"ferragem",name:string){
 export function createJobs(scene:T.Scene,hooks:{
   ground(x:number,z:number):number;
   toast(text:string,kind?:"cash"):void;
-  caption(text:string):void;
+  caption(text:string,en?:string):void;
   paid():void;
   gun():{owns(id:WeaponId):boolean}|undefined;
   /** True while the player sits in a car taken off the street. */
@@ -81,9 +81,9 @@ export function createJobs(scene:T.Scene,hooks:{
   const m4=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),pos=new T.Vector3(),one=new T.Vector3(1.4,1,1.4);
 
   let route:Point[]=[],routeTo:Spot|undefined,routeAt=0,time=0,talking=0;
-  const say=(lines:string[])=>{
-    // Each line for 3 s, then clear.
-    const id=++talking;lines.forEach((l,i)=>setTimeout(()=>{if(talking===id)hooks.caption(l);},i*3000));
+  const say=(lines:Line[])=>{
+    // Each line for 3 s, with its English under it, then clear.
+    const id=++talking;lines.forEach(([pt,en],i)=>setTimeout(()=>{if(talking===id)hooks.caption(pt,en);},i*3000));
     setTimeout(()=>{if(talking===id)hooks.caption("");},lines.length*3000);
   };
   const giverOf=(j:Job)=>givers.find(g=>g.id===j.giver)!;
@@ -126,7 +126,7 @@ export function createJobs(scene:T.Scene,hooks:{
       if(next)return {label:`F  ·  Falar com ${g.name}`,use(){save.work.job={id:next.id,step:"need",bag:[]};say(next.open);hooks.toast(`Trampo · ${next.title}`);hooks.saved();}};
       if(j&&save.work.job!.step==="back"&&j.giver===g.id)return {label:`F  ·  Entregar pro ${g.name}`,use:()=>finish(j)};
       if(j&&save.work.job!.step==="task"&&"goto" in j.task&&j.task.who===g.id&&(!j.task.give||save.work.job!.bag.includes(j.task.give)))
-        return {label:`F  ·  Entregar pro ${g.name}`,use(){save.work.job!.bag=save.work.job!.bag.filter(b=>b!==(j.task as {give?:string}).give);say([`${g.name.toUpperCase()}: Valeu. Fala pro ${giverOf(j).name} que tá tudo certo.`]);advance("back",`Entregue · volte pro ${giverOf(j).name}`);}};
+        return {label:`F  ·  Entregar pro ${g.name}`,use(){save.work.job!.bag=save.work.job!.bag.filter(b=>b!==(j.task as {give?:string}).give);say([[`${g.name.toUpperCase()}: Valeu. Fala pro ${giverOf(j).name} que tá tudo certo.`,`Thanks. Tell ${giverOf(j).name} it's all good.`]]);advance("back",`Entregue · volte pro ${giverOf(j).name}`);}};
     }
     for(const st of stands){
       if(!near(s,st.counter,1.6))continue;

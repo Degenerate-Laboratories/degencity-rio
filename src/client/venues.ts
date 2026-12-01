@@ -59,14 +59,14 @@ export interface VenueHooks {
   gun():{owns(id:WeaponId):boolean;grant(id:WeaponId):void;buyAmmo(id:WeaponId,mags:number):void}|undefined;
   heat():{stars:number;searching:boolean;health:number;wipe():void;heal():void}|undefined;
   toast(text:string,kind?:"cash"):void;
-  caption(text:string):void;
+  caption(text:string,en?:string):void;
   /** The car the player sits in takes this paint. */
   repaint(color:number):void;
   spray(at:Spot):void;
   /** 0 by day, 1 at night. */
   night():number;
   /** Gerente Duda's line when asked for work, which starts a delivery when he has one. */
-  job():string;
+  job():[pt:string,en:string];
 }
 type Player={mode:"foot"|"drive";x:number;z:number;heading:number;speedKmh:number};
 
@@ -155,7 +155,7 @@ export function createVenues(hooks:VenueHooks){
     }
     if(near(spots.gun,1.6))return {label:"F  ·  Armaria",use:()=>openShop(true)};
     if((rooms.who("duda")?.health??0)>0&&near(spots.duda,1.4))return {label:"F  ·  Pedir trampo",use(){
-      const line=hooks.job();hooks.caption("Gerente Duda: "+line);setTimeout(()=>hooks.caption(""),4000);
+      const [pt,en]=hooks.job();hooks.caption("Gerente Duda: "+pt,en);setTimeout(()=>hooks.caption(""),4000);
     }};
     // A prato feito at the counter: R$ 15, and health back to full.
     if(near(spots.meal,1.3))return {label:"F  ·  Prato feito R$ 15",use(){

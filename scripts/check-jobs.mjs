@@ -1,7 +1,7 @@
 // E11 Street Work in the running game (dev server on BASE), solo, from a clean profile. Plays Nando's first three
 // jobs the way a player does (F at the giver, F at the counter, the gun shop's panel, being there, a stolen car) and
 // checks that:
-// - with no job in hand the marker points at Nando, and F there starts nando-1;
+// - with no job in hand the marker points at Nando, and F there starts nando-1, his lines subtitled in English;
 // - far from the target a route is drawn (chevrons and radar) and the HUD names the next step;
 // - each need costs its price at its shop, each task moves the job on, and the turn-in pays once;
 // - the pistol bought at the Armaria's own panel meets nando-2's need;
@@ -50,6 +50,8 @@ fail(/Falar com Nando/.test(s.hint), `at Nando the hint offers the job (${s.hint
 await press();
 s = await state();
 fail(s.job?.id === "nando-1" && s.job.step === "need", `F starts nando-1 (${JSON.stringify(s.job)})`);
+const sub = await page.evaluate(() => { const e = document.getElementById("subtitles"); return { all: e.textContent, en: e.querySelector("small")?.textContent }; });
+fail(/NANDO:/.test(sub.all) && /easy job/.test(sub.en ?? ""), `Nando speaks with an English subtitle (${sub.all})`);
 
 // Away from the açaí stand, a route leads there.
 await page.waitForTimeout(800);

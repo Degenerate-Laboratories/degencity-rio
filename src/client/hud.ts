@@ -4,7 +4,7 @@ import type { Weather } from "./light";
 import { reais } from "./money";
 
 export interface WeaponCard { id: string; name: string; icon?: string; ammo?: number; magazine?: number; reserve?: number; locked?: boolean }
-export interface Contact { name: string; note: string; call(): string }
+export interface Contact { name: string; note: string; call(): [pt: string, en: string] }
 export interface HudHooks {
   weapons(): WeaponCard[];
   current(): number;
@@ -17,7 +17,7 @@ export interface HudHooks {
   setWeather(w: Weather | "auto"): void;
   setHour(h: number): void;
   /** Captions for a phone call, shown where dialogue goes. */
-  caption(text: string): void;
+  caption(text: string, en?: string): void;
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -132,10 +132,10 @@ export function createHud(hooks: HudHooks) {
       const index = calling = Number(action.slice(5)); page = "call"; drawPhone();
       setTimeout(() => {
         if (calling !== index || !phoneOpen) return;
-        const line = hooks.contacts[index].call();
+        const [line, en] = hooks.contacts[index].call();
         const state = document.getElementById("call-state");
         if (state) state.textContent = "Em chamada";
-        hooks.caption(`${hooks.contacts[index].name}: ${line}`);
+        hooks.caption(`${hooks.contacts[index].name}: ${line}`, en);
         setTimeout(() => { hooks.caption(""); if (calling === index) { calling = undefined; page = "contacts"; if (phoneOpen) drawPhone(); } }, 3800);
       }, 1500);
       return;
