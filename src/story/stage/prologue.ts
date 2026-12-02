@@ -254,12 +254,12 @@ export const prologueStage: Record<string, SceneStage> = {
     at: standing(.9, 1.3, Math.PI / 2), car, hour: NIGHT - 2, weather: "clear",
     on: { objective: async (ctx, row) => { ctx.ui.objective(row.strong); await press(ctx, 2.6, 2.38, "F · Look in the bag", 1.6); ctx.ui.objective(); } },
   },
-  // The necklace. The film slot carries the scene; behind it Luana in the wash corner by the bathroom door, Léo by the table.
+  // The necklace. The film opens the scene; then Luana in the wash-corner doorway and Léo facing her, seen past his shoulder.
   "0.04": {
     enter: set(false, true), leave: strike,
     at: standing(1.3, 1.0, Math.PI * .6), car, hour: NIGHT - 2, weather: "clear",
-    shot: shot([3.7, 1.6, 3.7], [1.0, 1.2, -1.3]),
-    on: { "cast:necklace": async (ctx) => { put("luana", 1.0, -1.2, .3); put("leo", 1.9, .9, Math.PI); await ctx.wait(.2); } },
+    shot: shot([2.5, 1.55, 2.3], [.75, 1.25, -.5]),
+    on: { "cast:necklace": async (ctx) => { put("luana", 1.0, -.9, .25); put("leo", .2, .9, toward([.2, .9], [1.0, -.9])); await ctx.wait(.2); } },
   },
   // To bed: through the bedroom door to the foot of the bed.
   "0.05": {

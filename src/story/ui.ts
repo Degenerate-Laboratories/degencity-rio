@@ -86,11 +86,12 @@ export function createStoryUi(): StoryUi {
     film(id, note = "") {
       film.replaceChildren();
       if (!id) return;
-      // The rendered clip if it has been dropped in, else its still, else the shot as written.
+      // The rendered clip if it has been dropped in, else its still, else the shot as written. A clip that has played
+      // hands the screen back to the scene.
       const words = () => { film.replaceChildren(); add(film, "p", "shot", note); };
       const still = () => { film.replaceChildren(); const img = add(film, "img"); img.onerror = words; img.src = `/film/stills/${id}.webp`; };
       const video = add(film, "video");
-      Object.assign(video, { autoplay: true, playsInline: true, onerror: still });
+      Object.assign(video, { autoplay: true, playsInline: true, muted: true, onerror: still, onended: () => film.replaceChildren() });
       video.src = `/film/cutscenes/${id}.mp4`;
     },
     hint(text = "") { hint.textContent = text; },
