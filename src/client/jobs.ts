@@ -47,7 +47,8 @@ export function createJobs(scene:T.Scene,hooks:{
   /** The player's own look: a giver wearing it stands in another. */
   look():string;
   /** The view, for the pointer at the top of it. */
-  camera:T.Camera;
+  camera:T.PerspectiveCamera;
+  campaignTarget?():{at:Spot;text:string;color:number}|null|undefined;
 }){
   const group=new T.Group();group.name="Street work";scene.add(group);
   // Progress lives in the soft account's save, which main.ts writes shortly after each change.
@@ -85,7 +86,7 @@ export function createJobs(scene:T.Scene,hooks:{
   const chevrons=new T.InstancedMesh(new T.ShapeGeometry(arrow).rotateX(Math.PI/2),chevronMat,CHEVRONS);
   chevrons.frustumCulled=false;chevrons.count=0;chevrons.renderOrder=3;group.add(chevrons);
   const m4=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),pos=new T.Vector3(),one=new T.Vector3(1.4,1,1.4);
-  // The pointer: a big arrow floating at the top of the view, turned toward the next waypoint and drawn over everything.
+  // A compact heading pointer near the top edge, sized relative to the current lens.
   const over={transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false};
   const capMat=new T.MeshBasicMaterial(over),sideMat=new T.MeshBasicMaterial(over);
   const pointerShape=new T.Shape([[0,1.15],[.8,.2],[.32,.2],[.32,-.95],[-.32,-.95],[-.32,.2],[-.8,.2]].map(([x,y])=>new T.Vector2(x,y)));
@@ -99,14 +100,14 @@ export function createJobs(scene:T.Scene,hooks:{
   function aimPointer(from:Spot,to:Spot,color:number){
     const cam=hooks.camera;
     view.set(0,0,-1).applyQuaternion(cam.quaternion);viewUp.set(0,1,0).applyQuaternion(cam.quaternion);
-    // 7 m out and 2 m up the view: the upper middle of the screen, wherever the player looks.
-    pointer.position.copy(cam.position).addScaledVector(view,7).addScaledVector(viewUp,2);
+    const halfHeight=7*Math.tan(T.MathUtils.degToRad(cam.getEffectiveFOV())/2);
+    pointer.position.copy(cam.position).addScaledVector(view,7).addScaledVector(viewUp,halfHeight*.82);
     // Turned in the ground plane toward the waypoint, then tipped 55° toward the viewer so its face reads.
     turn.setFromAxisAngle(up,Math.atan2(-(to.x-from.x),-(to.z-from.z)));
     flat.set(view.x,0,view.z);if(flat.lengthSq()<1e-6)flat.set(0,0,-1);flat.normalize();
     tilt.setFromUnitVectors(up,face.copy(up).multiplyScalar(Math.cos(.96)).addScaledVector(flat,-Math.sin(.96)).normalize());
     pointer.quaternion.copy(tilt).multiply(turn);
-    pointer.scale.setScalar(1+.05*Math.sin(time*4));
+    pointer.scale.setScalar(halfHeight*.066);
     capMat.color.setHex(color);sideMat.color.setHex(color).multiplyScalar(.42);
     pointer.visible=true;
   }
@@ -126,6 +127,8 @@ export function createJobs(scene:T.Scene,hooks:{
 
   /** Where to go now, its colour and the HUD's instruction. */
   function target(s:Player):{at:Spot;color:number;text:string}|undefined{
+    const mission=hooks.campaignTarget?.();
+    if(mission!==undefined)return mission??undefined;
     const j=job();
     if(!j){
       const open=givers.filter(g=>offered(g.id)).sort((a,b)=>Math.hypot(a.at.x-s.x,a.at.z-s.z)-Math.hypot(b.at.x-s.x,b.at.z-s.z))[0];
@@ -211,8 +214,8 @@ export function createJobs(scene:T.Scene,hooks:{
     /** The HUD's two lines, or nothing. */
     line(s:Player){
       const t=target(s),j=job();if(!t)return;
-      const head=j?`${giverOf(j).name.toUpperCase()} · ${j.title.toUpperCase()} ${jobs.filter(o=>o.giver===j.giver).indexOf(j)+1}/${jobs.filter(o=>o.giver===j.giver).length}`:"JOB";
-      return {head,text:`${t.text} · ${Math.round(Math.hypot(t.at.x-s.x,t.at.z-s.z)/10)*10} m`};
+      const head=hooks.campaignTarget?.()?"CAMPAIGN":j?`${giverOf(j).name.toUpperCase()} · ${j.title.toUpperCase()} ${jobs.filter(o=>o.giver===j.giver).indexOf(j)+1}/${jobs.filter(o=>o.giver===j.giver).length}`:"JOB";
+      return {head,text:`${t.text} · ${Math.round(Math.hypot(t.at.x-s.x,t.at.z-s.z))} m`};
     },
     /** Joining a room drops the job in hand; what is done stays done. */
     drop(){if(save.work.job){save.work.job=undefined;hooks.saved();}},
@@ -270,7 +273,7 @@ export function createJobs(scene:T.Scene,hooks:{
       // Route again on a new target, or (twice a second at most) once the player is 18 m off it, 10 m on past a turn
       // or going against it.
       if(close<40)route=[];
-      else if(routeTo!==t.at||(time-routeAt>.5&&(at.off>18||at.corner&&at.off>10||wrongWay>.8))){routeTo=t.at;routeAt=time;wrongWay=0;
+      else if(routeTo?.x!==t.at.x||routeTo.z!==t.at.z||(time-routeAt>.5&&(at.off>18||at.corner&&at.off>10||wrongWay>.8))){routeTo=t.at;routeAt=time;wrongWay=0;
         const way=region.guide(s,t.at,{heading:driving?s.heading:undefined,foot:s.mode==="foot"});
         // ponytail: no street leads there (it never happened in G1's places): a straight line still points the way.
         route=[[s.x,s.z],...way,[t.at.x,t.at.z]];at=where();}

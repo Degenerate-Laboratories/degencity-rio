@@ -23,7 +23,7 @@ const tough = 24, burstRounds = 14, orbit = 36, altitude = 34;
  * buildings heights when this matters. */
 const roofs = 30;
 
-function airframe() {
+export function airframe() {
   const g = new T.Group(), white = new T.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.35, metalness: 0.3 });
   const navy = new T.MeshStandardMaterial({ color: 0x15264d, roughness: 0.45, metalness: 0.3 }), dark = new T.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.6, metalness: 0.5 });
   const glass = new T.MeshStandardMaterial({ color: 0x0b1420, roughness: 0.05, metalness: 0.9, envMapIntensity: 2 });

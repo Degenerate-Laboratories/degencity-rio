@@ -236,6 +236,8 @@ export interface StoryWorld {
   ground(x: number, z: number, from?: number): number;
   /** Put the player and the car somewhere and bring the city, traffic and map in around them. */
   moveTo(foot: Pose, car: Pose): void;
+  parkMotorcycle():void;
+  beginCampaign():void;
   /** Bring the city in around a point without moving the player, before a cut. */
   stream(x: number, z: number): void;
   /** Resolves when the ground and buildings around the last streamed point have loaded. */

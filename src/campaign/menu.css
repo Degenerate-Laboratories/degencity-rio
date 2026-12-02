@@ -1,0 +1,7 @@
+.campaign-phone{color:#f5f3e9;background:#112c28;border:1px solid #b9b99b;border-radius:14px;padding:1.4rem;width:min(26rem,85vw);max-height:78vh;font:500 1rem/1.4 system-ui,sans-serif;box-shadow:0 12px 48px #0008}
+.campaign-phone::backdrop{background:#07181290}.campaign-phone h2{margin:0 0 .75rem}.campaign-phone p{color:#e5e7d4;margin:.5rem 0 1rem}
+.campaign-phone button{display:block;width:100%;text-align:left;background:#25453d;color:white;border:1px solid #688277;border-radius:6px;margin:.45rem 0;padding:.65rem .8rem;font:inherit;cursor:pointer}
+.campaign-phone button small{display:block;color:#e2e4cd}.campaign-phone button:focus-visible,.campaign-phone button:hover{outline:2px solid #ffda68}
+.campaign-phone>button:last-child{background:none;margin-top:1.1rem}
+
+#hud[data-cinematic]>:not(#subtitles){visibility:hidden}

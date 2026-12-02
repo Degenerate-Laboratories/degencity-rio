@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'leos-first-ride', date: '2026-12-02', status: 'draft', order: 14, topic: 'Campaign',
+    title: 'The ride down from Santa Marta',
+    hook: 'At dawn Léo finds his motorcycle by the kerb. Nando climbs on behind him with three people to call and one question about the empty jewellery box.',
+    play: { label: 'Ride with Nando', href: '/play/' },
+    stack: ['Three.js', 'Rapier', 'Pioneer', 'ElevenLabs'],
+    how: ['The player drives through the opening conversation. Hold Tab to answer a call, read the evidence or put a lead on the map.'],
+    broke: ['The first bike placement faced a shutter. Moving it to Rua Oswaldo Seabra gave Léo a visible bike and room to take the first bend. A timed ride also exposed how little the dispatches paid for the distance. Four deliveries now cover the ransom.'],
+    links: [], thread: [{text: 'At dawn Léo takes the handlebars and Nando gets the passenger seat. The first ride leads to three ways to bring Luana and Farofa home. https://degencity.ai/play/'}],
+  },
+  {
     id: 'the-gold-chain', date: '2026-12-02', status: 'draft', order: 12, topic: 'Campaign',
     title: 'The gold chain', hook: 'Léo opens the bag while the shower runs. The missing piece turns up around Luana’s neck.',
     stack: ['Meshy', 'Blender', 'Mixamo', 'Three.js'],

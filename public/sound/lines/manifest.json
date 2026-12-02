@@ -3,14 +3,6 @@
   "nando-1-open-1.ogg",
   3.2
  ],
- "NANDO: Leva um açaí pro Caio, lá na barbearia. Ele tá me devendo um favor.": [
-  "nando-1-open-2.ogg",
-  4.16
- ],
- "NANDO: O Caio gostou? Beleza. Toma aqui, pelo corre.": [
-  "nando-1-close-1.ogg",
-  4.16
- ],
  "NANDO: Tem um envelope me esperando no Largo da Lapa.": [
   "nando-2-open-1.ogg",
   2.72
@@ -38,14 +30,6 @@
  "NANDO: Tá maluco? Vem com a polícia atrás de você? Some primeiro.": [
   "nando-refuse.ogg",
   3.68
- ],
- "CAIO: Tá maluco? Vem com a polícia atrás de você? Some primeiro.": [
-  "caio-refuse.ogg",
-  3.2
- ],
- "CAIO: Valeu. Fala pro Nando que tá tudo certo.": [
-  "caio-handover-nando.ogg",
-  2.88
  ],
  "Beto: Você já tá no carro, parceiro.": [
   "beto-in-car.ogg",
@@ -106,5 +90,21 @@
  "Gerente Duda: Agora não tenho nada pra você. Passa mais tarde.": [
   "duda-none.ogg",
   3.36
+ ],
+ "NANDO: Leva um açaí pro Cacá, lá na barbearia. Ele tá me devendo um favor.": [
+  "nando-1-open-2.ogg",
+  4.71
+ ],
+ "NANDO: O Cacá gostou? Beleza. Toma aqui, pelo corre.": [
+  "nando-1-close-1.ogg",
+  3.91
+ ],
+ "CACÁ: Tá maluco? Vem com a polícia atrás de você? Some primeiro.": [
+  "caio-refuse.ogg",
+  3.2
+ ],
+ "CACÁ: Valeu. Fala pro Nando que tá tudo certo.": [
+  "caio-handover-nando.ogg",
+  2.88
  ]
 }

@@ -74,7 +74,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
 
   async function open(next: SceneScript) {
     stage.leave?.();
-    scene = next; stage = prologueStage[next.id] ?? act1Stage[next.id] ?? {}; row = -1; skipping = false;
+    scene = next; stage = prologueStage[next.id] ?? (import.meta.env.DEV ? act1Stage[next.id] : undefined) ?? {}; row = -1; skipping = false;
     updaters.clear();
     watched = next.mode === "STORY" || next.mode === "RIDE";
     document.body.dataset.storyScene = next.id;
@@ -98,6 +98,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     await Promise.race([real(world.settle()), wait(10)]);
     // The cast who speak on screen get their rigs behind the black too, for six seconds at most.
     await Promise.race([until(ready), wait(6)]);
+    if(next.id==="0.08")world.parkMotorcycle();
     world.disarm();
 
     if (riding) {
@@ -262,11 +263,13 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     await real(ui.black(true));
     strike();
     stage.leave?.();
+    const reachedDawn=scene?.id==="0.08";
     scene = undefined; hour = undefined; quiet = false;
     delete document.body.dataset.storyScene;
     delete document.body.dataset.storyRow;
     if (weathered) world.lighting.setWeather("auto");
     handOver();
+    if(reachedDawn)world.beginCampaign();
     await ui.black(false);
   }
 

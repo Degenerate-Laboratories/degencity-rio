@@ -1,3 +1,4 @@
+import {clearings} from "./geography";
 import * as T from "three/webgpu";
 import canopyFile from "./data/regional-canopy.bin?url";
 import {region,segmentProjection} from "./regional";
@@ -28,7 +29,7 @@ export function loadWoodland(group:T.Group){
     const buckets=new Map<string,number[]>();
     for(let i=0;i<source.length;i+=3){
       const x=source[i],z=source[i+2];
-      if(region.districtAt(x,z))continue;
+      if(region.districtAt(x,z)||clearings.some(c=>Math.hypot(x-c.x,z-c.z)<c.r))continue;
       // Public roads, footpaths and clearings retain their full mapped width.
       if(region.segmentsAt(x,z).some(s=>segmentProjection(x,z,s).d2<(s.road.width*.5+6)**2))continue;
       const key=Math.floor(x/patchSize)+","+Math.floor(z/patchSize);

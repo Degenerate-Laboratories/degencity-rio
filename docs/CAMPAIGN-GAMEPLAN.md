@@ -1,5 +1,14 @@
 # DegenCity Rio: campaign gameplan and handoff
 
+## Playable campaign, December 2
+
+Léo drives his own motorcycle from Rua Oswaldo Seabra. Walk up and press **E**. Nando rides pillion and talks through the crash site, Rua Real Grandeza and Posto 6. **F** interacts at a stop. Hold **Tab** for the action wheel, use **P** for the phone, or open the map with **M**. The smaller direction arrow sits above the road. The map shows the current job and available evidence. Selecting evidence changes the route on the radar.
+
+The phone keeps the three leads, clues, work dispatches and conversations together. Calls arrive during quiet stretches between objectives. Answer for two replies, or find the missed call in Notes. Ferraz, Aurélio and Duda have calls for their respective tracks. The campaign clock and wallet survive a reload. Missing the Day 2 deadline plays The Courier and offers a dawn restart with collected clues.
+
+The police track reaches The Yacht, the Tabajaras track reaches The Chair, and the independent track reaches Fetch. Duda pays R$25,000 per completed dispatch. The six jobs repeat. Four dispatches cover the ransom on their own. Once the money is ready, call Tomé, then ride up or meet his driver at the assigned pickup for a twenty-game-minute transfer. The design estimates below predate the timed bike check.
+
+
 Written 2026-12-02 from the owner's design of the same day, a read of the code, three independent designs (places, quests, scope) and two skeptics' challenges. It replaces the four-act "rise to crew boss" campaign as the plan for the jam entry. The jam closes **2026-12-18** (16 days). This is the document a builder starts from: what the game is, what exists, what to build, in what order, and how each gate is checked.
 
 Read first: [AGENTS.md](../AGENTS.md), [GAMESHEET.md](../GAMESHEET.md), [STORY.md](STORY.md), [screenplay](../game-content/story/screenplay.md) (prologue 0.01-0.08 is built and voiced). Older plans ([GAMEPLAN.md](GAMEPLAN.md), [HANDOFF.md](HANDOFF.md), [CAMPAIGN-HOME-HANDOFF.md](CAMPAIGN-HOME-HANDOFF.md)) stay as history; where they disagree with this file, this file wins.
@@ -28,7 +37,7 @@ Also decided by the owner: **Play is the campaign and the only play mode** (live
 
 ## 2. The game in one page
 
-At dawn, on the lane under Léo's house, Nando rings. He has heard. He rides up on his motorbike, Léo gets on the back, and across a short ride he retells the night and shows what he knows. He drops Léo at three doors:
+At dawn on Rua Oswaldo Seabra, Léo finds his own motorcycle at the kerb. Nando has heard from Dani and joins him. Léo drives, with Nando on the back, to the crash on Voluntários and down Rua Real Grandeza. At Posto 6, Léo can follow three leads from his phone:
 
 1. **The police** (Route 1). The station is corrupt. Léo is searched, "caught" with drugs and locked up, then offered a deal: spy on a red-shirt protest on Copacabana. The "turn bad" is a choice during that job: plant drugs on a protest leader and have him arrested. If he does enough shady work the police lead a raid on Tomé's compound, Léo goes in with them, wins the fight with Tomé, and is betrayed: Ferraz is Tomé's partner, Luana and Tomé are a couple, they laugh and fly off on a police helicopter that lands on a yacht. **Ending: The Yacht.**
 2. **The other favela** (Route 2). Seu Aurélio pays small money for errands that can never reach R$ 100,000. One job saves his life; he allies. Together they take Tomé's ridge. Léo kills Tomé, frees Farofa, takes the safe, takes the ridge. Luana, manipulated, turns him on the man who put him there, and the last cutscene is Léo betraying Aurélio. **Ending: The Chair.**
@@ -47,7 +56,7 @@ Everyone is fictional. The protest, its colours, cause and leaders, and the poli
 | Luana, 29 | taken; the secret partner of Tomé | model, face rig, voice | lines in the new scenes (see her arc, section 6) |
 | Dani | Luana's best friend; hid the two kilos under threat to her sister Bia | model, face rig, voice | 3-4 short confession lines |
 | Farofa | the dog | casa dog model and clips | a leash/run state, a bark clip (barks exist as sounds only) |
-| **Nando** | the friend: high energy, positive, rides the bike | body (`nando.rioped`) + voice in Act I | **face rig**, about 24 new lines, a riding pose |
+| **Nando** | the friend: high energy, positive, rides pillion with Léo | body (`nando.rioped`) + voice in Act I | **face rig**, about 24 new lines, a riding pose |
 | **Tomé** | boss of Os Corujas, heavy, bald, gold, owl shirt | model, face rig, 8 lines | boss fight (shotgun, 600 health) |
 | Os Corujas: enforcer (`coruja-big`), lieutenant, rider, young lookout | guards and riders | models, rigs built, no shipped face file | guard AI, tinted extra skins |
 | **Capitão Ferraz** | corrupt chief, Tomé's partner | body (Act I) | face rig, about 14 lines |
@@ -67,8 +76,8 @@ All coordinates are world metres from the existing map data (house-frame coordin
 | Place | Where | Exists today | To build |
 |---|---|---|---|
 | Léo's house (the casa) | (-1580, 3400), y 188 | built, voiced, staged | a clue view WNW from the balcony (C1); the Fetch ending |
-| The lane | (-1570, 3410) | prologue ends here | the phone call start |
-| Rua Oswaldo Seabra end | (-1447.6, 3426.8) | road data; never driven in game | verify; Nando waits here |
+| The lane | (-1570, 3410) | pedestrian lanes below the casa | walk back to the balcony |
+| Rua Oswaldo Seabra end | (-1447.6, 3426.8) | driven in the city physics harness | dawn handoff; Léo’s motorcycle and Nando |
 | Voluntários crash site | (-1320, 4301) | street | prop set: skid marks, visor, jeweller's box |
 | Rua Real Grandeza | (-1199, 5069) | street | ride stop B |
 | Posto 6, the drop | (-580, 6262) | Copacabana | ride stop C |
@@ -118,11 +127,11 @@ z+28 +--GATE(-30,+24)-----------------------------+
 
 ### 5.1 The opening (always)
 
-1. **06:12, the lane.** Léo's phone rings (the prologue's ring beat, `stage/prologue.ts` `buzz`). Nando, loud and cheerful: "Léo! I heard. I'm already on the bike. We are going to get her back." Dani rang him at five and could only say "ask Léo". Léo walks 122 m to the end of Rua Oswaldo Seabra; Nando waits there.
-2. **The ride** (a watched RIDE scene, about 95 s real, three stops; Léo pillion; fallback: a jump cut with Nando on the bike and Léo seen from behind).
+1. **06:12, Rua Oswaldo Seabra.** Dani and Léo finish the prologue at the drivable end of the road. Léo has R$ 40. His motorcycle is parked in front of him. Press **E** beside it to ride. Nando calls and rides pillion.
+2. **The ride.** The player steers to the crash, hears Nando along Rua Real Grandeza and stops at Posto 6. Dismount with **E**. If Léo goes exploring, the bike stays where he left it.
    - Stop A, the crash site on Voluntários: skid marks, a cracked visor stamped "J.A.", the jeweller's box (clue C2).
    - Stop B, Rua Real Grandeza: Nando explains Os Corujas, names the three doors and says where the money is: "Tomé's own runs, an armoured van, and a collector".
-   - Stop C, Posto 6: he drops Léo. The station is 180 m up the street, Aurélio is on the Tabajaras road, the money is the money. **The clock keeps running and the HUD shows "R$ 0 / 100,000" and "22:00 tomorrow night".**
+   - Stop C, Posto 6: they stop and Léo chooses a lead from his phone. The station is 180 m up the street, Aurélio is on the Tabajaras road, the money is the money. **The clock keeps running and the HUD shows "R$ 0 / 100,000" and "22:00 tomorrow night".**
 3. Nothing fails here. A route can be abandoned until its point of no return.
 
 ### 5.2 Route 1: the police ("The Yacht")
@@ -160,11 +169,11 @@ The clock hits 22:00 Day 2 with a route still open. Last image: Léo on a motorb
 
 ### Calls, map objectives and recording cues
 
-The phone carries the player from scene to scene. Each answered call leaves a short entry in Notes with the task, the contact and any deadline. Selecting that entry highlights its known destination on the map. Clues found in the world can add a more precise pin. A missed call leaves the same directions in a message and can be replayed from Notes. Reloading resumes the current objective. These are planned campaign beats for Gates 2–6.
+The phone carries the player from scene to scene. Each answered call leaves a short entry in Notes with the task, the contact and any deadline. Selecting that entry highlights its known destination on the map. Clues found in the world can add a more precise pin. A missed call leaves the same directions in a message and can be replayed from Notes. Reloading resumes the current objective. These are the campaign beats for Gates 2–6. The phone supports incoming calls, reply choices, saved Notes and optional clue pins.
 
 | Trigger and voice direction | Player-facing objective and map | What advances play |
 | --- | --- | --- |
-| **Dawn, incoming from Nando.** Bright and out of breath. “Léo, come down. I brought the bike. Bring me the story on the way.” | **Meet Nando at the road end.** Pin Rua Oswaldo Seabra. | Approach his parked bike and board. He waits if Léo stops to look back at the ridge (C1). |
+| **Dawn, incoming from Nando.** Bright and out of breath. Nando has heard from Dani. He asks Léo to drive and tell him about the bag. | **Get on Léo’s motorcycle.** Pin the actual bike beside him at dawn. | Approach Léo’s parked bike and press E. He waits if Léo stops to look back at the ridge (C1). |
 | **On the bike.** Léo recounts what Luana told him. At the crash Nando lets the silence sit before asking whose initials are on the visor. | **Look at the crash site.** The ride stops on Voluntários. At Posto 6, Notes lists the station, Aurélio’s bar and the money lead. | Inspect the visor and box (C2). Nando names the three choices on the ride. The jeweller can identify the box (C3). |
 | **Dani returns Léo’s call.** She wants to talk in person. “On the kerb. Don’t ring the house.” | **Meet Dani on Rua Duvivier.** Pin number 64. If she asks for proof, Notes keeps the open lead to the jeweller. | C2 or C3 opens her confession (C4). Only then does the roof tank become a search objective (C5). Confirm before spending the one-use kilos. |
 | **Police.** Ferraz speaks gently at the desk. Pinho gives the parade assignment over the phone after the cell deal. | **Bring the gold to Delegacia Posto 6.** Then **meet the march at Posto 4**. The two listening posts appear in sequence. | Inspect tag 7714 (C7), hear both conversations, take the folder lead and decide how to handle Ícaro. At trust 5, Ferraz calls with the Paineiras muster at 17:00 Day 2. Follow the convoy to the Yacht ending. |

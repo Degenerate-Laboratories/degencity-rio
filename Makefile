@@ -252,3 +252,11 @@ bake-crowd-clips:
 # First-person fists: Mixamo boxing clips as wrist, forearm and hand paths for the city's bare hands (src/client/assets/fp-fists.riomo).
 bake-fp-fists:
 	node tools/combat/bake-fp-fists.mjs $(MIXAMO)
+
+.PHONY: check-campaign
+check-campaign:
+	node scripts/check-campaign-opening.mjs $(BASE)
+	node scripts/check-campaign-phone.mjs $(BASE)
+	node scripts/check-campaign-money.mjs $(BASE)
+	node scripts/check-campaign-police.mjs $(BASE)
+	node scripts/check-campaign-rival.mjs $(BASE)

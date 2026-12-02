@@ -8,21 +8,22 @@ import type {createRaceVenues} from "../world/race-venues";
 
 type City=Awaited<ReturnType<typeof createRaceCar>>;
 type Venue=ReturnType<typeof createRaceVenues>["parkedCars"][number];
-interface Owned{car:Car;skin?:TrafficPose}
+interface Owned{car:Car;skin?:TrafficPose;personal?:boolean}
 export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<typeof createRaceVenues>,solid:(x:number,z:number,r:number)=>boolean,changed:()=>void){
   const drive=host.city,starter:Owned={car:drive.car},owned:Owned[]=[starter],taken=new Set<Venue>();
   let current=starter;
+  let parkedBike:TrafficPose|undefined;
   const rotation=new T.Euler(0,0,0,"YXZ"),quat=new T.Quaternion();
-  function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec){
+  function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec,personal=false){
     const d=dimensions[skin.type],base=cars.find(c=>c.id===skin.type)??cars[0];
     const mass=d.mass>2000?d.mass:Math.max(skin.type==="bike"?180:900,d.mass*2.7);
     const spec=raceSpec??{...heavy(base,mass/base.mass),id:skin.type,name:skin.type,length:d.length,width:d.width,
       wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed:d.mass>3000?27:base.topSpeed};
     const car=new Car(drive.sim.world,spec,skin);
-    const entry={car,skin:{...skin,driverTaken:true,flash:0}};
+    const entry={car,personal,skin:{...skin,driverTaken:true,flash:0}};
     owned.push(entry);current=entry;drive.selectCar(car);
     car.body.setLinvel({x:Math.sin(skin.yaw)*speed,y:0,z:-Math.cos(skin.yaw)*speed},true);
-    changed();
+    if(!personal)changed();
   }
   function update(x:number,z:number){
     if(current.skin){
@@ -34,6 +35,7 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const visible=owned.filter(o=>o.skin && Math.hypot(o.skin.x-x,o.skin.z-z)<400)
       .sort((a,b)=>Math.hypot(a.skin!.x-x,a.skin!.z-z)-Math.hypot(b.skin!.x-x,b.skin!.z-z)).slice(0,64);
     traffic.playerVehicles.splice(0,traffic.playerVehicles.length,...visible.map(o=>o.skin!));
+    if(parkedBike && Math.hypot(parkedBike.x-x,parkedBike.z-z)<400)traffic.playerVehicles.push(parkedBike);
   }
   function find(x:number,y:number,z:number){
     let result:{distance:number;enter():void}|undefined;
@@ -47,6 +49,11 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
       for(let t=.25;t<=1;t+=.25)if(solid(x+(sx-x)*t,z+(sz-z)*t,.08))return;
       result={distance,enter};
     }
+    const bike=parkedBike;
+    if(bike)offer(bike,dimensions.bike.width,dimensions.bike.length,()=>{
+      parkedBike=undefined;
+      take(bike,0,undefined,true);
+    });
     for(const o of owned)if(o!==current){
       const p=o.skin??{...o.car.pos,y:o.car.pos.y-.5,yaw:o.car.yaw};
       offer(p,o.car.spec.width,o.car.spec.length,()=>{current=o;drive.selectCar(o.car);});
@@ -73,8 +80,10 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     }
     return result;
   }
-  return {find,update,get current(){return current;},reset(){
-    drive.selectCar(starter.car);current=starter;
+  return {find,update,parkBike(p:{x:number;y:number;z:number;yaw:number}){
+    parkedBike={...p,type:"bike",taxi:false,paint:0xb23f2b,driverTaken:true,pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0};
+  },get bike(){return parkedBike??owned.find(o=>o.personal)?.skin;},get current(){return current;},reset(){
+    drive.selectCar(starter.car);current=starter;parkedBike=undefined;
     for(const o of owned.splice(1))drive.sim.world.removeRigidBody(o.car.body);
     for(const v of taken)v.node.visible=true;taken.clear();traffic.playerVehicles.length=0;
   }};

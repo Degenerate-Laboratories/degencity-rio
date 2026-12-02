@@ -13,6 +13,7 @@ export interface HudHooks {
   equip(index: number): void;
   contacts: Contact[];
   openMap(): void;
+  campaignPhone?():boolean;
   sound(): boolean;
   toggleSound(): boolean;
   weather(): { hour: number; weather: Weather; auto: boolean };
@@ -163,12 +164,13 @@ export function createHud(hooks: HudHooks) {
   // the phone and, while it is up, the arrows, Enter, Backspace and Esc.
   let started = false;
   window.addEventListener("keydown", event => {
+    if (document.querySelector(".campaign-phone[open]")) return;
     if (!started || event.altKey || event.metaKey || event.ctrlKey) return;
     const take = () => { event.preventDefault(); event.stopImmediatePropagation(); };
     if (event.code === "Tab") { take(); if (!event.repeat) openWheel(true); return; }
     if(wheelOpen && ["ArrowLeft","ArrowRight"].includes(event.code)) {take();changeWheelPage(event.code==="ArrowLeft"?-1:1);return;}
     if (/^Digit[0-9]$/.test(event.code) && !phoneOpen && !wheelOpen) { const i = Number(event.code.slice(5)) || 10; if (hooks.weapons()[i] && !hooks.weapons()[i].locked) hooks.equip(i); return; }
-    if (event.code === "KeyP") { take(); if (!event.repeat) openPhone(!phoneOpen); return; }
+    if (event.code === "KeyP") { take(); if (!event.repeat && !hooks.campaignPhone?.()) openPhone(!phoneOpen); return; }
     if (!phoneOpen) return;
     const list = items(), cols = page === "home" || page === "weather" ? 2 : 1;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Backspace", "Escape"].includes(event.code)) take(); else return;

@@ -1,6 +1,8 @@
+import {buzz} from "../../client/phone-ring";
 // Where the prologue happens: Léo and Luana's house at the top of Santa Marta (src/client/casa.ts) and the lane below
 // it. Places are in the house's own frame (x across the front, +z out over the balcony, the floor at 0) and turned
 // into world metres here.
+import {dawn} from "../../campaign/save";
 import { CastPerson, type Pose as Act } from "../../client/cast-person";
 import { casa, casaProps } from "../../client/interiors";
 import { cityOutput } from "../../client/audio-context";
@@ -23,7 +25,7 @@ const shot = (from: [number, number, number], to: [number, number, number], fov?
 // The player's car, parked out of the way down the hill: the house has no road.
 const car: Pose = { x: -1431.6, z: 3862.5, yaw: 2.746 };
 // The lane under the house, heading downhill.
-const lane: Pose = { x: -1570.2, z: 3409.8, yaw: 2.0 };
+const lane: Pose = dawn;
 const DUSK = 18, NIGHT = 23, SMALL_HOURS = 3.2, DAWN = 6.2;
 
 // The cast on their marks. A person is the house's for the scene that put them there and leaves with it. Each has a
@@ -68,14 +70,6 @@ function walk(ctx: SceneContext, person: CastPerson | undefined, marks: [number,
   walking.set(person, arrive);
 }
 
-// A phone buzzing on silent: two short bursts.
-function buzz() {
-  const out = cityOutput(), ctx = out.context, t = ctx.currentTime, hum = ctx.createOscillator(), gain = ctx.createGain();
-  hum.type = "square"; hum.frequency.value = 148;
-  gain.gain.value = 0;
-  for (const at of [0, .45]) { gain.gain.setTargetAtTime(.05, t + at, .01); gain.gain.setTargetAtTime(0, t + at + .3, .02); }
-  hum.connect(gain).connect(out); hum.start(t); hum.stop(t + 1);
-}
 // The shower running behind the bathroom door: hissing noise, until the returned function is called.
 function shower() {
   const out = cityOutput(), ctx = out.context, noise = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
@@ -450,7 +444,7 @@ export const prologueStage: Record<string, SceneStage> = {
       "cast:lane": async (ctx) => {
         const dani = new CastPerson("dani", "story", ctx.world.scene);
         dani.face = dani.forced = true;
-        dani.root.position.set(lane.x + 1.4, ctx.world.ground(lane.x + 1.4, lane.z + .6), lane.z + .6);
+        dani.root.position.set(lane.x - .8, ctx.world.ground(lane.x - .8, lane.z + .6), lane.z + .6);
         dani.root.rotation.y = Math.PI - lane.yaw;
         cast.add(dani);
         await ctx.wait(.2);

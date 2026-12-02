@@ -1,3 +1,9 @@
+import {openingPassenger} from "../campaign/passenger";
+import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
+import {startCampaign} from "../campaign/play";
+import {dawn, freshCampaign} from "../campaign/save";
+import type {Place} from "../campaign/types";
+import {compoundBlocks,compoundHeight,showRidge} from "../campaign/compound";
 import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
@@ -28,7 +34,7 @@ import {createCityGun} from "./city-gun";
 import {createCashDrops,createDeliveries,createMugging,reais,save,wallet} from "./money";
 import {createVenues} from "./venues";
 import {createJobs} from "./jobs";
-import roster from "./assets/crowd/roster.json";
+import {roster} from "./street-roster";
 import {createPreviewLap} from "./preview-lap";
 import {circuits} from "../world/circuits";
 import {startForest} from "../world/forest";
@@ -40,7 +46,7 @@ import { lightWorld } from "./light";
 import { Encounters } from "./encounters";
 import { Ambience } from "./ambience";
 import {createSoundscape} from "./soundscape";
-import {drawRegionMap,hitStop,stopPose} from "./map";
+import {drawRegionMap,hitMapPin,hitStop,stopPose} from "./map";
 import {createHud,type Contact} from "./hud";
 import {createCitySound} from "./city-sound";
 import {createDialogueVoice} from "./dialogue-voice";
@@ -78,7 +84,9 @@ const contacts:Contact[]=[
 ];
 const hudView=createHud({
   weapons:()=>gun?.weapons()??[{id:"unarmed",name:"Unarmed"}],
-  actions:()=>wheelActions,
+  actions:()=>wheelActions??(missions?[{id:"phone",name:missions.menuLabel(),pick:()=>missions?.phone()},
+    {id:"map",name:"Map",pick:openMap},...(gun?.weapons()??[]).map((w,i)=>({...w,pick:()=>{if(!w.locked)gun?.equip(i);}}))]:undefined),
+  campaignPhone:()=>{if(!missions)return false;missions.phone();return true;},
   current:()=>gun?.held??0,
   equip:i=>{if(!story?.quiet)gun?.equip(i);},
   contacts,
@@ -94,7 +102,11 @@ const canvas = el<HTMLCanvasElement>("view");
 // The soft account: cash and weapons saved in this browser shortly after each change, and as the page goes.
 save.load();
 let saving=0;
-const store=()=>save.write(gun?.kit()??save.kit,heat?.stars??0);
+const store=()=>{
+  if(save.campaign&&typeof fleet!=="undefined"&&fleet?.bike){const {x,z,yaw}=fleet.bike;save.campaign.bikePlace={x,z,yaw};}
+  if(save.campaign&&missions&&!missionShot){const {x,z,heading}=controller.state;save.campaign.lastPlace={x,z,yaw:heading,name:"Last stop"};}
+  save.write(gun?.kit()??save.kit,heat?.stars??0);
+};
 const keep=()=>{clearTimeout(saving);saving=window.setTimeout(store,300);};
 // Another tab saved: take its cash and weapons, so this one never writes its older copy back over them.
 window.addEventListener("storage",e=>{if(e.key!=="rio-save")return;clearTimeout(saving);save.load(e.newValue);gun?.strip();gun?.restore(save.kit);showCash(0);});
@@ -111,7 +123,41 @@ const params=new URLSearchParams(location.search);
 // In a build the game has no other mode: Play is the campaign whatever the link says. The author links work on the dev server.
 const storyStart=import.meta.env.PROD?undefined:params.get("story")??undefined;
 const campaign=import.meta.env.PROD||params.has("campaign")||params.has("start")||!location.search;
-let story:Story|undefined;
+let story:Story|undefined,missions:ReturnType<typeof startCampaign>|undefined;
+let pillion:ReturnType<typeof openingPassenger>|undefined;
+let missionShot:{from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};left:number}|undefined;
+function parkBike(at=save.campaign?.bikePlace??{x:-1443.25,z:3426.82,yaw:1.515}){
+  fleet?.parkBike({...at,y:groundHeightAt(at.x,at.z)});
+}
+function relocate(at:Place,yaw=dawn.yaw){
+  const foot={...at,yaw},car={x:at.x+22,z:at.z+18,yaw};
+  const bike=fleet?.bike??save.campaign?.bikePlace;
+  storyWorld().moveTo(foot,car);parkBike(bike);
+}
+function beginMissions(resuming=false){
+  if(missions)return;
+  if(!save.campaign){save.campaign=freshCampaign();wallet.cash=40;showCash(0);store();}
+  const state=save.campaign;
+  if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw);if(save.stars)heat?.restore(save.stars);}
+  pillion??=openingPassenger(scene);
+  missions=startCampaign({
+    current:()=>save.campaign??(save.campaign=freshCampaign()),scene,get player(){return controller.state;},
+    ground:(x,z)=>groundHeightAt(x,z),cash:()=>wallet.cash,earn:n=>wallet.earn(n),spend:n=>wallet.spend(n),write:store,
+    notice:text=>hudView.toast(text),caption:(who,text)=>{el("subtitles").textContent=text?who.toUpperCase()+" · "+text:"";return playCampaignVoice(who,text,ambience.enabled);},
+    bike:()=>fleet?.bike?{x:fleet.bike.x,z:fleet.bike.z,name:"Léo’s motorcycle"}:undefined,
+    ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
+    pause:on=>{controller.setActive(!on&&!map.open);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
+    restart:keepClues=>{const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
+      missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(dawn);parkBike();beginMissions();store();controller.setActive(true);},
+    cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){document.querySelector<HTMLDialogElement>(".campaign-phone[open]")?.close();subtitle(...c.call());}})),
+    openMap,travel:relocate,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
+    incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
+    shot:(from,to,seconds)=>{missionShot={from,to,left:seconds};el("hud").dataset.cinematic="";controller.setActive(false);},
+  });
+  Object.assign(globalThis,{__campaign:missions});
+  if(state.ending)missions.showEnding();
+}
+
 const rideSound=rideEngine();
 // ?eye=<metres up>,<radians down>,<metres ahead> moves the review camera off the player: &eye=150,1 for an aerial view,
 // &eye=-2,0,70 to look from under the sea ahead of the beach stop.
@@ -239,9 +285,13 @@ function hud(time: number) {
   el("job").hidden=!jobLine&&!work;el("job").className=job&&job.left<10?"late":"";
   if(work){el("job").innerHTML="";const head=document.createElement("b"),line=document.createElement("small");head.textContent=work.head;line.textContent=work.text;el("job").append(head,line);}
   else el("job").textContent=jobLine??"";
+  if(missions&&save.campaign){
+    const status=document.createElement("small");
+    status.textContent=missions.status(wallet.cash);el("job").hidden=false;el("job").append(status);
+  }
   canvas.dataset.mode = s.mode;
-  const live=!story?.quiet && (heat?.health??100)>0,venue=live?jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
-  el("hint").textContent = venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? "E  ·  Enter car" : driving ? (s.canExit ? "E  ·  Leave car" : "") :
+  const live=!story?.quiet && (heat?.health??100)>0,venue=live?missions?.prompt()??jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
+  el("hint").textContent = venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"?"E  ·  Dismount":"E  ·  Leave car") : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "");
   drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,target?jobs!.route:[],cellRadar,target?"#"+target.color.toString(16).padStart(6,"0"):undefined);
   canvas.dataset.traffic=String(traffic.group.userData.activeCars);
@@ -314,15 +364,16 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
 
 function frame(time: number) {
   // Time slows while the weapon wheel is open.
-  const dt = (last ? Math.min(.1,(time-last)/1000) : 0)*hudView.slow;
+  const elapsed=last?Math.max(0,(time-last)/1000):0;
+  const dt=Math.min(.1,elapsed)*hudView.slow;
   last = time;
-  if (!started || document.hidden || map.open) return;
+  if (!started || document.hidden || map.open || missions?.busy) return;
   const streetFocus=story?.focus ?? controller.state;
   cityCar?.life.focus(streetFocus.x,streetFocus.z,!story?.quiet);
   controller.update(dt);
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
   fpPhone?.update(dt);
-  gun?.update(dt,onFoot && !down && !story?.quiet && !hudView.busy && !venues?.busy);
+  gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !hudView.busy && !venues?.busy);
   if(player){
     const drive=!onFoot && cityCar;
     player.root.visible=!story?.quiet;
@@ -344,6 +395,13 @@ function frame(time: number) {
     }
   }
   story?.update(dt);
+  missions?.update(dt,missionShot?0:elapsed*hudView.slow);
+  if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,onFoot===false&&!!fleet?.current.personal,groundHeightAt);
+  if(missions&&save.campaign)lighting.setHour(save.campaign.flags.courierRide?6.2:(6.2+save.campaign.minutes/60)%24);
+  if(missionShot){
+    const {from,to}=missionShot;camera.position.set(from.x,from.y,from.z);camera.lookAt(to.x,to.y,to.z);
+    if(!save.campaign?.ending&&(missionShot.left-=dt)<=0){missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!missions?.busy);}
+  }
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
@@ -353,7 +411,7 @@ function frame(time: number) {
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
     const inCar=controller.state.mode==="drive";
     const chest=inCar?{x,y:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
-    if(!story?.quiet)heat?.update(dt,chest,speed,inCar,inCar&&!!fleet?.current.skin);
+    if(!story?.quiet)heat?.update(dt,chest,speed,inCar,inCar&&(!!fleet?.current.skin&&!fleet.current.personal));
     if(heat&&chopper&&!story?.quiet){
       chopper.update(dt,chest,heat.stars,speed,inCar,lighting.clock.night);
       if(chopper.spotted)heat.spot();
@@ -407,6 +465,22 @@ function select(id: MapStop) {
   const route=Math.hypot(target.x-state.x,target.z-state.z)>80 ? region.route(state,target) : [];
   drawRegionMap(el<HTMLCanvasElement>("street-plan"),state,id,route);
 }
+function campaignMap(){
+  if(!missions)return;
+  const list=el("places"),leads=missions.mapLeads(),active=leads[0],s=controller.state;
+  list.querySelectorAll("[data-lead]").forEach(b=>b.remove());
+  for(const b of list.querySelectorAll<HTMLElement>("[data-id]"))b.hidden=true;
+  for(const [i,l] of leads.entries()){
+    const button=document.createElement("button");button.dataset.lead=String(i);button.textContent=l.label;
+    button.setAttribute("aria-pressed",String(i===0));
+    button.onclick=()=>{l.select();campaignMap();};list.append(button);
+  }
+  el("district-name").textContent=active?.at.name??"Rio";
+  el("district-copy").textContent=active?.label??"Check the phone for leads.";
+  arrive.disabled=false;arrive.textContent="Back to Rio";
+  const pins=leads.map((l,i)=>({...l.at,color:i===0?"#ffd23f":"#97d8ce",size:i===0?6:3}));
+  drawRegionMap(el<HTMLCanvasElement>("street-plan"),s,undefined,active?region.route(s,active.at):[],pins,"#ffbd61",true);
+}
 for (const dest of landmarks) {
   const button = document.createElement("button");
   button.dataset.id = dest.id; button.textContent = dest.name;
@@ -417,14 +491,14 @@ function openMap() {
   encounters.stop();hudView.close();venues?.close();
   controller.setActive(false);
   ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);
-  map.showModal(); select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
+  map.showModal(); if(missions){campaignMap();return;} select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
 }
 function resume() { if (map.open) map.close(); }
 map.addEventListener("close",() => { controller.setActive(!story?.watching); canvas.focus(); last = 0; });
 map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
-arrive.onclick = () => { travel(selected); resume(); };
-el("restart").onclick = () => { restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
+arrive.onclick = () => { if(missions){resume();return;}travel(selected); resume(); };
+el("restart").onclick = () => { if(missions){resume();relocate(save.campaign?.lastPlace??dawn,save.campaign?.lastPlace?.yaw);return;}restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
 el("water").setAttribute("aria-pressed",String(advancedWater));el("water").textContent=advancedWater?"Advanced water on":"Advanced water off";
 el("water").onclick=()=>setAdvancedWater(!advancedWater);
 // Chaos mode applies at once: the clock starts from the moment it is switched on.
@@ -435,11 +509,12 @@ showChaos();
 let wipeAsked=0;
 el("new-game").onclick=()=>{
   if(performance.now()-wipeAsked>3000){wipeAsked=performance.now();el("new-game").textContent="Click again to start over";setTimeout(()=>el("new-game").textContent="New game",3000);return;}
-  wipeAsked=0;el("new-game").textContent="New game";gun?.strip();wallet.reset();jobs?.clear();save.write([]);hudView.toast("New game · R$ 100 and empty hands");
+  wipeAsked=0;el("new-game").textContent="New game";if(missions){save.campaign=undefined;gun?.strip();wallet.reset();jobs?.clear();store();location.reload();return;}gun?.strip();wallet.reset();jobs?.clear();save.write([]);hudView.toast("New game · R$ 100 and empty hands");
 };
 // Pick your character (E11): any look in the roster, the cast first. Saved, and what others see in a room.
 const lookPick=el<HTMLSelectElement>("look");
 for(const r of [...roster].sort((a,b)=>+(b.group==="cast")-+(a.group==="cast"))){const o=document.createElement("option");o.value=r.id;o.textContent=r.id.replace(/-/g," ");lookPick.append(o);}
+if(save.look&&!roster.some(person=>person.id===save.look))save.look="leo";
 lookPick.value=save.look||"leo";
 lookPick.onchange=()=>{
   save.look=lookPick.value;keep();jobs?.dress();
@@ -447,15 +522,15 @@ lookPick.onchange=()=>{
 };
 el("chaos").onclick=()=>{chaos.set(!chaos.on);chaosSince=performance.now();chaosStars=0;showChaos();hudView.toast(chaos.on?"Chaos mode · survive":"Chaos mode off");};
 el("sound").onclick = () => {
-  ambience.enabled = !ambience.enabled;
+  ambience.enabled = !ambience.enabled;muteCampaignVoice(!ambience.enabled);
   el("sound").setAttribute("aria-pressed",String(ambience.enabled)); el("sound").textContent = ambience.enabled ? "Sound on" : "Sound off";
 };
 window.addEventListener("keydown",event => {
-  if (!started || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (!started || missions?.busy || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
   if (!map.open && !hudView.busy && event.code === "KeyF") {
     // A venue first (the shop, the club, the paint booth from the car), then anyone to talk to, then a mugging.
     const s=controller.state,live=!story?.quiet && (heat?.health??100)>0;
-    if (!(live && (jobs?.use(s) || venues?.use(s))) && s.mode==="foot" && (encounters.near(s.x,s.z) || !(live && mugging?.start()))) void encounters.speak(s.x,s.z);
+    if (!(live && (missions?.interact() || jobs?.use(s) || venues?.use(s))) && s.mode==="foot" && (encounters.near(s.x,s.z) || !(live && mugging?.start()))) void encounters.speak(s.x,s.z);
   }
   if (event.code === "KeyB" && controller.state.mode==="drive") cityCar?.audio.horn(true);
   if (event.code === "KeyQ" && !map.open && !story?.quiet) gun?.equip(0);
@@ -464,9 +539,9 @@ window.addEventListener("keydown",event => {
     if (map.open) resume(); else openMap();
   }
 });
-window.addEventListener("keyup",event => { if (event.code === "KeyB") cityCar?.audio.horn(false); });
+window.addEventListener("keyup",event => { if(event.code==="KeyF")missions?.cancelHold(); if (event.code === "KeyB") cityCar?.audio.horn(false); });
 document.addEventListener("visibilitychange",() => { if (document.hidden) { openMap(); if (ready) store(); } });
-el<HTMLCanvasElement>("street-plan").onclick=event=>{const id=hitStop(el("street-plan"),event);if(id)select(id);};
+el<HTMLCanvasElement>("street-plan").onclick=event=>{if(missions){const i=hitMapPin(el<HTMLCanvasElement>("street-plan"),event);if(i>=0){missions.mapLeads()[i]?.select();campaignMap();}return;}const id=hitStop(el("street-plan"),event);if(id)select(id);};
 const credits = el("credits");
 credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="https://degencity.ai/play/geography/rio-map.zip" download>Download the Rio map data (degencity.ai/play/geography/rio-map.zip)</a> · <a href="./world-credits.txt" target="_blank" rel="noopener">World credits and licenses</a>.';
 
@@ -481,9 +556,11 @@ function begin() {
   // Left while wanted: the police are still looking (free roam only), and the save forgets it once they have the scent.
   if(storyStart===undefined && !campaign && save.stars){heat?.restore(save.stars);save.stars=0;}
   if(storyStart!==undefined || campaign){
+    if(!storyStart&&save.campaign){beginMissions(true);return;}
     if(!story){
       const outcome=new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined;
       gun?.equip(0);
+      if(!storyStart||storyStart.startsWith("0."))showRidge(scene);
       story=createStory(storyWorld(),{start:storyStart||undefined,outcome});
     }
   }
@@ -496,6 +573,7 @@ function storyWorld():StoryWorld {
     get race(){return cityCar;},
     controller:{get state(){return controller.state;},reset:(foot,car)=>controller.reset(foot,car),setActive:on=>controller.setActive(on),ride:()=>controller.ride()},
     moveTo(foot,car){fleet?.reset();details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;},
+    parkMotorcycle:()=>parkBike({x:-1443.25,z:3426.82,yaw:1.515}),beginCampaign:()=>beginMissions(),
     stream(x,z){details.stream(x,z);regional.update(x,z);},
     settle:async()=>{await regional.waitForTiles();},
     hud(show){el("hud").hidden=!show;},
@@ -546,14 +624,14 @@ async function boot() {
     repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
       else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
   scene.add(venues.group);
-  jobs=createJobs(scene,{ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
-    gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&!!fleet?.current.skin,health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.hide()??false,saved:keep,look:()=>save.look||"leo",camera});
+  jobs=createJobs(scene,{campaignTarget:()=>{if(!missions)return undefined;const a=missions.objective();return a?{at:a.at,text:a.label,color:0xe9c55a}:null;},ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
+    gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&(!!fleet?.current.skin&&!fleet.current.personal),health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.hide()??false,saved:keep,look:()=>save.look||"leo",camera});
   jobs.armaria=venues.spots.gun;jobs.paint=venues.spots.paint;jobs.dress();
   const start=region.spawn("lapa");details.stream(start.x,start.z);
   traffic=createTraffic(region,details.surface,start,region.car("lapa"));scene.add(traffic.group);
   // The city car is one of the driving gym's race cars on real physics: /?car=<id> picks which, /?car=hatch keeps
   // the original hatchback with no physics world, street life, gun or heat.
-  const wanted=new URLSearchParams(location.search).get("car")??"trovao",raceId=wanted==="hatch"?null:wanted;
+  const wanted=new URLSearchParams(location.search).get("car")??"trovao",raceId=wanted==="hatch"?(campaign?"trovao":null):wanted;
   // ?lap=<circuit id> plays a preview lap: the hatchback drives the circuit by itself on closed roads.
   performance.mark("boot:before-race-car");
   cityCar=!lap&&raceId?await createRaceCar(scene,raceId,region.car("lapa"),{knockLamp:(x,z)=>streetLights.knock(x,z),traffic,mayhem:(n,who)=>heat?.report(n,who)}):undefined;
@@ -561,11 +639,11 @@ async function boot() {
   // Play clicked while the world loaded ran before the race car existed: start its engine now.
   if(requested&&cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput());
   const raceCar=lap?createPreviewLap(scene,lap):cityCar;
-  const groundHeight=(x:number,z:number,from?:number)=>harbourDeck(x,z)??raceVenues.heightAt(x,z)??venues?.rooms.heightAt(x,z)??details.surface.groundHeight(x,z,from)+(inBoulevardBed(x,z)?bedHeight:0);
+  const groundHeight=(x:number,z:number,from?:number)=>missions?.heightAt(x,z,from)??compoundHeight(x,z)??harbourDeck(x,z)??raceVenues.heightAt(x,z)??venues?.rooms.heightAt(x,z)??details.surface.groundHeight(x,z,from)+(inBoulevardBed(x,z)?bedHeight:0);
   // What stops a race car or a shot outright: buildings, walls, venue structures and the waterfront. Lamps, street
   // furniture and traffic are left to the physics world, so they can be hit.
   // A planted island is a kerb the car hops onto (its ground stands 0.18 m up); only its tree is solid.
-  const carBlocked=(x:number,z:number,r:number)=>!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
+  const carBlocked=(x:number,z:number,r:number)=>compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
   // Which rule stops a car at a point, for review in the console.
   const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)||venues?.blocks(x,z,r)?"venue":"";
   deliveries=createDeliveries(scene,{ground:(x,z)=>groundHeightAt(x,z),solid:carBlocked,heat:n=>heat?.report(n,"police")??false,toast:(text,kind)=>hudView.toast(text,kind),paid:()=>citySound.cash()});
@@ -592,6 +670,7 @@ async function boot() {
   performance.mark("boot:before-gun");
   if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{const killed=injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);return killed;},solid:carBlocked,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),ground:groundHeight,mayhem:(n,who)=>heat?.report(n,who),muted:()=>!ambience.enabled,
     air:chopper,fired:at=>{
+      missions?.fired(at);
       roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");heat?.gunfire(at);},
     // A fighter squares up to the player; anyone else, or a fighter beaten under 35, runs, and those close by take fright.
     punched:person=>{
@@ -643,10 +722,12 @@ async function boot() {
           (story?.quiet?"":`<small>Hospital · −${reais(bill)} · weapons lost</small>`);
         el("down").hidden=false;deliveries?.fail();venues?.close();
         // Billed and stripped at once and saved, so a reload during the notice is no way out of it.
-        if(!story?.quiet){wallet.spend(bill);gun?.strip();save.write([]);}
+        if(!story?.quiet){wallet.spend(bill);gun?.strip();if(missions&&save.campaign){save.campaign.minutes+=25;missions.ctx.say("Nando","Twenty-five minutes in the clinic. I'm keeping an eye on the time for you.");}store();}
         setTimeout(()=>{
           el("down").hidden=true;chaosSince=performance.now();chaosStars=0;heat?.clear();chopper?.clear();
-          restartStreet();travel(district);
+          const recovery=save.campaign?.lastPlace;
+          restartStreet();
+          if(missions&&recovery){relocate(recovery,recovery.yaw);if(save.campaign?.flags.ridgeCommitted)missions.ctx.arm?.();}else travel(district);
         },2600);
       }});
   }
@@ -659,7 +740,7 @@ async function boot() {
     // A car's wheels and outline, however small their circles, never come into a room: its doorway is a person's.
     // Nor through a terrace's tables.
     groundHeight,carBlocked:(x,z,r)=>carBlocked(x,z,r)||!!venues?.blocks(x,z,r,true)||!!venues?.rooms.inside(x,z),
-    canMove:(x,z,r,drive=false)=>(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
+    canMove:(x,z,r,drive=false)=>!compoundBlocks(x,z,r)&&!missions?.blocks(x,z,r)&&(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region,__scene:scene,__terrain:(x:number,z:number)=>details.surface.groundHeight(x,z)});
@@ -719,7 +800,7 @@ void boot().catch(error => {
 window.addEventListener("pagehide",e => {
   if (ready) store();
   if (e.persisted) return;
-  encounters.clear();story?.dispose();
+  encounters.clear();story?.dispose();missions?.dispose();pillion?.clear();
   streetLights?.dispose();
   void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
   if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();

@@ -11,6 +11,9 @@ export interface CampaignState {
   clues: string[];
   minutes: number; // elapsed game minutes from 06:12 Day 1
   ending?: Ending;
+  notes?: Record<string,string>;
+  bikePlace?: {x:number;z:number;yaw:number};
+  lastPlace?: Place & {yaw:number};
 }
 export interface CampaignContext {
   state: CampaignState;
@@ -21,19 +24,31 @@ export interface CampaignContext {
   earn(amount:number):void;
   spend(amount:number):boolean;
   say(speaker:string,text:string):void;
+  sayNow?(speaker:string,text:string):void;
   clue(id:string,note:string):void;
   finish(ending:Ending):void;
   save():void;
+  travel(at:Place,yaw?:number):void;
+  hurt?(amount:number):void;
+  wanted?(stars:number):void;
+  arm?():void;
+  soundEnabled?():boolean;
+  incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
+  shot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number},seconds:number):void;
 }
 export interface MissionAction {
   at: Place;
   label: string;
   radius?: number;
+  holdSeconds?:number;
   use(ctx:CampaignContext):void;
 }
 export interface MissionRoute {
   objective(ctx:CampaignContext): MissionAction | undefined;
   actions?(ctx:CampaignContext): MissionAction[];
+  fired?(ctx:CampaignContext,from:{x:number;y:number;z:number}):void;
   update?(ctx:CampaignContext,dt:number):void;
+  blocks?(x:number,z:number,r:number):boolean;
+  heightAt?(x:number,z:number,from?:number):number|undefined;
   dispose?():void;
 }

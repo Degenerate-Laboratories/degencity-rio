@@ -158,9 +158,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         // A person hurt is 8 the first time and 14 in all once killed; an officer hurt is 15 (heat counts one down).
         const person=castHit.person,cop=(person.ped?.spawn.look??0)<0,first=!hurtOnce.has(person)||person.health>=100;
         if(!melee)hurtOnce.add(person);
-        if(world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b)){if(!cop)world.mayhem(first?14:6);}
+        if(world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b)){if(!cop&&person.kind!=="coruja")world.mayhem(first?14:6);}
         else if(melee && person.health>0)world.punched?.(person);
-        else if(!melee && first && person.health>0)world.mayhem(cop?15:8,cop?"known":"any");
+        else if(!melee && first && person.health>0 && person.kind!=="coruja")world.mayhem(cop?15:8,cop?"known":"any");
         guarded=!!b?.blocked;
       };
     }

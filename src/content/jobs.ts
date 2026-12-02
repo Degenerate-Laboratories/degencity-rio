@@ -7,7 +7,7 @@ export type Place = Spot & { name: string };
 
 export const places = {
   nando: { x: 6, z: -2, name: "Maré Alta · Rua Joaquim Silva" },
-  caio: { x: -298, z: -302, name: "Barbearia do Caio · Rua do Lavradio" },
+  caio: { x: -298, z: -302, name: "Barbearia do Cacá · Rua do Lavradio" },
   largo: { x: 114, z: -123, name: "Largo da Lapa" },
   memDeSa: { x: -98, z: -214, name: "Avenida Mem de Sá" },
   garagem: { x: -404, z: -240, name: "Garagem Riachuelo · Av. Gomes Freire" },
@@ -16,8 +16,8 @@ export const places = {
 export type Giver = { id: string; name: string; look: string; at: Place };
 export const givers: Giver[] = [
   { id: "nando", name: "Nando", look: "nando", at: places.nando },
-  // ponytail: Caio has no cast sheet yet, so a street look stands in.
-  { id: "caio", name: "Caio", look: "city-student", at: places.caio },
+  // ponytail: Cacá has no cast sheet yet, so a street look stands in.
+  { id: "caio", name: "Cacá", look: "city-student", at: places.caio },
 ];
 
 /** A kiosk: counter, awning and a lit sign. `sells` is what it has for anyone (an açaí heals). */
@@ -40,10 +40,10 @@ export const jobs: Job[] = [
   {
     id: "nando-1", giver: "nando", title: "Errand",
     open: [["NANDO: Ô, tu é novo por aqui? Tenho um trampo fácil.", "Hey, you new around here? I've got an easy job."],
-      ["NANDO: Leva um açaí pro Caio, lá na barbearia. Ele tá me devendo um favor.", "Take an açaí to Caio at the barbershop. He owes me a favour."]],
+      ["NANDO: Leva um açaí pro Cacá, lá na barbearia. Ele tá me devendo um favor.", "Take an açaí to Cacá at the barbershop. He owes me a favour."]],
     need: { shop: "acai-arco", item: "acai", label: "an açaí", price: 12 },
     task: { goto: places.caio, who: "caio", give: "acai" },
-    close: [["NANDO: O Caio gostou? Beleza. Toma aqui, pelo corre.", "Caio liked it? Nice. Here, for the run."]], pay: 350,
+    close: [["NANDO: O Cacá gostou? Beleza. Toma aqui, pelo corre.", "Cacá liked it? Nice. Here, for the run."]], pay: 350,
   },
   {
     id: "nando-2", giver: "nando", title: "Piece",

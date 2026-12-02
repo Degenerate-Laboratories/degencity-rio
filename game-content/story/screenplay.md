@@ -1,13 +1,13 @@
 # DegenCity Rio · Screenplay
 
-Draft 1 · November 19, 2026. Act I is a full shooting script with line IDs. Acts II–IV are scene breakdowns with the lines each scene has to hit. The cast speaks English with a lot of Rio slang brought in. Act I below still has the lighter first-draft level and gets a slang pass once the level in the voice auditions is approved. [Slang glossary](slang.md) Built from `background.md`, `act-1.md`, `acts-overview.md` and `../charatures.md`. [Cast zoo data](../../src/content/cast.ts)
+Draft 1 · November 19, 2026. Act I is a full shooting script with line IDs. Acts II–IV are scene breakdowns with the lines each scene has to hit. The cast speaks English with a lot of Rio slang brought in. Act I below still has the lighter first-draft level and gets a slang pass once the level in the voice auditions is approved. [Slang glossary](slang.md) Built from `background.md`, `act-1.md`, `archive/acts-overview.md` and `../charatures.md`. [Cast zoo data](../../src/content/cast.ts)
 
 ## What this draft settles
 
 | Question the three drafts left open | This draft |
 | --- | --- |
 | Where Léo starts | Broke at 37, at Lapa's Tuesday takeover with the good shirt on and half a green car he cannot fuel. The crew boss in `background.md` is where he arrives, in Act III. |
-| Four acts or five chapters | Four acts, as in `acts-overview.md`. The second takeover and the last-seat choice from Chapter I open Act II. |
+| Four acts or five chapters | Four acts, as in `archive/acts-overview.md`. The second takeover and the last-seat choice from Chapter I open Act II. |
 | The night Davi names a partner | Act III, scene 3.09. Léo’s sheet (cream polo, gold watch) is his look for that night. In Act I it is his only good shirt. |
 | Who the player controls | Léo from the start. Lia from Act II. A third lead, the wild one, from Act II. **Proposed:** Jonas “Faísca” Barreto, written into the unnamed night-one rival. |
 | Two men named Sérgio | Léo’s father keeps the name. Carol’s father becomes **Seu Álvaro** here. `charatures.md` still says Sérgio. |

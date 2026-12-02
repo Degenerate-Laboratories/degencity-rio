@@ -7,7 +7,7 @@ const once = new Set(["dive", "rise", "ducking", "hit2", "hit3", "jab", "cross",
   "headL", "headR", "headS", "headBig", "gut", "gutBig", "body", "kidney", "blockHigh", "blockBody", "ko", "liver", "getUp"]);
 // A fist: each finger's joints curled toward the palm (VRM normalized: about z), the thumb folded across.
 const curl = [["Index", 75, 95, 60], ["Middle", 80, 95, 60], ["Ring", 85, 95, 60], ["Little", 90, 95, 60]] as const;
-const urls = import.meta.glob<string>("./assets/crowd/*.rioped", { eager: true, import: "default", query: "?url" });
+const urls = import.meta.glob<string>(["./assets/crowd/*.rioped","!./assets/crowd/{faisca,davi-19,gilvan-30}.rioped"], { eager: true, import: "default", query: "?url" });
 
 async function loadSkin(id: string, signal: AbortSignal, face = false) {
   if (id === "lia") {
@@ -20,7 +20,7 @@ async function loadSkin(id: string, signal: AbortSignal, face = false) {
     return {root, clips:[] as T.AnimationClip[], dispose, bone:(role:string) =>
       names[role] ? root.getObjectByName(T.PropertyBinding.sanitizeNodeName(names[role])) ?? null : null};
   }
-  const path = urls[`./assets/crowd/${id}.rioped`], faced = face && urls[`./assets/crowd/${id}.face.rioped`];
+  const path = urls[`./assets/crowd/${id}.rioped`] ?? (import.meta.env.DEV ? (await import("./archived-cast")).archived[`./assets/crowd/${id}.rioped`] : undefined), faced = face && urls[`./assets/crowd/${id}.face.rioped`];
   if (!path) throw Error("Unknown street character " + id);
   const {loadCastMember}=await import("./cast");
   const open = async (file: string) => {

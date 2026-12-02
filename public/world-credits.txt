@@ -186,3 +186,5 @@ https://polyhaven.com/a/painted_wooden_sofa
 https://polyhaven.com/a/bananas
 The house itself, its furniture, fittings and surfaces are built and painted in code. The dog's bed, bowls and rope, the
 shirt, towel and shower curtain are project originals modelled in Blender.
+
+Campaign dialogue uses the original Rio ensemble voices rendered with Pioneer and ElevenLabs. The marchers use the project’s existing cast and four locally painted red-shirt variations. The compound, sets, campaign vehicles used in cinematics and evidence props use original game geometry and the credited Rio assets.

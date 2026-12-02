@@ -2,7 +2,7 @@ import * as T from "three/webgpu";
 import {castBatches,loadCastLods} from "./cast-lod";
 import {loadStreetActor} from "./street-actor";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
-import roster from "./assets/crowd/roster.json";
+import {roster} from "./street-roster";
 import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
 import type {CityInjury} from "./city-injury";

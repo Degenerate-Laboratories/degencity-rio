@@ -1,6 +1,8 @@
 # Production and submission plan
 
-The owner passed both gameplay gyms on November 20, 2026, and the active milestone is Act I staged in the city through the story system. [Story system](STORY.md) The gym plan below is kept as the record of that milestone. The previous seven-mission schedule was for the retired Good Business campaign. The world build is the starting point for this schedule. [Gameplay handoff](HANDOFF.md) · [Current game sheet](../GAMESHEET.md)
+The playable campaign follows Léo from the prologue to three leads in Rio. The motorcycle, route objectives, Coruja compound and four endings use the saved single-player city. Act I remains available for authoring on the dev server. [Campaign handoff](CAMPAIGN-GAMEPLAN.md) · [Current game sheet](../GAMESHEET.md)
+
+The gym schedule below records the driving and combat milestones.
 
 ## Work order
 

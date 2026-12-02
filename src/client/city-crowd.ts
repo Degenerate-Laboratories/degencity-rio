@@ -3,7 +3,7 @@ import type {Ped} from "../drive/street";
 import {CastRagdoll} from "./cast-ragdoll";
 import {CastPerson,adultOnly,civilianId,people} from "./cast-person";
 import {swingKinds,type Street} from "../drive/street";
-import roster from "./assets/crowd/roster.json";
+import {roster} from "./street-roster";
 
 const shown=roster.filter(r=>!adultOnly.has(r.group));
 const foreground=shown.filter(r=>r.grade==="polished" && r.group!=="service");

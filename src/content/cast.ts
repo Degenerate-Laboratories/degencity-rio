@@ -61,7 +61,7 @@ export const cast: readonly CastMember[] = [
     id: "nando", name: "Nando Lima", age: "28", role: "Nightclub shift lead", group: "Cast", art: "nando", done: 1,
     look: "Tight bleached curls, lean build, hard stare, one piece of black-letter forearm ink. Patched black polo and a worn staff pass at work.",
     story: "The man who decides who gets paid when cash is short. He hires Léo for the first night’s rides. In Act III he is kidnapped because Léo called him the man who holds all his money. He rides in the back after that.",
-    home: "Rua do Lavradio, 184, ap. 3, Lapa. Shares with Caio, who cuts hair.",
+    home: "Rua do Lavradio, 184, ap. 3, Lapa. Shares with Cacá, who cuts hair.",
     seat: "Shotgun. He changes the music and tells you how to drive.",
     voice: "Fast, clipped, tired. Counts things out loud.",
   },

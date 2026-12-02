@@ -89,6 +89,11 @@ function regionalChart() {
 const labelShift:Record<string,Point>={lapa:[-30,-2],arches:[-30,-18],marina:[28,5],airport:[20,-8],hillside:[-26,5],estate:[-33,6],copa:[-24,-12],beach:[26,4],
   "race-tuneis":[-24,8],"race-reboucas":[-24,14],"race-aterro":[26,4],"race-atlantica":[28,-2],"race-lapa":[24,-2],
   "gun-shop":[-30,20],"paint-shop":[24,-20],farol:[22,-6],venus:[-26,6],orion:[32,20]};
+const mapPins:{x:number;y:number}[]=[];
+export function hitMapPin(canvas:HTMLCanvasElement,event:MouseEvent){
+  const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)*canvas.width/rect.width,y=(event.clientY-rect.top)*canvas.height/rect.height;
+  let best=16,index=-1;mapPins.forEach((pin,i)=>{const d=Math.hypot(pin.x-x,pin.y-y);if(d<best){best=d;index=i;}});return index;
+}
 const hits:{id:MapStop;x:number;y:number;r?:number}[]=[];
 export function hitStop(canvas:HTMLCanvasElement,event:MouseEvent) {
   const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*canvas.width/rect.width,py=(event.clientY-rect.top)*canvas.height/rect.height;
@@ -97,8 +102,8 @@ export function hitStop(canvas:HTMLCanvasElement,event:MouseEvent) {
   return hits.filter(m=>Math.hypot(px-m.x,py-m.y)<20).sort((a,b)=>d(a)-d(b))[0]?.id;
 }
 /** `blips` mark responders and the helicopter on the radar, in their own colours. */
-export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = [],blips:{x:number;z:number;color:string;size?:number}[]=[],routeColor="#ffbd61") {
-  const ctx=canvas.getContext("2d")!,w=canvas.width,h=canvas.height,overview=!!selected;
+export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = [],blips:{x:number;z:number;color:string;size?:number}[]=[],routeColor="#ffbd61",overview=!!selected) {
+  const ctx=canvas.getContext("2d")!,w=canvas.width,h=canvas.height;
   const scale=overview?Math.min((w-46)/areaWidth,(h-30)/areaHeight):1.24;
   const x=overview?(bounds.maxX+bounds.minX)/2:state.x,z=overview?(bounds.maxZ+bounds.minZ)/2:state.z;
   const px=(wx:number)=>w/2+(wx-x)*scale,pz=(wz:number)=>h/2+(wz-z)*scale;
@@ -142,9 +147,11 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
   if(state.mode!=="drive"){
     ctx.strokeStyle="#8de8ed";ctx.lineWidth=2;ctx.strokeRect(px(state.carX)-3.5,pz(state.carZ)-2.5,7,5);
   }
+  if(overview)mapPins.length=0;
   for(const b of blips){
     // Off the edge of the radar a blip sits on the rim, pointing the way.
     const bx=Math.max(5,Math.min(w-5,px(b.x))),bz=Math.max(5,Math.min(h-5,pz(b.z)));
+    if(overview)mapPins.push({x:bx,y:bz});
     ctx.beginPath();ctx.arc(bx,bz,b.size??4,0,Math.PI*2);ctx.fillStyle=b.color;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle="#0b1513";ctx.stroke();
   }
   ctx.save();ctx.translate(px(state.x),pz(state.z));ctx.rotate(state.heading);

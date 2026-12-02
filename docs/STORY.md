@@ -14,7 +14,7 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 ## Play it
 
-A plain link plays the prologue (scenes 0.01–0.08, Léo and Luana's house at the top of Santa Marta) from Play the first time, then opens in free roam. `?campaign=1` plays the prologue again, any other query opens in free roam (`?freeroam` says so), and `?story=<scene>` jumps straight to a scene. Each act stops at its last scene: the prologue hands the city over at 0.08. Act I (1.01–1.15) is the earlier draft's, kept playable by `?story=1.01`.
+Play opens the prologue for a new player. After 0.08, Dani leaves Léo beside his own motorcycle at the end of Rua Oswaldo Seabra. The saved campaign resumes from Play on a later visit. E mounts or dismounts, F inspects and talks, Tab opens the action wheel, P opens the phone and M opens the route map. Development links support `?freeroam` and `?story=<scene>`, including the retired Act I screenplay.
 
 | Link | What it plays |
 | --- | --- |
