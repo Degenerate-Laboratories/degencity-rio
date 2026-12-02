@@ -2,7 +2,11 @@
 
 The screenplay is the program. `make story` compiles [the screenplay](../game-content/story/screenplay.md) into `src/story/acts/`, and the director plays each scene's rows in order in the city. A scene that has only been written already plays, as captions over the real streets. Staging, the race, the cast models and recorded lines are added scene by scene on top. [Contract](../src/story/types.ts) · [Act I staging](../src/story/stage/act-1.ts)
 
-The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDOFF.md) asked for: an opening shot over the favela, optional tidying, the dog Farofa.
+The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDOFF.md) asked for: an opening shot over the favela, a first-person phone call, optional tidying, the dog Farofa. Os Corujas take Luana and the dog (owner's decision, 2026-12-01).
+
+**Voices.** The prologue's lines are recordings keyed by line id (`public/sound/story/`, `make story-voices`); the director holds each line for its recording. The owner picks every voice by ear from an options page (`tools/voice/story_audition.py`). Lines are English with a Rio accent and some Portuguese words.
+
+**Films.** `EVENT film:<id>` plays `public/film/cutscenes/<id>.mp4` and, when the clip ends, hands back to the live scene. A clip starts from a frame rendered in the game (the real room and cast models), edited into its key frame with Qwen-Image and animated with the video model, so it reads as the game. p01 (the necklace) is in; p02–p04 are still text cards.
 
 ## Play it
 
@@ -47,6 +51,6 @@ The staging check in `scripts/check-story-places.mjs` builds every route, measur
 ## What is a stand-in
 
 - The cabin is empty and unlit, so a speaker's seat cuts to an outside camera. `CABIN` in `src/story/director.ts` switches to the inside mounts once the cast is seated.
-- Lines are timed captions. Recorded lines replace them through the dialogue player once the voices are approved.
+- Outside the prologue, lines are timed captions. The prologue is voiced; faces do not move yet (the story cast's models have no mouth shapes).
 - The player's car is the physics race car, not the green hatchback, and rides use a separate hatchback.
 - The race is timed, not run.
