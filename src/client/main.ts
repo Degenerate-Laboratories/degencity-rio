@@ -466,7 +466,7 @@ credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyrig
 
 function begin() {
   requested = true;
-  if (!ready) { play.disabled = true; el("load").textContent = "Loading Lapa…"; return; }
+  if (!ready) { play.disabled = true; if(!el("load").textContent!.startsWith("Loading"))el("load").textContent = "Loading Rio…"; return; }
   started = true; startedAt=performance.now();
   el("entry").hidden=true; el("hud").hidden=false;
   controller.setActive(true); canvas.focus(); hud(startedAt); hudView.start();

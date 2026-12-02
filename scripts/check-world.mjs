@@ -51,7 +51,7 @@ try {
   await captureFrame("cast");
   await page.getByRole("button",{name:"Play",exact:true}).click();
   assert.equal(await page.locator("#play").isDisabled(),true);
-  assert.equal(await page.locator("#load").textContent(),"Loading Lapa…");
+  assert.match(await page.locator("#load").textContent(),/^Loading Rio…/);
   releaseWorld();
   await page.locator("#hud").waitFor({timeout:120000}).catch(async error=>{
     console.error("Boot diagnostics",await page.locator("#entry").evaluate(e=>({text:e.innerText,queued:e.dataset.playRequested,canvas:document.querySelector("#view").dataset})),{errors,consoleErrors,networkFailures,warnings:[...warnings]});
