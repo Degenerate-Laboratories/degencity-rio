@@ -105,11 +105,12 @@ const profile=new URLSearchParams(location.search).has("profile");
 const gpuMs:number[]=[];Object.assign(globalThis,{__gpuMs:gpuMs});
 const lap=circuits.find(c=>c.id===new URLSearchParams(location.search).get("lap"))?.id;
 // ?story=<scene id> plays the screenplay from that scene, e.g. ?story=1.01; &outcome=lose takes the losing race.
-// A plain link always plays the story from Play: it is the game's only play mode. Any other query (the review and
-// check links, ?freeroam) opens in free roam for the authors.
+// Play is the campaign: the game's only play mode. On the dev server a link with any other query (the review and check
+// links, ?freeroam) opens in free roam for the authors, and ?story=<scene> starts at that scene.
 const params=new URLSearchParams(location.search);
-const storyStart=params.get("story")??undefined;
-const campaign=params.has("campaign")||!location.search;
+// In a build the game has no other mode: Play is the campaign whatever the link says. The author links work on the dev server.
+const storyStart=import.meta.env.PROD?undefined:params.get("story")??undefined;
+const campaign=import.meta.env.PROD||params.has("campaign")||params.has("start")||!location.search;
 let story:Story|undefined;
 const rideSound=rideEngine();
 // ?eye=<metres up>,<radians down>,<metres ahead> moves the review camera off the player: &eye=150,1 for an aerial view,
