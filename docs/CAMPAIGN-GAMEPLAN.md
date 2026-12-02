@@ -1,0 +1,342 @@
+# DegenCity Rio: campaign gameplan and handoff
+
+Written 2026-12-02 from the owner's design of the same day, a read of the code, three independent designs (places, quests, scope) and two skeptics' challenges. It replaces the four-act "rise to crew boss" campaign as the plan for the jam entry. The jam closes **2026-12-18** (16 days). This is the document a builder starts from: what the game is, what exists, what to build, in what order, and how each gate is checked.
+
+Read first: [AGENTS.md](../AGENTS.md), [GAMESHEET.md](../GAMESHEET.md), [STORY.md](STORY.md), [screenplay](../game-content/story/screenplay.md) (prologue 0.01-0.08 is built and voiced). Older plans ([GAMEPLAN.md](GAMEPLAN.md), [HANDOFF.md](HANDOFF.md), [CAMPAIGN-HOME-HANDOFF.md](CAMPAIGN-HOME-HANDOFF.md)) stay as history; where they disagree with this file, this file wins.
+
+## 1. What is decided, and by whom
+
+**The owner's design, verbatim (2026-12-02):**
+
+> ok, game starts, we get a call from the fiend who herd the story, I want him high energy and positive, he gets picked up on a motorycyle and driven. retells the story, and the clues. and then users has some options, go to the police, and we go through a curropt police flow that leads to being imprisioned on suspission of drug trafficig and led on a short quest line that leads to spying on a red shirt protest parate on copa, if he does shady stuff and get the curropt police on his side then they lead a police raid on the boss to free the girl, leo can join, if successfull you get to the final boss, betryoed by the curropt police chief who is actually allied with the capture and your girl and the man actually became a couple, laff at you and leave with the police on a hilicopter that lands on yaht and you see them all parting as the ending scene. and stealing info from one of the leaders and setting them up with drugs/arrest is the "turn bad". or go to a semi shady other favela gang leader and do work for him for money that cant get close, but a quest you can save his life and then they ally and take the favela on, this is the happy ending, you get to kill the boss, save your dog, and steal all the gangs money and take over the favella, but the end cutscene is you betraying your friend that helped you into power by being maniplated by your girlfriend. A player can also just brute force this and get the money and pay, if this happends girlfiend leaves with boss, but your dog doesnt betray you and comes back with you and it ends with you back in the appartment playing with your dog.
+
+Also decided by the owner: **Play is the campaign and the only play mode** (live on degencity.ai since 2026-12-02; in a build every link starts it; `?story=`, `?freeroam`, `?at=` work on the dev server only). Dialogue plays in the engine as talking heads; generated video is for short action beats only. The order of work is: the gangsters' homebase, then the pieces and clues scattered through the map, then the endgame.
+
+**Calls the lead made (the owner can reverse any of them):**
+
+| # | Call | Why |
+|---|---|---|
+| D1 | The friend on the phone is **Nando**, the Lapa moto-taxi friend already in the Act I screenplay with a body (`nando.rioped`), a voice and three jobs. | A new friend costs a Meshy model, a face rig (about 2 MB) and a voice for nothing. He is high energy and positive by direction. |
+| D2 | The corrupt chief is **Capitão Ferraz** (Act I's police captain, re-purposed); his sergeant is **Pinho**. | Ferraz already has a body. |
+| D3 | The other favela's leader is **Seu Aurélio**, 55, leader of Os Tamanduás, at a bar on Ladeira dos Tabajaras. | Fictional; no real crew. |
+| D4 | The base is **Alto da Coruja**, a fictional walled compound on the Dona Marta ridge above Léo's own house. | Tomé's line "you could have seen us coming up"; visible from Léo's balcony; a road for the police, a lane for the crew; keeps combat out of a real favela. |
+| D5 | One **running, saved clock**: 06:12 Day 1 to 22:00 Day 2, one game hour per real minute, **39.8 real minutes**. Money lost, arrest and knockdown cost game hours. | It makes the money route tense and gives the other routes real windows. If playtests say it is too tight, raise payouts, never the clock. |
+| D6 | Four endings: **The Yacht** (police), **The Chair** (other favela), **Fetch** (brute force), and a fail ending, **The Courier**. | The owner's three plus a fail that is never silent. |
+| D7 | The four-act campaign is retired (section 11). | One jam entry cannot carry two plots. |
+| D8 | Route 3 is built first, then Route 1, then Route 2. | Route 3 needs no allied AI and no mid-game director work beyond the clock and two scenes, so it is the first completable game. Route 2 needs the most new code. |
+| D9 | The two kilos are worth **R$ 50,000** toward Tomé's price, once, and the game says so before the player hands them over. | They must neither dominate Route 3 nor silently vanish. |
+
+## 2. The game in one page
+
+At dawn, on the lane under Léo's house, Nando rings. He has heard. He rides up on his motorbike, Léo gets on the back, and across a short ride he retells the night and shows what he knows. He drops Léo at three doors:
+
+1. **The police** (Route 1). The station is corrupt. Léo is searched, "caught" with drugs and locked up, then offered a deal: spy on a red-shirt protest on Copacabana. The "turn bad" is a choice during that job: plant drugs on a protest leader and have him arrested. If he does enough shady work the police lead a raid on Tomé's compound, Léo goes in with them, wins the fight with Tomé, and is betrayed: Ferraz is Tomé's partner, Luana and Tomé are a couple, they laugh and fly off on a police helicopter that lands on a yacht. **Ending: The Yacht.**
+2. **The other favela** (Route 2). Seu Aurélio pays small money for errands that can never reach R$ 100,000. One job saves his life; he allies. Together they take Tomé's ridge. Léo kills Tomé, frees Farofa, takes the safe, takes the ridge. Luana, manipulated, turns him on the man who put him there, and the last cutscene is Léo betraying Aurélio. **Ending: The Chair.**
+3. **The money** (Route 3). Earn R$ 100,000 in the open city and pay at the gate. Luana rides off with Tomé and does not look back. Farofa slips his lead, runs after the bike, stops at the bend and comes home with Léo. **Ending: Fetch**: Léo and the dog on the floor of the lit house.
+4. **The deadline** passes with a route still open. **Ending: The Courier.**
+
+Clues found in the world do not change which ending is reachable. They change what a route costs, give a sharp player the quiet way in, and let them see the betrayal coming.
+
+## 3. People
+
+Everyone is fictional. The protest, its colours, cause and leaders, and the police are an invented movement and an invented force; a name check runs before shipping (section 14).
+
+| Person | Role | Status today | Needs |
+|---|---|---|---|
+| Léo Viana, 37 | player | model, face rig, voice | new lines |
+| Luana, 29 | taken; the secret partner of Tomé | model, face rig, voice | lines in the new scenes (see her arc, section 6) |
+| Dani | Luana's best friend; hid the two kilos under threat to her sister Bia | model, face rig, voice | 3-4 short confession lines |
+| Farofa | the dog | casa dog model and clips | a leash/run state, a bark clip (barks exist as sounds only) |
+| **Nando** | the friend: high energy, positive, rides the bike | body (`nando.rioped`) + voice in Act I | **face rig**, about 24 new lines, a riding pose |
+| **Tomé** | boss of Os Corujas, heavy, bald, gold, owl shirt | model, face rig, 8 lines | boss fight (shotgun, 600 health) |
+| Os Corujas: enforcer (`coruja-big`), lieutenant, rider, young lookout | guards and riders | models, rigs built, no shipped face file | guard AI, tinted extra skins |
+| **Capitão Ferraz** | corrupt chief, Tomé's partner | body (Act I) | face rig, about 14 lines |
+| **Sargento Pinho** | plants the drugs | none | model or roster reuse; voice |
+| **Seu Aurélio**, 55 | leader of Os Tamanduás | none | model, face rig, about 14 lines |
+| **Ícaro Salgueiro** | protest organiser to be set up | none | model; voice; no face file |
+| **Teo Brandão** and his daughter | at the rally | none | voices, over-the-shoulder only |
+| **Seu Moacir** | jeweller, Joalheria Atlântica | none | model, voice |
+| Duda | job-giver at Farol do Lido | in Act I | the owl-eye parcel clue |
+
+Face files cost about 2 MB gzip each and the package is already far over target. Rule: **cap faces, not lines.** Faces for Nando, Ferraz and Aurélio; everyone else speaks from behind, over the shoulder or on the phone. Voices are made with `make story-voices` (ElevenLabs Voice Design, Eleven v4), faces with `make stage-faces` and `make story-faces`.
+
+## 4. Places
+
+All coordinates are world metres from the existing map data (house-frame coordinates, `casa.x -1580.06, casa.z 3400.59, yaw 1.141`, are used inside the casa and the base). Re-read heights in the engine before building: the survey values below are raw.
+
+| Place | Where | Exists today | To build |
+|---|---|---|---|
+| Léo's house (the casa) | (-1580, 3400), y 188 | built, voiced, staged | a clue view WNW from the balcony (C1); the Fetch ending |
+| The lane | (-1570, 3410) | prologue ends here | the phone call start |
+| Rua Oswaldo Seabra end | (-1447.6, 3426.8) | road data; never driven in game | verify; Nando waits here |
+| Voluntários crash site | (-1320, 4301) | street | prop set: skid marks, visor, jeweller's box |
+| Rua Real Grandeza | (-1199, 5069) | street | ride stop B |
+| Posto 6, the drop | (-580, 6262) | Copacabana | ride stop C |
+| **Delegacia Posto 6** | about (-720, 6425), 60 m inland from Av. Atlântica | nothing | walk-in Room (desk, two cells, interrogation, evidence cage) |
+| Joalheria Atlântica | Av. Atlântica (-922, 6800) | nothing | walk-in Room (counter, back room); Seu Moacir |
+| Parade route | Posto 4 (-848.7, 6609.5) to the stage at (-1038, 7022), about 454 m, six minutes | Av. Atlântica | marchers, marshals, a drum truck, a stage |
+| Bar do Aurélio | Ladeira dos Tabajaras (-1171, 5190) | Tabajaras road | bar Room or set |
+| Ambush | tunnel mouth, ridge road (-1199, 5069) | road | scripted ambush on road only |
+| Dani | Rua Duvivier 64 (123.1, 5574.2) | street | kerb scene; roof tank with the kilos |
+| Farol do Lido | (513.5, 5513.7) | built Room | owl-eye sticker on Duda's parcel |
+| Ferragem Riachuelo | Lapa (-302, -146) | street | shutter and ledger (needs Nando's picklock) |
+| Marina da Glória, yacht "Maré Branca" | (745.1, 493.2) | yacht, berth, salon anchors | a helideck or a pad box on the stern |
+| **Alto da Coruja** | centre (-1830, 3335), ground about 315-320 m | nothing; 258 m WNW of Léo's door and about 130 m above it | the whole base (below) |
+| Estrada Mirante Dona Marta | ends at (-1865.7, 3371.3), 14 m from the gate | in road data; **never driven in game** | drive and fix |
+| Donasanta lane | Léo's back door to the district edge (-1768, about 3345) | Santa Marta lanes | **Beco da Coruja**, 40 m footway to the east gate |
+
+Rule: **no combat inside a real favela.** Donasanta is silent; shooting starts only past x -1768. Route 2's ambush is on the ridge road, not in the lanes.
+
+### 4.1 Alto da Coruja
+
+A fictional walled compound on forest ground west of the district edge. Local frame: origin (-1830, 3335), +x east, +z south. Wall 72 x 56 m (x -36..36, z -28..28), three-metre blocks, north edge a retaining wall over the drop.
+
+```
+z-28 +----------------------------------------------+  north: drop to the ridge
+     |  TERRACE + POOL (x-14..10, z-27..-17)         |
+     |  Tomé's stand (0,-24)         [ANNEX x10..18] |
+     |  +---------------------------+  Luana's room  | [HELIPAD 14m slab]
+     |  | CASA 22x14 at (-2,-2)     |  (14,-14)      |  at (+27,-12)
+     |  | hall/sala | office+SAFE   |                |
+     |  | kitchen   | (+8.5,-6)     |                |
+ z+0 |  +------[door +z]-----------+                 |
+     | TOWER(-32,+10)   FORECOURT        DOG RUN     |
+     |  hut(-28,+22)   3 cars          (+26,+10)  E-GATE(+34,+6)
+z+28 +--GATE(-30,+24)-----------------------------+
+      road end (-1865.7, 3371.3)           lane from Léo's house -->
+```
+
+- **Garrison (11 gunmen plus Tomé):** gate and hut 2; tower 1 (`coruja-young`, 70 m view down the road); forecourt 2 patrolling; hall 1; office 1 with a shotgun; annex door 1 (`coruja-big`, the enforcer); east gate 1; two `coruja-rider` arrive on bikes when the alarm sounds; Tomé on the terrace.
+- **Tomé** (boss): 600 health, slow, shotgun and heavy melee, uses the pool as cover. The same arena and the same man in Routes 1 and 2.
+- **Luana** is in the annex, locked from outside, in new clothes with champagne on the dresser (innocent reading: a gift, a comfort). The key is on Tomé. **Farofa** is in the dog run. The **safe** (office, local (+8.5,-6), world (-1821.5, 3329)) holds R$ 240,000 and the Joalheria gold.
+- **Approaches:** the road to the front gate (police convoy; the Route 3 payment point); the lane to the east gate (Aurélio's crew, silent; the stealth way in); the helipad for the Route 1 lift-off.
+- **Guards notice** the player for 0.45 s inside a 60° cone (40 m by day, 20 m at night), then raise an alarm and fire; the tower alarm sends everyone to alert.
+- **Solo rush.** A player who goes at the base at 06:15 cannot win: if the alarm sounds before a route has unlocked the assault, the riders move Luana to the yacht, Tomé phones to say so, and the base stays reachable. It is a setback, not a fifth ending. A knockdown costs 25 game minutes and the hospital's cut.
+- **Hidden until found:** the base is not on radar or map until clue C1 or C9 adds the "Casa branca" pin.
+
+## 5. The flow, beat by beat
+
+### 5.1 The opening (always)
+
+1. **06:12, the lane.** Léo's phone rings (the prologue's ring beat, `stage/prologue.ts` `buzz`). Nando, loud and cheerful: "Léo! I heard. I'm already on the bike. We are going to get her back." Dani rang him at five and could only say "ask Léo". Léo walks 122 m to the end of Rua Oswaldo Seabra; Nando waits there.
+2. **The ride** (a watched RIDE scene, about 95 s real, three stops; Léo pillion; fallback: a jump cut with Nando on the bike and Léo seen from behind).
+   - Stop A, the crash site on Voluntários: skid marks, a cracked visor stamped "J.A.", the jeweller's box (clue C2).
+   - Stop B, Rua Real Grandeza: Nando explains Os Corujas, names the three doors and says where the money is: "Tomé's own runs, an armoured van, and a collector".
+   - Stop C, Posto 6: he drops Léo. The station is 180 m up the street, Aurélio is on the Tabajaras road, the money is the money. **The clock keeps running and the HUD shows "R$ 0 / 100,000" and "22:00 tomorrow night".**
+3. Nothing fails here. A route can be abandoned until its point of no return.
+
+### 5.2 Route 1: the police ("The Yacht")
+
+1. **Delegacia.** Capitão Ferraz is warm. Léo puts a piece of the gold on the counter as proof. Pinho "finds" 40 g in his jacket. Locked up on suspicion of trafficking; cost 3 game hours. In the cell the empty evidence hook for tag 7714, "Cabo Jair", signed out by Ferraz (C7). Walking out before the search, or attacking the desk, closes the route with 3 stars.
+2. **The deal.** Charges dropped for spying on the parade. Léo gets a red shirt and a recorder. Refusing costs 3 more game hours and closes the route without touching the debt (no spiral).
+3. **The Marcha Maré Cheia** (invented: red shirts, a drum truck, cause: beach-kiosk licences) walks Av. Atlântica; 40 walkers. Ferraz wants the organiser's folder; Léo does not know it holds Ferraz's own payoff ledger.
+   - Listen at two posts: +2 trust. Lift Ícaro Salgueiro's phone from behind (F-hold): +3; fails if Ícaro faces him. Trust 5 opens the raid.
+   - **The turn bad:** plant Ferraz's parcel in the support van and tip Pinho; Ícaro is arrested on stage in front of Teo Brandão and his daughter: +5 trust and a bigger raid. Or warn Ícaro instead.
+   - **Consequence:** red-shirt walkers swing at Léo for the rest of the game, and Ícaro's voicemail from his child plays once.
+4. **Raid window.** With trust 5 or more Ferraz musters at Paineiras at **17:00 Day 2**; the convoy leaves with or without Léo. With less, he lets Léo go with no raid and Routes 2 and 3 stay open. There is free time before 17:00 to hedge or find clues.
+5. **The raid.** A watched convoy ride up Estrada Mirante; the armoured car rams the gate; police are scripted tracers; Léo fights real guards through the yard and house.
+6. **The boss.** Léo reaches the terrace and **fights Tomé for real**. At 20% Tomé yields ("You worked. Good."). Ferraz steps in and takes Léo's gun. Luana, unharmed, wearing the necklace, kisses Tomé. They laugh. A police helicopter (`chopper.ts`) lifts from the pad (-1803, 3323) with Ferraz, Luana, Tomé and Farofa. Léo is cuffed.
+7. **Ending.** The camera follows 3.8 km to the Marina da Glória yacht, they all party on deck, Léo is driven away watching the lights.
+
+### 5.3 Route 2: the other favela ("The Chair")
+
+1. **Bar do Aurélio.** "You find me a door, I give you men." Pay is small, about R$ 5,000 in total, never near R$ 100,000. Three errands (existing `jobs.ts` tasks `give`, `boost`, `goto`) and a pistol.
+2. **The ambush** at the tunnel mouth on the ridge road: two Coruja riders hit his SUV; Léo shoots both and drags Aurélio to cover before a third closes. **If Aurélio dies** the route closes with a plain on-screen reason and a call from Nando listing what is left; no silent lock.
+3. **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
+4. **Assault window 20:00 Day 2.** Vans at Oswaldo Seabra, then a silent walk down Donasanta and the Beco da Coruja. Allies are a **friendly flag that draws fire**, not real AI. Léo frees Farofa first, clears the yard and house, **kills Tomé** on the terrace.
+5. **The safe**, R$ 240,000. The code is in the Riachuelo ledger (C6); without it the lock takes a minute under fire.
+6. **Ending.** Dinner on the terrace. Luana whispers that Aurélio will take the ridge. Léo hands Aurélio to his own men. Farofa walks out of the room.
+
+### 5.4 Route 3: brute force ("Fetch")
+
+1. Earn R$ 100,000 (section 8) with no clue needed and phone Tomé's number. Tomé names the road end.
+2. At the gate Léo pays. Luana rides off behind Tomé and does not look back. Tomé: "You worked. Good." Farofa slips the lead, runs after the bike, stops at the bend and returns to Léo.
+3. Léo walks home and plays fetch with the dog in the casa (the dog, the ball, the TV already exist). Last image: man and dog on the floor.
+4. Paying is possible from inside Routes 1 and 2 until the first shot is fired on the ridge.
+
+### 5.5 The fail ending: "The Courier"
+
+The clock hits 22:00 Day 2 with a route still open. Last image: Léo on a motorbike with a bag on Voluntários at dawn, as the courier was. **A restart keeps the clues and resets cash, weapons and the clock.** If the player is already unwinnable (the money is out of reach and no route is open), Nando rings an hour before and says so. The fail is never silent.
+
+## 6. Luana's arc and the three prologue threads
+
+One want explains Luana in all three routes: **she wants the ridge and her own safety**. She was never only a victim: three months ago she and Tomé were together. Every tell has an innocent first reading (the necklace is a gift, the champagne a comfort, the new roof tiles a favour).
+
+| Route | Luana | Dani's kilos | "You, I need working" | The jeweller's gold |
+|---|---|---|---|---|
+| 1 | a guest in a new dress, then the kiss | Dani is the evidence in the cell corridor, then the leverage Ferraz uses | Tomé yields: "You worked. Good." | the piece Léo puts on the counter is the bribe that books him |
+| 2 | manipulates Léo against Aurélio | six men instead of five; Dani is the one who points out the ledger | Léo is now the one who makes Tomé work (he is killed, Léo takes the chair) | in the safe, Léo's now |
+| 3 | rides off without looking back | the kilos are R$ 50,000 toward the price | "You worked. Good." at the gate | sold at the jeweller for R$ 4,000 (10,000 with the slip) |
+
+Dani's secret is told three different ways (doorstep, cell corridor, a short note in the safe) so a second route does not feel copied.
+
+## 7. Clues
+
+Eleven physical pieces. Clues change costs, never the ending. Each is stored as a saved fact and a Notes entry on the phone.
+
+| id | where | what you find | what it tells you |
+|---|---|---|---|
+| C1 | Léo's balcony, looking WNW | a white wall, a tower, an owl-eye flag; free | the base; adds the "Casa branca" pin |
+| C2 | Voluntários crash site, shown on the ride | visor "J.A.", the jeweller's box | the courier carried jewellery; leads to C3 |
+| C3 | Joalheria, Seu Moacir | slip 7714: sold to Capitão Ferraz, paid in an owl-stamped envelope; a necklace engraved "L." ordered by an owl-shirt man | Ferraz is paid by Tomé; Luana knew Tomé before |
+| C4 | Dani on the kerb, Duvivier 64 | she will not talk; with C2 or C3 she confesses | she led them to the door under threat to Bia and hid the kilos |
+| C5 | roof water tank, Duvivier 64 | the two kilos (one use, R$ 50,000) | see D9 |
+| C6 | Ferragem Riachuelo shutter, Lapa (needs Nando's picklock) | ledger: pontos, guard shifts (change 21:00), safe code | Route 3 payouts, Route 2 safe |
+| C7 | the cell hook; Ícaro's folder | tag 7714 signed out by Ferraz; copy of his payoff ledger | proof of the betrayer; Léo hands it to him |
+| C8 | Aurélio's ledger, after the rescue | "F. - dia 5", the yacht on Sundays | Ferraz and Tomé are partners |
+| C9 | Donasanta and the Beco after dark | east gate, generator box, tower view, kennel | the quiet way in |
+| C10 | Duda's first Produto parcel, Farol do Lido | owl-eye sticker | Duda works for Tomé; Tomé calls |
+| C11 | the yacht, any route | a three-month-old framed photo of Luana and Tomé | she was never only a victim |
+
+**Chain.** C1 shows the base. C2 leads to C3 (the Ferraz and Luana truths). C2 or C3 unlocks C4 ("come back with proof": the game must say so), which opens C5. C6 gives money and the safe. C7 and C8 are the betrayal proof for Routes 1 and 2. C9 and C11 reward scouts.
+
+**Rules.** Every tell needs an innocent first reading. The ride must not hand over the conclusion (a skeptic found that C2 reading "the courier was a police corporal" talks the player out of Route 1 before it starts; keep that reveal for the cell, C7). Before handing over the kilos the game says that doing so spends them.
+
+## 8. Clock and money
+
+- **Clock.** A saved counter advanced in `frame()`: one game hour per real minute; 06:12 Day 1 to 22:00 Day 2 is 39.8 real minutes. It pauses in story scenes and the map and runs at 0.25x with the Tab wheel open. The phone's weather-hour buttons and map fast travel are off in the campaign. The objective card reads "22:00 tomorrow night" so Tomé's line and the clock agree. Fixed costs in game hours: arrest 3, knockdown 25 minutes. The debt stays R$ 100,000. The prologue's R$ 40 wins over the save's R$ 100 at campaign start.
+- **Real windows.** The police leave at 17:00 Day 2; Aurélio's crew moves at 20:00 Day 2. A window that passes closes that route; the player is told.
+- **Route 3 money, no clue needed.** Nando names these on the ride:
+
+| Source | Payout |
+|---|---|
+| six Tomé runs (the Duda delivery mechanic with new payouts), R$ 12,000 each | 72,000 |
+| armoured van, Av. Atlântica 10:00 and 15:00, three stars | 25,000 |
+| the collector | 20,000 |
+| the gold at the jeweller | 4,000 (10,000 with C3) |
+| **total** | **about 121,000: 21% slack** |
+
+These are estimates; existing earners pay about R$ 150-350 a minute and only `wallet.earn` exists in three places. **Gate 3 starts with a timed playtest by a player who reads nothing**; payouts are raised, never the clock. The HUD shows the running total and shortfall from minute one.
+
+## 9. Systems to build
+
+Each entry: what exists, what is new, where it lives, how it is accepted. Sizes are the skeptics' honest ones, not the designers'.
+
+### S1. Campaign state and the clock (small)
+
+- Exists: `rio-save` holds cash, kit, stars, look and `work.done` only (`src/client/money.ts` load/write); the hour lives in `light.ts`, starts at 11 on every load, wraps at 24 with no day counter, and the phone weather app can set it.
+- New: a `story` key `{ clock, route, trust, flags, clues }` validated in `money.ts` load, reset by New game (clues survive a Courier restart); the clock advances in `frame()` and slaves the hour of day; the phone's hour buttons and fast travel are disabled while `campaign` is on; a Notes app and a debt readout in `hud.ts`.
+- Accept: reload keeps the clock and clues; New game clears them; the Courier restart keeps clues and resets the rest.
+
+### S2. The director lives in the open world (medium, biggest change to the story system, every route needs it)
+
+- Exists: `createStory` is called once at Play (`main.ts` about line 486); `quiet` is one flag for the whole run (`director.ts` 31 and 260) and disables gun, heat and street reactions; `MISSION` is treated as `PLAY`; `ui.choose` is yes/no only (`ui.ts` 104); flags are in memory.
+- New: start a scene mid-roam from a trigger (a phone call, a door, a zone); a scene-level `live: true` mode where the gun, heat and street stay on; a three-option choice; conditions on flags (`when`); persisted flags (S1). Incoming phone calls that interrupt play.
+- Accept: `make check-story` 0.01-0.08 still pass first, then scenes 0.09+ (the opening) are added to it.
+
+### S3. Crew AI and factions (large; the biggest unknown)
+
+- Exists: officer behaviour (`run`, `coverAt`, `sees`) is closure-private inside `createHeat` (`src/client/heat.ts` from about line 140) and tied to stars and police spawns. The combat gym (`src/gyms/combat/sim.ts`) has notice states but runs on a separate court and is not in the city. Nobody except police shoots at the player.
+- New: `src/client/crew.ts`: guards with idle, notice (cone and range above), alert and fire; a tower alarm; hostile rounds through `gun.incoming` and `heat.hurt`. Export or copy `run`, `coverAt`, `sees`. A new faction look code `-3` with edits at `city-crowd.ts` 57-63, `city-gun.ts` 158-163, `money.ts` 52 and `cast-person.ts` 27 and 151, so a shot Coruja pays no police heat, no "known 15", no police purse. Expose crouch in `ControllerState` if stealth stays in (it is private to the controller today and sight is 2D 360°). Beyond 38 m guards draw as instanced idle meshes (24-person rigged cap).
+- Allies are **a friendly flag that draws fire** and police are **scripted tracers**; neither is AI. Gate 1 builds guards only.
+- Accept: a shot Coruja leaves the star count alone; guards notice, alarm and fire; frame gate holds with 11 guards.
+
+### S4. The motorbike ride (medium)
+
+- Exists: watched RIDE scenes follow a car course through `createRide`; `CABIN` is false (`director.ts` 16) so cabins are empty; traffic has `bike.glb` and `rider.glb`.
+- New: a bike with a pillion seat and a riding pose for Léo (crowd clip or a seated frame); the ride on `route:` events; Nando's face and voice. **Commit now to the fallback**: a watched jump cut, Nando on the bike and Léo walking up to it, then a scene.
+- Accept: the three stops fire in order and set C2, the clock and the doors.
+
+### S5. Sets and Rooms (large for the base, medium each otherwise)
+
+- Exists: the casa (`casa.ts`, `casa-kit.ts`), `VenueKit` sets (`venue-estate.ts`, `race-venues.ts`), walk-in Rooms (`interiors.ts`, `venues.ts`), `region.pads` (regional.ts 158 and 263), the hillside lane builder.
+- New: `src/world/venue-coruja.ts` (the compound, section 10); Rooms for the compound house, the Delegacia and the Joalheria (all Rooms build at boot in `createInteriors`: there is no streaming, so a Room costs boot time); the Beco da Coruja footway; a yacht helideck or pad box.
+- Each needs `groundHeight`/`carBlocked` wiring in `main.ts` about 539-566, an `opened` or clearing entry in `geography.ts` for the building it replaces, a radar and map entry hidden behind a discovered flag (Room dots are pushed unconditionally today).
+- Accept: collision and ground checks pass; the base never shows before its clue.
+
+### S6. The parade and the plant (medium)
+
+- 40 walkers (12 as the cut) with a red-top variant (crowd tinting does not exist: a small variant), marshals, a drum truck, a stage, banners, listening posts; the **F-hold lift** (rework `mugging.start()` into a hold from behind that fails if the target faces you); the **plant** action; red-shirt walkers swing at Léo afterwards (`street.provoke`). The cause, colours, names and slogans are invented.
+
+### S7. Tomé, the boss (medium)
+
+- One arena, one boss, three arrivals. 600 health, slow, shotgun and heavy melee, pool as cover, yields at 20% in Route 1 and dies in Route 2. Stand-in with no special moves in Gate 1.
+
+### S8. The raid and the assault (medium)
+
+- Route 1: a convoy ride up Estrada Mirante (verify the road first), a ram beat (one generated clip or an in-engine ram), police tracers. Route 2: vans and a silent walk, allies as a flag.
+
+### S9. The endings (medium; two short generated clips at most)
+
+- Yacht: `chopper.ts` helicopter, the berthed yacht (745, 493) with salon anchors, a 3.8 km staged flight; the one new prop is the helideck (fallback: a hover shot or a pad box). Fetch reuses the casa, the dog and the fetch ball. The Chair is an in-engine scene. Courier is a short in-engine scene. Allowed generated clips: G1 gate ram, G2 helicopter on the yacht, about 1.2 MB each, and they must match the live scene on both sides.
+
+### S10. HUD, Notes, map and radar (small)
+
+- The debt line "R$ x / 100,000", "22:00 tomorrow night" and time left; a Notes app on the phone listing found clues and the three doors; a `discovered` flag filter on `venues.dots` and `venueStops` and a `labelShift` entry; the Tab wheel runs the clock at 0.25x.
+
+### S11. Voices, faces, recordings (cost: lines are cheap, faces are not)
+
+- About 190 new recordings (opening 38, Route 1 about 70, Route 2 about 55, Route 3 about 30) plus about 40 one-line clue captions, from `make story-voices` (the prologue's 57 lines are 1.4 MB). Four face rigs (Nando, Ferraz, Aurélio, Pinho or merged into Ferraz) at about 2 MB each. Cast ten voices with Voice Design. Owner listens and approves; no runtime speech.
+
+### S12. Size and performance (a constraint on every gate)
+
+- `dist` is about 157-188 MB against a 60 MB target; cold start 15.8 s against 10 s; 597-730 draws. Gate 1 reports draws and p95 and **pays for itself**: cut Act I assets (the plan is to retire Act I, section 11) and measure. Every face rig and every Room needs an equal cut elsewhere.
+
+## 10. Gates
+
+Every gate is something the owner can play. Verify with `make check`, `make check-story`, `make check-frame` (CPU 8 ms, GPU 10 ms p95), `make check-chaos`, `make check-collide` as relevant, record in `DEVLOG.md`, commit and push per gate.
+
+**Gate 1: Alto da Coruja** (the owner's next item). The base alone, reviewable at `/?at=mirante` and `/?pos=-1860,3359,1.9` on the dev server.
+- Step 0, before building: read terrain height at (-1830, 3335), the road end (-1865.7, 3371.3) and the east gate (-1796, 3341) with `cityscan/probe.mjs`; check a possible draw bug at `src/world/city.ts` 283-285 (the hillside branch may ignore `opened`); drive Estrada Mirante and Oswaldo Seabra in the engine; test the Donasanta extension past x -1768. Do not trust the survey figures.
+- Build: (1) `venue-coruja.ts` as a `VenueKit`: wall, steel gate (-30,+24), guard hut, tower (-32,+10), forecourt with three parked cars as cover, terrace and pool 24 x 10 m at (-2,-22), helipad slab 14 m at (+27,-12), dog run 10 x 8 at (+26,+10) with the east gate (+34,+6); push `region.pads {x,z,r:48,y}` and a forest clearing; add `heightAt` and `blocks` to `groundHeight` and `carBlocked` in `main.ts`. (2) The house as a bare Room 22 x 14 at local (-2,-2), door in the +z wall, hall, sala, kitchen, Tomé's office NE with the safe; a guest annex 8 x 6 at (+14,-14) with a locked door (the gate rectangle, as `casa.ts setDoor`) and Luana in pose `cower`; the key on Tomé. (3) The Beco da Coruja footway in the hillside data. (4) `crew.ts`, guards only, 8 at first from the roster ids plus tinted extras; the faction look code and its four edits. (5) Tomé as a 600-health stand-in; Farofa in the dog run using the casa dog; Luana in the annex. (6) `mirante` in `venueStops` behind a debug flag, `venues.dots` filtered by `discovered`. (7) A `check-frame` scenario `coruja` at the gate and on the terrace, and `check-collide` on the compound, wired into the Makefile.
+- Owner can: stand on the balcony and see the white wall; walk up Donasanta in the dark and creep to the east gate; drive Estrada Mirante to the front gate; get shot at by guards that notice and alarm; free Farofa; open the annex with Tomé's key; reach Luana; shoot Tomé; take the safe.
+- Stubbed or out: story, clues, clock, Nando, voices, station, helicopter, allies, other routes, boss special moves, guard cover movement. The helipad is a slab. Report draws and p95; defer the Act I asset cut's measurement to gate 2 but start it.
+
+**Gate 2: call and ride.** Director changes first (S2), proven with `check-story` 0.01-0.08; then the saved clock and campaign state (S1), Nando's face and voice (about 24 lines), the ride and its three stops (S4), the three doors, the debt line and Notes (S10); the Act I asset cut. Docs pass (section 11) lands with it.
+
+**Gate 3: Route 3 end to end.** The timed playtest of the money first; Tomé runs, the armoured van, the collector, the gold; the payment scene; Fetch; The Courier; the HUD debt line. **First completable game.**
+
+**Gate 4: Route 1.** Station Room, cell, deal, parade, lift, plant, trust, convoy, Tomé fight, Ferraz's betrayal, helicopter, yacht.
+
+**Gate 5: Route 2.** Aurélio, errands, ambush, ledger, assault, the safe, The Chair.
+
+**Gate 6: clues and polish.** Fill the clue spots, name checks, docs pass, the OpenGame and degencity.ai deploys.
+
+## 11. What happens to the four-act campaign and Act I
+
+Act I (`game-content/story/act-1.md`, `src/story/stage/act-1.ts`, scenes 1.01-1.15) is frozen behind `?story=1.01` on the dev server and removed from the shipped flow; **GAMESHEET lines 5, 7, 16 and 20 and PRODUCTION.md line 3 are rewritten in one pass when Gate 2 lands**. Acts II-IV move to `game-content/story/archive/`. Keep for reuse: Nando, Ferraz, Dani and the Posto Onda forecourts. Drop Lia, Davi, Faísca, Gilvan and the Meia Chave line. Rename the barber Caio so Luana's brother keeps the name. The E11 job runner stays as the free-roam money engine. The Santa Teresa estate stays unused. Its assets are the cut that pays for the new ones.
+
+## 12. Cut order if time runs short (jam closes 2026-12-18)
+
+No cut removes a route or an ending; it stages a cheaper version. In order:
+1. Allies stay a friendly flag.
+2. The parade drops to 12 figures and banners.
+3. The helicopter on the yacht becomes a hover shot or a pad box on the stern.
+4. Route 2's Tomé fight becomes a scripted kill.
+5. The Route 1 raid police stay scripted tracers.
+
+Minimum honest ship: the base, the opening, Route 3, then Route 1 as a scripted raid.
+
+## 13. Risks and the problems the skeptics found, with the answer
+
+| Problem | Answer in this plan |
+|---|---|
+| Hostile armed non-police AI does not exist | S3; guards only in gate 1; allies are a flag |
+| The director cannot host the game (one-shot, quiet, yes/no) | S2, first in gate 2, guarded by `check-story` |
+| The motorbike ride cannot be built as written (empty cabins, no pillion) | S4 fallback committed now |
+| Nothing stores a clock or campaign state | S1 |
+| The base geography is unverified (never driven, raw heights) | Gate 1 step 0 |
+| Budget is already blown (188 MB vs 60 MB, 15.8 s vs 10 s) | S12: every addition pays; cap faces |
+| R$ 100,000 unreachable without a clue / zero slack | one payout curve, 21% slack, timed playtest, payouts not clock (section 8) |
+| The kilos dominate or vanish | D9: R$ 50,000, once, warned |
+| Unfair soft locks (refusing the deal twice, Aurélio dying, losing the kilos) | every closed route gets an on-screen reason and a Nando call; refusing costs time only |
+| Solo rush at the base | the riders move Luana; a setback, not an ending |
+| Route 1 had no final boss, and its spy quest was unconnected to the plot | Tomé is fought in Route 1; the protest folder holds Ferraz's ledger, so the stolen information is what Ferraz needs |
+| The deadline never bites in scripted routes | the raid and assault are real windows that leave without the player |
+| Canon: R$ 40 vs R$ 100; the necklace is on Luana but "in the bag"; the gold "is here" but also in the safe | **Check screenplay 0.03-0.08 before writing C3**; R$ 40 wins; Léo carries only the piece he keeps |
+| Real-favela combat | Donasanta silent, shooting past x -1768, the ambush on the ridge road |
+| Night lighting is shelved and the light limit is three | day windows where possible; guard cone shorter at night; check-frame at the base |
+| The turn bad and parade content | invented movement, colours, cause, slogan and names; a chosen wrong with visible cost; name check before shipping |
+| Two characters named Caio; Jair vs Aurélio | rename the barber; one name per person (Aurélio, Cabo Jair is only the tag name) |
+
+## 14. Before shipping
+
+Name-check Ferraz, Pinho, Aurélio, Ícaro Salgueiro, Teo Brandão, Maré Cheia, Maré Branca, Os Tamanduás and Alto da Coruja for real people, parties and places. Check the OpenGame rules (no ads, payments, crypto, account, tracking; content notice and a single Play). Record tools, prompts, dates and permissions for every generated asset in `DEVLOG.md`; the owner reviews media.
+
+## 15. Questions that are the owner's
+
+1. **Is Nando the friend on the bike?** Recommended yes (body, voice and jobs exist). Alternative: a new friend, which costs a model, a face rig and a voice.
+2. **Is the 39.8-minute running clock right?** Recommended yes. Alternative: a staged deadline that only moves at story beats; cheaper, but the money route stops mattering.
+3. **Is Act I retired and frozen?** Recommended yes. Alternative: keep it as an optional Day 1 money tutorial, at a cost in build size and doc consistency.
+4. **If time runs short, which route is staged cheapest?** Recommended: Route 2 (allies as a flag, a scripted Tomé kill); Routes 3 and 1 get full builds.
+5. **Where is the base?** Recommended: the ridge above Léo's house. Alternative: the existing Santa Teresa estate at (-662, 947), the cheapest first gate but 3.4 km away and without the view.
