@@ -650,7 +650,7 @@ async function boot() {
     canMove:(x,z,r,drive=false)=>(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
-  Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region});
+  Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region,__scene:scene,__terrain:(x:number,z:number)=>details.surface.groundHeight(x,z)});
   fauna=createFauna(region,native);scene.add(fauna.group);
   beachSurface=await createBeachSurface();scene.add(beachSurface.mesh);
   performance.mark("boot:beach");

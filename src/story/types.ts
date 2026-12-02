@@ -134,6 +134,8 @@ export interface SceneStage {
   objective?: (state: ControllerState) => boolean;
   /** Beats for this scene's EVENT rows, keyed by "family:arg" or just "family". These replace the default beat. */
   on?: Record<string, Beat>;
+  /** Runs once as the scene opens, behind black: set the place as this scene needs it. */
+  enter?: () => void;
   /** Runs once, when the scene ends and the next one opens: strike anything the scene built, such as a staged race. */
   leave?: () => void;
 }

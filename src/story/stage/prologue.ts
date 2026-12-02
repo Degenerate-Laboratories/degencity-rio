@@ -1,135 +1,151 @@
-// Where the prologue happens: Léo and Luana's room on the roof of a house at the top of Santa Marta
-// (src/client/interiors.ts `casa`), and the lane below it. Places are in the room's own frame (x across the window
-// wall, +z out of the window) and turned into world metres here.
+// Where the prologue happens: Léo and Luana's house at the top of Santa Marta (src/client/casa.ts) and the lane below
+// it. Places are in the house's own frame (x across the front, +z out over the balcony, the floor at 0) and turned
+// into world metres here.
 import { CastPerson, type Pose as Act } from "../../client/cast-person";
 import { casa, casaProps } from "../../client/interiors";
 import type { Beat, Pose, SceneContext, SceneStage } from "../types";
 
 const c = Math.cos(casa.yaw), s = Math.sin(casa.yaw);
-/** A spot in the room's frame, in world metres. */
+/** A spot in the house's frame, in world metres. */
 const room = (x: number, z: number) => ({ x: casa.x + c * x + s * z, z: casa.z - s * x + c * z });
-// The heading (clockwise from north) that looks out of the window: the room's +z.
+/** A world point in the house's frame. */
+const local = (p: { x: number; z: number }) => ({ x: (p.x - casa.x) * c - (p.z - casa.z) * s, z: (p.x - casa.x) * s + (p.z - casa.z) * c });
+// The heading (clockwise from north) that looks out over the balcony: the house's +z.
 const WINDOW = Math.PI - casa.yaw;
-/** Standing at a spot in the room, turned `facing` from looking out of the window toward the room's +x (a quarter
- *  turn faces +x, as `rotation.y` turns the cast). */
+/** Standing at a spot in the house, turned `facing` from looking out over the balcony toward the house's +x (a
+ *  quarter turn faces +x, as `rotation.y` turns the cast). */
 const standing = (x: number, z: number, facing = 0): Pose => ({ ...room(x, z), yaw: WINDOW - facing });
-/** A camera at a spot in the room, `y` over its floor, looking at another. */
+/** A camera at a spot in the house, `y` over its floor, looking at another. */
 const shot = (from: [number, number, number], to: [number, number, number]) => ({
   kind: "fixed" as const, ...room(from[0], from[2]), y: casa.y + from[1], look: { ...room(to[0], to[2]), y: casa.y + to[1] },
 });
-// The player's car, parked out of the way down the hill: the room has no road.
+// The player's car, parked out of the way down the hill: the house has no road.
 const car: Pose = { x: -1431.6, z: 3862.5, yaw: 2.746 };
 // The lane under the house, heading downhill.
 const lane: Pose = { x: -1570.2, z: 3409.8, yaw: 2.0 };
 const DUSK = 17.7, NIGHT = 23, SMALL_HOURS = 3.2, DAWN = 6.2;
 
-// The cast on their marks. A person is the room's for the scene that put them there and leaves with it.
+// The cast on their marks. A person is the house's for the scene that put them there and leaves with it.
 const cast = new Set<CastPerson>();
-function put(id: string, x: number, z: number, facing: number, pose: Act = "idle", y = 0) {
-  const person = new CastPerson(id, "story", (casaProps.door?.parent ?? undefined)!);
-  // The room's own group is the parent, so its frame is the room's: +z out of the window, the floor at 0.
-  person.root.position.set(x, y, z);
+function put(id: string, x: number, z: number, facing: number, pose: Act = "idle") {
+  const person = new CastPerson(id, "story", casaProps.root!);
+  person.root.position.set(x, 0, z);
   person.root.rotation.y = facing;
   person.pose = pose;
   cast.add(person);
   return person;
 }
 const strike = () => { for (const person of cast) person.dispose(); cast.clear(); };
+/** Turned to face a spot from another, as `rotation.y` turns the cast. */
+const toward = (from: [number, number], to: [number, number]) => Math.atan2(to[0] - from[0], to[1] - from[1]);
 
-// F at a spot: the hint shows within reach, and the press is taken there.
+// F: one listener for the whole prologue. A beat reads `pressed` on its own frame and clears it.
 let pressed = false;
-const key = (event: KeyboardEvent) => { if (event.code === "KeyF" && !event.repeat) pressed = true; };
-function press(ctx: SceneContext, x: number, z: number, hint: string, reach = 1.3) {
-  const at = room(x, z);
+window.addEventListener("keydown", event => { if (event.code === "KeyF" && !event.repeat) pressed = true; });
+/** F at a spot: the hint shows within reach, and the press is taken there. */
+function press(ctx: SceneContext, x: number, z: number, hint: string, reach = 1.4) {
   pressed = false;
-  window.addEventListener("keydown", key);
   return ctx.until(() => {
-    const { state } = ctx.world.controller, near = Math.hypot(state.x - at.x, state.z - at.z) <= reach;
+    const at = local(ctx.world.controller.state), near = Math.hypot(at.x - x, at.z - z) <= reach;
     ctx.ui.hint(near ? hint : "");
     const done = near && pressed;
     pressed = false;
     return done;
-  }).then(() => { window.removeEventListener("keydown", key); ctx.ui.hint(""); });
+  }).then(() => ctx.ui.hint(""));
 }
 
-// The weekend's mess: each piece picked up with F, the objective counting them down.
+/** How the house stands when a scene opens: the door shut or open, Luana's bag on the table or not. */
+const set = (door: boolean, bag: boolean, messy?: boolean) => () => {
+  casaProps.setDoor(door);
+  if (casaProps.bag) casaProps.bag.visible = bag;
+  if (messy) for (const piece of casaProps.mess) piece.visible = true;
+};
+
+// Sunday evening. The weekend's mess is his to pick up or leave; either way the scene goes on when he waits for her
+// at the balcony rail, so the first thing the game shows is the city.
 const tidy: Beat = async (ctx, row) => {
-  for (const piece of casaProps.mess) piece.visible = true;
-  casaProps.bag!.visible = false;
-  casaProps.door!.visible = true;
-  for (;;) {
-    const left = casaProps.mess.filter(piece => piece.visible);
-    ctx.ui.objective(`${row.strong} ${casaProps.mess.length - left.length} of ${casaProps.mess.length}`);
-    if (!left.length) break;
-    const { state } = ctx.world.controller;
-    // The nearest piece still lying about is the one F picks up.
-    const local = left.map(piece => ({ piece, at: room(piece.position.x, piece.position.z) }))
-      .sort((a, b) => Math.hypot(a.at.x - state.x, a.at.z - state.z) - Math.hypot(b.at.x - state.x, b.at.z - state.z))[0];
-    await press(ctx, local.piece.position.x, local.piece.position.z, "F · Pick up", 1.4);
-    local.piece.visible = false;
-  }
+  const total = casaProps.mess.length;
+  let shown = "";
+  await ctx.until(() => {
+    const at = local(ctx.world.controller.state), left = casaProps.mess.filter(piece => piece.visible);
+    const text = left.length ? `${row.strong} ${total - left.length} of ${total} picked up.` : "Wait for Luana on the balcony.";
+    if (text !== shown) ctx.ui.objective(shown = text);
+    const far = (piece: { position: { x: number; z: number } }) => Math.hypot(piece.position.x - at.x, piece.position.z - at.z);
+    const piece = left.sort((a, b) => far(a) - far(b))[0], reach = piece && far(piece) <= 1.5;
+    const rail = at.z > 4.9 && at.x > -4.9 && at.x < 2.9;
+    ctx.ui.hint(reach ? "F · Pick up" : rail ? "F · Wait for Luana" : "");
+    const took = pressed;
+    pressed = false;
+    if (took && reach) piece.visible = false;
+    return took && !reach && rail;
+  });
+  ctx.ui.hint("");
   ctx.ui.objective();
 };
 
+const LEO: [number, number] = [-2.9, 3.5], LUANA: [number, number] = [-1.5, 4.25];
+
 export const prologueStage: Record<string, SceneStage> = {
-  // Léo alone in the room at dusk, by the window, the mess about him.
+  // Léo alone in the living room at dusk, the balcony and the city in front of him, the weekend's mess about.
   "0.01": {
-    at: standing(1.4, 1.6, 0), car, hour: DUSK, weather: "clear",
+    enter: set(false, false, true),
+    at: standing(-1.8, 1.2, 0), car, hour: DUSK, weather: "clear",
     on: { objective: tidy },
   },
-  // Luana comes in from the lane. Seen from the back corner, the window and the city behind them.
+  // Luana is home. The two of them at the balcony door, the city behind them, seen from the kitchen.
   "0.02": {
-    leave: strike,
-    at: standing(.2, .9, Math.PI * .6), car, hour: DUSK + .3, weather: "clear",
-    shot: shot([-3.6, 1.85, .7], [1.8, 1.05, .3]),
+    enter: set(false, false), leave: strike,
+    at: standing(-1.2, 2.6, 0), car, hour: DUSK + .3, weather: "clear",
+    shot: shot([1.5, 1.55, 1.0], [-1.9, 1.2, 4.4]),
     on: {
-      // Luana just in the door with her swim bag, Léo by the table: the player stands in for him off camera.
-      "cast:home": async (ctx) => { for (const piece of casaProps.mess) piece.visible = false; put("luana", 2.5, 1.6, -Math.PI * .6); put("leo", .3, .5, Math.PI * .45); await ctx.wait(.4); },
-      "door:bathroom": async (ctx) => {
-        casaProps.bag!.visible = true;
-        for (const person of cast) person.dispose();
-        cast.clear();
-        await ctx.wait(1);
-      },
+      "cast:home": async (ctx) => { put("leo", ...LEO, toward(LEO, LUANA)); put("luana", ...LUANA, toward(LUANA, LEO)); await ctx.wait(.4); },
+      "door:bathroom": async (ctx) => { casaProps.bag!.visible = true; strike(); await ctx.wait(1); },
     },
   },
-  // Alone with the bag on the table, the shower running.
+  // Alone with the bag on the kitchen table, the shower running.
   "0.03": {
-    at: standing(1.6, 1.2, Math.PI), car, hour: NIGHT - 2, weather: "clear",
-    on: { objective: async (ctx, row) => { ctx.ui.objective(row.strong); await press(ctx, .75, -.3, "F · Look in the bag"); ctx.ui.objective(); } },
+    enter: set(false, true),
+    at: standing(.9, 1.3, Math.PI / 2), car, hour: NIGHT - 2, weather: "clear",
+    on: { objective: async (ctx, row) => { ctx.ui.objective(row.strong); await press(ctx, 2.6, 2.38, "F · Look in the bag", 1.6); ctx.ui.objective(); } },
   },
-  // The necklace. The film slot carries the scene; behind it the two of them by the table.
+  // The necklace. The film slot carries the scene; behind it Luana in the wash corner by the bathroom door, Léo by the table.
   "0.04": {
-    at: standing(1.6, .6, Math.PI), car, hour: NIGHT - 2, weather: "clear",
-    shot: shot([3.4, 1.6, 2.2], [-1, 1.2, -1.6]),
-    on: { "cast:necklace": async (ctx) => { put("luana", -.6, -2.2, 0); put("leo", .9, .4, Math.PI); await ctx.wait(.2); } },
-    leave: strike,
+    enter: set(false, true), leave: strike,
+    at: standing(1.3, 1.0, Math.PI * .6), car, hour: NIGHT - 2, weather: "clear",
+    shot: shot([3.7, 1.6, 3.7], [1.0, 1.2, -1.3]),
+    on: { "cast:necklace": async (ctx) => { put("luana", 1.0, -1.2, .3); put("leo", 1.9, .9, Math.PI); await ctx.wait(.2); } },
   },
-  // To bed.
+  // To bed: through the bedroom door to the foot of the bed.
   "0.05": {
-    at: standing(-.8, .8, -Math.PI / 2), car, hour: NIGHT, weather: "clear",
-    objective: state => { const bed = room(-2.4, -.9); return Math.hypot(state.x - bed.x, state.z - bed.z) <= 1.2; },
+    enter: set(false, true),
+    at: standing(-.7, .7, Math.PI), car, hour: NIGHT, weather: "clear",
+    objective: state => { const at = local(state); return Math.hypot(at.x + 3.3, at.z + 1.7) <= 1.1; },
   },
-  // 03:12. Up from the bed to the front door, Dani on the slab outside.
+  // 03:12. Up from the bed to the front door, Dani on the landing outside.
   "0.06": {
-    at: standing(-1.5, -.2, Math.PI * .35), car, hour: SMALL_HOURS, weather: "clear",
+    enter: set(false, true), leave: strike,
+    at: standing(-2.2, -2.5, .6), car, hour: SMALL_HOURS, weather: "clear",
     on: {
       objective: async (ctx, row) => {
         ctx.ui.objective(row.strong);
-        put("dani", 2.9, 3.7, Math.PI, "idle");
-        await press(ctx, 2.9, 2.3, "F · Open the door", 1.5);
-        casaProps.door!.visible = false;
+        put("dani", 4.15, 5.2, Math.PI);
+        await press(ctx, 4.15, 3.9, "F · Open the door", 1.5);
+        casaProps.setDoor(true);
         ctx.ui.objective();
       },
     },
-    leave: strike,
   },
-  "0.07": { at: standing(.2, .3, 0), car, hour: SMALL_HOURS, weather: "clear", leave: strike },
+  // Os Corujas in the front room.
+  "0.07": {
+    enter: set(true, true), leave: strike,
+    at: standing(-1, 1.6, Math.PI / 2), car, hour: SMALL_HOURS, weather: "clear",
+    shot: shot([-3, 1.7, 3.9], [2.4, 1.1, 1.6]),
+  },
   // Dawn on the lane under the house, Dani beside him. The prologue ends on the goal and hands the city over.
   "0.08": {
     at: lane, car, hour: DAWN, weather: "cloudy",
     on: {
-      // Dani on the lane beside him: the room's frame no longer, so she stands in world metres.
+      // Dani on the lane beside him: out of the house's frame, so she stands in world metres.
       "cast:lane": async (ctx) => {
         const dani = new CastPerson("dani", "story", ctx.world.scene);
         dani.root.position.set(lane.x + 1.4, ctx.world.ground(lane.x + 1.4, lane.z + .6), lane.z + .6);
@@ -139,6 +155,6 @@ export const prologueStage: Record<string, SceneStage> = {
       },
       objective: async (ctx, row) => { ctx.ui.objective(row.strong); await ctx.wait(6); },
     },
-    leave: () => { strike(); casaProps.door!.visible = true; casaProps.bag!.visible = false; localStorage.setItem("degencity.prologue", "seen"); },
+    leave: () => { strike(); set(true, false)(); localStorage.setItem("degencity.prologue", "seen"); },
   },
 };

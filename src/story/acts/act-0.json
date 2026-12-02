@@ -6,7 +6,7 @@
       "id": "0.01",
       "title": "Sunday",
       "mode": "PLAY",
-      "slug": "INT. LÉO AND LUANA'S ROOM, ROOF OF A HOUSE AT THE TOP OF SANTA MARTA · DUSK",
+      "slug": "INT. LÉO AND LUANA'S HOUSE, TOP OF SANTA MARTA · DUSK",
       "rows": [
         {
           "kind": "line",
@@ -31,14 +31,14 @@
         {
           "kind": "event",
           "family": "objective",
-          "note": "Tidy up before Luana gets home. The shirt on the floor, the cans, the pizza box on the bed, the dishes by the stove.",
-          "strong": "Tidy up before Luana gets home."
+          "note": "Tidy up, or wait for Luana on the balcony. The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.",
+          "strong": "Tidy up, or wait for Luana on the balcony."
         },
         {
           "kind": "line",
           "id": "0.01.04",
           "speaker": "LÉO",
-          "note": "to himself, at the window",
+          "note": "to himself, at the rail",
           "text": "Look at that. Millionaires pay for this view."
         }
       ]
@@ -47,32 +47,33 @@
       "id": "0.02",
       "title": "Home",
       "mode": "STORY",
-      "slug": "INT. THE ROOM · DUSK",
+      "slug": "INT. THE HOUSE · DUSK",
       "rows": [
         {
           "kind": "event",
           "family": "cast",
           "arg": "home",
-          "note": "Luana just inside the door, the swim bag on her shoulder."
+          "note": "Luana by the balcony door, the swim bag on her shoulder; Léo in from the rail."
         },
         {
           "kind": "line",
           "id": "0.02.01",
           "speaker": "LUANA",
-          "text": "Okay. Who are you, and what did you do with my boyfriend?"
+          "note": "to the dog",
+          "text": "Farofa! Did he feed you, or did he forget again?"
         },
         {
           "kind": "line",
           "id": "0.02.02",
           "speaker": "LÉO",
-          "text": "He moved out. I'm the new one. I clean."
+          "text": "He ate before I did. Ask him."
         },
         {
           "kind": "line",
           "id": "0.02.03",
           "speaker": "LUANA",
           "note": "laughing, arms round his neck",
-          "text": "Keep him. You smell of detergent. It's very romantic."
+          "text": "You smell of detergent. Either you cleaned or you spilled it. It's very romantic."
         },
         {
           "kind": "line",
@@ -90,7 +91,7 @@
           "kind": "line",
           "id": "0.02.06",
           "speaker": "LÉO",
-          "text": "One day. A balcony, down there by the sea."
+          "text": "One day. A balcony like this one, down there by the sea."
         },
         {
           "kind": "line",
@@ -102,14 +103,14 @@
           "kind": "line",
           "id": "0.02.08",
           "speaker": "LUANA",
-          "note": "drops the bag on the table, heads for the shower",
+          "note": "drops the bag on the kitchen table, heads for the shower",
           "text": "Shower. Don't touch my stuff."
         },
         {
           "kind": "event",
           "family": "door",
           "arg": "bathroom",
-          "note": "She goes into the shower room and the water starts."
+          "note": "She goes into the bathroom and the water starts."
         }
       ]
     },
@@ -117,7 +118,7 @@
       "id": "0.03",
       "title": "Don't Touch My Stuff",
       "mode": "PLAY",
-      "slug": "INT. THE ROOM · NIGHT",
+      "slug": "INT. THE HOUSE · NIGHT",
       "rows": [
         {
           "kind": "line",
@@ -129,7 +130,7 @@
         {
           "kind": "event",
           "family": "objective",
-          "note": "Look in her bag. On the table.",
+          "note": "Look in her bag. On the kitchen table.",
           "strong": "Look in her bag."
         },
         {
@@ -151,19 +152,19 @@
       "id": "0.04",
       "title": "Thrown From a Car",
       "mode": "STORY",
-      "slug": "INT. THE ROOM · NIGHT",
+      "slug": "INT. THE HOUSE · NIGHT",
       "rows": [
         {
           "kind": "event",
           "family": "cast",
           "arg": "necklace",
-          "note": "Luana in the shower-room doorway, Léo by the table."
+          "note": "Luana in the bathroom doorway, Léo by the table."
         },
         {
           "kind": "event",
           "family": "film",
           "arg": "p01",
-          "note": "Luana in the shower-room doorway in a towel, hair wet, the gold necklace from the empty box on her collarbone. Shoulders up, warm lamp light, the city behind Léo in the window."
+          "note": "Luana in the bathroom doorway in a towel, hair wet, the gold necklace from the empty box on her collarbone. Shoulders up, warm lamp light, bare brick behind her, the city behind Léo through the balcony door."
         },
         {
           "kind": "line",
@@ -236,7 +237,7 @@
           "kind": "line",
           "id": "0.04.12",
           "speaker": "LÉO",
-          "text": "Then I fix the roof myself. I'm very handy. I cleaned."
+          "text": "Then I fix the roof myself. I'm very handy. I own a hammer."
         },
         {
           "kind": "line",
@@ -251,12 +252,12 @@
       "id": "0.05",
       "title": "Lights Out",
       "mode": "PLAY",
-      "slug": "INT. THE ROOM · NIGHT",
+      "slug": "INT. THE HOUSE · NIGHT",
       "rows": [
         {
           "kind": "event",
           "family": "objective",
-          "note": "Get some sleep. Lie down on the bed.",
+          "note": "Get some sleep. The bed, through the door by the sofa.",
           "strong": "Get some sleep."
         },
         {
@@ -285,7 +286,7 @@
       "id": "0.06",
       "title": "Three Knocks",
       "mode": "PLAY",
-      "slug": "INT. THE ROOM · NIGHT",
+      "slug": "INT. THE HOUSE · NIGHT",
       "rows": [
         {
           "kind": "line",
@@ -297,7 +298,7 @@
         {
           "kind": "event",
           "family": "objective",
-          "note": "Answer the door.",
+          "note": "Answer the door. The front door, past the kitchen table.",
           "strong": "Answer the door."
         },
         {
@@ -325,13 +326,13 @@
       "id": "0.07",
       "title": "The Owls",
       "mode": "STORY",
-      "slug": "INT. THE ROOM · NIGHT",
+      "slug": "INT. THE HOUSE · NIGHT",
       "rows": [
         {
           "kind": "event",
           "family": "film",
           "arg": "p03",
-          "note": "Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the bed in an old T-shirt. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time."
+          "note": "Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the sofa in an old T-shirt, Farofa shut in the bedroom and barking. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time."
         },
         {
           "kind": "line",
@@ -412,7 +413,7 @@
       "id": "0.08",
       "title": "Tomorrow",
       "mode": "PLAY",
-      "slug": "EXT. THE LANE BELOW THE ROOM, SANTA MARTA · DAWN",
+      "slug": "EXT. THE LANE BELOW THE HOUSE, SANTA MARTA · DAWN",
       "rows": [
         {
           "kind": "event",

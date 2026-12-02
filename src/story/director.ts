@@ -80,6 +80,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     await real(ui.black(true));
     strike();
 
+    stage.enter?.();
     const { at } = stage;
     if (at) world.moveTo(at, stage.car ?? { x: at.x + 3 * Math.cos(at.yaw), z: at.z + 3 * Math.sin(at.yaw), yaw: at.yaw });
     hour = stage.hour;
