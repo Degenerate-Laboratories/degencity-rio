@@ -36,6 +36,7 @@ function put(id: string, x: number, z: number, facing: number, pose: Act = "idle
   cast.add(person);
   return person;
 }
+let taken: CastPerson[] = [];
 const strike = () => { for (const person of cast) person.dispose(); cast.clear(); };
 /** Turned to face a spot from another, as `rotation.y` turns the cast. */
 const toward = (from: [number, number], to: [number, number]) => Math.atan2(to[0] - from[0], to[1] - from[1]);
@@ -281,11 +282,22 @@ export const prologueStage: Record<string, SceneStage> = {
       },
     },
   },
-  // Os Corujas in the front room.
+  // Os Corujas in the front room, seen side-on: Tomé by the door facing Léo and Dani with their hands on their heads,
+  // the enforcer behind those two, Luana back by the settee with the rider over her. The drag-off film empties the room
+  // of the crew and of Luana.
   "0.07": {
-    enter: set(true, true), leave: strike,
+    enter: () => {
+      set(true, true)();
+      const tome: [number, number] = [1.9, 3.0], leo: [number, number] = [.9, 1.6], dani: [number, number] = [.2, .9], luana: [number, number] = [-1.5, .8], rider: [number, number] = [-.8, 1.2];
+      const big: [number, number] = [1.3, .5], second: [number, number] = [2.9, 2.2], lookout: [number, number] = [3.6, 3.6];
+      put("leo", ...leo, toward(leo, tome), "handsUp"); put("dani", ...dani, toward(dani, tome), "handsUp");
+      taken = [put("luana", ...luana, toward(luana, tome), "cower"), put("coruja-rider", ...rider, toward(rider, luana)), put("tome", ...tome, toward(tome, leo)),
+        put("coruja-big", ...big, toward(big, leo)), put("coruja-lieutenant", ...second, toward(second, leo)), put("coruja-young", ...lookout, toward(lookout, leo))];
+    },
+    leave: strike,
     at: standing(-1, 1.6, Math.PI / 2), car, hour: SMALL_HOURS, weather: "clear",
-    shot: shot([-3, 1.7, 3.9], [2.4, 1.1, 1.6]),
+    shot: shot([-3.4, 1.7, 4.0], [.8, 1.1, 1.3]),
+    on: { "film:p04": async (ctx, row) => { ctx.ui.hint("Space · Skip"); ctx.ui.film(row.arg, row.note); for (const person of taken) { person.dispose(); cast.delete(person); } taken = []; await ctx.wait(1.2); } },
   },
   // Dawn on the lane under the house, Dani beside him. The prologue ends on the goal and hands the city over.
   "0.08": {

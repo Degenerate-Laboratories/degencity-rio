@@ -49,7 +49,8 @@ function clipFor(pose:Pose,person:CastPerson) {
   }
 }
 // Jam rules: these skins stay out of every public crowd (only the flagged-off clubs use them).
-export const adultOnly=new Set(["streetwalker","homeless-streetwalker","stripper"]);
+// Os Corujas stay out with them: the story places its gangsters by id.
+export const adultOnly=new Set(["streetwalker","homeless-streetwalker","stripper","corujas"]);
 const civilian=roster.filter(r=>r.group!=="service"&&!adultOnly.has(r.group));
 export function civilianId(seed:number,group?:string) {
   const choices=group?civilian.filter(r=>r.group===group):civilian;

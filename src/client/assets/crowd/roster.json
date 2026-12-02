@@ -308,5 +308,30 @@
     "id": "homeless-sw-beachfront",
     "grade": "polished",
     "group": "homeless-streetwalker"
+  },
+  {
+    "id": "tome",
+    "grade": "acceptable",
+    "group": "corujas"
+  },
+  {
+    "id": "coruja-big",
+    "grade": "acceptable",
+    "group": "corujas"
+  },
+  {
+    "id": "coruja-young",
+    "grade": "acceptable",
+    "group": "corujas"
+  },
+  {
+    "id": "coruja-rider",
+    "grade": "polished",
+    "group": "corujas"
+  },
+  {
+    "id": "coruja-lieutenant",
+    "grade": "acceptable",
+    "group": "corujas"
   }
 ]
