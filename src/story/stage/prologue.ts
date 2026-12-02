@@ -171,7 +171,7 @@ async function showerBeforeDinner(ctx: SceneContext) {
   await ctx.ui.black(true, .2);
   controller.setActive(false); ctx.world.hud(false);
   ctx.ui.objective();
-  casaProps.shower(true);
+  casaProps.shower(true, true);
   water = ctx.world.soundEnabled() ? shower() : () => {};
   ctx.cut(shot([3.69, 1.49, -3.60], [3.90, 1.82, -4.04], 52));
   await ctx.ui.black(false, .2);
@@ -327,19 +327,19 @@ export const prologueStage: Record<string, SceneStage> = {
     enter: () => {
       set(false, true)();
       casaProps.shower(true);
-      const luana = put("luana", 3.90, -3.88, -2.8, "idle", { face: true });
+      const luana = put("luana", 3.90, -3.88, toward([3.90,-3.88],[2.2,-1.4]), "idle", { face: true });
       luana.skin = "luana-towel";
       luana.gesture = "rinse";
     },
     leave: () => { stopShower(); strike(); },
-    at: standing(.9, 1.3, Math.PI / 2), car, hour: NIGHT - 2, weather: "clear",
+    at: standing(.53, 1.06, toward([.53,1.06],[3.90,-3.88])), car, hour: NIGHT - 2, weather: "clear",
     lines: { "0.03.01": { beat: ctx => { water = ctx.world.soundEnabled() ? shower() : () => {}; } } },
     on: { objective: async (ctx, row) => {
       ctx.ui.objective(row.strong);
       await press(ctx, 2.6, 2.38, "F · Look in the bag", 1.6);
       ctx.ui.objective();
       ctx.world.controller.setActive(false); ctx.world.hud(false);
-      ctx.cut(shot([3.13, 1.54, -3.49], [3.90, 1.45, -3.90], 39));
+      ctx.cut(shot([2.85, 1.48, -2.38], [3.90, 1.10, -3.88], 46));
       await ctx.wait(2.6);
       if (casaProps.bagContents) casaProps.bagContents.visible = true;
       ctx.cut(shot([2.28, 1.17, 2.85], [2.49, .84, 2.41], 37));
@@ -354,7 +354,7 @@ export const prologueStage: Record<string, SceneStage> = {
     // Past his shoulder to open and for the plan; between, each of them from beside the other.
     lines: {
       "0.04.01": { shot: glide(shot([.5, 1.38, .65], [1.0, 1.32, -.9], 38), HER4), toward: "leo" },
-      "0.04.02": { shot: HIM4 }, "0.04.03": { shot: HER4 }, "0.04.04": { shot: HIM4 }, "0.04.05": { shot: HER4 }, "0.04.06": { shot: HIM4 },
+      "0.04.02": { shot: shot([.57, 1.36, .40], [1.0, 1.25, -.9], 39) }, "0.04.03": { shot: HER4 }, "0.04.04": { shot: HIM4 }, "0.04.05": { shot: HER4 }, "0.04.06": { shot: HIM4 },
       "0.04.07": { shot: glide(HER4, shot([.58, 1.5, .05], [1.0, 1.5, -.9], 30)), mood: { sad: .6 } },
       "0.04.08": { shot: HIM4, mood: { sad: .4 } }, "0.04.09": { shot: HER4 },
       "0.04.10": { shot: glide(HIM4, shot([.72, 1.52, -.05], [.2, 1.55, .9], 30)), mood: { sad: .5, angry: .3 } },

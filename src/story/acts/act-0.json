@@ -165,7 +165,7 @@
           "kind": "event",
           "family": "door",
           "arg": "bathroom",
-          "note": "She goes into the bathroom, the door shuts and the water starts."
+          "note": "She goes into the bathroom, leaves the door open and starts the water."
         }
       ]
     },
@@ -185,7 +185,7 @@
         {
           "kind": "event",
           "family": "objective",
-          "note": "Look in her bag. On the kitchen table. As he opens it, cut briefly to Luana rinsing under the spray, then back to the bag.",
+          "note": "Look in her bag. On the kitchen table. As he opens it, show Luana in her towel and chain under the spray through the drawn-back curtain, then back to the bag.",
           "strong": "Look in her bag."
         },
         {

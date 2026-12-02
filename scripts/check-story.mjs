@@ -46,11 +46,16 @@ try {
     const a = await state(page);
     if (capture) await page.screenshot({ path: `${capture}/story-${a.scene}.png` });
     if (a.scene === "0.04") {
+      await page.waitForFunction(() => document.querySelector(".story-caption")?.textContent.includes("year of my salary"));
+      if (capture) await page.screenshot({ path: `${capture}/story-salary.png` });
       const wardrobe = await page.evaluate(() => {
         const luana = [...globalThis.__castPeople].find(p => p.kind === "story" && p.id === "luana");
-        return [luana?.actor?.id, !!luana?.actor?.vrm?.expressionManager?.getExpression("aa")];
+        const neck = luana?.actor?.bone("neck");
+        const point = neck?.getWorldPosition(neck.position.clone()).project(globalThis.__camera);
+        return [luana?.actor?.id, !!luana?.actor?.vrm?.expressionManager?.getExpression("aa"),
+          !!point && Math.abs(point.x) < .65 && Math.abs(point.y) < .8 && point.z > 0 && point.z < 1];
       });
-      assert.deepEqual(wardrobe, ["luana-towel", true], "Luana wears the speaking towel rig");
+      assert.deepEqual(wardrobe, ["luana-towel", true, true], "the salary line frames Luana’s towel rig and necklace");
     }
     if (a.scene === "0.07") {
       // Scene-skip alone passed when the drag-off had lost its entire soundtrack.

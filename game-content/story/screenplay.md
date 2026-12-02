@@ -80,13 +80,13 @@ Luana home with her handbag, hair still wet from the pool. Farofa gets to her fi
 - `0.02.10` LUANA: And my mother's roof? It rained on Caio's bed again.
 - `0.02.11` LÉO: Then Saturday I'm on your mother's roof with a hammer, and she can shout at me from below, the way she likes.
 - `0.02.12` LUANA (laughing, dropping the bag on the kitchen table): She does like it. Okay. Shower. Don't touch my stuff.
-- EVENT `door:bathroom` · She goes into the bathroom, the door shuts and the water starts.
+- EVENT `door:bathroom` · She goes into the bathroom, leaves the door open and starts the water.
 
 ### 0.03 · Don't Touch My Stuff
 **PLAY · INT. THE HOUSE · NIGHT**
 
 - `0.03.01` LÉO (to himself): "Don't touch my stuff." My charger has been in that bag since March.
-- EVENT `objective` · **Look in her bag.** On the kitchen table. As he opens it, cut briefly to Luana rinsing under the spray, then back to the bag.
+- EVENT `objective` · **Look in her bag.** On the kitchen table. As he opens it, show Luana in her towel and chain under the spray through the drawn-back curtain, then back to the bag.
 - EVENT `marker:bag-open` · STORY from here. Léo lays out the watch, earrings and an empty velvet box on the kitchen table.
 - `0.03.02` LÉO (digging): Towel. Goggles. My charger. I knew it.
 - `0.03.03` LÉO (lifting out a velvet box): And what are you? Joalheria Atlântica. A gold watch. Earrings. And a box with nothing in it.

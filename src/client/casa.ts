@@ -28,8 +28,8 @@ type Rect={x:number;z:number;w:number;d:number};
  * it; and `root`, the house's own group, which the cast stands in.
  */
 export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;bagContents?:T.Group;root?:T.Group;setDoor(open:boolean):void;
-  /** Luana in the shower: the bathroom door shut, the light on under it. */
-  shower(on:boolean):void;
+  /** Running spray. Only Léo closes the door for his optional shower. */
+  shower(on:boolean, closeDoor?:boolean):void;
   /** Farofa does his play bow, now. */
   pet():void;
   /** Farofa himself, for a scene that has him out of the room. */
@@ -63,17 +63,17 @@ let clock=0;
 
 // Short falling highlights make the water visible against the bathroom tile.
 let spray: T.LineSegments | undefined;
-const drops = 84;
+const drops = 126;
 function updateSpray(t: number) {
   if (!spray?.visible) return;
   const pos = spray.geometry.getAttribute("position") as T.BufferAttribute;
   for (let i = 0; i < drops; i++) {
     const jet = i % 14, angle = jet * 2.39996, radial = Math.sqrt((jet + .5) / 14);
-    const age = (t * (1.5 + .017 * jet) + Math.floor(i / 14) / 6 + jet * .171) % 1;
+    const age = (t * (1.5 + .017 * jet) + Math.floor(i / 14) / 9 + jet * .171) % 1;
     for (let end = 0; end < 2; end++) {
-      const fall = Math.min(1, age + end * .035) ** 1.55;
-      const radius = radial * (.055 + .135 * fall);
-      pos.setXYZ(i * 2 + end, Math.cos(angle) * radius, -1.8 * fall, Math.sin(angle) * radius + fall * .22);
+      const fall = Math.min(1, age + end * .055) ** 1.55;
+      const radius = radial * (.065 + .28 * Math.sqrt(fall));
+      pos.setXYZ(i * 2 + end, Math.cos(angle) * radius, -1.8 * fall, Math.sin(angle) * radius + Math.sqrt(fall) * .31);
     }
   }
   pos.needsUpdate = true;
@@ -110,12 +110,12 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     wall(k,"z",4.9,-4.5,-.4,.2,H,[[-3.3,-2.5,1.75,2.2]],O(S.brick),I(tiled));
     // ---- Partitions: bedroom, wash corner and bathroom behind the front room ----
     wall(k,"x",-.4,-4.8,0,.12,H,[[-1.15,-.25,0,2.05]],I(sala),I([S.ochre,1.02,S.yellow]));
-    wall(k,"x",-.4,0,2.2,.12,H,[[.3,1.6,0,2.15]],I(sala),I(S.brick));
+    wall(k,"x",-.4,0,2.2,.12,H,[[.3,1.90,0,2.15]],I(sala),I(S.brick));
     wall(k,"x",-.4,2.2,4.8,.12,H,[],I(sala),I(tiled));
     wall(k,"z",0,-4.3,-.46,.12,H,[],I(S.raw),I([S.ochre,1.02,S.yellow]));
     wall(k,"z",2.2,-4.3,-.46,.12,H,[[-1.8,-1,0,2.05]],I(tiled),I(S.brick));
     // The kitchen's patterned tiles over the counter, saved from three other jobs.
-    inn.quad(S.azulejo,[1.72,.9,-.33],[3.08,0,0],[0,.6,0],0,0);
+    inn.quad(S.azulejo,[1.94,.9,-.33],[2.86,0,0],[0,.6,0],0,0);
 
     // ---- Floors and the underside of the slab ----
     inn.floor(S.ceramic,-4.8,-.34,4.8,4.3,.004);inn.floor(S.oxide,-4.8,-4.3,-.06,-.46,.004);inn.floor(S.cement,.06,-4.3,2.14,-.46,.004);inn.floor(S.bath,2.26,-4.3,4.8,-.46,.004);
@@ -344,22 +344,31 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     tanque(k,.6,-4.03);washer(k,1.62,-4.05);washing(k,[.1,2.15,-3.1],[2.1,2.15,-3.1],21,3);
     k.part("column","paint",0x2d5fa8,1.86,.15,-3.3,.28,.3,.28);k.beam(0xb89364,[.2,0,-.62],[.14,1.35,-.56],.014,"paint");k.box(0xc8a24a,.2,.06,-.66,.26,.12,.05,"paint");
 
-    // The bathroom door: open against the wall, or shut on the shower with the light on behind it.
-    const bathDoor=new T.Group();bathDoor.position.set(2.2,0,-1.8);k.inner.add(bathDoor);
-    const bathLeaf=new T.Mesh(new T.BoxGeometry(.035,2.03,.8),flat(0x6d8f93,.8));bathLeaf.position.set(0,1.015,.4);bathLeaf.castShadow=true;bathDoor.add(bathLeaf);
-    const bathKnob=new T.Mesh(new T.SphereGeometry(.028,10,8),new T.MeshStandardMaterial({color:0xc9c9c9,roughness:.3,metalness:.9}));bathKnob.position.set(-.04,1,.72);bathDoor.add(bathKnob);
+    // Hinge on the near jamb so the open leaf clears the sightline from the wash corner.
+    const bathDoor=new T.Group();bathDoor.position.set(2.2,0,-1);k.inner.add(bathDoor);
+    const bathLeaf=new T.Mesh(new T.BoxGeometry(.035,2.03,.8),flat(0x6d8f93,.8));bathLeaf.position.set(0,1.015,-.4);bathLeaf.castShadow=true;bathDoor.add(bathLeaf);
+    const bathKnob=new T.Mesh(new T.SphereGeometry(.028,10,8),new T.MeshStandardMaterial({color:0xc9c9c9,roughness:.3,metalness:.9}));bathKnob.position.set(-.04,1,-.72);bathDoor.add(bathKnob);
     const glow=new T.Mesh(new T.PlaneGeometry(.8,.05),new T.MeshBasicMaterial({color:0xffd9a0,toneMapped:false}));glow.position.set(2.17,.012,-1.4);glow.rotation.set(-Math.PI/2,0,Math.PI/2);k.inner.add(glow);
     const jets = new T.BufferGeometry();
     jets.setAttribute("position", new T.BufferAttribute(new Float32Array(drops * 6), 3).setUsage(T.DynamicDrawUsage));
-    spray = new T.LineSegments(jets, new T.LineBasicMaterial({color:0xcbdce4, transparent:true, opacity:.46, depthWrite:false}));
+    spray = new T.LineSegments(jets, new T.LineBasicMaterial({color:0xc9edff, transparent:true, opacity:.76, depthWrite:false}));
     spray.position.set(3.9, 1.81, -4.04);
     spray.frustumCulled = false;
     k.inner.add(spray);
     const waterJets = spray;
-    casaProps.shower=on=>{waterJets.visible=on;bathDoor.rotation.y=on?0:1.45;glow.visible=on;};casaProps.shower(false);
+    casaProps.shower=(on,closeDoor=false)=>{waterJets.visible=on;bathDoor.rotation.y=closeDoor?0:-Math.PI / 2;glow.visible=on && closeDoor;};casaProps.shower(false);
 
     // ---- Bathroom ----
-    shower(k,3.9,-4.3,1.5,1.25);model(curtainUrl,k.inner,3.86,0,-3.03);
+    shower(k,3.9,-4.3,1.5,1.25);
+    model(curtainUrl,k.inner,3.86,0,-3.03,0,scene=>{
+      // Draw the pleats and rings to the far end of the full-width rail.
+      for(const part of scene.children){
+        if(part.name.startsWith("Pleated") || part.name.startsWith("Curtain_ring")){
+          part.scale.x*=.19;
+          part.position.x+=.69;
+        }
+      }
+    });
     put(-Math.PI/2,4.8,-1.6,(kit,x,z)=>toilet(kit,x,z));put(Math.PI,3.5,-.46,(kit,x,z)=>basin(kit,x,z));
     k.part("column","metal",0xa9acab,2.33,1.45,-2.6,.05,.013,.05,0,0,Math.PI/2);k.box(0x2d6fb0,2.36,1.12,-2.6,.03,.62,.34);
 
