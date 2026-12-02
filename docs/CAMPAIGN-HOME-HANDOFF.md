@@ -9,7 +9,7 @@
 Built: the house (`src/client/casa.ts`, `casa-kit.ts`, 704 KB of models in `src/client/assets/home`), the restaged prologue with an opening shot over the favela, optional tidying, the dog. Checked in Chrome: all eight scenes play, every doorway and the walk to the hill are passable, the balcony rail and landing hold the player, WebGL2 draws the house, the frame time at home is 6.3 ms median.
 
 Open:
-- Loading. Nothing here is done yet: the home still waits for the whole city (20.44 s cold on 20 Mbps).
+- Loading, first pass done. Cold on 20 Mbps / 60 ms the opening shot is on screen at 15.8 s (the same point was 20.4 s) with 28.2 MB fetched before the first frame (was 39.5 MB). The game's code now arrives before the big preloads (it runs at 2.5 s, was 11.7 s); the campaign boots at Santa Marta and not Lapa; the sharp sky, traffic lanes, story car and shore sounds follow the first frame. The connection is the limit from here: every further second is about 2.5 MB that the first frame must stop waiting for. The largest are the street deck (5.2 MB, one file for the whole city), the shore map (2.1 MB), the pistol (1.35 MB) and the wound art (0.9 MB). Under 10 s needs the deck split by tile and the cars, gun and wounds built after the opening shot starts.
 - The loveseat and stove from the Unreal pack are left out until their licence is matched; a sofa and stove built in code stand in.
 - Night and dawn captures, offline replay with the house in the build, and the three cleanup states by hand.
 

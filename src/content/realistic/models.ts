@@ -9,6 +9,7 @@ import {
 } from "three/webgpu";
 import type { Object3D } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import lia from "./assets/lia.glb?url";
 import bia from "./assets/bia.glb?url";
 import davi from "./assets/davi.glb?url";
@@ -171,7 +172,7 @@ export function spinRealisticVehicleWheels(model: Group, roll: number): boolean 
 export async function loadRealisticReviewModel(id: string): Promise<Group | null> {
   const asset = getRealisticReviewAsset(id);
   if (!asset) return null;
-  const { scene: model } = await new GLTFLoader().loadAsync(asset.url);
+  const { scene: model } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(asset.url);
   const vehicle = id === "hatchback" || id === "response-sedan" || id === "van";
   if (vehicle && id !== "van") model.rotation.y = Math.PI / 2;
   if (id === "radio-horizonte") {

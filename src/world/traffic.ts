@@ -1,3 +1,4 @@
+import {booted} from "./booted";
 import {createTrafficArt} from "./traffic-art";
 import {dimensions,lorry,trafficPaint,wildMix,type BodyType,type TrafficPose} from "./traffic-fleet";
 import { makeNetwork, planTurn, turnPose, busRoad, type Lane, type Turn } from "./traffic-network";
@@ -1351,7 +1352,8 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     }
   }
 
-  loadLanes().then(g=>{
+  // The lane graph is 2 MB: it follows the first frame, and the streets fill a moment after it.
+  booted.then(()=>loadLanes()).then(g=>{
     setup(g);
     if(pending){const [view,parking]=pending;pending=undefined;reset(view,parking);}
   }).catch(error=>console.error("traffic: lanes.bin did not load",error));

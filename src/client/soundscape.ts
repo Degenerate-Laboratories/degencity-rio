@@ -1,10 +1,15 @@
 import * as T from "three/webgpu";
 import {SoundScape} from "../../vendor/coast/audio/SoundScape.js";
+import {booted} from "../world/booted";
 
 /** WaterPro v2 recorded soundscape: spatial surf, wash and backwash along the nearest shore, wind, palms,
  * birds and gulls. The mixer opens its own audio context on the Play gesture. */
 export function createSoundscape() {
   const sound=new SoundScape({baseUrl:new URL("./sound/coast/",document.baseURI).href,host:{}});
+  // The shore recordings are 1.7 MB. Until the first frame is up the mixer is told they are still on their way.
+  const mixer=sound as unknown as {_want(name:string):unknown},want=mixer._want.bind(sound);let fetching=false;
+  mixer._want=name=>fetching?want(name):undefined;
+  void booted.then(()=>{fetching=true;});
   const forward=new T.Vector3(),up=new T.Vector3();
   let under=false;
   return {

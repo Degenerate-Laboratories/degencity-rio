@@ -1,4 +1,3 @@
-import "./preload";
 import {og} from "@opengamehq/sdk";
 // The OpenGame handshake starts first, before the world loads; off OpenGame it resolves at once and does nothing.
 void og.init();

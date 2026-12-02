@@ -2,6 +2,8 @@ import * as T from "three/webgpu";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import {cameraPosition,exp,fog as fogged,max,mix,positionWorld,select,uniform} from "three/tsl";
 import coastalSky from "../world/assets/sky/coastal-sky.hdr?url";
+import {booted} from "../world/booted";
+import coastalSkySmall from "../world/assets/sky/coastal-sky-1k.hdr?url";
 import {cityNight,cityWet} from "../world/city-materials";
 
 // The HDR panorama has an unclipped sun at azimuth +34°, elevation 48°.
@@ -23,9 +25,12 @@ const smooth=(a:number,b:number,x:number)=>{const t=Math.min(1,Math.max(0,(x-a)/
  * shelved in docs/WORLD.md.
  */
 export async function lightWorld(scene:T.Scene) {
-  const sky=await new HDRLoader().loadAsync(coastalSky);
+  // A quarter-size sky lights the scene and stands behind it at first: the full panorama is 5.5 MB and takes its
+  // place behind the scene once the first frame is up. The light stays on the small one.
+  const sky=await new HDRLoader().loadAsync(coastalSkySmall);
   sky.mapping=T.EquirectangularReflectionMapping;
   scene.background=sky;scene.environment=sky;
+  void booted.then(()=>new HDRLoader().loadAsync(coastalSky)).then(full=>{full.mapping=T.EquirectangularReflectionMapping;scene.background=full;},()=>{});
   scene.backgroundIntensity=.89;scene.environmentIntensity=.55;
   // Humid coastal haze in place of plain exponential fog. The wet air lies along the shore and thins with height
   // (by e every 260 m), so the street fades into the far hills while a view from the hills or a helicopter stays

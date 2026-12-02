@@ -1,20 +1,33 @@
 import {
-  Box3, BufferGeometry, Group, Material, Mesh, MeshPhysicalMaterial, Object3D, Vector3,
+  Box3, BufferAttribute, BufferGeometry, Group, Material, Mesh, MeshPhysicalMaterial, Object3D, Vector3,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createVehicle } from "../content/models/vehicles";
 import hatchbackUrl from "../content/realistic/assets/compact-hatchback.glb?url";
+import { booted } from "./booted";
 import type { CarMotion, DrivingSurface } from "./driving";
 
 const wheelHardware = /alloy_five_spoke|center_cap|lug_\d|sculpted_tyre|valve_stem/i;
 const tire = /sculpted_tyre/i;
 let carTemplate: Promise<Group> | undefined;
 
+// The model ships with 16-bit positions, normals and some UVs. Moving and merging the parts below needs floats.
+function floats(geometry: BufferGeometry) {
+  for (const [name, from] of Object.entries(geometry.attributes)) {
+    if (from.array instanceof Float32Array) continue;
+    const n = from.itemSize, to = new Float32Array(from.count * n);
+    for (let i = 0; i < to.length; i++) to[i] = from.getComponent(i / n | 0, i % n);
+    geometry.setAttribute(name, new BufferAttribute(to, n));
+  }
+  return geometry;
+}
+
 // The Innerscene CC0 hatchback's hardware is stored as individual meshes in
 // model space. Batch by material and axle once, sharing buffers across visits.
 async function buildTemplate() {
-  const { scene } = await new GLTFLoader().loadAsync(hatchbackUrl);
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(hatchbackUrl);
   scene.rotation.y = Math.PI / 2;
   scene.updateMatrixWorld(true);
   const bounds = new Box3().setFromObject(scene, true);
@@ -51,7 +64,7 @@ async function buildTemplate() {
       material.opacity = material.name.startsWith("glass") ? 0.53 : 0.76;
       material.depthWrite = false;
     }
-    const geometry = node.geometry.clone().applyMatrix4(node.matrixWorld);
+    const geometry = floats(node.geometry.clone()).applyMatrix4(node.matrixWorld);
     geometry.translate(-pivot.x, -pivot.y, -pivot.z);
     if (!batches.has(owner)) batches.set(owner, new Map());
     const materials = batches.get(owner)!;
@@ -103,7 +116,7 @@ export function createCarArt() {
     });
   }
   bindWheels(proxy);
-  carTemplate ??= buildTemplate().catch(error => { carTemplate = undefined; throw error; });
+  carTemplate ??= booted.then(buildTemplate).catch(error => { carTemplate = undefined; throw error; });
   carTemplate.then(template => {
     if (!alive || !proxy) return;
     vehicle.remove(proxy);

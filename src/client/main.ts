@@ -1,6 +1,8 @@
+import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
 import {region} from "../world/regional";
+import {bootDone} from "../world/booted";
 import {createRegionalCity} from "../world/regional-city";
 import {createAqueduct,archesView} from "../world/lapa-aqueduct";
 import {createOcean} from "../world/ocean";
@@ -658,7 +660,8 @@ async function boot() {
   performance.mark("boot:ocean");
   track(start.x,start.z);controller.setActive(false);
   // ?at=<map stop> opens the world there, for review links such as /?start=1&at=copa.
-  const at=new URLSearchParams(location.search).get("at");
+  // The prologue opens at the top of Santa Marta: bring that hill in behind the loading screen, not Lapa.
+  const at=new URLSearchParams(location.search).get("at")??(campaign||storyStart?.startsWith("0.")?"hillside":null);
   if(landmarks.some(d=>d.id===at))travel(at as MapStop);
   if(lap){travel(("race-"+lap) as MapStop);controller.ride();traffic.group.visible=false;requested=true;}
   // The preview may start part-way round. Bring the city in around the car before the first frame.
@@ -690,7 +693,7 @@ async function boot() {
   graphics=createGraphicsPanel(renderer,scene,ocean.post,resize);el("graphics-button").onclick=()=>graphics?.toggle();
   await renderer.setAnimationLoop(frame);
   performance.mark("boot:loop");
-  ready = true; canvas.dataset.ready="true";
+  ready = true; canvas.dataset.ready="true";bootDone();
   if (requested) begin();
   if (import.meta.env.PROD && "serviceWorker" in navigator) {
     void navigator.serviceWorker.register(new URL("./sw.js",document.baseURI).href,{updateViaCache:"none"})
