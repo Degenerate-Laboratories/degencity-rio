@@ -35,7 +35,7 @@ export function createDialogueVoice(muted: () => boolean) {
         current = ctx.createBufferSource(); current.buffer = buffer; current.connect(output); current.start(); started = ctx.currentTime; decoding = false;
       };
       if (clip.buffer) play(clip.buffer);
-      else if (clip.bytes) decoding = true, void ctx.decodeAudioData(clip.bytes.slice(0)).then(buffer => { clip.buffer = buffer; clip.bytes = undefined; play(buffer); }).catch(() => {});
+      else if (clip.bytes) decoding = true, void ctx.decodeAudioData(clip.bytes.slice(0)).then(buffer => { clip.buffer = buffer; clip.bytes = undefined; play(buffer); }).catch(() => { if (id === said) decoding = false; });
       return clip.seconds * 1000;
     },
     /** Seconds into the clip now being heard, for a face that moves with it: 0 while it decodes, undefined when no clip is coming or the audio is not running. */

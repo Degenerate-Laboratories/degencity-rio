@@ -54,7 +54,8 @@ function walk(ctx: SceneContext, person: CastPerson | undefined, marks: [number,
   walking.get(person)?.();
   const at = person.root.position, last = marks.at(-1) ?? [at.x, at.z], facing = () => face ? toward(last, face) : person.root.rotation.y;
   let i = 0;
-  if (marks.length) { person.gesture = undefined; person.pose = "walk"; }
+  // The walk clip strides at 1.4 metres a second.
+  if (marks.length) { person.gesture = undefined; person.pose = "walk"; person.speed = pace / 1.4; }
   // Turns toward a heading the short way round, and says how far off it still is.
   const swing = (to: number, dt: number) => { const d = Math.atan2(Math.sin(to - person.root.rotation.y), Math.cos(to - person.root.rotation.y)); person.root.rotation.y += d * Math.min(1, 6 * dt); return Math.abs(d); };
   const arrive = () => { stop(); walking.delete(person); at.x = last[0]; at.z = last[1]; person.root.rotation.y = facing(); person.pose = then; };
@@ -267,6 +268,18 @@ const HER4 = shot([.5, 1.5, .3], [1.0, 1.5, -.9], 32), HIM4 = shot([.8, 1.5, -.2
 const glide = (from: ReturnType<typeof shot>, to: ReturnType<typeof shot>) => ({ ...from, to });
 /** Someone in the scene's cast, by id. */
 const on = (id: string) => [...cast].find(person => person.id === id);
+// Scene 0.07's way out, set off once: Tomé to the front door, and the enforcer and the rider walking Luana after him.
+let gone = false;
+function out(ctx: SceneContext) {
+  if (gone) return;
+  gone = true;
+  const luana = on("luana");
+  if (luana) luana.gesture = undefined;
+  walk(ctx, on("tome"), [[4.15, 3.9], [4.2, 4.55]], LEO7);
+  walk(ctx, luana, [[1.2, 3.0], [4.0, 3.35]], LEO7, "cower", .95);
+  walk(ctx, on("coruja-rider"), [[.7, 3.25], [3.45, 3.55]], [4.2, 4.55], "idle", .95);
+  walk(ctx, on("coruja-big"), [[1.5, 2.6], [4.6, 3.5]], [4.2, 4.55], "idle", 1.05);
+}
 
 export const prologueStage: Record<string, SceneStage> = {
   // Léo alone on his balcony at dusk, the city in front of him and the weekend's mess behind.
@@ -344,6 +357,7 @@ export const prologueStage: Record<string, SceneStage> = {
   "0.07": {
     enter: () => {
       set(true, true)();
+      gone = false;
       if (casaProps.dog) casaProps.dog.visible = false;
       put("leo", ...LEO7, toward(LEO7, [-1.9, 3.7]), "handsUp", { face: true }).mood = { sad: .35, angry: .3 };
       put("dani", ...DANI7, toward(DANI7, [-1.9, 3.7]), "handsUp", { face: true }).mood = { sad: .8 };
@@ -361,7 +375,8 @@ export const prologueStage: Record<string, SceneStage> = {
     lines: {
       // Past the two with their hands up to the man in the balcony door, and in on him as he turns.
       "0.07.01": { shot: glide(shot([2.2, 1.7, .9], [-1.9, 1.35, 3.7], 50), shot([.6, 1.55, 2.4], [-1.9, 1.5, 3.7], 38)), gesture: "idle",
-        beat: async ctx => { await ctx.wait(3.3); const tome = on("tome"); if (tome) tome.gesture = undefined; walk(ctx, tome, [], LEO7); } },
+        // Unless the line was skipped and he is already on his way in to her.
+        beat: async ctx => { const tome = on("tome"); await ctx.wait(3.3); if (!tome || walking.has(tome) || tome.root.position.z !== 3.7) return; tome.gesture = undefined; walk(ctx, tome, [], LEO7); } },
       // He comes in to her; from beside her, low.
       "0.07.02": { shot: glide(shot([-1.45, .95, 1.25], [-1.75, 1.5, 3.4], 42), shot([-1.45, .95, 1.25], [-1.6, 1.5, 2.9], 42)), toward: "luana",
         beat: ctx => walk(ctx, on("tome"), [[-1.55, 2.95]], LUANA7, "idle", .7) },
@@ -378,24 +393,24 @@ export const prologueStage: Record<string, SceneStage> = {
         beat: async ctx => {
           bark();
           await ctx.wait(1.6);
+          if (gone) return;
           const luana = on("luana");
           if (luana) luana.gesture = undefined;
           walk(ctx, on("coruja-big"), [[-1.1, 2.4]], LUANA7);
           await ctx.wait(1.2);
-          walk(ctx, on("tome"), [[4.15, 3.9], [4.2, 4.55]], LEO7);
-          walk(ctx, luana, [[1.2, 3.0], [4.0, 3.35]], LEO7, "cower", .95);
-          walk(ctx, on("coruja-rider"), [[.7, 3.25], [3.45, 3.55]], [4.2, 4.55], "idle", .95);
-          walk(ctx, on("coruja-big"), [[1.5, 2.6], [4.6, 3.5]], [4.2, 4.55], "idle", 1.05);
+          out(ctx);
           bark();
         } },
       // His hands come down, and the lieutenant comes over.
       "0.07.10": { shot: glide(shot([.6, 1.5, 2.5], [.7, 1.58, 1.1], 30), shot([.62, 1.52, 2.2], [.7, 1.58, 1.1], 30)), toward: "tome", gesture: "argue", mood: { angry: .5, sad: .5 },
-        beat: ctx => { const leo = on("leo"); if (leo) leo.pose = "idle"; walk(ctx, on("coruja-lieutenant"), [[1.9, 1.5]], LEO7); } },
+        beat: ctx => { const leo = on("leo"); if (leo) leo.pose = "idle"; walk(ctx, on("coruja-lieutenant"), [[2.0, .9]], LEO7); } },
       // The door from inside the room, Tomé in it over the three: where the drag-off film opens.
-      "0.07.11": { shot: shot([3.3, 1.5, 2.2], [4.0, 1.5, 3.35], 30), toward: "leo", gesture: "idle", beat: () => settle() },
-      // She gets her head up and round to him.
-      "0.07.12": { shot: shot([3.45, 1.5, 2.5], [4.0, 1.52, 3.35], 30), toward: "leo", beat: () => { settle(); const luana = on("luana"); if (luana) luana.pose = "idle"; bark(); } },
-      "0.07.13": { shot: glide(shot([1.0, 1.5, 2.5], [.7, 1.58, 1.1], 30), shot([.9, 1.52, 2.15], [.7, 1.58, 1.1], 30)), toward: "luana", gesture: "idle", mood: { sad: .7 } },
+      "0.07.11": { shot: shot([3.3, 1.5, 2.2], [4.0, 1.5, 3.35], 30), toward: "leo", gesture: "idle", beat: ctx => { out(ctx); settle(); } },
+      // She gets her head up and round to him, and he turns to her.
+      "0.07.12": { shot: shot([3.45, 1.5, 2.5], [4.0, 1.52, 3.35], 30), toward: "leo",
+        beat: ctx => { out(ctx); settle(); const luana = on("luana"); if (luana) luana.pose = "idle"; walk(ctx, on("leo"), [], [4.0, 3.35]); bark(); } },
+      // From the door's side, now that he faces it.
+      "0.07.13": { shot: glide(shot([1.9, 1.5, 2.15], [.7, 1.58, 1.1], 30), shot([1.6, 1.52, 1.9], [.7, 1.58, 1.1], 30)), toward: "luana", gesture: "idle", mood: { sad: .7 } },
     },
     on: { "film:p04": async (ctx, row) => { ctx.ui.hint("Space · Skip"); ctx.ui.film(row.arg, row.note); for (const person of taken) { person.dispose(); cast.delete(person); } taken = []; await ctx.wait(1.2); } },
   },

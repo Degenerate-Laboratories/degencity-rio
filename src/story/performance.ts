@@ -48,19 +48,19 @@ const aim = new T.Vector3(), from = new T.Vector3(), dir = new T.Vector3(), face
   q = new T.Quaternion(), parent = new T.Quaternion(), still = new T.Quaternion(), bind = new T.Matrix4();
 const clamp = (v: number, most: number) => Math.max(-most, Math.min(most, v));
 
-/** The head bone's rotation in the body's frame as the skin was bound, standing straight and facing +z. */
+/** What undoes the head bone's rotation in the body's frame as the skin was bound, standing straight and facing +z. */
 function boundHead(actor: Actor, head: T.Object3D) {
   let found: T.Quaternion | undefined;
   actor.root.traverse(node => {
     const skeleton = (node as T.SkinnedMesh).skeleton, at = skeleton?.bones.indexOf(head as T.Bone) ?? -1;
-    if (!found && at >= 0) found = new T.Quaternion().setFromRotationMatrix(bind.copy(skeleton.boneInverses[at]).invert());
+    if (!found && at >= 0) found = new T.Quaternion().setFromRotationMatrix(bind.copy(skeleton.boneInverses[at]).invert()).invert();
   });
   return found ?? new T.Quaternion();
 }
 
 /** One person's frame work, on their rig once its clip is posed: mouth, blink, head and eyes, then the face applied. */
 function performer(person: CastPerson) {
-  let blink = untilBlink(), yaw: number | undefined, pitch = 0, on: Actor | undefined, bound = new T.Quaternion();
+  let blink = untilBlink(), yaw: number | undefined, pitch = 0, on: Actor | undefined, unbound = new T.Quaternion();
   // What the clip posed on the neck and head, and what this wrote over it: the mixer leaves a bone alone while its
   // clip holds it still, so each frame starts from the clip's own pose.
   const posed = [new T.Quaternion(), new T.Quaternion()], wrote = [new T.Quaternion(), new T.Quaternion()], felt = MOODS.map(() => 0);
@@ -78,13 +78,13 @@ function performer(person: CastPerson) {
     }
     let looking = false;
     if (head) {
-      if (on !== actor) { on = actor; bound = boundHead(actor, head); yaw = undefined; }
+      if (on !== actor) { on = actor; unbound = boundHead(actor, head); yaw = undefined; }
       const bones = [neck, head];
       bones.forEach((bone, i) => { if (bone) { if (bone.quaternion.equals(wrote[i])) bone.quaternion.copy(posed[i]); else posed[i].copy(bone.quaternion); } });
       (neck ?? head).updateWorldMatrix(false, true);
       // Where the clip has the face pointing, in the body's own frame, which faces +z.
       actor.root.getWorldQuaternion(body);
-      still.copy(body).invert().multiply(head.getWorldQuaternion(q)).multiply(bound.clone().invert());
+      still.copy(body).invert().multiply(head.getWorldQuaternion(q)).multiply(unbound);
       const chin = CHIN[person.id] ?? 0;
       faces.set(0, Math.sin(chin), Math.cos(chin)).applyQuaternion(still);
       let toYaw = Math.atan2(faces.x, faces.z), toPitch = Math.asin(clamp(faces.y, 1));
@@ -99,9 +99,12 @@ function performer(person: CastPerson) {
       }
       const k = yaw === undefined ? 1 : 1 - Math.exp(-EASE * dt);
       yaw = (yaw ?? 0) + (toYaw - (yaw ?? 0)) * k; pitch += (toPitch - pitch) * k;
-      // Half the turn from where the clip faces to there on the neck, and the head carries the rest, about the body's axes.
+      // Half the turn from where the clip faces to there on the neck, and the head carries the rest, about the body's
+      // axes; all of it on the head where a rig has no neck.
       want.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-      half.setFromUnitVectors(faces, want).slerp(q.identity(), .5).premultiply(body).multiply(q.copy(body).invert());
+      half.setFromUnitVectors(faces, want);
+      if (neck) half.slerp(q.identity(), .5);
+      half.premultiply(body).multiply(q.copy(body).invert());
       bones.forEach((bone, i) => {
         if (!bone) return;
         bone.getWorldQuaternion(q).premultiply(half);
@@ -162,7 +165,8 @@ export function speak(line: LineRow, staged: LineStage | undefined, clock: () =>
     bound!.apply(sampleFace({ fps: curves.fps, channels: curves.channels, offset: at[0], frameCount: at[1] }, curves.bytes, clock() ?? own, samples!));
     own += dt;
   };
-  const gesture = staged?.gesture ?? (person.pose === "idle" && !person.gesture ? TALK[turn++ % TALK.length] : undefined), before = person.gesture;
+  // Someone walking keeps walking.
+  const gesture = person.pose === "walk" ? undefined : staged?.gesture ?? (person.pose === "idle" && !person.gesture ? TALK[turn++ % TALK.length] : undefined), before = person.gesture;
   if (gesture) person.gesture = gesture;
   const said = mouth;
   return () => {
