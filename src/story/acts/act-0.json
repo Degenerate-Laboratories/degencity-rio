@@ -9,6 +9,12 @@
       "slug": "INT. LÉO AND LUANA'S HOUSE, TOP OF SANTA MARTA · DUSK",
       "rows": [
         {
+          "kind": "event",
+          "family": "shot",
+          "arg": "arrive",
+          "note": "Blue hour over Santa Marta, the first windows lit. The camera comes in over the roofs of the favela, the wires and the kites, to a pink house at the top of the hill and its balcony, and stops at the balcony door. Title: Santa Marta."
+        },
+        {
           "kind": "line",
           "id": "0.01.01",
           "speaker": "LUANA",

@@ -23,7 +23,7 @@ const shot = (from: [number, number, number], to: [number, number, number]) => (
 const car: Pose = { x: -1431.6, z: 3862.5, yaw: 2.746 };
 // The lane under the house, heading downhill.
 const lane: Pose = { x: -1570.2, z: 3409.8, yaw: 2.0 };
-const DUSK = 17.7, NIGHT = 23, SMALL_HOURS = 3.2, DAWN = 6.2;
+const DUSK = 18, NIGHT = 23, SMALL_HOURS = 3.2, DAWN = 6.2;
 
 // The cast on their marks. A person is the house's for the scene that put them there and leaves with it.
 const cast = new Set<CastPerson>();
@@ -83,6 +83,30 @@ const tidy: Beat = async (ctx, row) => {
   ctx.ui.objective();
 };
 
+// The opening shot: in over the roofs of the favela to the house at the top of it and its lit balcony.
+const arrive: Beat = async (ctx) => {
+  const { controller } = ctx.world, seconds = 12;
+  const from = [-46, 26, 150], to = [-1.7, 1.95, 9.6], look = [[-6, -6, 40], [-1.8, 1.45, 0]];
+  const mix = (a: number[], b: number[], k: number) => a.map((v, i) => v + (b[i] - v) * k) as [number, number, number];
+  let t = 0;
+  // Slow out of the wide view, slower still into the balcony.
+  const frame = () => { const u = Math.min(1, t / seconds), k = u * u * (3 - 2 * u); ctx.cut(shot(mix(from, to, k), mix(look[0], look[1], Math.min(1, k * 1.6)))); };
+  controller.setActive(false);
+  ctx.world.hud(false);
+  frame();
+  const stop = ctx.eachFrame(dt => { t += dt; frame(); });
+  await ctx.wait(1.2);
+  ctx.ui.title("Santa Marta");
+  await ctx.wait(seconds - 1.2);
+  // Through black to his own eyes, looking back the way the camera came.
+  await ctx.ui.black(true, .3);
+  stop();
+  ctx.rig.release();
+  controller.setActive(true);
+  ctx.world.hud(true);
+  await ctx.ui.black(false, .5);
+};
+
 const LEO: [number, number] = [-2.9, 3.5], LUANA: [number, number] = [-1.5, 4.25];
 
 export const prologueStage: Record<string, SceneStage> = {
@@ -90,7 +114,7 @@ export const prologueStage: Record<string, SceneStage> = {
   "0.01": {
     enter: set(false, false, true),
     at: standing(-1.8, 1.2, 0), car, hour: DUSK, weather: "clear",
-    on: { objective: tidy },
+    on: { "shot:arrive": arrive, objective: tidy },
   },
   // Luana is home. The two of them at the balcony door, the city behind them, seen from the kitchen.
   "0.02": {

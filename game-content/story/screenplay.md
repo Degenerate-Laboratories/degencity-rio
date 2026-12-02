@@ -51,6 +51,7 @@ The game opens as a boyfriend simulator and stops being one. Léo, 37, and Luana
 
 A front room and kitchen open to a balcony over the favela and the bay; behind them a bedroom, a wash corner and a bathroom. Two couches that do not match, a gas range, a clay water filter, the dog's bed by the balcony door. The mess of a man alone for a weekend. Tidying is his to do or leave: the scene goes on when he waits for her at the balcony rail.
 
+- EVENT `shot:arrive` · Blue hour over Santa Marta, the first windows lit. The camera comes in over the roofs of the favela, the wires and the kites, to a pink house at the top of the hill and its balcony, and stops at the balcony door. Title: Santa Marta.
 - `0.01.01` LUANA (PHONE): Leaving the pool now. Twenty minutes. Is our palace clean?
 - `0.01.02` LÉO: Spotless. Like a hotel.
 - `0.01.03` LUANA (PHONE): Liar. I can hear the pizza box from here.

@@ -85,7 +85,8 @@ async function run(name, query, drive, { frames = 300, during } = {}) {
 }
 
 try {
-  await run("lapa foot ", "", false);
+  await run("home      ", "story=0.01", false);
+  await run("lapa foot ", "freeroam", false);
   await run("copa foot ", "at=copa", false);
   await run("copa drive", "at=copa", true);
   await run("copa air  ", "at=copa&eye=150,1", false);

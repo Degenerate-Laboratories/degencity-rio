@@ -170,3 +170,11 @@ https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html
 Weapon geometry adapted from Low Poly Weapon Asset Pack by r2detta, CGTrader Royalty Free
 License (no AI). In-game meshes have new grip transforms and materials.
 https://www.cgtrader.com/free-3d-models/military/gun/low-poly-weapon-pack-88cf7ded-0c53-4f91-bf06-62c7ea06e79b
+Farofa, the dog at Léo and Luana's house, is the German Shepherd by RetroStyle Games, used under the publisher's
+licence for finished games, with its idle, play and walk clips. DegenCity Rio reserves standalone asset redistribution.
+https://retrostylegames.itch.io/german-shepherd-3d-dog-model-free
+The wooden settee is Painted Wooden Sofa by Kirill Sannikov and the bananas are by Alexander Shulha, both Poly Haven, CC0 1.0.
+https://polyhaven.com/a/painted_wooden_sofa
+https://polyhaven.com/a/bananas
+The house itself, its furniture, fittings and surfaces are built and painted in code. The dog's bed, bowls and rope, the
+shirt, towel and shower curtain are project originals modelled in Blender.
