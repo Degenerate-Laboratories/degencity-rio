@@ -60,7 +60,7 @@ try {
     ctx.state=readCampaign(JSON.parse(JSON.stringify(ctx.state)));tick();
     assert(ctx.state.steps.fetchPhase===2,"Reload after payment lost the dog");
     task();tick();assert(ctx.state.ending==="Fetch","Throwing the ball did not end the route");
-    assert(ctx.notices.join()==="Achievement unlocked · Good Boy","Farofa’s first ball throw did not earn Good Boy");
+    assert(localStorage.getItem("rio-good-boy:local")==="earned","Farofa’s first ball throw did not earn Good Boy");
 
     reset();phone("the collector");task();task();assert(ctx.balance===20_040,"Wrong collector payout");
     phone("armoured");task();assert(!ctx.state.flags.vanPaid,"Van outside its window");

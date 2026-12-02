@@ -5,7 +5,7 @@ import dogUrl from "../client/assets/home/dog.glb?url";
 import { CastPerson } from "../client/cast-person";
 import { ridge, mark, makeRidgeSet, compoundGate,eastGate,terrace,kennel,annex,vault,gen,dinner } from "./coruja-set";
 import { makeGuard, clearGuards, type GuardPost } from "./coruja-crew";
-import type {CampaignContext,MissionAction,MissionRoute,Place} from "./types";
+import type {CampaignContext,MissionAction,MissionRoute,Place,ShotAsset} from "./types";
 
 export { compoundGate,eastGate,terrace,dinner } from "./coruja-set";
 let activeSet:ReturnType<typeof makeRidgeSet>|undefined;
@@ -76,9 +76,9 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
       ? {...openSafe,label:"Hold the office · "+Math.ceil(60-elapsed)+" s on the lock"}:openSafe;
   }
 }
-export function createCompound():MissionRoute{
+export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
   let set:ReturnType<typeof makeRidgeSet>|undefined,luana:CastPerson|undefined,dog:T.Group|undefined;
-  let mixer:T.AnimationMixer|undefined,dogTried=false,alarm=false,clock=0;
+  let mixer:T.AnimationMixer|undefined,dogTried=false,retryDog=0,alarm=false,clock=0;
   const guards:ReturnType<typeof makeGuard>[]=[];
   let distant=true;
   function build(ctx:CampaignContext){
@@ -90,11 +90,13 @@ export function createCompound():MissionRoute{
     const boss=makeGuard(ctx,{...post("tome","tome",-1,-16.1,0),boss:true});guards.push(boss);
     if(!f.luanaMoved || f.rivalAssault || f.policeAssault){
       luana=new CastPerson("luana","guest",ctx.scene,14);
+      luana.face=true;
       luana.root.position.set(annex.x,ctx.ground(annex.x,annex.z),annex.z-4.4);luana.pose=f.luanaFree?"idle":"cower";
     }
   }
-  function loadHound(){
-    if(!dogTried){
+  function loadHound():ReturnType<ShotAsset>{
+    if(dog)return "ready";
+    if(set&&!dogTried&&performance.now()>=retryDog){
       dogTried=true;
       const parent=set!.group;
       void new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(dogUrl).then(({scene,animations})=>{
@@ -103,11 +105,13 @@ export function createCompound():MissionRoute{
         mixer=new T.AnimationMixer(dog);
         const idle=animations.find(a=>a.name==="idle-breathing")??animations[0];
         if(idle)mixer.clipAction(idle).play();
-      }).catch(()=>{dogTried=false;});
+      }).catch(()=>{dogTried=false;retryDog=performance.now()+2000;});
     }
+    return retryDog?"failed":"loading";
   }
   function clearPeople(){clearGuards(guards);luana?.dispose();luana=undefined;}
   return {
+    dogStatus:loadHound,
     objective:compoundObjective,
     actions(ctx){
       if(ctx.state.opening!=="routes" || ctx.state.ending)return [];

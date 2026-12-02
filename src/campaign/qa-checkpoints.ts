@@ -1,7 +1,7 @@
 import {dawn, deadline, freshCampaign, posto} from "./save";
 import {aurelioBar} from "./rival";
 import {compoundGate, eastGate} from "./coruja-set";
-import {dudaStand, crashSite} from "./clues";
+import {dudaStand, openingKerb} from "./clues";
 import {marchStart, stationExit} from "./police-places";
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
@@ -12,7 +12,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   const route=()=>{campaign.opening="routes";campaign.flags.nandoRang=true;at={...posto,yaw:0};};
   switch(id){
     case "dawn":break;
-    case "crash":campaign.opening="crash";at={...crashSite,yaw:0};break;
+    case "crash":campaign.opening="crash";at={...openingKerb,yaw:0};break;
     case "leads":route();break;
     case "police":route();campaign.track="police";at={...stationExit,yaw:0};break;
     case "march":route();campaign.track="police";campaign.steps.policeStep=4;at={...marchStart,yaw:0};break;

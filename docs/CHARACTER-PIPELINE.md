@@ -44,8 +44,10 @@ The staging tool checks source hashes and the rig hierarchy before baking idle, 
 
 ## Prologue close-ups · December 2
 
-Luana’s bathroom appearance comes from the approved full-body towel and pendant concept. The cast-v06 Meshy model and 1.70 m rig live in the character checkout. The Rio Blender face pipeline adds the speaking shapes and blinks. The game identifies her as Luana for dialogue and selects the wardrobe separately. A reduced, independently baked copy wears the same costume if the face file fails to load.
+Luana’s bathroom appearance comes from the approved full-body towel and pendant concept. The cast-v06 Meshy model and 1.70 m rig live in the character checkout. The Rio Blender face pipeline adds the speaking shapes and blinks. The game identifies her as Luana for dialogue and selects the wardrobe separately. The shower, reveal and close-ups use that same full rig. If a download fails, the scene waits for the retry and offers a skip.
 
 Tomé’s Meshy texture already contains upper and lower gold teeth. The Blender recipe in `tools/cast/fit-tome-grill.py` traces the gap on his pinned cast-v05 face, projects it onto the skin and opens the jaw there. Only the cavity renders behind the gold. The loader fixture exercises both hero VRMs together.
 
-After general cast staging, run `make stage-intro-faces` with the private fixture directory in `INTRO_RIGS`. It reads `rig-towel-grill-check.json`, the checked `luana-towel/actor.vrm` and `tome/actor.vrm`, and `luana-towel-low.vrm`. It bakes idle, walk and jog on each rig. The two dialogue models retain 2048-pixel colour maps. The fallback has 512-pixel maps. Concept art, source VRMs and rig inspection sheets stay outside the static package.
+After general cast staging, run `make stage-intro-faces` with the private fixture directory in `INTRO_RIGS`. It reads `rig-towel-grill-check.json`, the checked `luana-towel/actor.vrm` and `tome/actor.vrm`, and `luana-towel-low.vrm`. It bakes idle, walk and jog on each rig. The two dialogue models retain 2048-pixel colour maps. The compact copy has 512-pixel maps. Concept art, source VRMs and rig inspection sheets stay outside the static package.
+
+The story director loads the speaking rigs and the other people staged for a scene before revealing the camera and starting dialogue. The apartment prepares Luana’s speaking rig while Léo can still walk around, so choosing the TV can cut straight to her.

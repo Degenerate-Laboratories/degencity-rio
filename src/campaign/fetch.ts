@@ -7,11 +7,24 @@ import {CastPerson} from "../client/cast-person";
 import {casa, casaProps} from "../client/casa";
 import {exhibit} from "./evidence-art";
 import {inHouse} from "./clues";
-import type {CampaignContext,Place} from "./types";
+import type {CampaignContext,Place,ShotAsset} from "./types";
 
 export const fetchCorner=inHouse("Home · Farofa’s corner",.45,3.2);
 let dogAsset:Promise<Awaited<ReturnType<GLTFLoader["loadAsync"]>>> | undefined;
 export function fetchDog(){return dogAsset??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(dogURL).catch(err=>{dogAsset=undefined;throw err;});}
+
+/** While a shot is covered, a lost download can recover even though its story clock is stopped. */
+export function waitForDog(load:()=>Promise<boolean>):ShotAsset{
+  let state:ReturnType<ShotAsset>="loading",loading=false,retry=0;
+  return ()=>{
+    if(state!=="ready"&&!loading&&performance.now()>=retry){
+      loading=true;
+      void load().then(loaded=>{state=loaded?"ready":"failed";},()=>{state="failed";})
+        .finally(()=>{loading=false;retry=performance.now()+2000;});
+    }
+    return state;
+  };
+}
 
 /** The film uses world geometry and the street actors. A reload repeats only its current beat. */
 export function fetchEnding(gate:Place){
@@ -32,15 +45,18 @@ export function fetchEnding(gate:Place){
     bike=road.vehicle("bike",0x693025);bike.position.set(.9,0,1.7);bike.rotation.y=2.41;
     const tome=road.actor("tome",0,0,Math.PI), luana=road.actor("luana",0,0,Math.PI);
     for(const [i,p] of [tome,luana].entries()){
-      bike.add(p.root);p.root.position.set(0,.04,.14+i*.53);p.pose="seat";p.face=false;
+      bike.add(p.root);p.root.position.set(0,.04,.14+i*.53);p.pose="seat";
     }
     const id=run;
-    void fetchDog().then(asset=>{
-      if(run!==id||!road)return;
+    const dogStatus=waitForDog(async()=>{
+      const asset=await fetchDog();
+      if(run!==id||!road)return false;
       dog=clone(asset.scene);road.root.add(dog);
       mixer=new T.AnimationMixer(dog);const clip=T.AnimationClip.findByName(asset.animations,"walk");if(clip)mixer.clipAction(clip).setEffectiveTimeScale(1.5).play();
-    }).catch(()=>{});
-    ctx.shot({x:gate.x+3.68,y:groundY+1.48,z:gate.z+4.43},{x:gate.x+.65,y:groundY+1.04,z:gate.z+1.7},7.3);
+      return true;
+    });
+    dogStatus();
+    ctx.shot({x:gate.x+3.68,y:groundY+1.48,z:gate.z+4.43},{x:gate.x+.65,y:groundY+1.04,z:gate.z+1.7},7.3,dogStatus);
     (ctx.sayNow??ctx.say)("Tomé","You worked. Good.");ctx.say("Léo","Lu? The bike’s this way. Lu!");
   }
   function homeScene(ctx:CampaignContext){
@@ -51,7 +67,7 @@ export function fetchEnding(gate:Place){
     leo=new CastPerson("leo","story",root,22);
     leo.root.position.set(-.62,0,2.68);leo.root.rotation.y=1.48;leo.forced=leo.face=true;leo.gesture="kneel";
     const camera=inHouse("Living room",.28,.83), look=inHouse("Farofa and Léo",.25,2.95);
-    ctx.shot({...camera,y:casa.y+.96},{...look,y:casa.y+.57},7.2);
+    ctx.shot({...camera,y:casa.y+.96},{...look,y:casa.y+.57},7.2,waitForDog(()=>casaProps.loadDog()));
     (ctx.sayNow??ctx.say)("Léo","One more? You just brought it back. Tá bom. One more.");
   }
   function update(ctx:CampaignContext,dt:number){

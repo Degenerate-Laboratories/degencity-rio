@@ -1,3 +1,4 @@
+import {openingStop} from "./ride-stop";
 import { casa, casaProps } from "../client/casa";
 import { berthPoint, charterBerth } from "../world/marina-shore";
 import { region } from "../world/regional";
@@ -11,6 +12,7 @@ export function inHouse(name:string,x:number,z:number){
   const c=Math.cos(casa.yaw),s=Math.sin(casa.yaw);
   return place(name,casa.x+c*x+s*z,casa.z-s*x+c*z);
 }
+export {openingStop as openingKerb} from "./ride-stop";
 export const crashSite = place("Voluntários · cracked visor",-1317.8,4306.7);
 export const jeweller = place("Joalheria Atlântica",-922,6800);
 export const hardware = place("Ferragem Riachuelo",-302,-143);
@@ -27,7 +29,7 @@ const has=(ctx:CampaignContext,id:string)=>ctx.state.clues.includes(id);
 const night=(ctx:CampaignContext)=>{const hour=(6.2+ctx.state.minutes/60)%24;return hour>=18||hour<6;};
 export const evidenceNotes:Record<string,string>={
  C1:"From the balcony, a white tower and an owl flag on the ridge. Alto da Coruja is above the house.",
- C2:"Broken visor marked J.A. beside the empty Joalheria Atlântica box on Voluntários. Ask the jeweller on the orla.",
+ C2:"The courier’s cracked J.A. visor and the empty Joalheria Atlântica box came from Voluntários. Ask the jeweller on the orla.",
  C3:"Slip 7714 names Ferraz. An owl-stamped envelope paid for an L pendant months before Luana found the bag.",
  C4:"Dani brought the crew to the house after they threatened Bia. She hid their two kilos in her roof tank on Duvivier.",
  C5:"Dani’s sealed packages. Worth R$ 50,000 against the ransom, or leverage with one ally. Spend once.",
@@ -55,9 +57,9 @@ function roof(x:number,z:number){
   if(Math.abs(dx)<.69&&dz>=1.28&&dz<1.28+stairRun)return roofHeight*(1-(dz-1.28)/stairRun);
   return undefined;
 }
-function crash(){
+function crash(skidMarks=true){
   const e=exhibit();
-  for(const x of [-.42,.34]){const mark=e.box(0x42413c,x,.017,.5,.12,.018,2.9);mark.rotation.y=.12;}
+  if(skidMarks)for(const x of [-.42,.34]){const mark=e.box(0x42413c,x,.017,.5,.12,.018,2.9);mark.rotation.y=.12;}
   const visor=e.oval(0x36515c,.24,.17,.1,.28,.18,.26);visor.rotation.z=.48;
   e.sign(.22,.18,.352,.21,.10,"J.A.","#34505a","#e8d8a3");
   e.box(0x822c37,-.42,.105,-.15,.39,.17,.29);const lid=e.box(0xbd995d,-.42,.22,-.31,.4,.027,.31);lid.rotation.x=-.92;
@@ -127,6 +129,7 @@ export function createClues():MissionRoute{
   let roofBase:number|undefined;
   const street=exhibitStreet([
     {at:crashSite,build:crash,yaw:1.2},
+    {at:openingStop,build:()=>crash(false),yaw:0},
     {at:jeweller,build:shop,yaw:.42},
     {at:dani,build:()=>{const e=exhibit();e.actor("dani",0,0,-1.3);return e;}},
     {at:tank,build:roofSet,height:ctx=>roofBase??ctx.ground(dani.x,dani.z)},

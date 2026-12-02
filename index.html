@@ -29,6 +29,7 @@
 <body>
 <main id="game">
 <canvas id="view" tabindex="-1" aria-label="Explore Rio de Janeiro"></canvas>
+<div id="shot-loading" hidden><span id="shot-loading-status" role="status"></span><button id="shot-listen" hidden>Continue with dialogue</button></div>
 <section id="entry" aria-labelledby="title">
   <div class="entry-panel entry-copa">
     <img src="/src/client/entry-art/copacabana.webp" alt="Footvolley on Copacabana’s mosaic promenade" fetchpriority="high">
@@ -55,6 +56,9 @@
     </div>
   </div>
 </section>
+<div id="achievement-banner" role="status" aria-live="polite" aria-atomic="true" hidden>
+  <small>Achievement unlocked</small><strong>Good Boy</strong><span></span>
+</div>
 <div id="hud" hidden>
   <div id="hurt"></div>
   <div class="location"><strong id="place"></strong><span id="street"></span><span id="clock"></span></div>
@@ -71,6 +75,7 @@
 <dialog id="map" aria-labelledby="map-title"><div class="sheet">
   <header><h2 id="map-title">Rio de Janeiro</h2><button id="resume">Resume</button></header>
   <p id="save-status" role="status" hidden></p>
+  <p id="good-boy-entry" hidden></p>
   <div class="sheet-body"><nav id="places" aria-label="Travel to district"></nav>
   <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive">Travel here</button></div></div>
   <footer><button id="restart">Restart district</button><button id="sound" aria-pressed="true">Sound on</button><label id="look-pick">Character <select id="look"></select></label><button id="new-game" title="Start over: R$ 100 and bare hands. Progress is kept only in this browser.">New game</button><button id="chaos" aria-pressed="false" title="The police hit hard and keep coming. How long can you last?">Chaos off</button><button id="water" aria-pressed="false" title="Full ocean, breakers and underwater effects. Reloads the game.">Advanced water off</button>

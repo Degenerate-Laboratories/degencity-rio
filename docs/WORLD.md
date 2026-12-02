@@ -28,6 +28,8 @@ Every drivable road has a height profile solved on the road network: it stays ne
 
 Sidewalks are paved from the kerb to the building line in pale Portuguese stone setts with a lattice of black bands, the same in every district and between them. Where no building stands within 10 m, a kerbside strip 2.2 to 3 m wide ends in a stone edge.
 
+The two mapped carriageways at Túnel Velho share a gallery between Botafogo and Copacabana. Its north entrance opens onto Rua Doutor Sampaio Corrêa. At the south fork one road climbs into Praça Vereador Rocha Leão and the other passes below Rua Henrique Oswald. Each connecting street meets the gallery floor at its own curb. The roadway and the car’s collision mesh follow the same tunnel grade through the portals. Run `node cityscan/probe.mjs cityscan/tunnel-passage.mjs` to drive both Velho ways, Pasmado and the two Novo tubes in both directions at city speed.
+
 The whole shoreline has one rule. Dry land never lies below 1.7 m. It meets the water as a stone bank, or as a sand slope wherever the ground photo shows a beach: Flamengo, Botafogo, Urca, Praia Vermelha and the Niterói shore join Copacabana and Leme.
 
 Four street races are laid out on the road network and shown on the map: Atlântica, a 3.8 km sprint up the beachfront; Três Túneis, 7.3 km through Túnel Velho, Pasmado and Túnel Novo; Aterro, 12.3 km of park expressway; and Rebouças, 11.6 km with two kilometres of tunnel. Each starts under a chequered gantry beside a fictional Posto Onda filling station taken over for a party. Choose a race on the map to travel to its grid. The racing itself arrives with the driving gym. [Circuits](../src/world/circuits.ts)

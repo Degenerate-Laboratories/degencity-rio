@@ -5,3 +5,9 @@
 .campaign-phone>button:last-child{background:none;margin-top:1.1rem}
 
 #hud[data-cinematic]>:not(#subtitles){visibility:hidden}
+#shot-loading{position:absolute;inset:0;background:#090c0c;color:#fff;display:grid;align-content:center;justify-items:center;gap:1rem}
+.campaign-call{position:absolute;top:5.8rem;left:clamp(.6rem,2vw,1.5rem);display:grid;grid-template-columns:2rem 1fr;align-items:center;gap:.45rem .6rem;padding:.65rem .85rem;border-left:3px solid #f5c867;background:#142b26f5;color:#fff7e4;border-radius:3px;text-shadow:none;max-width:60vw}
+.campaign-call .call-icon{display:grid;place-items:center;width:2rem;height:2rem;border:1px solid #b8c7a2;border-radius:50%;color:#ffe19b}
+.campaign-call small,.campaign-call strong{display:block}.campaign-call small{color:#e7d5a7;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.campaign-call strong{font-size:1.05rem}
+.campaign-call .call-actions{grid-column:1/-1;display:flex;gap:.4rem}.call-actions button{pointer-events:auto;padding:.35rem .6rem;font-size:.8rem}.call-actions button:first-child{background:#e5c277;color:#172923}
+.campaign-call[data-phase=connected]{border-color:#95cba0}.campaign-call[data-phase=connected] .call-icon{color:#b6e5ba}

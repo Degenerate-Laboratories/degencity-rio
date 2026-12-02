@@ -283,7 +283,7 @@ export class Region {
     if(this.grade.has(s.road)){
       // A bore or a deck holds its own grade. A road on graded ground lies on that ground, like the street deck.
       const along=s.along+t*s.length;
-      return this.grade.piece(s.road,along).kind?this.grade.height(s.road,along):this.terrainHeight(x,z);
+      return s.road.tunnel||this.grade.piece(s.road,along).kind?this.grade.height(s.road,along):this.terrainHeight(x,z);
     }
     const level=this.heights.get(s.road);
     if(!level)return this.terrainHeight(x,z);
@@ -311,7 +311,7 @@ export class Region {
       if(d>=s.road.width*.5+Math.max(2,piece.kind===1?Math.max(piece.wideA,piece.wideB)+1.5:0))continue;
       // A street deck lies on the ground, and so does any other road on graded ground. A bore or a raised deck is
       // its own level, including a street carried under a higher road near a tunnel mouth.
-      if(!piece.kind){if(!isSurfaceStreet(s.road))strip=true;if(d<near){near=d;pick=undefined;}continue;}
+      if(!piece.kind&&!s.road.tunnel){if(!isSurfaceStreet(s.road))strip=true;if(d<near){near=d;pick=undefined;}continue;}
       const y=this.grade.height(s.road,along)+roadLevel;
       built.push(y);
       if(from===undefined && d<near){near=d;pick=y;}

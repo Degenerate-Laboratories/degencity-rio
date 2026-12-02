@@ -25,6 +25,7 @@ export interface Piece {
   portalA:boolean;portalB:boolean;road:Road;
   /** The portal this open stretch leads into: a point and the direction into the bore. Its cut stops there. */
   gate?:{x:number;z:number;ux:number;uz:number};
+  loweredApproach?:boolean;
 }
 interface Profile {at:Float64Array;h:Float64Array;pieces:Piece[]}
 
@@ -247,7 +248,7 @@ export class RoadGrade {
     // floor, and the longer is drawn wide enough for both.
     const span=new Map<Road,number>();
     for(const [road,f] of this.profiles)if(road.tunnel)span.set(road,f.pieces.reduce((sum,p)=>sum+p.len,0));
-    const wide=new Map<Piece,number>(),start=new Map<Piece,number>();
+    const wide=new Map<Piece,number>(),sharedHost=new Map<Piece,Piece>(),start=new Map<Piece,number>();
     for(const f of this.profiles.values())f.pieces.forEach((q,n)=>start.set(q,f.at[n]));
     // The host's floor beside a point, read along the host road so it holds past the ends of one piece.
     const floorAt=(r:Piece,x:number,z:number)=>this.height(r.road,start.get(r)!+(x-r.ax)*r.ux+(z-r.az)*r.uz);
@@ -260,7 +261,7 @@ export class RoadGrade {
           if(r.road===q.road||!r.road.tunnel||span.get(r.road)!<=span.get(road)!||q.kind===3)continue;
           const along=(mx-r.ax)*r.ux+(mz-r.az)*r.uz,aside=Math.abs((mx-r.ax)*r.uz-(mz-r.az)*r.ux);
           if(along<0||along>r.len||aside>=q.half+r.half+1.5)continue;
-          q.kind=3;wide.set(r,Math.max(wide.get(r)??0,aside+q.half-r.half));
+          q.kind=3;sharedHost.set(q,r);wide.set(r,Math.max(wide.get(r)??0,aside+q.half-r.half));
           f.h[n]=floorAt(r,q.ax,q.az);f.h[n+1]=floorAt(r,q.ax+q.ux*q.len,q.az+q.uz*q.len);
         }
       });
@@ -270,6 +271,33 @@ export class RoadGrade {
       const at=(k:number)=>f.pieces[k]?wide.get(f.pieces[k])??0:0;
       q.wideA=Math.max(at(n-1),at(n));q.wideB=Math.max(at(n),at(n+1));
     });
+    // Widening a gallery also moved the floor at the shared way's ends. Carry that floor
+    // into the connecting streets until their original elevations are reachable at road grade.
+    const ramp:{key:string;y:number}[]=[];
+    for(const [piece] of sharedHost){
+      const [a,b]=ends(piece);
+      for(const [k,x,z,y] of [[a,piece.ax,piece.az,piece.ha],[b,piece.ax+piece.ux*piece.len,piece.az+piece.uz*piece.len,piece.hb]] as const){
+        for(const q of joined.get(k)!){
+          if(q.road.tunnel||q.road.bridge)continue;
+          ramp.push({key:k,y});
+          for(const p of this.of(q.road))if(Math.hypot(p.ax+p.ux*p.len*.5-x,p.az+p.uz*p.len*.5-z)<40)p.loweredApproach=true;
+        }
+      }
+    }
+    for(let i=0;i<ramp.length;i++){
+      const {key:k,y}=ramp[i];
+      for(const q of joined.get(k)!){
+        if(q.road.tunnel||q.road.bridge||flat.has(q))continue;
+        const [a,b]=ends(q),atA=a===k,near=atA?q.ha:q.hb,far=atA?q.hb:q.ha;
+        if(near<=y+.001)continue;
+        const next=Math.min(far,y+(CLIMB[q.road.kind]??.15)*q.len);
+        q.loweredApproach=true;
+        if(atA){q.ha=y;q.hb=next;}else{q.hb=y;q.ha=next;}
+        const {f,i:n}=this.locate(q.road,start.get(q)!+q.len*.5);
+        f.h[n]=q.ha;f.h[n+1]=q.hb;
+        if(Math.abs(next-far)>.001)ramp.push({key:atA?b:a,y:next});
+      }
+    }
     // A tunnel has one mouth at each end and is bored all the way between them. A street that runs low over the
     // first or last stretch, with no room for the vault, moves that mouth further in; a street high above holds it.
     const shallow=(q:Piece)=>!crossed(q) && overlaps(q,5.25,above=>above<BORE+1.3 && above>-3,r=>!r.road.tunnel);
@@ -303,6 +331,17 @@ export class RoadGrade {
       for(const {k} of portals())for(const q of joined.get(k)!)if(!q.kind && crossed(q)){q.kind=1;changed=true;}
       if(!changed)break;
     }
+    // Velho's two mapped galleries share a middle section. At the southern fork the
+    // deeper carriageway continues under Rua Henrique Oswald while its neighbour climbs
+    // into Praça Vereador Rocha Leão. Both need daylight at that fork and the north join.
+    for(const [road,{pieces}] of this.profiles)if(road.id==="way/14520437/0"){
+      const first=pieces.findIndex(p=>wide.has(p)),last=pieces.findLastIndex(p=>wide.has(p));
+      if(first>=0)for(let i=0;i<pieces.length;i++){
+        const p=pieces[i];
+        if(p.kind===1&&(i>last||i<first&&p.az<5330))p.kind=0;
+      }
+    }
+    for(const [lane,host] of sharedHost)if(host.kind!==1)lane.kind=0;
     for(const {k,p,a} of portals()){
       const gate={x:a?p.ax:p.ax+p.ux*p.len,z:a?p.az:p.az+p.uz*p.len,ux:a?p.ux:-p.ux,uz:a?p.uz:-p.uz};
       const walk=(k:string,left:number)=>{
@@ -342,7 +381,7 @@ export class RoadGrade {
   apply(x:number,z:number,raw:number){
     this.amount=this.through=0;
     const list=this.near(x,z);if(!list)return raw;
-    let sum=0,total=0,amount=0;
+    let sum=0,total=0,amount=0,cut=Infinity;
     for(const p of list){
       if(p.kind)continue;
       const t=clamp(((x-p.ax)*p.ux+(z-p.az)*p.uz)/p.len),d=Math.hypot(x-p.ax-p.ux*t*p.len,z-p.az-p.uz*t*p.len);
@@ -354,6 +393,10 @@ export class RoadGrade {
       let ends=false;
       if(p.gate){const s=(x-p.gate.x)*p.gate.ux+(z-p.gate.z)*p.gate.uz;if(s>0){a*=1-smooth(s/8);ends=true;}}
       if(a<=0)continue;
+      // Leave a shoulder wide enough for the 4 m terrain triangles. A corner sampled on
+      // an adjacent hillside otherwise puts a sloping face through the open lane.
+      if(!ends&&(p.road.tunnel||p.loweredApproach||p.gate)&&d<p.half+SHOULDER)
+        cut=Math.min(cut,target+Math.max(0,d-p.half-3)**2);
       if(!ends && a>this.through)this.through=a;
       // Nearer centre lines count for more, and the middle of a carriageway answers to its own road alone,
       // so asphalt stays level across its width and two roads at different heights meet in a smooth bank.
@@ -361,7 +404,7 @@ export class RoadGrade {
       sum+=w*target;total+=w;if(a>amount)amount=a;
     }
     this.amount=amount;
-    return total?raw+(sum/total-raw)*amount:raw;
+    return Math.min(cut,total?raw+(sum/total-raw)*amount:raw);
   }
   /** Extra half-width of the bore at a distance along a road, where it also holds a tunnel mapped on top of it. */
   wide(road:Road,along:number){

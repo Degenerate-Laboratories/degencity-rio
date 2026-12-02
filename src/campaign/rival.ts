@@ -28,11 +28,12 @@ function next(c:CampaignContext,step:number,speaker:string,line:string,pay=0){
   c.say(speaker,line);
 }
 function closeRoute(c:CampaignContext,why:string){
+  c.cancelCall?.("tunnel");
   c.state.flags.rivalClosed=true;
   const alternatives=c.state.flags.policeClosed?"You can still raise the ransom.":"Ferraz’s station or the ransom. Pick one in your phone.";
   const message=why+" "+alternatives;
   (c.state.notes??={})["Aurélio’s crew"]=message;
-  c.say("Nando",why);c.say("Nando",alternatives);
+  c.offerCall?.("rival-closed","Nando","Aurélio’s crew",why,alternatives);
   if(c.state.track==="rival"){c.state.track=undefined;delete c.state.steps.trackedClue;}
   c.save();
 }
@@ -92,6 +93,7 @@ export function createRivalRoute():MissionRoute {
       },8);
       case 4:return at(step,printer,"Collect Aurélio’s raffle tickets",ctx=>next(ctx,5,"Dona Bete","Your other fifteen hundred is under the tickets. Wait. That's Aurélio calling. Why can I hear his horn?",1500));
       case 5:return at(step,tunnel,"Reach Aurélio’s stalled SUV",ctx=>{
+        ctx.cancelCall?.("tunnel");
         ctx.state.steps.rescueUntil=ctx.state.minutes+95;
         next(ctx,6,leader,"I took Rua Real Grandeza. They boxed me in at the tunnel. Léo, I could use a friend right about now.");
       },16);
@@ -117,19 +119,19 @@ export function createRivalRoute():MissionRoute {
         if(!c.state.flags.ridgeSafe||!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
         return at(step,dinner,"Sit down with Aurélio and Luana",ctx=>{
           const y=ctx.ground(dinner.x,dinner.z);
-          ctx.shot({x:dinner.x-.6,y:y+1.52,z:dinner.z+1.8},{x:dinner.x+1,y:y+1.38,z:dinner.z-.9},3.1);
+          ctx.shot({x:dinner.x-.6,y:y+1.52,z:dinner.z+1.8},{x:dinner.x+1,y:y+1.38,z:dinner.z-.9},3.1,ctx.compoundDog);
           next(ctx,10,"Luana","Count those chairs, amor. He gave you five men, not a hill. If Aurélio gets up before you do, it's his name on that gate.");
         });
       case 10:return at(step,dinner,"Take the chair at the head of the table",ctx=>{
         const y=ctx.ground(dinner.x,dinner.z);
-        ctx.shot({x:dinner.x+1.1,y:y+1.36,z:dinner.z+1.8},{x:dinner.x-1.3,y:y+1.05,z:dinner.z-.6},3.15);
+        ctx.shot({x:dinner.x+1.1,y:y+1.36,z:dinner.z+1.8},{x:dinner.x-1.3,y:y+1.05,z:dinner.z-.6},3.15,ctx.compoundDog);
         next(ctx,11,"Léo","Seu Aurélio. Leave your keys with the boys. They'll take you down the hill.");
       });
       case 11:return at(step,dinner,"Watch Farofa leave the terrace",ctx=>{
         ctx.state.flags.dogLeftChair=true;
         ctx.state.steps.rival=12;
         const y=ctx.ground(dinner.x,dinner.z);
-        ctx.shot({x:dinner.x-.4,y:y+.93,z:dinner.z+.9},{x:dinner.x-3.9,y:y+.43,z:dinner.z+1.2},4);
+        ctx.shot({x:dinner.x-.4,y:y+.93,z:dinner.z+.9},{x:dinner.x-3.9,y:y+.43,z:dinner.z+1.2},4,ctx.compoundDog);
         ctx.say(leader,"You brought me up this hill, Léo. Now you’ll have to live on it.");
       });
     }
@@ -208,7 +210,7 @@ export function createRivalRoute():MissionRoute {
       if(active&&c.player.mode==="drive"&&step!==lastStage){
         lastStage=step;
         if(step===2)c.say("Nando","The whole bairro knows that radio. Last time it broke, people followed the score by listening to the neighbours shout.");
-        if(step===5)c.say(leader,"Léo! At the tunnel! They're on both sides of the car—");
+        if(step===5&&!f.tunnelCall){f.tunnelCall=true;c.offerCall?.("tunnel","Seu Aurélio","The tunnel","Léo! At the tunnel! They're on both sides of the car—");}
         if(step===7)c.say("Nando","Hey, did he really pick thirteen? Every raffle, same number. That's not luck. That's a subscription.");
         if(step===9)c.say(leader,"Park at the end, rapaz. From here we walk. That dog knows you by the sound of your shoes.");
       }

@@ -128,14 +128,19 @@ function onStage() {
   if (addressee && !people.has(addressee)) addressee = undefined;
   if (previous && !people.has(previous)) previous = undefined;
   const cast: CastPerson[] = [];
-  for (const person of people) if (person.kind === "story" && person.face) { person.perform ??= performer(person); cast.push(person); }
+  for (const person of people) if (person.kind === "story" && person.face && person.root.visible) { person.perform ??= performer(person); cast.push(person); }
   return cast;
 }
 
-/** True once everyone on stage with a face has their rig. The first call asks for the mouth curves. */
-export function ready() {
+/** Readiness includes silent extras and passengers. Hidden cast can prepare for the next cut. */
+export function missingCast(includePrepared: boolean) {
   fetchCurves();
-  return onStage().every(person => person.actor);
+  onStage();
+  return Array.from(people).filter(person => {
+    if (person.kind !== "story" && person.kind !== "story passenger") return false;
+    if (person.root.visible) return !person.actor?.root.visible;
+    return includePrepared && person.preload && !person.actor;
+  });
 }
 
 /**
@@ -151,7 +156,7 @@ export function speak(line: LineRow, staged: LineStage | undefined, clock: () =>
   if (staged?.mood) person.mood = staged.mood;
   if (speaker !== person) previous = speaker;
   speaker = person;
-  addressee = staged?.toward ? [...people].find(p => p.kind === "story" && p.id === staged.toward) : previous;
+  addressee = staged?.toward ? [...people].find(p => p.kind === "story" && p.root.visible && p.id === staged.toward) : previous;
 
   let own = 0, on: Actor | undefined, bound: ReturnType<typeof bindFace> | undefined, samples: Float32Array | undefined;
   mouth = (actor, dt) => {

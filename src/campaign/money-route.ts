@@ -58,7 +58,8 @@ function book(ctx:CampaignContext,packages:boolean){
   if(ctx.cash()<(packages?50_000:price)||packages&&!hasParcels(ctx))return;
   choicesClear(ctx);delete ctx.state.steps.trackedClue;ctx.state.flags.offerPackages=packages;ctx.state.flags.paymentMeeting=true;ctx.state.track="money";
   ctx.state.steps.escortCorner=nearestPickup(ctx);ctx.state.flags.escortArrived=false;ctx.state.flags.meetEscort=false;
-  ctx.say("Tomé","Top of Estrada Mirante. Ring the gate bell. I count. My driver can take you, or you bring yourself.");
+  const arrange=()=>ctx.say("Tomé","Top of Estrada Mirante. Ring the gate bell. I count. My driver can take you, or you bring yourself.");
+  if(ctx.makeCall)ctx.makeCall("Tomé",arrange);else arrange();
   ctx.say("Nando","His driver’s waiting at "+pickup(ctx).name+". Pick the lift in your phone if you want it.");
   (ctx.state.notes??={})["Tomé · payment"]="Bring "+money(costs(ctx))+(packages?" and both packages":"")+" to the gate. Ride yourself or meet his driver at "+pickup(ctx).name+".";
   ctx.save();
@@ -95,7 +96,7 @@ function dispatch(ctx:CampaignContext):MissionAction{
   const loaded=step(ctx,"moneyJob")===1,[at,call]=parcel(ctx);
   if(!loaded)return {at:dudaStand,radius:4,label:"Collect Duda’s parcel · R$ 25,000",use:c=>{
     if(!stopped(c)||step(c,"moneyJob")===1)return;
-    if(!has(c,"C10")){c.clue("C10",evidenceNotes.C10);c.say("Tomé","Two owl eyes on the stamp. You’re working for me already. Don’t crush the corners.");}
+    if(!has(c,"C10")){c.clue("C10",evidenceNotes.C10);c.offerCall?.("owl-stamp","Tomé","The owl stamp","Two owl eyes on the stamp. You’re working for me already. Don’t crush the corners.");}
     setJob(c,1,call);
   }};
   return {at,radius:4,label:"Deliver the stamped parcel · "+at.name,use:c=>{
@@ -154,7 +155,7 @@ function moneyObjective(ctx:CampaignContext):MissionAction|undefined{
     return {at:fetchCorner,radius:2.9,label:"Go home with Farofa and throw his ball",use:c=>{
       if(c.player.mode!=="foot"){c.say("Léo","Come on, Farofa. Upstairs.");return;}
       if(c.state.steps.fetchPhase===2){
-        if(earnGoodBoy())c.notice("Achievement unlocked · Good Boy");
+        earnGoodBoy();
         c.state.steps.fetchPhase=3;casaProps.tv(false);c.save();
       }
     }};

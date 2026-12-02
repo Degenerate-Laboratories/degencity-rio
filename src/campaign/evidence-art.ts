@@ -41,6 +41,7 @@ export function exhibit() {
   }
   function actor(id:string,x:number,z:number,yaw:number){
     const p=new CastPerson(id,"campaign",root,13+actors.length*9);
+    p.face=true;
     p.root.position.set(x,0,z);p.root.rotation.y=yaw;actors.push(p);return p;
   }
   function vehicle(kind:BodyType,color:number) {

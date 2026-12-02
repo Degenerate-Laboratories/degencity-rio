@@ -3,3 +3,6 @@ Source: "Dog barking mono" by Brandon Morris (submitted by HaelDB), OpenGameArt.
 https://opengameart.org/content/dog-barking-mono
 Licence: CC0 1.0 (the page offers CC0 or OGA-BY 3.0; used under CC0)
 File: dog_barking_mono.wav, downloaded 2026-12-01, cut into two clips, faded, raised 5 dB and encoded as Ogg Vorbis with ffmpeg.
+
+Farofa's motorcycle phone call uses both bark excerpts from the same CC0 recording.
+DegenCity Rio edited and mixed the barks with original cloth and two voiced whimpers.

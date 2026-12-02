@@ -8,7 +8,7 @@ import { dressForScene } from "./police-wardrobe";
 import { marchaDrums } from "./police-drums";
 import { exhibit } from "./evidence-art";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import { fetchDog } from "./fetch";
+import { fetchDog, waitForDog } from "./fetch";
 import { berthPoint, dockHeight } from "../world/marina-shore";
 import type { CampaignContext, Place } from "./types";
 import { firstPost, marchLength, marchPosition, marchStart, muster, policePad, policeStation, rally, secondPost, supportVan } from "./police-places";
@@ -26,7 +26,7 @@ export const yachtQuay:Place={...atBerth(0,7),name:"Maré Branca · quay"};
 export const yachtShot=()=>({...atBerth(0,-18),y:dockHeight+region.offset("marina").y+.56});
 const distance=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 function actor(group:T.Object3D,id:string,x:number,y:number,z:number,yaw:number,pose:Pose="idle",seed=1){
-  const p=new CastPerson(id,"campaign",group,seed);p.root.position.set(x,y,z);p.root.rotation.y=yaw;p.pose=pose;
+  const p=new CastPerson(id,"campaign",group,seed);p.root.position.set(x,y,z);p.root.rotation.y=yaw;p.pose=pose;p.face=true;
   return p;
 }
 function placeKit(ctx:CampaignContext,k:VenueKit, at:{x:number;z:number},yaw=0){
@@ -135,14 +135,18 @@ export function createPoliceWorld(){
   function bringFarofa(ctx:CampaignContext, pos:{x:number;y:number;z:number}, roaming:boolean){
     const take=++dogTake;
     farofa?.removeFromParent();mixer?.stopAllAction();farofa=undefined;mixer=undefined;
-    void fetchDog().then(gltf=>{
-      if(take!==dogTake)return;
+    const ready=waitForDog(async()=>{
+      const gltf=await fetchDog();
+      if(take!==dogTake)return false;
       farofa=clone(gltf.scene);farofa.position.set(pos.x,pos.y,pos.z);farofa.rotation.y=.85;
       ctx.scene.add(farofa);
       mixer=new T.AnimationMixer(farofa);
       const clip=gltf.animations.find(a=>a.name.includes(roaming?"playing":"breathing"));
       if(clip)mixer.clipAction(clip).play();
-    }).catch(()=>{});
+      return true;
+    });
+    ready();
+    return ready;
   }
 
   function progress(ctx:CampaignContext){
@@ -241,7 +245,7 @@ export function createPoliceWorld(){
     let p=finalCast.find(person=>person.id===id);
     if(!p){p=actor(ctx.scene,id,x,y,z,yaw,pose,0);p.forced=true;finalCast.push(p);}
     p.root.position.set(x,y,z);p.root.rotation.set(0,yaw,0);p.pose=pose;
-    p.root.visible=true;p.hideBody=false;
+    p.root.visible=true;p.hideBody=false;p.preload=false;
     return p;
   }
   function prepareDeparture(ctx:CampaignContext){
@@ -249,7 +253,7 @@ export function createPoliceWorld(){
     // Keep the close-up cast warm while Léo is still crossing the courtyard.
     for(const id of ["luana-towel","tome","ferraz"]){
       const person=positionCast(ctx,id,policePad.x,ctx.ground(policePad.x,policePad.z),policePad.z,0);
-      person.hideBody=true;
+      person.hideBody=true;person.preload=true;
     }
   }
   function betrayal(ctx:CampaignContext){
@@ -275,17 +279,19 @@ export function createPoliceWorld(){
     ++dogTake;farofa?.removeFromParent();mixer?.stopAllAction();farofa=undefined;mixer=undefined;
     currentLeg=0; const h=ensureHeli(ctx);previousGround=ctx.ground(policePad.x,policePad.z);
     h.g.position.set(policePad.x,previousGround+1.4,policePad.z);h.g.rotation.y=-.45;
-    bringFarofa(ctx,{x:policePad.x-2.9,y:previousGround,z:policePad.z+3.1},false);
+    const dog=bringFarofa(ctx,{x:policePad.x-2.9,y:previousGround,z:policePad.z+3.1},false);
     const marks=[["ferraz",-3.7,1.6],["luana-towel",-2.5,.9],["tome",-2.0,2.6]] as const;
     for(const [id,dx,dz] of marks)positionCast(ctx,id,policePad.x+dx,previousGround,policePad.z+dz,Math.atan2(-dx,-dz));
+    return dog;
   }
   function party(ctx:CampaignContext){
     currentLeg=1;
     const h=ensureHeli(ctx),stern=yachtShot();
     h.g.position.set(stern.x,stern.y+4.7,stern.z);h.g.rotation.y=-.47;
-    const paw=atBerth(.7,-15.1);bringFarofa(ctx,{...paw,y:stern.y},true);
+    const paw=atBerth(.7,-15.1),dog=bringFarofa(ctx,{...paw,y:stern.y},true);
     const marks=[["ferraz",-.7,-24],["luana-towel",1,-16.9],["tome",-.3,-16.3],["protester-drummer",-1.6,-17.4]] as const;
     for(const [id,x,z] of marks){const p=atBerth(x,z);positionCast(ctx,id,p.x,stern.y,p.z,x-.5,"dance");}
+    return dog;
   }
   function finale(ctx:CampaignContext,flight:boolean,t:number){
     if(!chopper)return;

@@ -1,65 +1,162 @@
 import {og} from "@opengamehq/sdk";
 
-const status = new Map<string, "earned" | "sent">();
+type State = "earned" | "sent";
+const prefix = "rio-good-boy:";
+const memory = new Map<string, State>();
+const verified = new Set<string>();
 const sending = new Set<string>();
-let enabled = false;
+let testing = false;
+let freshGuestPet = false;
+let activeBanner: string | undefined;
+let hideTimer: number | undefined;
 let retryTimer: number | undefined;
-let retryDelay = 10_000;
+let retryDelay = 1500;
 
-// Keep a local unlock when a host or its network is unavailable. The game-scoped ID keeps
-// a pending receipt from being redeemed by a different signed-in player in the same browser.
-function playerKey() {
-  if (og.env.preview) return "rio-good-boy:preview";
-  if (!og.env.embedded) return "rio-good-boy:local";
-  return "rio-good-boy:" + (og.player.id ? "player:" + og.player.id : "guest");
+function scope() {
+  if (testing) return "test";
+  if (window.parent === window) return "local";
+  if (!og.env.connected) return "waiting";
+  if (og.env.preview) return "preview";
+  return og.player.id ? "player:" + og.player.id : "guest";
 }
-function read(key: string) {
-  let state = status.get(key);
-  for (const store of ["localStorage", "sessionStorage"] as const) {
+function stores(key: string): ("localStorage" | "sessionStorage")[] {
+  return key === "waiting" || key === "test" ? ["sessionStorage"] : ["localStorage", "sessionStorage"];
+}
+function read(key: string): State | undefined {
+  let state = memory.get(key);
+  for (const store of stores(key)) {
     try {
-      const value = window[store].getItem(key);
+      const value = window[store].getItem(prefix + key);
       if (value === "sent") return value;
       if (value === "earned") state ??= value;
-    } catch { /* Storage may be blocked in the frame. */ }
+    } catch { /* The iframe may be denied browser storage. */ }
   }
   return state;
 }
-function write(key: string, state: "earned" | "sent") {
-  status.set(key, state);
-  for (const store of ["localStorage", "sessionStorage"] as const) {
-    try { window[store].setItem(key, state); break; } catch { /* Try tab storage, then memory. */ }
+function write(key: string, state: State) {
+  memory.set(key, state);
+  for (const store of stores(key)) {
+    try { window[store].setItem(prefix + key, state); break; } catch { /* Fall back to tab storage, then memory. */ }
   }
 }
-async function deliver() {
-  const key = playerKey();
-  if (!enabled || !og.env.connected || og.env.preview || !navigator.onLine ||
-      sending.has(key) || read(key) !== "earned") return;
+function forget(key: string) {
+  memory.delete(key);
+  for (const store of stores(key)) {
+    try { window[store].removeItem(prefix + key); } catch { /* memory only */ }
+  }
+}
+function stateFor(key: string) {
+  return read(key) ?? (key === "guest" ? read("waiting") : undefined);
+}
+function deliveryLabel(key: string) {
+  if (key === "test") return "Test session";
+  if (key === "preview") return "Private preview";
+  if (key === "local") {
+    try { if (localStorage.getItem(prefix + key)) return "Saved on this device"; } catch { /* session only */ }
+    return "Earned in this session";
+  }
+  if (verified.has(key)) return og.player.signedIn ? "Saved to your OpenGame account" : "Saved to OpenGame as a guest";
+  return "Waiting for OpenGame confirmation";
+}
+function refresh() {
+  const key = scope(), entry = document.getElementById("good-boy-entry");
+  if (entry) {
+    entry.hidden = !stateFor(key);
+    entry.textContent = entry.hidden ? "" : "Good Boy · " + deliveryLabel(key);
+  }
+  const banner = document.getElementById("achievement-banner");
+  if (!banner) return;
+  if (activeBanner !== key) banner.hidden = true;
+  else banner.querySelector("span")!.textContent = deliveryLabel(key);
+}
+function announce(key: string, first: boolean) {
+  const banner = document.getElementById("achievement-banner");
+  if (!banner) return;
+  activeBanner = key;
+  banner.querySelector("small")!.textContent = first ? "Achievement unlocked" : "Already earned";
+  banner.hidden = false;
+  refresh();
+  clearTimeout(hideTimer);
+  hideTimer = window.setTimeout(() => { banner.hidden = true; activeBanner = undefined; }, 6500);
+}
+function retry() {
+  if (retryTimer !== undefined) return;
+  retryTimer = window.setTimeout(() => { retryTimer = undefined; void sync(); }, retryDelay);
+  retryDelay = Math.min(retryDelay * 2, 120_000);
+}
+async function sync() {
+  const key = scope();
+  // An actual pet before the frame handshake belongs to the first resolved player in this tab.
+  // A guest or account with a resolved identity always keeps its own record.
+  if (og.env.connected && !testing && read("waiting")) {
+    if (key !== "guest") {
+      if (!read(key)) write(key, "earned");
+      forget("waiting");
+    }
+    if (activeBanner === "waiting" || activeBanner === "guest" && freshGuestPet) activeBanner = key;
+  }
+  if (key !== "guest") freshGuestPet = false;
+  refresh();
+  const state = stateFor(key);
+  if (!state || testing || key === "preview" || key === "local" || !navigator.onLine) return;
+  if (key === "waiting") { retry(); return; }
+  if (verified.has(key) || sending.has(key)) return;
   sending.add(key);
   try {
+    if (state === "sent") {
+      // The browser may remember a receipt from a previous session. Ask the platform for
+      // this player's actual achievement before describing it as saved or repairing it.
+      const list = await og.achievements.list();
+      if (key !== scope()) return;
+      if (!list.ok) { retry(); return; }
+      if (list.value.some(achievement => achievement.achievementId === "good_boy" && achievement.unlocked)) {
+        verified.add(key);
+        if (key === "guest") forget("waiting");
+        return;
+      }
+    }
     const result = await og.achievements.unlock("good_boy");
+    if (key !== scope()) return;
     if (result.ok) {
       write(key, "sent");
-      retryDelay = 10_000;
-    } else if (["network", "achievement_unavailable", "timeout", "invalid_response", "session_changed"].includes(result.error)) {
-      clearTimeout(retryTimer);
-      retryTimer = window.setTimeout(deliver, retryDelay);
-      retryDelay = Math.min(retryDelay * 2, 300_000);
+      if (key === "guest") { freshGuestPet = false; forget("waiting"); }
+      verified.add(key);
+      retryDelay = 1500;
+      if (!result.value.firstUnlock && activeBanner === key)
+        document.querySelector("#achievement-banner small")!.textContent = "Already earned";
+    } else {
+      // The parent can advertise a guest before it has any platform credential. The SDK says
+      // unavailable without sending in that case. Keep this actual pet available to the
+      // identity that arrives, without transferring a previously acknowledged guest unlock.
+      if (key === "guest" && freshGuestPet && result.error === "unavailable") {
+        write("waiting","earned");
+        forget("guest");
+      }
+      if (key === "guest" && result.error !== "unavailable") {
+        // The SDK had a guest credential for this request, including when its network failed.
+        if (read("waiting")) { write("guest","earned"); forget("waiting"); }
+        freshGuestPet = false;
+      }
+      if (!["disposed", "unavailable_in_preview", "invalid_achievement"].includes(result.error)) retry();
     }
-  } finally { sending.delete(key); }
+  } catch { retry(); }
+  finally { sending.delete(key); refresh(); }
+}
+export function watchGoodBoy(qa = false) {
+  testing = qa;
+  refresh();
+  if (qa) return;
+  void og.init().then(() => og.player.onChange(() => { void sync(); }));
+  window.addEventListener("online", sync);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) void sync(); });
 }
 
-export function watchGoodBoy() {
-  enabled = true;
-  // onChange reports the initialized player immediately and again when their account changes.
-  void og.init().then(() => og.player.onChange(deliver));
-  window.addEventListener("online", deliver);
-}
-
-/** Called only when the player pets Farofa or throws his ball. */
+/** Only called for a player's pet or ball throw. The game responds immediately, including offline. */
 export function earnGoodBoy() {
-  if (!enabled) return false;
-  const key = playerKey(), first = !read(key);
+  const key = scope(), first = !stateFor(key);
+  if (first && key === "guest") freshGuestPet = true;
   if (first) write(key, "earned");
-  void deliver();
+  announce(key, first);
+  void sync();
   return first;
 }

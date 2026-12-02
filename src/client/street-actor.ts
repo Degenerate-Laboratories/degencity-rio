@@ -20,18 +20,16 @@ async function loadSkin(id: string, signal: AbortSignal, face = false) {
     return {root, clips:[] as T.AnimationClip[], dispose, bone:(role:string) =>
       names[role] ? root.getObjectByName(T.PropertyBinding.sanitizeNodeName(names[role])) ?? null : null};
   }
-  const path = urls[`./assets/crowd/${id}.rioped`] ?? (import.meta.env.DEV ? (await import("./archived-cast")).archived[`./assets/crowd/${id}.rioped`] : undefined), faced = face && urls[`./assets/crowd/${id}.face.rioped`];
+  const base = `./assets/crowd/${id}.rioped`;
+  const faced = face && urls[`./assets/crowd/${id}.face.rioped`];
+  const path = faced || urls[base] || (import.meta.env.DEV ? (await import("./archived-cast")).archived[base] : undefined);
   if (!path) throw Error("Unknown street character " + id);
   const {loadCastMember}=await import("./cast");
-  const open = async (file: string) => {
-    const asset = await loadCastMember(new URL(file, document.baseURI), signal);
-    if (!["idle", "walk", "jog"].every(name => asset.animations.some(c => c.name === name))) {
-      asset.dispose(); throw Error("Incomplete street animation for " + id);
-    }
-    return asset;
-  };
-  // `<id>.face.rioped` is the same person with a face that moves; one that will not load leaves them on the street skin.
-  const asset = faced && await open(faced).catch(e => {signal.throwIfAborted(); console.warn("Face model unavailable", id, e);}) || await open(path);
+  // A failed speaking model retries the same rig, so a scene never opens on a static face.
+  const asset = await loadCastMember(new URL(path, document.baseURI), signal);
+  if (!["idle", "walk", "jog"].every(name => asset.animations.some(c => c.name === name))) {
+    asset.dispose(); throw Error("Incomplete street animation for " + id);
+  }
   const root = asset.vrm.scene;
   const clips = asset.animations;
   // The skin is still in its rest pose here, which the Mixamo retarget needs.

@@ -59,7 +59,7 @@ A front room and kitchen open to a balcony over the favela and the bay; behind t
 - `0.01.04` LÉO: It's clean. It's very clean. Take the long way home.
 - `0.01.05` LUANA (PHONE): I can hear the pizza box from here, gato. Twenty minutes.
 - EVENT `phone:hang` · He looks at the screen a second longer, then puts the phone away. The controls are his.
-- EVENT `objective` · **Tidy up, play a video game, or wait for Luana on the balcony.** Léo can take a quick shower before she arrives. Playing on the TV brings her home immediately.
+- EVENT `objective` · **Tidy up, play a video game, or wait for Luana on the balcony.** Léo can take a quick shower before she arrives. F at the TV or the action wheel cuts directly to Luana at the door.
 - `0.01.06` LÉO (to himself, at the rail): Thirty-seven years old, watching the lane like the dog does. Nobody tell her.
 
 ### 0.02 · Home

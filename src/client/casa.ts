@@ -34,22 +34,26 @@ export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;bagContents?:T.Group;r
   pet():void;
   /** Farofa himself, for a scene that has him out of the room. */
   dog?:T.Object3D;
+  loadDog():Promise<boolean>;
   ball?:T.Object3D;
   /** The television: the football, or Léo's game. */
-  tv(game:boolean):void}={mess:[],setDoor(){},shower(){},pet(){},tv(){}};
+  tv(game:boolean):void}={mess:[],setDoor(){},shower(){},pet(){},async loadDog(){return false;},tv(){}};
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-/** A packed model in a group of its own at a place in the room, there once it has loaded. */
-function model(url:string,parent:T.Object3D,x:number,y:number,z:number,yaw=0,ready?:(scene:T.Object3D,clips:T.AnimationClip[])=>void){
-  const root=new T.Group();root.position.set(x,y,z);root.rotation.y=yaw;parent.add(root);
-  void loader.loadAsync(url).then(({scene,animations})=>{
+function loadModel(url:string,root:T.Group,ready?:(scene:T.Object3D,clips:T.AnimationClip[])=>void){
+  return loader.loadAsync(url).then(({scene,animations})=>{
     scene.traverse(n=>{
       const mesh=n as T.Mesh;if(!mesh.isMesh)return;
       mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=!(mesh as T.SkinnedMesh).isSkinnedMesh;
       for(const m of [mesh.material].flat() as T.MeshStandardMaterial[])m.envMapIntensity=.2;
     });
-    root.add(scene);ready?.(scene,animations);
+    ready?.(scene,animations);root.add(scene);
   });
+}
+/** A packed model in a group of its own at a place in the room, there once it has loaded. */
+function model(url:string,parent:T.Object3D,x:number,y:number,z:number,yaw=0,ready?:(scene:T.Object3D,clips:T.AnimationClip[])=>void){
+  const root=new T.Group();root.position.set(x,y,z);root.rotation.y=yaw;parent.add(root);
+  void loadModel(url,root,ready);
   return root;
 }
 const flat=(color:number,roughness=.8)=>new T.MeshStandardMaterial({color,roughness});
@@ -277,14 +281,17 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     model(dogBedUrl,k.inner,.5,0,3.8,Math.PI);model(bowlsUrl,k.inner,1.75,0,4.08);model(ropeUrl,k.inner,-.1,0,3.3,.8);
     casaProps.ball=k.custom(new T.SphereGeometry(.052,14,10),flat(0xbbad55),1.05,.052,3.25);
     casaProps.ball.name="Farofa’s tennis ball";
-    const hound=model(dogUrl,k.inner,.45,0,3.2,-2.3,(scene,clips)=>{
+    const hound=new T.Group();hound.position.set(.45,0,3.2);hound.rotation.y=-2.3;k.inner.add(hound);
+    let loadingDog:Promise<boolean>|undefined;
+    casaProps.loadDog=()=>loadingDog??=loadModel(dogUrl,hound,(scene,clips)=>{
       const mixer=new T.AnimationMixer(scene),clip=(name:string)=>mixer.clipAction(clips.find(c=>c.name===name)??clips[0]);
       const idle=clip("idle-breathing"),play=clip("idle-playing");play.setLoop(T.LoopOnce,1);idle.play();
       dog={root:hound,mixer,idle,play,next:9};
       casaProps.pet=()=>{dog!.next=14+Math.random()*10;idle.fadeOut(.3);play.reset().fadeIn(.3).play();};
       mixer.addEventListener("finished",()=>{idle.reset().fadeIn(.4).play();});
-    });
+    }).then(()=>true,()=>{loadingDog=undefined;return false;});
     casaProps.dog=hound;
+    void casaProps.loadDog();
 
     // ---- Kitchen ----
     fridge(k,4.42,-.02);stove(k,3.68,-.05);gasBottle(k,3.18,-.12);

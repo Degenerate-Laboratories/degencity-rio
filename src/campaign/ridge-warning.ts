@@ -4,7 +4,7 @@ import {compoundGate, eastGate, mark} from "./coruja-set";
 import type {CampaignContext, MissionAction} from "./types";
 
 export function ridgeWarning(){
-  let wait=0,elapsed=0,stage=0,castReady:(()=>boolean)|undefined,set:ReturnType<typeof exhibit>|undefined;
+  let wait=0,elapsed=0,stage=0,set:ReturnType<typeof exhibit>|undefined;
   const release=mark(-30,30.2,"Vila do Mirante · outside the gate");
   const eligible=(c:CampaignContext)=>!c.state.ending&&!c.state.flags.ridgeCommitted&&!c.state.flags.policeAssault&&!c.state.flags.rivalAssault&&!c.state.flags.ransomPaid&&!c.state.flags.ridgeWarned&&!c.state.flags.policeDetained;
   const gates=[compoundGate,eastGate];
@@ -16,7 +16,7 @@ export function ridgeWarning(){
   function actions(c:CampaignContext):MissionAction[]{
     return eligible(c)&&wait>0?gates.map(at=>({at,label:"Surrender to Os Corujas",radius:9,use:submit})):[];
   }
-  function clear(){set?.dispose();set=undefined;castReady=undefined;stage=0;elapsed=0;}
+  function clear(){set?.dispose();set=undefined;stage=0;elapsed=0;}
   function update(c:CampaignContext,dt:number){
     const state=c.state;
     if(!state.flags.ridgeCaptured){
@@ -41,7 +41,6 @@ export function ridgeWarning(){
       const leo=set.actor("leo",0,-.65,0);leo.pose="seat";leo.forced=true;
       for(const x of [-.25,.25])set.cylinder(0x6a5540,x,.61,-.67,.055,.055,.16).rotation.z=Math.PI/2;
       const tome=set.actor("tome",1.05,-1.38,-.45);tome.forced=true;tome.face=true;
-      castReady=()=>!!leo.actor&&!!tome.actor;
       set.box(0x3c2e20,-.58,.72,.62,1.3,.1,.75);
       set.box(0x845937,-.64,.798,.57,.44,.055,.06);
       set.box(0x505654,-.43,.82,.57,.15,.1,.24);
@@ -49,7 +48,7 @@ export function ridgeWarning(){
       c.shot({x:room.x-.95,y:y+1.06,z:room.z+1.12},{x:room.x-.51,y:y+.8,z:room.z+.57},5);
     }
     elapsed+=dt;
-    if(stage===0&&(elapsed>=1.05&&castReady?.()||elapsed>=3.4)){
+    if(stage===0&&elapsed>=1.05){
       stage=1;elapsed=0;
       c.shot({x:room.x-1.42,y:y+1.51,z:room.z+1.35},{x:room.x+.34,y:y+1.12,z:room.z-.92},7);
       (c.sayNow??c.say)("Tomé","You rode all this way after she told you to stay away. Look at me, Léo.");

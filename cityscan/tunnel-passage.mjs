@@ -1,0 +1,56 @@
+// node cityscan/probe.mjs cityscan/tunnel-passage.mjs
+// Drive the Velho campaign crossing and the Pasmado/Novo detours in both directions.
+import assert from "node:assert/strict";
+
+export default async function checkPassages({region,load,root,fs}) {
+  const {readStreetPlan,roadLevel,walkLevel}=await load("/src/world/street-plan.ts");
+  const {mouthSide}=await load("/src/world/ground.ts");
+  const {structureStrips}=await load("/src/world/road-strips.ts");
+  const {CityDrive}=await load("/src/drive/city.ts");
+  const {Course}=await load("/src/drive/course.ts");
+  const {Rival}=await load("/src/drive/rival.ts");
+  const {cars}=await load("/src/drive/cars.ts");
+  const bytes=fs.readFileSync(root+"src/world/data/street-deck.bin");
+  const deck=readStreetPlan(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+  const terrain=(x,z,from)=>region.groundHeight(x,z,from);
+  const ground={...deck,roadLevel,walkLevel,height:(x,z)=>region.terrainHeight(x,z),
+    hidden:(x,z)=>mouthSide(x,z)===1,strips:structureStrips};
+  const roads=region.roads.filter(r=>r.tunnel&&["Túnel Velho","Túnel do Pasmado","Túnel Novo"].includes(r.name));
+  assert.equal(roads.length,5);
+  for(const road of roads){
+    const pieces=region.grade.of(road),positions=[];
+    for(const [i,p] of pieces.entries()){
+      const put=d=>{
+        const x=p.ax+p.ux*d,z=p.az+p.uz*d;
+        positions.push({x,z,y:terrain(x,z,p.ha+.55),half:p.half});
+      };
+      if(i===0)for(const d of [-18,-12,-8,-4])put(d);
+      const samples=Math.ceil(p.len/2);
+      for(let n=0;n<samples;n++)put(p.len*n/samples);
+      if(i===pieces.length-1)for(const d of [0,4,8,12,18])put(p.len+d);
+    }
+    for(const direction of ["forward","reverse"]){
+      const course=new Course(direction==="forward"?positions:[...positions].reverse(),false);
+      const at=course.pose(2,0),drive=await CityDrive.create({...cars[0],topSpeed:13},ground,at);
+      try{
+        drive.place(at,true,terrain);
+        const driver=new Rival(drive.car,course,.65,3);driver.lineOffset=()=>0;
+        let best=0,since=0,peak=0;
+        for(let frame=0;frame<60*(course.length/5+25);frame++){
+          // Disable the AI recovery teleport. Steering, throttle, tyres and collisions remain active.
+          driver.update(1/60,[],0,false);drive.car.input.nos=0;
+          drive.update(1/60,(x,z,r)=>!region.canMove(x,z,r,false,false),terrain);
+          const progress=course.at(driver.station).s;
+          peak=Math.max(peak,drive.car.kmh);
+          if(progress>=course.length-3)break;
+          if(progress>best+.5){best=progress;since=0;}
+          else if(++since>300)break;
+        }
+        const travelled=course.at(driver.station).s,label=road.name+" "+road.id+" "+direction;
+        assert.ok(travelled>=course.length-3,label+" stopped at "+Math.round(travelled)+" of "+Math.round(course.length)+" m");
+        assert.ok(peak<70,label+" was launched from the road at "+Math.round(peak)+" km/h");
+        console.log(label,Math.round(travelled)+" m");
+      }finally{drive.dispose();}
+    }
+  }
+}

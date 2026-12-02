@@ -3,7 +3,7 @@
 // drives: its waits count scene time in `update`, so a paused game pauses the story.
 import { courseThrough } from "../world/circuits";
 import { createRide } from "./ride";
-import { ready, speak } from "./performance";
+import { missingCast, speak } from "./performance";
 import { acts, findScene, nextScene } from "./script";
 import { createCameraRig } from "./shots";
 import { act1Stage } from "./stage/act-1";
@@ -53,6 +53,21 @@ export function createStory(world: StoryWorld, options: {
 
   const wait = (seconds: number) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ left: seconds, done }));
   const until = (test: () => boolean) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ test, done }));
+  async function castReady(includePrepared = false) {
+    if (!missingCast(includePrepared).length) return;
+    const start = performance.now();
+    let message = "";
+    await until(() => {
+      const missing = missingCast(includePrepared);
+      if (!missing.length) return true;
+      if (performance.now() - start > 1500) {
+        const next = missing.some(person => person.failedLoads > 0) ? "Character download interrupted · Retrying · N to skip scene" : "Loading characters…";
+        if (message !== next) ui.hint(message = next);
+      }
+      return false;
+    });
+    if (message) ui.hint();
+  }
   // For what the frame loop does not drive, a fade or the city loading. A story disposed of meanwhile stops here
   // for good, as it does in a wait.
   async function real(promise: Promise<void>) {
@@ -87,20 +102,24 @@ export function createStory(world: StoryWorld, options: {
   }
 
   async function open(next: SceneScript) {
-    stage.leave?.();
-    scene = next; stage = prologueStage[next.id] ?? (import.meta.env.DEV ? act1Stage[next.id] : undefined) ?? {}; row = -1; skipping = false;
+    const previous = scene?.id;
+    const nextStage = prologueStage[next.id] ?? (import.meta.env.DEV ? act1Stage[next.id] : undefined) ?? {};
+    scene = next; row = -1; skipping = false;
     updaters.clear();
     watched = next.mode === "STORY" || next.mode === "RIDE";
     document.body.dataset.storyScene = next.id;
     document.body.dataset.storyRow = "-1";
-    await real(ui.black(true));
+    const matchCut = nextStage.cutFromPrevious?.(previous, flags);
+    if (!matchCut) await real(ui.black(true));
+    stage.leave?.(next.id);
+    stage = nextStage;
     strike();
 
-    stage.enter?.();
+    stage.enter?.(world, next.id === "0.01" && !resume?.opening);
     if (resume) restoreClutter(resume.cleaned);
     checkpoint();
     const { at } = stage;
-    if (at) world.moveTo(at, stage.car ?? { x: at.x + 3 * Math.cos(at.yaw), z: at.z + 3 * Math.sin(at.yaw), yaw: at.yaw });
+    if (at && !matchCut) world.moveTo(at, stage.car ?? { x: at.x + 3 * Math.cos(at.yaw), z: at.z + 3 * Math.sin(at.yaw), yaw: at.yaw });
     hour = stage.hour;
     if (hour !== undefined) world.lighting.setHour(hour);
     if (stage.weather) { world.lighting.setWeather(stage.weather); weathered = true; }
@@ -110,10 +129,8 @@ export function createStory(world: StoryWorld, options: {
     }
     const riding = next.mode === "RIDE" && course.length > 1;
     if (riding) world.stream(course[0].x, course[0].z);
-    // Ten seconds of scene time is the most a slow load may keep the screen black.
-    await Promise.race([real(world.settle()), wait(10)]);
-    // The cast who speak on screen get their rigs behind the black too, for six seconds at most.
-    await Promise.race([until(ready), wait(6)]);
+    // Give the surrounding city up to ten seconds. The staged cast has a separate readiness check.
+    if (!matchCut) await Promise.race([real(world.settle()), wait(10)]);
     if(next.id==="0.08")world.parkMotorcycle();
     world.disarm();
 
@@ -127,12 +144,15 @@ export function createStory(world: StoryWorld, options: {
       world.controller.setActive(false);
       world.hud(false);
       world.playerCar(true);
-      if (stage.shot) cut(stage.shot);
+      const shot = matchCut ?? stage.shot;
+      if (shot) cut(shot);
     } else {
       handOver();
       if (stage.inCar) world.controller.ride();
     }
-    await real(ui.black(false));
+    await castReady();
+    if (skipping) return;
+    if (!matchCut) await real(ui.black(false));
     ui.hint(watched ? "Space · Skip" : "");
   }
 
@@ -261,7 +281,7 @@ export function createStory(world: StoryWorld, options: {
     const startRow = next.id === "0.01" && resume?.opening ? next.rows.findIndex(r => r.kind === "event" &&
       (resume!.opening === "tidy" ? r.family === "objective" : r.family === "phone" && r.arg === "ring")) : 0;
     resume = undefined;
-    const ctx: SceneContext = { world, scene: next, stage, ui, rig, ride, flags, wait, until, checkpoint,
+    const ctx: SceneContext = { world, scene: next, stage, ui, rig, ride, flags, wait, until, checkpoint, castReady,
       eachFrame: fn => { updaters.add(fn); return () => updaters.delete(fn); }, cut: shot => cut(shot) };
     for (row = Math.max(0, startRow); row < next.rows.length && !skipping; row++) {
       document.body.dataset.storyRow = String(row);

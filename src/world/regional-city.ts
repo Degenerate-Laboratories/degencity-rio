@@ -13,7 +13,7 @@ import { dissolving, glazingTexture, facadeMaterial,roadTexture,sidewalkTexture 
 import {loadSkyline} from "./regional-skyline";
 import {groundCell,mouthSide} from "./ground";
 import {BORE,type Piece} from "./road-grade";
-import {roadSegments,portalsIn,apron,APRON} from "./road-strips";
+import {roadSegments,portalsIn,apron,APRON,stripHeight} from "./road-strips";
 import arcos from "./data/arcos.json";
 import raw from "./data/regional.json";
 
@@ -98,7 +98,7 @@ function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
       if(walking && (mouthSide(a[0]+dx*t,a[1]+dz*t)||mouthSide(a[0]+dx*u,a[1]+dz*u)))continue;
       const at=(f:number,w:number,lift:number):V=>{
         const x=a[0]+dx*f+nx*w,z=a[1]+dz*f+nz*w;
-        return [x,region.roadHeight(s,f,x,z)+lift,z];
+        return [x,stripHeight(s,f,x,z,kind)+lift,z];
       };
       const strip=(dst:Faces,w1:number,w2:number,y:number,c:number)=>{
         const p=at(t,w1,y),q=at(u,w1,y),r=at(u,w2,y),v=at(t,w2,y);

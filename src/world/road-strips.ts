@@ -15,11 +15,16 @@ function indexRoads(){
     for(const cells of drawn?[roadCells,driveCells]:[driveCells]){let list=cells.get(key);if(!list)cells.set(key,list=[]);list.push(seg);}
   };
   for(const road of region.roads){
-    if(isSurfaceStreet(road)){
+    if(isSurfaceStreet(road)||road.tunnel&&region.grade.has(road)){
       // A street deck cannot pass under another street. Where one is carried into a bore, it is drawn as a tunnel.
+      // A tunnel's open approach meets the lining on an exact grade boundary.
       let along=0;
       for(const p of region.grade.of(road)){
-        if(p.kind===1)add({a:[p.ax,p.az],b:[p.ax+p.ux*p.len,p.az+p.uz*p.len],road,along,length:p.len});
+        if(road.tunnel||p.kind===1){
+          const a:Point=[p.ax,p.az],b:Point=[p.ax+p.ux*p.len,p.az+p.uz*p.len];
+          const district=road.tunnel&&region.districtAt(...a);
+          add({a,b,road,along,length:p.len},!district||district!==region.districtAt(...b));
+        }
         along+=p.len;
       }
       continue;
@@ -47,6 +52,11 @@ function indexRoads(){
 export function roadSegments(key:string){indexRoads();return roadCells.get(key);}
 /** The tunnel mouths in one map cell. */
 export function portalsIn(key:string){indexRoads();return portalCells.get(key);}
+/** A panel retains the level it starts on at the joint between a bore and open ground. */
+export function stripHeight(s:Segment,f:number,x:number,z:number,kind:Piece["kind"]){
+  if(kind)return region.grade.height(s.road,s.along+s.length*f);
+  return region.roadHeight(s,f,x,z);
+}
 /** Cross-sections of the floor in front of a tunnel mouth, from the mouth outward: centre point, across direction
  * and half-width. The floor follows the approach road's ground, so it meets the street deck without a step. */
 export function apron({piece:p,start}:{piece:Piece;start:boolean}){
@@ -100,7 +110,7 @@ export function structureStrips(key:string){
         const first=positions.length/3;
         for(const [f,side] of [[f0,w1],[f1,w1],[f1,w2],[f0,w2]]){
           const x=s.a[0]+dx*f+nx*side,z=s.a[1]+dz*f+nz*side;
-          positions.push(x,region.roadHeight(s,f,x,z)+.1,z);
+          positions.push(x,stripHeight(s,f,x,z,kind)+.1,z);
         }
         indices.push(first,first+2,first+1,first,first+3,first+2);
       }

@@ -22,12 +22,14 @@ def main(sheet_path):
     sheet, folder = json.loads(sheet_path.read_text(encoding="utf-8")), sheet_path.parent
     picks_path = folder / "picks.json"
     picks = json.loads(picks_path.read_text(encoding="utf-8")) if picks_path.exists() else {}
+    selected_path = folder / "selected.json"
+    selected = {entry["card"] for entry in json.loads(selected_path.read_text(encoding="utf-8")).values()} if selected_path.exists() else set()
     page = ["<!doctype html><meta charset=utf-8><title>Rio voices</title><style>body{font:16px system-ui;max-width:900px;margin:2em auto;padding:0 1em;background:#14161a;color:#e8e6df}"
             "h2{margin-top:2em;border-top:1px solid #444;padding-top:1em}section{margin:1em 0;padding:.8em 1em;background:#1f2228;border-radius:8px}"
             "b{color:#f2c230}p{margin:.3em 0;color:#aab}audio{height:32px;vertical-align:middle;margin:.2em .6em .2em 0}.t{font-style:italic;color:#8a94a3}</style><h1>Rio · voice options</h1>"
-            "<p>Tell Claude the ones you want by their code, for example <b>luana-B2</b>.</p>"]
+            "<p>Play each reading and use the code beside it to identify your choice.</p>"]
     for who, part in sheet.items():
-        page.append(f"<h2>{html.escape(who)}</h2>")
+        page.append(f"<h2>{html.escape(part.get('name', who))}</h2>")
         for key, option in part["options"].items():
             text = option.get("text", part["text"])
             page.append(f"<section><b>{who}-{key}</b> · {html.escape(option['idea'])}<p>{html.escape(option['description'])}</p><p class=t>{html.escape(text)}</p>")
@@ -39,7 +41,10 @@ def main(sheet_path):
                     picks[name] = {"generated_voice_id": take["generated_voice_id"], "description": option["description"], "seed": option["seed"], "text": text}
                 picks_path.write_text(json.dumps(picks, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
                 print("designed", who, key)
-            page += [f"<div><audio controls preload=none src='{name}.mp3'></audio>{name}</div>" for name in names if (folder / f"{name}.mp3").exists()]
+            for name in names:
+                if (folder / f"{name}.mp3").exists():
+                    label = html.escape(name) + (" · current game voice" if name in selected else "")
+                    page.append(f"<div><audio controls preload=none aria-label='{label}' src='{name}.mp3'></audio>{label}</div>")
             page.append("</section>")
     (folder / "index.html").write_text("\n".join(page), encoding="utf-8")
     print(folder / "index.html")

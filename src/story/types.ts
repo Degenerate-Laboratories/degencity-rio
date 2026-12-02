@@ -97,6 +97,8 @@ export interface SceneContext {
   readonly flags: Record<string, string>;
   /** Persist progress inside a playable prologue beat, such as picking something up. */
   checkpoint(): void;
+  /** Include prepared, off-screen rigs for a cut that the player can trigger. */
+  castReady(includePrepared?: boolean): Promise<void>;
   /** Resolves after `seconds` of scene time. Resolves at once when the scene is being skipped. */
   wait(seconds: number): Promise<void>;
   /** Resolves on the first frame `test` is true. Skipping the scene (N) resolves it at once, like `wait`. */
@@ -146,6 +148,8 @@ export interface SceneStage {
   cruise?: number;
   /** The camera when the scene opens. RIDE defaults to C7; STORY defaults to wherever the camera was. */
   shot?: Shot;
+  /** An already staged shot in the same set can cut directly from the previous scene. */
+  cutFromPrevious?: (previous: string | undefined, flags: SceneContext["flags"]) => Shot | undefined;
   /** Who sits where, by screenplay speaker name. In a RIDE the camera cuts to the mount for the speaker's seat. */
   seats?: Record<string, Seat>;
   /** Targets for `marker:<name>` rows: the player has to come within `r` metres (default 12). */
@@ -157,9 +161,9 @@ export interface SceneStage {
   /** How single lines are played, keyed by line id ("0.07.01"). */
   lines?: Record<string, LineStage>;
   /** Runs once as the scene opens, behind black: set the place as this scene needs it. */
-  enter?: () => void;
+  enter?: (world: StoryWorld, freshOpening: boolean) => void;
   /** Runs once, when the scene ends and the next one opens: strike anything the scene built, such as a staged race. */
-  leave?: () => void;
+  leave?: (nextScene?: string) => void;
 }
 
 // --- the pieces -------------------------------------------------------------------------------------------------

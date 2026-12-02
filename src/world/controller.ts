@@ -218,14 +218,14 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     else { footVZ = footVX = 0; }
   }
 
-  function advance() {
+  function advance(driver?: Parameters<RaceCar["drive"]>[0]) {
     const forward = keys.has("KeyW") || keys.has("ArrowUp");
     const reverse = keys.has("KeyS") || keys.has("ArrowDown");
     const leftArrow = Number(keys.has("ArrowLeft")), rightArrow = Number(keys.has("ArrowRight"));
     const horizontal = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
     if (driving) {
       const steer = Math.max(-1, Math.min(1, horizontal + rightArrow - leftArrow));
-      if (raceCar) raceCar.drive({ throttle: +forward, brake: +reverse, steer, handbrake: +keys.has("Space"), nos: +(keys.has("ShiftLeft") || keys.has("ShiftRight")) });
+      if (raceCar) raceCar.drive(driver ?? { throttle: +forward, brake: +reverse, steer, handbrake: +keys.has("Space"), nos: +(keys.has("ShiftLeft") || keys.has("ShiftRight")) });
       else stepCar(car, {forward, reverse, steer, handbrake: keys.has("Space")}, road, step);
     } else {
       foot.yaw += (rightArrow - leftArrow) * step * 1.85;
@@ -292,11 +292,11 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
 
   return {
     state,
-    update(dt: number) {
+    update(dt: number, driver?: Parameters<RaceCar["drive"]>[0]) {
       if (!active || !Number.isFinite(dt) || dt <= 0) return;
       const elapsed = Math.min(0.12, dt);
       accumulator += elapsed;
-      while (accumulator >= step) { advance(); accumulator -= step; }
+      while (accumulator >= step) { advance(driver); accumulator -= step; }
       if (raceCar) {
         // Parked, it holds itself on the handbrake. The race car goes wherever a person can: off the asphalt, over
         // kerbs, across forecourts and the sand. Buildings and walls stop it, and so does water over its sills.
@@ -323,6 +323,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       driving = true; crouched = false; cameraYaw = car.yaw;
       footVX = footVZ = accumulator = 0; keys.clear();
       sync(0);
+    },
+    dismount() {
+      if (driving) interact();
+      return !driving;
     },
     setActive(next: boolean) {
       active = next;

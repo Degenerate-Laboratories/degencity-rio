@@ -1,24 +1,24 @@
 import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRoute, Place, Track } from "./types";
 import {ridgeWarning} from "./ridge-warning";
-import {openingRide} from "./opening-ride";
+import {nandoChat,openingRide,rideCall} from "./opening-ride";
 import {compoundGate} from "./coruja-set";
 import {courierEnding} from "./courier";
-import {buzz} from "../client/phone-ring";
+import {campaignCalls,type PhoneCall} from "./calls";
 import {dawn, deadline, posto} from "./save";
 import {campaignMenu, type MenuItem} from "./menu";
 import {incoming, type Ring} from "./dialogue";
 import {createCompound} from "./compound";
-import {createRivalRoute} from "./rival";
+import {stationExit} from "./police-places";
+import {aurelioBar,createRivalRoute} from "./rival";
 import {createPoliceRoute} from "./police";
 import {createMoneyRoute, moneyPhoneActions} from "./money-route";
-import {createClues, crashSite, inspectCrash, clueLeads, trackedEvidence} from "./clues";
+import {createClues, crashSite, openingKerb, dudaStand, inspectCrash, clueLeads, trackedEvidence} from "./clues";
 
 const routes:Record<Track,{name:string;about:string}>={
   police:{name:"Go to the police",about:"Show the gold at Delegacia Posto 6. Ask Capitão Ferraz for help."},
   rival:{name:"Talk to the other gang",about:"Find Seu Aurélio at his bar on the Tabajaras road."},
   money:{name:"Work for yourself",about:"Earn R$ 100,000 and buy Luana and Farofa back."},
 };
-const grandeza={x:-1199,z:5069,name:"Rua Real Grandeza"};
 const lastImages:Record<Ending,string>={
   "The Yacht":"From the water Léo can still hear the party on Maré Branca.",
   "The Chair":"They pull out Aurélio’s chair. This time everybody waits for Léo to sit.",
@@ -27,33 +27,48 @@ const lastImages:Record<Ending,string>={
 };
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"say"|"save"> & {
   current():CampaignState; write():void; caption(who:string,text:string):number;
-  bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
-  openMap():void; cityContacts():MenuItem[]; quiet():boolean;
+  dropOff(at:Place):void; bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
+  openMap():void; cityContacts():MenuItem[]; quiet():boolean; shotWaiting?():boolean;
 };
 const dist=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function startCampaign(h:Hooks) {
   const routesById:Record<Track,MissionRoute>={police:createPoliceRoute(),rival:createRivalRoute(),money:createMoneyRoute()};
   const warning=ridgeWarning(),courier=courierEnding(),clues=createClues(),compound=createCompound(), systems=[clues,compound,...Object.values(routesById)];
-  const queued:{who:string;text:string}[]=[];
-  let talking=0,saveAt=0,ringIn=65+Math.random()*50,ring:Ring|undefined,ringLeft=0;
+  type Line={who:string;text:string};
+  const queued:Line[]=[],phoneLines:Line[]=[];
+  let recordingCall=false,waitingReply=false;
+  const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
+    locked:()=>menu.open||h.quiet(),notice:h.notice,clearVoice(){phoneLines.length=0;waitingReply=false;talking=0;h.caption("","");}});
+  let talking=0,saveAt=0,ringIn=65+Math.random()*50;
   let pendingHold:{action:MissionAction;left:number}|undefined;
-  const menu=campaignMenu(()=>h.pause(false));
+  const menu=campaignMenu(()=>{h.pause(false);if(!menu.open)waitingReply=false;});
   const state=()=>h.current();
   function say(who:string,text:string){
     if(!text)return;
-    queued.push({who,text});
+    (recordingCall?phoneLines:queued).push({who,text});
   }
   function speak(who:string,text:string){
     talking=Math.max(2.5,h.caption(who,text),.35*text.split(/\s+/).length+.8);
   }
   const note=(id:string,text:string)=>{(state().notes??={})[id]=text;};
   const ctx:CampaignContext={
-    ...h,get player(){return h.player;},get state(){return state();},save:h.write,say,
-    sayNow(who,text){queued.length=0;ring=undefined;speak(who,text);},
+    ...h,get player(){return h.player;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
+    offerCall(id,who,subject,...lines){
+      const key="mission:"+id;
+      (state().messages??={})[key]={who,subject,lines};calls.schedule(key);
+    },
+    cancelCall(id){calls.cancel("mission:"+id);},
+    makeCall(who,listen){
+      calls.interrupt();calls.connect({who,message:"",listen(){recordingCall=true;try{listen();}finally{recordingCall=false;}}});
+    },
+    shot(from,to,seconds,asset){calls.interrupt();h.shot(from,to,seconds,asset);},
+    sayNow(who,text){queued.length=0;calls.interrupt();
+      if(h.shotWaiting?.()){talking=0;say(who,text);}else speak(who,text);
+    },
     clue(id,text){if(state().clues.includes(id))return;state().clues.push(id);note(id,text);h.notice("Clue found · "+id+" · Tab for Notes");h.write();},
     finish(ending){
       if(state().ending)return;
-      state().ending=ending;pendingHold=undefined;ring=undefined;
+      state().ending=ending;pendingHold=undefined;calls.interrupt();
       h.write();showEnding();
     },
   };
@@ -78,25 +93,62 @@ export function startCampaign(h:Hooks) {
       ...leads.filter(l=>!active||l.at.x!==active.at.x||l.at.z!==active.at.z).map(l=>({label:l.label,at:l.at,select(){s.steps.trackedClue=l.id;h.write();}})),
     ];
   }
+  const firstContacts={police:stationExit,rival:aurelioBar,money:{...dudaStand,x:dudaStand.x+.75,z:dudaStand.z+1.7}};
+  function meetingRide(track:Track){
+    const at=firstContacts[track];
+    show("Getting to "+at.name,[
+      {label:"Skip the ride with Nando",note:"Arrive with your motorcycle. The meeting is yours to play.",pick(){close();h.dropOff(at);}},
+      {label:"Make my own way",pick:close},
+    ]);
+  }
   function choices(){
     if(state().opening!=="routes"||routeLocked()||state().ending)return;
     show("Choose a lead",(Object.keys(routes) as Track[]).filter(t=>!state().flags[t+"Closed"]).map(t=>({
       label:routes[t].name,note:routes[t].about,pick(){state().track=t;delete state().steps.trackedClue;note("Lead",routes[t].about);h.write();close();
+        if(!state().flags.firstMeetingOffered && dist(h.player,openingKerb)<35){state().flags.firstMeetingOffered=true;h.write();meetingRide(t);}
         say("Léo",t==="police"?"The chain has a receipt somewhere. Let's see what the police say.":t==="rival"?"Nando, give me Aurélio's name again. I want to hear what he asks for.":"My bike, my money. Duda first.");}
     })), "Follow a different lead from this phone until you commit on the ridge.");
   }
-  function handleRing(r:Ring){
-    ring=undefined;h.caption(r.who,r.ring);show(r.who,r.replies.map(([question,speaker,answer])=>({label:question,pick(){close();say(speaker,answer);note("Last call · "+speaker,answer);h.write();}})),r.ring);
+  function scriptedCall(id:string):PhoneCall|undefined {
+    let scene:{who:string;listen():void}|undefined,subject:string;
+    const message=state().messages?.[id];
+    if(message){
+      subject=message.subject;scene={who:message.who,listen(){for(const line of message.lines)say(message.who,line);}};
+    }else if(id==="dawn"){
+      subject="At dawn";scene={who:"Nando",listen(){say("Nando","Léo, it’s me. I found the courier’s visor on Voluntários. I left it by the first bend on your street. Come downstairs. I’ve got my helmet.");}};
+    }else if(id==="deadline"){
+      subject="One hour left";scene={who:"Nando",listen(){say("Nando","One hour, Léo. Check the money. If we go now we can still make the gate.");}};
+    }else{
+      const beat=Number(id.slice(4));if(!id.startsWith("ride")||![0,1,2].includes(beat))return;
+      subject=["The ransom","From home","The ridge"][beat];
+      const bike=h.bike(),atClue=state().opening==="briefing"||state().opening==="routes";
+      const withNando=!!bike&&(atClue?dist(bike,openingKerb)<25&&dist(h.player,openingKerb)<15:h.ridingBike()||dist(h.player,bike)<12);
+      scene=rideCall(ctx,beat,withNando);
+    }
+    if(!scene)return;
+    const {who,listen}=scene;
+    return {id,who,subject,message:"Return call · "+subject,listen(){
+      close();recordingCall=true;try{listen();}finally{recordingCall=false;}
+    }};
+  }
+  function conversation(r:Ring):PhoneCall {
+    return {who:r.who,message:r.ring,listen(){
+      waitingReply=true;
+      speak(r.who,r.ring);
+      show(r.who,r.replies.map(([question,speaker,answer])=>({label:question,pick(){
+        waitingReply=false;close();phoneLines.push({who:speaker,text:answer});note("Last call · "+speaker,answer);h.write();
+      }})),r.ring);
+    }};
   }
   function phone(){
     if(state().ending){showEnding();return;}
-    if(ring){handleRing(ring);return;}
+    if(calls.ringing){calls.answer();return;}
     const items:MenuItem[]=[
-      {label:"Notes and clues",pick:()=>show("Notes",Object.entries(state().notes??{}).map(([k,v])=>({label:k,note:v,pick:()=>{const missed=k.startsWith("Missed call · ")&&incoming.find(call=>call.ring===v);if(missed)handleRing(missed);else phone();}})), "Léo’s leads and messages.")},
+      {label:"Notes and clues",pick:()=>show("Notes",Object.entries(state().notes??{}).map(([k,v])=>({label:k,note:v,pick:()=>{const missed=k.startsWith("Missed call · ")&&incoming.find(call=>call.ring===v);if(calls.recall(k))return;if(missed)calls.connect(conversation(missed));else phone();}})), "Léo’s leads and messages.")},
       {label:"City contacts",pick:()=>show("City contacts",h.cityContacts())},
       {label:"Map",pick(){close();h.openMap();}},
-      {label:"Call Nando",pick:()=>handleRing(incoming[state().opening==="bike"?2:0])},
-      {label:"Call Dani",pick:()=>handleRing(incoming[1])},
+      ...(!calls.busy?[{label:"Call Nando",pick:()=>calls.connect(conversation(incoming[state().opening==="bike"?2:0]))},
+      {label:"Call Dani",pick:()=>calls.connect(conversation(incoming[1]))}]:[]),
     ];
     if(state().opening==="routes"){
       if(!routeLocked()){
@@ -111,78 +163,109 @@ export function startCampaign(h:Hooks) {
     for(const a of nearby())items.unshift({label:a.label,pick(){close();useAction(a);}});
     show("Léo’s phone",items,objective()?.label);
   }
-  const briefing:MissionAction={at:posto,label:"Stop at Posto 6 and call Nando",radius:22,use(){
-    state().opening="routes";note("Nando’s spare pick","Nando left his spare pick with the bike. Check the shutter at Ferragem Riachuelo.");
-    say("Nando","The station, Aurélio’s bar, or your own money. Your call, irmão. I left my spare pick in the tool roll.");h.write();choices();
-  }};
-  function talkAtGrandeza(){
-    state().flags.grandeza=true;
-    say("Nando","See that hill? Aurélio runs the bar up there. Ferraz has a desk down by the water. Duda pays cash if you want to keep both men out of it.");
-    note("Rua Real Grandeza","Aurélio on the Tabajaras road. Ferraz at Posto 6. Duda at Farol do Lido.");h.write();
+  let offeredSeat=false;
+  function chooseDriver(){
+    const pick=(nando:boolean)=>{
+      const s=state();s.flags.nandoDrives=nando;s.flags.openingRideStarted=true;s.opening="crash";
+      close();h.write();
+      say("Nando",nando?"Hop on behind me, irmão. See the bend on our right? That's as far as we're going.":"Take the bars. It’s just to the bend on this street. I’ll show you where I left the visor.");
+    };
+    show("Who’s driving?",[
+      {label:"I’ll drive",note:"W to accelerate, A and D to steer, S to brake.",pick:()=>pick(false)},
+      {label:"Nando, you drive",note:"Ride along and use your phone. Nando stops at the clue.",pick:()=>pick(true)},
+    ]);
   }
-  const grandezaStop:MissionAction={at:grandeza,label:"Ride down Rua Real Grandeza with Nando",radius:35,use:talkAtGrandeza};
-  const crashStop:MissionAction={at:crashSite,label:"Inspect the crash site on Voluntários",radius:10,use(){
-    inspectCrash(ctx);state().opening="briefing";
-    say("Léo","Initials on the visor. An empty box from the same jeweller. Someone came looking for this.");
-    say("Nando","Keep the box! Ride down to Posto 6. I know three people who might pick up.");h.write();
-  }};
+  function brief(){
+    state().opening="routes";
+    note("Nando’s spare pick","Nando left his spare pick with the bike. Check the shutter at Ferragem Riachuelo.");
+    note("Three leads","Ferraz at Posto 6, Aurélio on the Tabajaras road, or Duda at Farol do Lido.");
+    h.write();choices();
+  }
+  function findVisor(){
+    inspectCrash(ctx);brief();
+  }
+  function currentClue(){
+    // A rider from an older save can still finish beside the original wreck.
+    return dist(h.player,crashSite)<30?crashSite:openingKerb;
+  }
   function objective(ignoreRidgePin=false):MissionAction|undefined {
     const s=state();if(s.ending)return;
     if(!ignoreRidgePin&&s.flags.corujasPinned&&!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&s.opening!=="bike")
       return {at:compoundGate,label:"Scout Alto da Coruja",radius:7,use(){s.flags.corujasPinned=false;h.write();}};
-    if(s.opening==="bike")return {at:h.bike()??dawn,label:"Get on Léo’s motorcycle",radius:3,use(){h.notice("E · Get on the motorcycle");}};
-    if(s.opening==="crash")return crashStop;
-    if(s.opening==="briefing")return s.flags.grandeza?briefing:grandezaStop;
+    if(s.opening==="bike")return {at:h.bike()??dawn,label:h.ridingBike()?"Choose who drives":"Get on Léo’s motorcycle",radius:3,use(){if(h.ridingBike())chooseDriver();else h.notice("E · Get on the motorcycle");}};
+    if(s.opening==="crash")return {at:currentClue(),label:"Inspect the cracked visor and box",radius:7,use:findVisor};
+    if(s.opening==="briefing")return {at:{...h.player,name:"Nando’s leads"},label:"Hear Nando’s three leads",radius:3,use:brief};
     const pinned=!routeLocked()&&trackedEvidence(ctx);if(pinned)return pinned;
-    return s.track?routesById[s.track].objective(ctx):{at:posto,label:"Choose a lead · Tab for phone",radius:30,use:choices};
+    return s.track?routesById[s.track].objective(ctx):{at:{...h.player,name:"Léo’s phone"},label:"Choose a lead · Tab for phone",radius:3,use:choices};
   }
   function nearby(){
     if(state().ending)return [];
     const task=objective();
     const extra=state().opening==="routes"?[...(state().track?routesById[state().track!].actions?.(ctx)??[]:[]),...clues.actions?.(ctx)??[],...compound.actions?.(ctx)??[]]:[];
+    const bike=h.bike();
+    if(state().opening==="routes" && bike && dist(bike,openingKerb)<25 && dist(h.player,openingKerb)<15){
+      extra.push({at:openingKerb,radius:15,label:"Talk with Nando",use(){
+        const chat=(topic:Parameters<typeof nandoChat>[1])=>{close();nandoChat(ctx,topic);h.write();};
+        show("Nando",[
+          {label:"What do you know about Tomé’s hill?",pick:()=>chat("hill")},
+          {label:"Talk me through the three leads",pick:()=>chat("leads")},
+          ...(state().notes?.["Tomé · ransom"]?[{label:"Talk about Farofa",pick:()=>chat("dog")}]:[]),
+          ...(state().flags.lunchCall?[{label:"Ask about Mãe’s lunch",pick:()=>chat("mum")}]:[]),
+        ]);
+      }});
+    }
     return [...warning.actions(ctx),...(task?[task]:[]),...extra].filter((a,i,all)=>dist(h.player,a.at)<=(a.radius??4)&&!all.slice(0,i).some(b=>b.label===a.label&&b.at.x===a.at.x&&b.at.z===a.at.z));
   }
   function useAction(a:MissionAction){if(a.holdSeconds){pendingHold={action:a,left:a.holdSeconds};h.notice("Hold F · "+a.label);return;}a.use(ctx);h.write();}
   function interact(){
-    const items=nearby();if(!items.length)return false;
+    const items=nearby();
+    if(!items.length){if(calls.ringing){calls.answer();return true;}return false;}
     if(items.length===1)useAction(items[0]);
     else show("What do you do?",items.map(a=>({label:a.label,pick(){close();useAction(a);}})));
     return true;
   }
   function update(dt:number,elapsed=dt){
-    if(menu.open||h.quiet())return;
+    if(h.quiet())return;
     const s=state();
-    if(talking>0){talking-=dt;if(talking<=0&&!queued.length)h.caption("","");}
-    if(talking<=0&&queued.length){const line=queued.shift()!;speak(line.who,line.text);}
+    if(!menu.open||calls.connected){
+      const lines=calls.connected?phoneLines:queued;
+      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0&&!lines.length)h.caption("","");}
+      if(talking<=0&&!calls.ringing){
+        if(lines.length){const line=lines.shift()!;speak(line.who,line.text);}
+        else if(calls.connected&&!waitingReply)calls.finish();
+      }
+    }
+    if(menu.open)return;
     if(s.ending||warning.update(ctx,dt))return;
     s.minutes=Math.min(deadline,s.minutes+elapsed);
     if(s.minutes>=deadline&&!s.flags.ransomPaid&&!s.flags.ridgeCommitted){s.flags.courierRide=true;courier.update(ctx,dt);return;}
     if(!s.flags.nandoRang&&s.opening==="bike"){
-      if(h.soundEnabled?.())buzz();
-      s.flags.nandoRang=true;note("Nando · dawn","Take your motorcycle down to the crash site on Voluntários.");
-      say("Nando","Léo! Dani woke me at five. Your bike’s outside. Grab the keys, irmão. You drive, I’ll talk.");h.write();
+      s.flags.nandoRang=true;note("Nando · dawn","Meet Nando at the motorcycle. The visor is at the first bend on Oswaldo Seabra.");
+      calls.schedule("dawn");
     }
-    if(s.minutes>=deadline-60&&!s.flags.deadlineCall){s.flags.deadlineCall=true;say("Nando","One hour, Léo. Check the money. If we go now we can still make the gate.");h.write();}
-    if(s.opening==="bike"&&h.ridingBike()){s.opening="crash";say("Nando","Voluntários first. Take the bend easy. What did Lu tell you about that bag?");h.write();}
-    openingRide(ctx,dt,h.ridingBike(),!ring&&!queued.length&&talking<=0);
-    if(s.opening==="briefing"&&!s.flags.grandeza&&dist(h.player,grandeza)<35)talkAtGrandeza();
+    if(s.minutes>=deadline-60&&!s.flags.deadlineCall){s.flags.deadlineCall=true;calls.schedule("deadline");}
+    if(s.opening==="bike"){
+      if(!h.ridingBike())offeredSeat=false;
+      else if(!offeredSeat){offeredSeat=true;chooseDriver();return;}
+    }
+    const freeToCall=elapsed>0&&!queued.length&&talking<=0&&!routeLocked();
+    openingRide(ctx,elapsed,h.ridingBike(),!calls.busy&&freeToCall,beat=>calls.schedule("ride"+beat));
+    calls.update(elapsed,freeToCall);
     clues.update?.(ctx,dt);
     compound.update?.(ctx,dt);
     if(s.opening==="routes")for(const system of Object.values(routesById))system.update?.(ctx,dt);
     if(s.opening!=="bike"){
-      if((s.opening==="routes"||(s.steps.rideBeat??0)>=4)&&!routeLocked()&&!queued.length&&talking<=0&&!ring&&(ringIn-=elapsed)<=0){
+      if((s.opening==="routes"||(s.steps.rideBeat??0)>=4)&&!routeLocked()&&!queued.length&&talking<=0&&!calls.busy&&(ringIn-=elapsed)<=0){
         const last=s.steps.lastCaller??-1;
-        const available=incoming.map((call,i)=>({call,i})).filter(({call,i})=>i!==last&&(!("track" in call)||call.track===s.track));
+        const available=incoming.map((call,i)=>({call,i})).filter(({call,i})=>i!==last&&(call.who!=="Nando"||s.opening==="routes")&&(!("track" in call)||call.track===s.track));
         const seen=(i:number)=>s.steps["callCount"+i]??0;
         const least=Math.min(...available.map(({i})=>seen(i)));
         const pool=available.filter(({i})=>seen(i)===least);
         const i=pool[Math.floor(Math.random()*pool.length)].i;
         s.steps["callCount"+i]=least+1;
-        ring=incoming[i];s.steps.lastCaller=i;ringLeft=18;ringIn=60+Math.random()*85;
-        if(h.soundEnabled?.())buzz();
-        h.notice("Incoming · "+ring.who+" · Tab to answer");
+        const call=conversation(incoming[i]);calls.present(call);
+        note("Missed call · "+call.who,call.message);s.steps.lastCaller=i;ringIn=60+Math.random()*85;h.write();
       }
-      if(ring&&(ringLeft-=elapsed)<=0){note("Missed call · "+ring.who,ring.ring);ring=undefined;h.write();}
     }
     if(pendingHold){
       if(dist(h.player,pendingHold.action.at)>(pendingHold.action.radius??4))pendingHold=undefined;
@@ -193,15 +276,14 @@ export function startCampaign(h:Hooks) {
   return {ctx,update,phone,objective,interact,showEnding,mapLeads,get busy(){return menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return s.ending;
-      if(ring)return "Incoming · "+ring.who+" · Tab to answer";
       const day=s.minutes+372>=1440?2:1;
       return "Day "+day+" · R$ "+Math.max(0,100000-cash).toLocaleString("pt-BR")+" to raise · due 22:00 Day 2";
     },
     prompt(){const a=nearby();return state().opening==="bike"?undefined:a.length>1?"F · Talk / inspect":a[0]?"F · "+a[0].label:undefined;},
-    menuLabel(){return ring?"Answer "+ring.who:"Phone & clues";},
+    menuLabel(){return calls.ringing?"Answer "+calls.ringing.who:"Phone & clues";},
     fired(from:{x:number;y:number;z:number}){const s=state();if(s.opening==="routes"&&s.track&&!s.ending)routesById[s.track].fired?.(ctx,from);},
     blocks:(x:number,z:number,r:number)=>systems.some(s=>s.blocks?.(x,z,r)),
     heightAt(x:number,z:number,from?:number){for(const s of systems){const y=s.heightAt?.(x,z,from);if(y!==undefined)return y;}},
-    dispose(){warning.dispose();courier.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
+    dispose(){calls.dispose();warning.dispose();courier.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
   };
 }

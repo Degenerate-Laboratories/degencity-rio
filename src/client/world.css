@@ -62,3 +62,8 @@ dialog{color:#23332b;border:none;border-radius:5px;width:min(780px,95vw);padding
 #phone-screen .focus,#phone-screen button:hover{outline:2px solid #f1c979;outline-offset:1px}#phone-screen .on{background:#f1c97944}
 @media(max-width:600px){.status{top:60px;right:10px}#speedo{right:10px;bottom:10px;transform:scale(.8);transform-origin:bottom right}#phone{right:10px}}
 #graphics{position:absolute;top:76px;right:24px;width:min(360px,92vw);background:#142722ee;color:#faf5e7;border:1px solid #acaf96;border-radius:4px;padding:.8rem;font-size:.82rem;z-index:5;display:grid;gap:.55rem}#graphics header{display:flex;gap:.4rem;border:0;padding:0}#graphics header strong{margin-right:auto}#graphics button{padding:.3rem .6rem;font-size:.78rem}#graphics label{display:grid;grid-template-columns:1fr auto;gap:.2rem .5rem}#graphics label:has([type=checkbox]){display:flex;align-items:center;gap:.4rem}#graphics input[type=range]{grid-column:1/-1;width:100%}#graphics .off{opacity:.45}#graphics .note,#graphics p{margin:0;opacity:.8;font-size:.75rem}
+#achievement-banner{position:fixed;z-index:12;top:max(1rem,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:.65rem 1.25rem;background:#13251bf5;color:#fff7e6;border:1px solid #dcb350;border-left:5px solid #efc75a;border-radius:4px;box-shadow:0 4px 16px #0006;pointer-events:none}
+#achievement-banner small,#achievement-banner strong,#achievement-banner span{display:block}
+#achievement-banner small{color:#f6d37a;font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+#achievement-banner strong{font-size:1.28rem;line-height:1.35}
+#achievement-banner span,#good-boy-entry{font-size:.84rem}

@@ -18,6 +18,11 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   for(const [k,b] of entries(v.steps))if(typeof b==="number"&&Number.isFinite(b))s.steps[k]=b;
   s.clues=Array.isArray(v.clues)?v.clues.filter(n=>typeof n==="string"):[];
   for(const [k,n] of entries(v.notes))if(typeof n==="string")s.notes![k]=n;
+  for(const [id,m] of entries(v.messages)){
+    if(m&&typeof m.who==="string"&&typeof m.subject==="string"&&Array.isArray(m.lines)&&m.lines.length&&m.lines.every((line:unknown)=>typeof line==="string")){
+      (s.messages??={})[id]={who:m.who,subject:m.subject,lines:m.lines};
+    }
+  }
   if(v.lastPlace&&[v.lastPlace.x,v.lastPlace.z,v.lastPlace.yaw].every(Number.isFinite))s.lastPlace={...v.lastPlace};
   if(v.bikePlace&&[v.bikePlace.x,v.bikePlace.z,v.bikePlace.yaw].every(Number.isFinite))s.bikePlace={...v.bikePlace};
   return s;

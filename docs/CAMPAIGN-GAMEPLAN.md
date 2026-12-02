@@ -2,7 +2,7 @@
 
 ## Playable campaign, December 2
 
-Léo drives his own motorcycle from Rua Oswaldo Seabra. Walk up and press **E**. Nando rides pillion and talks through the crash site, Rua Real Grandeza and Posto 6. **F** interacts at a stop. Hold **Tab** for the action wheel, use **P** for the phone, or open the map with **M**. The smaller direction arrow sits above the road. The map shows the current job and available evidence. Selecting evidence changes the route on the radar.
+Press **E** at Léo’s motorcycle on Rua Oswaldo Seabra and choose who drives. If Léo drives, Nando rides pillion. If Nando takes the bars, Léo can use the phone as a passenger. The first clue is the visor and box Nando brought from Voluntários to the first bend on their street. Inspecting them opens all three leads immediately. At the first lead choice, either make your own way or skip the connecting ride with Nando and arrive with your bike. **F** interacts at a stop. Hold **Tab** for the action wheel, use **P** for the phone, or open the map with **M**. The smaller direction arrow sits above the road. The map shows the current job and available evidence. Selecting evidence changes the route on the radar.
 
 The phone keeps the three leads, clues, work dispatches and conversations together. Calls arrive during quiet stretches between objectives. Answer for two replies, or find the missed call in Notes. Ferraz, Aurélio and Duda have calls for their respective tracks. The campaign clock and wallet survive a reload. Missing the Day 2 deadline plays The Courier and offers a dawn restart with collected clues.
 
@@ -11,7 +11,7 @@ The police track reaches The Yacht, the Tabajaras track reaches The Chair, and t
 
 ## Opening ride and early scouting
 
-The opening ride schedules four exchanges off time spent moving. Tomé calls with Luana on the line, Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Vila do Mirante is a fictional hillside settlement below Alto da Coruja. The map can route there from dawn. The outer gate stays closed before the assault routes. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
+The opening calls start after choosing a driver. They can ring while parked or after choosing a lead. The phone names the caller, rings until answered or missed, and keeps missed story calls in Notes. Tomé calls with Luana on the line, Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Vila do Mirante is a fictional hillside settlement below Alto da Coruja. The map can route there from dawn. The outer gate stays closed before the assault routes. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
 
 ## QA console
 
@@ -141,12 +141,9 @@ z+28 +--GATE(-30,+24)-----------------------------+
 
 ### 5.1 The opening (always)
 
-1. **06:12, Rua Oswaldo Seabra.** Dani and Léo finish the prologue at the drivable end of the road. Léo has R$ 40. His motorcycle is parked in front of him. Press **E** beside it to ride. Nando calls and rides pillion.
-2. **The ride.** The player steers to the crash, hears Nando along Rua Real Grandeza and stops at Posto 6. Dismount with **E**. If Léo goes exploring, the bike stays where he left it.
-   - Stop A, the crash site on Voluntários: skid marks, a cracked visor stamped "J.A.", the jeweller's box (clue C2).
-   - Stop B, Rua Real Grandeza: Nando explains Os Corujas, names the three doors and says where the money is: "Tomé's own runs, an armoured van, and a collector".
-   - Stop C, Posto 6: they stop and Léo chooses a lead from his phone. The station is 180 m up the street, Aurélio is on the Tabajaras road, the money is the money. **The clock keeps running and the HUD shows "R$ 0 / 100,000" and "22:00 tomorrow night".**
-3. Nothing fails here. A route can be abandoned until its point of no return.
+1. **06:12, Rua Oswaldo Seabra.** Dani and Léo finish the prologue at the drivable end of the road. Léo has R$ 40. His motorcycle is parked in front of him. Press **E** beside it to choose the driver. Nando calls at dawn.
+2. **The ride.** A short surface trip on Rua Oswaldo Seabra brings both riders to the cracked visor and velvet box. Nando picked them up at the Voluntários crash. The original site still works for returning riders. The local clue opens the three leads. There is no required Rua Real Grandeza or Posto 6 waypoint on the opening ride. Nando will talk at the corner about the hill and the leads. After the calls, he can also talk about Farofa and lunch. Tomé asks for R$ 100,000 by 22:00 tomorrow. Choosing to skip the connecting ride drops Léo and his motorcycle at the selected contact, where the mission begins normally.
+3. A route can be abandoned until its point of no return.
 
 ### 5.2 Route 1: the police ("The Yacht")
 
@@ -188,7 +185,7 @@ The phone carries the player from scene to scene. Each answered call leaves a sh
 | Trigger and voice direction | Player-facing objective and map | What advances play |
 | --- | --- | --- |
 | **Dawn, incoming from Nando.** Bright and out of breath. Nando has heard from Dani. He asks Léo to drive and tell him about the bag. | **Get on Léo’s motorcycle.** Pin the actual bike beside him at dawn. | Approach Léo’s parked bike and press E. He waits if Léo stops to look back at the ridge (C1). |
-| **On the bike.** Léo recounts what Luana told him. At the crash Nando lets the silence sit before asking whose initials are on the visor. | **Look at the crash site.** The ride stops on Voluntários. At Posto 6, Notes lists the station, Aurélio’s bar and the money lead. | Inspect the visor and box (C2). Nando names the three choices on the ride. The jeweller can identify the box (C3). |
+| **On the bike.** Léo recounts what Luana told him. At the crash Nando lets the silence sit before asking whose initials are on the visor. | **Look at the crash site.** The ride stops at the bend on Oswaldo Seabra. Notes lists the station, Aurélio’s bar and the money lead. | Inspect the visor and box (C2). Nando names the three choices on the ride. The jeweller can identify the box (C3). |
 | **Dani returns Léo’s call.** She wants to talk in person. “On the kerb. Don’t ring the house.” | **Meet Dani on Rua Duvivier.** Pin number 64. If she asks for proof, Notes keeps the open lead to the jeweller. | C2 or C3 opens her confession (C4). Only then does the roof tank become a search objective (C5). Confirm before spending the one-use kilos. |
 | **Police.** Ferraz speaks gently at the desk. Pinho gives the parade assignment over the phone after the cell deal. | **Bring the gold to Delegacia Posto 6.** Then **meet the march at Posto 4**. The two listening posts appear in sequence. | Inspect tag 7714 (C7), hear both conversations, take the folder lead and decide how to handle Ícaro. At trust 5, Ferraz calls with the Paineiras muster at 17:00 Day 2. Follow the convoy to the Yacht ending. |
 | **Aurélio.** Three terse jobs from the bar. After the last errand, his interrupted call gives Léo a reason to hurry back. | **Visit Bar do Aurélio**, then follow the active errand pin. The distress call pins the tunnel mouth on the ridge road. | Reach his SUV and save him to read his ledger (C8). He calls in the vans at Oswaldo Seabra for 20:00 Day 2. Free Farofa, find Luana and open the safe on the way to the Chair ending. If the rescue fails, Nando calls with the doors still open. |
@@ -216,7 +213,7 @@ Eleven physical pieces. Clues change costs, never the ending. Each is stored as 
 | id | where | what you find | what it tells you |
 |---|---|---|---|
 | C1 | Léo's balcony, looking WNW | a white wall, a tower, an owl-eye flag; free | the base; adds the "Casa branca" pin |
-| C2 | Voluntários crash site, shown on the ride | visor "J.A.", the jeweller's box | the courier carried jewellery; leads to C3 |
+| C2 | Oswaldo Seabra bend, or the original wreck on Voluntários | visor "J.A.", the jeweller's box | the courier carried jewellery; leads to C3 |
 | C3 | Joalheria, Seu Moacir | slip 7714: sold to Capitão Ferraz, paid in an owl-stamped envelope; a necklace engraved "L." ordered by an owl-shirt man | Ferraz is paid by Tomé; Luana knew Tomé before |
 | C4 | Dani on the kerb, Duvivier 64 | she will not talk; with C2 or C3 she confesses | she led them to the door under threat to Bia and hid the kilos |
 | C5 | roof water tank, Duvivier 64 | the two kilos (one use, R$ 50,000) | see D9 |
@@ -274,7 +271,7 @@ Each entry: what exists, what is new, where it lives, how it is accepted. Sizes 
 
 - Exists: watched RIDE scenes follow a car course through `createRide`; `CABIN` is false (`director.ts` 16) so cabins are empty; traffic has `bike.glb` and `rider.glb`.
 - New: a bike with a pillion seat and a riding pose for Léo (crowd clip or a seated frame); the ride on `route:` events; Nando's face and voice. **Commit now to the fallback**: a watched jump cut, Nando on the bike and Léo walking up to it, then a scene.
-- Accept: the three stops fire in order and set C2, the clock and the doors.
+- Accept: both driver choices reach the nearby visor and open all three leads. The campaign clock and phone calls continue.
 
 ### S5. Sets and Rooms (large for the base, medium each otherwise)
 

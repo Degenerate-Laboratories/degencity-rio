@@ -3,6 +3,7 @@ import type { Scene } from "three/webgpu";
 export type Place = { x: number; z: number; name: string };
 export type Ending = "Fetch" | "The Yacht" | "The Chair" | "The Courier";
 export type Track = "police" | "rival" | "money";
+export type ShotAsset = () => "ready" | "loading" | "failed";
 export interface CampaignState {
   opening: "bike" | "crash" | "briefing" | "routes";
   track?: Track;
@@ -12,6 +13,7 @@ export interface CampaignState {
   minutes: number; // elapsed game minutes from 06:12 Day 1
   ending?: Ending;
   notes?: Record<string,string>;
+  messages?: Record<string,{who:string;subject:string;lines:string[]}>;
   bikePlace?: {x:number;z:number;yaw:number};
   lastPlace?: Place & {yaw:number};
 }
@@ -26,6 +28,9 @@ export interface CampaignContext {
   notice(text:string):void;
   say(speaker:string,text:string):void;
   sayNow?(speaker:string,text:string):void;
+  offerCall?(id:string,who:string,subject:string,...lines:string[]):void;
+  cancelCall?(id:string):void;
+  makeCall?(who:string,speak:()=>void):void;
   clue(id:string,note:string):void;
   finish(ending:Ending):void;
   save():void;
@@ -36,7 +41,8 @@ export interface CampaignContext {
   soundEnabled?():boolean;
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
   endShot?():void;
-  shot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number},seconds:number):void;
+  compoundDog?:ShotAsset;
+  shot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number},seconds:number,asset?:ShotAsset):void;
 }
 export interface MissionAction {
   at: Place;

@@ -1,4 +1,4 @@
-import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
+import type { CampaignContext, MissionAction, MissionRoute, Place, ShotAsset } from "./types";
 import { compoundGate, compoundObjective, terrace } from "./compound";
 import { cell, firstPost, marchLength, marchStart, muster, policePad, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
 import { createPoliceWorld, yachtQuay, yachtShot } from "./police-world";
@@ -14,19 +14,20 @@ function advance(ctx: CampaignContext, next: Step, points=0) {
   ctx.save();
 }
 function closeFile(ctx: CampaignContext) {
+  ctx.cancelCall?.("convoy-warning");
   ctx.state.flags.policeClosed=true;ctx.state.flags.policeDetained=false;
   if(ctx.state.track==="police") ctx.state.track=undefined;
   ctx.save();
 }
-function endingView(ctx:CampaignContext, at:Place, dx:number,dy:number,dz:number, focusY:number, seconds:number) {
+function endingView(ctx:CampaignContext, at:Place, dx:number,dy:number,dz:number, focusY:number, seconds:number, asset:ShotAsset) {
   const y=ctx.ground(at.x,at.z);
-  ctx.shot({x:at.x+dx,y:y+dy,z:at.z+dz},{x:at.x,y:y+focusY,z:at.z},seconds);
+  ctx.shot({x:at.x+dx,y:y+dy,z:at.z+dz},{x:at.x,y:y+focusY,z:at.z},seconds,asset);
 }
 
 /** Ferraz asks Léo to spy on an invented march over beach-kiosk licence renewals. */
 export function createPoliceRoute(): MissionRoute {
   const world=createPoliceWorld();
-  let warned=false, timer=0, cinematicStep=-1, lateCall=false;
+  let timer=0, cinematicStep=-1;
   function startDeparture(ctx:CampaignContext) {
     ctx.state.flags.policeCinematic=true;ctx.say("Ferraz","Pinho, take our friend’s keys. He’s earned a ride with us.");
     ctx.say("Luana","You still think the necklace came out of a car, Léo?");
@@ -115,7 +116,7 @@ export function createPoliceRoute(): MissionRoute {
         c.state.minutes=MUSTER;
         c.say("Pinho","Keys in. Follow the blue stripe up Estrada Mirante. Stay close enough to see the brake lights.");
         c.say("Léo","Tell your driver I’m coming. Luana’s up there.");
-        advance(c,Step.Convoy);
+        c.cancelCall?.("convoy-warning");advance(c,Step.Convoy);
       },12);
       case Step.Convoy:return action(compoundGate,"Follow the convoy to Alto da Coruja",c=>{
         if(!world.convoyReady(c)){c.say("Pinho","Give the driver a second. Those headlights are ours.");return;}
@@ -166,7 +167,7 @@ export function createPoliceRoute(): MissionRoute {
     world.update(ctx,dt,s>=Step.Truck&&s<=Step.ReportBack, s===Step.Cell||s===Step.Deal, s===Step.Convoy);
     if(ctx.state.flags.policeClosed || ctx.state.ending) return;
     if(s===Step.Muster && ctx.state.minutes>MUSTER){
-      if(!lateCall){lateCall=true;ctx.say("Pinho","The convoy left. You had the time and the place.");}
+      ctx.offerCall?.("convoy-left","Pinho","The convoy","The convoy left. You had the time and the place.");
       closeFile(ctx);return;
     }
     if(!active)return;
@@ -179,9 +180,9 @@ export function createPoliceRoute(): MissionRoute {
       ctx.state.flags.policeRadio=true;ctx.say("Nando","A drum truck and a kayak full of coconuts. Only Copa can make a traffic jam look like a holiday.");ctx.save();
     }
     if(s===Step.ReportBack&&ctx.state.flags.policeFramed&&!ctx.state.flags.policeVoicemail){
-      ctx.state.flags.policeVoicemail=true;ctx.say("Ícaro’s voicemail","Pai, I kept your red cap. Vó says they'll bring you home for dinner. Should I put out a plate?");ctx.save();
+      ctx.state.flags.policeVoicemail=true;ctx.offerCall?.("icaro-voicemail","Ícaro’s voicemail","From the rally","Pai, I kept your red cap. Vó says they'll bring you home for dinner. Should I put out a plate?");ctx.save();
     }
-    if(s===Step.Muster&&!warned && ctx.state.minutes>=MUSTER-60){warned=true;ctx.say("Nando","One hour until Ferraz pulls out. Decide now, Léo.");}
+    if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=MUSTER-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Paineiras","One hour until Ferraz pulls out. Decide now, Léo.");}
     if(s===Step.Betrayal){
       if(cinematicStep!==s){cinematicStep=s;timer=0;const at=world.betrayal(ctx);
         ctx.shot({x:at.x+.68,y:at.y+1.46,z:at.z+2.65},{x:at.x,y:at.y+1.41,z:at.z},5.8);
@@ -192,10 +193,10 @@ export function createPoliceRoute(): MissionRoute {
     if(s!==cinematicStep){
       cinematicStep=s;timer=0;
       if(s===Step.Flight){
-        world.boardHelicopter(ctx);endingView(ctx,policePad,10,4.4,13,2,8);
+        const dog=world.boardHelicopter(ctx);endingView(ctx,policePad,10,4.4,13,2,8,dog);
       }else{
-        ctx.travel(yachtQuay);world.party(ctx);const deck=yachtShot();
-        ctx.shot({x:deck.x+11,y:deck.y+6,z:deck.z+16},{x:deck.x,y:deck.y+1,z:deck.z},10);
+        ctx.travel(yachtQuay);const dog=world.party(ctx),deck=yachtShot();
+        ctx.shot({x:deck.x+11,y:deck.y+6,z:deck.z+16},{x:deck.x,y:deck.y+1,z:deck.z},10,dog);
         ctx.say("Ferraz","To Maré Branca. Another Sunday in paradise!");
         ctx.say("Nando","Léo? All I can hear is the music. Léo?");
       }

@@ -58,6 +58,7 @@ export function civilianId(seed:number,group?:string) {
   return choices[Math.abs(Math.floor(seed))%choices.length].id;
 }
 export const people=new Set<CastPerson>();
+export const campaignShotCast=new Set(["story","campaign","coruja","guest","rival ally","passenger","player"]);
 export class CastPerson {
   readonly root=new T.Group();
   readonly phase:number;
@@ -79,6 +80,9 @@ export class CastPerson {
   injury?:CityInjury;
   pending?:AbortController;
   retry=0;
+  failedLoads=0;
+  /** A scene can prepare its cast behind a closed door or before a camera cut. */
+  preload=false;
   visible=false;
   forced=false;
   /** Loads the skin whose face moves, where the person has one: for someone who speaks on screen. */
@@ -118,15 +122,17 @@ const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
   const batches=castBatches(scene);
-  let loading=0,clock=0;
+  let loading=0,shotLoading=0,clock=0;
   return {
-    update(dt:number,camera:T.Camera){
+    update(dt:number,camera:T.Camera,cinematic=false){
       clock+=dt;
       const nearby:{person:CastPerson;d:number}[]=[];
+      const shotCast=new Set<CastPerson>();
       for(const person of people) {
         let parent:T.Object3D|null=person.root;
         while(parent && parent!==scene && parent.visible)parent=parent.parent;
         person.visible=parent===scene;
+        if(person.preload)shotCast.add(person);
         if(!person.visible)continue;
         person.root.updateWorldMatrix(true,false);
         person.worldMatrix.copy(person.root.matrixWorld);
@@ -139,20 +145,32 @@ export async function createCastRenderer(scene:T.Scene){
         }
         person.position.setFromMatrixPosition(person.worldMatrix);
         const d=person.position.distanceToSquared(camera.position);
+        if(cinematic && !person.hideBody && (person.kind==="story" || person.kind==="story passenger" || (campaignShotCast.has(person.kind) && d<65**2)))shotCast.add(person);
         // Rigs go first to the frightened: a reaction is what a distance figure cannot show.
         if((d<castDetail.range**2 && !person.hideBody) || person.forced)nearby.push({person,d:person.forced?-1:person.ped?.mood?d*.25:d});
       }
       const high=new Set(nearby.sort((a,b)=>a.d-b.d).slice(0,castDetail.count).map(x=>x.person));
+      // A held street download cannot occupy the last slot needed by an upcoming shot.
       for(const person of people){
-        const detailed=person.visible && (high.has(person) || person.forced);
-        if(detailed && !person.actor && !person.pending && loading<3 && person.retry<=clock){
+        const staged=shotCast.has(person);
+        const detailed=staged || person.visible && (high.has(person) || person.forced);
+        const slot=staged ? shotLoading<3 : loading<3;
+        if(detailed && !person.actor && !person.pending && slot && person.retry<=clock){
           const abort=person.pending=new AbortController();loading++;
+          if(staged)shotLoading++;
           void loadStreetActor(person.skin ?? person.id,abort.signal,person.face).then(actor=>{
             if(abort.signal.aborted){actor.dispose();return;}
+            person.failedLoads=0;
             person.actor=actor;scene.add(actor.root);actor.root.visible=false;
             if(person.kind==="officer")actor.hold(createWeaponArt("carbine"));
-          }).catch(e=>{if(!abort.signal.aborted){person.retry=clock+6;console.warn("Cast detail unavailable",person.id,e);}})
-            .finally(()=>{if(person.pending===abort)person.pending=undefined;loading--;});
+          }).catch(e=>{if(!abort.signal.aborted){
+            person.failedLoads++;
+            person.retry=clock+(staged ? Math.min(3,person.failedLoads) : 6);
+            console.warn("Cast detail unavailable",person.id,e);
+          }}).finally(()=>{
+            if(person.pending===abort)person.pending=undefined;
+            loading--;if(staged)shotLoading--;
+          });
         }
         if(!detailed && !person.forced){
           person.pending?.abort();person.actor?.dispose();person.actor=undefined;
@@ -174,7 +192,7 @@ export async function createCastRenderer(scene:T.Scene){
           actor.root.updateWorldMatrix(true,true);
           person.perform?.(actor,dt);
           actor.place(person.health>0 && !person.ragdoll);
-        } else if(!person.hideBody){
+        } else if(!cinematic && !person.hideBody){
           const frame=pose==="seat"||pose==="sit"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.

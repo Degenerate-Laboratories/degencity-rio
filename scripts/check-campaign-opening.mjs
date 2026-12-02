@@ -18,6 +18,11 @@ try{
  await page.keyboard.press('n');
  await page.waitForFunction(()=>globalThis.__campaign?.ctx.state.opening==='bike');
  await page.waitForTimeout(1200);
+ const call=page.locator(".campaign-call");
+ await call.locator("strong",{hasText:"Nando"}).waitFor();
+ assert.equal(await call.getAttribute("data-phase"),"ringing");
+ await page.keyboard.press("p");
+ assert.equal(await call.getAttribute("data-phase"),"connected");
  const snapshot=()=>page.evaluate(()=>({mode:__controller.state.mode,canEnter:__controller.state.canEnter,x:__controller.state.x,z:__controller.state.z,bike:__fleet.bike,head:document.querySelector('#job')?.innerText,hint:document.querySelector('#hint')?.innerText,heat:__heat.stars,cash:__money.wallet.cash}));
  console.log('dawn',JSON.stringify(await snapshot()));
  if(dir)await page.screenshot({path:dir+'/dawn-motorcycle.jpg',quality:88});
@@ -25,6 +30,7 @@ try{
  await page.keyboard.down('w');await page.waitForTimeout(320);await page.keyboard.up('w');
  await page.waitForFunction(()=>__controller.state.canEnter);
  await page.keyboard.press('e');
+ await page.getByRole('button',{name:/I’ll drive/}).click();
  await page.waitForFunction(()=>__campaign.ctx.state.opening==='crash'&&__controller.state.mode==='drive');
  assert.equal(await page.evaluate(()=>__fleet.current.car.spec.id),'bike'); assert.equal((await snapshot()).heat,0);
  const before=await snapshot();

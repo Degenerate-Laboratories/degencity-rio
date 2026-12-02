@@ -19,6 +19,10 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const mass=d.mass>2000?d.mass:Math.max(skin.type==="bike"?180:900,d.mass*2.7);
     const spec=raceSpec??{...heavy(base,mass/base.mass),id:skin.type,name:skin.type,length:d.length,width:d.width,
       wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed:d.mass>3000?27:base.topSpeed};
+    if(skin.type==="bike"){
+      // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds.
+      Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8});
+    }
     const car=new Car(drive.sim.world,spec,skin);
     const entry={car,personal,skin:{...skin,driverTaken:true,flash:0}};
     owned.push(entry);current=entry;drive.selectCar(car);
@@ -50,10 +54,7 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
       result={distance,enter};
     }
     const bike=parkedBike;
-    if(bike)offer(bike,dimensions.bike.width,dimensions.bike.length,()=>{
-      parkedBike=undefined;
-      take(bike,0,undefined,true);
-    });
+    if(bike)offer(bike,dimensions.bike.width,dimensions.bike.length,mountPersonal);
     for(const o of owned)if(o!==current){
       const p=o.skin??{...o.car.pos,y:o.car.pos.y-.5,yaw:o.car.yaw};
       offer(p,o.car.spec.width,o.car.spec.length,()=>{current=o;drive.selectCar(o.car);});
@@ -80,7 +81,14 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     }
     return result;
   }
-  return {find,update,parkBike(p:{x:number;y:number;z:number;yaw:number}){
+  function mountPersonal(){
+    if(!parkedBike)return false;
+    const bike=parkedBike;
+    parkedBike=undefined;
+    take(bike,0,undefined,true);
+    return true;
+  }
+  return {find,update,mountPersonal,parkBike(p:{x:number;y:number;z:number;yaw:number}){
     parkedBike={...p,type:"bike",taxi:false,paint:0xb23f2b,driverTaken:true,pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0};
   },get bike(){return parkedBike??owned.find(o=>o.personal)?.skin;},get current(){return current;},reset(){
     drive.selectCar(starter.car);current=starter;parkedBike=undefined;

@@ -1,4 +1,4 @@
-import {buzz} from "../../client/phone-ring";
+import {ringtone} from "../../client/phone-ring";
 import {earnGoodBoy} from "../../client/good-boy";
 // Where the prologue happens: Léo and Luana's house at the top of Santa Marta (src/client/casa.ts) and the lane below
 // it. Places are in the house's own frame (x across the front, +z out over the balcony, the floor at 0) and turned
@@ -130,12 +130,14 @@ window.addEventListener("keydown", event => { if (event.code === "Tab") tabbed =
 // Down beside Farofa, seen from the kitchen.
 async function pet(ctx: SceneContext) {
   const { controller } = ctx.world, knee: [number, number] = [-.4, 3.05], dog: [number, number] = [.45, 3.2];
+  if (!await Promise.race([casaProps.loadDog(), ctx.wait(5).then(() => false)])) return;
+  ctx.ui.objective();
   await ctx.ui.black(true, .25);
   controller.setActive(false); ctx.world.hud(false);
-  put("leo", ...knee, toward(knee, dog), "crouch");
+  put("leo", ...knee, toward(knee, dog), "crouch", {face:true});
   ctx.cut(shot([1.7, .85, 1.5], [.1, .5, 3.1]));
+  await ctx.castReady();
   casaProps.pet();
-  if (earnGoodBoy()) ctx.ui.hint("Achievement unlocked · Good Boy");
   bark();
   await ctx.ui.black(false, .25);
   await ctx.wait(3.6);
@@ -147,16 +149,16 @@ async function pet(ctx: SceneContext) {
 }
 
 // As soon as Léo settles in with the controller, Luana gets home.
-async function game(ctx: SceneContext) {
+function game(ctx: SceneContext) {
   ctx.flags.homeArrival = casaProps.mess.some(piece => piece.visible) ? "tv-mess" : "tv-clean";
   ctx.checkpoint();
   ctx.world.actions();
   ctx.world.controller.setActive(false);
   ctx.world.hud(false);
   ctx.ui.objective();
-  ctx.cut(shot([-3.35, 1.05, 2.35], [-4.2, 1.02, 4.0]));
-  casaProps.tv(true);
-  await ctx.wait(.45);
+  ctx.ui.hint("");
+  revealReunion();
+  ctx.cut(HER2);
 }
 
 // A brief first-person shower before she gets home. Afterwards he can finish
@@ -187,45 +189,58 @@ function stopShower() {
 // Sunday evening, and the game's controls. The weekend's mess is his to pick up or leave, the dog is there to pet and
 // the television to play on: the wheel (Tab) offers them. Both the balcony and the television bring Luana home.
 const tidy: Beat = async (ctx, row) => {
+  await ctx.castReady(true);
   const { controller } = ctx.world, total = casaProps.mess.length, from = { x: controller.state.x, z: controller.state.z };
   let shown = "", todo = "", walked = false;
   tabbed = false;
+  const playGame = () => { todo = "game"; game(ctx); };
+  const petFarofa = () => { todo = "pet"; earnGoodBoy(); };
   ctx.world.actions([
     { id: "phone", name: "Phone", pick: () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyP" })) },
     { id: "wallet", name: "R$ 40", pick: () => {} },
-    { id: "paw", name: "Pet Farofa", pick: () => { todo = "pet"; } },
-    { id: "pad", name: "Play video game", pick: () => { todo = "game"; } },
+    { id: "paw", name: "Pet Farofa", pick: petFarofa },
+    { id: "pad", name: "Play video game", pick: playGame },
     { id: "shower", name: "Take a shower", pick: () => { todo = "shower"; } },
     { id: "broom", name: "Tidy up", pick: () => {} },
   ]);
   for (;;) {
     await ctx.until(() => {
+      if (todo === "game") return true;
       const me = controller.state, at = local(me), left = casaProps.mess.filter(piece => piece.visible);
       walked ||= Math.hypot(me.x - from.x, me.z - from.z) > 1.2;
       const text = left.length ? `${row.strong} ${total - left.length} of ${total} picked up.` : "Play a video game or wait for Luana on the balcony.";
       if (text !== shown) ctx.ui.objective(shown = text);
       const far = (piece: { position: { x: number; z: number } }) => Math.hypot(piece.position.x - at.x, piece.position.z - at.z);
-      const piece = left.sort((a, b) => far(a) - far(b))[0], reach = piece && far(piece) <= 1.5;
+      const piece = left.sort((a, b) => far(a) - far(b))[0];
+      const pieceDistance = piece ? far(piece) : Infinity;
+      const dogDistance = Math.hypot(at.x - .45, at.z - 3.2);
+      const tvDistance = Math.hypot(at.x + 4.2, at.z - 3.35); // reachable floor in front of the set
+      const byDog = dogDistance <= 1.4 && dogDistance <= pieceDistance;
+      const byTV = tvDistance <= 1.4 && tvDistance <= pieceDistance;
       // The controls come first, one at a time; the rail waits until he has seen them.
       const teach = !walked ? "WASD · Walk     Mouse · Look" : !tabbed ? "Hold Tab · Things to do" : "";
       const rail = !teach && at.z > 4.9 && at.x > -4.9 && at.x < 2.9;
       const bath = Math.hypot(at.x - 2.2, at.z + 1.4) < 1.1;
-      ctx.ui.hint(bath ? "F · Take a shower" : reach ? "F · Pick up" : rail ? "F · Wait for Luana" : teach);
+      const action = bath ? "Take a shower" : byDog ? "Pet Farofa" : byTV ? "Play video game"
+        : pieceDistance <= 1.5 ? "Pick up" : rail ? "Wait for Luana" : "";
+      ctx.ui.hint(action ? "F · " + action : teach);
       const took = pressed;
       pressed = false;
-      if (took && bath) todo = "shower";
-      else if (took && reach) {
+      if (took && action === "Take a shower") todo = "shower";
+      if (took && action === "Pet Farofa") petFarofa();
+      if (took && action === "Play video game") playGame();
+      if (took && action === "Pick up") {
         piece.visible = false;
         ctx.checkpoint();
       }
-      return !!todo || took && !reach && rail;
+      return !!todo || took && action === "Wait for Luana";
     });
     ctx.ui.hint("");
     if (!todo) break;
     const what = todo; todo = "";
     if (what === "shower") await showerBeforeDinner(ctx);
     else if (what === "pet") await pet(ctx);
-    else { await game(ctx); break; }
+    else break;
     shown = "";
   }
   ctx.world.actions();
@@ -242,7 +257,6 @@ const arrive: Beat = async (ctx) => {
   const frame = () => { const u = Math.min(1, t / seconds), k = u * u * (3 - 2 * u); ctx.cut(shot(mix(from, to, k), mix(look[0], look[1], Math.min(1, k * 1.6)))); };
   controller.setActive(false);
   ctx.world.hud(false);
-  put("leo", -1.8, 5.95, 0);
   frame();
   const stop = ctx.eachFrame(dt => { t += dt; frame(); });
   await ctx.wait(1.2);
@@ -259,24 +273,28 @@ const arrive: Beat = async (ctx) => {
 };
 
 // His phone goes in his pocket. He lifts it: Luana. F answers, and the call is at his ear.
+let endHomeRing: (() => void) | undefined;
 const ring: Beat = async (ctx) => {
-  const buzzing = setInterval(buzz, 1500);
-  buzz();
+  let stopPulse: (() => void) | undefined;
+  const pulse = () => {stopPulse?.();if (ctx.world.soundEnabled()) stopPulse = ringtone();};
+  pulse();
+  const timer = window.setInterval(pulse, 2400);
+  endHomeRing = () => {window.clearInterval(timer);stopPulse?.();endHomeRing = undefined;};
   await ctx.wait(.9);
   ctx.world.phone("look", "ring");
-  await ctx.wait(.5);
-  ctx.ui.hint("F · Answer");
+  ctx.ui.hint("Incoming call · Luana · F · Answer");
   pressed = false;
   await ctx.until(() => pressed);
   pressed = false;
-  clearInterval(buzzing);
-  ctx.ui.hint("");
+  endHomeRing?.();
+  ctx.ui.hint("On the phone · Luana");
   ctx.world.phone("look", "call");
   await ctx.wait(.5);
   ctx.world.phone("ear");
   await ctx.wait(.6);
 };
 const hang: Beat = async (ctx) => {
+  ctx.ui.hint("");
   ctx.world.phone("look");
   await ctx.wait(.7);
   ctx.world.phone("down");
@@ -285,6 +303,25 @@ const hang: Beat = async (ctx) => {
 };
 
 const LEO: [number, number] = [-2.9, 3.5], LUANA: [number, number] = [-1.5, 4.25];
+// Build both reunion rigs during the opening. The active scene's strike never takes down the waiting pair.
+let reunion: CastPerson[] = [];
+function prepareReunion() {
+  if (reunion.length) return;
+  reunion = [put("leo", ...LEO, toward(LEO, LUANA), "idle", {face:true}),
+    put("luana", ...LUANA, toward(LUANA, LEO), "idle", {face:true})];
+  for (const person of reunion) {
+    cast.delete(person);
+    person.root.visible = false;
+    person.preload = true;
+  }
+}
+export function revealReunion() {
+  prepareReunion();
+  for (const person of reunion) {
+    person.preload = false;
+    person.root.visible = true;
+  }
+}
 // Scene 0.07's marks for the three who stay put.
 const LEO7: [number, number] = [.7, 1.1], DANI7: [number, number] = [-.2, .85], LUANA7: [number, number] = [4.0, 3.35];
 // The two close views of scenes 0.02 and 0.04: her from beside him, him from beside her.
@@ -298,20 +335,33 @@ const on = (id: string) => [...cast].find(person => person.id === id);
 export const prologueStage: Record<string, SceneStage> = {
   // Léo alone on his balcony at dusk, the city in front of him and the weekend's mess behind.
   "0.01": {
-    enter: set(false, false, true),
-    at: standing(-1.8, 5.9, 0), car, hour: DUSK, weather: "clear", leave: () => { casaProps.tv(false); stopShower(); strike(); },
+    enter: (_world, freshOpening) => {
+      set(false, false, true)();
+      if (freshOpening) put("leo", -1.8, 5.95, 0, "idle", {face:true});
+      prepareReunion();
+    },
+    at: standing(-1.8, 5.9, 0), car, hour: DUSK, weather: "clear", leave: next => {
+      if (next !== "0.02") { for (const person of reunion) person.dispose(); reunion = []; }
+      endHomeRing?.(); casaProps.tv(false); stopShower(); strike();
+    },
     lines: { "0.01.06": { when: flags => !flags.homeArrival } },
     on: { "shot:arrive": arrive, "phone:ring": ring, "phone:hang": hang, objective: tidy },
   },
   // Luana is home. The two of them at the balcony door, the city behind them, seen from the kitchen.
   "0.02": {
-    enter: () => { set(false, false)(); put("leo", ...LEO, toward(LEO, LUANA), "idle", { face: true }); put("luana", ...LUANA, toward(LUANA, LEO), "idle", { face: true }); },
+    enter: () => {
+      set(false, false)();
+      revealReunion();
+      for (const person of reunion) cast.add(person);
+      reunion = [];
+    },
     leave: strike,
     at: standing(-1.2, 2.6, 0), car, hour: DUSK + .3, weather: "clear",
     shot: HOME,
+    cutFromPrevious: (previous, flags) => previous === "0.01" && flags.homeArrival ? HER2 : undefined,
     // The room while she greets the dog and when she goes; between, each of them from beside the other.
     lines: {
-      "0.02.13": { when: flags => flags.homeArrival === "tv-mess", shot: glide(shot([-3.25, 1.5, 2.9], [-1.5, 1.25, 4.25], 48), HER2), toward: "leo", mood: { angry: .3 } },
+      "0.02.13": { when: flags => flags.homeArrival === "tv-mess", shot: HER2, toward: "leo", mood: { angry: .3 } },
       "0.02.01": { shot: HOME, mood: { happy: .3 } },
       "0.02.02": { shot: HIM2, mood: { happy: .3 } }, "0.02.03": { when: flags => flags.homeArrival !== "tv-mess", shot: HER2, mood: { happy: .5 } },
       "0.02.04": { when: flags => flags.homeArrival !== "tv-mess", shot: HIM2 }, "0.02.05": { shot: HER2 },
@@ -319,7 +369,7 @@ export const prologueStage: Record<string, SceneStage> = {
       "0.02.10": { shot: HER2, mood: { sad: .4 } }, "0.02.11": { shot: HIM2, mood: { happy: .3 } }, "0.02.12": { shot: HOME, mood: { happy: .6 } },
     },
     on: {
-      "cast:home": ctx => ctx.wait(.4),
+      "cast:home": ctx => ctx.flags.homeArrival ? undefined : ctx.wait(.4),
       "door:bathroom": async (ctx) => { casaProps.bag!.visible = true; strike(); casaProps.shower(true); await ctx.wait(1); },
     },
   },
@@ -372,12 +422,11 @@ export const prologueStage: Record<string, SceneStage> = {
   },
   // 03:12. Up from the bed to the front door, Dani on the landing outside.
   "0.06": {
-    enter: set(false, true), leave: strike,
+    enter: () => { set(false, true)(); put("dani", 4.15, 5.2, Math.PI, "idle", {face:true}); }, leave: strike,
     at: standing(-2.2, -2.5, .6), car, hour: SMALL_HOURS, weather: "clear",
     on: {
       objective: async (ctx, row) => {
         ctx.ui.objective(row.strong);
-        put("dani", 4.15, 5.2, Math.PI, "idle", { face: true });
         await press(ctx, 4.15, 3.9, "F · Open the door", 1.5);
         casaProps.setDoor(true);
         ctx.ui.objective();
@@ -446,16 +495,15 @@ export const prologueStage: Record<string, SceneStage> = {
   // Dawn on the lane under the house, Dani beside him. The prologue ends on the goal and hands the city over.
   "0.08": {
     at: lane, car, hour: DAWN, weather: "cloudy",
+    enter: world => {
+      const dani = new CastPerson("dani", "story", world.scene);
+      dani.face = dani.forced = true;
+      dani.root.position.set(lane.x - .8, world.ground(lane.x - .8, lane.z + .6), lane.z + .6);
+      dani.root.rotation.y = Math.PI - lane.yaw;
+      cast.add(dani);
+    },
     on: {
-      // Dani on the lane beside him: out of the house's frame, so she stands in world metres.
-      "cast:lane": async (ctx) => {
-        const dani = new CastPerson("dani", "story", ctx.world.scene);
-        dani.face = dani.forced = true;
-        dani.root.position.set(lane.x - .8, ctx.world.ground(lane.x - .8, lane.z + .6), lane.z + .6);
-        dani.root.rotation.y = Math.PI - lane.yaw;
-        cast.add(dani);
-        await ctx.wait(.2);
-      },
+      "cast:lane": ctx => ctx.wait(.2),
       objective: async (ctx, row) => { ctx.ui.objective(row.strong); await ctx.wait(6); },
     },
     leave: () => { strike(); set(true, false)(); },

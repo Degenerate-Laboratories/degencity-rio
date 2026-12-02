@@ -4,7 +4,7 @@ Use one UTF-8 file per approved line and performance. Keep the original script, 
 
 ## Cast voices
 
-Each character has one synthetic voice on the Pioneer speech service, designed from a written description and locked from an anchor recording. The cast speaks English with Rio slang. [Audition tool](../tools/voice/audition.py) · [Slang glossary](../game-content/story/slang.md)
+The original quest ensemble uses synthetic Pioneer voices designed from written descriptions and locked from anchor recordings. The campaign opener and the new Mãe and Nando performances use the project’s ElevenLabs cast. The cast speaks English with Rio slang. [Audition tool](../tools/voice/audition.py) · [Slang glossary](../game-content/story/slang.md)
 
 A voice described in text on every request comes back as a different speaker each time. A voice ID minted from a description holds better, but its reference is two seconds long. The steady method is to speak a 45 to 60 word anchor passage with the designed voice and mint the game voice from that recording. The service derives the ID from the audio, so the anchor WAV is the voice and the same file always gives the same ID. Keep approved anchors with the private authoring files.
 
@@ -23,6 +23,10 @@ The drift measure compares spectral envelopes. A line sits a median of 4 from it
 Loud delivery directions such as shouting push a cloned voice to roughly twice its pitch, which measures as another speaker. Quiet directions hold. A line that leaves its voice is tried again without the direction, then without exclamation marks, and the page says which take it kept. Minting the anchor with `prompt_text` holds pitch slightly tighter and the service then refuses directions for that ID.
 
 Only described, synthetic voices belong in this pipeline. Do not mint a voice from a recording of a real person without their written consent.
+
+## Campaign auditions
+
+Compare the three matched English readings for each ride character in the private `voices/campaign-audition/index.html` sheet. Mãe and Nando currently use the second reading for their respective roles. The selected voice IDs and design requests stay beside their auditions. `tools/voice/campaign.py` records each campaign line against that selection and ships the indexed local Opus files.
 
 ## Quest lines
 

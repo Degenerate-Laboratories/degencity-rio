@@ -51,6 +51,10 @@
   "00683ceb7cf1d546.ogg",
   5.11
  ],
+ "Dani|Then you know which hill. I'll put it on your map. If you go up there, call me when you're back down, yeah?": [
+  "ba763a5e486d9585.ogg",
+  6.41
+ ],
  "Dona Bete|A dog collar on the stairs. I know the sound. Farofa always shakes himself outside my door.": [
   "5f41bd6386895b1c.ogg",
   6.91
@@ -195,6 +199,10 @@
   "afa28917a32ff48b.ogg",
   8.81
  ],
+ "Léo|And if I pay? Who's paying me a hundred grand by tomorrow?": [
+  "7183c39dff8bed23.ogg",
+  3.91
+ ],
  "Léo|Cabo Jair. Evidence 7714. Signed out by Ferraz. There's nothing on the hook.": [
   "d4b4f6ea1d3205cd.ogg",
   6.81
@@ -215,6 +223,10 @@
   "c78178ab7b9ddbc6.ogg",
   4.91
  ],
+ "Léo|He still tries to get in. Sits there with one paw hanging out.": [
+  "4df42ac4c6205e39.ogg",
+  4.21
+ ],
  "Léo|He's down. Farofa, here! There's a little brass key on his chain.": [
   "a25ec3540fbeedd8.ogg",
   4.71
@@ -222,6 +234,14 @@
  "Léo|Hold on. I can feel the last tumbler.": [
   "47fa61f31df72de4.ogg",
   2.97
+ ],
+ "Léo|I can see that thing from our balcony. Every morning I stand there with my coffee.": [
+  "8829273514e1ce79.ogg",
+  4.81
+ ],
+ "Léo|I keep thinking I could just ride in and bring them home.": [
+  "3f589ca484f86404.ogg",
+  3.31
  ],
  "Léo|I need to get off the bike for this.": [
   "0ac74b1cec27a9aa.ogg",
@@ -231,13 +251,17 @@
   "3b8dcd270ddc733d.ogg",
   2.25
  ],
+ "Léo|I'll tell her you owe my mother a pineapple.": [
+  "96c5a6445a4360f2.ogg",
+  2.65
+ ],
+ "Léo|I've got forty in my pocket. You heard me. Forty. Let me hear her.": [
+  "7f83640cfc8a6782.ogg",
+  4.81
+ ],
  "Léo|I've got it. Half the entries say F. A boat at the marina. Ferraz wants his own accounts back.": [
   "9469e06d82973da3.ogg",
   7.01
- ],
- "Léo|Initials on the visor. An empty box from the same jeweller. Someone came looking for this.": [
-  "2a0ec5cf4820d064.ogg",
-  6.31
  ],
  "Léo|I’m leaving him his phone. There’s a kid watching.": [
   "392e877bbe7454ef.ogg",
@@ -271,9 +295,9 @@
   "6c02ac256fc351bd.ogg",
   1.69
  ],
- "Léo|Lu? Lu, I'm here. I heard you.": [
-  "bb834ceb76c3911f.ogg",
-  3.51
+ "Léo|Lu? Put her back on. That noise was my dog.": [
+  "131d6492781f9c78.ogg",
+  3.61
  ],
  "Léo|Lu? The bike’s this way. Lu!": [
   "d16747a1c2270888.ogg",
@@ -327,6 +351,10 @@
   "39b0d84e9b4adea9.ogg",
   1.85
  ],
+ "Léo|She's been asking for those tubs back, you know.": [
+  "d2211eca01def84b.ogg",
+  2.97
+ ],
  "Léo|Tell your driver I’m coming. Luana’s up there.": [
   "014a8a8597ada093.ogg",
   2.73
@@ -379,10 +407,6 @@
   "1af7169f26a842c1.ogg",
   7.51
  ],
- "Léo|Whatever we do, I'm getting both of them home.": [
-  "548ad62fbeaf5025.ogg",
-  2.97
- ],
  "Léo|White wall. Owl on the water tower. I used to watch that flag from our balcony.": [
   "a087a70519e4575d.ogg",
   6.11
@@ -390,6 +414,10 @@
  "Léo|You can keep the shirt when I’m done. I want my family.": [
   "3f31ca14938de922.ogg",
   3.51
+ ],
+ "Léo|You ever been up that hill?": [
+  "9d44d3db78d9e7b2.ogg",
+  1.61
  ],
  "Léo|Your hand was in that pocket before mine!": [
   "00e15038a2f987a5.ogg",
@@ -404,176 +432,212 @@
   3.11
  ],
  "Mãe|I was joking about the trousers. Come for lunch, son. Bring Luana. I made enough.": [
-  "49b8f7621d5231c8.ogg",
-  4.71
- ],
- "Mãe|Leonardo! Your laundry's dripping onto my neighbour's Sunday shirt. Tell me those aren't the good trousers.": [
-  "7b3e1abc7ebe3c4c.ogg",
-  5.31
- ],
- "Nando|A drum truck and a kayak full of coconuts. Only Copa can make a traffic jam look like a holiday.": [
-  "4c4979d851f05037.ogg",
+  "ee9d1fde57f0bc15.ogg",
   6.01
  ],
- "Nando|Ask him to show you the paperwork before you hand him anything. Aurélio knows who's been driving up to the compound. Duda pays cash, if you want a decision nobody else gets to make.": [
-  "259ada7d80d16e38.ogg",
-  10.41
+ "Mãe|Leonardo, have you taken up swimming in your good trousers? They're dripping on the lady downstairs.": [
+  "75d177b1c02d92f2.ogg",
+  6.61
+ ],
+ "Mãe|Nando! In that case bring them in before it rains. Léo, is Luana coming for lunch? I made her beans the way she likes.": [
+  "c34fd2489b7845b7.ogg",
+  9.11
+ ],
+ "Mãe|Three plates, then. I can hear that boy smiling. Love you, filho.": [
+  "467b9813054bb47e.ogg",
+  5.21
+ ],
+ "Nando|A drum truck and a kayak full of coconuts. Only Copa can make a traffic jam look like a holiday.": [
+  "a3358ee04b379631.ogg",
+  6.61
+ ],
+ "Nando|Ah. We'll have to go together, then. I can't face her alone.": [
+  "745dad9257dee5f4.ogg",
+  4.41
  ],
  "Nando|At night the kennel light gives it away. Come back after six.": [
-  "57c56981a98c37fb.ogg",
-  3.71
+  "38a7f1b786a9a44d.ogg",
+  4.11
  ],
  "Nando|Aurélio had to move. The vans have gone.": [
-  "8f6e1694b07f6bdb.ogg",
-  2.89
+  "46e3ae3abeb120c2.ogg",
+  3.11
  ],
  "Nando|Blue tank, green mudguard, three keys. One for the ignition and nobody knew what the other two did.": [
-  "cadd951a5af9500b.ogg",
-  6.11
+  "dd8a05bc010ad3ad.ogg",
+  7.11
  ],
- "Nando|Bom dia, dona! I'll bring the trousers up tonight.": [
-  "4cf5aee4ccee5990.ogg",
-  3.41
+ "Nando|Course he does. That's his helmet. I'm just borrowing it.": [
+  "f6317dff75e32b17.ogg",
+  3.61
+ ],
+ "Nando|Duda at Farol do Lido pays cash per run. We can do the sums together. Whichever door you pick, you still get to call me.": [
+  "87500a764cc448e2.ogg",
+  7.51
  ],
  "Nando|Duda pays on delivery. There's more work by the marina. Keep your own tally.": [
-  "f18c69851d56223d.ogg",
-  4.71
+  "1df9967c17e92d47.ogg",
+  5.11
  ],
  "Nando|Ferraz’s station or the ransom. Pick one in your phone.": [
-  "6016b62b58b47c26.ogg",
-  4.01
+  "963b233a97e5008d.ogg",
+  3.81
  ],
  "Nando|Fine. My avó was my last passenger to complain this much. She brought her own helmet.": [
-  "794c22e387fe9147.ogg",
-  6.11
+  "6d2e3534d679349c.ogg",
+  6.01
  ],
  "Nando|Fuel gauge still lying to you?": [
-  "afee70c8a35ec261.ogg",
+  "00ce17f14453db8f.ogg",
   1.93
  ],
  "Nando|Half this street knows your name. The other half knows how much you owe.": [
-  "affb0ebbe38e900c.ogg",
-  4.01
+  "8816ad2ce2888bdc.ogg",
+  4.31
  ],
  "Nando|Hear that? Somebody’s late for rehearsal. So are you, if Duda’s asking.": [
-  "94ccdefbfd35d26b.ogg",
-  4.81
+  "b11a565f63269a19.ogg",
+  5.11
  ],
  "Nando|Hey, did he really pick thirteen? Every raffle, same number. That's not luck. That's a subscription.": [
-  "5dc433e47ee45a52.ogg",
-  6.41
+  "efb8b1110484eb1d.ogg",
+  7.41
+ ],
+ "Nando|Hey. When Lu calls again, tell her about the plates. That's the kind of thing I'd want to hear from home.": [
+  "e8bbc1c4b0503ff3.ogg",
+  6.01
+ ],
+ "Nando|Hop on behind me, irmão. See the bend on our right? That's as far as we're going.": [
+  "7000acc81ca3a15b.ogg",
+  4.91
  ],
  "Nando|I am the mechanic! That bike has one speed: late for work.": [
-  "292e40e0ef3e21a2.ogg",
-  4.51
+  "f7b4dab046354631.ogg",
+  5.01
  ],
  "Nando|I heard from the bar. Aurélio didn't make it out.": [
-  "3828e63b887196c1.ogg",
-  3.41
+  "049952e1023d3f24.ogg",
+  3.31
  ],
- "Nando|I marked the approach on your map. We can ride up and look, but after that call I'd talk to somebody first.": [
-  "817f0172798da2af.ogg",
-  6.41
+ "Nando|I heard him too. Remember when Farofa could fit inside my helmet? You carried him all the way home like an egg.": [
+  "43e6109fcaa7705b.ogg",
+  7.21
  ],
  "Nando|I used to carry costumes down here. Six sequins in the morning, four by the time you hit the beach.": [
-  "5c218ff6db8d9513.ogg",
-  5.81
+  "e03b77ca4ba9679e.ogg",
+  5.71
  ],
  "Nando|If this was my bike the left mirror would already be singing along. How’s your box?": [
-  "fbfeac184b8c3939.ogg",
-  5.01
+  "18d9ece28fc49ccd.ogg",
+  5.31
+ ],
+ "Nando|If we go to Ferraz, keep hold of the chain till he gives you a case number. I can introduce you to Aurélio instead. He grew up with half that hill.": [
+  "26c6a98541825ebb.ogg",
+  8.71
  ],
  "Nando|If you can talk and take this bend at the same time, answer me this.": [
-  "4c815e9554acc945.ogg",
-  4.21
- ],
- "Nando|Keep the box! Ride down to Posto 6. I know three people who might pick up.": [
-  "16f166565c098c75.ogg",
+  "043a24a94ad5477a.ogg",
   4.41
  ],
- "Nando|Léo! Dani woke me at five. Your bike’s outside. Grab the keys, irmão. You drive, I’ll talk.": [
-  "08fea3d263bd70a2.ogg",
-  5.81
+ "Nando|If you want a look, I'm coming with you. If you want my honest opinion, let's get a name first.": [
+  "0f1f624493cc75ee.ogg",
+  6.01
  ],
- "Nando|Léo? All I can hear is the music. Léo?": [
-  "064bcf0b363ba921.ogg",
-  3.61
- ],
- "Nando|My mãe sewed costumes one January. We found glitter in the feijão until June.": [
-  "19965126da21b31d.ogg",
-  4.71
- ],
- "Nando|One hour until Ferraz pulls out. Decide now, Léo.": [
-  "ecf7352d6d8d0eac.ogg",
-  3.71
- ],
- "Nando|One hour, Léo. Check the money. If we go now we can still make the gate.": [
-  "32b0b707a20cbdfc.ogg",
-  4.81
- ],
- "Nando|Paineiras is in Notes. Early is good. Late is alone.": [
-  "a6d0f60b369a0d96.ogg",
-  4.21
- ],
- "Nando|Posto 6. Let the capitão do the talking. You'll learn more from what he forgets to ask.": [
-  "5135a8ed69fe6f4c.ogg",
-  6.31
- ],
- "Nando|See that hill? Aurélio runs the bar up there. Ferraz has a desk down by the water. Duda pays cash if you want to keep both men out of it.": [
-  "a0936c72deaabdbb.ogg",
-  8.41
- ],
- "Nando|Six addresses, vinte e cinco mil each. Twenty for the collector. The pickup comes at ten and three. See? Even their secrets keep office hours.": [
-  "27039130c13b6500.ogg",
+ "Nando|Léo, it’s me. I found the courier’s visor on Voluntários. I left it by the first bend on your street. Come downstairs. I’ve got my helmet.": [
+  "52c24bc68f61d6e8.ogg",
   9.21
  ],
- "Nando|Tabajaras. The bar with the plastic chairs. He used to carry my avó's shopping up the hill.": [
-  "f96684e28944d4dc.ogg",
-  6.41
- ],
- "Nando|Tell me you have a plan, irmão.": [
-  "6845a5b60b676ac0.ogg",
-  2.09
- ],
- "Nando|That dog ran after them, then came right back to you. Bring him home, irmão.": [
-  "5570d3b66af6b0bb.ogg",
-  4.81
- ],
- "Nando|That gate squeaks louder than my aunt’s TV. Easy, irmão.": [
-  "3cebd811daf4a04a.ogg",
+ "Nando|Léo? All I can hear is the music. Léo?": [
+  "9cb84b1372b6a941.ogg",
   3.61
  ],
- "Nando|That last corner smells like coffee even in the rain. Keep your eyes on the number.": [
-  "8c443189d20cccbc.ogg",
-  5.01
+ "Nando|Morning, dona. I'm the one who hung them up. You can blame me.": [
+  "6344692224212e82.ogg",
+  4.01
  ],
- "Nando|The station, Aurélio’s bar, or your own money. Your call, irmão. I left my spare pick in the tool roll.": [
-  "8eb364280c635e52.ogg",
-  6.91
+ "Nando|My mãe sewed costumes one January. We found glitter in the feijão until June.": [
+  "5839e2af8ee265e5.ogg",
+  5.91
  ],
- "Nando|The vans left Oswaldo Seabra at eight.": [
-  "fdd10680f666a647.ogg",
-  2.57
+ "Nando|Now you sound like yourself again.": [
+  "5bab707b6d287509.ogg",
+  2.01
  ],
- "Nando|The whole bairro knows that radio. Last time it broke, people followed the score by listening to the neighbours shout.": [
-  "f045743ef91e4efd.ogg",
-  6.91
+ "Nando|One hour until Ferraz pulls out. Decide now, Léo.": [
+  "9d94443484d78d94.ogg",
+  4.01
  ],
- "Nando|Then forget Ferraz. I’ve still got Aurélio’s number.": [
-  "f4d2d317bcabfcec.ogg",
-  3.11
+ "Nando|One hour, Léo. Check the money. If we go now we can still make the gate.": [
+  "5df8bf5085d614fc.ogg",
+  4.71
  ],
- "Nando|Two stops a day. From ten until eleven, then three until four. Duda has paying runs while you wait.": [
-  "3c80737546eb099b.ogg",
+ "Nando|Paineiras is in Notes. Early is good. Late is alone.": [
+  "5b46bad445e36274.ogg",
+  4.61
+ ],
+ "Nando|Played keeper against a kid from Vila do Mirante. He could take a corner straight into the net. His uncle drives deliveries up there. That's how I know about that gate.": [
+  "91690ec6db4ebdba.ogg",
+  9.71
+ ],
+ "Nando|Posto 6. Let the capitão do the talking. You'll learn more from what he forgets to ask.": [
+  "80786fe607de8ddc.ogg",
+  6.01
+ ],
+ "Nando|Six addresses, vinte e cinco mil each. Twenty for the collector. The pickup comes at ten and three. See? Even their secrets keep office hours.": [
+  "81b0a427f0d1fbd6.ogg",
+  10.01
+ ],
+ "Nando|Tabajaras. The bar with the plastic chairs. He used to carry my avó's shopping up the hill.": [
+  "80e75f6bf16d0a69.ogg",
   6.41
  ],
- "Nando|Voluntários first. Take the bend easy. What did Lu tell you about that bag?": [
-  "fc38f3641c4e842c.ogg",
-  5.51
+ "Nando|Take the bars. It’s just to the bend on this street. I’ll show you where I left the visor.": [
+  "6021ec4dfa02eb6c.ogg",
+  5.01
+ ],
+ "Nando|Tell me you have a plan, irmão.": [
+  "1b56192cc550e0dd.ogg",
+  2.01
+ ],
+ "Nando|That dog ran after them, then came right back to you. Bring him home, irmão.": [
+  "144624bc7bb68bae.ogg",
+  5.01
+ ],
+ "Nando|That gate squeaks louder than my aunt’s TV. Easy, irmão.": [
+  "e640c4e2a97c1a73.ogg",
+  4.31
+ ],
+ "Nando|That last corner smells like coffee even in the rain. Keep your eyes on the number.": [
+  "64d5375d21b0c402.ogg",
+  5.11
+ ],
+ "Nando|The vans left Oswaldo Seabra at eight.": [
+  "91c5e9452af6055d.ogg",
+  2.81
+ ],
+ "Nando|The whole bairro knows that radio. Last time it broke, people followed the score by listening to the neighbours shout.": [
+  "0d3e724cddcc9210.ogg",
+  7.01
+ ],
+ "Nando|Then forget Ferraz. I’ve still got Aurélio’s number.": [
+  "5d4eeef6989b1540.ogg",
+  3.41
+ ],
+ "Nando|Three plates. Last time your mum said that I went home with six tubs and a whole pineapple.": [
+  "c9de6b7b38968268.ogg",
+  6.01
+ ],
+ "Nando|Twenty-five minutes in the clinic. I'm keeping an eye on the time for you.": [
+  "63675537bd50a764.ogg",
+  4.11
+ ],
+ "Nando|Two stops a day. From ten until eleven, then three until four. Duda has paying runs while you wait.": [
+  "c1ea8061b69b7ac7.ogg",
+  7.61
  ],
  "Nando|You can still raise the ransom.": [
-  "e1f3857ba8ac139d.ogg",
-  1.93
+  "0271ff67d48d49f4.ogg",
+  2.01
  ],
  "Pinho|Blue van by the stage. Pick a side, Léo.": [
   "0c9d540b1308accf.ogg",
@@ -755,9 +819,17 @@
   "59089dc80b27c09d.ogg",
   6.81
  ],
+ "Tomé|Can you hear me, Léo? Good. I want you to remember the number. One hundred thousand reais. Tomorrow night, ten o'clock.": [
+  "0d0952379793caef.ogg",
+  8.51
+ ],
  "Tomé|Count it again. Ring me when you have the whole price.": [
   "6efd329bd682b13b.ogg",
   3.61
+ ],
+ "Tomé|He doesn't like me much. She asked for water for him before she'd take a glass herself. We'll take good care of her. I promise.": [
+  "48110ff6f96b9d5f.ogg",
+  8.41
  ],
  "Tomé|Leave your motor outside. Come to the bell.": [
   "772dbc5af3af6ed3.ogg",
@@ -779,9 +851,13 @@
   "0cbd2d2d0dec475b.ogg",
   5.41
  ],
- "Tomé|We'll take good care of her. I promise.": [
-  "7d269704ea895032.ogg",
-  2.97
+ "Tomé|When you've got the hundred thousand, call this number. I'll tell you where to meet. Until ten tomorrow, you have my word.": [
+  "1fc93f007968e219.ogg",
+  7.71
+ ],
+ "Tomé|You can spend tonight telling me what you haven't got, or you can use it to find my money. Luana, your man's on the phone.": [
+  "8a31d0391ee818e6.ogg",
+  8.01
  ],
  "Tomé|You climbed my hill. Now look me in the eye.": [
   "b6ba7bbdf2e251c3.ogg",
@@ -794,10 +870,6 @@
  "Tomé|You rode all this way after she told you to stay away. Look at me, Léo.": [
   "a5cf1d5a13f3e8fd.ogg",
   5.01
- ],
- "Tomé|You were going to call. I got tired of waiting. Here, say something to him.": [
-  "9656acdd14379881.ogg",
-  5.21
  ],
  "Tomé|You worked. Good.": [
   "5fe0fcab04243b58.ogg",

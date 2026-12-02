@@ -1,8 +1,9 @@
 import {openingPassenger} from "../campaign/passenger";
+import {missingShotCast} from "./shot-cast";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
 import {startCampaign} from "../campaign/play";
 import {dawn, freshCampaign} from "../campaign/save";
-import type {Place} from "../campaign/types";
+import type {Place, ShotAsset} from "../campaign/types";
 import {compoundBlocks,compoundHeight,showRidge} from "../campaign/compound";
 import "./preload";
 import * as T from "three/webgpu";
@@ -101,7 +102,7 @@ const hudView=createHud({
   caption:subtitle,
 });
 const canvas = el<HTMLCanvasElement>("view");
-if (!qaActive) watchGoodBoy();
+watchGoodBoy(qaActive);
 // The soft account: cash and weapons saved in this browser shortly after each change, and as the page goes.
 save.load();
 let saving=0;
@@ -137,7 +138,24 @@ const storyStart=qaStart??(import.meta.env.PROD?undefined:params.get("story")??u
 const campaign=qaActive||import.meta.env.PROD||params.has("campaign")||params.has("start")||!location.search;
 let story:Story|undefined,missions:ReturnType<typeof startCampaign>|undefined;
 let pillion:ReturnType<typeof openingPassenger>|undefined;
-let missionShot:{from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};left:number}|undefined;
+function nandoAtBars(){
+  return !!(save.campaign?.opening==="crash" && save.campaign.flags.nandoDrives && fleet?.current.personal && controller.state.mode==="drive" && !missionShot);
+}
+let missionShot:{from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};left:number;waiting:boolean;audioOnly:boolean;since:number;asset?:ShotAsset}|undefined;
+const shotCover=el("shot-loading"),shotStatus=el("shot-loading-status"),continueShot=el<HTMLButtonElement>("shot-listen");
+continueShot.onclick=()=>{if(missionShot){missionShot.audioOnly=true;missionShot.waiting=false;canvas.focus();}};
+function updateShotCover(){
+  if(!missionShot){shotCover.hidden=true;return;}
+  const cast=missingShotCast(scene,camera),asset=missionShot.asset?.()??"ready";
+  const missing=cast.missing>0||asset!=="ready", failed=cast.failed||asset==="failed";
+  missionShot.waiting=missing&&!missionShot.audioOnly;
+  shotCover.hidden=!missing;
+  if(!missing){missionShot.since=performance.now();return;}
+  const seconds=(performance.now()-missionShot.since)/1000;
+  const status=missionShot.audioOnly?"Playing the scene with dialogue":failed?"Character download interrupted. Retrying…":seconds>1?"Loading characters…":"";
+  if(shotStatus.textContent!==status)shotStatus.textContent=status;
+  continueShot.hidden=missionShot.audioOnly||!failed&&seconds<12;
+}
 function parkBike(at=save.campaign?.bikePlace??{x:-1443.25,z:3426.82,yaw:1.515}){
   fleet?.parkBike({...at,y:groundHeightAt(at.x,at.z)});
 }
@@ -151,12 +169,24 @@ function beginMissions(resuming=false){
   if(!save.campaign){save.prologue=undefined;save.campaign=freshCampaign();wallet.cash=40;showCash(0);store();}
   const state=save.campaign;
   if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw);if(save.stars)heat?.restore(save.stars);}
-  pillion??=openingPassenger(scene);
+  pillion??=openingPassenger(scene,region);
+  if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
     current:()=>save.campaign??(save.campaign=freshCampaign()),scene,get player(){return controller.state;},
     ground:(x,z)=>groundHeightAt(x,z),cash:()=>wallet.cash,earn:n=>wallet.earn(n),spend:n=>wallet.spend(n),write:store,
     notice:text=>hudView.toast(text),caption:(who,text)=>{el("subtitles").textContent=text?who.toUpperCase()+" · "+text:"";return playCampaignVoice(who,text,ambience.enabled);},
     bike:()=>fleet?.bike?{x:fleet.bike.x,z:fleet.bike.z,name:"Léo’s motorcycle"}:undefined,
+    dropOff(at){
+      const road=region.nearbyRoad(at.x,at.z,true),seg=road.s;
+      if(!seg)return;
+      const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],yaw=Math.atan2(dx,-dz);
+      const x=seg.a[0]+dx*road.t,z=seg.a[1]+dz*road.t;
+      // Leave the bike on the approached side so the player can mount it after the meeting.
+      const side=((at.x-x)*dz-(at.z-z)*dx>=0?1:-1)*Math.max(0,seg.road.width/2-1.1)/seg.length;
+      const parked={x:x+dz*side,z:z-dx*side,yaw};
+      if(Math.hypot(parked.x-at.x,parked.z-at.z)<2.5){parked.x-=3.4*dx/seg.length;parked.z-=3.4*dz/seg.length;}
+      relocate(at,yaw);parkBike(parked);state.lastPlace={...at,yaw};store();
+    },
     ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
     pause:on=>{controller.setActive(!on&&!map.open);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
     restart:keepClues=>{const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
@@ -165,7 +195,8 @@ function beginMissions(resuming=false){
     openMap,travel:relocate,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
-    shot:(from,to,seconds)=>{missionShot={from,to,left:seconds};el("hud").dataset.cinematic="";controller.setActive(false);},
+    shotWaiting:()=>!!missionShot?.waiting,
+    shot:(from,to,seconds,asset)=>{missionShot={from,to,left:seconds,asset,waiting:true,audioOnly:false,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
   });
   Object.assign(globalThis,{__campaign:missions});
   if(state.ending)missions.showEnding();
@@ -304,7 +335,7 @@ function hud(time: number) {
   }
   canvas.dataset.mode = s.mode;
   const live=!story?.quiet && (heat?.health??100)>0,venue=live?missions?.prompt()??jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
-  el("hint").textContent = venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"?"E  ·  Dismount":"E  ·  Leave car") : "") :
+  el("hint").textContent = nandoAtBars() ? "E  ·  Ask Nando to pull over" : venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"?"E  ·  Dismount":"E  ·  Leave car") : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "");
   drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,target?jobs!.route:[],cellRadar,target?"#"+target.color.toString(16).padStart(6,"0"):undefined);
   canvas.dataset.traffic=String(traffic.group.userData.activeCars);
@@ -392,19 +423,30 @@ function frame(time: number) {
   if (!started || document.hidden || map.open || qaOpen || missions?.busy) return;
   const streetFocus=story?.focus ?? controller.state;
   cityCar?.life.focus(streetFocus.x,streetFocus.z,!story?.quiet);
-  controller.update(dt);
+  const openingRun=save.campaign;
+  const friendDriving=nandoAtBars();
+  const guide=friendDriving ? pillion?.follow(controller.state) : undefined;
+  controller.update(dt,guide?.input);
+  if(guide?.stopping && controller.state.speedKmh<2.6 && openingRun){
+    const parked=controller.dismount();
+    openingRun.flags.nandoDrives=false;
+    pillion?.resetStop();
+    hudView.toast(parked ? "Nando parked the bike" : "Léo has the handlebars");
+    store();
+  }
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
   fpPhone?.update(dt);gun?.fists.bandage(onFoot&&!missionShot&&!gun.held&&!!save.campaign?.flags.ridgeBandage);
   gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !hudView.busy && !venues?.busy);
   if(player){
     const drive=!onFoot && cityCar;
     player.root.visible=!story?.quiet;
+    player.forced=!!(drive && fleet?.current.personal && openingRun?.opening==="crash");
     player.hideBody=onFoot && !down;
     player.pose=drive?"seat":"idle";
     if(drive){
       const c=drive.city.car;
       player.root.quaternion.copy(c.body.rotation());
-      player.root.position.set(c.spec.id==="bike"?0:-.32,c.spec.id==="bike"?-.61:-.86,.10)
+      player.root.position.set(c.spec.id==="bike"?0:-.32,c.spec.id==="bike"?-.61:-.86,friendDriving ? .67 : .10)
         .applyQuaternion(player.root.quaternion).add(c.pos);
       player.root.rotateY(Math.PI);
     }else{
@@ -417,20 +459,20 @@ function frame(time: number) {
     }
   }
   story?.update(dt);
-  missions?.update(dt,missionShot?0:elapsed*hudView.slow);
-  if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,onFoot===false&&!!fleet?.current.personal,groundHeightAt);
+  if(!missionShot?.waiting)missions?.update(dt,missionShot?0:elapsed*hudView.slow);
   if(missions&&save.campaign)lighting.setHour(save.campaign.flags.courierRide?6.2:(6.2+save.campaign.minutes/60)%24);
   if(missionShot){
     const {from,to}=missionShot;camera.position.set(from.x,from.y,from.z);camera.lookAt(to.x,to.y,to.z);
-    if(!save.campaign?.ending&&(missionShot.left-=dt)<=0){missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!missions?.busy);}
+    if(!missionShot.waiting&&!save.campaign?.ending&&(missionShot.left-=dt)<=0){missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!missions?.busy);}
   }
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
-  details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet ? camera.position : undefined);forest?.update(camera,dt);
+  details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
+    if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,!onFoot&&!!fleet?.current.personal,groundHeightAt);
     const inCar=controller.state.mode==="drive";
     const chest=inCar?{x,y:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
     if(!story?.quiet)heat?.update(dt,chest,speed,inCar,inCar&&(!!fleet?.current.skin&&!fleet.current.personal));
@@ -459,7 +501,9 @@ function frame(time: number) {
   lighting.follow(camera,time);
   canvas.dataset.ocean=ocean.update(dt,camera);
   soundscape.update(dt,camera,ocean.coast,ocean.waterHeight,district==="copa",district==="marina",ambience.enabled,lighting.clock.hour);
-  castRenderer.update(dt,camera);injuries?.update(dt);
+  castRenderer.update(dt,camera,!!story?.quiet || !!missionShot);
+  updateShotCover();
+  injuries?.update(dt);
   ocean.render(dt);graphics?.frame(dt);
   if(profile){
     const r=renderer.info.render,m=renderer.info.memory;
@@ -554,6 +598,9 @@ el("sound").onclick = () => {
 };
 window.addEventListener("keydown",event => {
   if (!started || missions?.busy || missionShot || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (event.code === "KeyE" && !map.open && !qaOpen && nandoAtBars()) {
+    event.preventDefault();pillion?.askToStop();return;
+  }
   if (!map.open && !hudView.busy && event.code === "KeyF") {
     // A venue first (the shop, the club, the paint booth from the car), then anyone to talk to, then a mugging.
     const s=controller.state,live=!story?.quiet && (heat?.health??100)>0;

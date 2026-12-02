@@ -25,7 +25,9 @@ try {
     if(localStorage.getItem("rio-save"))return;
     localStorage.setItem("rio-save",JSON.stringify({key:"rival-test",cash:40,campaign:{
       opening:"routes",track:"rival",steps:{},flags:{},clues:["C6"],minutes:160,
-      lastPlace:{x:-1172.9,z:5190.79,yaw:0,name:"Bar do Aurélio"}
+      lastPlace:{x:-1172.9,z:5190.79,yaw:0,name:"Bar do Aurélio"},
+      // The fixture travels between stops on foot. Park its own motorcycle at the radio delivery bay.
+      bikePlace:{x:-1173.7,z:5186.25,yaw:0}
     }}));
   });
   const url=new URL(base);url.searchParams.set("campaign","1");url.searchParams.set("profile","1");
@@ -51,6 +53,8 @@ try {
     console.log(name,result);
   }
   async function go(){
+    // A subsequent F action is available when the current shot has returned control.
+    await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
     await page.evaluate(()=>{
       const m=window.__campaign,objective=m.objective();
       if(!objective)throw new Error("No objective to travel to");
@@ -76,6 +80,7 @@ try {
       await page.waitForFunction(()=>window.__controller.state.canEnter);
       await page.keyboard.press("e");
       await page.waitForFunction(()=>window.__controller.state.mode==="drive");
+      assert.equal(await page.evaluate(()=>window.__fleet.current.personal),true,"the radio travels on Léo’s motorcycle");
     }
     await use();
   }
@@ -90,7 +95,10 @@ try {
     if(!rider)throw new Error("No living rider");
     window.__campaign.ctx.travel({x:rider.root.position.x-.3,z:rider.root.position.z+2.3,name:"Beside the SUV"},Math.PI/2);
   });
-  await page.waitForTimeout(600);
+  await page.waitForFunction(()=>{
+    const riders=[...window.__castPeople].filter(p=>p.kind==="coruja"&&p.health>0&&Math.abs(p.root.position.x+1199)<18);
+    return riders.length && riders.every(p=>p.actor?.root.visible);
+  });
   const hit=await page.evaluate(()=>{
     const riders=[...window.__castPeople].filter(p=>p.kind==="coruja"&&p.health>0&&Math.abs(p.root.position.x+1199)<18);
     for(const p of riders){
@@ -155,9 +163,35 @@ try {
     return hp;
   });
   assert.equal(bossHP,600);
-  await page.waitForTimeout(450);
-  for(let i=0;i<5;i++){await go();await use();} // annex, safe, table, chair, Farofa
-  await page.waitForFunction(()=>window.__campaign.ctx.state.ending==="The Chair");
+  async function verifyTerrace(label,condition){
+    try{
+      await page.waitForFunction(condition,undefined,{timeout:60000});
+    }catch(cause){
+      const status=await page.evaluate(()=>{
+        const campaign=window.__campaign,player=campaign.ctx.player;
+        return {objective:campaign.objective()?.label,step:campaign.ctx.state.steps.rival,flags:campaign.ctx.state.flags,
+          player:{x:player.x,z:player.z,mode:player.mode,health:window.__heat.health},cinematic:!!document.querySelector("#hud[data-cinematic]"),
+          dialog:document.querySelector("dialog[open]")?.textContent};
+      });
+      throw new Error(label+" timed out: "+JSON.stringify(status),{cause});
+    }
+    console.log(label);
+  }
+  await verifyTerrace("Received Tomé’s key",()=>window.__campaign.ctx.state.flags.tomeKey);
+  for(const [label,complete,travel] of [
+    ["Unlock Luana’s door with Tomé’s key",()=>window.__campaign.ctx.state.flags.luanaFree,true],
+    ["Open the office safe",()=>window.__campaign.ctx.state.flags.ridgeSafe,true],
+    ["Sit down with Aurélio and Luana",()=>window.__campaign.ctx.state.steps.rival===10,true],
+    ["Take the chair at the head of the table",()=>window.__campaign.ctx.state.steps.rival===11,false],
+    ["Watch Farofa leave the terrace",()=>window.__campaign.ctx.state.flags.dogLeftChair&&window.__campaign.ctx.state.steps.rival===12,false],
+  ]){
+    assert.equal(await page.evaluate(()=>window.__campaign.objective()?.label),label);
+    if(travel)await go();
+    await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]")&&!window.__campaign.busy);
+    await use();
+    await verifyTerrace(label,complete);
+  }
+  await verifyTerrace("The Chair",()=>window.__campaign.ctx.state.ending==="The Chair");
   const cash=await page.evaluate(()=>window.__campaign.ctx.cash());
   assert.equal(cash,245040);
   await photo("chair");

@@ -1,4 +1,5 @@
 """Render campaign dialogue using the project's ElevenLabs cast. Keep receipts and masters private."""
+import argparse
 import concurrent.futures
 import datetime
 import hashlib
@@ -13,20 +14,26 @@ OUT=ROOT/"public/sound/campaign"
 INDEX=ROOT/"src/campaign/voice-index.json"
 WORK=story.VOICES/"campaign-takes"
 # Previously designed Rio ensemble voices are also cast in the smaller roles.
-ROLES={"Mãe":"joana/A","Nando":"nando/A","Duda":"duda/A","Rider":"rafa/A","Ferraz":"ferraz/A","Pinho":"beto/A",
+ROLES={"Duda":"duda/A","Rider":"rafa/A","Ferraz":"ferraz/A","Pinho":"beto/A",
        "Seu Aurélio":"gilvan/A","Aurélio":"gilvan/A","Seu Moacir":"serginho/A",
        "Collector":"caixa/A","Coruja lookout":"caio/A","Kiosk owner":"marlene/A",
        "Luz":"marlene/A","Dona Bete":"joana/A","Sabiá":"caio/A","Marcher":"carol/A","Teo":"rafa/A","Ícaro":"davi/A","Ícaro’s voicemail":"bia/A"}
-def run():
+def run(speakers):
     sheet=json.loads(story.SHEET.read_text())["cast"]
     voices={speaker.title():info["voice_id"] for speaker,info in sheet.items() if info.get("voice_id")}
+    ride_cast=json.loads((story.VOICES/"campaign-audition"/"selected.json").read_text())
+    for who in ("Mãe","Nando"):
+        voices[who]=ride_cast[who]["voice_id"]
     for who,pick in ROLES.items():
         src=story.VOICES/pick/"candidate.json"
         if src.exists():voices[who]=json.loads(src.read_text())["voice_id"]
     rows=json.loads(subprocess.check_output(["node","tools/voice/campaign-lines.mjs"],cwd=ROOT))
+    if speakers:
+        rows=[r for r in rows if r["who"] in speakers]
+        if not rows:raise SystemExit("No dialogue matched the selected speakers")
     OUT.mkdir(parents=True,exist_ok=True);WORK.mkdir(parents=True,exist_ok=True)
     previous=json.loads(INDEX.read_text()) if INDEX.exists() else {}
-    index={key:item for key,item in previous.items() if (OUT/item[0]).exists() and any(key==r["who"]+"|"+r["text"] for r in rows)}
+    index={}
     def record(row):
         who,text=row["who"],row["text"]
         if who not in voices:return
@@ -37,6 +44,10 @@ def run():
         if pioneer:req={"text":text,"voice_id":voices[who]}
         stamp=hashlib.sha256(json.dumps([voices[who],req],sort_keys=True).encode()).hexdigest()[:16]
         master,out=WORK/(stamp+(".wav" if pioneer else ".mp3")),OUT/(stamp+".ogg")
+        key=who+"|"+text
+        existing=previous.get(key)
+        if existing and existing[0]==out.name and out.is_file() and existing[1]>0:
+            return key,existing
         if not master.exists():
             raw=audition.post("/api/v1/tts",req) if pioneer else story.post("/text-to-speech/"+voices[who]+"?output_format=mp3_44100_192",req,raw=True)
             temp=master.with_suffix(".pending");temp.write_bytes(raw);temp.replace(master)
@@ -47,8 +58,8 @@ def run():
             subprocess.run(["ffmpeg","-v","error","-y","-i",str(master),"-af","loudnorm=I=-18:TP=-2:LRA=11","-ac","1","-ar","48000","-c:a","libopus","-b:a","36k",str(tmp)],check=True)
             tmp.replace(out)
         seconds=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(out)]))
-        return who+"|"+text,[out.name,round(seconds,2)]
-    # Write the manifest even if an individual take is unavailable; the game always has captions.
+        return key,[out.name,round(seconds,2)]
+    # Publish only a complete cast so a failed recast never silently keeps the former actor.
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         tasks={pool.submit(record,row):row for row in rows}
         for future in concurrent.futures.as_completed(tasks):
@@ -57,8 +68,14 @@ def run():
                 if item:index[item[0]]=item[1]
             except (Exception,SystemExit) as error:
                 print("Take failed",tasks[future]["who"],str(error)[:200],flush=True)
+    if len(index)!=len(rows):raise SystemExit(f"Only {len(index)} of {len(rows)} lines were recorded")
+    if speakers:
+        print(f"{len(index)} / {len(rows)} selected lines staged. Run without --speaker to publish the complete index.",flush=True)
+        return
     if index:
         INDEX.write_text(json.dumps(dict(sorted(index.items())),indent=1,ensure_ascii=False)+"\n")
     print(f"{len(index)} / {len(rows)} spoken lines",flush=True)
-    if len(index)!=len(rows):raise SystemExit(1)
-if __name__=="__main__":run()
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--speaker", action="append", help="Prepare this speaker’s audio without replacing the campaign index.")
+    run(parser.parse_args().speaker)
