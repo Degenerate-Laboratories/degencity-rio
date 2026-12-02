@@ -12,6 +12,7 @@ export function createStoryUi(): StoryUi {
   const layer = add(document.body, "div", "story-ui");
   const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), shot = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
   // Films sit beside the page, wherever the build is served from. A line with a close-up clip is listed in lines/manifest.json.
+  let playing: Promise<void> = Promise.resolve();
   const at = (file: string) => new URL(`./film/${file}`, document.baseURI).href, closeups = new Set<string>();
   void fetch(at("lines/manifest.json")).then(r => r.ok ? r.json() : []).then((ids: string[]) => { for (const id of ids) closeups.add(id); }, () => {});
   const objective = add(layer, "div", "story-objective"), title = add(layer, "div", "story-title");
@@ -94,15 +95,18 @@ export function createStoryUi(): StoryUi {
     },
     film(id, note = "") {
       film.replaceChildren();
+      playing = Promise.resolve();
       if (!id) return;
       // The rendered clip if it has been dropped in, else its still, else the shot as written. A clip that has played
       // hands the screen back to the scene.
       const words = () => { film.replaceChildren(); add(film, "p", "shot", note); };
       const still = () => { film.replaceChildren(); const img = add(film, "img"); img.onerror = words; img.src = at(`stills/${id}.webp`); };
       const video = add(film, "video");
-      Object.assign(video, { autoplay: true, playsInline: true, muted: true, onerror: still, onended: () => film.replaceChildren() });
+      playing = new Promise(done => Object.assign(video, { autoplay: true, playsInline: true, muted: true,
+        onerror: () => { still(); done(); }, onended: () => { film.replaceChildren(); done(); } }));
       video.src = at(`cutscenes/${id}.mp4`);
     },
+    playing: () => playing,
     hint(text = "") { hint.textContent = text; },
     choose(prompt) { return ask(prompt, true); },
     dispose() { layer.remove(); },

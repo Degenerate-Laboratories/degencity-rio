@@ -232,6 +232,8 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
       const now = next.rows[row];
       if (now.kind === "line") await say(now); else await play(ctx, now);
     }
+    // A film still running when the scene's rows are done plays out (Space ends it) before the next scene strikes it.
+    if (!skipping) await Promise.race([ui.playing(), new Promise<void>(done => { endLine = done; })]);
   }
 
   async function run() {
@@ -262,6 +264,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     skipping = true;
     for (const waiting of pending) waiting.done();
     pending.clear();
+    endLine?.();
   }
 
   function keydown(event: KeyboardEvent) {

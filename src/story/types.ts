@@ -158,6 +158,8 @@ export interface StoryUi {
   /** A cutscene slot over the scene: public/film/cutscenes/<id>.mp4, else stills/<id>.webp, else `note` as text.
    *  Captions show over it. Call with nothing to clear. */
   film(id?: string, note?: string): void;
+  /** Resolves when the film clip now playing has ended; at once when none is. */
+  playing(): Promise<void>;
   /** A line's close-up over the scene, lip-synced to its recording: public/film/lines/<line id>.mp4 if the line has one. None clears it. */
   closeup(line?: string): void;
   /** A small key hint, e.g. "Space · Skip". */

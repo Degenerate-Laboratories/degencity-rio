@@ -126,12 +126,12 @@ Luana home with her handbag, hair still wet from the pool. Farofa gets to her fi
 - EVENT `objective` · **Answer the door.** The front door, past the kitchen table.
 - `0.06.02` LÉO: Dani? It's three in the morning. Who died?
 - `0.06.03` DANI (shaking, not looking at him): I'm sorry. I'm so sorry, Léo.
-- EVENT `film:p02` · The door kicked wide. Four men in charcoal hoodies with a yellow owl's eyes stencilled on the chest fill the doorway behind Dani. Os Corujas.
+- EVENT `film:p02` · The door kicked wide. Five men fill the doorway behind Dani: a heavy man in gold chains and an owl-print shirt at the front, a giant in a tank top at his shoulder. Os Corujas.
 
 ### 0.07 · The Owls
 **STORY · INT. THE HOUSE · NIGHT**
 
-Os Corujas are a fictional crew. Tomé leads them: thirties, calm, a laugh with no fun in it.
+Os Corujas are a fictional crew. Tomé leads them: heavy, bald, gold on every finger, a smile with no fun in it. His crew: the enforcer, the lieutenant, the rider, the lookout.
 
 - EVENT `film:p03` · Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the sofa in an old T-shirt, one of the crew holding Farofa by the collar. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time.
 - `0.07.01` TOMÉ: Nice view. You can see the whole city from here. You could have seen us coming up, too, if anybody had looked.
