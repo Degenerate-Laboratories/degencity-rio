@@ -1,0 +1,5 @@
+Farofa's barks (bark-1.ogg, bark-2.ogg)
+Source: "Dog barking mono" by Brandon Morris (submitted by HaelDB), OpenGameArt.org, 27 March 2011
+https://opengameart.org/content/dog-barking-mono
+Licence: CC0 1.0 (the page offers CC0 or OGA-BY 3.0; used under CC0)
+File: dog_barking_mono.wav, downloaded 2026-12-01, cut into two clips, faded, raised 5 dB and encoded as Ogg Vorbis with ffmpeg.

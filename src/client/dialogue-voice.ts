@@ -1,14 +1,16 @@
 // Spoken lines: the clip recorded for a caption plays when that caption shows (public/sound/lines/manifest.json,
 // made offline by tools/voice/lines.py: {"NANDO: Ô, tu é novo...": ["nando-1-open-1.ogg", 3.2]}). Recorded and
-// bundled; never the browser's speech synthesis. A caption with no clip is silent.
+// bundled; never the browser's speech synthesis. A caption with no clip is silent. The story's lines are keyed by
+// their line id instead ("0.01.01", public/sound/story/manifest.json, made by tools/voice/story.py).
 import { cityOutput, unlockAudio } from "./audio-context";
+import { booted } from "../world/booted";
 
 export function createDialogueVoice(muted: () => boolean) {
   // Encoded bytes are fetched up front (small); a clip is decoded the first time its line is said.
   const clips = new Map<string, { bytes?: ArrayBuffer; buffer?: AudioBuffer; seconds: number }>();
   let output: GainNode | undefined, current: AudioBufferSourceNode | undefined, said = 0;
-  async function load() {
-    const base = new URL("./sound/lines/", document.baseURI);
+  async function load(folder: string) {
+    const base = new URL(`./sound/${folder}/`, document.baseURI);
     const manifest: Record<string, [string, number]> = await fetch(new URL("manifest.json", base)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     await Promise.all(Object.entries(manifest).map(([caption, [file, seconds]]) =>
       fetch(new URL(file, base)).then(r => r.ok ? r.arrayBuffer() : undefined).then(bytes => { if (bytes) clips.set(caption, { bytes, seconds }); }).catch(() => {})));
@@ -19,7 +21,8 @@ export function createDialogueVoice(muted: () => boolean) {
       if (output) return;
       const ctx = unlockAudio();
       output = ctx.createGain(); output.gain.value = 0.6; output.connect(cityOutput());
-      void load();
+      // After the first frame: the clips are not part of what it waits for.
+      void booted.then(() => { void load("lines"); void load("story"); });
     },
     /** The caption now on screen: stops the line before it and plays this one's clip. Returns the clip's length in ms (0 if none). */
     say(caption: string) {

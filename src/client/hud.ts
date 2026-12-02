@@ -7,6 +7,8 @@ export interface WeaponCard { id: string; name: string; icon?: string; ammo?: nu
 export interface Contact { name: string; note: string; call(): [pt: string, en: string] }
 export interface HudHooks {
   weapons(): WeaponCard[];
+  /** Things to do, shown on the wheel in place of the weapons while a scene offers them. */
+  actions?(): (WeaponCard & { pick(): void })[] | undefined;
   current(): number;
   equip(index: number): void;
   contacts: Contact[];
@@ -31,6 +33,11 @@ const icons: Record<string, string> = {
   rotary: '<path d="M2 13h7l3-5h10l2 3h20v3H24v2h21v3H24v2h20v2H21l-2 4h-5l2-7H8l-5 3z"/>',
   launcher: '<path d="M3 11h35l6-3v15l-6-3H21l-3 8h-5l2-8H3z"/>',
   blade: '<path d="M2 25l12-9 3 2 4-4 2 2 21-11c-4 9-12 16-21 18l-3-3-3 4-3-2-8 7z"/>',
+  phone: '<path fill-rule="evenodd" d="M16 3h16a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm1 4v20h14V7zm5 22h4v2h-4z"/>',
+  paw: '<circle cx="13" cy="14" r="4"/><circle cx="20" cy="7" r="4"/><circle cx="28" cy="7" r="4"/><circle cx="35" cy="14" r="4"/><path d="M24 15c7 0 12 7 12 12 0 4-4 5-7 4-3-1-7-1-10 0-3 1-7 0-7-4 0-5 5-12 12-12z"/>',
+  pad: '<path fill-rule="evenodd" d="M12 9h24a9 9 0 0 1 9 9v3a7 7 0 0 1-12 5l-2-2H17l-2 2a7 7 0 0 1-12-5v-3a9 9 0 0 1 9-9zm0 5v3H9v3h3v3h3v-3h3v-3h-3v-3zm20 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm5 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
+  broom: '<path d="M31 2l3 2-9 15 3 2-2 3-10-6 2-3 3 2zM14 20l10 6-3 8H6z"/>',
+  wallet: '<path fill-rule="evenodd" d="M6 8h32a3 3 0 0 1 3 3v3H30a5 5 0 0 0 0 10h11v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3zm24 9h13v4H30a2 2 0 0 1 0-4z"/>',
   locked: '<path d="M14 18v-5a10 10 0 0 1 20 0v5h3v14H11V18zm5 0h10v-5a5 5 0 0 0-10 0z"/>',
 };
 const svg = (id: string) => `<svg viewBox="0 0 48 36" aria-hidden="true">${icons[id] ?? icons.machine}</svg>`;
@@ -52,22 +59,22 @@ export function createHud(hooks: HudHooks) {
   }
 
   // Weapon wheel: segments round a ring. Mouse movement while it is open points at one; release Tab to take it.
-  const pageSize=6;
+  const pageSize=6,offered=()=>hooks.actions?.()??hooks.weapons();
   let wheelPage=0;
   function changeWheelPage(step:number) {
-    const pages=Math.ceil(hooks.weapons().length/pageSize);
+    const pages=Math.ceil(offered().length/pageSize);
     wheelPage=(wheelPage+step+pages)%pages;pick=wheelPage*pageSize;
     wheelX=wheelY=0;drawWheel();
   }
   function drawWheel() {
-    const list=hooks.weapons(), start=wheelPage*pageSize;
+    const list=offered(), start=wheelPage*pageSize;
     const cards=list.slice(start,start+pageSize), n=cards.length;
     wheel.innerHTML = '<div class="hub"><b></b><span></span></div>' + cards.map((w, i) => {
       const a = i / n * Math.PI * 2 - Math.PI / 2;
       return `<button data-i="${start+i}" class="${w.locked ? "locked" : ""}${start+i === pick ? " on" : ""}" style="left:${50 + Math.cos(a) * 36}%;top:${50 + Math.sin(a) * 36}%">${svg(w.locked ? "locked" : w.icon ?? w.id)}<small>${w.locked ? "—" : w.name}</small></button>`;
     }).join("");
     const chosen = list[pick];
-    wheel.querySelector(".hub b")!.textContent = chosen && !chosen.locked ? chosen.name : "Weapons";
+    wheel.querySelector(".hub b")!.textContent = chosen && !chosen.locked ? chosen.name : hooks.actions?.() ? "Léo" : "Weapons";
     wheel.querySelector(".hub span")!.textContent = "‹  "+(wheelPage+1)+" / "+Math.ceil(list.length/pageSize)+"  ›";
     wheel.querySelector(".hub")!.setAttribute("title","Scroll or use left and right arrows");
     wheel.style.setProperty("--n", String(n));
@@ -76,7 +83,9 @@ export function createHud(hooks: HudHooks) {
   function openWheel(open: boolean) {
     if (open === wheelOpen) return;
     wheelOpen = open; wheel.hidden = !open;
-    if (open) { pick = hooks.current(); wheelPage=Math.floor(pick/pageSize); wheelX = wheelY = 0; drawWheel(); }
+    const acts = hooks.actions?.();
+    if (open) { pick = acts ? -1 : hooks.current(); wheelPage=Math.max(0,Math.floor(pick/pageSize)); wheelX = wheelY = 0; drawWheel(); }
+    else if (acts) acts[pick]?.pick();
     else if (pick >= 0 && !hooks.weapons()[pick]?.locked) hooks.equip(pick);
   }
   wheel.addEventListener("click", event => {
@@ -89,7 +98,7 @@ export function createHud(hooks: HudHooks) {
     event.stopImmediatePropagation();
     wheelX = Math.max(-120, Math.min(120, wheelX + event.movementX)); wheelY = Math.max(-120, Math.min(120, wheelY + event.movementY));
     if (Math.hypot(wheelX, wheelY) < 30) return;
-    const start=wheelPage*pageSize, n = Math.min(pageSize,hooks.weapons().length-start), a = (Math.atan2(wheelY, wheelX) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2), next = start + Math.round(a / (Math.PI * 2) * n) % n;
+    const start=wheelPage*pageSize, n = Math.min(pageSize,offered().length-start), a = (Math.atan2(wheelY, wheelX) + Math.PI / 2 + Math.PI * 2) % (Math.PI * 2), next = start + Math.round(a / (Math.PI * 2) * n) % n;
     if (next !== pick) { pick = next; drawWheel(); }
   }, { capture: true });
 

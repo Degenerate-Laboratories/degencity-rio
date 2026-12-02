@@ -127,9 +127,11 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
       if (to && to !== mount && shotLeft <= 0) cut({ kind: "car", mount: to });
     }
     ui.caption(line.speaker, line.text, line.channel, line.note);
-    const words = line.text.split(/\s+/).filter(Boolean).length;
-    await Promise.race([wait(words ? Math.max(1.4, 0.55 + 0.32 * words) : 1.2), new Promise<void>(done => { endLine = done; })]);
+    // The line stays up for its recording, or for a reading time where there is none.
+    const words = line.text.split(/\s+/).filter(Boolean).length, spoken = world.say(line.id);
+    await Promise.race([wait(spoken ? spoken + 0.35 : words ? Math.max(1.4, 0.55 + 0.32 * words) : 1.2), new Promise<void>(done => { endLine = done; })]);
     endLine = undefined;
+    world.say("");
     ui.clearCaption();
     await wait(0.25);
   }

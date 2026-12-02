@@ -77,6 +77,12 @@ roads:
 story:
 	node scripts/build-story.mjs
 
+# Story voices (ElevenLabs): designs each speaker's voice once, speaks every screenplay line and bundles the clips into
+# public/sound/story/. Only new or changed lines are spoken. See tools/voice/story.py.
+.PHONY: story-voices
+story-voices:
+	python3 tools/voice/story.py
+
 # Boot time of a served public build, stage by stage (see scripts/boot-time.mjs).
 URL ?= http://127.0.0.1:4190/play/?start=1
 .PHONY: boot-time

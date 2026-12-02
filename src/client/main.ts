@@ -3,6 +3,7 @@ import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
 import {region} from "../world/regional";
 import {bootDone} from "../world/booted";
+import {createFpPhone} from "./fp-phone";
 import {createRegionalCity} from "../world/regional-city";
 import {createAqueduct,archesView} from "../world/lapa-aqueduct";
 import {createOcean} from "../world/ocean";
@@ -77,6 +78,7 @@ const contacts:Contact[]=[
 ];
 const hudView=createHud({
   weapons:()=>gun?.weapons()??[{id:"unarmed",name:"Unarmed"}],
+  actions:()=>wheelActions,
   current:()=>gun?.held??0,
   equip:i=>{if(!story?.quiet)gun?.equip(i);},
   contacts,
@@ -149,6 +151,8 @@ function roadPanic(at:{x:number;z:number},radius:number,seconds:number){
   return out;
 }
 let gunSeenWait=0;
+// The story's phone in Léo's hand, and what it puts on the Tab wheel.
+let fpPhone:ReturnType<typeof createFpPhone>|undefined,wheelActions:{id:string;name:string;pick():void}[]|undefined;
 let honkWait=2,nearShout=0,aimWait=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
 let graphics:ReturnType<typeof createGraphicsPanel>|undefined;
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
@@ -316,6 +320,7 @@ function frame(time: number) {
   cityCar?.life.focus(streetFocus.x,streetFocus.z,!story?.quiet);
   controller.update(dt);
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
+  fpPhone?.update(dt);
   gun?.update(dt,onFoot && !down && !story?.quiet && !hudView.busy && !venues?.busy);
   if(player){
     const drive=!onFoot && cityCar;
@@ -494,6 +499,9 @@ function storyWorld():StoryWorld {
     settle:async()=>{await regional.waitForTiles();},
     hud(show){el("hud").hidden=!show;},
     disarm(){gun?.equip(0);},
+    say:line=>dialogueVoice.say(line)/1000,
+    phone(hold,screen){if(gun)(fpPhone??=createFpPhone(gun.fists)).show(hold,screen);},
+    actions(cards){wheelActions=cards;},
     playerCar(show){if(cityCar)cityCar.view.group.visible=show;},
   };
 }

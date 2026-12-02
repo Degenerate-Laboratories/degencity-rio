@@ -51,10 +51,12 @@ The game opens as a boyfriend simulator and stops being one. Léo, 37, and Luana
 
 A front room and kitchen open to a balcony over the favela and the bay; behind them a bedroom, a wash corner and a bathroom. Two couches that do not match, a gas range, a clay water filter, the dog's bed by the balcony door. The mess of a man alone for a weekend. Tidying is his to do or leave: the scene goes on when he waits for her at the balcony rail.
 
-- EVENT `shot:arrive` · Blue hour over Santa Marta, the first windows lit. The camera comes in over the roofs of the favela, the wires and the kites, to a pink house at the top of the hill and its balcony, and stops at the balcony door. Title: Santa Marta.
+- EVENT `shot:arrive` · Blue hour over Santa Marta, the first windows lit. The camera comes in over the roofs of the favela, the wires and the kites, to a pink house at the top of the hill and Léo at its balcony rail. Title: Santa Marta.
+- EVENT `phone:ring` · Léo is at the balcony rail, looking at the city. His phone buzzes in his pocket. Through his own eyes: his hand brings it up, LUANA on the screen. F answers, and the phone goes to his ear.
 - `0.01.01` LUANA (PHONE): Leaving the pool now. Twenty minutes. Is our palace clean?
 - `0.01.02` LÉO: Spotless. Like a hotel.
 - `0.01.03` LUANA (PHONE): Liar. I can hear the pizza box from here.
+- EVENT `phone:hang` · He looks at the screen a second longer, then puts the phone away. The controls are his.
 - EVENT `objective` · **Tidy up, or wait for Luana on the balcony.** The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.
 - `0.01.04` LÉO (to himself, at the rail): Look at that. Millionaires pay for this view.
 

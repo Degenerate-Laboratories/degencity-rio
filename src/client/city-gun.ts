@@ -304,14 +304,15 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     },
     /** `onFoot` shows the weapon and takes the trigger. In a car it is put away. */
     update(dt: number, onFoot: boolean) {
-      const ready = onFoot;
-      if (armed !== ready) { armed = ready; queued = trigger = aiming = false; landing = -1; fists.cancel(); camera.near = onFoot ? 0.03 : near; camera.updateProjectionMatrix(); }
+      // A phone in the hand (fp-phone.ts) shows the arms where the fists are put away, in a story scene.
+      const ready = onFoot || !!fists.pose;
+      if (armed !== ready) { armed = ready; queued = trigger = aiming = false; landing = -1; fists.cancel(); camera.near = ready ? 0.03 : near; camera.updateProjectionMatrix(); }
       view.root.visible = armed;
       aim += ((aiming && reload <= 0 ? 1 : 0) - aim) * Math.min(1, dt / tuning.adsTime * 2);
       sinceShot+=dt;thrown.ago+=dt;
       if(view.rotor)view.rotor.rotation.z+=dt*30*Math.exp(-7*sinceShot);
       const id=arms[held].weapon;
-      if(!locked()){queued=trigger=aiming=false;}
+      if(!locked()||fists.pose){queued=trigger=aiming=false;}
       if(id) {
         const w=weapons[id];
         if(reload>0 && (reload-=dt)<=0){const take=Math.min(w.magazine+(reloadEmpty?0:w.chamber)-ammo,reserve[held]);ammo+=take;reserve[held]-=take;}

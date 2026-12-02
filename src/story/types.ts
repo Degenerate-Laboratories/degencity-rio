@@ -224,6 +224,12 @@ export interface StoryWorld {
   hud(show: boolean): void;
   /** Put the weapon away. */
   disarm(): void;
+  /** Plays the recording of a line, by its id, and stops the one before it. Returns its length in seconds (0 if there is none). */
+  say(line: string): number;
+  /** Léo's phone in first person: out of sight, held up to read, or at his ear; `screen` is what it shows. */
+  phone(hold: "down" | "look" | "ear", screen?: "ring" | "call"): void;
+  /** Things to do on the Tab wheel in place of the weapons, each with its icon (`id`) and what picking it does. None gives the weapons back. */
+  actions(cards?: { id: string; name: string; pick(): void }[]): void;
   /** Show or hide the player's physics car, which a RIDE replaces with the story car. */
   playerCar(show: boolean): void;
   /** The city's own physics race car, when it exists. A staged race uses it. */

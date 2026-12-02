@@ -78,6 +78,7 @@ export async function createFpFists(root: T.Object3D) {
     for (let j = 0; j < stride; j++) into[j] = a[j] + (b[j] - a[j]) * u;
   }
 
+  let prop: T.Object3D | undefined;
   let on = false, guardT = 0, strike: { clip: Clip; t: number } | undefined, step = 0, idle = 9;
   const anchors = head.anchors.map((a: number[]) => new T.Vector3(...a).applyMatrix4(toPose));
   const S = new T.Vector3(), E = new T.Vector3(), W = new T.Vector3(), fore = new T.Vector3(), want = new T.Quaternion(), H = new T.Matrix4();
@@ -96,7 +97,9 @@ export async function createFpFists(root: T.Object3D) {
     arms.forEach((arm, i) => {
       const o = i * 10, [a, b] = arm.lengths;
       W.fromArray(p, o).applyMatrix4(toPose); fore.fromArray(p, o + 3).applyQuaternion(poseTurn);
-      want.fromArray(p, o + 6).normalize().premultiply(poseTurn).multiply(arm.offset);
+      want.fromArray(p, o + 6).normalize().premultiply(poseTurn);
+      if (i === 1 && prop) { prop.position.copy(W); prop.quaternion.copy(want); }
+      want.multiply(arm.offset);
       E.copy(W).addScaledVector(fore, -b); S.copy(anchors[i]).sub(E).setLength(a).add(E);
       arm.upper.position.copy(S).applyMatrix4(inPose(arm.upper.parent!, m).invert());
       arm.upper.quaternion.copy(arm.rest[0][1]); arm.fore.quaternion.copy(arm.rest[1][1]); arm.tw.position.copy(arm.rest[3][0]); arm.tw.quaternion.copy(arm.rest[3][1]);
@@ -122,6 +125,11 @@ export async function createFpFists(root: T.Object3D) {
   }
 
   return {
+    /** A pose held in place of the guard and the strikes, in the bake's layout (per side: wrist, forearm direction, hand
+     *  frame). The phone uses it (fp-phone.ts). */
+    pose: undefined as Float32Array | undefined,
+    /** A prop that rides the right hand's frame: x along the fingers, y toward the index finger, z out of the back of the hand. */
+    carry(object?: T.Object3D) { prop?.removeFromParent(); prop = object; if (object) rig.add(object); },
     /** For screenshots: hold one clip at one moment, e.g. `{ clip: "jab", t: 0.17 }`. */
     hold: undefined as { clip: string; t: number } | undefined,
     /** The next strike in the chain: when it lands, and how soon the next may follow. */
@@ -163,6 +171,7 @@ export async function createFpFists(root: T.Object3D) {
           out.set(sample);
         }
       }
+      if (this.pose) out.set(this.pose);
       apply(out);
     },
   };

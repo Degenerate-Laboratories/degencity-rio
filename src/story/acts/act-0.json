@@ -12,7 +12,13 @@
           "kind": "event",
           "family": "shot",
           "arg": "arrive",
-          "note": "Blue hour over Santa Marta, the first windows lit. The camera comes in over the roofs of the favela, the wires and the kites, to a pink house at the top of the hill and its balcony, and stops at the balcony door. Title: Santa Marta."
+          "note": "Blue hour over Santa Marta, the first windows lit. The camera comes in over the roofs of the favela, the wires and the kites, to a pink house at the top of the hill and Léo at its balcony rail. Title: Santa Marta."
+        },
+        {
+          "kind": "event",
+          "family": "phone",
+          "arg": "ring",
+          "note": "Léo is at the balcony rail, looking at the city. His phone buzzes in his pocket. Through his own eyes: his hand brings it up, LUANA on the screen. F answers, and the phone goes to his ear."
         },
         {
           "kind": "line",
@@ -33,6 +39,12 @@
           "speaker": "LUANA",
           "channel": "PHONE",
           "text": "Liar. I can hear the pizza box from here."
+        },
+        {
+          "kind": "event",
+          "family": "phone",
+          "arg": "hang",
+          "note": "He looks at the screen a second longer, then puts the phone away. The controls are his."
         },
         {
           "kind": "event",
