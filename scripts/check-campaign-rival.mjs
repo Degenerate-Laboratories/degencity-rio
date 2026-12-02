@@ -14,7 +14,7 @@ try {
   const page=await browser.newPage({viewport:{width:1080,height:650}});
   page.setDefaultTimeout(120000);
   const errors=[];
-  page.on("pageerror",e=>errors.push(e.message));
+  page.on("pageerror",e=>{if(!errors.includes(e.message))console.error(e.stack);errors.push(e.message);});
   await page.addInitScript(()=>{
     const schedule=window.requestAnimationFrame.bind(window);
     const timing=window.rivalTiming={on:false,last:0,cpu:[],gaps:[]};
@@ -29,6 +29,8 @@ try {
     }}));
   });
   const url=new URL(base);url.searchParams.set("campaign","1");url.searchParams.set("profile","1");
+  // Concurrent asset edits must not reload the page during the multi-scene playthrough.
+  await page.routeWebSocket(u=>u.host===url.host,()=>{});
   await page.goto(url.href);
   await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.ready==="true");
   await page.click("#play");
@@ -118,11 +120,16 @@ try {
   // Walk from the approach, through the open wicket and across the wall plane.
   await page.evaluate(()=>window.__campaign.ctx.travel({x:-1791,z:3341,name:"East wicket"},-Math.PI/2));
   await page.waitForTimeout(550);
+  await page.bringToFront();
   await page.locator("#view").focus();
-  await page.keyboard.down("w");
-  try{await page.waitForFunction(()=>window.__controller.state.x<-1795,{},{timeout:10000});}
-  catch(e){console.log("Gate walk",await page.evaluate(()=>({player:window.__controller.state,flags:window.__campaign.ctx.state.flags,mode:document.activeElement?.tagName,dialogs:[...document.querySelectorAll("dialog[open]")].map(x=>x.textContent)})));throw e;}
-  finally{await page.keyboard.up("w");}
+  // A browser blur or a closing dialogue can clear held keys. Reapply a walking input
+  // over several game frames, always checking the controller's physical position.
+  for(let i=0;i<10;i++){
+    await page.keyboard.down("KeyW");await page.waitForTimeout(450);await page.keyboard.up("KeyW");
+    if(await page.evaluate(()=>window.__controller.state.x<-1795))break;
+  }
+  const walked=await page.evaluate(()=>window.__controller.state.x);
+  assert.ok(walked<-1795,"W crossed the gate plane, x="+walked);
   await go();await use(); // kennel latch
   await page.waitForFunction(()=>window.__campaign.ctx.state.flags.farofaFree);
   const hull=await page.evaluate(()=>{
@@ -155,5 +162,5 @@ try {
   assert.equal(cash,245040);
   await photo("chair");
   assert.deepEqual(errors,[]);
-  console.log("The Chair · 3 jobs paid R$5,000 · motorcycle delivery · sidearm hit · C8 ledger · east gate and kennel · 600 HP Tomé · Luana freed · R$240,000 safe");
+  console.log("The Chair · 3 jobs paid R$5,000 · radio delivered on wheels · sidearm hit · C8 ledger · east gate and kennel · 600 HP Tomé · Luana freed · R$240,000 safe");
 }finally{await browser.close();}

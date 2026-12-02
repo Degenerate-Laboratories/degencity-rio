@@ -9,6 +9,12 @@ The phone keeps the three leads, clues, work dispatches and conversations togeth
 The police track reaches The Yacht, the Tabajaras track reaches The Chair, and the independent track reaches Fetch. Duda pays R$25,000 per completed dispatch. The six jobs repeat. Four dispatches cover the ransom on their own. Once the money is ready, call Tomé, then ride up or meet his driver at the assigned pickup for a twenty-game-minute transfer. The design estimates below predate the timed bike check.
 
 
+**Measured in the browser.** Both ridge approaches were driven with city vehicle physics. Walking crossed the east wicket while the front gate and west wall stayed solid. The old west lookout disappeared behind the terrain. C1 now sights the southeast owl banner from the balcony landing, 279.7 m away. The courtyard floor is at 335.85 m in the engine.
+
+Four stock dispatches and their return legs covered 9.1 km in two timed driving and walking sessions. Movement took about 20 minutes including a five-minute delay at a kerb. That leaves about 19 minutes for the opening, conversations, rendezvous and finale. The payout is calibrated against this run. A first-time player’s uninterrupted dawn-to-Fetch time is still unmeasured.
+
+The Chrome route checks reached The Yacht, The Chair, Fetch and The Courier. The police and rival checks use checkpoint travel and controlled damage for portions of their sequences. A disconnected static build went through the towel scene, the motorcycle handoff, a conversation choice and decoding recorded audio. At 1080 × 650 on the test Mac, courtyard and terrace frame intervals both measured 33.4 ms at p95. Renderer calls ranged from 516 to 538 in the last run. The 16.7 ms target remains open.
+
 Written 2026-12-02 from the owner's design of the same day, a read of the code, three independent designs (places, quests, scope) and two skeptics' challenges. It replaces the four-act "rise to crew boss" campaign as the plan for the jam entry. The jam closes **2026-12-18** (16 days). This is the document a builder starts from: what the game is, what exists, what to build, in what order, and how each gate is checked.
 
 Read first: [AGENTS.md](../AGENTS.md), [GAMESHEET.md](../GAMESHEET.md), [STORY.md](STORY.md), [screenplay](../game-content/story/screenplay.md) (prologue 0.01-0.08 is built and voiced). Older plans ([GAMEPLAN.md](GAMEPLAN.md), [HANDOFF.md](HANDOFF.md), [CAMPAIGN-HOME-HANDOFF.md](CAMPAIGN-HOME-HANDOFF.md)) stay as history; where they disagree with this file, this file wins.

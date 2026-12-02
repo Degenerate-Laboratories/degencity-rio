@@ -34,6 +34,7 @@ export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;bagContents?:T.Group;r
   pet():void;
   /** Farofa himself, for a scene that has him out of the room. */
   dog?:T.Object3D;
+  ball?:T.Object3D;
   /** The television: the football, or Léo's game. */
   tv(game:boolean):void}={mess:[],setDoor(){},shower(){},pet(){},tv(){}};
 
@@ -274,7 +275,8 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
 
     // ---- The dog's corner, by the balcony door where he can see everyone come and go ----
     model(dogBedUrl,k.inner,.5,0,3.8,Math.PI);model(bowlsUrl,k.inner,1.75,0,4.08);model(ropeUrl,k.inner,-.1,0,3.3,.8);
-    k.part("ball","mineral",0xa29641,1.05,.035,3.25,.07,.07,.07);
+    casaProps.ball=k.custom(new T.SphereGeometry(.052,14,10),flat(0xbbad55),1.05,.052,3.25);
+    casaProps.ball.name="Farofa’s tennis ball";
     const hound=model(dogUrl,k.inner,.45,0,3.2,-2.3,(scene,clips)=>{
       const mixer=new T.AnimationMixer(scene),clip=(name:string)=>mixer.clipAction(clips.find(c=>c.name===name)??clips[0]);
       const idle=clip("idle-breathing"),play=clip("idle-playing");play.setLoop(T.LoopOnce,1);idle.play();

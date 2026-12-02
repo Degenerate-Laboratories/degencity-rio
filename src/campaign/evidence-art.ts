@@ -28,6 +28,11 @@ export function exhibit() {
     const mat=new T.MeshBasicMaterial({map,side:T.DoubleSide, toneMapped:false});materials.push(mat);
     const geo=new T.PlaneGeometry(w,h);geometries.push(geo);const p=new T.Mesh(geo,mat);p.position.set(x,y,z);root.add(p);return p;
   }
+  function picture(x:number,y:number,z:number,w:number,h:number,url:string){
+    const map=new T.TextureLoader().load(url);map.colorSpace=T.SRGBColorSpace;textures.push(map);
+    const mat=new T.MeshBasicMaterial({map,toneMapped:false});materials.push(mat);
+    const geo=new T.PlaneGeometry(w,h);geometries.push(geo);const p=new T.Mesh(geo,mat);p.position.set(x,y,z);root.add(p);
+  }
   function sign(x:number,y:number,z:number,w:number,h:number,words:string,bg:string,ink:string){
     return panel(x,y,z,w,h,(ctx,width,height)=>{
       ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);ctx.fillStyle=ink;ctx.textAlign="center";ctx.textBaseline="middle";
@@ -52,7 +57,7 @@ export function exhibit() {
     return group;
   }
   function dispose(){disposed=true;for(const p of actors)p.dispose();root.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
-  return {root,box,cylinder,oval,panel,sign,actor,vehicle,dispose};
+  return {root,box,cylinder,oval,panel,picture,sign,actor,vehicle,dispose};
 }
 
 export type ExhibitSlot = {

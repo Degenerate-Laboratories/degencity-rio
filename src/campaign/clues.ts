@@ -1,6 +1,8 @@
 import { casa, casaProps } from "../client/casa";
 import { berthPoint, charterBerth } from "../world/marina-shore";
 import { region } from "../world/regional";
+import snapshotURL from "./assets/yacht-snapshot.jpg?url";
+import { owlFlag } from "./coruja-set";
 import { exhibit, exhibitStreet } from "./evidence-art";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
@@ -13,12 +15,14 @@ export const crashSite = place("Voluntários · cracked visor",-1317.8,4306.7);
 export const jeweller = place("Joalheria Atlântica",-922,6800);
 export const hardware = place("Ferragem Riachuelo",-302,-143);
 export const dudaStand = place("Farol do Lido · Duda",520.8,5530.4);
-const balcony = inHouse("Léo’s balcony",-.8,5.35);
+const balcony = inHouse("Léo’s balcony landing",5.75,5.1);
 const dani = place("Dani · Rua Duvivier 64",125.1,5573.1);
 const tank = place("Dani’s roof tank",dani.x+3.1,dani.z+.3);
 const beco = place("Beco da Coruja · east approach",-1771,3349);
 const salonLocal=berthPoint(1.7,-24.9),marina=region.offset("marina");
 const salon=place("Maré Branca · salon",marina.x+salonLocal.x,marina.z+salonLocal.z);
+// The bottom of the frame sits on the stone counter in yacht.ts.
+const photoBase=marina.y+1.35+1.04+.095/2-.04;
 const has=(ctx:CampaignContext,id:string)=>ctx.state.clues.includes(id);
 const night=(ctx:CampaignContext)=>{const hour=(6.2+ctx.state.minutes/60)%24;return hour>=18||hour<6;};
 export const evidenceNotes:Record<string,string>={
@@ -87,14 +91,8 @@ function ledger(){
 }
 function photo(){
   const e=exhibit(); e.box(0x573f30,0,.25,0,.48,.42,.048);
-  e.panel(0,.258,.025,.421,.33,(c,w,h)=>{
-    const sea=c.createLinearGradient(0,0,0,h);sea.addColorStop(0,"#5692ae");sea.addColorStop(.52,"#ebba8b");sea.addColorStop(.54,"#688d8f");sea.addColorStop(1,"#355969");c.fillStyle=sea;c.fillRect(0,0,w,h);
-    c.strokeStyle="#c6bc9f";c.lineWidth=4;c.beginPath();c.moveTo(0,h*.68);c.lineTo(w,h*.59);c.stroke();
-    function ellipse(x:number,y:number,a:number,b:number,color:string){c.fillStyle=color;c.beginPath();c.ellipse(w*x,h*y,w*a,h*b,0,0,Math.PI*2);c.fill();}
-    ellipse(.56,.89,.24,.4,"#9a7841");ellipse(.63,.4,.114,.19,"#75452f");ellipse(.64,.38,.105,.058,"#242425");
-    ellipse(.39,.84,.18,.33,"#e9b288");ellipse(.375,.45,.104,.155,"#503125");ellipse(.38,.43,.123,.12,"#261d19");
-    c.fillStyle="#fae8bf";c.font="bold 18px monospace";c.fillText("06 SET",w*.68,h*.91);
-  });
+  e.picture(0,.267,.026,.419,.31,snapshotURL);
+  e.sign(0,.072,.027,.41,.052,"06 SET · MARÉ BRANCA","#ebd5a5","#594330");
   return e;
 }
 function clueActions(ctx:CampaignContext):MissionAction[]{
@@ -103,7 +101,11 @@ function clueActions(ctx:CampaignContext):MissionAction[]{
     function offer(id:string,at:Place,label:string,use:(c:CampaignContext)=>void,radius=2.7){
       if(!has(ctx,id))out.push({at,label,radius,use:c=>{if(c.player.mode!=="foot"){c.say("Léo","Let me get a closer look on foot.");return;}use(c);}});
     }
-    offer("C1",balcony,"Look up at the ridge",c=>store(c,"C1","Léo","White wall. Owl on the water tower. I used to watch that flag from our balcony."),4);
+    offer("C1",balcony,"Look up at the ridge",c=>{
+      const eye={...balcony,y:casa.y+1.67};
+      c.shot({x:owlFlag.x+(eye.x-owlFlag.x)*.2,y:owlFlag.y+(eye.y-owlFlag.y)*.2,z:owlFlag.z+(eye.z-owlFlag.z)*.2},owlFlag,4);
+      store(c,"C1","Léo","White wall. Owl on the water tower. I used to watch that flag from our balcony.");
+    },3);
     offer("C2",crashSite,"Inspect the visor and blue velvet box",inspectCrash);
     offer("C3",jeweller,"Ask Moacir about the workshop slip",c=>store(c,"C3","Seu Moacir","Número 7714. Ferraz paid in an owl envelope. The big fellow ordered the L pendant in September. I keep every slip."));
     offer("C4",dani,"Ask Dani about the night of the raid",c=>{
@@ -113,7 +115,11 @@ function clueActions(ctx:CampaignContext):MissionAction[]{
     if(has(ctx,"C4"))offer("C5",tank,"Open Dani’s blue tank",c=>store(c,"C5","Léo","Two sealed packages. Fifty thousand against Tomé’s price, if I give them up. I only get to spend these once."),1.15);
     offer("C6",hardware,"Open the ledger drawer with Nando’s pick",c=>store(c,"C6","Léo","Four, one, seven, with a zero in front. The gate changes watch at nine. Even the Sunday column has a name."),2.6);
     if(night(ctx))offer("C9",beco,"Watch the lights from the Beco",c=>store(c,"C9","Léo","One lamp by the kennel, two at the gate. Farofa! Easy, garoto. I heard you."),5);
-    offer("C11",salon,"Turn over the photo in the yacht salon",c=>store(c,"C11","Léo","‘Domingo com Lu.’ September. Three months before she picked up that bag. That’s his hand on her shoulder."),2.4);
+    offer("C11",salon,"Turn over the photo in the yacht salon",c=>{
+      const yaw=charterBerth.yaw-Math.PI/2;
+      c.shot({x:salon.x+.57*Math.sin(yaw),y:photoBase+.32,z:salon.z+.57*Math.cos(yaw)},{...salon,y:photoBase+.245},4.3);
+      store(c,"C11","Léo","‘Domingo com Lu.’ September. Three months before she picked up that bag. That’s his hand on her shoulder.");
+    },2.4);
     return out;
   }
 
@@ -125,7 +131,7 @@ export function createClues():MissionRoute{
     {at:dani,build:()=>{const e=exhibit();e.actor("dani",0,0,-1.3);return e;}},
     {at:tank,build:roofSet,height:ctx=>roofBase??ctx.ground(dani.x,dani.z)},
     {at:hardware,build:ledger},
-    {at:salon,build:photo,height:()=>2.72,yaw:charterBerth.yaw-Math.PI/2},
+    {at:salon,build:photo,height:()=>photoBase,yaw:charterBerth.yaw-Math.PI/2},
     {at:beco,build:()=>{const e=exhibit();e.box(0x765e43,0,.94,0,.1,1.88,.1);e.sign(0,1.58,.08,.8,.23,"BECO DA CORUJA","#304b45","#e8d5ad");return e;}},
   ]);
   return {objective:()=>undefined,actions:clueActions, update(ctx,dt){

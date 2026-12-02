@@ -14,6 +14,8 @@ const deckY=335.82;
 if(!region.pads.some(p=>p.x===ridge.x && p.z===ridge.z)){
   region.pads.push({...ridge,y:deckY,r:46});
   clearings.push({...ridge,r:52},{x:ridge.x+56,z:ridge.z+7,r:12});
+  // Two canopy crowns on the surveyed ray from the front-door landing to the banner.
+  clearings.push({x:-1625,z:3387,r:2},{x:-1632,z:3388,r:2});
 }
 export const compoundGate=mark(-30,30.2,"Alto da Coruja · gate bell");
 export const eastGate=mark(38,6,"Beco da Coruja · east gate");

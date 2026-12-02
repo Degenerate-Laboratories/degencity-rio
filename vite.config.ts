@@ -7,7 +7,11 @@ import { devRooms } from "./scripts/dev-rooms.mjs";
 // @ts-expect-error the packager is also a standalone Node script
 import { prepareOpenGame } from "./tools/opengame-unpack.mjs";
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => ({
+  // The separate gym/review build and authoring server keep the full exhibit catalogue.
+  resolve: {alias: command==="build"?[{
+    find: "./combat-asset-files", replacement: resolve(import.meta.dirname,"src/gyms/combat/city-asset-files.ts"),
+  }]:[]},
   base: "./",
   build: { assetsInlineLimit: 0 },
   plugins: [devRooms(), {

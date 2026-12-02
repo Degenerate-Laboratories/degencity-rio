@@ -14,9 +14,12 @@ for(const file of fs.readdirSync("src/campaign").filter(f=>f.endsWith(".ts"))){
   const {program}=parseSync(file,fs.readFileSync("src/campaign/"+file,"utf8"));
   function visit(n){
     if(!n||typeof n!=="object")return;
-    if(n.type==="CallExpression"&&(n.callee?.name==="say"||["say","sayNow"].includes(n.callee?.property?.name)))
+    if(n.type==="CallExpression"&&(n.callee?.name==="say"||["say","sayNow"].includes(n.callee?.property?.name)||n.callee?.expression?.left?.property?.name==="sayNow"))
       for(const who of values(n.arguments[0]))for(const line of values(n.arguments[1]))add(who,line);
+    if(file==="rival.ts"&&n.type==="VariableDeclarator"&&n.id?.name==="alternatives")
+      for(const line of values(n.init))add("Nando",line);
     if(n.type==="CallExpression" && n.callee.type==="Identifier"){
+      if(n.callee.name==="closeRoute")for(const line of values(n.arguments[1]))add("Nando",line);
       if(n.callee.name==="setJob")for(const l of values(n.arguments[2]))add("Duda",l);
       if(n.callee.name==="claim")for(const l of values(n.arguments[3]))add("Léo",l);
       const i=({next:2,store:2})[n.callee.name];

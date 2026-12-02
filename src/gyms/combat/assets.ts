@@ -2,7 +2,7 @@ import * as THREE from "three/webgpu";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
-const files = import.meta.glob<string>("./assets/**/*.{glb,ogg,webp,bin}", { eager: true, query: "?url", import: "default" });
+import {files} from "./combat-asset-files";
 export const assetUrl = (path: string) => {
   const url = files[`./assets/${path}`];
   if (!url) throw new Error(`Missing gym asset ${path}`);

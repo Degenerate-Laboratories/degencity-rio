@@ -165,7 +165,11 @@ export function startCampaign(h:Hooks) {
       if(!routeLocked()&&!queued.length&&talking<=0&&!ring&&(ringIn-=elapsed)<=0){
         const last=s.steps.lastCaller??-1;
         const available=incoming.map((call,i)=>({call,i})).filter(({call,i})=>i!==last&&(!("track" in call)||call.track===s.track));
-        const i=available[Math.floor(Math.random()*available.length)].i;
+        const seen=(i:number)=>s.steps["callCount"+i]??0;
+        const least=Math.min(...available.map(({i})=>seen(i)));
+        const pool=available.filter(({i})=>seen(i)===least);
+        const i=pool[Math.floor(Math.random()*pool.length)].i;
+        s.steps["callCount"+i]=least+1;
         ring=incoming[i];s.steps.lastCaller=i;ringLeft=18;ringIn=60+Math.random()*85;
         if(h.soundEnabled?.())buzz();
         h.notice("Incoming · "+ring.who+" · Tab to answer");

@@ -32,7 +32,7 @@ function closeRoute(c:CampaignContext,why:string){
   const alternatives=c.state.flags.policeClosed?"You can still raise the ransom.":"Ferraz’s station or the ransom. Pick one in your phone.";
   const message=why+" "+alternatives;
   (c.state.notes??={})["Aurélio’s crew"]=message;
-  c.say("Nando",message);
+  c.say("Nando",why);c.say("Nando",alternatives);
   if(c.state.track==="rival"){c.state.track=undefined;delete c.state.steps.trackedClue;}
   c.save();
 }
