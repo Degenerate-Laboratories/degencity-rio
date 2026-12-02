@@ -165,10 +165,13 @@ Street cast and city armory
 designed as concept images with OpenAI image generation, then modelled and rigged by Meshy. The street edition uses reduced
 clothed meshes, resized textures, locally baked motion and distance meshes derived from each character.
 The player's forearms and hand colour come from Léo. The first-person grip retains the finger topology and controls credited above.
+Luana's bathroom look (cast v06) uses an original OpenAI-generated wardrobe concept, Meshy character and rig,
+and a locally authored dialogue face. Tomé’s dialogue rig articulates the gold teeth on his original face.
 Lia's original gym costume also appears in story rides.
 City wound surfaces, cut meshes, fitted interior art and blood effects share the combat workshop implementation. Avatar modification and corporate
 use by the author are authorized. DegenCity Rio reserves standalone asset redistribution.
 Locomotion uses the project's Mixamo idle, walk and jog clips baked into each character.
+The shower rinse uses the Adobe Mixamo Wiping Sweat motion.
 Street idles, phone calls, talk, samba, fright and hands-up reactions, and street fights (boxing guards, jabs, crosses, hooks, uppercuts, blocks, hit reactions, knockdowns and getting up) are Adobe Mixamo clips retargeted to the VRM humanoid (tools/crowd/bake-crowd-clips.mjs).
 The player's first-person boxing guard, jab, cross, hooks and uppercut are Adobe Mixamo clips baked to wrist, forearm and hand paths for the first-person arms (tools/combat/bake-fp-fists.mjs).
 https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html

@@ -3,7 +3,7 @@
 // frame of every scene). Each scene plays for a few seconds, then N skips to the next; a ride is watched long enough
 // to see the car move and the camera cut. &outcome=lose is checked on the race scenes by a second short run.
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
 const base = process.argv.slice(2).find(a => /^https?:/.test(a)) ?? "http://127.0.0.1:5173";
@@ -45,6 +45,31 @@ try {
     await page.waitForTimeout(4000);
     const a = await state(page);
     if (capture) await page.screenshot({ path: `${capture}/story-${a.scene}.png` });
+    if (a.scene === "0.04") {
+      const wardrobe = await page.evaluate(() => {
+        const luana = [...globalThis.__castPeople].find(p => p.kind === "story" && p.id === "luana");
+        return [luana?.actor?.id, !!luana?.actor?.vrm?.expressionManager?.getExpression("aa")];
+      });
+      assert.deepEqual(wardrobe, ["luana-towel", true], "Luana wears the speaking towel rig");
+    }
+    if (a.scene === "0.07") {
+      // Scene-skip alone passed when the drag-off had lost its entire soundtrack.
+      // Advance each line once, then let the actual film run through to the warning.
+      const act = JSON.parse(await readFile(new URL("../src/story/acts/act-0.json", import.meta.url), "utf8"));
+      const filmRow = act.scenes.find(scene => scene.id === a.scene).rows.findIndex(row => row.family === "film" && row.arg === "p04");
+      assert.ok(filmRow >= 0, "the abduction film is in the scene");
+      for (let i = a.row; i < filmRow; i++) {
+        await page.waitForFunction(r => Number(document.body.dataset.storyRow) >= r, i);
+        await page.keyboard.press("Space");
+        // A press between lines may have missed the skip handler. Natural playback
+        // still moves the scene on in that case.
+      }
+      await page.waitForFunction(() => document.querySelector(".story-film video")?.currentTime > .5);
+      const audible = await page.locator(".story-film video").evaluate(v => !v.muted && v.webkitAudioDecodedByteCount > 0);
+      assert.ok(audible, "p04 has a decoded, enabled audio track");
+      await page.waitForFunction(() => document.querySelector(".story-caption")?.textContent.includes("Not a minute later"));
+      assert.equal(await page.locator(".story-film video").count(), 0, "the warning follows the struggle");
+    }
     // A ride: the camera has to move with the car and cut between mounts.
     if (["1.01", "1.07", "1.09", "1.13"].includes(a.scene)) {
       await page.waitForTimeout(6000);

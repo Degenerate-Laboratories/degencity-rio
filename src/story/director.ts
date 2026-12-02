@@ -34,6 +34,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
   let course: CoursePoint[] = [], along = [0], reached = 0;
   // The car mount the camera is on, and the seconds before it may leave it.
   let mount: CarMount | undefined, shotLeft = 0;
+  let showingFilm = false;
   let endLine: (() => void) | undefined;
 
   const wait = (seconds: number) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ left: seconds, done }));
@@ -68,7 +69,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     ride = undefined;
     course = []; along = [0]; reached = 0;
     ui.card();
-    ui.film();
+    ui.stopFilm();
   }
 
   async function open(next: SceneScript) {
@@ -226,7 +227,12 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     else if (event.family === "cut" && event.arg === "black") await blackout(event);
     else if (event.family === "race") await race(event);
     else if (event.family === "choice") await choose(event);
-    else if (event.family === "film") { ui.hint("Space · Skip"); ui.film(event.arg, event.note); await wait(1.2); }
+    else if (event.family === "film" && event.arg) {
+      showingFilm = true;
+      ui.hint("Space · Skip");
+      try { await real(ui.film(event.arg, event.note, !world.soundEnabled())); }
+      finally { showingFilm = false; }
+    }
     else await wait(0.8);
   }
 
@@ -239,8 +245,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
       const now = next.rows[row];
       if (now.kind === "line") await say(now, ctx); else await play(ctx, now);
     }
-    // A film still running when the scene's rows are done plays out (Space ends it) before the next scene strikes it.
-    if (!skipping) await Promise.race([ui.playing(), new Promise<void>(done => { endLine = done; })]);
+
   }
 
   async function run() {
@@ -269,6 +274,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
   function skipScene() {
     if (!scene) return;
     skipping = true;
+    ui.stopFilm();
     for (const waiting of pending) waiting.done();
     pending.clear();
     endLine?.();
@@ -277,11 +283,11 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
   function keydown(event: KeyboardEvent) {
     if (!scene || event.metaKey || event.ctrlKey || event.altKey) return;
     const skip = event.code === "KeyN";
-    if (!skip && !(watched && (event.code === "Space" || event.code === "Enter"))) return;
+    if (!skip && !((watched || showingFilm) && (event.code === "Space" || event.code === "Enter"))) return;
     event.preventDefault();
     event.stopPropagation();
     if (event.repeat) return;
-    if (skip) skipScene(); else endLine?.();
+    if (skip) skipScene(); else if (showingFilm) ui.stopFilm(); else endLine?.();
   }
   window.addEventListener("keydown", keydown, true);
 
@@ -294,6 +300,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
   return {
     update(dt) {
       if (disposed) return;
+      if (showingFilm) ui.muteFilm(!world.soundEnabled());
       if (hour !== undefined) world.lighting.setHour(hour);
       shotLeft -= dt;
       ride?.update(dt);

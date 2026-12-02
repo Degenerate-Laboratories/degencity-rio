@@ -59,7 +59,7 @@ A front room and kitchen open to a balcony over the favela and the bay; behind t
 - `0.01.04` LÉO: It's clean. It's very clean. Take the long way home.
 - `0.01.05` LUANA (PHONE): I can hear the pizza box from here, gato. Twenty minutes.
 - EVENT `phone:hang` · He looks at the screen a second longer, then puts the phone away. The controls are his.
-- EVENT `objective` · **Tidy up, or wait for Luana on the balcony.** The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.
+- EVENT `objective` · **Tidy up, or wait for Luana on the balcony.** Léo can take a quick shower before she arrives. The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.
 - `0.01.06` LÉO (to himself, at the rail): Thirty-seven years old, watching the lane like the dog does. Nobody tell her.
 
 ### 0.02 · Home
@@ -86,7 +86,8 @@ Luana home with her handbag, hair still wet from the pool. Farofa gets to her fi
 **PLAY · INT. THE HOUSE · NIGHT**
 
 - `0.03.01` LÉO (to himself): "Don't touch my stuff." My charger has been in that bag since March.
-- EVENT `objective` · **Look in her bag.** On the kitchen table.
+- EVENT `objective` · **Look in her bag.** On the kitchen table. As he opens it, cut briefly to Luana rinsing under the spray, then back to the bag.
+- EVENT `marker:bag-open` · STORY from here. Léo lays out the watch, earrings and an empty velvet box on the kitchen table.
 - `0.03.02` LÉO (digging): Towel. Goggles. My charger. I knew it.
 - `0.03.03` LÉO (lifting out a velvet box): And what are you? Joalheria Atlântica. A gold watch. Earrings. And a box with nothing in it.
 - `0.03.04` LÉO: Lu? Lu, what was in the empty one?
@@ -94,7 +95,7 @@ Luana home with her handbag, hair still wet from the pool. Farofa gets to her fi
 ### 0.04 · Thrown From a Car
 **STORY · INT. THE HOUSE · NIGHT**
 
-- EVENT `cast:necklace` · Luana in the bathroom doorway, Léo by the table.
+- EVENT `cast:necklace` · Luana in the bathroom doorway in an ivory towel. The square gold pendant rests against its folded edge. Léo stands by the table.
 - `0.04.01` LUANA: Don't look at me like that.
 - `0.04.02` LÉO: I'm not looking at you. I'm looking at a year of my salary, sitting on your neck.
 - `0.04.03` LUANA: Somebody threw the bag out of a car. On Voluntários. I picked it up. That's all.
@@ -147,8 +148,10 @@ Léo and Dani stand with their hands on their heads, the lieutenant by the stove
 - `0.07.11` TOMÉ: You, I need working.
 - `0.07.12` LUANA: Léo!
 - `0.07.13` LÉO: Lu, look at me. Look at me. Tomorrow night. I'm coming.
-- EVENT `film:p04` · Os Corujas drag them out: two of them haul Luana through the front door by her arms, a third carries Farofa, who is fighting him. Then the lane below: Luana with her wrists tied between two riders on a motorbike, the dog in a crate on the bike behind. Tail lights go down through the alleys, the city lit up below.
+- EVENT `film:p04` · Luana cries out and twists toward Léo. Two men pull her through the front door. Farofa has already been taken outside. The doorway empties.
 - `0.07.14` TOMÉ (O.S.): Tomorrow night. Not a minute later. Call the police and you never see either of them again.
+
+The intended exterior continuation shows Luana on a motorbike and Farofa in a crate on the second bike, tail lights heading down the alleys. That shot is still to be made.
 
 ### 0.08 · Tomorrow
 **PLAY · EXT. THE LANE BELOW THE HOUSE, SANTA MARTA · DAWN**

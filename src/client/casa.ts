@@ -27,7 +27,7 @@ type Rect={x:number;z:number;w:number;d:number};
  * place in the room's frame; Luana's bag on the kitchen table; the front door, which stands open unless a scene shuts
  * it; and `root`, the house's own group, which the cast stands in.
  */
-export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;root?:T.Group;setDoor(open:boolean):void;
+export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;bagContents?:T.Group;root?:T.Group;setDoor(open:boolean):void;
   /** Luana in the shower: the bathroom door shut, the light on under it. */
   shower(on:boolean):void;
   /** Farofa does his play bow, now. */
@@ -60,6 +60,24 @@ let gaming=false,race=(_t:number)=>{};
 let dog:{root:T.Group;mixer:T.AnimationMixer;idle:T.AnimationAction;play:T.AnimationAction;next:number}|undefined;
 const kites:{mesh:T.Mesh;x:number;y:number;z:number;phase:number}[]=[];
 let clock=0;
+
+// Short falling highlights make the water visible against the bathroom tile.
+let spray: T.LineSegments | undefined;
+const drops = 84;
+function updateSpray(t: number) {
+  if (!spray?.visible) return;
+  const pos = spray.geometry.getAttribute("position") as T.BufferAttribute;
+  for (let i = 0; i < drops; i++) {
+    const jet = i % 14, angle = jet * 2.39996, radial = Math.sqrt((jet + .5) / 14);
+    const age = (t * (1.5 + .017 * jet) + Math.floor(i / 14) / 6 + jet * .171) % 1;
+    for (let end = 0; end < 2; end++) {
+      const fall = Math.min(1, age + end * .035) ** 1.55;
+      const radius = radial * (.055 + .135 * fall);
+      pos.setXYZ(i * 2 + end, Math.cos(angle) * radius, -1.8 * fall, Math.sin(angle) * radius + fall * .22);
+    }
+  }
+  pos.needsUpdate = true;
+}
 
 const H=2.6;
 export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1.141,y:188,w:10,d:9,door:4.15,wide:.9,shell:0,seed:0x1e0a,dot:"#ff7a59",zone:"hillside",
@@ -288,6 +306,23 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     bag.add(body,flap,clasp);
     for(const z of [-.05,.05]){const handle=new T.Mesh(new T.TorusGeometry(.085,.009,6,16,Math.PI),trim);handle.position.set(0,.245,z);handle.rotation.x=z*4;bag.add(handle);
       for(const x of [-.085,.085]){const ring=new T.Mesh(new T.TorusGeometry(.012,.004,5,10),gold);ring.position.set(x,.245,z);ring.rotation.y=Math.PI/2;bag.add(ring);}}
+    // Léo lays the pieces beside the handbag. The empty velvet box is pendant-sized.
+    const contents = new T.Group();
+    contents.position.set(2.46, .783, 2.53); k.inner.add(contents);
+    const velvet = flat(0x342235), lining = flat(0xdbcbb4);
+    const mount = (geometry:T.BufferGeometry, material:T.Material, x:number, y:number, z:number) => {
+      const mesh = new T.Mesh(geometry, material);
+      mesh.position.set(x,y,z); contents.add(mesh); return mesh;
+    };
+    mount(new T.BoxGeometry(.102,.021,.082),velvet,0,.01,0);
+    mount(new T.BoxGeometry(.091,.005,.071),lining,0,.023,0);
+    mount(new T.BoxGeometry(.102,.073,.013),velvet,0,.054,-.043).rotation.x=-.18;
+    mount(new T.BoxGeometry(.091,.061,.004),lining,0,.054,-.035).rotation.x=-.18;
+    mount(new T.BoxGeometry(.022,.006,.115),gold,-.083,.004,.016);
+    mount(new T.CylinderGeometry(.019,.019,.009,16),gold,-.083,.010,.016);
+    mount(new T.CylinderGeometry(.014,.014,.002,16),flat(0x24201b),-.083,.016,.016);
+    for (const x of [.066,.091]) mount(new T.TorusGeometry(.009,.0018,5,16),gold,x,.004,.025).rotation.x=Math.PI/2;
+    contents.visible=false; casaProps.bagContents=contents;
     bag.visible=false;casaProps.bag=bag;
 
     // ---- Bedroom ----
@@ -314,7 +349,14 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     const bathLeaf=new T.Mesh(new T.BoxGeometry(.035,2.03,.8),flat(0x6d8f93,.8));bathLeaf.position.set(0,1.015,.4);bathLeaf.castShadow=true;bathDoor.add(bathLeaf);
     const bathKnob=new T.Mesh(new T.SphereGeometry(.028,10,8),new T.MeshStandardMaterial({color:0xc9c9c9,roughness:.3,metalness:.9}));bathKnob.position.set(-.04,1,.72);bathDoor.add(bathKnob);
     const glow=new T.Mesh(new T.PlaneGeometry(.8,.05),new T.MeshBasicMaterial({color:0xffd9a0,toneMapped:false}));glow.position.set(2.17,.012,-1.4);glow.rotation.set(-Math.PI/2,0,Math.PI/2);k.inner.add(glow);
-    casaProps.shower=on=>{bathDoor.rotation.y=on?0:1.45;glow.visible=on;};casaProps.shower(false);
+    const jets = new T.BufferGeometry();
+    jets.setAttribute("position", new T.BufferAttribute(new Float32Array(drops * 6), 3).setUsage(T.DynamicDrawUsage));
+    spray = new T.LineSegments(jets, new T.LineBasicMaterial({color:0xcbdce4, transparent:true, opacity:.46, depthWrite:false}));
+    spray.position.set(3.9, 1.81, -4.04);
+    spray.frustumCulled = false;
+    k.inner.add(spray);
+    const waterJets = spray;
+    casaProps.shower=on=>{waterJets.visible=on;bathDoor.rotation.y=on?0:1.45;glow.visible=on;};casaProps.shower(false);
 
     // ---- Bathroom ----
     shower(k,3.9,-4.3,1.5,1.25);model(curtainUrl,k.inner,3.86,0,-3.03);
@@ -351,6 +393,7 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
   },
   tick(dt,s){
     clock+=dt;
+    updateSpray(clock);
     for(const kite of kites){
       const t=clock*.5+kite.phase;
       kite.mesh.position.set(kite.x+Math.sin(t)*3.2,kite.y+Math.sin(t*1.7)*1.4,kite.z+Math.cos(t*.8)*2);kite.mesh.rotation.set(0,Math.sin(t*.6)*.5,Math.sin(t)*.35);

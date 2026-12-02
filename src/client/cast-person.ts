@@ -83,6 +83,8 @@ export class CastPerson {
   forced=false;
   /** Loads the skin whose face moves, where the person has one: for someone who speaks on screen. */
   face=false;
+  /** A scene can dress its speaker in another rig while keeping their dialogue identity. */
+  skin?:string;
   /** A crowd clip played in place of the pose's own, where the skin has it. */
   gesture?:string;
   /** What a moving face holds: how much of happy, angry, sad, surprised and relaxed, each 0 to 1. */
@@ -145,7 +147,7 @@ export async function createCastRenderer(scene:T.Scene){
         const detailed=person.visible && (high.has(person) || person.forced);
         if(detailed && !person.actor && !person.pending && loading<3 && person.retry<=clock){
           const abort=person.pending=new AbortController();loading++;
-          void loadStreetActor(person.id,abort.signal,person.face).then(actor=>{
+          void loadStreetActor(person.skin ?? person.id,abort.signal,person.face).then(actor=>{
             if(abort.signal.aborted){actor.dispose();return;}
             person.actor=actor;scene.add(actor.root);actor.root.visible=false;
             if(person.kind==="officer")actor.hold(createWeaponArt("carbine"));
@@ -177,7 +179,7 @@ export async function createCastRenderer(scene:T.Scene){
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
           if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=pose==="swim"?.62:.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
-          batches.add(person.id,frame,person.worldMatrix);
+          batches.add(person.skin ?? person.id,frame,person.worldMatrix);
         }
       }
       batches.draw();

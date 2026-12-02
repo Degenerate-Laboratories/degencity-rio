@@ -676,7 +676,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
       }
       return first;
     },
-    update(dt:number,s:Spot,quiet:boolean){
+    update(dt:number,s:Spot,quiet:boolean,view:Spot=s){
       time+=dt;
       let best:typeof placed[number]|undefined,bestD=120;
       for(const p of placed){
@@ -702,7 +702,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
         if(turn.left<-1)turned.delete(q);
       }
       // The lights come up from 120 m to full at 90, as the furnishings come in.
-      const back=best?.room.back,behind=!!back&&best!.local(s.x,s.z)[1]<back[0],fade=Math.min(1,(120-bestD)/30);
+      const back=best?.room.back,behind=!!back&&best!.local(view.x,view.z)[1]<back[0],fade=Math.min(1,(120-bestD)/30);
       pool.forEach((l,i)=>{
         const at=(behind&&back[1][i])||best?.room.lights[i];l.intensity=at?at[4]*fade:0;
         if(at&&best){best.fit.group.localToWorld(l.position.set(at[0],at[1],at[2]));l.color.setHex(at[3]);l.distance=at[5];}

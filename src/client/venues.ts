@@ -203,9 +203,9 @@ export function createVenues(hooks:VenueHooks){
     close(){openShop(false);},
     /** For checks: buy stock row `i` as the panel would. */
     buy,
-    update(dt:number,s:Player){
+    update(dt:number,s:Player,view?:{x:number;z:number}){
       time+=dt;
-      rooms.update(dt,s,hooks.quiet());
+      rooms.update(dt,s,hooks.quiet(),view);
       if(hooks.quiet()){
         for(const v of Object.values(venues))v.group.visible=false;
         openShop(false);return;

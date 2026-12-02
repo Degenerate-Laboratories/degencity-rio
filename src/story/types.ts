@@ -174,10 +174,10 @@ export interface StoryUi {
   /** Text on the black screen, one entry per line. Call with nothing to clear. */
   card(lines?: string[]): void;
   /** A cutscene slot over the scene: public/film/cutscenes/<id>.mp4, else stills/<id>.webp, else `note` as text.
-   *  Captions show over it. Call with nothing to clear. */
-  film(id?: string, note?: string): void;
-  /** Resolves when the film clip now playing has ended; at once when none is. */
-  playing(): Promise<void>;
+   *  Resolves after playback, fallback, or skip. */
+  film(id: string, note: string, muted: boolean): Promise<void>;
+  stopFilm(): void;
+  muteFilm(muted: boolean): void;
   /** A small key hint, e.g. "Space · Skip". */
   hint(text?: string): void;
   /** An ask the game carries on around: resolves "yes" or "no". Used for choices such as the race cheat. */
@@ -246,6 +246,7 @@ export interface StoryWorld {
   disarm(): void;
   /** Plays the recording of a line, by its id, and stops the one before it. Returns its length in seconds (0 if there is none). */
   say(line: string): number;
+  soundEnabled(): boolean;
   /** Seconds into the recording now being heard, or undefined when none is: the clock a speaker's mouth keeps. */
   voiceTime(): number | undefined;
   /** Léo's phone in first person: out of sight, held up to read, or at his ear; `screen` is what it shows. */

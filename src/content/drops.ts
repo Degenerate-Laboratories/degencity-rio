@@ -30,6 +30,14 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'the-gold-chain', date: '2026-12-02', status: 'draft', order: 12, topic: 'Campaign',
+    title: 'The gold chain', hook: 'Léo opens the bag while the shower runs. The missing piece turns up around Luana’s neck.',
+    stack: ['Meshy', 'Blender', 'Mixamo', 'Three.js'],
+    how: ['Luana’s towel has its own speaking rig. The pendant stays on her collarbone throughout the argument. A short cut to the shower shows what she is doing while Léo searches the bag.'],
+    broke: ['Tomé’s face opened below his painted gold teeth. We moved the opening between the two rows. The abduction film had also lost its soundtrack on export. In Chrome the original six-second film now plays through before Tomé gives Léo the deadline.'],
+    links: [], thread: [],
+  },
+  {
     id: 'santa-marta-home-prep',
     date: '2026-12-01',
     status: 'draft',

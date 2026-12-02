@@ -1,7 +1,8 @@
 """Prepare a tested cast's LODs and bake the checked motions onto their original joints, adding it to the roster.
 Usage: stage-street-cast.py <characters checkout> <pinned jog glb> [cast, default v03] [face ids, comma separated]
 With face ids it packs only those actors' face rigs (full mesh, morph targets and expressions) as <id>.face.rioped
-and leaves the roster and every street file alone."""
+and leaves the roster and every street file alone. For the corrected prologue rigs pass intro and the
+private pair fixture directory instead of the cast version and face list (make stage-intro-faces)."""
 import gzip
 import hashlib
 import io
@@ -60,8 +61,8 @@ def prepare(actor, report, temp, pins):
     write(doc, data, temp / (key+".glb"))
     return {"id":key, "grade":grade, "group":actor["group"]}
 
-def write(doc, data, path, large=None):
-    """Images become JPEG of 512 px at most, 1024 px for the image `large`."""
+def write(doc, data, path, large=None, large_side=1024):
+    """Images become JPEG of 512 px at most, `large_side` px for the image `large`."""
     out = bytearray()
     images = {img["bufferView"]: img for img in doc["images"]}
     for i, view in enumerate(doc["bufferViews"]):
@@ -69,7 +70,7 @@ def write(doc, data, path, large=None):
         chunk = data[off:off+view["byteLength"]]
         if i in images:
             img = Image.open(io.BytesIO(chunk)).convert("RGB")
-            side = 1024 if images[i] is large else 512
+            side = large_side if images[i] is large else 512
             img.thumbnail((side, side), Image.Resampling.LANCZOS)
             dest = io.BytesIO()
             img.save(dest, format="JPEG", quality=85, subsampling=0)
@@ -83,6 +84,27 @@ def write(doc, data, path, large=None):
 
 def bake(temp):
     subprocess.run(["node", str(root / "tools/cast/bake-street-motion.mjs"), str(source), str(temp), sys.argv[2]], check=True)
+
+# The two prologue close-ups use a full-size colour atlas. The small towel fallback
+# keeps the bathroom costume even when the speaking rig fails to load.
+if cast == "intro":
+    work = Path(sys.argv[4])
+    report = json.loads((work / "rig-towel-grill-check.json").read_text())
+    if not (report["states"]["testsPassed"] and report["corruptRejected"] and report["abortedRejected"]):
+        raise ValueError("Intro loader checks failed")
+    with tempfile.TemporaryDirectory() as tmp:
+        temp = Path(tmp)
+        for key in ("luana-towel", "tome"):
+            doc, data = glb(checked(work / key / "actor.vrm", report["inputHashes"][key]))
+            pbr = next(m for m in doc["materials"] if m["name"] == "Material_0")["pbrMetallicRoughness"]
+            colour = doc["textures"][pbr["baseColorTexture"]["index"]]["source"]
+            write(doc, data, temp / (key + ".face.glb"), doc["images"][colour], 2048)
+        doc, data = glb((work / "luana-towel-low.vrm").read_bytes())
+        write(doc, data, temp / "luana-towel.glb")
+        bake(temp)
+        for file in temp.glob("*.animated"):
+            (target / (file.stem + ".rioped")).write_bytes(gzip.compress(file.read_bytes(), compresslevel=7, mtime=0))
+    sys.exit()
 
 if len(sys.argv) > 4:
     # A face rig is its own rig and mesh, tested by its own loader check; the art grade is the body's.

@@ -62,7 +62,7 @@
         {
           "kind": "event",
           "family": "objective",
-          "note": "Tidy up, or wait for Luana on the balcony. The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.",
+          "note": "Tidy up, or wait for Luana on the balcony. Léo can take a quick shower before she arrives. The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.",
           "strong": "Tidy up, or wait for Luana on the balcony."
         },
         {
@@ -185,8 +185,14 @@
         {
           "kind": "event",
           "family": "objective",
-          "note": "Look in her bag. On the kitchen table.",
+          "note": "Look in her bag. On the kitchen table. As he opens it, cut briefly to Luana rinsing under the spray, then back to the bag.",
           "strong": "Look in her bag."
+        },
+        {
+          "kind": "event",
+          "family": "marker",
+          "arg": "bag-open",
+          "note": "STORY from here. Léo lays out the watch, earrings and an empty velvet box on the kitchen table."
         },
         {
           "kind": "line",
@@ -220,7 +226,7 @@
           "kind": "event",
           "family": "cast",
           "arg": "necklace",
-          "note": "Luana in the bathroom doorway, Léo by the table."
+          "note": "Luana in the bathroom doorway in an ivory towel. The square gold pendant rests against its folded edge. Léo stands by the table."
         },
         {
           "kind": "line",
@@ -473,7 +479,7 @@
           "kind": "event",
           "family": "film",
           "arg": "p04",
-          "note": "Os Corujas drag them out: two of them haul Luana through the front door by her arms, a third carries Farofa, who is fighting him. Then the lane below: Luana with her wrists tied between two riders on a motorbike, the dog in a crate on the bike behind. Tail lights go down through the alleys, the city lit up below."
+          "note": "Luana cries out and twists toward Léo. Two men pull her through the front door. Farofa has already been taken outside. The doorway empties."
         },
         {
           "kind": "line",

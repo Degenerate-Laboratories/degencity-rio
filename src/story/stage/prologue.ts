@@ -42,7 +42,6 @@ function put(id: string, x: number, z: number, facing: number, pose: Act = "idle
 let taken: CastPerson[] = [];
 // People on the move, each with the function that puts them on their last mark at once.
 const walking = new Map<CastPerson, () => void>();
-const settle = () => { for (const arrive of [...walking.values()]) arrive(); };
 const strike = () => { walking.clear(); for (const person of cast) person.dispose(); cast.clear(); };
 /** Turned to face a spot from another, as `rotation.y` turns the cast. */
 const toward = (from: [number, number], to: [number, number]) => Math.atan2(to[0] - from[0], to[1] - from[1]);
@@ -120,6 +119,7 @@ function press(ctx: SceneContext, x: number, z: number, hint: string, reach = 1.
 const set = (door: boolean, bag: boolean, messy?: boolean) => () => {
   casaProps.setDoor(door);
   if (casaProps.bag) casaProps.bag.visible = bag;
+  if (casaProps.bagContents) casaProps.bagContents.visible = false;
   if (messy) for (const piece of casaProps.mess) piece.visible = true;
 };
 
@@ -164,6 +164,31 @@ async function game(ctx: SceneContext) {
   await ctx.ui.black(false, .25);
 }
 
+// A brief first-person shower before she gets home. Afterwards he can finish
+// tidying, repeat the shower or wait at the rail.
+async function showerBeforeDinner(ctx: SceneContext) {
+  const { controller } = ctx.world;
+  await ctx.ui.black(true, .2);
+  controller.setActive(false); ctx.world.hud(false);
+  ctx.ui.objective();
+  casaProps.shower(true);
+  water = ctx.world.soundEnabled() ? shower() : () => {};
+  ctx.cut(shot([3.69, 1.49, -3.60], [3.90, 1.82, -4.04], 52));
+  await ctx.ui.black(false, .2);
+  await ctx.wait(2.2);
+  ctx.cut(shot([3.76, 1.30, -3.64], [3.91, .02, -3.48], 55));
+  await ctx.wait(1.25);
+  await ctx.ui.black(true, .2);
+  stopShower();
+  ctx.rig.release(); controller.setActive(true); ctx.world.hud(true);
+  await ctx.ui.black(false, .2);
+}
+
+function stopShower() {
+  casaProps.shower(false);
+  water(); water = () => {};
+}
+
 // Sunday evening, and the game's controls. The weekend's mess is his to pick up or leave, the dog is there to pet and
 // the television to play on: the wheel (Tab) offers them. Either way the scene goes on when he waits for her at the
 // balcony rail.
@@ -176,6 +201,7 @@ const tidy: Beat = async (ctx, row) => {
     { id: "wallet", name: "R$ 40", pick: () => {} },
     { id: "paw", name: "Pet Farofa", pick: () => { todo = "pet"; } },
     { id: "pad", name: "Play video game", pick: () => { todo = "game"; } },
+    { id: "shower", name: "Take a shower", pick: () => { todo = "shower"; } },
     { id: "broom", name: "Tidy up", pick: () => {} },
   ]);
   for (;;) {
@@ -189,16 +215,20 @@ const tidy: Beat = async (ctx, row) => {
       // The controls come first, one at a time; the rail waits until he has seen them.
       const teach = !walked ? "WASD · Walk     Mouse · Look" : !tabbed ? "Hold Tab · Things to do" : "";
       const rail = !teach && at.z > 4.9 && at.x > -4.9 && at.x < 2.9;
-      ctx.ui.hint(reach ? "F · Pick up" : rail ? "F · Wait for Luana" : teach);
+      const bath = Math.hypot(at.x - 2.2, at.z + 1.4) < 1.1;
+      ctx.ui.hint(bath ? "F · Take a shower" : reach ? "F · Pick up" : rail ? "F · Wait for Luana" : teach);
       const took = pressed;
       pressed = false;
-      if (took && reach) piece.visible = false;
+      if (took && bath) todo = "shower";
+      else if (took && reach) piece.visible = false;
       return !!todo || took && !reach && rail;
     });
     ctx.ui.hint("");
     if (!todo) break;
     const what = todo; todo = "";
-    if (what === "pet") await pet(ctx); else await game(ctx);
+    if (what === "shower") await showerBeforeDinner(ctx);
+    else if (what === "pet") await pet(ctx);
+    else await game(ctx);
     shown = "";
   }
   ctx.world.actions();
@@ -259,7 +289,7 @@ const hang: Beat = async (ctx) => {
 
 const LEO: [number, number] = [-2.9, 3.5], LUANA: [number, number] = [-1.5, 4.25];
 // Scene 0.07's marks for the three who stay put.
-const LEO7: [number, number] = [.7, 1.1], DANI7: [number, number] = [-.2, .85], LUANA7: [number, number] = [-1.9, 1.9];
+const LEO7: [number, number] = [.7, 1.1], DANI7: [number, number] = [-.2, .85], LUANA7: [number, number] = [4.0, 3.35];
 // The two close views of scenes 0.02 and 0.04: her from beside him, him from beside her.
 const HER2 = shot([-2.4, 1.5, 3.31], [-1.5, 1.5, 4.25], 34), HIM2 = shot([-1.62, 1.5, 3.74], [-2.9, 1.55, 3.5], 34);
 const HOME = shot([1.5, 1.55, 1.0], [-1.9, 1.2, 4.4]);
@@ -268,24 +298,11 @@ const HER4 = shot([.5, 1.5, .3], [1.0, 1.5, -.9], 32), HIM4 = shot([.8, 1.5, -.2
 const glide = (from: ReturnType<typeof shot>, to: ReturnType<typeof shot>) => ({ ...from, to });
 /** Someone in the scene's cast, by id. */
 const on = (id: string) => [...cast].find(person => person.id === id);
-// Scene 0.07's way out, set off once: Tomé to the front door, and the enforcer and the rider walking Luana after him.
-let gone = false;
-function out(ctx: SceneContext) {
-  if (gone) return;
-  gone = true;
-  const luana = on("luana");
-  if (luana) luana.gesture = undefined;
-  walk(ctx, on("tome"), [[4.15, 3.9], [4.2, 4.55]], LEO7);
-  walk(ctx, luana, [[1.2, 3.0], [4.0, 3.35]], LEO7, "cower", .95);
-  walk(ctx, on("coruja-rider"), [[.7, 3.25], [3.45, 3.55]], [4.2, 4.55], "idle", .95);
-  walk(ctx, on("coruja-big"), [[1.5, 2.6], [4.6, 3.5]], [4.2, 4.55], "idle", 1.05);
-}
-
 export const prologueStage: Record<string, SceneStage> = {
   // Léo alone on his balcony at dusk, the city in front of him and the weekend's mess behind.
   "0.01": {
     enter: set(false, false, true),
-    at: standing(-1.8, 5.9, 0), car, hour: DUSK, weather: "clear", leave: () => { strike(); },
+    at: standing(-1.8, 5.9, 0), car, hour: DUSK, weather: "clear", leave: () => { stopShower(); strike(); },
     on: { "shot:arrive": arrive, "phone:ring": ring, "phone:hang": hang, objective: tidy },
   },
   // Luana is home. The two of them at the balcony door, the city behind them, seen from the kitchen.
@@ -307,19 +324,36 @@ export const prologueStage: Record<string, SceneStage> = {
   },
   // Alone with the bag on the kitchen table, the shower running.
   "0.03": {
-    enter: () => { set(false, true)(); casaProps.shower(true); water = shower(); },
-    leave: () => { casaProps.shower(false); water(); },
+    enter: () => {
+      set(false, true)();
+      casaProps.shower(true);
+      const luana = put("luana", 3.90, -3.88, -2.8, "idle", { face: true });
+      luana.skin = "luana-towel";
+      luana.gesture = "rinse";
+    },
+    leave: () => { stopShower(); strike(); },
     at: standing(.9, 1.3, Math.PI / 2), car, hour: NIGHT - 2, weather: "clear",
-    on: { objective: async (ctx, row) => { ctx.ui.objective(row.strong); await press(ctx, 2.6, 2.38, "F · Look in the bag", 1.6); ctx.ui.objective(); } },
+    lines: { "0.03.01": { beat: ctx => { water = ctx.world.soundEnabled() ? shower() : () => {}; } } },
+    on: { objective: async (ctx, row) => {
+      ctx.ui.objective(row.strong);
+      await press(ctx, 2.6, 2.38, "F · Look in the bag", 1.6);
+      ctx.ui.objective();
+      ctx.world.controller.setActive(false); ctx.world.hud(false);
+      ctx.cut(shot([3.13, 1.54, -3.49], [3.90, 1.45, -3.90], 39));
+      await ctx.wait(2.6);
+      if (casaProps.bagContents) casaProps.bagContents.visible = true;
+      ctx.cut(shot([2.28, 1.17, 2.85], [2.49, .84, 2.41], 37));
+    } },
   },
   // The necklace. Luana in the wash-corner doorway and Léo facing her, seen past his shoulder.
   "0.04": {
-    enter: () => { set(false, true)(); put("luana", 1.0, -.9, .25, "idle", { face: true }); put("leo", .2, .9, toward([.2, .9], [1.0, -.9]), "idle", { face: true }); },
+    enter: () => { set(false, true)(); if (casaProps.bagContents) casaProps.bagContents.visible = true; put("luana", 1.0, -.9, toward([1, -.9], [.2, .9]), "idle", { face: true }).skin = "luana-towel"; put("leo", .2, .9, toward([.2, .9], [1.0, -.9]), "idle", { face: true }); },
     leave: strike,
     at: standing(1.3, 1.0, Math.PI * .6), car, hour: NIGHT - 2, weather: "clear",
     shot: shot([2.5, 1.55, 2.3], [.75, 1.25, -.5]),
     // Past his shoulder to open and for the plan; between, each of them from beside the other.
     lines: {
+      "0.04.01": { shot: glide(shot([.5, 1.38, .65], [1.0, 1.32, -.9], 38), HER4), toward: "leo" },
       "0.04.02": { shot: HIM4 }, "0.04.03": { shot: HER4 }, "0.04.04": { shot: HIM4 }, "0.04.05": { shot: HER4 }, "0.04.06": { shot: HIM4 },
       "0.04.07": { shot: glide(HER4, shot([.58, 1.5, .05], [1.0, 1.5, -.9], 30)), mood: { sad: .6 } },
       "0.04.08": { shot: HIM4, mood: { sad: .4 } }, "0.04.09": { shot: HER4 },
@@ -349,15 +383,11 @@ export const prologueStage: Record<string, SceneStage> = {
       },
     },
   },
-  // Os Corujas in the front room. Léo and Dani stand with their hands on their heads, the enforcer at Léo's shoulder
-  // and the lieutenant by the stove; Luana is on her knees in front of the settee with the rider over her; the lookout
-  // is out on the landing and the dog is already down on the lane. Tomé starts at the balcony door with his back to
-  // the room, comes in to Luana, then to Léo, and leaves by the front door ahead of the two who walk Luana out, so the
-  // door stands as the drag-off film opens. Each line has its own camera.
+  // Luana is held beside the front door, where the action film picks her up.
+  // Tomé crosses from the balcony to her, then to Léo and back to the door.
   "0.07": {
     enter: () => {
       set(true, true)();
-      gone = false;
       if (casaProps.dog) casaProps.dog.visible = false;
       put("leo", ...LEO7, toward(LEO7, [-1.9, 3.7]), "handsUp", { face: true }).mood = { sad: .35, angry: .3 };
       put("dani", ...DANI7, toward(DANI7, [-1.9, 3.7]), "handsUp", { face: true }).mood = { sad: .8 };
@@ -366,7 +396,7 @@ export const prologueStage: Record<string, SceneStage> = {
       const tome = put("tome", -1.9, 3.7, 0, "idle", { face: true });
       // He looks out at the city until he turns.
       tome.gesture = "idle";
-      taken = [luana, tome, put("coruja-rider", -2.35, 1.0, toward([-2.35, 1.0], LUANA7)), put("coruja-big", -.9, 1.5, toward([-.9, 1.5], LEO7)),
+      taken = [luana, tome, put("coruja-rider", 4.58, 3.50, toward([4.58, 3.50], LUANA7)), put("coruja-big", -.9, 1.5, toward([-.9, 1.5], LEO7)),
         put("coruja-lieutenant", 3.9, 1.0, toward([3.9, 1.0], LEO7)), put("coruja-young", 4.15, 5.3, 0)];
     },
     leave: strike,
@@ -378,41 +408,39 @@ export const prologueStage: Record<string, SceneStage> = {
         // Unless the line was skipped and he is already on his way in to her.
         beat: async ctx => { const tome = on("tome"); await ctx.wait(3.3); if (!tome || walking.has(tome) || tome.root.position.z !== 3.7) return; tome.gesture = undefined; walk(ctx, tome, [], LEO7); } },
       // He comes in to her; from beside her, low.
-      "0.07.02": { shot: glide(shot([-1.45, .95, 1.25], [-1.75, 1.5, 3.4], 42), shot([-1.45, .95, 1.25], [-1.6, 1.5, 2.9], 42)), toward: "luana",
-        beat: ctx => walk(ctx, on("tome"), [[-1.55, 2.95]], LUANA7, "idle", .7) },
-      "0.07.03": { shot: shot([-1.6, 1.5, 2.65], [-1.9, .95, 1.9], 34), toward: "tome" },
-      "0.07.04": { shot: glide(shot([-1.45, 1.05, 2.05], [-1.55, 1.6, 2.95], 36), shot([-1.45, 1.1, 2.15], [-1.55, 1.62, 2.95], 36)), toward: "luana", gesture: "idle" },
+      "0.07.02": { shot: glide(shot([2.3, 1.65, 1.9], [-1.8, 1.4, 3.7], 53), shot([2.3, 1.65, 1.9], [3.25, 1.42, 3.55], 53)), toward: "luana",
+        beat: ctx => walk(ctx, on("tome"), [[3.15, 3.65]], LUANA7, "idle", 1.1) },
+      "0.07.03": { shot: shot([3.08, 1.32, 3.23], [4, .95, 3.35], 38), toward: "tome",
+        beat: ctx => walk(ctx, on("tome"), [], LUANA7) },
+      "0.07.04": { shot: shot([3.86, 1.32, 3.22], [3.15, 1.57, 3.65], 42), toward: "luana", gesture: "idle" },
       "0.07.05": { shot: shot([.1, 1.5, 2.6], [.3, 1.5, 1.0], 38), toward: "tome" },
       // He leaves her and crosses to Léo.
-      "0.07.06": { shot: glide(shot([1.9, 1.6, .5], [-1.1, 1.45, 2.8], 45), shot([1.9, 1.6, .5], [-.4, 1.45, 2.5], 45)), toward: "leo",
+      "0.07.06": { shot: glide(shot([1.9, 1.6, .5], [2.9, 1.45, 3.55], 45), shot([1.9, 1.6, .5], [-.4, 1.45, 2.5], 45)), toward: "leo",
         beat: ctx => walk(ctx, on("tome"), [[-.1, 2.4]], LEO7, "idle", .9) },
-      "0.07.07": { shot: glide(shot([.5, 1.55, 1.5], [-.1, 1.6, 2.4], 32), shot([.4, 1.57, 1.7], [-.1, 1.6, 2.4], 32)), toward: "leo", gesture: "idle" },
+      "0.07.07": { shot: glide(shot([.5, 1.55, 1.5], [-.1, 1.6, 2.4], 32), shot([.4, 1.57, 1.7], [-.1, 1.6, 2.4], 32)), toward: "leo", gesture: "idle",
+        beat: ctx => walk(ctx, on("tome"), [], LEO7) },
       "0.07.08": { shot: shot([.42, 1.52, 1.85], [.7, 1.58, 1.1], 34), toward: "tome" },
-      // The room, as he gives the order and goes: the two take her up and to the door behind him.
-      "0.07.09": { shot: glide(shot([3.5, 1.9, .5], [-.8, 1.0, 2.2], 55), shot([3.5, 1.9, .5], [.6, 1.1, 2.8], 55)), toward: "leo",
-        beat: async ctx => {
+      // They close in. She recoils on her mark until the film takes over the action.
+      "0.07.09": { shot: glide(shot([1.4, 1.6, 1.75], [2.4, 1.12, 3.3], 54), shot([1.55, 1.6, 1.85], [3.9, 1.28, 3.45], 48)), toward: "leo",
+        beat: ctx => {
           bark();
-          await ctx.wait(1.6);
-          if (gone) return;
           const luana = on("luana");
-          if (luana) luana.gesture = undefined;
-          walk(ctx, on("coruja-big"), [[-1.1, 2.4]], LUANA7);
-          await ctx.wait(1.2);
-          out(ctx);
-          bark();
+          if (luana) { luana.gesture = "terrified"; luana.mood = { angry: .45, surprised: .5 }; }
+          walk(ctx, on("coruja-big"), [[3.35, 3.46]], LUANA7);
+          walk(ctx, on("tome"), [[4.15, 4.45]], LEO7);
         } },
       // His hands come down, and the lieutenant comes over.
       "0.07.10": { shot: glide(shot([.6, 1.5, 2.5], [.7, 1.58, 1.1], 30), shot([.62, 1.52, 2.2], [.7, 1.58, 1.1], 30)), toward: "tome", gesture: "argue", mood: { angry: .5, sad: .5 },
         beat: ctx => { const leo = on("leo"); if (leo) leo.pose = "idle"; walk(ctx, on("coruja-lieutenant"), [[2.0, .9]], LEO7); } },
       // The door from inside the room, Tomé in it over the three: where the drag-off film opens.
-      "0.07.11": { shot: shot([3.3, 1.5, 2.2], [4.0, 1.5, 3.35], 30), toward: "leo", gesture: "idle", beat: ctx => { out(ctx); settle(); } },
-      // She gets her head up and round to him, and he turns to her.
-      "0.07.12": { shot: shot([3.45, 1.5, 2.5], [4.0, 1.52, 3.35], 30), toward: "leo",
-        beat: ctx => { out(ctx); settle(); const luana = on("luana"); if (luana) luana.pose = "idle"; walk(ctx, on("leo"), [], [4.0, 3.35]); bark(); } },
-      // From the door's side, now that he faces it.
+      "0.07.11": { shot: shot([3.48, 1.48, 2.55], [4.15, 1.58, 4.45], 34), toward: "leo", gesture: "idle",
+        beat: () => { for (const arrive of [...walking.values()]) arrive(); } },
+      "0.07.12": { shot: shot([3.29, 1.16, 2.24], [4, 1.10, 3.35], 36), toward: "leo",
+        beat: ctx => { walk(ctx, on("leo"), [], LUANA7); bark(); } },
       "0.07.13": { shot: glide(shot([1.9, 1.5, 2.15], [.7, 1.58, 1.1], 30), shot([1.6, 1.52, 1.9], [.7, 1.58, 1.1], 30)), toward: "luana", gesture: "idle", mood: { sad: .7 } },
+      "0.07.14": { shot: shot([2.7, 1.36, 1.65], [4.15, 1.35, 4.5], 47),
+        beat: () => { for (const person of taken) { person.dispose(); cast.delete(person); } taken = []; } },
     },
-    on: { "film:p04": async (ctx, row) => { ctx.ui.hint("Space · Skip"); ctx.ui.film(row.arg, row.note); for (const person of taken) { person.dispose(); cast.delete(person); } taken = []; await ctx.wait(1.2); } },
   },
   // Dawn on the lane under the house, Dani beside him. The prologue ends on the goal and hands the city over.
   "0.08": {

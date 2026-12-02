@@ -347,7 +347,7 @@ function frame(time: number) {
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
-  details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state);forest?.update(camera,dt);
+  details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet ? camera.position : undefined);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
@@ -500,6 +500,7 @@ function storyWorld():StoryWorld {
     settle:async()=>{await regional.waitForTiles();},
     hud(show){el("hud").hidden=!show;},
     disarm(){gun?.equip(0);},
+    soundEnabled:()=>ambience.enabled,
     say:line=>dialogueVoice.say(line)/1000,voiceTime:()=>dialogueVoice.time(),
     phone(hold,screen){if(gun)(fpPhone??=createFpPhone(gun.fists)).show(hold,screen);},
     actions(cards){wheelActions=cards;},

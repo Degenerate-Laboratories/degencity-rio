@@ -36,6 +36,7 @@ const icons: Record<string, string> = {
   phone: '<path fill-rule="evenodd" d="M16 3h16a3 3 0 0 1 3 3v24a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm1 4v20h14V7zm5 22h4v2h-4z"/>',
   paw: '<circle cx="13" cy="14" r="4"/><circle cx="20" cy="7" r="4"/><circle cx="28" cy="7" r="4"/><circle cx="35" cy="14" r="4"/><path d="M24 15c7 0 12 7 12 12 0 4-4 5-7 4-3-1-7-1-10 0-3 1-7 0-7-4 0-5 5-12 12-12z"/>',
   pad: '<path fill-rule="evenodd" d="M12 9h24a9 9 0 0 1 9 9v3a7 7 0 0 1-12 5l-2-2H17l-2 2a7 7 0 0 1-12-5v-3a9 9 0 0 1 9-9zm0 5v3H9v3h3v3h3v-3h3v-3h-3v-3zm20 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm5 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
+  shower: '<path d="M8 8a7 7 0 0 1 14 0v2a10 10 0 0 1 10 9H12a10 10 0 0 1 7-9V8a4 4 0 0 0-8 0zm6 14h3l-2 5h-3zm7 0h3v5h-3zm7 0h3l2 5h-3z"/>',
   broom: '<path d="M31 2l3 2-9 15 3 2-2 3-10-6 2-3 3 2zM14 20l10 6-3 8H6z"/>',
   wallet: '<path fill-rule="evenodd" d="M6 8h32a3 3 0 0 1 3 3v3H30a5 5 0 0 0 0 10h11v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3zm24 9h13v4H30a2 2 0 0 1 0-4z"/>',
   locked: '<path d="M14 18v-5a10 10 0 0 1 20 0v5h3v14H11V18zm5 0h10v-5a5 5 0 0 0-10 0z"/>',

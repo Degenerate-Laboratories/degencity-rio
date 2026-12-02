@@ -14,6 +14,7 @@ const {FBXLoader} = await import("three/examples/jsm/loaders/FBXLoader.js");
 const pick = {
   phone: "Talking_On_A_Cell_Phone", texting: "Texting_While_Standing", look: "Look_Around",
   talk: "Talking", talk2: "Talking_2", argue: "Standing_Arguing", happy: "Happy_Idle",
+  rinse: "Wiping_Sweat",
   drink: "Drinking", wait: "Standing_Idle_Looking_Ver._1", old: "Old_Man_Idle", clap: "Clapping",
   terrified: "Terrified", scared: "Scared", handsUp: "Hostage_Situation_Idle_-_Hostage", kneel: "Kneeling_Idle",
   samba: "Samba_Dancing", samba2: "Samba_Dancing_2", samba3: "Samba_Dancing_4",

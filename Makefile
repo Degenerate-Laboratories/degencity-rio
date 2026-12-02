@@ -232,13 +232,17 @@ MIXAMO ?= /Volumes/DQ-8TB/gamedev/Degen-charature/studio/assets/mixamo
 CHARACTERS ?= /Volumes/DQ-8TB/gamedev/DegenQuest-characters
 JOG ?= /Volumes/DQ-8TB/gamedev/DegenQuest-v32/projects/game/src/world/assets/mp-jog.glb
 CAST ?= v04
-.PHONY: stage-cast stage-faces bake-crowd-lod
+.PHONY: stage-cast stage-faces stage-intro-faces bake-crowd-lod
 stage-cast:
 	python3 tools/cast/stage-street-cast.py $(CHARACTERS) $(JOG) $(CAST)
 # Face rigs for story close-ups: make stage-faces CAST=v03 FACES=leo,luana,dani writes only <id>.face.rioped.
 stage-faces:
 	$(if $(FACES),,$(error FACES=id,id is required))
 	python3 tools/cast/stage-street-cast.py $(CHARACTERS) $(JOG) $(CAST) $(FACES)
+# Run after any general cast restage to keep the rigged gold grill and bathroom wardrobe.
+INTRO_RIGS ?= artifacts/private-authoring/intro-rigs
+stage-intro-faces:
+	python3 tools/cast/stage-street-cast.py $(CHARACTERS) $(JOG) intro $(INTRO_RIGS)
 bake-crowd-lod:
 	node tools/cast/bake-crowd-lod.mjs
 

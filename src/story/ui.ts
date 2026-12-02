@@ -12,7 +12,8 @@ export function createStoryUi(): StoryUi {
   const layer = add(document.body, "div", "story-ui");
   const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
   // Films sit beside the page, wherever the build is served from.
-  let playing: Promise<void> = Promise.resolve();
+  let activeVideo: HTMLVideoElement | undefined;
+  let stopFilm: (() => void) | undefined;
   const at = (file: string) => new URL(`./film/${file}`, document.baseURI).href;
   const objective = add(layer, "div", "story-objective"), title = add(layer, "div", "story-title");
   const caption = add(layer, "div", "story-caption"), hint = add(layer, "div", "story-hint");
@@ -86,22 +87,58 @@ export function createStoryUi(): StoryUi {
       card.replaceChildren();
       for (const line of lines) add(card, "p", "", line);
     },
-    film(id, note = "") {
-      film.replaceChildren();
-      playing = Promise.resolve();
-      if (!id) return;
-      // The rendered clip if it has been dropped in, else its still, else the shot as written. A clip that has played
-      // hands the screen back to the scene.
-      const words = () => { film.replaceChildren(); add(film, "p", "shot", note); };
-      const still = () => { film.replaceChildren(); const img = add(film, "img"); img.onerror = words; img.src = at(`stills/${id}.webp`); };
+    film(id, note, muted) {
+      stopFilm?.();
       const video = add(film, "video");
-      playing = new Promise(done => Object.assign(video, { autoplay: true, playsInline: true, muted: true,
-        onerror: () => { still(); done(); }, onended: () => { film.replaceChildren(); done(); } }));
-      video.src = at(`cutscenes/${id}.mp4`);
+      activeVideo = video;
+      video.playsInline = true;
+      video.muted = muted;
+      return new Promise<void>(done => {
+        let timer: ReturnType<typeof setTimeout>;
+        const finish = () => {
+          clearTimeout(timer);
+          stopFilm = undefined;
+          activeVideo = undefined;
+          video.onended = video.onerror = video.ontimeupdate = null;
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          film.replaceChildren();
+          done();
+        };
+        const fallback = () => {
+          if (activeVideo !== video) return;
+          activeVideo = undefined;
+          clearTimeout(timer);
+          video.pause();
+          film.replaceChildren();
+          const img = add(film, "img");
+          img.alt = note;
+          img.onerror = () => {
+            if (img.parentElement === film) { img.remove(); add(film, "p", "shot", note); }
+          };
+          img.src = at(`stills/${id}.webp`);
+          timer = setTimeout(finish, 4000);
+        };
+        // A stalled download can have neither an error nor an ended event.
+        const watchdog = () => {
+          if (activeVideo !== video) return;
+          clearTimeout(timer);
+          timer = setTimeout(fallback, 8000);
+        };
+        stopFilm = finish;
+        video.onended = finish;
+        video.onerror = fallback;
+        video.ontimeupdate = watchdog;
+        video.src = at(`cutscenes/${id}.mp4`);
+        watchdog();
+        void video.play().catch(fallback);
+      });
     },
-    playing: () => playing,
+    stopFilm() { stopFilm?.(); },
+    muteFilm(muted) { if (activeVideo && activeVideo.muted !== muted) activeVideo.muted = muted; },
     hint(text = "") { hint.textContent = text; },
     choose(prompt) { return ask(prompt, true); },
-    dispose() { layer.remove(); },
+    dispose() { stopFilm?.(); layer.remove(); },
   };
 }
