@@ -9,7 +9,7 @@ const once = new Set(["dive", "rise", "ducking", "hit2", "hit3", "jab", "cross",
 const curl = [["Index", 75, 95, 60], ["Middle", 80, 95, 60], ["Ring", 85, 95, 60], ["Little", 90, 95, 60]] as const;
 const urls = import.meta.glob<string>("./assets/crowd/*.rioped", { eager: true, import: "default", query: "?url" });
 
-async function loadSkin(id: string, signal: AbortSignal) {
+async function loadSkin(id: string, signal: AbortSignal, face = false) {
   if (id === "lia") {
     // The story passenger is the original approved Lia already shipped with the combat gym.
     const {VRMUtils} = await import("@pixiv/three-vrm");
@@ -20,19 +20,24 @@ async function loadSkin(id: string, signal: AbortSignal) {
     return {root, clips:[] as T.AnimationClip[], dispose, bone:(role:string) =>
       names[role] ? root.getObjectByName(T.PropertyBinding.sanitizeNodeName(names[role])) ?? null : null};
   }
-  const path = urls[`./assets/crowd/${id}.rioped`];
+  const path = urls[`./assets/crowd/${id}.rioped`], faced = face && urls[`./assets/crowd/${id}.face.rioped`];
   if (!path) throw Error("Unknown street character " + id);
   const {loadCastMember}=await import("./cast");
-  const asset = await loadCastMember(new URL(path, document.baseURI), signal);
+  const open = async (file: string) => {
+    const asset = await loadCastMember(new URL(file, document.baseURI), signal);
+    if (!["idle", "walk", "jog"].every(name => asset.animations.some(c => c.name === name))) {
+      asset.dispose(); throw Error("Incomplete street animation for " + id);
+    }
+    return asset;
+  };
+  // `<id>.face.rioped` is the same person with a face that moves; one that will not load leaves them on the street skin.
+  const asset = faced && await open(faced).catch(e => {signal.throwIfAborted(); console.warn("Face model unavailable", id, e);}) || await open(path);
   const root = asset.vrm.scene;
   const clips = asset.animations;
-  if (!["idle", "walk", "jog"].every(name => clips.some(c => c.name === name))) {
-    asset.dispose(); throw Error("Incomplete street animation for " + id);
-  }
   // The skin is still in its rest pose here, which the Mixamo retarget needs.
   const extra = await crowdClips(id, asset.vrm).catch(e => {console.warn("Crowd clips unavailable", e); return [];});
   mitten(asset.vrm);
-  return {root, clips:[...clips, ...extra], dispose:asset.dispose, fists:fists(asset.vrm), bone:(name:string)=>asset.vrm.humanoid.getRawBoneNode(name as import("@pixiv/three-vrm").VRMHumanBoneName)};
+  return {root, vrm:asset.vrm, clips:[...clips, ...extra], dispose:asset.dispose, fists:fists(asset.vrm), bone:(name:string)=>asset.vrm.humanoid.getRawBoneNode(name as import("@pixiv/three-vrm").VRMHumanBoneName)};
 }
 
 /**
@@ -103,8 +108,9 @@ function fists(vrm: import("@pixiv/three-vrm").VRM) {
   return out;
 }
 
-export async function loadStreetActor(id: string, signal: AbortSignal) {
-  const {root, clips, dispose, bone, fists: fingers = []} = await loadSkin(id,signal);
+/** `face` asks for the skin whose face moves, where the person has one. */
+export async function loadStreetActor(id: string, signal: AbortSignal, face = false) {
+  const {root, vrm, clips, dispose, bone, fists: fingers = []} = await loadSkin(id,signal,face);
   const mixer = new T.AnimationMixer(root);
   root.traverse(node => { if ((node as T.Mesh).isMesh) { node.castShadow = node.receiveShadow = true; node.frustumCulled = false; } });
   let held: T.Object3D | undefined;
@@ -121,6 +127,10 @@ export async function loadStreetActor(id: string, signal: AbortSignal) {
     a.updateWorldMatrix(false,true);
   }
   return { root, id, bone,
+    /** The VRM behind the skin, for its expressions and eyes; the story passenger has none. */
+    vrm,
+    /** Whether the skin has a clip of this name. */
+    has: (name: string) => clips.some(c => c.name === name),
     /** Whether its hands close: a skin with no finger joints at all only opens them, and so does not box. */
     clenches: fingers.length > 0,
     seat() {

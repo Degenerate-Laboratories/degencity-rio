@@ -223,12 +223,6 @@
           "note": "Luana in the bathroom doorway, Léo by the table."
         },
         {
-          "kind": "event",
-          "family": "film",
-          "arg": "p01",
-          "note": "Luana in the bathroom doorway in a towel, hair wet, the gold necklace from the empty box on her collarbone. Shoulders up, warm lamp light, bare brick behind her, the city behind Léo through the balcony door."
-        },
-        {
           "kind": "line",
           "id": "0.04.01",
           "speaker": "LUANA",
@@ -397,12 +391,6 @@
       "mode": "STORY",
       "slug": "INT. THE HOUSE · NIGHT",
       "rows": [
-        {
-          "kind": "event",
-          "family": "film",
-          "arg": "p03",
-          "note": "Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the sofa in an old T-shirt, one of the crew holding Farofa by the collar. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time."
-        },
         {
           "kind": "line",
           "id": "0.07.01",

@@ -3,6 +3,7 @@
 // drives: its waits count scene time in `update`, so a paused game pauses the story.
 import { courseThrough } from "../world/circuits";
 import { createRide } from "./ride";
+import { ready, speak } from "./performance";
 import { acts, findScene, nextScene } from "./script";
 import { createCameraRig } from "./shots";
 import { act1Stage } from "./stage/act-1";
@@ -94,6 +95,8 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     if (riding) world.stream(course[0].x, course[0].z);
     // Ten seconds of scene time is the most a slow load may keep the screen black.
     await Promise.race([real(world.settle()), wait(10)]);
+    // The cast who speak on screen get their rigs behind the black too, for six seconds at most.
+    await Promise.race([until(ready), wait(6)]);
     world.disarm();
 
     if (riding) {
@@ -115,7 +118,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     ui.hint(watched ? "Space · Skip" : "");
   }
 
-  async function say(line: LineRow) {
+  async function say(line: LineRow, ctx: SceneContext) {
     const won = (flags.outcome ?? options.outcome ?? "win") === "win";
     // Takes: w plays on any win, l on a loss, c on a win the player chose to buy (any answered choice was yes).
     const bought = won && Object.values(flags).some(value => value === "yes");
@@ -127,13 +130,17 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
       if (to && to !== mount && shotLeft <= 0) cut({ kind: "car", mount: to });
     }
     ui.caption(line.speaker, line.text, line.channel, line.note);
-    ui.closeup(line.id);
     // The line stays up for its recording, or for a reading time where there is none.
     const words = line.text.split(/\s+/).filter(Boolean).length, spoken = world.say(line.id);
-    await Promise.race([wait(spoken ? spoken + 0.35 : words ? Math.max(1.4, 0.55 + 0.32 * words) : 1.2), new Promise<void>(done => { endLine = done; })]);
+    const hold = spoken ? spoken + 0.35 : words ? Math.max(1.4, 0.55 + 0.32 * words) : 1.2;
+    const staged = stage.lines?.[line.id], shot = staged?.shot;
+    if (shot) cut(shot.kind === "fixed" && shot.to && shot.over === undefined ? { ...shot, over: hold } : shot);
+    const stop = speak(line, staged, () => world.voiceTime());
+    void staged?.beat?.(ctx, line);
+    await Promise.race([wait(hold), new Promise<void>(done => { endLine = done; })]);
     endLine = undefined;
+    stop();
     world.say("");
-    ui.closeup();
     ui.clearCaption();
     await wait(0.25);
   }
@@ -230,7 +237,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     for (row = 0; row < next.rows.length && !skipping; row++) {
       document.body.dataset.storyRow = String(row);
       const now = next.rows[row];
-      if (now.kind === "line") await say(now); else await play(ctx, now);
+      if (now.kind === "line") await say(now, ctx); else await play(ctx, now);
     }
     // A film still running when the scene's rows are done plays out (Space ends it) before the next scene strikes it.
     if (!skipping) await Promise.race([ui.playing(), new Promise<void>(done => { endLine = done; })]);

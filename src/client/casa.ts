@@ -32,6 +32,8 @@ export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;root?:T.Group;setDoor(
   shower(on:boolean):void;
   /** Farofa does his play bow, now. */
   pet():void;
+  /** Farofa himself, for a scene that has him out of the room. */
+  dog?:T.Object3D;
   /** The television: the football, or Léo's game. */
   tv(game:boolean):void}={mess:[],setDoor(){},shower(){},pet(){},tv(){}};
 
@@ -262,6 +264,7 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
       casaProps.pet=()=>{dog!.next=14+Math.random()*10;idle.fadeOut(.3);play.reset().fadeIn(.3).play();};
       mixer.addEventListener("finished",()=>{idle.reset().fadeIn(.4).play();});
     });
+    casaProps.dog=hound;
 
     // ---- Kitchen ----
     fridge(k,4.42,-.02);stove(k,3.68,-.05);gasBottle(k,3.18,-.12);

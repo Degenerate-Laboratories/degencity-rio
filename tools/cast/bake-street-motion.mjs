@@ -41,7 +41,8 @@ for(const name of (await readdir(temp)).filter(name=>name.endsWith(".glb"))) {
   skeleton.buffers=[{byteLength:binary.length,uri:"data:application/octet-stream;base64,"+binary.toString("base64")}];
   const model=await loader.parseAsync(JSON.stringify(skeleton),"");
   const vrm=model.userData.vrm;
-  const nodes=Object.entries(doc.extensions.VRMC_vrm.humanoid.humanBones).map(([role,{node}])=>({role,node,bone:vrm.humanoid.getRawBoneNode(role)}));
+  // The eyes of a face rig are left out: the look-at turns them.
+  const nodes=Object.entries(doc.extensions.VRMC_vrm.humanoid.humanBones).filter(([role])=>!role.endsWith("Eye")).map(([role,{node}])=>({role,node,bone:vrm.humanoid.getRawBoneNode(role)}));
   let length=binary.length;
   const chunks=[binary];
   function accessor(values,type,count,limits={}) {

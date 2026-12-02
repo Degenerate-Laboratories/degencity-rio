@@ -41,7 +41,7 @@ export async function loadChapter(url: string | URL, signal?: AbortSignal): Prom
   return { id:manifest.id,base,lines:manifest.lines,weights };
 }
 
-export function sampleFace(line: DialogueLine, weights: Uint8Array, time: number, result: Float32Array) {
+export function sampleFace(line: Pick<DialogueLine, "fps" | "frameCount" | "offset" | "channels">, weights: Uint8Array, time: number, result: Float32Array) {
   const t = Math.max(0,Math.min(line.frameCount-1,time*line.fps));
   const frame = Math.floor(t), blend=t-frame, count=line.channels.length;
   const a=line.offset+frame*count, b=line.offset+Math.min(frame+1,line.frameCount-1)*count;

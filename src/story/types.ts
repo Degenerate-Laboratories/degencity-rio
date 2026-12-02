@@ -72,8 +72,10 @@ export interface Pose { x: number; z: number; yaw: number }
 export type CarMount = "C1" | "C2" | "C3" | "C4" | "C5" | "C6" | "C7" | "C8";
 
 export type Shot =
-  /** A camera standing in the world. `push` moves it toward the target in metres a second. */
-  | { kind: "fixed"; x: number; y: number; z: number; look: { x: number; y: number; z: number }; fov?: number; push?: number }
+  /** A camera standing in the world. `push` moves it toward the target in metres a second. `to` is a second framing
+   *  it eases to over `over` seconds, slow out and slow in. */
+  | { kind: "fixed"; x: number; y: number; z: number; look: { x: number; y: number; z: number }; fov?: number; push?: number;
+      to?: { x: number; y: number; z: number; look: { x: number; y: number; z: number }; fov?: number }; over?: number }
   /** A camera circling a point, `rate` in radians a second. */
   | { kind: "orbit"; centre: { x: number; y: number; z: number }; radius: number; height: number; rate: number; fov?: number }
   /** A camera on the story car. */
@@ -106,6 +108,20 @@ export interface SceneContext {
 /** What an EVENT row does. Resolve when the beat is over. */
 export type Beat = (ctx: SceneContext, row: EventRow) => void | Promise<void>;
 
+/** How one line is played. Everything is optional; a line with no entry plays on the shot the scene is already on. */
+export interface LineStage {
+  /** The camera cuts here as the line starts. A fixed shot with `to` and no `over` moves for as long as the line is held. */
+  shot?: Shot;
+  /** The crowd clip the speaker plays for the line. */
+  gesture?: string;
+  /** What the speaker's face holds from this line on: how much of happy, angry, sad, surprised and relaxed, each 0 to 1. */
+  mood?: Record<string, number>;
+  /** Who the speaker looks at, by cast id. Left out, the last person on stage who spoke. */
+  toward?: string;
+  /** Runs alongside the line, which does not wait for it: a step, a turn. */
+  beat?: (ctx: SceneContext, line: LineRow) => void | Promise<void>;
+}
+
 /** Where a scene happens and how it is shot. Everything is optional; an unstaged scene still plays its lines. */
 export interface SceneStage {
   /** Where the player stands when the scene opens. */
@@ -134,6 +150,8 @@ export interface SceneStage {
   objective?: (state: ControllerState) => boolean;
   /** Beats for this scene's EVENT rows, keyed by "family:arg" or just "family". These replace the default beat. */
   on?: Record<string, Beat>;
+  /** How single lines are played, keyed by line id ("0.07.01"). */
+  lines?: Record<string, LineStage>;
   /** Runs once as the scene opens, behind black: set the place as this scene needs it. */
   enter?: () => void;
   /** Runs once, when the scene ends and the next one opens: strike anything the scene built, such as a staged race. */
@@ -160,8 +178,6 @@ export interface StoryUi {
   film(id?: string, note?: string): void;
   /** Resolves when the film clip now playing has ended; at once when none is. */
   playing(): Promise<void>;
-  /** A line's close-up over the scene, lip-synced to its recording: public/film/lines/<line id>.mp4 if the line has one. None clears it. */
-  closeup(line?: string): void;
   /** A small key hint, e.g. "Space · Skip". */
   hint(text?: string): void;
   /** An ask the game carries on around: resolves "yes" or "no". Used for choices such as the race cheat. */
@@ -230,6 +246,8 @@ export interface StoryWorld {
   disarm(): void;
   /** Plays the recording of a line, by its id, and stops the one before it. Returns its length in seconds (0 if there is none). */
   say(line: string): number;
+  /** Seconds into the recording now being heard, or undefined when none is: the clock a speaker's mouth keeps. */
+  voiceTime(): number | undefined;
   /** Léo's phone in first person: out of sight, held up to read, or at his ear; `screen` is what it shows. */
   phone(hold: "down" | "look" | "ear", screen?: "ring" | "call"): void;
   /** Things to do on the Tab wheel in place of the weapons, each with its icon (`id`) and what picking it does. None gives the weapons back. */

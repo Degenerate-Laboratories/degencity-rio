@@ -10,11 +10,10 @@ export function createStoryUi(): StoryUi {
     return el;
   };
   const layer = add(document.body, "div", "story-ui");
-  const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), shot = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
-  // Films sit beside the page, wherever the build is served from. A line with a close-up clip is listed in lines/manifest.json.
+  const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
+  // Films sit beside the page, wherever the build is served from.
   let playing: Promise<void> = Promise.resolve();
-  const at = (file: string) => new URL(`./film/${file}`, document.baseURI).href, closeups = new Set<string>();
-  void fetch(at("lines/manifest.json")).then(r => r.ok ? r.json() : []).then((ids: string[]) => { for (const id of ids) closeups.add(id); }, () => {});
+  const at = (file: string) => new URL(`./film/${file}`, document.baseURI).href;
   const objective = add(layer, "div", "story-objective"), title = add(layer, "div", "story-title");
   const caption = add(layer, "div", "story-caption"), hint = add(layer, "div", "story-hint");
   const choice = add(layer, "div", "story-choice");
@@ -86,12 +85,6 @@ export function createStoryUi(): StoryUi {
     card(lines = []) {
       card.replaceChildren();
       for (const line of lines) add(card, "p", "", line);
-    },
-    // ponytail: the clip starts when it has loaded and the voice starts at once; preload a scene's clips if lips trail on a slow link.
-    closeup(id) {
-      shot.replaceChildren();
-      if (!id || !closeups.has(id)) return;
-      Object.assign(add(shot, "video"), { autoplay: true, playsInline: true, muted: true, src: at(`lines/${id}.mp4`) });
     },
     film(id, note = "") {
       film.replaceChildren();

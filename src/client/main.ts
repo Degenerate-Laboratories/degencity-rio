@@ -499,7 +499,7 @@ function storyWorld():StoryWorld {
     settle:async()=>{await regional.waitForTiles();},
     hud(show){el("hud").hidden=!show;},
     disarm(){gun?.equip(0);},
-    say:line=>dialogueVoice.say(line)/1000,
+    say:line=>dialogueVoice.say(line)/1000,voiceTime:()=>dialogueVoice.time(),
     phone(hold,screen){if(gun)(fpPhone??=createFpPhone(gun.fists)).show(hold,screen);},
     actions(cards){wheelActions=cards;},
     playerCar(show){if(cityCar)cityCar.view.group.visible=show;},

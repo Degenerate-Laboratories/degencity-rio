@@ -95,7 +95,6 @@ Luana home with her handbag, hair still wet from the pool. Farofa gets to her fi
 **STORY · INT. THE HOUSE · NIGHT**
 
 - EVENT `cast:necklace` · Luana in the bathroom doorway, Léo by the table.
-- EVENT `film:p01` · Luana in the bathroom doorway in a towel, hair wet, the gold necklace from the empty box on her collarbone. Shoulders up, warm lamp light, bare brick behind her, the city behind Léo through the balcony door.
 - `0.04.01` LUANA: Don't look at me like that.
 - `0.04.02` LÉO: I'm not looking at you. I'm looking at a year of my salary, sitting on your neck.
 - `0.04.03` LUANA: Somebody threw the bag out of a car. On Voluntários. I picked it up. That's all.
@@ -133,7 +132,8 @@ Luana home with her handbag, hair still wet from the pool. Farofa gets to her fi
 
 Os Corujas are a fictional crew. Tomé leads them: heavy, bald, gold on every finger, a smile with no fun in it. His crew: the enforcer, the lieutenant, the rider, the lookout.
 
-- EVENT `film:p03` · Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the sofa in an old T-shirt, one of the crew holding Farofa by the collar. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time.
+Léo and Dani stand with their hands on their heads, the lieutenant by the stove with an eye on them and the enforcer at Léo's shoulder. Luana is on her knees in front of the settee, the rider over her. Farofa is already out on the lane with the lookout, barking. Tomé is at the balcony door with his back to the room, looking at the view.
+
 - `0.07.01` TOMÉ: Nice view. You can see the whole city from here. You could have seen us coming up, too, if anybody had looked.
 - `0.07.02` TOMÉ: Last night my courier comes off his bike on Voluntários. He's lying in the road, and a pretty girl picks up his bag and runs.
 - `0.07.03` LUANA: There was jewellery. That's all that was in it. I swear on my mother—

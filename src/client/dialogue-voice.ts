@@ -8,7 +8,7 @@ import { booted } from "../world/booted";
 export function createDialogueVoice(muted: () => boolean) {
   // Encoded bytes are fetched up front (small); a clip is decoded the first time its line is said.
   const clips = new Map<string, { bytes?: ArrayBuffer; buffer?: AudioBuffer; seconds: number }>();
-  let output: GainNode | undefined, current: AudioBufferSourceNode | undefined, said = 0;
+  let output: GainNode | undefined, current: AudioBufferSourceNode | undefined, said = 0, started: number | undefined, decoding = false;
   async function load(folder: string) {
     const base = new URL(`./sound/${folder}/`, document.baseURI);
     const manifest: Record<string, [string, number]> = await fetch(new URL("manifest.json", base)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
@@ -27,16 +27,22 @@ export function createDialogueVoice(muted: () => boolean) {
     /** The caption now on screen: stops the line before it and plays this one's clip. Returns the clip's length in ms (0 if none). */
     say(caption: string) {
       const id = ++said;
-      current?.stop(); current = undefined;
+      current?.stop(); current = started = undefined; decoding = false;
       const clip = clips.get(caption);
       if (!clip || !output || muted()) return 0;
       const ctx = unlockAudio(), play = (buffer: AudioBuffer) => {
         if (id !== said || !output) return;
-        current = ctx.createBufferSource(); current.buffer = buffer; current.connect(output); current.start();
+        current = ctx.createBufferSource(); current.buffer = buffer; current.connect(output); current.start(); started = ctx.currentTime; decoding = false;
       };
       if (clip.buffer) play(clip.buffer);
-      else if (clip.bytes) void ctx.decodeAudioData(clip.bytes.slice(0)).then(buffer => { clip.buffer = buffer; clip.bytes = undefined; play(buffer); }).catch(() => {});
+      else if (clip.bytes) decoding = true, void ctx.decodeAudioData(clip.bytes.slice(0)).then(buffer => { clip.buffer = buffer; clip.bytes = undefined; play(buffer); }).catch(() => {});
       return clip.seconds * 1000;
+    },
+    /** Seconds into the clip now being heard, for a face that moves with it: 0 while it decodes, undefined when no clip is coming or the audio is not running. */
+    time() {
+      const ctx = output?.context as AudioContext | undefined;
+      if (ctx?.state !== "running") return undefined;
+      return started === undefined ? decoding ? 0 : undefined : ctx.currentTime - started - (ctx.outputLatency || 0);
     },
   };
 }

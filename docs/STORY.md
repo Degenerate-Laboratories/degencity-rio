@@ -6,9 +6,9 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 **Voices.** The prologue's lines are recordings keyed by line id (`public/sound/story/`, `make story-voices`); the director holds each line for its recording. The owner picks every voice by ear from an options page (`tools/voice/story_audition.py`). Lines are English with a Rio accent and some Portuguese words.
 
-**Films.** `EVENT film:<id>` plays `public/film/cutscenes/<id>.mp4` and, when the clip ends, hands back to the live scene. A clip starts from a frame rendered in the game (the real room and cast models), edited into its key frame with Qwen-Image and animated with the video model, so it reads as the game. p01 (the necklace), p02 (the door), p03 (the room held) and p04 (the drag-off) are in; p02–p04 open on frames of the staged gang models. A film still running when its scene's rows end plays out before the next scene (Space ends it).
+**Films.** `EVENT film:<id>` plays `public/film/cutscenes/<id>.mp4` and, when the clip ends, hands back to the live scene. Films are for action only: p02 (the door kicked in) and p04 (the drag-off). A clip starts from a frame rendered in the game with the real room and cast models and is animated with the video model, so it must match the live scene on both sides of it: costume, who stands where, the camera. A film still running when its scene's rows end plays out before the next scene (Space ends it).
 
-**Close-ups.** A line with a clip at `public/film/lines/<line id>.mp4` plays that clip over the scene while it is spoken, then hands back. The video model speaks the line in the clip; `make closeup LINE=… CLIP=…` converts that speech to the speaker's picked voice (ElevenLabs speech-to-speech) so mouth and voice stay in step, and `make story-voices` bundles it as the line's recording. The story cast's models have no mouth shapes, so close-ups are video for now (owner's decision, 2026-12-01). 0.04.01 is the first.
+**Talking heads.** Dialogue scenes play in the engine (owner's decision, 2026-12-02; it replaces the video close-ups). A story person who speaks on screen is put on stage with `face` and loads `<id>.face.rioped`, the same body with mouth, blink and emotion shapes (`make stage-faces`). Each line's recording is solved once to mouth curves (`tools/voice/faces.py`, Audio2Face-3D Claire) and packed into `public/sound/story/faces.u8` and `faces.json` (`make story-faces`); the speaker's mouth follows the recording's own clock. Everyone with a face blinks and turns head and eyes to the speaker (`src/story/performance.ts`). A scene's `lines` table in its stage file gives a line its camera (fixed, or gliding from one framing to another while the line is held), the speaker's gesture and mood, who they look at, and a beat that moves people (`walk` in `src/story/stage/prologue.ts`). A line with no entry plays on the shot the scene is already on. Scenes 0.02, 0.04 and 0.07 are staged this way; Tomé's four crew have face rigs built but ship without them, since they have no lines.
 
 ## Play it
 
@@ -53,6 +53,6 @@ The staging check in `scripts/check-story-places.mjs` builds every route, measur
 ## What is a stand-in
 
 - The cabin is empty and unlit, so a speaker's seat cuts to an outside camera. `CABIN` in `src/story/director.ts` switches to the inside mounts once the cast is seated.
-- Outside the prologue, lines are timed captions. The prologue is voiced; faces do not move yet (the story cast's models have no mouth shapes).
+- Outside the prologue, lines are timed captions. The prologue is voiced and its on-screen speakers' faces move; Act 1's do not yet.
 - The player's car is the physics race car, not the green hatchback, and rides use a separate hatchback.
 - The race is timed, not run.

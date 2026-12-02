@@ -83,11 +83,11 @@ story:
 story-voices:
 	python3 tools/voice/story.py
 
-# A line's lip-synced close-up from a clip in which the video model speaks it: make closeup LINE=0.04.01 CLIP=take.mp4
-# [CUT="0.6 4.2"]. Then make story-voices. See tools/voice/closeup.py.
-.PHONY: closeup
-closeup:
-	python3 tools/voice/closeup.py $(LINE) $(CLIP) $(CUT)
+# Story faces: packs the solved mouth curves of every on-screen line (tools/voice/faces.py) into
+# public/sound/story/faces.u8 and faces.json. No network. See tools/voice/pack_faces.py.
+.PHONY: story-faces
+story-faces:
+	python3 tools/voice/pack_faces.py
 
 # Boot time of a served public build, stage by stage (see scripts/boot-time.mjs).
 URL ?= http://127.0.0.1:4190/play/?start=1
@@ -232,9 +232,13 @@ MIXAMO ?= /Volumes/DQ-8TB/gamedev/Degen-charature/studio/assets/mixamo
 CHARACTERS ?= /Volumes/DQ-8TB/gamedev/DegenQuest-characters
 JOG ?= /Volumes/DQ-8TB/gamedev/DegenQuest-v32/projects/game/src/world/assets/mp-jog.glb
 CAST ?= v04
-.PHONY: stage-cast bake-crowd-lod
+.PHONY: stage-cast stage-faces bake-crowd-lod
 stage-cast:
 	python3 tools/cast/stage-street-cast.py $(CHARACTERS) $(JOG) $(CAST)
+# Face rigs for story close-ups: make stage-faces CAST=v03 FACES=leo,luana,dani writes only <id>.face.rioped.
+stage-faces:
+	$(if $(FACES),,$(error FACES=id,id is required))
+	python3 tools/cast/stage-street-cast.py $(CHARACTERS) $(JOG) $(CAST) $(FACES)
 bake-crowd-lod:
 	node tools/cast/bake-crowd-lod.mjs
 

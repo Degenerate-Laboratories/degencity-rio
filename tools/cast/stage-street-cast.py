@@ -1,5 +1,7 @@
 """Prepare a tested cast's LODs and bake the checked motions onto their original joints, adding it to the roster.
-Usage: stage-street-cast.py <characters checkout> <pinned jog glb> [cast, default v03]"""
+Usage: stage-street-cast.py <characters checkout> <pinned jog glb> [cast, default v03] [face ids, comma separated]
+With face ids it packs only those actors' face rigs (full mesh, morph targets and expressions) as <id>.face.rioped
+and leaves the roster and every street file alone."""
 import gzip
 import hashlib
 import io
@@ -30,12 +32,24 @@ def checked(path, digest):
         raise ValueError(f"Source hash differs for {path}")
     return raw
 
+def graded(key):
+    grade = json.loads((cache / key / "audit-polished.json").read_text())["grade"]
+    if grade not in ("acceptable", "polished"):
+        raise ValueError(f"Unreviewed art for {key}")
+    return grade
+
+def passed(folder):
+    reports = {}
+    for file in sorted(folder.glob("*-check.json")):
+        report = json.loads(file.read_text())
+        if report["states"]["testsPassed"] and report["corruptRejected"] and report["abortedRejected"]:
+            reports.update(dict.fromkeys(report["result"], report))
+    return reports
+
 def prepare(actor, report, temp, pins):
     key = actor["id"]
     folder = cache / key
-    grade = json.loads((folder / "audit-polished.json").read_text())["grade"]
-    if grade not in ("acceptable", "polished"):
-        raise ValueError(f"Unreviewed art for {key}")
+    grade = graded(key)
     rig, _ = glb(checked(folder / "actor.vrm", report["inputHashes"][key]))
     lod = key + "/actor-lod2.glb"
     doc, data = glb(checked(cache / lod, pins[lod]))
@@ -43,6 +57,11 @@ def prepare(actor, report, temp, pins):
         raise ValueError(f"LOD changed rig for {key}")
     doc["extensions"] = rig["extensions"]
     doc["extensionsUsed"] = rig["extensionsUsed"]
+    write(doc, data, temp / (key+".glb"))
+    return {"id":key, "grade":grade, "group":actor["group"]}
+
+def write(doc, data, path, large=None):
+    """Images become JPEG of 512 px at most, 1024 px for the image `large`."""
     out = bytearray()
     images = {img["bufferView"]: img for img in doc["images"]}
     for i, view in enumerate(doc["bufferViews"]):
@@ -50,7 +69,8 @@ def prepare(actor, report, temp, pins):
         chunk = data[off:off+view["byteLength"]]
         if i in images:
             img = Image.open(io.BytesIO(chunk)).convert("RGB")
-            img.thumbnail((512, 512), Image.Resampling.LANCZOS)
+            side = 1024 if images[i] is large else 512
+            img.thumbnail((side, side), Image.Resampling.LANCZOS)
             dest = io.BytesIO()
             img.save(dest, format="JPEG", quality=85, subsampling=0)
             chunk = dest.getvalue()
@@ -59,21 +79,37 @@ def prepare(actor, report, temp, pins):
         out.extend(padded(chunk))
     doc["buffers"] = [{"byteLength": len(out)}]
     header = padded(json.dumps(doc, separators=(",", ":")).encode(), b" ")
-    (temp / (key+".glb")).write_bytes(struct.pack("<4sIIII", b"glTF", 2, 28+len(header)+len(out), len(header), 0x4e4f534a) + header + struct.pack("<II", len(out), 0x004e4942) + out)
-    return {"id":key, "grade":grade, "group":actor["group"]}
+    path.write_bytes(struct.pack("<4sIIII", b"glTF", 2, 28+len(header)+len(out), len(header), 0x4e4f534a) + header + struct.pack("<II", len(out), 0x004e4942) + out)
 
-reports = {}
-for file in sorted((cache / "loader-checks").glob("*-check.json")):
-    report = json.loads(file.read_text())
-    if report["states"]["testsPassed"] and report["corruptRejected"] and report["abortedRejected"]:
-        reports.update(dict.fromkeys(report["result"], report))
+def bake(temp):
+    subprocess.run(["node", str(root / "tools/cast/bake-street-motion.mjs"), str(source), str(temp), sys.argv[2]], check=True)
+
+if len(sys.argv) > 4:
+    # A face rig is its own rig and mesh, tested by its own loader check; the art grade is the body's.
+    faces = source / f"cache/degencity-rio/cast-{cast}-face"
+    reports = passed(faces / "loader-checks")
+    with tempfile.TemporaryDirectory() as tmp:
+        temp = Path(tmp)
+        for key in sys.argv[4].split(","):
+            graded(key)
+            doc, data = glb(checked(faces / key / "actor.vrm", reports[key]["inputHashes"][key]))
+            body = next(m for m in doc["materials"] if m["name"] == "Material_0")["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+            write(doc, data, temp / (key+".glb"), doc["images"][doc["textures"][body]["source"]])
+        bake(temp)
+        for key in sys.argv[4].split(","):
+            packed = gzip.compress((temp / (key+".animated")).read_bytes(), compresslevel=7, mtime=0)
+            (target / (key+".face.rioped")).write_bytes(packed)
+            print(f"{key}.face.rioped {len(packed)} bytes")
+    sys.exit()
+
+reports = passed(cache / "loader-checks")
 pins = {name:digest for digest, name in (line.split() for line in (cache / "lod-sha256.txt").read_text().splitlines())}
 actors = json.loads((source / f"data/rio-cast-{cast}.json").read_text())["actors"]
 target.mkdir(exist_ok=True, parents=True)
 with tempfile.TemporaryDirectory() as tmp:
     temp = Path(tmp)
     roster = [prepare(actor, reports[actor["id"]], temp, pins) for actor in actors if actor["id"] in reports]
-    subprocess.run(["node", str(root / "tools/cast/bake-street-motion.mjs"), str(source), str(temp), sys.argv[2]], check=True)
+    bake(temp)
     for row in roster:
         raw = (temp / (row["id"]+".animated")).read_bytes()
         (target / (row["id"]+".rioped")).write_bytes(gzip.compress(raw, compresslevel=7, mtime=0))

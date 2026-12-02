@@ -15,7 +15,7 @@ const pick = {
   phone: "Talking_On_A_Cell_Phone", texting: "Texting_While_Standing", look: "Look_Around",
   talk: "Talking", talk2: "Talking_2", argue: "Standing_Arguing", happy: "Happy_Idle",
   drink: "Drinking", wait: "Standing_Idle_Looking_Ver._1", old: "Old_Man_Idle", clap: "Clapping",
-  terrified: "Terrified", scared: "Scared", handsUp: "Hostage_Situation_Idle_-_Hostage",
+  terrified: "Terrified", scared: "Scared", handsUp: "Hostage_Situation_Idle_-_Hostage", kneel: "Kneeling_Idle",
   samba: "Samba_Dancing", samba2: "Samba_Dancing_2", samba3: "Samba_Dancing_4",
   hit2: "Hit_To_Body", hit3: "Head_Hit",
   injuredRun: "Injured_Run", injuredWalk: "Injured_Walk", injuredIdle: "Injured_Hurting_Idle",

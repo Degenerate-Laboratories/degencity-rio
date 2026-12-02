@@ -43,7 +43,7 @@ export const carMounts: Record<CarMount, Mount> = {
 export function createCameraRig(camera: PerspectiveCamera, ground: (x: number, z: number, from?: number) => number): CameraRig {
   let shot: Shot | undefined, car: Ride | undefined;
   let found = camera.fov;
-  let pushed = 0, angle = 0, planted: Triple | undefined;
+  let pushed = 0, moved = 0, angle = 0, planted: Triple | undefined;
 
   // A point in the car's frame, in the world. The ride's y is about half a metre above the road.
   function fromCar([x, y, z]: Triple): Triple {
@@ -60,6 +60,14 @@ export function createCameraRig(camera: PerspectiveCamera, ground: (x: number, z
       const t = far > 0 ? pushed / far : 0;
       at = [shot.x + dx * t, shot.y + dy * t, shot.z + dz * t];
       look = [shot.look.x, shot.look.y, shot.look.z];
+      const to = shot.to;
+      if (to) {
+        moved += dt;
+        const u = shot.over ? Math.min(1, moved / shot.over) : 1, k = u * u * (3 - 2 * u), mix = (a: number, b: number) => a + (b - a) * k;
+        at = [mix(at[0], to.x), mix(at[1], to.y), mix(at[2], to.z)];
+        look = [mix(look[0], to.look.x), mix(look[1], to.look.y), mix(look[2], to.look.z)];
+        if (to.fov !== undefined) fov = mix(fov ?? found, to.fov);
+      }
     } else if (shot.kind === "orbit") {
       angle += shot.rate * dt;
       const c = shot.centre;
@@ -83,7 +91,7 @@ export function createCameraRig(camera: PerspectiveCamera, ground: (x: number, z
     cut(next, ride) {
       if (!shot) found = camera.fov;
       shot = next; car = ride;
-      pushed = 0; planted = undefined;
+      pushed = moved = 0; planted = undefined;
       // An orbit starts from the side of the centre the camera is already on.
       if (next.kind === "orbit") angle = Math.atan2(camera.position.x - next.centre.x, next.centre.z - camera.position.z);
       write(0);

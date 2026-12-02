@@ -17,9 +17,10 @@ export type Act={clip:string;key:number};
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 // Standing walkers each keep one ambient clip, picked from their seed; the baked idle is one of them.
 const ambient=["idle","idle","phone","texting","look","talk","talk2","argue","happy","drink","wait","clap"];
-function clipFor(pose:Pose,person:CastPerson) {
+function clipFor(pose:Pose,person:CastPerson,actor:Actor) {
   const v=person.variant,hurt=person.health>0&&person.health<70;
   if(person.flinch>0&&person.health>0)return person.react?.clip??["body","hit2","hit3"][v%3];
+  if(person.gesture&&actor.has(person.gesture))return person.gesture;
   if(hurt&&(pose==="walk"||pose==="jog"))return pose==="jog"?"injuredRun":"injuredWalk";
   if(hurt&&(pose==="idle"||pose==="seat"))return "injuredIdle";
   // Officers and soldiers carry rifles: never a phone call in a firefight.
@@ -45,7 +46,7 @@ function clipFor(pose:Pose,person:CastPerson) {
     case "film":return "texting";
     case "dance":return ["samba","samba2","samba3"][v%3];
     case "seat":return "idle";
-    default:return person.id.includes("grandma")&&v%2?"old":ambient[v%ambient.length];
+    default:return person.kind==="story"?"idle":person.id.includes("grandma")&&v%2?"old":ambient[v%ambient.length];
   }
 }
 // Jam rules: these skins stay out of every public crowd (only the flagged-off clubs use them).
@@ -80,6 +81,14 @@ export class CastPerson {
   retry=0;
   visible=false;
   forced=false;
+  /** Loads the skin whose face moves, where the person has one: for someone who speaks on screen. */
+  face=false;
+  /** A crowd clip played in place of the pose's own, where the skin has it. */
+  gesture?:string;
+  /** What a moving face holds: how much of happy, angry, sad, surprised and relaxed, each 0 to 1. */
+  mood?:Record<string,number>;
+  /** Run each frame on the rig once its clip is posed: a story person's face and gaze. */
+  perform?:(actor:Actor,dt:number)=>void;
   /** Handed from a scripted crowd to the street sim, which now moves it and owns it. */
   adopted=false;
   /** Where an adopted walker came from, to hand it back to once it is calm. */
@@ -136,7 +145,7 @@ export async function createCastRenderer(scene:T.Scene){
         const detailed=person.visible && (high.has(person) || person.forced);
         if(detailed && !person.actor && !person.pending && loading<3 && person.retry<=clock){
           const abort=person.pending=new AbortController();loading++;
-          void loadStreetActor(person.id,abort.signal).then(actor=>{
+          void loadStreetActor(person.id,abort.signal,person.face).then(actor=>{
             if(abort.signal.aborted){actor.dispose();return;}
             person.actor=actor;scene.add(actor.root);actor.root.visible=false;
             if(person.kind==="officer")actor.hold(createWeaponArt("carbine"));
@@ -153,7 +162,7 @@ export async function createCastRenderer(scene:T.Scene){
         const pose=person.pose,phase=clock*person.speed+person.phase;
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
-          const clip=clipFor(pose,person),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
+          const clip=clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
           actor.play(clip,person.health<=0&&pose!=="ko"?0:gait?person.speed:1,person.phase,reacting?person.react?.key:pose==="punch"?person.swing?.key:0);
           actor.update(dt);
           actor.fist(person.health>0&&(pose==="fight"||pose==="punch"));
@@ -161,6 +170,7 @@ export async function createCastRenderer(scene:T.Scene){
           else if(pose==="seat")actor.seat();
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
+          person.perform?.(actor,dt);
           actor.place(person.health>0 && !person.ragdoll);
         } else if(!person.hideBody){
           const frame=pose==="seat"||pose==="sit"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
