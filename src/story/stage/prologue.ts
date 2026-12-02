@@ -429,6 +429,6 @@ export const prologueStage: Record<string, SceneStage> = {
       },
       objective: async (ctx, row) => { ctx.ui.objective(row.strong); await ctx.wait(6); },
     },
-    leave: () => { strike(); set(true, false)(); localStorage.setItem("degencity.prologue", "seen"); },
+    leave: () => { strike(); set(true, false)(); },
   },
 };
