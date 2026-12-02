@@ -2,11 +2,11 @@
 
 The screenplay is the program. `make story` compiles [the screenplay](../game-content/story/screenplay.md) into `src/story/acts/`, and the director plays each scene's rows in order in the city. A scene that has only been written already plays, as captions over the real streets. Staging, the race, the cast models and recorded lines are added scene by scene on top. [Contract](../src/story/types.ts) · [Act I staging](../src/story/stage/act-1.ts)
 
-The [Santa Marta home handoff](CAMPAIGN-HOME-HANDOFF.md) defines the next prologue set, the optional cleanup beat and the scene changes to make when it is built.
+The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDOFF.md) asked for: an opening shot over the favela, optional tidying, the dog Farofa.
 
 ## Play it
 
-A plain link plays the prologue (scenes 0.01–0.08, Léo and Luana's room at the top of Santa Marta) from Play the first time, then opens in free roam. `?campaign=1` plays the prologue again, any other query opens in free roam (`?freeroam` says so), and `?story=<scene>` jumps straight to a scene. Each act stops at its last scene: the prologue hands the city over at 0.08. Act I (1.01–1.15) is the earlier draft's, kept playable by `?story=1.01`.
+A plain link plays the prologue (scenes 0.01–0.08, Léo and Luana's house at the top of Santa Marta) from Play the first time, then opens in free roam. `?campaign=1` plays the prologue again, any other query opens in free roam (`?freeroam` says so), and `?story=<scene>` jumps straight to a scene. Each act stops at its last scene: the prologue hands the city over at 0.08. Act I (1.01–1.15) is the earlier draft's, kept playable by `?story=1.01`.
 
 | Link | What it plays |
 | --- | --- |

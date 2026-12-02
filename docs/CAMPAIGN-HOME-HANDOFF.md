@@ -4,6 +4,15 @@
 
 **Start on the authoring checkout.** Open `artifacts/campaign-home/lean/README.md` for the ready-to-place set and `artifacts/campaign-home/load-audit/README.md` for the cold-start benchmark. The first playable review is the real Play button into a furnished living room, a short walk onto the balcony and a return to the dog bed. Use that route to prove the opening frame and ten-second budget before dressing every room.
 
+## Status · 2026-12-01
+
+Built: the house (`src/client/casa.ts`, `casa-kit.ts`, 704 KB of models in `src/client/assets/home`), the restaged prologue with an opening shot over the favela, optional tidying, the dog. Checked in Chrome: all eight scenes play, every doorway and the walk to the hill are passable, the balcony rail and landing hold the player, WebGL2 draws the house, the frame time at home is 6.3 ms median.
+
+Open:
+- Loading. Nothing here is done yet: the home still waits for the whole city (20.44 s cold on 20 Mbps).
+- The loveseat and stove from the Unreal pack are left out until their licence is matched; a sofa and stove built in code stand in.
+- Night and dawn captures, offline replay with the house in the build, and the three cleanup states by hand.
+
 ## What players see and do
 
 Open at dusk in a generous, modest home built up over time. A living room with two mismatched couches looks past a shaded, walkable balcony to the real city. A worn enamel gas range, old fridge, steel sink and two-chair table make up the kitchen. Give the bedroom its own door, double bed, printed bedding and a fan. Give the bathroom enough room to turn, with a separate curtained shower, patched tile, a floor drain and a towel hook. The house should read clearly at player height and in watched shots.

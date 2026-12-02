@@ -32,7 +32,7 @@ What the screenshots show now:
 - Motorbikes parked at the foot of the stairs, small shops (a barbearia, a birosca bar, an açaí stand), and kites at dusk.
 
 **Where to make the changes:**
-- The room's `build()` in [src/client/interiors.ts](../src/client/interiors.ts) (`casa`): kit parts plus `casaProps`. The prologue moves `casaProps.mess`, `bag` and `door`, so keep those three.
+- The house's `build()` is in [src/client/casa.ts](../src/client/casa.ts) (`casa`), with its textures and furniture recipes in [casa-kit.ts](../src/client/casa-kit.ts). The prologue uses `casaProps.mess`, `bag` and `setDoor`, so keep those three.
 - The hillside: [hillside-buildings.ts](../src/world/hillside-buildings.ts) for façades, roofs and rebar, and [city.ts](../src/world/city.ts) (the `district.hillside` branch) for dressing along the lanes.
 - New props must be cheap. Batched `k.part` boxes are the house style, and frame time is a gate (`make check-frame`).
 
