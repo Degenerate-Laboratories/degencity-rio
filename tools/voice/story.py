@@ -57,7 +57,8 @@ def main():
     lines = [row for act in sheet["acts"] for scene in json.loads((ROOT / f"src/story/acts/act-{act}.json").read_text(encoding="utf-8"))["scenes"]
              for row in scene["rows"] if row.get("kind") == "line" and row["text"].strip()]
     for who, voice in sheet["cast"].items():
-        if voice.get("voice_id"):
+        # A speaker whose voice is still being chosen (story_audition.py) stays silent.
+        if voice.get("voice_id") or voice.get("pending"):
             continue
         # The voice is designed speaking its own lines.
         text = " ".join(row["text"] for row in lines if row["speaker"] == who)
@@ -75,7 +76,7 @@ def main():
     manifest, spent = {}, 0
     for row in lines:
         voice = sheet["cast"].get(row["speaker"])
-        if not voice:
+        if not voice or voice.get("pending"):
             print("no voice for", row["speaker"], row["id"])
             continue
         ask = {"text": row["text"], "model_id": SPEECH, "seed": sheet.get("seed", 1), "language_code": "en"}
