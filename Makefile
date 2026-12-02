@@ -83,6 +83,12 @@ story:
 story-voices:
 	python3 tools/voice/story.py
 
+# A line's lip-synced close-up from a clip in which the video model speaks it: make closeup LINE=0.04.01 CLIP=take.mp4
+# [CUT="0.6 4.2"]. Then make story-voices. See tools/voice/closeup.py.
+.PHONY: closeup
+closeup:
+	python3 tools/voice/closeup.py $(LINE) $(CLIP) $(CUT)
+
 # Boot time of a served public build, stage by stage (see scripts/boot-time.mjs).
 URL ?= http://127.0.0.1:4190/play/?start=1
 .PHONY: boot-time

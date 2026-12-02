@@ -10,7 +10,10 @@ export function createStoryUi(): StoryUi {
     return el;
   };
   const layer = add(document.body, "div", "story-ui");
-  const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
+  const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), shot = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
+  // Films sit beside the page, wherever the build is served from. A line with a close-up clip is listed in lines/manifest.json.
+  const at = (file: string) => new URL(`./film/${file}`, document.baseURI).href, closeups = new Set<string>();
+  void fetch(at("lines/manifest.json")).then(r => r.ok ? r.json() : []).then((ids: string[]) => { for (const id of ids) closeups.add(id); }, () => {});
   const objective = add(layer, "div", "story-objective"), title = add(layer, "div", "story-title");
   const caption = add(layer, "div", "story-caption"), hint = add(layer, "div", "story-hint");
   const choice = add(layer, "div", "story-choice");
@@ -83,16 +86,22 @@ export function createStoryUi(): StoryUi {
       card.replaceChildren();
       for (const line of lines) add(card, "p", "", line);
     },
+    // ponytail: the clip starts when it has loaded and the voice starts at once; preload a scene's clips if lips trail on a slow link.
+    closeup(id) {
+      shot.replaceChildren();
+      if (!id || !closeups.has(id)) return;
+      Object.assign(add(shot, "video"), { autoplay: true, playsInline: true, muted: true, src: at(`lines/${id}.mp4`) });
+    },
     film(id, note = "") {
       film.replaceChildren();
       if (!id) return;
       // The rendered clip if it has been dropped in, else its still, else the shot as written. A clip that has played
       // hands the screen back to the scene.
       const words = () => { film.replaceChildren(); add(film, "p", "shot", note); };
-      const still = () => { film.replaceChildren(); const img = add(film, "img"); img.onerror = words; img.src = `/film/stills/${id}.webp`; };
+      const still = () => { film.replaceChildren(); const img = add(film, "img"); img.onerror = words; img.src = at(`stills/${id}.webp`); };
       const video = add(film, "video");
       Object.assign(video, { autoplay: true, playsInline: true, muted: true, onerror: still, onended: () => film.replaceChildren() });
-      video.src = `/film/cutscenes/${id}.mp4`;
+      video.src = at(`cutscenes/${id}.mp4`);
     },
     hint(text = "") { hint.textContent = text; },
     choose(prompt) { return ask(prompt, true); },

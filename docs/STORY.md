@@ -8,6 +8,8 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 **Films.** `EVENT film:<id>` plays `public/film/cutscenes/<id>.mp4` and, when the clip ends, hands back to the live scene. A clip starts from a frame rendered in the game (the real room and cast models), edited into its key frame with Qwen-Image and animated with the video model, so it reads as the game. p01 (the necklace) is in; p02–p04 are still text cards.
 
+**Close-ups.** A line with a clip at `public/film/lines/<line id>.mp4` plays that clip over the scene while it is spoken, then hands back. The video model speaks the line in the clip; `make closeup LINE=… CLIP=…` converts that speech to the speaker's picked voice (ElevenLabs speech-to-speech) so mouth and voice stay in step, and `make story-voices` bundles it as the line's recording. The story cast's models have no mouth shapes, so close-ups are video for now (owner's decision, 2026-12-01). 0.04.01 is the first.
+
 ## Play it
 
 A plain link plays the prologue (scenes 0.01–0.08, Léo and Luana's house at the top of Santa Marta) from Play the first time, then opens in free roam. `?campaign=1` plays the prologue again, any other query opens in free roam (`?freeroam` says so), and `?story=<scene>` jumps straight to a scene. Each act stops at its last scene: the prologue hands the city over at 0.08. Act I (1.01–1.15) is the earlier draft's, kept playable by `?story=1.01`.

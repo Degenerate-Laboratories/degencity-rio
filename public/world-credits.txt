@@ -96,6 +96,7 @@ https://www.innerscene.com/tools/library/3d-parts/delivery-van-131990b3
 Coastal, wind, forest and bird recordings from Freesound, CC0 1.0: 33 local Opus loops and one-shot sprites mixed by the coastal library's soundscape.
 Every recording, author and source is listed in sound/coast/CREDITS.txt beside the game.
 Prologue voices: synthetic voices designed from text descriptions and spoken with ElevenLabs (Voice Design, Eleven v4), bundled as recordings. No real person's voice is used.
+Prologue films and close-ups (film/): made from frames rendered in this game, edited into key frames with Qwen-Image and animated with the Sulphur-3 (MiniMax H3) video model. A close-up's line is the clip's own speech converted to the character's voice with ElevenLabs speech-to-speech.
 Farofa's barks: "Dog barking mono" by Brandon Morris, OpenGameArt.org, CC0 1.0 (sound/home/CREDITS.txt).
 
 Praça Cardeal Câmara visitors use Innerscene’s CC0 Looking Upward and Thoughtful Stance figures, built from MakeHuman/MPFB components. Local background LODs retain the published poses, with simplified geometry and 384-pixel WebP maps. The figures represent anonymous plaza visitors.

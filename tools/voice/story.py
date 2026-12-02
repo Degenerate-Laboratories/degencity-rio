@@ -82,6 +82,9 @@ def main():
         ask = {"text": row["text"], "model_id": SPEECH, "seed": sheet.get("seed", 1), "language_code": "en"}
         stamp = hashlib.sha256(json.dumps([voice["voice_id"], ask], sort_keys=True).encode()).hexdigest()[:16]
         master, out = TAKES / f"{row['id']}-{stamp}.mp3", PUBLIC / f"{row['id']}.ogg"
+        # A line with a close-up clip is heard as that clip spoke it (closeup.py).
+        if (TAKES / f"{row['id']}-closeup.mp3").exists():
+            master = TAKES / f"{row['id']}-closeup.mp3"
         if not master.exists():
             master.write_bytes(post(f"/text-to-speech/{voice['voice_id']}?output_format=mp3_44100_192", ask, raw=True))
             spent += len(row["text"])
