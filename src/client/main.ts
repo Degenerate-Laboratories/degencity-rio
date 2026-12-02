@@ -9,6 +9,7 @@ import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
 import {region} from "../world/regional";
 import {bootDone} from "../world/booted";
+import {installQAConsole,qaActive,qaStart} from "./qa-console";
 import {createFpPhone} from "./fp-phone";
 import {createRegionalCity} from "../world/regional-city";
 import {createAqueduct,archesView} from "../world/lapa-aqueduct";
@@ -56,6 +57,7 @@ import {createChopper} from "./chopper";
 import {createStory,type Story,type StoryWorld} from "../story";
 import {rideEngine} from "../story/ride-engine";
 import {og} from "@opengamehq/sdk";
+import {watchGoodBoy} from "./good-boy";
 // Boot stages are marked boot:<stage> on the performance timeline, to time loading against OpenGame's budget.
 performance.mark("boot:main-module");
 
@@ -99,17 +101,27 @@ const hudView=createHud({
   caption:subtitle,
 });
 const canvas = el<HTMLCanvasElement>("view");
+if (!qaActive) watchGoodBoy();
 // The soft account: cash and weapons saved in this browser shortly after each change, and as the page goes.
 save.load();
 let saving=0;
+let lastStorage: ReturnType<typeof save.write> = "device";
 const store=()=>{
-  if(save.campaign&&typeof fleet!=="undefined"&&fleet?.bike){const {x,z,yaw}=fleet.bike;save.campaign.bikePlace={x,z,yaw};}
+  if(save.campaign&&missions&&fleet?.bike){const {x,z,yaw}=fleet.bike;save.campaign.bikePlace={x,z,yaw};}
   if(save.campaign&&missions&&!missionShot){const {x,z,heading}=controller.state;save.campaign.lastPlace={x,z,yaw:heading,name:"Last stop"};}
-  save.write(gun?.kit()??save.kit,heat?.stars??0);
+  const storage=save.write(gun?.kit()??save.kit,heat?.stars??0);
+  if(storage!==lastStorage){
+    lastStorage=storage;
+    const message=storage==="memory" ? "Browser storage is blocked. Progress lasts until you leave this page." :
+      storage==="tab" && !qaActive ? "Progress is saved for this tab. Keep it open to continue later." : "";
+    const status=el("save-status");
+    status.textContent=message;status.hidden=!message;
+    if(message)hudView.toast(message);
+  }
 };
 const keep=()=>{clearTimeout(saving);saving=window.setTimeout(store,300);};
 // Another tab saved: take its cash and weapons, so this one never writes its older copy back over them.
-window.addEventListener("storage",e=>{if(e.key!=="rio-save")return;clearTimeout(saving);save.load(e.newValue);gun?.strip();gun?.restore(save.kit);showCash(0);});
+window.addEventListener("storage",e=>{if(qaActive||e.key!=="rio-save")return;clearTimeout(saving);save.load(e.newValue);gun?.strip();gun?.restore(save.kit);showCash(0);});
 const showCash=(change:number)=>{hudView.cash(wallet.cash,change);canvas.dataset.cash=String(wallet.cash);if(change)keep();};
 wallet.onChange=showCash;showCash(0);
 const profile=new URLSearchParams(location.search).has("profile");
@@ -121,8 +133,8 @@ const lap=circuits.find(c=>c.id===new URLSearchParams(location.search).get("lap"
 // links, ?freeroam) opens in free roam for the authors, and ?story=<scene> starts at that scene.
 const params=new URLSearchParams(location.search);
 // In a build the game has no other mode: Play is the campaign whatever the link says. The author links work on the dev server.
-const storyStart=import.meta.env.PROD?undefined:params.get("story")??undefined;
-const campaign=import.meta.env.PROD||params.has("campaign")||params.has("start")||!location.search;
+const storyStart=qaStart??(import.meta.env.PROD?undefined:params.get("story")??undefined);
+const campaign=qaActive||import.meta.env.PROD||params.has("campaign")||params.has("start")||!location.search;
 let story:Story|undefined,missions:ReturnType<typeof startCampaign>|undefined;
 let pillion:ReturnType<typeof openingPassenger>|undefined;
 let missionShot:{from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};left:number}|undefined;
@@ -136,7 +148,7 @@ function relocate(at:Place,yaw=dawn.yaw){
 }
 function beginMissions(resuming=false){
   if(missions)return;
-  if(!save.campaign){save.campaign=freshCampaign();wallet.cash=40;showCash(0);store();}
+  if(!save.campaign){save.prologue=undefined;save.campaign=freshCampaign();wallet.cash=40;showCash(0);store();}
   const state=save.campaign;
   if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw);if(save.stars)heat?.restore(save.stars);}
   pillion??=openingPassenger(scene);
@@ -152,6 +164,7 @@ function beginMissions(resuming=false){
     cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){document.querySelector<HTMLDialogElement>(".campaign-phone[open]")?.close();subtitle(...c.call());}})),
     openMap,travel:relocate,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
+    endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
     shot:(from,to,seconds)=>{missionShot={from,to,left:seconds};el("hud").dataset.cinematic="";controller.setActive(false);},
   });
   Object.assign(globalThis,{__campaign:missions});
@@ -362,17 +375,26 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
   for(const {ped,bark} of street.barks.splice(0))citySound.shout(ped,bark,region.sandAt(ped.x,ped.z)>.3?"beach":"street");
 }
 
+let qaOpen=false;
+installQAConsole(()=>{
+  qaOpen=true;
+  if(document.pointerLockElement)document.exitPointerLock();
+  if(started)controller?.setActive(false);
+},()=>{
+  qaOpen=false;
+  if(started){controller?.setActive(!story?.watching&&!missions?.busy&&!map.open&&!missionShot);canvas.focus();}
+});
 function frame(time: number) {
   // Time slows while the weapon wheel is open.
   const elapsed=last?Math.max(0,(time-last)/1000):0;
   const dt=Math.min(.1,elapsed)*hudView.slow;
   last = time;
-  if (!started || document.hidden || map.open || missions?.busy) return;
+  if (!started || document.hidden || map.open || qaOpen || missions?.busy) return;
   const streetFocus=story?.focus ?? controller.state;
   cityCar?.life.focus(streetFocus.x,streetFocus.z,!story?.quiet);
   controller.update(dt);
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
-  fpPhone?.update(dt);
+  fpPhone?.update(dt);gun?.fists.bandage(onFoot&&!missionShot&&!gun.held&&!!save.campaign?.flags.ridgeBandage);
   gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !hudView.busy && !venues?.busy);
   if(player){
     const drive=!onFoot && cityCar;
@@ -509,7 +531,12 @@ showChaos();
 let wipeAsked=0;
 el("new-game").onclick=()=>{
   if(performance.now()-wipeAsked>3000){wipeAsked=performance.now();el("new-game").textContent="Click again to start over";setTimeout(()=>el("new-game").textContent="New game",3000);return;}
-  wipeAsked=0;el("new-game").textContent="New game";if(missions){save.campaign=undefined;gun?.strip();wallet.reset();jobs?.clear();store();location.reload();return;}gun?.strip();wallet.reset();jobs?.clear();save.write([]);hudView.toast("New game · R$ 100 and empty hands");
+  wipeAsked=0;el("new-game").textContent="New game";
+  if(campaign){
+    save.prologue=undefined;save.campaign=undefined;
+    gun?.strip();wallet.reset();jobs?.clear();store();location.reload();return;
+  }
+  gun?.strip();wallet.reset();jobs?.clear();save.write([]);hudView.toast("New game · R$ 100 and empty hands");
 };
 // Pick your character (E11): any look in the roster, the cast first. Saved, and what others see in a room.
 const lookPick=el<HTMLSelectElement>("look");
@@ -526,7 +553,7 @@ el("sound").onclick = () => {
   el("sound").setAttribute("aria-pressed",String(ambience.enabled)); el("sound").textContent = ambience.enabled ? "Sound on" : "Sound off";
 };
 window.addEventListener("keydown",event => {
-  if (!started || missions?.busy || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (!started || missions?.busy || missionShot || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
   if (!map.open && !hudView.busy && event.code === "KeyF") {
     // A venue first (the shop, the club, the paint booth from the car), then anyone to talk to, then a mugging.
     const s=controller.state,live=!story?.quiet && (heat?.health??100)>0;
@@ -547,7 +574,12 @@ credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyrig
 
 function begin() {
   requested = true;
-  if (!ready) { play.disabled = true; if(!el("load").textContent!.startsWith("Loading"))el("load").textContent = "Loading Rio…"; return; }
+  if (!ready) {
+    el("entry").dataset.launching = "";
+    play.disabled = true;
+    el("load").textContent = "Loading Rio…";
+    return;
+  }
   started = true; startedAt=performance.now();
   el("entry").hidden=true; el("hud").hidden=false;
   controller.setActive(true); canvas.focus(); hud(startedAt); hudView.start();
@@ -561,7 +593,13 @@ function begin() {
       const outcome=new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined;
       gun?.equip(0);
       if(!storyStart||storyStart.startsWith("0."))showRidge(scene);
-      story=createStory(storyWorld(),{start:storyStart||undefined,outcome});
+      story=createStory(storyWorld(),{
+        start:storyStart||undefined,outcome,resume:storyStart?undefined:save.prologue,
+        onCheckpoint:storyStart?undefined:checkpoint=>{
+          if(save.campaign)return;
+          save.prologue=checkpoint;store();
+        },
+      });
     }
   }
 }
@@ -795,6 +833,7 @@ async function boot() {
 }
 void boot().catch(error => {
   console.error(error); failed=true; play.disabled=false; play.textContent="Retry";
+  delete el("entry").dataset.launching;
   el("load").textContent="The world could not open. Enable WebGL 2 or WebGPU in this browser and retry.";
 });
 window.addEventListener("pagehide",e => {

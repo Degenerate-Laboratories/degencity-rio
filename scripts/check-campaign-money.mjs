@@ -12,6 +12,10 @@ try {
   const result=await page.evaluate(async()=>{
     const {Scene}=await import("/node_modules/.vite/deps/three_webgpu.js");
     const {createMoneyRoute,moneyPhoneActions}=await import("/src/campaign/money-route.ts");
+    // Use the same Vite module as the route, including its revision on a hot dev server.
+    const achievementUrl=performance.getEntriesByType("resource").find(entry=>new URL(entry.name).pathname==="/src/client/good-boy.ts").name;
+    const {watchGoodBoy}=await import(achievementUrl);
+    watchGoodBoy();
     const {createClues,inspectCrash}=await import("/src/campaign/clues.ts");
     const {freshCampaign,readCampaign}=await import("/src/campaign/save.ts");
     const assert=(condition,message)=>{if(!condition)throw new Error(message);};
@@ -20,7 +24,7 @@ try {
       player:{x:0,z:0,heading:0,mode:"foot",speedKmh:0},scene:new Scene(),stars:0,balance:40,
       ground:()=>2,cash(){return this.balance;},earn(n){this.balance+=n;},
       spend(n){if(this.balance<n)return false;this.balance-=n;return true;},
-      save(){},say(){},clue(id){if(!this.state.clues.includes(id))this.state.clues.push(id);},
+      save(){},say(){},notices:[],notice(text){this.notices.push(text);},clue(id){if(!this.state.clues.includes(id))this.state.clues.push(id);},
       wanted(n){this.stars=n;},shot(){},travel(at){Object.assign(this.player,at);},finish(end){this.state.ending=end;}
     };
     const money=createMoneyRoute(), clues=createClues();
@@ -56,6 +60,7 @@ try {
     ctx.state=readCampaign(JSON.parse(JSON.stringify(ctx.state)));tick();
     assert(ctx.state.steps.fetchPhase===2,"Reload after payment lost the dog");
     task();tick();assert(ctx.state.ending==="Fetch","Throwing the ball did not end the route");
+    assert(ctx.notices.join()==="Achievement unlocked · Good Boy","Farofa’s first ball throw did not earn Good Boy");
 
     reset();phone("the collector");task();task();assert(ctx.balance===20_040,"Wrong collector payout");
     phone("armoured");task();assert(!ctx.state.flags.vanPaid,"Van outside its window");

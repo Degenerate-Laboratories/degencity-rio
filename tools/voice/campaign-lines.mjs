@@ -2,7 +2,7 @@
 import {parseSync} from "rolldown/utils";
 import fs from "node:fs";
 const result=new Map();
-function add(who,text){if(who&&text)result.set(who+"|"+text,{who,text});}
+function add(who,text){if(who&&who!=="Farofa"&&text)result.set(who+"|"+text,{who,text});}
 function values(n){
   if(n?.type==="Identifier"&&n.name==="leader")return ["Seu Aurélio"];
   if(n?.type==="Literal"&&typeof n.value==="string")return [n.value];

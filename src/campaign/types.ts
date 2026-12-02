@@ -23,6 +23,7 @@ export interface CampaignContext {
   cash():number;
   earn(amount:number):void;
   spend(amount:number):boolean;
+  notice(text:string):void;
   say(speaker:string,text:string):void;
   sayNow?(speaker:string,text:string):void;
   clue(id:string,note:string):void;
@@ -34,6 +35,7 @@ export interface CampaignContext {
   arm?():void;
   soundEnabled?():boolean;
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
+  endShot?():void;
   shot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number},seconds:number):void;
 }
 export interface MissionAction {

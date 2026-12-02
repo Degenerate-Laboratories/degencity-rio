@@ -170,11 +170,28 @@ export function makeRidgeSet() {
       ||(states.guest ? Math.abs(lx-12.95)<r+.08&&Math.abs(lz+12.05)<=1.05+r : Math.abs(lx-14)<=1.05+r&&Math.abs(lz+11)<r+.08)
       ||(states.latch ? Math.abs(lz-8)<r+.08&&Math.abs(lx-19)<=2+r : Math.abs(lx-21)<r+.08&&Math.abs(lz-10)<=2+r);
   }
-  return {...set,blocks,openDoors,deckY,lightYard,dispose(){
+  const homes=[
+    [-17,31,0xb57952],[-7,33,0xb8a884],[5,33,0x929b83],[18,32,0xb69665],
+    [26,37,0x9c644e],[9,43,0x889aab],[20,45,0xa18c69],[-2,43,0xb77d68],
+  ].flatMap(([lx,lz,color])=>{
+    const x=ridge.x+lx,z=ridge.z+lz;
+    const road=region.nearbyRoad(x,z,true);
+    if(road.s&&road.distance<road.s.road.width*.5+5.4)return [];
+    const y=region.groundHeight(x,z),kit=new VenueKit();
+    kit.wall(color,0,.65,0,5.2,3.9,4.7);
+    kit.box(0x524640,0,2.68,0,5.75,.18,5.1,"metal");
+    kit.box(0x382a20,.96,.86,2.37,.78,1.76,.09,"paint");
+    kit.box(0x35444a,-1,.99,2.37,1.06,.64,.1,"glass");
+    kit.box(0x5b5044,-1,.65,2.43,1.19,.09,.28);
+    kit.box(0x2b3333,1.62,3.03,-1.16,.94,.68,.94,"paint");
+    const home=kit.finish({x,y,z,yaw:0});set.group.add(home.group);
+    home.group.position.sub(set.group.position);return [home];
+  });
+  return {...set,blocks:(x:number,z:number,r:number)=>blocks(x,z,r)||homes.some(home=>home.blocks(x,z,r)),openDoors,deckY,lightYard,dispose(){
     for(const holder of [front,east,guest,latch])holder.traverse(obj=>{
       if(obj instanceof T.Mesh){obj.geometry.dispose();(obj.material as T.Material).dispose();}
     });
     panel.geometry.dispose();(panel.material as T.Material).dispose();disc.dispose();gold.dispose();ink.dispose();
-    lights.forEach(light=>light.dispose());set.dispose();
+    lights.forEach(light=>light.dispose());homes.forEach(home=>home.dispose());set.dispose();
   }};
 }

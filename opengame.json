@@ -10,6 +10,9 @@
     "output": "dist"
   },
   "controls": "auto",
+  "achievements": [
+    { "id": "good_boy", "title": "Good Boy", "description": "Play with Farofa." }
+  ],
   "players": {
     "mode": "single"
   }

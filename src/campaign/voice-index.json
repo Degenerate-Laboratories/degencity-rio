@@ -7,6 +7,10 @@
   "4ed261423d78c15d.ogg",
   2.25
  ],
+ "Coruja lookout|Back down the road. The gate stays shut. Hands up if you're staying.": [
+  "bb5e49891476e02e.ogg",
+  3.91
+ ],
  "Coruja lookout|I see somebody in the yard!": [
   "ef9803e6da5f5b02.ogg",
   1.77
@@ -30,6 +34,10 @@
  "Dani|Please, Léo. Look where the courier fell on Voluntários. Bring me something I can recognise.": [
   "450bd2566824f311.ogg",
   6.81
+ ],
+ "Dani|Remember the owl banner over Vila do Mirante? That's Tomé's place. Alto da Coruja. A whole crew between the road and that gate.": [
+  "75486eeb2234cde7.ogg",
+  9.91
  ],
  "Dani|Remember when Lu taught Farofa to fetch?": [
   "45665ad918ddc8a8.ogg",
@@ -167,6 +175,14 @@
   "b246065f373f87d4.ogg",
   8.61
  ],
+ "Luana|Don't come alone, Léo. Promise me that at least.": [
+  "e4f119f86cc78016.ogg",
+  3.41
+ ],
+ "Luana|Léo? I'm here. Please listen. Farofa, no! Leave his collar alone!": [
+  "67bbe68a699f9303.ogg",
+  6.81
+ ],
  "Luana|The champagne? He gave it to me. Put that key away, Léo. We've still got company.": [
   "8540ae153c6a3e58.ogg",
   5.81
@@ -178,10 +194,6 @@
  "Luz|Recebido, meu filho. That covers a hundred lunches. Aurélio owes you fifteen hundred. My radio’s with Sabiá upstairs.": [
   "afa28917a32ff48b.ogg",
   8.81
- ],
- "Léo|A bag thrown out of a car. A watch, earrings, one empty box. The missing piece was around her neck.": [
-  "cf24319d85db2e7f.ogg",
-  7.51
  ],
  "Léo|Cabo Jair. Evidence 7714. Signed out by Ferraz. There's nothing on the hook.": [
   "d4b4f6ea1d3205cd.ogg",
@@ -259,6 +271,10 @@
   "6c02ac256fc351bd.ogg",
   1.69
  ],
+ "Léo|Lu? Lu, I'm here. I heard you.": [
+  "bb834ceb76c3911f.ogg",
+  3.51
+ ],
  "Léo|Lu? The bike’s this way. Lu!": [
   "d16747a1c2270888.ogg",
   2.89
@@ -270,6 +286,10 @@
  "Léo|My girlfriend, my dog. Os Corujas took both last night. The gold came out of her bag.": [
   "a72498bbf05a9b2f.ogg",
   6.81
+ ],
+ "Léo|Mãe. You're on speaker.": [
+  "2959eab9e3d5ed76.ogg",
+  2.01
  ],
  "Léo|Nando, give me Aurélio's name again. I want to hear what he asks for.": [
   "34cac1bcaab71ea4.ogg",
@@ -295,6 +315,10 @@
   "4e05ab44cbcdc94b.ogg",
   3.71
  ],
+ "Léo|Save us a plate, Mãe.": [
+  "0ebc351b65ab3a54.ogg",
+  1.69
+ ],
  "Léo|Seu Aurélio. Leave your keys with the boys. They'll take you down the hill.": [
   "f38167447464e2ce.ogg",
   4.41
@@ -307,6 +331,10 @@
   "014a8a8597ada093.ogg",
   2.73
  ],
+ "Léo|That's my hand. All right. I'll make the calls.": [
+  "0b10a8a368b2eee8.ogg",
+  3.31
+ ],
  "Léo|The chain has a receipt somewhere. Let's see what the police say.": [
   "65c1d03e7f6284f7.ogg",
   3.81
@@ -314,6 +342,10 @@
  "Léo|The organiser’s folder. Those figures in the margin, capitão. Why are they all Sundays?": [
   "3eedbe7e37722308.ogg",
   6.01
+ ],
+ "Léo|The police have radios and cars. What if we just put the chain on Ferraz's desk?": [
+  "99f43b168312680a.ogg",
+  5.11
  ],
  "Léo|The safe opens from inside the office.": [
   "a35928d0fb5f75a8.ogg",
@@ -347,6 +379,10 @@
   "1af7169f26a842c1.ogg",
   7.51
  ],
+ "Léo|Whatever we do, I'm getting both of them home.": [
+  "548ad62fbeaf5025.ogg",
+  2.97
+ ],
  "Léo|White wall. Owl on the water tower. I used to watch that flag from our balcony.": [
   "a087a70519e4575d.ogg",
   6.11
@@ -367,13 +403,21 @@
   "beaffe45123adaf2.ogg",
   3.11
  ],
+ "Mãe|I was joking about the trousers. Come for lunch, son. Bring Luana. I made enough.": [
+  "49b8f7621d5231c8.ogg",
+  4.71
+ ],
+ "Mãe|Leonardo! Your laundry's dripping onto my neighbour's Sunday shirt. Tell me those aren't the good trousers.": [
+  "7b3e1abc7ebe3c4c.ogg",
+  5.31
+ ],
  "Nando|A drum truck and a kayak full of coconuts. Only Copa can make a traffic jam look like a holiday.": [
   "4c4979d851f05037.ogg",
   6.01
  ],
- "Nando|And you started with the empty box. You always were the one who checked the change.": [
-  "a3c1bcc9f3533ed8.ogg",
-  4.21
+ "Nando|Ask him to show you the paperwork before you hand him anything. Aurélio knows who's been driving up to the compound. Duda pays cash, if you want a decision nobody else gets to make.": [
+  "259ada7d80d16e38.ogg",
+  10.41
  ],
  "Nando|At night the kennel light gives it away. Come back after six.": [
   "57c56981a98c37fb.ogg",
@@ -386,6 +430,10 @@
  "Nando|Blue tank, green mudguard, three keys. One for the ignition and nobody knew what the other two did.": [
   "cadd951a5af9500b.ogg",
   6.11
+ ],
+ "Nando|Bom dia, dona! I'll bring the trousers up tonight.": [
+  "4cf5aee4ccee5990.ogg",
+  3.41
  ],
  "Nando|Duda pays on delivery. There's more work by the marina. Keep your own tally.": [
   "f18c69851d56223d.ogg",
@@ -422,6 +470,10 @@
  "Nando|I heard from the bar. Aurélio didn't make it out.": [
   "3828e63b887196c1.ogg",
   3.41
+ ],
+ "Nando|I marked the approach on your map. We can ride up and look, but after that call I'd talk to somebody first.": [
+  "817f0172798da2af.ogg",
+  6.41
  ],
  "Nando|I used to carry costumes down here. Six sequins in the morning, four by the time you hit the beach.": [
   "5c218ff6db8d9513.ogg",
@@ -715,6 +767,10 @@
   "e2391408e9d0894e.ogg",
   5.71
  ],
+ "Tomé|This is your warning. Next time, you call.": [
+  "58b449bd86a611cc.ogg",
+  3.81
+ ],
  "Tomé|Top of Estrada Mirante. Ring the gate bell. I count. My driver can take you, or you bring yourself.": [
   "bea3e260ef538e41.ogg",
   7.21
@@ -723,6 +779,10 @@
   "0cbd2d2d0dec475b.ogg",
   5.41
  ],
+ "Tomé|We'll take good care of her. I promise.": [
+  "7d269704ea895032.ogg",
+  2.97
+ ],
  "Tomé|You climbed my hill. Now look me in the eye.": [
   "b6ba7bbdf2e251c3.ogg",
   3.51
@@ -730,6 +790,14 @@
  "Tomé|You rang my bell without an invitation. Luana’s on her way to the marina. Come back when you have something to offer.": [
   "01ae79861f75c342.ogg",
   7.01
+ ],
+ "Tomé|You rode all this way after she told you to stay away. Look at me, Léo.": [
+  "a5cf1d5a13f3e8fd.ogg",
+  5.01
+ ],
+ "Tomé|You were going to call. I got tired of waiting. Here, say something to him.": [
+  "9656acdd14379881.ogg",
+  5.21
  ],
  "Tomé|You worked. Good.": [
   "5fe0fcab04243b58.ogg",

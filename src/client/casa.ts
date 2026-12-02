@@ -391,7 +391,9 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     const shirt=pile(-1.75,.004,-1.9);model(shirtUrl,shirt,0,0,0,.6);
     const towel=pile(-3.3,.47,.28);model(towelUrl,towel,0,0,0,1.2);
     const shorts=pile(-2.35,.004,-2.55);add(shorts,new T.BoxGeometry(.4,.03,.3),flat(0x26364f,.95),0,.015,0,.4);add(shorts,new T.BoxGeometry(.18,.03,.24),flat(0x26364f,.95),-.14,.02,.2,.9);
-    casaProps.mess=[pizza,cans,dishes,shirt,towel,shorts];
+    const clutter = {pizza,cans,dishes,shirt,towel,shorts};
+    for (const [name, piece] of Object.entries(clutter)) piece.name = name;
+    casaProps.mess=Object.values(clutter);
     inn.flush(k);dusk.flush(k);
     k.inside=false;
 

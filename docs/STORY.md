@@ -14,18 +14,18 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 ## Play it
 
-Play opens the prologue for a new player. After 0.08, Dani leaves Léo beside his own motorcycle at the end of Rua Oswaldo Seabra. The saved campaign resumes from Play on a later visit. E mounts or dismounts, F inspects and talks, Tab opens the action wheel, P opens the phone and M opens the route map. Development links support `?freeroam` and `?story=<scene>`, including the retired Act I screenplay.
+Play opens the prologue for a new player. Returning in the same browser resumes the phone call, the apartment objective or the current scene. Each item Léo picks up stays tidied. Choosing **Play video game** from Tab brings Luana home. If clutter remains, she catches him with the controller and calls him on it. **Pet Farofa** earns **Good Boy**. Players can also earn it by throwing his ball in the Fetch ending. OpenGame receives the unlock when its achievement service is available. After scene 0.08, Dani leaves Léo beside his motorcycle on Rua Oswaldo Seabra and the save continues into the city. E mounts or dismounts, F inspects and talks, Tab opens the action wheel, P opens the phone and M opens the route map. Development links support `?freeroam` and `?story=<scene>`, including the retired Act I screenplay.
 
 | Link | What it plays |
 | --- | --- |
 | `/` | The prologue on Play, the first time |
-| `/?campaign=1` | The prologue on Play, every time |
+| `/?campaign=1` | The campaign from its saved checkpoint, or the prologue on a first visit |
 | `/?story=0.04` | The prologue from the necklace scene |
 | `/?story=1.01` | Act I from its opening, skipping the notice |
 | `/?story=1.07` | From any scene |
 | `/?story=1.11&outcome=lose` | The losing takes after the race |
 
-Space or Enter ends a line early in a watched scene. N skips to the next scene. Without `?story` the game opens in free roam as before.
+Space or Enter ends a line early in a watched scene. N skips to the next scene. For free roam on a development server, use `?freeroam`.
 
 ## Add a scene
 

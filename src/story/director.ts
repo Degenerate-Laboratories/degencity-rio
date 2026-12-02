@@ -7,7 +7,8 @@ import { ready, speak } from "./performance";
 import { acts, findScene, nextScene } from "./script";
 import { createCameraRig } from "./shots";
 import { act1Stage } from "./stage/act-1";
-import { prologueStage } from "./stage/prologue";
+import { cleanedClutter, prologueStage, restoreClutter } from "./stage/prologue";
+import type { PrologueCheckpoint } from "./checkpoint";
 import { createStoryUi } from "./ui";
 import type { CarMount, ControllerState, CoursePoint, EventRow, LineRow, Ride, SceneContext, SceneScript, SceneStage, Seat, Shot, Story, StoryWorld } from "./types";
 
@@ -20,9 +21,22 @@ const seatMount: Record<Seat, CarMount> = CABIN
 // Seconds a shot is held before the camera may cut to the next speaker.
 const HOLD = 2.5;
 
-export function createStory(world: StoryWorld, options: { start?: string; outcome?: "win" | "lose" } = {}): Story {
+export function createStory(world: StoryWorld, options: {
+  start?: string; outcome?: "win" | "lose";
+  resume?: PrologueCheckpoint; onCheckpoint?: (checkpoint: PrologueCheckpoint) => void;
+} = {}): Story {
   const ui = createStoryUi(), rig = createCameraRig(world.camera, world.ground);
   const flags: Record<string, string> = {};
+  let resume = options.resume;
+  if (resume?.homeArrival) flags.homeArrival = resume.homeArrival;
+  let opening = resume?.opening ?? "phone";
+  function checkpoint() {
+    if (!options.onCheckpoint || !scene || !scene.id.startsWith("0.")) return;
+    const arrival = flags.homeArrival;
+    const homeArrival = arrival === "tv-mess" || arrival === "tv-clean" ? arrival : undefined;
+    const id = scene.id === "0.01" && homeArrival ? "0.02" : scene.id;
+    options.onCheckpoint({scene: id, opening: id === "0.01" ? opening : undefined, cleaned: cleanedClutter(), homeArrival});
+  }
   // What `update` resolves: a wait counts scene time down, an until is asked every frame.
   const pending = new Set<{ left?: number; test?: () => boolean; done: () => void }>();
   // Per-frame work the current scene's beats registered, such as a staged race's view.
@@ -83,6 +97,8 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     strike();
 
     stage.enter?.();
+    if (resume) restoreClutter(resume.cleaned);
+    checkpoint();
     const { at } = stage;
     if (at) world.moveTo(at, stage.car ?? { x: at.x + 3 * Math.cos(at.yaw), z: at.z + 3 * Math.sin(at.yaw), yaw: at.yaw });
     hour = stage.hour;
@@ -121,6 +137,8 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
   }
 
   async function say(line: LineRow, ctx: SceneContext) {
+    const staged = stage.lines?.[line.id];
+    if (staged?.when && !staged.when(flags)) return;
     const won = (flags.outcome ?? options.outcome ?? "win") === "win";
     // Takes: w plays on any win, l on a loss, c on a win the player chose to buy (any answered choice was yes).
     const bought = won && Object.values(flags).some(value => value === "yes");
@@ -135,7 +153,7 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
     // The line stays up for its recording, or for a reading time where there is none.
     const words = line.text.split(/\s+/).filter(Boolean).length, spoken = world.say(line.id);
     const hold = spoken ? spoken + 0.35 : words ? Math.max(1.4, 0.55 + 0.32 * words) : 1.2;
-    const staged = stage.lines?.[line.id], shot = staged?.shot;
+    const shot = staged?.shot;
     if (shot) cut(shot.kind === "fixed" && shot.to && shot.over === undefined ? { ...shot, over: hold } : shot);
     const stop = speak(line, staged, () => world.voiceTime());
     void staged?.beat?.(ctx, line);
@@ -239,18 +257,27 @@ export function createStory(world: StoryWorld, options: { start?: string; outcom
 
   async function perform(next: SceneScript) {
     await open(next);
-    const ctx: SceneContext = { world, scene: next, stage, ui, rig, ride, flags, wait, until,
+    // These two beats enter safely with the controller active and the phone down.
+    const startRow = next.id === "0.01" && resume?.opening ? next.rows.findIndex(r => r.kind === "event" &&
+      (resume!.opening === "tidy" ? r.family === "objective" : r.family === "phone" && r.arg === "ring")) : 0;
+    resume = undefined;
+    const ctx: SceneContext = { world, scene: next, stage, ui, rig, ride, flags, wait, until, checkpoint,
       eachFrame: fn => { updaters.add(fn); return () => updaters.delete(fn); }, cut: shot => cut(shot) };
-    for (row = 0; row < next.rows.length && !skipping; row++) {
+    for (row = Math.max(0, startRow); row < next.rows.length && !skipping; row++) {
       document.body.dataset.storyRow = String(row);
       const now = next.rows[row];
+      if (next.id === "0.01" && now.kind === "event" && now.family === "objective") {
+        opening = "tidy";
+        checkpoint();
+      }
       if (now.kind === "line") await say(now, ctx); else await play(ctx, now);
     }
 
   }
 
   async function run() {
-    let next: SceneScript | undefined = (options.start && findScene(options.start)) || acts[0].scenes[0];
+    const start = options.start ?? resume?.scene;
+    let next: SceneScript | undefined = (start && findScene(start)) || acts[0].scenes[0];
     for (; next; next = nextScene(next.id)) {
       // A scene that fails is reported and the story carries on from the next one.
       try { await perform(next); } catch (error) { console.error(`Story scene ${next.id} stopped.`, error); }

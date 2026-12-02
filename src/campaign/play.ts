@@ -1,4 +1,7 @@
 import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRoute, Place, Track } from "./types";
+import {ridgeWarning} from "./ridge-warning";
+import {openingRide} from "./opening-ride";
+import {compoundGate} from "./coruja-set";
 import {courierEnding} from "./courier";
 import {buzz} from "../client/phone-ring";
 import {dawn, deadline, posto} from "./save";
@@ -23,17 +26,17 @@ const lastImages:Record<Ending,string>={
   "The Courier":"Dawn on Voluntários. A rider with a bag and a delivery to make. This time it’s Léo.",
 };
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"say"|"save"> & {
-  current():CampaignState; write():void; notice(text:string):void; caption(who:string,text:string):number;
+  current():CampaignState; write():void; caption(who:string,text:string):number;
   bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
   openMap():void; cityContacts():MenuItem[]; quiet():boolean;
 };
 const dist=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function startCampaign(h:Hooks) {
   const routesById:Record<Track,MissionRoute>={police:createPoliceRoute(),rival:createRivalRoute(),money:createMoneyRoute()};
-  const courier=courierEnding(),clues=createClues(),compound=createCompound(), systems=[clues,compound,...Object.values(routesById)];
+  const warning=ridgeWarning(),courier=courierEnding(),clues=createClues(),compound=createCompound(), systems=[clues,compound,...Object.values(routesById)];
   const queued:{who:string;text:string}[]=[];
   let talking=0,saveAt=0,ringIn=65+Math.random()*50,ring:Ring|undefined,ringLeft=0;
-  let journey=0, pendingHold:{action:MissionAction;left:number}|undefined;
+  let pendingHold:{action:MissionAction;left:number}|undefined;
   const menu=campaignMenu(()=>h.pause(false));
   const state=()=>h.current();
   function say(who:string,text:string){
@@ -66,6 +69,11 @@ export function startCampaign(h:Hooks) {
     const leads=s.opening==="routes"&&!routeLocked()?clueLeads(ctx):[];
     return [
       ...(active?[{label:active.label,at:active.at,select:()=>{}}]:[]),
+      ...(!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&!s.ending?[{
+        label:s.flags.corujasPinned?"Resume the main objective":"Vila do Mirante · Alto da Coruja",
+        at:s.flags.corujasPinned?(objective(true)?.at??posto):compoundGate,
+        select(){s.flags.corujasPinned=!s.flags.corujasPinned;h.write();}
+      }]:[]),
       ...(mission?[{label:mission.label,at:mission.at,select(){delete s.steps.trackedClue;h.write();}}]:[]),
       ...leads.filter(l=>!active||l.at.x!==active.at.x||l.at.z!==active.at.z).map(l=>({label:l.label,at:l.at,select(){s.steps.trackedClue=l.id;h.write();}})),
     ];
@@ -118,8 +126,10 @@ export function startCampaign(h:Hooks) {
     say("Léo","Initials on the visor. An empty box from the same jeweller. Someone came looking for this.");
     say("Nando","Keep the box! Ride down to Posto 6. I know three people who might pick up.");h.write();
   }};
-  function objective():MissionAction|undefined {
+  function objective(ignoreRidgePin=false):MissionAction|undefined {
     const s=state();if(s.ending)return;
+    if(!ignoreRidgePin&&s.flags.corujasPinned&&!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&s.opening!=="bike")
+      return {at:compoundGate,label:"Scout Alto da Coruja",radius:7,use(){s.flags.corujasPinned=false;h.write();}};
     if(s.opening==="bike")return {at:h.bike()??dawn,label:"Get on Léo’s motorcycle",radius:3,use(){h.notice("E · Get on the motorcycle");}};
     if(s.opening==="crash")return crashStop;
     if(s.opening==="briefing")return s.flags.grandeza?briefing:grandezaStop;
@@ -130,7 +140,7 @@ export function startCampaign(h:Hooks) {
     if(state().ending)return [];
     const task=objective();
     const extra=state().opening==="routes"?[...(state().track?routesById[state().track!].actions?.(ctx)??[]:[]),...clues.actions?.(ctx)??[],...compound.actions?.(ctx)??[]]:[];
-    return [...(task?[task]:[]),...extra].filter((a,i,all)=>dist(h.player,a.at)<=(a.radius??4)&&!all.slice(0,i).some(b=>b.label===a.label&&b.at.x===a.at.x&&b.at.z===a.at.z));
+    return [...warning.actions(ctx),...(task?[task]:[]),...extra].filter((a,i,all)=>dist(h.player,a.at)<=(a.radius??4)&&!all.slice(0,i).some(b=>b.label===a.label&&b.at.x===a.at.x&&b.at.z===a.at.z));
   }
   function useAction(a:MissionAction){if(a.holdSeconds){pendingHold={action:a,left:a.holdSeconds};h.notice("Hold F · "+a.label);return;}a.use(ctx);h.write();}
   function interact(){
@@ -144,7 +154,7 @@ export function startCampaign(h:Hooks) {
     const s=state();
     if(talking>0){talking-=dt;if(talking<=0&&!queued.length)h.caption("","");}
     if(talking<=0&&queued.length){const line=queued.shift()!;speak(line.who,line.text);}
-    if(s.ending)return;
+    if(s.ending||warning.update(ctx,dt))return;
     s.minutes=Math.min(deadline,s.minutes+elapsed);
     if(s.minutes>=deadline&&!s.flags.ransomPaid&&!s.flags.ridgeCommitted){s.flags.courierRide=true;courier.update(ctx,dt);return;}
     if(!s.flags.nandoRang&&s.opening==="bike"){
@@ -154,15 +164,13 @@ export function startCampaign(h:Hooks) {
     }
     if(s.minutes>=deadline-60&&!s.flags.deadlineCall){s.flags.deadlineCall=true;say("Nando","One hour, Léo. Check the money. If we go now we can still make the gate.");h.write();}
     if(s.opening==="bike"&&h.ridingBike()){s.opening="crash";say("Nando","Voluntários first. Take the bend easy. What did Lu tell you about that bag?");h.write();}
-    if(s.opening==="crash"&&h.player.mode==="drive"&&h.player.speedKmh>9&&!s.flags.rideChat){
-      journey+=dt;if(journey>7){s.flags.rideChat=true;say("Léo","A bag thrown out of a car. A watch, earrings, one empty box. The missing piece was around her neck.");say("Nando","And you started with the empty box. You always were the one who checked the change.");}
-    }
+    openingRide(ctx,dt,h.ridingBike(),!ring&&!queued.length&&talking<=0);
     if(s.opening==="briefing"&&!s.flags.grandeza&&dist(h.player,grandeza)<35)talkAtGrandeza();
     clues.update?.(ctx,dt);
     compound.update?.(ctx,dt);
     if(s.opening==="routes")for(const system of Object.values(routesById))system.update?.(ctx,dt);
     if(s.opening!=="bike"){
-      if(!routeLocked()&&!queued.length&&talking<=0&&!ring&&(ringIn-=elapsed)<=0){
+      if((s.opening==="routes"||(s.steps.rideBeat??0)>=4)&&!routeLocked()&&!queued.length&&talking<=0&&!ring&&(ringIn-=elapsed)<=0){
         const last=s.steps.lastCaller??-1;
         const available=incoming.map((call,i)=>({call,i})).filter(({call,i})=>i!==last&&(!("track" in call)||call.track===s.track));
         const seen=(i:number)=>s.steps["callCount"+i]??0;
@@ -194,6 +202,6 @@ export function startCampaign(h:Hooks) {
     fired(from:{x:number;y:number;z:number}){const s=state();if(s.opening==="routes"&&s.track&&!s.ending)routesById[s.track].fired?.(ctx,from);},
     blocks:(x:number,z:number,r:number)=>systems.some(s=>s.blocks?.(x,z,r)),
     heightAt(x:number,z:number,from?:number){for(const s of systems){const y=s.heightAt?.(x,z,from);if(y!==undefined)return y;}},
-    dispose(){courier.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
+    dispose(){warning.dispose();courier.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
   };
 }

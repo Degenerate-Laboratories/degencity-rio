@@ -59,7 +59,7 @@ A front room and kitchen open to a balcony over the favela and the bay; behind t
 - `0.01.04` LÉO: It's clean. It's very clean. Take the long way home.
 - `0.01.05` LUANA (PHONE): I can hear the pizza box from here, gato. Twenty minutes.
 - EVENT `phone:hang` · He looks at the screen a second longer, then puts the phone away. The controls are his.
-- EVENT `objective` · **Tidy up, or wait for Luana on the balcony.** Léo can take a quick shower before she arrives. The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.
+- EVENT `objective` · **Tidy up, play a video game, or wait for Luana on the balcony.** Léo can take a quick shower before she arrives. Playing on the TV brings her home immediately.
 - `0.01.06` LÉO (to himself, at the rail): Thirty-seven years old, watching the lane like the dog does. Nobody tell her.
 
 ### 0.02 · Home
@@ -68,6 +68,7 @@ A front room and kitchen open to a balcony over the favela and the bay; behind t
 Luana home with her handbag, hair still wet from the pool. Farofa gets to her first. Léo comes in off the balcony and they meet at its door, the city behind them. Whatever he did or did not pick up is still where it was.
 
 - EVENT `cast:home` · Luana by the balcony door, her handbag on her shoulder; Léo in from the rail.
+- `0.02.13` LUANA (seeing the mess from the doorway, if he chose the video game): Léo. You told me it was clean. Put the controller down and look at this mess.
 - `0.02.01` LUANA (to the dog): Farofa! Oi, meu amor! Did he feed you, or did you two just watch football?
 - `0.02.02` LÉO: He ate before I did. He ate some of mine.
 - `0.02.03` LUANA (arms round his neck): Hmm. You smell like detergent. Did you clean for me, or did you fall in it?

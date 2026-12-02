@@ -95,6 +95,8 @@ export interface SceneContext {
   /** Facts that carry across scenes: `outcome` is "win" or "lose" after the race, and every ask the player
    *  answered is here as `choice:<arg>` with "yes" or "no". */
   readonly flags: Record<string, string>;
+  /** Persist progress inside a playable prologue beat, such as picking something up. */
+  checkpoint(): void;
   /** Resolves after `seconds` of scene time. Resolves at once when the scene is being skipped. */
   wait(seconds: number): Promise<void>;
   /** Resolves on the first frame `test` is true. Skipping the scene (N) resolves it at once, like `wait`. */
@@ -110,6 +112,8 @@ export type Beat = (ctx: SceneContext, row: EventRow) => void | Promise<void>;
 
 /** How one line is played. Everything is optional; a line with no entry plays on the shot the scene is already on. */
 export interface LineStage {
+  /** Whether this take fits the choices the player made earlier. */
+  when?: (flags: SceneContext["flags"]) => boolean;
   /** The camera cuts here as the line starts. A fixed shot with `to` and no `over` moves for as long as the line is held. */
   shot?: Shot;
   /** The crowd clip the speaker plays for the line. */

@@ -1,0 +1,129 @@
+@font-face {
+  font-family: Anton;
+  src: url("../../blog/fonts/anton.woff2") format("woff2");
+  font-display: swap;
+}
+
+#entry {
+  --gold: #ffc21a;
+  --pink: #ff4f6d;
+  --display: Anton, Impact, "Arial Narrow", sans-serif;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, .7fr);
+  grid-template-rows: minmax(0, 2.05fr) minmax(0, 1fr);
+  grid-template-areas: "title copa copa" "title lapa marta";
+  gap: 7px;
+  padding: 7px;
+  background: #090807;
+  color: #fff7e8;
+}
+
+.entry-panel {
+  position: relative;
+  overflow: hidden;
+  background: #322a22;
+}
+.entry-panel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.entry-panel span {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  padding: .28em .7em;
+  color: #0c0a06;
+  background: var(--gold);
+  font: 400 clamp(.7rem, 1.1vw, 1rem)/1.1 var(--display);
+  letter-spacing: .065em;
+  text-transform: uppercase;
+}
+.entry-copa { grid-area: copa; background: #755539; }
+.entry-copa img { object-position: 58% 50%; }
+.entry-lapa { grid-area: lapa; background: #594e44; }
+.entry-lapa img { object-position: 53% 44%; }
+.entry-marta { grid-area: marta; background: #422821; }
+.entry-marta img { object-position: 46% 54%; }
+
+.entry-title {
+  grid-area: title;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(24px, 4vw, 86px);
+  background: #11100e;
+}
+.entry-title h1 {
+  margin: 0;
+  font: 400 clamp(3.3rem, min(6.25vw, 15vh), 8.25rem)/.91 var(--display);
+  text-transform: uppercase;
+}
+.entry-title h1 span { display: block; color: var(--gold); }
+.entry-title p {
+  margin: 1.35rem 0 1.15rem;
+  max-width: 34ch;
+  color: #c9c0b3;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.entry-actions { display: grid; gap: .7rem; max-width: 23rem; min-height: 5rem; }
+#entry #play {
+  justify-self: start;
+  align-self: start;
+  padding: .48em .8em .42em;
+  border: none;
+  border-radius: 0;
+  background: var(--gold);
+  box-shadow: 5px 5px 0 var(--pink);
+  color: #0c0a06;
+  font: 400 clamp(1.15rem, 1.8vw, 1.85rem)/1.05 var(--display);
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+#entry #play:hover, #entry #play:focus-visible {
+  background: #ffdb58;
+  outline: 2px solid #fff7e8;
+  outline-offset: 4px;
+}
+
+#load { color: #e8dece; font-size: .86rem; line-height: 1.4; }
+#load:empty, .entry-progress { display: none; }
+#entry[data-launching] #play { display: none; }
+#entry[data-launching] .entry-progress {
+  display: grid;
+  grid-template-columns: 1fr 3ch;
+  align-items: center;
+  gap: .8rem;
+  margin-top: .3rem;
+  color: var(--gold);
+  font: 400 1rem/1 var(--display);
+}
+.entry-progress progress {
+  width: 100%;
+  height: .6rem;
+  border: 0;
+  background: #37322b;
+  color: var(--gold);
+  accent-color: var(--gold);
+}
+.entry-progress progress::-webkit-progress-bar { background: #37322b; }
+.entry-progress progress::-webkit-progress-value { background: var(--gold); }
+.entry-progress progress::-moz-progress-bar { background: var(--gold); }
+
+@media (max-width: 760px) {
+  #entry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(75px, 1.35fr) auto minmax(60px, .8fr);
+    grid-template-areas: "copa copa" "title title" "lapa marta";
+    overflow: auto;
+  }
+  .entry-title { padding: clamp(16px, 5vw, 30px); }
+  .entry-title h1 { font-size: clamp(2.1rem, 9vw, 4.1rem); }
+  .entry-title h1 span { display: inline; }
+  .entry-title p { margin: .75rem 0 .8rem; }
+  .entry-actions { min-height: 3rem; }
+}

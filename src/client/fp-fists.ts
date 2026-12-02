@@ -98,7 +98,10 @@ export async function createFpFists(root: T.Object3D) {
       const o = i * 10, [a, b] = arm.lengths;
       W.fromArray(p, o).applyMatrix4(toPose); fore.fromArray(p, o + 3).applyQuaternion(poseTurn);
       want.fromArray(p, o + 6).normalize().premultiply(poseTurn);
-      if (i === 1 && prop) { prop.position.copy(W); prop.quaternion.copy(want); }
+      if(i===1){
+        gauze.position.copy(W);gauze.quaternion.copy(want);
+        if(prop){prop.position.copy(W);prop.quaternion.copy(want);}
+      }
       want.multiply(arm.offset);
       E.copy(W).addScaledVector(fore, -b); S.copy(anchors[i]).sub(E).setLength(a).add(E);
       arm.upper.position.copy(S).applyMatrix4(inPose(arm.upper.parent!, m).invert());
@@ -124,7 +127,14 @@ export async function createFpFists(root: T.Object3D) {
     });
   }
 
+  const gauze=new T.Group(),cloth=new T.MeshStandardMaterial({color:0xe9e0c9,roughness:1});
+  const weave=new T.TorusGeometry(.043,.008,7,20).rotateY(Math.PI/2);
+  for(const x of [.023,.033,.043,.053,.063]){
+    const wrap=new T.Mesh(weave,cloth);wrap.position.set(x,-.007,-.009);wrap.scale.set(1,.84,.83);gauze.add(wrap);
+  }
+  gauze.visible=false;rig.add(gauze);
   return {
+    bandage(on:boolean){gauze.visible=on;},
     /** A pose held in place of the guard and the strikes, in the bake's layout (per side: wrist, forearm direction, hand
      *  frame). The phone uses it (fp-phone.ts). */
     pose: undefined as Float32Array | undefined,

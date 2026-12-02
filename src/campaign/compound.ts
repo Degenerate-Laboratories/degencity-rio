@@ -17,14 +17,15 @@ export function compoundHeight(x:number,z:number) {
   return Math.abs(x-ridge.x)<67&&Math.abs(z-ridge.z)<30?activeSet?.heightAt(x,z):undefined;
 }
 export function compoundBlocks(x:number,z:number,r:number) {
-  return Math.abs(x-ridge.x)<39+r&&Math.abs(z-ridge.z)<31+r&&!!activeSet?.blocks(x,z,r);
+  return Math.abs(x-ridge.x)<39+r&&Math.abs(z-ridge.z)<52+r&&!!activeSet?.blocks(x,z,r);
 }
 const posts:[string,string,number,number,number,number?][]=[
   ["bell","coruja-rider",-30,23,.1],["hut","coruja-young",-20,19,1.02],
   ["tower","coruja-young",32,23,.7,9.39],["cars","coruja-rider",-12,11,.45],
   ["yard","coruja-lieutenant",5,14,1.6],["hall","coruja-big",-5,.4,0],
   ["safe","coruja-young",4,-5,0],["annex","coruja-big",14,-6,1],
-  ["east","coruja-rider",28,3,1.45],
+  ["east","coruja-rider",28,3,1.45],["approach-left","coruja-big",-34,31,0],["approach-right","coruja-rider",-25,31,0],
+  ["lane","coruja-young",39,9,1.5],["roof-lookout","coruja-lieutenant",30,27,0,4.6],
 ];
 const post=(key:string,skin:string,x:number,z:number,yaw:number,height=0):GuardPost=>({...mark(x,z,key),key:"ridge-"+key,skin,yaw,height});
 const fightMark=mark(-4,9,"Alto da Coruja · courtyard");
@@ -111,7 +112,7 @@ export function createCompound():MissionRoute{
     actions(ctx){
       if(ctx.state.opening!=="routes" || ctx.state.ending)return [];
       const f=ctx.state.flags,inside=f.rivalAssault||f.policeAssault,actions:MissionAction[]=[];
-      if(!f.ridgeEast&&!f.ridgeCommitted)actions.push(openEast);
+      if(!f.ridgeEast&&!f.ridgeCommitted&&inside)actions.push(openEast);
       if(inside && !f.ridgeNoiseOff)actions.push(act(gen,"Switch off the yard alarm",c=>{c.state.flags.ridgeNoiseOff=true;c.say("Léo","The yard’s gone quiet. Farofa can hear me now.");c.save();}));
       if(inside && !f.farofaFree)actions.push(freeDog);
       if(inside && f.tomeKey && !f.luanaFree)actions.push(freeGirl);

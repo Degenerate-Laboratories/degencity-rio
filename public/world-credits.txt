@@ -15,7 +15,9 @@ Architectural details, boulevard planting, estate, party yacht and terminal scen
 
 Blue five-door compact hatchback by Innerscene, CC0 1.0.
 https://www.innerscene.com/tools/library/3d-parts/blue-five-door-compact-hatchback-5b95b2a0
-Loading illustrations supplied by the project creator for this game.
+Character illustrations supplied by the project creator for this game.
+The title uses original DegenCity Rio Copacabana promotional artwork (OpenAI ImageGen) and project-captured gameplay.
+Anton typeface by The Anton Project Authors, SIL Open Font License 1.1 (loading/anton-OFL.txt).
 
 Meshoptimizer decoder, Copyright (C) 2016–2026 Arseny Kapoulkine, MIT (terms below).
 

@@ -14,7 +14,7 @@ page.on("console",m=>{if(m.type()==="error" || m.text().includes("Street cast un
 const url=new URL(base);url.searchParams.set("freeroam","1");
 if(backend==="webgl2")url.searchParams.set("renderer","webgl2");
 async function play(){
-  await page.getByRole("button",{name:"Play",exact:true}).click({timeout:60000});
+  await page.locator("#play").click({timeout:60000});
   await page.locator("#hud").waitFor({timeout:120000});
   await page.waitForFunction(()=>window.__streetLife?.crowd.actors().length===10,null,{timeout:120000});
 }
@@ -97,7 +97,7 @@ try {
   } else console.log("offline skipped: dev server has no service worker");
   const story=new URL(url);story.searchParams.set("story","1.01");
   await page.goto(story.href,{waitUntil:"domcontentloaded"});
-  await page.getByRole("button",{name:"Play",exact:true}).click();
+  await page.locator("#play").click();
   await page.waitForFunction(()=>window.__story?.scene==="1.01" && window.__raceVenues?.stats().cast.length===26,null,{timeout:120000});
   // Own the slot first, so only the campaign's disarm can keep the key from drawing it.
   await page.evaluate(()=>{const g=window.__gun;g.grant("minigun");g.equip(0);});
@@ -105,7 +105,7 @@ try {
   assert.equal(await page.evaluate(()=>window.__gun.held),0);
   story.searchParams.set("story","1.03");
   await page.goto(story.href,{waitUntil:"domcontentloaded"});
-  await page.getByRole("button",{name:"Play",exact:true}).click();
+  await page.locator("#play").click();
   await page.waitForFunction(()=>window.__castPeople && [...window.__castPeople].filter(p=>p.kind==="story passenger" && p.actor && p.visible).length===2,null,{timeout:120000});
   const passengers=await page.evaluate(()=>[...window.__castPeople].filter(p=>p.kind==="story passenger").map(p=>p.id).sort());
   assert.deepEqual(passengers,["leo","lia"]);

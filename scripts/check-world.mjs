@@ -34,24 +34,18 @@ try {
     if(id==="arches")await page.waitForFunction(()=>document.querySelector("#place").textContent==="Arcos da Lapa");
   }
 
-  // Hold the dynamic world module until the document slideshow has changed twice.
-  // Clicking while it is held exercises the entry queue on a genuinely cold boot.
+  // Hold the world module so the title art and campaign control must work on their own.
   let releaseWorld;
   const held=new Promise(resolve=>{releaseWorld=resolve;});
   await page.route(/\/assets\/main-[^/]+\.js$/,async route=>{await held;await route.continue();});
   await page.goto(url.href,{waitUntil:"commit"});
-  await page.waitForFunction(()=>document.querySelector("#slide")?.naturalWidth>0);
-  const slides=[await page.locator("#slide").getAttribute("data-slide")];
-  for(let i=0;i<2;i++){
-    await page.waitForFunction(prev=>document.querySelector("#slide").dataset.slide!==prev,slides.at(-1));
-    slides.push(await page.locator("#slide").getAttribute("data-slide"));
-  }
-  assert.equal(new Set(slides).size,3);
+  await page.waitForFunction(()=>[...document.querySelectorAll("#entry img")].every(img=>img.naturalWidth>0));
   assert.equal(await page.locator("#entry").isVisible(),true);
-  await captureFrame("cast");
-  await page.getByRole("button",{name:"Play",exact:true}).click();
+  await captureFrame("entry");
+  await page.getByRole("button",{name:"Play Campaign",exact:true}).click();
   assert.equal(await page.locator("#play").isDisabled(),true);
   assert.match(await page.locator("#load").textContent(),/^Loading Rio…/);
+  assert.equal(await page.locator("#load-progress").isVisible(),true);
   releaseWorld();
   await page.locator("#hud").waitFor({timeout:120000}).catch(async error=>{
     console.error("Boot diagnostics",await page.locator("#entry").evaluate(e=>({text:e.innerText,queued:e.dataset.playRequested,canvas:document.querySelector("#view").dataset})),{errors,consoleErrors,networkFailures,warnings:[...warnings]});
@@ -90,7 +84,7 @@ try {
   await page.unrouteAll({behavior:"wait"});
   await context.setOffline(true);
   await page.reload({waitUntil:"domcontentloaded"});
-  await page.getByRole("button",{name:"Play",exact:true}).click();
+  await page.locator("#play").click();
   await page.locator("#hud").waitFor({timeout:120000});
   await travel("marina");
   assert.equal((await state()).mode,"foot");

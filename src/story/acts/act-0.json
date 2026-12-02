@@ -62,8 +62,8 @@
         {
           "kind": "event",
           "family": "objective",
-          "note": "Tidy up, or wait for Luana on the balcony. Léo can take a quick shower before she arrives. The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.",
-          "strong": "Tidy up, or wait for Luana on the balcony."
+          "note": "Tidy up, play a video game, or wait for Luana on the balcony. Léo can take a quick shower before she arrives. Playing on the TV brings her home immediately.",
+          "strong": "Tidy up, play a video game, or wait for Luana on the balcony."
         },
         {
           "kind": "line",
@@ -85,6 +85,13 @@
           "family": "cast",
           "arg": "home",
           "note": "Luana by the balcony door, her handbag on her shoulder; Léo in from the rail."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.13",
+          "speaker": "LUANA",
+          "note": "seeing the mess from the doorway, if he chose the video game",
+          "text": "Léo. You told me it was clean. Put the controller down and look at this mess."
         },
         {
           "kind": "line",

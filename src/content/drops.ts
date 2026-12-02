@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'farofa-and-the-controller', date: '2026-12-02', status: 'draft', order: 15, topic: 'Campaign',
+    title: 'Farofa and the controller',
+    hook: 'Léo told Luana the apartment was clean. Pick up the controller with the dishes still out and she gets home in time to catch him.',
+    play: { label: 'Visit the apartment', href: '/play/' },
+    stack: ['Three.js', 'OpenGame SDK'],
+    how: ['Pet Farofa from the action wheel to earn Good Boy. The apartment now saves each cleanup choice as you make it.'],
+    broke: ['Opening the jam entry in a second tab brought back the opening camera even though Chrome had kept the game’s browser storage. Rio had waited until dawn to write a story checkpoint.'],
+    links: [], thread: [],
+  },
+  {
     id: 'leos-first-ride', date: '2026-12-02', status: 'draft', order: 14, topic: 'Campaign',
     title: 'The ride down from Santa Marta',
     hook: 'At dawn Léo finds his motorcycle by the kerb. Nando climbs on behind him with three people to call and one question about the empty jewellery box.',
@@ -38,6 +48,31 @@ export const drops: Drop[] = [
     how: ['The player drives through the opening conversation. Hold Tab to answer a call, read the evidence or put a lead on the map.'],
     broke: ['The first bike placement faced a shutter. Moving it to Rua Oswaldo Seabra gave Léo a visible bike and room to take the first bend. A timed ride also exposed how little the dispatches paid for the distance. Four deliveries now cover the ransom.'],
     links: [], thread: [{text: 'At dawn Léo takes the handlebars and Nando gets the passenger seat. The first ride leads to three ways to bring Luana and Farofa home. https://degencity.ai/play/'}],
+  },
+  {
+    id: 'luanas-pendant', date: '2026-12-02', status: 'published', order: 13, topic: 'Character art',
+    title: 'Luana’s pendant, from Meshy to the screen',
+    hook: 'Léo finds a gold watch, earrings and an empty jewelry box in Luana’s bag. When she steps into the doorway, the player gets a moment to spot the missing piece.',
+    video: {
+      file: 'luana-meshy.mp4', poster: 'luana-meshy.jpg',
+      alt: 'Léo looks into the empty box. Luana’s wardrobe drawing, rotating Meshy model and Blender facial tests lead into the scene where she wears the pendant.',
+      caption: 'The actual image used for Meshy, a turntable of its original export, the facial rig tests and the scene captured in the browser. Turn on sound to hear Léo and Luana.',
+    },
+    play: { label: 'Play the prologue', href: '/play/' },
+    stack: ['Meshy 7.1', 'Blender', 'Three.js'],
+    how: [
+      'We started with one full-length drawing of Luana in the outfit she wears at home. The square pendant sits against the light fabric. That small patch of contrast matters in the doorway, where the player sees Luana from across the room.',
+      'We gave Meshy the drawing as its only image input. Image to 3D produced the textured mesh you see turning in the clip. We passed that model to Meshy’s auto-rigger, set her height to 1.70 metres and included the fingers. Watch the pendant as the model turns sideways.',
+      'The close-up needed a second pass in Blender. We marked the lips and eyelids, shaped the vowels and blinks, then exported the speaking rig. In the browser, Luana brings her hand to her chest as she says, “Don’t look at me like that.” The player has already seen the empty box.',
+    ],
+    broke: [
+      'An early shower camera aimed too low. We set its height from the rig’s head and hand positions, then replayed the bag search in Chrome. We also tested the scene with the detailed face file blocked. Luana still appeared in the doorway wearing the wrap and pendant.',
+    ],
+    links: [{ label: 'OpenGame Game Jam #1', href: 'https://opengame.io/jam' }],
+    thread: [{
+      text: `Léo finds an empty jewelry box. Then Luana walks in wearing the answer. I used @MeshyAI to turn her wardrobe drawing into a rigged 3D character for DegenCity Rio, then shaped her lips and blinks in Blender. #OpenGameJam ${site}/devblog/luanas-pendant/`,
+      media: 'luana-meshy.mp4',
+    }],
   },
   {
     id: 'the-gold-chain', date: '2026-12-02', status: 'draft', order: 12, topic: 'Campaign',

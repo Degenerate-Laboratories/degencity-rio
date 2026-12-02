@@ -9,6 +9,14 @@ The phone keeps the three leads, clues, work dispatches and conversations togeth
 The police track reaches The Yacht, the Tabajaras track reaches The Chair, and the independent track reaches Fetch. Duda pays R$25,000 per completed dispatch. The six jobs repeat. Four dispatches cover the ransom on their own. Once the money is ready, call Tomé, then ride up or meet his driver at the assigned pickup for a twenty-game-minute transfer. The design estimates below predate the timed bike check.
 
 
+## Opening ride and early scouting
+
+The opening ride schedules four exchanges off time spent moving. Tomé calls with Luana on the line, Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Vila do Mirante is a fictional hillside settlement below Alto da Coruja. The map can route there from dawn. The outer gate stays closed before the assault routes. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
+
+## QA console
+
+Type **/** then **X** and enter a code. Codes cover the prologue scenes, campaign branches and encounters, deadline, cash and selected weapons. The console reloads into an isolated per-tab save. The exit code reloads the regular campaign. Generate codes with `node tools/create-rio-qa-codes.mjs`. Read your copy in the ignored `.env.rio-cheats`. The browser ships SHA-256 digests and command names. This keeps plaintext codes out of the bundle. Someone who can change the client can still bypass the checks.
+
 **Measured in the browser.** Both ridge approaches were driven with city vehicle physics. Walking crossed the east wicket while the front gate and west wall stayed solid. The old west lookout disappeared behind the terrain. C1 now sights the southeast owl banner from the balcony landing, 279.7 m away. The courtyard floor is at 335.85 m in the engine.
 
 Four stock dispatches and their return legs covered 9.1 km in two timed driving and walking sessions. Movement took about 20 minutes including a five-minute delay at a kerb. That leaves about 19 minutes for the opening, conversations, rendezvous and finale. The payout is calibrated against this run. A first-time player’s uninterrupted dawn-to-Fetch time is still unmeasured.

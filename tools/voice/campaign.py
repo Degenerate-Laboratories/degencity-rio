@@ -13,7 +13,7 @@ OUT=ROOT/"public/sound/campaign"
 INDEX=ROOT/"src/campaign/voice-index.json"
 WORK=story.VOICES/"campaign-takes"
 # Previously designed Rio ensemble voices are also cast in the smaller roles.
-ROLES={"Nando":"nando/A","Duda":"duda/A","Rider":"rafa/A","Ferraz":"ferraz/A","Pinho":"beto/A",
+ROLES={"Mãe":"joana/A","Nando":"nando/A","Duda":"duda/A","Rider":"rafa/A","Ferraz":"ferraz/A","Pinho":"beto/A",
        "Seu Aurélio":"gilvan/A","Aurélio":"gilvan/A","Seu Moacir":"serginho/A",
        "Collector":"caixa/A","Coruja lookout":"caio/A","Kiosk owner":"marlene/A",
        "Luz":"marlene/A","Dona Bete":"joana/A","Sabiá":"caio/A","Marcher":"carol/A","Teo":"rafa/A","Ícaro":"davi/A","Ícaro’s voicemail":"bia/A"}
@@ -31,6 +31,8 @@ def run():
         who,text=row["who"],row["text"]
         if who not in voices:return
         req={"text":text,"model_id":story.SPEECH,"seed":71,"language_code":"en"}
+        if who=="Luana" and row["text"].startswith(("Léo? I'm here","Don't come alone")):
+            req.update(model_id="eleven_v3",text="[breathless] "+text)
         pioneer=who in ROLES
         if pioneer:req={"text":text,"voice_id":voices[who]}
         stamp=hashlib.sha256(json.dumps([voices[who],req],sort_keys=True).encode()).hexdigest()[:16]

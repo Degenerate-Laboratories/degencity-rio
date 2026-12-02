@@ -12,6 +12,7 @@
     if (!entry || entry.dataset.playManaged || play.disabled) return;
     // Preserve the first press and its audio activation while the entry modules download.
     entry.dataset.playRequested = "true";
+    entry.dataset.launching = "";
     play.disabled = true;
     const status = document.getElementById("load");
     if (status) status.textContent = "Loading Rio…";
@@ -23,11 +24,37 @@
   }, true);
 </script>
 <link rel="stylesheet" href="/src/client/world.css">
+<link rel="stylesheet" href="/src/client/entry.css">
 </head>
 <body>
 <main id="game">
 <canvas id="view" tabindex="-1" aria-label="Explore Rio de Janeiro"></canvas>
-<section id="entry" aria-labelledby="title"><div class="montage" data-montage><img id="slide" src="./loading/leo.webp" data-slide="leo" alt="Léo Viana" fetchpriority="high"></div><div class="intro"><h1 id="title">DegenCity <i>Rio</i></h1><p>Contains graphic fictional violence, gore and crime.</p><button id="play">Play</button><span id="load" role="status"></span></div></section>
+<section id="entry" aria-labelledby="title">
+  <div class="entry-panel entry-copa">
+    <img src="/src/client/entry-art/copacabana.webp" alt="Footvolley on Copacabana’s mosaic promenade" fetchpriority="high">
+    <span aria-hidden="true">Copacabana</span>
+  </div>
+  <div class="entry-panel entry-lapa">
+    <img src="/src/client/entry-art/lapa.webp" alt="The white Arcos da Lapa in the game" fetchpriority="low">
+    <span aria-hidden="true">Lapa</span>
+  </div>
+  <div class="entry-panel entry-marta">
+    <img src="/src/client/entry-art/santa-marta.webp" alt="Léo and Luana’s house in Santa Marta in the game" fetchpriority="low">
+    <span aria-hidden="true">Santa Marta</span>
+  </div>
+  <div class="entry-title">
+    <h1 id="title">DegenCity <span>Rio</span></h1>
+    <p>Contains graphic fictional violence, gore and crime.</p>
+    <div class="entry-actions">
+      <button id="play" type="button">Play Campaign</button>
+      <div class="entry-progress">
+        <progress id="load-progress" aria-label="Loading Rio" max="100" value="0"></progress>
+        <output id="load-percent" aria-hidden="true">0%</output>
+      </div>
+      <span id="load" role="status"></span>
+    </div>
+  </div>
+</section>
 <div id="hud" hidden>
   <div id="hurt"></div>
   <div class="location"><strong id="place"></strong><span id="street"></span><span id="clock"></span></div>
@@ -43,9 +70,10 @@
 </div>
 <dialog id="map" aria-labelledby="map-title"><div class="sheet">
   <header><h2 id="map-title">Rio de Janeiro</h2><button id="resume">Resume</button></header>
+  <p id="save-status" role="status" hidden></p>
   <div class="sheet-body"><nav id="places" aria-label="Travel to district"></nav>
   <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive">Travel here</button></div></div>
   <footer><button id="restart">Restart district</button><button id="sound" aria-pressed="true">Sound on</button><label id="look-pick">Character <select id="look"></select></label><button id="new-game" title="Start over: R$ 100 and bare hands. Progress is kept only in this browser.">New game</button><button id="chaos" aria-pressed="false" title="The police hit hard and keep coming. How long can you last?">Chaos off</button><button id="water" aria-pressed="false" title="Full ocean, breakers and underwater effects. Reloads the game.">Advanced water off</button>
   <details><summary>Controls &amp; credits</summary><p>WASD to move or drive. Mouse or arrow keys to look on foot. Shift to run, or nitro in a car. E beside a vehicle door to take the wheel. Stop and press E to get out. Space to handbrake. B to sound the horn. Click to fire, right button to aim down the sights, R to reload. Hold Tab and move the mouse to select a weapon. Scroll or use the arrow keys to change pages. Keys 1–0 select the ten quick slots, Q puts the weapon away. F to rob the person in front of you, or at the gun shop, the club and the paint booth (in the car). P for the phone. M to open or close the map.</p><p id="credits"></p><p id="offline"></p></details></footer>
 </div></dialog>
-</main><script defer src="./loading/montage.js"></script><script type="module" src="/src/client/loading.ts"></script></body></html>
+</main><script type="module" src="/src/client/loading.ts"></script></body></html>

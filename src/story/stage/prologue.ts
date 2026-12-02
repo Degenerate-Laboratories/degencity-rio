@@ -1,4 +1,5 @@
 import {buzz} from "../../client/phone-ring";
+import {earnGoodBoy} from "../../client/good-boy";
 // Where the prologue happens: Léo and Luana's house at the top of Santa Marta (src/client/casa.ts) and the lane below
 // it. Places are in the house's own frame (x across the front, +z out over the balcony, the floor at 0) and turned
 // into world metres here.
@@ -117,6 +118,11 @@ const set = (door: boolean, bag: boolean, messy?: boolean) => () => {
   if (messy) for (const piece of casaProps.mess) piece.visible = true;
 };
 
+export const cleanedClutter = () => casaProps.mess.filter(piece => !piece.visible).map(piece => piece.name);
+export function restoreClutter(cleaned: string[]) {
+  for (const piece of casaProps.mess) piece.visible = !cleaned.includes(piece.name);
+}
+
 // Tab is the wheel of things to do. The HUD takes the key before anything else hears it, so this listens on the way down.
 let tabbed = false;
 window.addEventListener("keydown", event => { if (event.code === "Tab") tabbed = true; }, true);
@@ -129,33 +135,28 @@ async function pet(ctx: SceneContext) {
   put("leo", ...knee, toward(knee, dog), "crouch");
   ctx.cut(shot([1.7, .85, 1.5], [.1, .5, 3.1]));
   casaProps.pet();
+  if (earnGoodBoy()) ctx.ui.hint("Achievement unlocked · Good Boy");
   bark();
   await ctx.ui.black(false, .25);
   await ctx.wait(3.6);
   await ctx.ui.black(true, .25);
+  ctx.ui.hint("");
   strike();
   ctx.rig.release(); controller.setActive(true); ctx.world.hud(true);
   await ctx.ui.black(false, .25);
 }
 
-// A few minutes of his game, from the settee. F puts the controller down.
+// As soon as Léo settles in with the controller, Luana gets home.
 async function game(ctx: SceneContext) {
-  const { controller } = ctx.world;
-  await ctx.ui.black(true, .25);
-  controller.setActive(false); ctx.world.hud(false);
+  ctx.flags.homeArrival = casaProps.mess.some(piece => piece.visible) ? "tv-mess" : "tv-clean";
+  ctx.checkpoint();
+  ctx.world.actions();
+  ctx.world.controller.setActive(false);
+  ctx.world.hud(false);
+  ctx.ui.objective();
   ctx.cut(shot([-3.35, 1.05, 2.35], [-4.2, 1.02, 4.0]));
   casaProps.tv(true);
-  await ctx.ui.black(false, .25);
-  ctx.ui.hint("F · Put the controller down");
-  let over = false; pressed = false;
-  void ctx.wait(14).then(() => { over = true; });
-  await ctx.until(() => over || pressed);
-  pressed = false;
-  ctx.ui.hint("");
-  await ctx.ui.black(true, .25);
-  casaProps.tv(false);
-  ctx.rig.release(); controller.setActive(true); ctx.world.hud(true);
-  await ctx.ui.black(false, .25);
+  await ctx.wait(.45);
 }
 
 // A brief first-person shower before she gets home. Afterwards he can finish
@@ -184,8 +185,7 @@ function stopShower() {
 }
 
 // Sunday evening, and the game's controls. The weekend's mess is his to pick up or leave, the dog is there to pet and
-// the television to play on: the wheel (Tab) offers them. Either way the scene goes on when he waits for her at the
-// balcony rail.
+// the television to play on: the wheel (Tab) offers them. Both the balcony and the television bring Luana home.
 const tidy: Beat = async (ctx, row) => {
   const { controller } = ctx.world, total = casaProps.mess.length, from = { x: controller.state.x, z: controller.state.z };
   let shown = "", todo = "", walked = false;
@@ -202,7 +202,7 @@ const tidy: Beat = async (ctx, row) => {
     await ctx.until(() => {
       const me = controller.state, at = local(me), left = casaProps.mess.filter(piece => piece.visible);
       walked ||= Math.hypot(me.x - from.x, me.z - from.z) > 1.2;
-      const text = left.length ? `${row.strong} ${total - left.length} of ${total} picked up.` : "Wait for Luana on the balcony.";
+      const text = left.length ? `${row.strong} ${total - left.length} of ${total} picked up.` : "Play a video game or wait for Luana on the balcony.";
       if (text !== shown) ctx.ui.objective(shown = text);
       const far = (piece: { position: { x: number; z: number } }) => Math.hypot(piece.position.x - at.x, piece.position.z - at.z);
       const piece = left.sort((a, b) => far(a) - far(b))[0], reach = piece && far(piece) <= 1.5;
@@ -214,7 +214,10 @@ const tidy: Beat = async (ctx, row) => {
       const took = pressed;
       pressed = false;
       if (took && bath) todo = "shower";
-      else if (took && reach) piece.visible = false;
+      else if (took && reach) {
+        piece.visible = false;
+        ctx.checkpoint();
+      }
       return !!todo || took && !reach && rail;
     });
     ctx.ui.hint("");
@@ -222,7 +225,7 @@ const tidy: Beat = async (ctx, row) => {
     const what = todo; todo = "";
     if (what === "shower") await showerBeforeDinner(ctx);
     else if (what === "pet") await pet(ctx);
-    else await game(ctx);
+    else { await game(ctx); break; }
     shown = "";
   }
   ctx.world.actions();
@@ -296,7 +299,8 @@ export const prologueStage: Record<string, SceneStage> = {
   // Léo alone on his balcony at dusk, the city in front of him and the weekend's mess behind.
   "0.01": {
     enter: set(false, false, true),
-    at: standing(-1.8, 5.9, 0), car, hour: DUSK, weather: "clear", leave: () => { stopShower(); strike(); },
+    at: standing(-1.8, 5.9, 0), car, hour: DUSK, weather: "clear", leave: () => { casaProps.tv(false); stopShower(); strike(); },
+    lines: { "0.01.06": { when: flags => !flags.homeArrival } },
     on: { "shot:arrive": arrive, "phone:ring": ring, "phone:hang": hang, objective: tidy },
   },
   // Luana is home. The two of them at the balcony door, the city behind them, seen from the kitchen.
@@ -307,7 +311,10 @@ export const prologueStage: Record<string, SceneStage> = {
     shot: HOME,
     // The room while she greets the dog and when she goes; between, each of them from beside the other.
     lines: {
-      "0.02.02": { shot: HIM2, mood: { happy: .3 } }, "0.02.03": { shot: HER2, mood: { happy: .5 } }, "0.02.04": { shot: HIM2 }, "0.02.05": { shot: HER2 },
+      "0.02.13": { when: flags => flags.homeArrival === "tv-mess", shot: glide(shot([-3.25, 1.5, 2.9], [-1.5, 1.25, 4.25], 48), HER2), toward: "leo", mood: { angry: .3 } },
+      "0.02.01": { shot: HOME, mood: { happy: .3 } },
+      "0.02.02": { shot: HIM2, mood: { happy: .3 } }, "0.02.03": { when: flags => flags.homeArrival !== "tv-mess", shot: HER2, mood: { happy: .5 } },
+      "0.02.04": { when: flags => flags.homeArrival !== "tv-mess", shot: HIM2 }, "0.02.05": { shot: HER2 },
       "0.02.06": { shot: HIM2 }, "0.02.07": { shot: HER2 }, "0.02.08": { shot: HER2, mood: {} }, "0.02.09": { shot: HIM2, mood: {} },
       "0.02.10": { shot: HER2, mood: { sad: .4 } }, "0.02.11": { shot: HIM2, mood: { happy: .3 } }, "0.02.12": { shot: HOME, mood: { happy: .6 } },
     },

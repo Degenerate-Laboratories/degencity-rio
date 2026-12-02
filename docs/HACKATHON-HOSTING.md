@@ -33,7 +33,13 @@ make deploy
 
 The Worker handles `degencity.ai/*`. Existing bookmarks under `/rio/` lead to their corresponding root paths and preserve query strings. Old game links at `/rio.html` and under `/cities/rio` lead to `/play/`. Cloudflare serves the published assets, including review exhibits, the devblog and milestone permalinks. Missing paths return HTTP 404 and unsupported methods on legacy paths return HTTP 405. [Cloudflare static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
 
-After deployment, run `node scripts/check-hosting.mjs https://degencity.ai/` to check the direct apex response, public entries, legacy bookmarks and missing pages. In the browser, follow Play through the montage, travel to another district, then reload offline after installation. Record the Worker version and public smoke-test results in the local devlog.
+After deployment, run `node scripts/check-hosting.mjs https://degencity.ai/` to check the direct apex response, public entries, legacy bookmarks and missing pages. In the browser, follow Play through the illustrated campaign loading screen, travel to another district, then reload offline after installation. Record the Worker version and public smoke-test results in the local devlog.
+
+## OpenGame entry and load stages
+
+The OpenGame package opens the game’s own `index.html`. Its title screen uses the public site’s Anton type, black panels and yellow and pink accents. It shows the original Copacabana concept art beside in-game views of Lapa and Santa Marta. Play Campaign starts the same single-player campaign. The site’s Play shortcut still uses `/play/?start=1` so one click takes the player into the campaign.
+
+OpenGame tests for a visible frame within 30 seconds. Its separate performance targets are under 10 seconds to the first playable frame and under 50 MB before that frame. The title is available during world initialization. The progress bar advances on completed boot stages and the SDK still reports `og.ready()` when the game starts. [OpenGame requirements](https://opengame.io/rules#performance)
 
 ## Roll back a deployment
 

@@ -1,6 +1,6 @@
 # Loading-screen cast artwork
 
-The nine cast sheets were supplied for this game on November 18, 2026. Their approved uses are the loading montage and character development. Original PNGs measure 1536 × 1024. The published WebP slides preserve the complete compositions.
+The nine cast sheets were supplied for this game on November 18, 2026. Their approved uses include the original loading montage and character development. The standalone entry now uses Copacabana art and in-game stills. Original PNGs measure 1536 × 1024. The published WebP slides preserve the complete compositions.
 
 [Source filenames, SHA-256 hashes and character crop offsets](../../scripts/cast-sources.json) · [Slide order and dimensions](../../public/loading/cast.json)
 

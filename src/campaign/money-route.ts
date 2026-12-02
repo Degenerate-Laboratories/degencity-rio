@@ -1,5 +1,6 @@
 // Duda pays for finished runs. Local progress belongs to the soft account, including a parcel already on the bike.
 import {casaProps} from "../client/casa";
+import {earnGoodBoy} from "../client/good-boy";
 import {dudaStand,evidenceNotes,jeweller,place} from "./clues";
 import {compoundGate} from "./coruja-set";
 import {exhibit,exhibitStreet} from "./evidence-art";
@@ -152,7 +153,10 @@ function moneyObjective(ctx:CampaignContext):MissionAction|undefined{
     if(ctx.state.steps.fetchPhase!==2)return;
     return {at:fetchCorner,radius:2.9,label:"Go home with Farofa and throw his ball",use:c=>{
       if(c.player.mode!=="foot"){c.say("Léo","Come on, Farofa. Upstairs.");return;}
-      if(c.state.steps.fetchPhase===2){c.state.steps.fetchPhase=3;casaProps.tv(false);c.save();}
+      if(c.state.steps.fetchPhase===2){
+        if(earnGoodBoy())c.notice("Achievement unlocked · Good Boy");
+        c.state.steps.fetchPhase=3;casaProps.tv(false);c.save();
+      }
     }};
   }
   if(ctx.state.flags.ridgeCommitted)return;
