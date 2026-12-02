@@ -48,6 +48,18 @@ function buzz() {
   for (const at of [0, .45]) { gain.gain.setTargetAtTime(.05, t + at, .01); gain.gain.setTargetAtTime(0, t + at + .3, .02); }
   hum.connect(gain).connect(out); hum.start(t); hum.stop(t + 1);
 }
+// The shower running behind the bathroom door: hissing noise, until the returned function is called.
+function shower() {
+  const out = cityOutput(), ctx = out.context, noise = ctx.createBufferSource(), band = ctx.createBiquadFilter(), gain = ctx.createGain();
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  noise.buffer = buffer; noise.loop = true;
+  band.type = "bandpass"; band.frequency.value = 2600; band.Q.value = .5;
+  gain.gain.value = 0; gain.gain.setTargetAtTime(.035, ctx.currentTime, .4);
+  noise.connect(band).connect(gain).connect(out); noise.start();
+  return () => { gain.gain.setTargetAtTime(0, ctx.currentTime, .25); noise.stop(ctx.currentTime + 1.5); };
+}
+let water = () => {};
 // Farofa's bark, from the recordings in public/sound/home.
 const barks: AudioBuffer[] = [];
 function bark() {
@@ -232,12 +244,13 @@ export const prologueStage: Record<string, SceneStage> = {
     shot: shot([1.5, 1.55, 1.0], [-1.9, 1.2, 4.4]),
     on: {
       "cast:home": async (ctx) => { put("leo", ...LEO, toward(LEO, LUANA)); put("luana", ...LUANA, toward(LUANA, LEO)); await ctx.wait(.4); },
-      "door:bathroom": async (ctx) => { casaProps.bag!.visible = true; strike(); await ctx.wait(1); },
+      "door:bathroom": async (ctx) => { casaProps.bag!.visible = true; strike(); casaProps.shower(true); await ctx.wait(1); },
     },
   },
   // Alone with the bag on the kitchen table, the shower running.
   "0.03": {
-    enter: set(false, true),
+    enter: () => { set(false, true)(); casaProps.shower(true); water = shower(); },
+    leave: () => { casaProps.shower(false); water(); },
     at: standing(.9, 1.3, Math.PI / 2), car, hour: NIGHT - 2, weather: "clear",
     on: { objective: async (ctx, row) => { ctx.ui.objective(row.strong); await press(ctx, 2.6, 2.38, "F · Look in the bag", 1.6); ctx.ui.objective(); } },
   },

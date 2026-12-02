@@ -44,7 +44,7 @@ Seats in the green car: Léo drives, Nando takes the front, Bia sits behind the 
 
 ## PROLOGUE · TOMORROW NIGHT
 
-The game opens as a boyfriend simulator and stops being one. Léo, 37, and Luana, 29, rent a house built up room by room at the top of Santa Marta, with the whole city off the balcony and a dog called Farofa. He is good. She is good. She picks up the wrong bag. By dawn she is gone on the back of a motorbike and Léo owes a hundred thousand reais by tomorrow night. Everything after this is about getting her back. Dani, her best friend, hid the two kilos; nobody knows that yet, and nothing here gives it away beyond Dani never looking at the bag. Luana saw the courier come off his motorbike on Voluntários and ran with his bag; she tells Léo it was thrown from a car. Films (`EVENT film:<id>`) are the owner's image-to-video cutscenes; until a clip exists the slot shows its still or its description.
+The game opens as a boyfriend simulator and stops being one. Léo, 37, and Luana, 29, rent a house built up room by room at the top of Santa Marta, with the whole city off the balcony and a dog called Farofa. He is good. She is good. She picks up the wrong bag. By dawn she and the dog are gone on the back of two motorbikes and Léo owes a hundred thousand reais by tomorrow night. Everything after this is about getting her back. Dani, her best friend, hid the two kilos; nobody knows that yet, and nothing here gives it away beyond Dani never looking at the bag. Luana saw the courier come off his motorbike on Voluntários and ran with his bag; she tells Léo it was thrown from a car. Films (`EVENT film:<id>`) are the owner's image-to-video cutscenes; until a clip exists the slot shows its still or its description.
 
 ### 0.01 · Sunday
 **PLAY · INT. LÉO AND LUANA'S HOUSE, TOP OF SANTA MARTA · DUSK**
@@ -53,36 +53,43 @@ A front room and kitchen open to a balcony over the favela and the bay; behind t
 
 - EVENT `shot:arrive` · Blue hour over Santa Marta, the first windows lit. The camera comes in over the roofs of the favela, the wires and the kites, to a pink house at the top of the hill and Léo at its balcony rail. Title: Santa Marta.
 - EVENT `phone:ring` · Léo is at the balcony rail, looking at the city. His phone buzzes in his pocket. Through his own eyes: his hand brings it up, LUANA on the screen. F answers, and the phone goes to his ear.
-- `0.01.01` LUANA (PHONE): Leaving the pool now. Twenty minutes. Is our palace clean?
-- `0.01.02` LÉO: Spotless. Like a hotel.
-- `0.01.03` LUANA (PHONE): Liar. I can hear the pizza box from here.
+- `0.01.01` LUANA (PHONE): Amor, I'm leaving the pool. Twenty minutes. Is the house clean?
+- `0.01.02` LÉO: Define clean.
+- `0.01.03` LUANA (PHONE): Léo.
+- `0.01.04` LÉO: It's clean. It's very clean. Take the long way home.
+- `0.01.05` LUANA (PHONE): I can hear the pizza box from here, gato. Twenty minutes.
 - EVENT `phone:hang` · He looks at the screen a second longer, then puts the phone away. The controls are his.
 - EVENT `objective` · **Tidy up, or wait for Luana on the balcony.** The shirt and shorts on the bedroom floor, the towel on the sofa, the pizza box and the cans, the dishes by the sink.
-- `0.01.04` LÉO (to himself, at the rail): Look at that. Millionaires pay for this view.
+- `0.01.06` LÉO (to himself, at the rail): Thirty-seven years old, watching the lane like the dog does. Nobody tell her.
 
 ### 0.02 · Home
 **STORY · INT. THE HOUSE · DUSK**
 
-Luana home with her swim bag, hair still wet from the pool. Farofa gets to her first. Léo comes in off the balcony and they meet at its door, the city behind them. Whatever he did or did not pick up is still where it was.
+Luana home with her handbag, hair still wet from the pool. Farofa gets to her first. Léo comes in off the balcony and they meet at its door, the city behind them. Whatever he did or did not pick up is still where it was.
 
-- EVENT `cast:home` · Luana by the balcony door, the swim bag on her shoulder; Léo in from the rail.
-- `0.02.01` LUANA (to the dog): Farofa! Did he feed you, or did he forget again?
-- `0.02.02` LÉO: He ate before I did. Ask him.
-- `0.02.03` LUANA (laughing, arms round his neck): You smell of detergent. Either you cleaned or you spilled it. It's very romantic.
-- `0.02.04` LÉO: Look at it, Lu. The whole city at our feet, and we pay four hundred a month.
-- `0.02.05` LUANA: Four hundred and late.
-- `0.02.06` LÉO: One day. A balcony like this one, down there by the sea.
-- `0.02.07` LUANA: I don't want down there. I want this, with the rent paid. And my mother's roof fixed.
-- `0.02.08` LUANA (drops the bag on the kitchen table, heads for the shower): Shower. Don't touch my stuff.
-- EVENT `door:bathroom` · She goes into the bathroom and the water starts.
+- EVENT `cast:home` · Luana by the balcony door, her handbag on her shoulder; Léo in from the rail.
+- `0.02.01` LUANA (to the dog): Farofa! Oi, meu amor! Did he feed you, or did you two just watch football?
+- `0.02.02` LÉO: He ate before I did. He ate some of mine.
+- `0.02.03` LUANA (arms round his neck): Hmm. You smell like detergent. Did you clean for me, or did you fall in it?
+- `0.02.04` LÉO: I cleaned. With these hands. I want that remembered at Christmas.
+- `0.02.05` LUANA: Vem cá.
+- `0.02.06` LÉO: Three years, and I still go stupid when you walk in.
+- `0.02.07` LUANA: You were stupid before, amor. I just walk in.
+- `0.02.08` LUANA: The landlord called again. Four hundred, Léo. Friday.
+- `0.02.09` LÉO: Friday I get paid for the Botafogo job. We're fine. We're always fine by Friday.
+- `0.02.10` LUANA: And my mother's roof? It rained on Caio's bed again.
+- `0.02.11` LÉO: Then Saturday I'm on your mother's roof with a hammer, and she can shout at me from below, the way she likes.
+- `0.02.12` LUANA (laughing, dropping the bag on the kitchen table): She does like it. Okay. Shower. Don't touch my stuff.
+- EVENT `door:bathroom` · She goes into the bathroom, the door shuts and the water starts.
 
 ### 0.03 · Don't Touch My Stuff
 **PLAY · INT. THE HOUSE · NIGHT**
 
-- `0.03.01` LÉO (to himself): "Don't touch my stuff." Says the woman who took my phone charger in March.
+- `0.03.01` LÉO (to himself): "Don't touch my stuff." My charger has been in that bag since March.
 - EVENT `objective` · **Look in her bag.** On the kitchen table.
-- `0.03.02` LÉO (lifting out a velvet box): Joalheria Atlântica. A gold watch. Earrings. And an empty box.
-- `0.03.03` LÉO: Lu?
+- `0.03.02` LÉO (digging): Towel. Goggles. My charger. I knew it.
+- `0.03.03` LÉO (lifting out a velvet box): And what are you? Joalheria Atlântica. A gold watch. Earrings. And a box with nothing in it.
+- `0.03.04` LÉO: Lu? Lu, what was in the empty one?
 
 ### 0.04 · Thrown From a Car
 **STORY · INT. THE HOUSE · NIGHT**
@@ -90,18 +97,19 @@ Luana home with her swim bag, hair still wet from the pool. Farofa gets to her f
 - EVENT `cast:necklace` · Luana in the bathroom doorway, Léo by the table.
 - EVENT `film:p01` · Luana in the bathroom doorway in a towel, hair wet, the gold necklace from the empty box on her collarbone. Shoulders up, warm lamp light, bare brick behind her, the city behind Léo through the balcony door.
 - `0.04.01` LUANA: Don't look at me like that.
-- `0.04.02` LÉO: Like what? Like my girlfriend's wearing a car round her neck?
-- `0.04.03` LUANA: Somebody threw it out of a car window. On Voluntários. I picked it up. That's all.
-- `0.04.04` LÉO: People throw cigarette ends out of cars, Lu. Not gold.
+- `0.04.02` LÉO: I'm not looking at you. I'm looking at a year of my salary, sitting on your neck.
+- `0.04.03` LUANA: Somebody threw the bag out of a car. On Voluntários. I picked it up. That's all.
+- `0.04.04` LÉO: Lu. People throw cigarettes out of cars. Sometimes a husband. Not gold.
 - `0.04.05` LUANA: Rich people throw everything.
-- `0.04.06` LÉO: Then rich people come looking for it.
-- `0.04.07` LUANA (quiet): My mother's roof leaks onto my brother's bed. Tomorrow I sell this in the Saara and the roof is done. One day's work.
-- `0.04.08` LÉO: We don't do this. It's the one thing we have that the people who do have nothing of.
-- `0.04.09` LUANA: You and your principles.
-- `0.04.10` LÉO: Tomorrow we find out whose it is. If there's a reward, your mother gets her roof and nobody comes up the hill.
-- `0.04.11` LUANA: And if there's no reward?
-- `0.04.12` LÉO: Then I fix the roof myself. I'm very handy. I own a hammer.
-- `0.04.13` LUANA (laughing despite herself): Idiot. Okay. Tomorrow.
+- `0.04.06` LÉO: And then they send somebody to pick it up.
+- `0.04.07` LUANA (quiet): It rains on my brother's bed, Léo. Tomorrow I sell this in the Saara and my mother has a roof. One day.
+- `0.04.08` LÉO: And the day after, somebody comes up this hill asking who sold it. I can't fix that with a hammer.
+- `0.04.09` LUANA: You're scared.
+- `0.04.10` LÉO: Of course I'm scared. There's one thing in this house I can't replace, and she's wearing a stolen necklace.
+- `0.04.11` LUANA (a small smile): It does look good on me.
+- `0.04.12` LÉO: It looks incredible on you. That's what makes me so angry.
+- `0.04.13` LÉO: Tomorrow we find out whose it is. If there's a reward, your mother gets her roof. If there isn't, I'm up there Saturday anyway.
+- `0.04.14` LUANA (laughing despite herself): With your one hammer. Tá bom. Tomorrow. Now come to bed, idiot.
 
 ### 0.05 · Lights Out
 **PLAY · INT. THE HOUSE · NIGHT**
@@ -109,14 +117,14 @@ Luana home with her swim bag, hair still wet from the pool. Farofa gets to her f
 - EVENT `objective` · **Get some sleep.** The bed, through the door by the sofa.
 - EVENT `cut:black` · Title: 03:12.
 - EVENT `sound:knock` · Three knocks at the door, then three more.
-- `0.05.01` LUANA (O.S., whispering): Léo. The door.
+- `0.05.01` LUANA (O.S., whispering): Léo. Léo, the door.
 
 ### 0.06 · Three Knocks
 **PLAY · INT. THE HOUSE · NIGHT**
 
 - `0.06.01` DANI (O.S.): Lu? Lu, it's me. Open up. Please.
 - EVENT `objective` · **Answer the door.** The front door, past the kitchen table.
-- `0.06.02` LÉO: Dani? It's three in the morning—
+- `0.06.02` LÉO: Dani? It's three in the morning. Who died?
 - `0.06.03` DANI (shaking, not looking at him): I'm sorry. I'm so sorry, Léo.
 - EVENT `film:p02` · The door kicked wide. Four men in charcoal hoodies with a yellow owl's eyes stencilled on the chest fill the doorway behind Dani. Os Corujas.
 
@@ -125,19 +133,22 @@ Luana home with her swim bag, hair still wet from the pool. Farofa gets to her f
 
 Os Corujas are a fictional crew. Tomé leads them: thirties, calm, a laugh with no fun in it.
 
-- EVENT `film:p03` · Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the sofa in an old T-shirt, Farofa shut in the bedroom and barking. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time.
-- `0.07.01` TOMÉ: Nice view. You can see the whole city. You can see who's coming up, too, if you look.
+- EVENT `film:p03` · Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the sofa in an old T-shirt, one of the crew holding Farofa by the collar. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time.
+- `0.07.01` TOMÉ: Nice view. You can see the whole city from here. You could have seen us coming up, too, if anybody had looked.
 - `0.07.02` TOMÉ: Last night my courier comes off his bike on Voluntários. He's lying in the road, and a pretty girl picks up his bag and runs.
 - `0.07.03` LUANA: There was jewellery. That's all that was in it. I swear on my mother—
-- `0.07.04` TOMÉ: There was jewellery. And under the jewellery there were two kilos.
-- `0.07.05` LÉO: There's nothing else here. Look anywhere you want. Take the gold.
+- `0.07.04` TOMÉ: There was jewellery. And under the jewellery, two kilos.
+- `0.07.05` LÉO: Take the gold. Take the television. Take whatever you want, there's nothing else here.
 - `0.07.06` TOMÉ: I looked. The gold's here. My two kilos aren't.
 - `0.07.07` TOMÉ: Two kilos is a hundred thousand reais. You have until tomorrow night.
-- `0.07.08` LÉO: A hundred thousand? Look at this place!
-- `0.07.09` TOMÉ: I'm looking. That's why she comes with me. So you don't move house.
-- `0.07.10` LUANA: Léo!
-- EVENT `film:p04` · On the lane below, Luana with her wrists tied, sat between two riders on a motorbike. The bikes go down the hill, tail lights through the alleys, the city lit up below.
-- `0.07.11` TOMÉ (O.S.): Tomorrow night. Not a minute later. Call the police and you never see her again.
+- `0.07.08` LÉO: A hundred thousand? Brother, look around. The sofa is two different sofas.
+- `0.07.09` TOMÉ: I'm looking. That's why she comes with me. And the dog. So you don't get ideas about moving.
+- `0.07.10` LÉO: Not her. Take me. I'm the one who— take me.
+- `0.07.11` TOMÉ: You, I need working.
+- `0.07.12` LUANA: Léo!
+- `0.07.13` LÉO: Lu, look at me. Look at me. Tomorrow night. I'm coming.
+- EVENT `film:p04` · Os Corujas drag them out: two of them haul Luana through the front door by her arms, a third carries Farofa, who is fighting him. Then the lane below: Luana with her wrists tied between two riders on a motorbike, the dog in a crate on the bike behind. Tail lights go down through the alleys, the city lit up below.
+- `0.07.14` TOMÉ (O.S.): Tomorrow night. Not a minute later. Call the police and you never see either of them again.
 
 ### 0.08 · Tomorrow
 **PLAY · EXT. THE LANE BELOW THE HOUSE, SANTA MARTA · DAWN**
@@ -146,7 +157,7 @@ Os Corujas are a fictional crew. Tomé leads them: thirties, calm, a laugh with 
 - EVENT `cast:lane` · Dani on the lane beside him, arms wrapped round herself.
 - `0.08.01` DANI: I'm sorry. I'm so sorry, Léo.
 - `0.08.02` LÉO: Go home, Dani. Lock your door.
-- `0.08.03` LÉO (to himself): A phone, forty reais and one day.
+- `0.08.03` LÉO (to himself): Forty reais and a phone. Okay. Okay. I'm coming, Lu.
 - EVENT `objective` · **Get Luana back.** A hundred thousand reais, or the two kilos, by tomorrow night.
 
 ---

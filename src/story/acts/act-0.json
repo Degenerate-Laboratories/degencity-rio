@@ -25,20 +25,33 @@
           "id": "0.01.01",
           "speaker": "LUANA",
           "channel": "PHONE",
-          "text": "Leaving the pool now. Twenty minutes. Is our palace clean?"
+          "text": "Amor, I'm leaving the pool. Twenty minutes. Is the house clean?"
         },
         {
           "kind": "line",
           "id": "0.01.02",
           "speaker": "LÉO",
-          "text": "Spotless. Like a hotel."
+          "text": "Define clean."
         },
         {
           "kind": "line",
           "id": "0.01.03",
           "speaker": "LUANA",
           "channel": "PHONE",
-          "text": "Liar. I can hear the pizza box from here."
+          "text": "Léo."
+        },
+        {
+          "kind": "line",
+          "id": "0.01.04",
+          "speaker": "LÉO",
+          "text": "It's clean. It's very clean. Take the long way home."
+        },
+        {
+          "kind": "line",
+          "id": "0.01.05",
+          "speaker": "LUANA",
+          "channel": "PHONE",
+          "text": "I can hear the pizza box from here, gato. Twenty minutes."
         },
         {
           "kind": "event",
@@ -54,10 +67,10 @@
         },
         {
           "kind": "line",
-          "id": "0.01.04",
+          "id": "0.01.06",
           "speaker": "LÉO",
           "note": "to himself, at the rail",
-          "text": "Look at that. Millionaires pay for this view."
+          "text": "Thirty-seven years old, watching the lane like the dog does. Nobody tell her."
         }
       ]
     },
@@ -71,64 +84,88 @@
           "kind": "event",
           "family": "cast",
           "arg": "home",
-          "note": "Luana by the balcony door, the swim bag on her shoulder; Léo in from the rail."
+          "note": "Luana by the balcony door, her handbag on her shoulder; Léo in from the rail."
         },
         {
           "kind": "line",
           "id": "0.02.01",
           "speaker": "LUANA",
           "note": "to the dog",
-          "text": "Farofa! Did he feed you, or did he forget again?"
+          "text": "Farofa! Oi, meu amor! Did he feed you, or did you two just watch football?"
         },
         {
           "kind": "line",
           "id": "0.02.02",
           "speaker": "LÉO",
-          "text": "He ate before I did. Ask him."
+          "text": "He ate before I did. He ate some of mine."
         },
         {
           "kind": "line",
           "id": "0.02.03",
           "speaker": "LUANA",
-          "note": "laughing, arms round his neck",
-          "text": "You smell of detergent. Either you cleaned or you spilled it. It's very romantic."
+          "note": "arms round his neck",
+          "text": "Hmm. You smell like detergent. Did you clean for me, or did you fall in it?"
         },
         {
           "kind": "line",
           "id": "0.02.04",
           "speaker": "LÉO",
-          "text": "Look at it, Lu. The whole city at our feet, and we pay four hundred a month."
+          "text": "I cleaned. With these hands. I want that remembered at Christmas."
         },
         {
           "kind": "line",
           "id": "0.02.05",
           "speaker": "LUANA",
-          "text": "Four hundred and late."
+          "text": "Vem cá."
         },
         {
           "kind": "line",
           "id": "0.02.06",
           "speaker": "LÉO",
-          "text": "One day. A balcony like this one, down there by the sea."
+          "text": "Three years, and I still go stupid when you walk in."
         },
         {
           "kind": "line",
           "id": "0.02.07",
           "speaker": "LUANA",
-          "text": "I don't want down there. I want this, with the rent paid. And my mother's roof fixed."
+          "text": "You were stupid before, amor. I just walk in."
         },
         {
           "kind": "line",
           "id": "0.02.08",
           "speaker": "LUANA",
-          "note": "drops the bag on the kitchen table, heads for the shower",
-          "text": "Shower. Don't touch my stuff."
+          "text": "The landlord called again. Four hundred, Léo. Friday."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.09",
+          "speaker": "LÉO",
+          "text": "Friday I get paid for the Botafogo job. We're fine. We're always fine by Friday."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.10",
+          "speaker": "LUANA",
+          "text": "And my mother's roof? It rained on Caio's bed again."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.11",
+          "speaker": "LÉO",
+          "text": "Then Saturday I'm on your mother's roof with a hammer, and she can shout at me from below, the way she likes."
+        },
+        {
+          "kind": "line",
+          "id": "0.02.12",
+          "speaker": "LUANA",
+          "note": "laughing, dropping the bag on the kitchen table",
+          "text": "She does like it. Okay. Shower. Don't touch my stuff."
         },
         {
           "kind": "event",
           "family": "door",
           "arg": "bathroom",
-          "note": "She goes into the bathroom and the water starts."
+          "note": "She goes into the bathroom, the door shuts and the water starts."
         }
       ]
     },
@@ -143,7 +180,7 @@
           "id": "0.03.01",
           "speaker": "LÉO",
           "note": "to himself",
-          "text": "\"Don't touch my stuff.\" Says the woman who took my phone charger in March."
+          "text": "\"Don't touch my stuff.\" My charger has been in that bag since March."
         },
         {
           "kind": "event",
@@ -155,14 +192,21 @@
           "kind": "line",
           "id": "0.03.02",
           "speaker": "LÉO",
-          "note": "lifting out a velvet box",
-          "text": "Joalheria Atlântica. A gold watch. Earrings. And an empty box."
+          "note": "digging",
+          "text": "Towel. Goggles. My charger. I knew it."
         },
         {
           "kind": "line",
           "id": "0.03.03",
           "speaker": "LÉO",
-          "text": "Lu?"
+          "note": "lifting out a velvet box",
+          "text": "And what are you? Joalheria Atlântica. A gold watch. Earrings. And a box with nothing in it."
+        },
+        {
+          "kind": "line",
+          "id": "0.03.04",
+          "speaker": "LÉO",
+          "text": "Lu? Lu, what was in the empty one?"
         }
       ]
     },
@@ -194,19 +238,19 @@
           "kind": "line",
           "id": "0.04.02",
           "speaker": "LÉO",
-          "text": "Like what? Like my girlfriend's wearing a car round her neck?"
+          "text": "I'm not looking at you. I'm looking at a year of my salary, sitting on your neck."
         },
         {
           "kind": "line",
           "id": "0.04.03",
           "speaker": "LUANA",
-          "text": "Somebody threw it out of a car window. On Voluntários. I picked it up. That's all."
+          "text": "Somebody threw the bag out of a car. On Voluntários. I picked it up. That's all."
         },
         {
           "kind": "line",
           "id": "0.04.04",
           "speaker": "LÉO",
-          "text": "People throw cigarette ends out of cars, Lu. Not gold."
+          "text": "Lu. People throw cigarettes out of cars. Sometimes a husband. Not gold."
         },
         {
           "kind": "line",
@@ -218,51 +262,58 @@
           "kind": "line",
           "id": "0.04.06",
           "speaker": "LÉO",
-          "text": "Then rich people come looking for it."
+          "text": "And then they send somebody to pick it up."
         },
         {
           "kind": "line",
           "id": "0.04.07",
           "speaker": "LUANA",
           "note": "quiet",
-          "text": "My mother's roof leaks onto my brother's bed. Tomorrow I sell this in the Saara and the roof is done. One day's work."
+          "text": "It rains on my brother's bed, Léo. Tomorrow I sell this in the Saara and my mother has a roof. One day."
         },
         {
           "kind": "line",
           "id": "0.04.08",
           "speaker": "LÉO",
-          "text": "We don't do this. It's the one thing we have that the people who do have nothing of."
+          "text": "And the day after, somebody comes up this hill asking who sold it. I can't fix that with a hammer."
         },
         {
           "kind": "line",
           "id": "0.04.09",
           "speaker": "LUANA",
-          "text": "You and your principles."
+          "text": "You're scared."
         },
         {
           "kind": "line",
           "id": "0.04.10",
           "speaker": "LÉO",
-          "text": "Tomorrow we find out whose it is. If there's a reward, your mother gets her roof and nobody comes up the hill."
+          "text": "Of course I'm scared. There's one thing in this house I can't replace, and she's wearing a stolen necklace."
         },
         {
           "kind": "line",
           "id": "0.04.11",
           "speaker": "LUANA",
-          "text": "And if there's no reward?"
+          "note": "a small smile",
+          "text": "It does look good on me."
         },
         {
           "kind": "line",
           "id": "0.04.12",
           "speaker": "LÉO",
-          "text": "Then I fix the roof myself. I'm very handy. I own a hammer."
+          "text": "It looks incredible on you. That's what makes me so angry."
         },
         {
           "kind": "line",
           "id": "0.04.13",
+          "speaker": "LÉO",
+          "text": "Tomorrow we find out whose it is. If there's a reward, your mother gets her roof. If there isn't, I'm up there Saturday anyway."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.14",
           "speaker": "LUANA",
           "note": "laughing despite herself",
-          "text": "Idiot. Okay. Tomorrow."
+          "text": "With your one hammer. Tá bom. Tomorrow. Now come to bed, idiot."
         }
       ]
     },
@@ -296,7 +347,7 @@
           "speaker": "LUANA",
           "note": "whispering",
           "channel": "O.S.",
-          "text": "Léo. The door."
+          "text": "Léo. Léo, the door."
         }
       ]
     },
@@ -323,7 +374,7 @@
           "kind": "line",
           "id": "0.06.02",
           "speaker": "LÉO",
-          "text": "Dani? It's three in the morning—"
+          "text": "Dani? It's three in the morning. Who died?"
         },
         {
           "kind": "line",
@@ -350,13 +401,13 @@
           "kind": "event",
           "family": "film",
           "arg": "p03",
-          "note": "Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the sofa in an old T-shirt, Farofa shut in the bedroom and barking. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time."
+          "note": "Léo and Dani tied to the two kitchen chairs with phone cable. Luana on her knees by the sofa in an old T-shirt, one of the crew holding Farofa by the collar. Tomé turns the velvet box over in his fingers. Dani looks at the floor the whole time."
         },
         {
           "kind": "line",
           "id": "0.07.01",
           "speaker": "TOMÉ",
-          "text": "Nice view. You can see the whole city. You can see who's coming up, too, if you look."
+          "text": "Nice view. You can see the whole city from here. You could have seen us coming up, too, if anybody had looked."
         },
         {
           "kind": "line",
@@ -374,13 +425,13 @@
           "kind": "line",
           "id": "0.07.04",
           "speaker": "TOMÉ",
-          "text": "There was jewellery. And under the jewellery there were two kilos."
+          "text": "There was jewellery. And under the jewellery, two kilos."
         },
         {
           "kind": "line",
           "id": "0.07.05",
           "speaker": "LÉO",
-          "text": "There's nothing else here. Look anywhere you want. Take the gold."
+          "text": "Take the gold. Take the television. Take whatever you want, there's nothing else here."
         },
         {
           "kind": "line",
@@ -398,32 +449,50 @@
           "kind": "line",
           "id": "0.07.08",
           "speaker": "LÉO",
-          "text": "A hundred thousand? Look at this place!"
+          "text": "A hundred thousand? Brother, look around. The sofa is two different sofas."
         },
         {
           "kind": "line",
           "id": "0.07.09",
           "speaker": "TOMÉ",
-          "text": "I'm looking. That's why she comes with me. So you don't move house."
+          "text": "I'm looking. That's why she comes with me. And the dog. So you don't get ideas about moving."
         },
         {
           "kind": "line",
           "id": "0.07.10",
-          "speaker": "LUANA",
-          "text": "Léo!"
-        },
-        {
-          "kind": "event",
-          "family": "film",
-          "arg": "p04",
-          "note": "On the lane below, Luana with her wrists tied, sat between two riders on a motorbike. The bikes go down the hill, tail lights through the alleys, the city lit up below."
+          "speaker": "LÉO",
+          "text": "Not her. Take me. I'm the one who— take me."
         },
         {
           "kind": "line",
           "id": "0.07.11",
           "speaker": "TOMÉ",
+          "text": "You, I need working."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.12",
+          "speaker": "LUANA",
+          "text": "Léo!"
+        },
+        {
+          "kind": "line",
+          "id": "0.07.13",
+          "speaker": "LÉO",
+          "text": "Lu, look at me. Look at me. Tomorrow night. I'm coming."
+        },
+        {
+          "kind": "event",
+          "family": "film",
+          "arg": "p04",
+          "note": "Os Corujas drag them out: two of them haul Luana through the front door by her arms, a third carries Farofa, who is fighting him. Then the lane below: Luana with her wrists tied between two riders on a motorbike, the dog in a crate on the bike behind. Tail lights go down through the alleys, the city lit up below."
+        },
+        {
+          "kind": "line",
+          "id": "0.07.14",
+          "speaker": "TOMÉ",
           "channel": "O.S.",
-          "text": "Tomorrow night. Not a minute later. Call the police and you never see her again."
+          "text": "Tomorrow night. Not a minute later. Call the police and you never see either of them again."
         }
       ]
     },
@@ -462,7 +531,7 @@
           "id": "0.08.03",
           "speaker": "LÉO",
           "note": "to himself",
-          "text": "A phone, forty reais and one day."
+          "text": "Forty reais and a phone. Okay. Okay. I'm coming, Lu."
         },
         {
           "kind": "event",

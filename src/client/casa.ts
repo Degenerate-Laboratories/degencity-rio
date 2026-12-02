@@ -28,10 +28,12 @@ type Rect={x:number;z:number;w:number;d:number};
  * it; and `root`, the house's own group, which the cast stands in.
  */
 export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;root?:T.Group;setDoor(open:boolean):void;
+  /** Luana in the shower: the bathroom door shut, the light on under it. */
+  shower(on:boolean):void;
   /** Farofa does his play bow, now. */
   pet():void;
   /** The television: the football, or Léo's game. */
-  tv(game:boolean):void}={mess:[],setDoor(){},pet(){},tv(){}};
+  tv(game:boolean):void}={mess:[],setDoor(){},shower(){},pet(){},tv(){}};
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 /** A packed model in a group of its own at a place in the room, there once it has loaded. */
@@ -273,11 +275,16 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     low({x:2.75,z:2.25,w:.84,d:.84});
     put(Math.PI/2,2.02,2.25,woodChair);put(-Math.PI/2,3.48,2.25,woodChair);low({x:2.02,z:2.25,w:.4,d:.4});low({x:3.48,z:2.25,w:.4,d:.4});
     model(bananasUrl,k.inner,2.95,.785,2.05,.6);
-    // Luana's swim bag, on the table once she is home.
-    const bag=new T.Group();bag.position.set(2.6,.783,2.38);bag.rotation.y=.3;k.inner.add(bag);
-    const cloth=flat(0x3f8f7a,.9);
-    for(const [geo,x,y] of [[new T.BoxGeometry(.46,.24,.2),0,.12],[new T.BoxGeometry(.4,.06,.16),0,.26]] as [T.BufferGeometry,number,number][]){const m=new T.Mesh(geo,cloth);m.position.set(x,y,0);m.castShadow=true;bag.add(m);}
-    const strap=new T.Mesh(new T.TorusGeometry(.13,.012,6,14,Math.PI),flat(0xe9e4d0));strap.position.set(0,.28,0);bag.add(strap);
+    // Luana's handbag, on the table once she is home: coral leather, a flap with a gold clasp, two handles.
+    const bag=new T.Group();bag.position.set(2.6,.783,2.38);bag.rotation.y=.3;bag.scale.setScalar(.66);k.inner.add(bag);
+    const leather=new T.MeshStandardMaterial({color:0xd4486a,roughness:.42}),trim=new T.MeshStandardMaterial({color:0xa8324f,roughness:.42}),gold=new T.MeshStandardMaterial({color:0xd9b24c,roughness:.3,metalness:.9});
+    // A four-sided frustum turned square to the table: wider at the foot than at the mouth.
+    const body=new T.Mesh(new T.CylinderGeometry(.19,.235,.25,4,1),leather);body.rotation.y=Math.PI/4;body.scale.z=.42;body.position.y=.125;body.castShadow=true;
+    const flap=new T.Mesh(new T.BoxGeometry(.28,.11,.012),trim);flap.position.set(0,.2,.075);flap.rotation.x=-.12;
+    const clasp=new T.Mesh(new T.BoxGeometry(.04,.03,.012),gold);clasp.position.set(0,.15,.088);
+    bag.add(body,flap,clasp);
+    for(const z of [-.05,.05]){const handle=new T.Mesh(new T.TorusGeometry(.085,.009,6,16,Math.PI),trim);handle.position.set(0,.245,z);handle.rotation.x=z*4;bag.add(handle);
+      for(const x of [-.085,.085]){const ring=new T.Mesh(new T.TorusGeometry(.012,.004,5,10),gold);ring.position.set(x,.245,z);ring.rotation.y=Math.PI/2;bag.add(ring);}}
     bag.visible=false;casaProps.bag=bag;
 
     // ---- Bedroom ----
@@ -298,6 +305,13 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     // ---- Wash corner ----
     tanque(k,.6,-4.03);washer(k,1.62,-4.05);washing(k,[.1,2.15,-3.1],[2.1,2.15,-3.1],21,3);
     k.part("column","paint",0x2d5fa8,1.86,.15,-3.3,.28,.3,.28);k.beam(0xb89364,[.2,0,-.62],[.14,1.35,-.56],.014,"paint");k.box(0xc8a24a,.2,.06,-.66,.26,.12,.05,"paint");
+
+    // The bathroom door: open against the wall, or shut on the shower with the light on behind it.
+    const bathDoor=new T.Group();bathDoor.position.set(2.2,0,-1.8);k.inner.add(bathDoor);
+    const bathLeaf=new T.Mesh(new T.BoxGeometry(.035,2.03,.8),flat(0x6d8f93,.8));bathLeaf.position.set(0,1.015,.4);bathLeaf.castShadow=true;bathDoor.add(bathLeaf);
+    const bathKnob=new T.Mesh(new T.SphereGeometry(.028,10,8),new T.MeshStandardMaterial({color:0xc9c9c9,roughness:.3,metalness:.9}));bathKnob.position.set(-.04,1,.72);bathDoor.add(bathKnob);
+    const glow=new T.Mesh(new T.PlaneGeometry(.8,.05),new T.MeshBasicMaterial({color:0xffd9a0,toneMapped:false}));glow.position.set(2.17,.012,-1.4);glow.rotation.set(-Math.PI/2,0,Math.PI/2);k.inner.add(glow);
+    casaProps.shower=on=>{bathDoor.rotation.y=on?0:1.45;glow.visible=on;};casaProps.shower(false);
 
     // ---- Bathroom ----
     shower(k,3.9,-4.3,1.5,1.25);model(curtainUrl,k.inner,3.86,0,-3.03);
