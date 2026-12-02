@@ -1,15 +1,32 @@
-// The OpenGame build ships the packed game assets unpacked: OpenGame refuses archives inside a game, and these are
-// gzip as baked. src/client/unpack.ts reads either form. Usage: node tools/opengame-unpack.mjs [build folder]
-import {readdirSync,readFileSync,writeFileSync,statSync} from "node:fs";
-import {join} from "node:path";
-import {gunzipSync} from "node:zlib";
-const root=process.argv[2]??"dist";let files=0,from=0,to=0;
-const walk=dir=>{for(const name of readdirSync(dir)){
-  const path=join(dir,name);
-  if(statSync(path).isDirectory()){walk(path);continue;}
-  if(!/\.(rioped|riomo|rio)$/.test(name))continue;
-  const bytes=readFileSync(path);if(bytes[0]!==0x1f||bytes[1]!==0x8b)continue;
-  const raw=gunzipSync(bytes);writeFileSync(path,raw);files++;from+=bytes.length;to+=raw.length;
-}};
-walk(root);
-console.log(`unpacked ${files} assets: ${(from/1048576).toFixed(1)} -> ${(to/1048576).toFixed(1)} MiB`);
+// OpenGame disallows nested archives. The client accepts either encoding of the baked assets.
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
+
+export function prepareOpenGame(root) {
+  rmSync(join(root, "geography/rio-map.zip"), { force: true });
+  let files = 0, packed = 0, unpacked = 0;
+  function walk(dir) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(path);
+      } else if (entry.isFile() && /\.(rioped|riomo|rio)$/.test(entry.name)) {
+        const bytes = readFileSync(path);
+        if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) continue;
+        const raw = gunzipSync(bytes);
+        writeFileSync(path, raw);
+        files++;
+        packed += bytes.length;
+        unpacked += raw.length;
+      }
+    }
+  }
+  walk(root);
+  console.log(`Unpacked ${files} assets from ${(packed / 1048576).toFixed(1)} to ${(unpacked / 1048576).toFixed(1)} MiB`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  prepareOpenGame(process.argv[2] ?? "dist");
+}

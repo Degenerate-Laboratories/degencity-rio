@@ -3,7 +3,26 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#131c1a"><link rel="icon" href="data:,">
-<title>DegenCity Rio</title><link rel="stylesheet" href="/src/client/world.css">
+<title>DegenCity Rio</title>
+<script>
+  document.addEventListener("click", event => {
+    if (!event.isTrusted || !(event.target instanceof Element)) return;
+    const play = event.target.closest("#play");
+    const entry = play?.closest("#entry");
+    if (!entry || entry.dataset.playManaged || play.disabled) return;
+    // Preserve the first press and its audio activation while the entry modules download.
+    entry.dataset.playRequested = "true";
+    play.disabled = true;
+    const status = document.getElementById("load");
+    if (status) status.textContent = "Loading Lapa…";
+    event.stopImmediatePropagation();
+    try {
+      const audio = window.rioAudioContext ??= new AudioContext();
+      if (audio.state === "suspended") void audio.resume().catch(() => {});
+    } catch { /* Silent launch remains available. */ }
+  }, true);
+</script>
+<link rel="stylesheet" href="/src/client/world.css">
 </head>
 <body>
 <main id="game">

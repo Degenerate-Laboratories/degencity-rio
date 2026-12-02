@@ -30,6 +30,31 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'santa-marta-home-prep',
+    date: '2026-12-01',
+    status: 'draft',
+    order: 11,
+    topic: 'World building',
+    title: 'Preparing Léo and Luana’s home',
+    hook: 'The opening room needs to feel like someone lives there. We captured the current set and prepared the furnishings for a larger rooftop home in Santa Marta.',
+    image: {
+      file: 'santa-marta-home-baseline.jpg',
+      alt: 'Léo and Luana stand in the old prologue set with checkerboard tiles, a white counter and a wide aluminium window',
+      caption: 'The existing arrival scene captured in Chrome on WebGPU, before the remodel.',
+    },
+    stack: ['three.js', 'Unreal Engine', 'Blender'],
+    how: [
+      'The new layout gives the couple a living room, kitchen, separate bedroom, shower room and a balcony above the hillside. The player can help Léo put away clothes and dishes before Luana arrives. The dog has a made-up bed, bowls and toys of its own.',
+      'We built the balcony, fridge and sink in code. Two couches, the gas range, a dog with three animations and the smaller pieces fit in 1.11 MB of models. In matching close shots the worn upholstery keeps its folds, and the Shepherd keeps its coat markings.',
+    ],
+    broke: [
+      'The checkerboard floor, plain counter and wall of glass made the old home read like a diner. The new set starts with the laje, a useful outdoor landing, and materials that show where the residents have added to the house over time.',
+      'A cold visit on a 20 Mbps connection spent over eleven seconds waiting for the existing main game module. We fixed an early Play press that could get lost and verified movement after an offline reload. Loading the opening home before the rest of Rio is the next build task.',
+    ],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'ten-runners-at-lapa',
     date: '2026-11-25',
     status: 'draft',

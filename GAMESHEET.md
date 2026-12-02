@@ -4,6 +4,8 @@
 
 **Next milestone · Act I staged in the city.** The owner passed both gyms on November 20, 2026. The screenplay now runs in the game through the story system: `make story` compiles the screenplay, a director plays each scene's rows in order, and a scene's staging says where it happens and how it is shot. Act I plays first as captions over the real streets with stand-ins, then gains the race, the cast models and the recorded lines scene by scene. Roads and sets along the story's path are polished as the story reaches them. [Screenplay](game-content/story/screenplay.md) · [Story system](docs/STORY.md) · [Gameplay handoff](docs/HANDOFF.md) · [Gym register](docs/GYMS.md)
 
+**Current staging pass · Santa Marta prologue home.** Replace the opening room behind `?campaign=1` with Léo and Luana's expanded laje home, playable balcony, optional cleanup and a cared-for dog corner. Use procedural architecture and a 1.20 MB allowance for the staged furnishings, dog and fixture recipes. The full game must put the player in control in under ten seconds on a cold visit. [Campaign home build handoff](docs/CAMPAIGN-HOME-HANDOFF.md)
+
 Enter on Rua Joaquim Silva facing Lapa’s red stairway. The white Arcos da Lapa and its passing yellow bonde are a short walk north. Walk the first tiled flights toward Santa Teresa, explore Santa Marta’s mapped pedestrian lanes, or take a compact hatchback along Copacabana. Marina da Glória, a fictional hillside party estate and the public Santos Dumont forecourt give a writer distinct places to stage later scenes.
 
 | Decision | Current direction |

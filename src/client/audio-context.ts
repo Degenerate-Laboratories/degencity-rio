@@ -1,8 +1,13 @@
-let context:AudioContext|undefined,limiter:DynamicsCompressorNode|undefined;
-// A cold launch can queue Play while the renderer is downloading.
-// The page's one context: every city sound takes it, so the real Play gesture unlocks them all.
+declare global {
+  interface Window {
+    rioAudioContext?: AudioContext;
+  }
+}
+
+let limiter:DynamicsCompressorNode|undefined;
+// Reuse the context the entry document may have unlocked on the original Play gesture.
 export function unlockAudio() {
-  context??=new AudioContext();
+  const context = window.rioAudioContext ??= new AudioContext();
   if(context.state==="suspended")void context.resume().catch(()=>{});
   return context;
 }

@@ -1,5 +1,7 @@
 # Handoff to Fable · 2026-12-01
 
+The [Santa Marta campaign home brief](CAMPAIGN-HOME-HANDOFF.md) is the current build target for the prologue set and explains the updated layout and interaction decisions.
+
 DegenCity Rio is an original Three.js WebGPU open-world crime game set in Rio, single player and offline. It is entered in OpenGame Game Jam #1 (Action & adventure), which closes **18 Dec 2026, 11:59 pm PT**. Work on branch `epic/e11-g1-slice`; the last commit is `595f77a`. `main` and degencity.ai are behind and have not been merged.
 
 Read first: [AGENTS.md](../AGENTS.md), [GAMESHEET.md](../GAMESHEET.md), [docs/FUN-DAY.md](FUN-DAY.md) (the plan, with the owner's plot at the end), and [docs/STORY.md](STORY.md) (how the screenplay becomes play).

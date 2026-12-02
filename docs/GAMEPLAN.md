@@ -9,7 +9,7 @@ Written 2026-11-26. Supersedes ad-hoc feature passes. Each phase ends at a gate;
 - **How that tree draws people.** The 10 nearest walkers are full skinned actors (about 43k triangles each). Everyone else is one of 10 pre-posed, vertex-coloured meshes per character, drawn as one instanced batch per character and pose: up to 430 unculled batches, rebuilt every frame.
 - **How they react.** A walker's only reaction is `panic`: 2.6× speed along the same A→B path, set by a car over 8 m/s within 14 m or by its own injury. Nobody flees a threat, takes cover or shouts. Ragdolls only have ground where street cells are streamed in.
 - **Weapons.** One textured model (`p226.glb`). The other ~25 are boxes and cylinders built in code from a length, width and tint. Their labels are real firearm names, which conflicts with the fictional-abstraction rule in `AGENTS.md`.
-- **Favela source.** `/Volumes/DQ-8TB/game-assets/favela-ue`: 11 GB, two Unreal projects, 3,462 `.uasset` files (modular buildings, props, textures). No exported glTF or FBX, and no licence record in this repo.
+- **Favela source.** `/Volumes/DQ-8TB/game-assets/favela-ue` holds the two Unreal source projects. Start the prologue set from the 1.12 MB of selected meshes and procedural fixtures under `artifacts/campaign-home/lean/`. The larger Unreal exports are local authoring references. See the [campaign home handoff](CAMPAIGN-HOME-HANDOFF.md) for the startup budget and provenance.
 
 ## Status, 2026-11-26
 

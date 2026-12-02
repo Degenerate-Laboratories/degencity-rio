@@ -4,14 +4,17 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 // @ts-expect-error a plain JS module shared with the edge worker
 import { devRooms } from "./scripts/dev-rooms.mjs";
+// @ts-expect-error the packager is also a standalone Node script
+import { prepareOpenGame } from "./tools/opengame-unpack.mjs";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: "./",
   build: { assetsInlineLimit: 0 },
   plugins: [devRooms(), {
     name: "rio-offline-world", apply: "build",
     async writeBundle(options) {
       const out = resolve(options.dir ?? "dist");
+      if (mode === "opengame") prepareOpenGame(out);
       const entries: string[] = [];
       async function scan(relative: string) {
         for (const entry of await readdir(join(out,relative),{withFileTypes:true})) {
@@ -28,4 +31,4 @@ export default defineConfig({
       await writeFile(join(out,"sw.js"),"const revision = "+JSON.stringify(hash.digest("hex").slice(0,20))+";\nconst files = "+JSON.stringify(entries)+";\n"+worker);
     },
   }],
-});
+}));
