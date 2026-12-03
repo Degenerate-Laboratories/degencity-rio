@@ -6,6 +6,7 @@ import type { CampaignContext, Place } from "./types";
 
 export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean };
 const standing=new Set<{p:CastPerson;post:GuardPost}>();
+if(import.meta.env.DEV)Object.assign(globalThis,{__guards:standing}); // read by scripts/combat-check.mjs
 /** Playtest: put down the gunmen near the player. The boss is left until his crew has gone, then brought to yielding. */
 export function dropGuards(x:number,z:number){
   const near=[...standing].filter(g=>g.p.health>0&&Math.hypot(g.post.x-x,g.post.z-z)<120);
@@ -22,6 +23,10 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
   if(!p.health)p.pose="ko";
   let lastHealth=p.health, sight=0, wait=.7+Math.abs(post.x%3)*.27;
   let held:typeof p.actor;
+  // A gunman fires, then ducks or runs to a new angle near his post. A hit staggers him and moves him.
+  // ponytail: he picks a random clear spot within 9 m, not real cover. Cover points per post if fights still read flat.
+  const mobile=!post.height; // a man on a roof holds his perch
+  let goal:{x:number;z:number}|undefined, down=0, stagger=0, lost=0, recoil=0;
   function update(ctx:CampaignContext,dt:number,active:boolean,alert:boolean,blocked:(x:number,z:number,r:number)=>boolean) {
     const at=p.root.position;
     const hit=p.health<lastHealth;
@@ -31,8 +36,31 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
     }
     if(!p.health){p.pose="ko";p.gesture=undefined;return false;}
     if(p.actor && held!==p.actor){p.actor.hold(createWeaponArt("carbine"));held=p.actor;}
-    if(!active){sight=0;p.pose="idle";p.gesture="rifleAim";return false;}
-    const dx=ctx.player.x-at.x,dz=ctx.player.z-at.z,r=Math.hypot(dx,dz);
+    if(!active){sight=0;goal=undefined;p.pose="idle";p.gesture="rifleAim";return false;}
+    const dx=ctx.player.x-at.x,dz=ctx.player.z-at.z,r=Math.hypot(dx,dz)||1;
+    // `push` metres toward the player (negative backs off), and a few to one side.
+    const move=(push:number)=>{
+      const side=(Math.random()<.5?-1:1)*(2.5+Math.random()*2);
+      const x=at.x-dz/r*side+dx/r*push,z=at.z+dx/r*side+dz/r*push;
+      if(mobile&&Math.hypot(x-post.x,z-post.z)<9&&!blocked(x,z,.35)&&Math.abs(ctx.ground(x,z)-at.y)<.5)goal={x,z};
+    };
+    wait-=dt;
+    if(hit){stagger=.4;move(r<7?-2:0);}
+    if(stagger>0){stagger-=dt;recoil=0;p.pose="duck";p.gesture=undefined;return true;}
+    if(recoil>0){ // let the shot be seen, then get his head down or find a new angle
+      recoil-=dt;
+      if(recoil<=0){if(Math.random()<.5)down=.8+Math.random()*.9;else move(r>16?2:r<6?-2:0);}
+      return true;
+    }
+    if(goal){
+      const gx=goal.x-at.x,gz=goal.z-at.z,g=Math.hypot(gx,gz),step=Math.min(g,dt*3.6);
+      // Stop at a wall, and at anything that would lift him onto a roof or drop him off a deck.
+      if(g<.2||blocked(at.x+gx/g*.5,at.z+gz/g*.5,.3)||Math.abs(ctx.ground(at.x+gx/g*step,at.z+gz/g*step)-at.y)>.5){goal=undefined;wait=Math.max(wait,.4);}
+      else{
+        at.x+=gx/g*step;at.z+=gz/g*step;at.y=ctx.ground(at.x,at.z);
+        p.root.rotation.y=Math.atan2(gx,gz);p.pose="runGun";p.gesture=undefined;return true;
+      }
+    }
     const dayHour=((ctx.state.minutes+372)/60)%24;
     const range=alert?50:post.height?70:dayHour<6||dayHour>=19?20:40;
     const cone=Math.cos(p.root.rotation.y)*dz+Math.sin(p.root.rotation.y)*dx;
@@ -45,9 +73,20 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
       }
     }
     sight=sees?sight+dt:0;
-    if(!sees || (!alert&&!hit&&sight<.45))return hit;
+    if(!sees){
+      // Lost sight of him: after a few seconds he goes looking.
+      lost+=dt;if(alert&&lost>3){lost=0;move(3);}
+      return hit;
+    }
+    lost=0;
+    if(!alert&&!hit&&sight<.45)return hit;
     p.root.rotation.y=Math.atan2(dx,dz);
-    wait-=dt;p.pose="aim";p.gesture="rifleAim";
+    if(down>0){
+      down-=dt;p.pose="duck";p.gesture=undefined;
+      if(down<=0)wait=Math.max(wait,.4); // up, a beat to aim, then the shot
+      return true;
+    }
+    p.pose="aim";p.gesture="rifleAim";
     if(wait<=0){
       wait=(post.boss?1.5:2.75)+(post.x%1)*.3;
       const aim=(!ctx.state.flags.rivalAssault||Math.random()>(ctx.state.flags.rivalSix ? .65 : .53))&&Math.random()<Math.max(.14,.72-r*.012);
@@ -55,6 +94,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
       ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},to);
       if(aim)ctx.hurt?.(post.boss?12:5);
       p.pose="fire";p.gesture="rifleFire";
+      recoil=.3;
     }
     return true;
   }

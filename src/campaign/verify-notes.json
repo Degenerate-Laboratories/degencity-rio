@@ -24,20 +24,20 @@
     "note": "Space waits here for the armoured car to reach the gate, a few seconds, then starts the raid."
   },
   "police:yard": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+    "date": "2026-12-03T21:12:00.000Z",
+    "note": "Changed: a gunman now fires, then ducks or runs to a new angle near his post. A hit staggers him and moves him, and he comes looking when he loses sight of you. Men on roofs hold their perch. Not yet: real cover points, allies and police who shoot."
   },
   "police:boss": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "Tomé has 600 health and slides side to side on one line. Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+    "date": "2026-12-03T21:12:00.000Z",
+    "note": "Tomé no longer slides on a line: he moves, ducks and staggers like his crew. He still has 600 health and no phases."
   },
   "rival": {
     "date": "2026-12-03T20:00:00.000Z",
     "note": "The bar is a counter on a grass verge. It should read as a bar."
   },
   "rival:rescue": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "The SUV is a dark box and the two riders stand still beside it. Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+    "date": "2026-12-03T21:12:00.000Z",
+    "note": "The two riders now move and duck. The SUV is still a dark box."
   },
   "rival:vans": {
     "date": "2026-12-03T20:00:00.000Z",
@@ -48,12 +48,12 @@
     "note": "Arriving with Space set Léo on a roof above the kennel, and the yard is very dark at 20:00."
   },
   "rival:yard": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+    "date": "2026-12-03T21:12:00.000Z",
+    "note": "Changed: a gunman now fires, then ducks or runs to a new angle near his post. A hit staggers him and moves him, and he comes looking when he loses sight of you. Men on roofs hold their perch. Not yet: real cover points, allies and police who shoot."
   },
   "rival:boss": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "Tomé has 600 health and slides side to side on one line. Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+    "date": "2026-12-03T21:12:00.000Z",
+    "note": "Tomé no longer slides on a line: he moves, ducks and staggers like his crew. He still has 600 health and no phases."
   },
   "rival:decision": {
     "date": "2026-12-03T20:00:00.000Z",

@@ -232,14 +232,9 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];
         if(g.post.boss&&together){atSuite(g.p,"tome");continue;}
-        if(g.post.boss){g.p.root.position.z=g.post.z;g.p.root.position.y=ctx.ground(g.post.x,g.post.z);}
         if(!g.p.health && g.post.boss && !f.tomeKey && !yardSecured(ctx.state.steps)){
           // A distant hit before the arena opens should not leave a fallen boss frozen on reload.
           g.p.health=600;
-        }
-        if(g.p.health>0 && (g.post.key==="ridge-yard"||g.post.key==="ridge-cars"||g.post.boss)){
-          const dx=g.post.boss?2.8:1.8;
-          g.p.root.position.x=g.post.x+Math.sin(clock*.27+(g.post.boss?0:1.7))*dx;
         }
         if(g.post.boss&&f.tomeKey){
           if(rival||f.gondolaChase||f.gondolaDone){
