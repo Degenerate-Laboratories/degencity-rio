@@ -67,3 +67,49 @@ dialog{color:#23332b;border:none;border-radius:5px;width:min(780px,95vw);padding
 #achievement-banner small{color:#f6d37a;font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
 #achievement-banner strong{font-size:1.28rem;line-height:1.35}
 #achievement-banner span,#good-boy-entry{font-size:.84rem}
+
+#graphics{max-height:calc(100dvh - 84px);overflow-y:auto}
+
+.flight-controls {
+  position: fixed;
+  bottom: 1.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #17201fee;
+  color: #fff6dd;
+  border-radius: .35rem;
+  padding: .65rem 1rem;
+  width: max-content;
+  max-width: 90vw;
+  text-align: center;
+  pointer-events: none;
+}
+
+#map-tabs:not([hidden]){display:flex;gap:.4rem;margin-top:.9rem}
+#map-tabs button{background:transparent;color:#304838;border:1px solid #a6ad9d}
+#map-tabs [aria-selected=true]{background:#29463e;color:white}
+#streets-panel[hidden]{display:none}
+#quests-panel{margin:1rem 0}
+#quests-panel h3{margin-bottom:.35rem}
+#quests-panel p{line-height:1.4;margin:.3rem 0 .7rem}
+#quests-panel details{border-top:1px solid #bbc1ae;padding:.55rem 0;font-size:.94rem}
+#quests-panel summary{cursor:pointer;font-weight:650}
+#quests-panel ol{margin:.6rem 0;padding-left:1.9rem}
+#quests-panel li{padding:.35rem .55rem}
+#quests-panel li[aria-current=step]{background:#e0e8d8;border-left:3px solid #346047}
+#quests-panel li button{padding:.25rem .55rem;background:#29463e;color:white}
+#quests-panel li small{margin-left:.6rem;font-weight:650}
+#quests-panel li p,#quests-panel li b{display:block;margin:.25rem 0;font-size:.87rem}
+/* The test checklist on the quest map. */
+#quests-panel .verify-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+#quests-panel .verify-bar button{padding:.25rem .6rem}
+#quests-panel .verify{display:flex;gap:.3rem;margin:.3rem 0}
+#quests-panel .verify button{min-width:2rem;background:#d5d9cb;color:#1d2a25}
+#quests-panel .verify button[aria-pressed=true]{background:#2d6a43;color:white}
+#quests-panel .verify button[aria-pressed=true]:last-of-type{background:#a23a2c}
+#quests-panel .verify input{flex:1;min-width:8rem;padding:.2rem .4rem;font:inherit;font-size:.87rem}
+#quests-panel li[data-verify=ok]{border-left:3px solid #2d6a43}
+#quests-panel li[data-verify=bad]{border-left:3px solid #a23a2c;background:#f3dfd9}
+#quests-panel li[data-verify=retest]{border-left:3px solid #b8860b;background:#f5ecd0}
+#quests-panel .verify-bar textarea{flex-basis:100%;font:.8rem ui-monospace,monospace}
+.playtest-note{position:fixed;top:4.2rem;left:50%;transform:translateX(-50%);z-index:60;padding:.4rem .85rem;border-left:3px solid #f0c24b;background:#1f3a31;color:#fff;font:600 .95rem system-ui,sans-serif;pointer-events:none}

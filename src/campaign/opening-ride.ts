@@ -32,7 +32,7 @@ export function rideCall(ctx:CampaignContext,beat:number,withNando=true) {
       ctx.say("Dani","Remember the owl banner over Vila do Mirante? That's Tomé's place. Alto da Coruja. A whole crew between the road and that gate.");
       ctx.say("Léo","I can see that thing from our balcony. Every morning I stand there with my coffee.");
       ctx.say("Dani","Then you know which hill. I'll put it on your map. If you go up there, call me when you're back down, yeah?");
-      (ctx.state.notes??={})["Alto da Coruja"]="Tomé's compound above Vila do Mirante. Its owl banner looks out over Santa Marta. The approach is marked on the map.";
+      (ctx.state.notes??={})["Alto da Coruja"]="Tomé’s courtyard home is inside Babilônia in Leme. Look for the owl banner over the street entrance. The approach is marked on the map.";
     }};
   }
 }

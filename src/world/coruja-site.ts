@@ -1,0 +1,40 @@
+// Fictional city block in the built-up part of Babilônia. The shared road
+// meets the gate on its south side. Keep the neighboring houses outside it.
+export const corujaSite={x:1078,z:4996};
+export function siteDistance(x:number,z:number){
+  const lx=x-corujaSite.x,lz=z-corujaSite.z;
+  return Math.max(Math.abs(lx)-36.4,-33.2-lz,lz-28.45);
+}
+export function overlapsCorujaLot(ring:ReadonlyArray<readonly [number,number]>){
+  let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+  for(const [x,z] of ring){minX=Math.min(x,minX);maxX=Math.max(x,maxX);minZ=Math.min(z,minZ);maxZ=Math.max(z,maxZ);}
+  return minX<corujaSite.x+36.6&&maxX>corujaSite.x-36.6&&minZ<corujaSite.z+28.6&&maxZ>corujaSite.z-33.4;
+}
+
+// Elevations above the gate sill. The west stair lane climbs to the pool.
+// On the east the same contour passes below the office and the guest house.
+export const poolLanding=12.6,officeLanding=6.3,annexLanding=10.5,kennelLanding=1.4,rearLanding=19.1;
+const contours=[
+  // local z, west lane, east lane
+  [-33.2,rearLanding,rearLanding],[-30.3,rearLanding,rearLanding],[-27.75,poolLanding,poolLanding],
+  [-20,poolLanding,poolLanding],[-17.25,poolLanding,annexLanding],[-10.55,poolLanding,annexLanding],
+  [-9,poolLanding,officeLanding],[-3,poolLanding,officeLanding],[4.6,8.04,officeLanding],
+  [6,7.2,kennelLanding],[11,4.2,kennelLanding],[14,4.2,kennelLanding],
+  [20,0,-3.5],[28.45,0,-3.5],
+];
+export function parcelHeight(x:number,z:number){
+  // The pool surround extends to the loungers. Immediately behind the
+  // office the contour turns around its rear wall toward the annex.
+  const poolSide=Math.max(0,Math.min(1,(-9-z)/1.0));
+  const cross=Math.max(0,Math.min(1,(x+3.5-8.1*poolSide)/(6.5-poolSide)));
+
+  function contour(row:number[]){return row[1]+(row[2]-row[1])*cross;}
+  for(let i=1;i<contours.length;i++){
+    const a=contours[i-1],b=contours[i];
+    if(z<=b[0]){
+      const t=Math.max(0,(z-a[0])/(b[0]-a[0]));
+      return contour(a)+(contour(b)-contour(a))*t;
+    }
+  }
+  return contour(contours[contours.length-1]);
+}

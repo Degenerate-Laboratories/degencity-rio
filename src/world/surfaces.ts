@@ -16,7 +16,7 @@ export function loadSurface(name:SurfaceName) {
 }
 
 /** The colour channel alone, for materials that only need a surface's grain. */
-export function surfaceColor(name:SurfaceName) {
+export function surfaceColor(name:SurfaceName|"rock_3") {
   const map=new T.TextureLoader().load(urls["./assets/surfaces/"+name+"-color.webp"]);
   map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;map.colorSpace=T.SRGBColorSpace;
   return map;

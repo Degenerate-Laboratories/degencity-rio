@@ -168,6 +168,7 @@ const soft=(map:T.Texture)=>new T.MeshBasicMaterial({map,transparent:true,depthW
 
 /** Flat faces gathered by material and drawn as one mesh each, their texture laid in metres. */
 export class Skins{
+  elevation=0;
   private sets=new Map<T.Material,{xyz:number[];uv:number[]}>();
   /** A rectangle from `o` along edges `u` and `v`, seen from the side u × v points to. */
   quad(m:T.Material,o:V3,u:V3,v:V3,uo=0,vo=0){
@@ -175,13 +176,13 @@ export class Skins{
     const size=((m as T.MeshStandardMaterial).map?.userData.metres as number|undefined)??1,lu=Math.hypot(...u),lv=Math.hypot(...v);
     const p=[o,[o[0]+u[0],o[1]+u[1],o[2]+u[2]],[o[0]+u[0]+v[0],o[1]+u[1]+v[1],o[2]+u[2]+v[2]],[o[0]+v[0],o[1]+v[1],o[2]+v[2]]];
     const t=[[uo,vo],[uo+lu,vo],[uo+lu,vo+lv],[uo,vo+lv]];
-    for(const i of [0,1,2,0,2,3]){set.xyz.push(...p[i]);set.uv.push(t[i][0]/size,t[i][1]/size);}
+    for(const i of [0,1,2,0,2,3]){set.xyz.push(p[i][0],p[i][1]+this.elevation,p[i][2]);set.uv.push(t[i][0]/size,t[i][1]/size);}
   }
   /** The same, the whole picture fitted to it once. */
   fit(m:T.Material,o:V3,u:V3,v:V3){
     let set=this.sets.get(m);if(!set)this.sets.set(m,set={xyz:[],uv:[]});
     const p=[o,[o[0]+u[0],o[1]+u[1],o[2]+u[2]],[o[0]+u[0]+v[0],o[1]+u[1]+v[1],o[2]+u[2]+v[2]],[o[0]+v[0],o[1]+v[1],o[2]+v[2]]],t=[[0,0],[1,0],[1,1],[0,1]];
-    for(const i of [0,1,2,0,2,3]){set.xyz.push(...p[i]);set.uv.push(...t[i]);}
+    for(const i of [0,1,2,0,2,3]){set.xyz.push(p[i][0],p[i][1]+this.elevation,p[i][2]);set.uv.push(...t[i]);}
   }
   /** Shade round the edges of a room, on its floor and under its slab. */
   room(edge:T.Material,x0:number,z0:number,x1:number,z1:number,floor:number,ceiling:number,reach=.5){

@@ -280,6 +280,8 @@ export interface Story {
   readonly focus: ControllerState | undefined;
   /** True while police heat, the helicopter and street reactions should not run. */
   readonly quiet: boolean;
+  /** Playtest: counts the played step the scene is waiting on (walk there, press F) as done. False if it waits on none. */
+  advance(): boolean;
   /** True while the player is watching: the game must not give the controller back, e.g. when the map closes. */
   readonly watching: boolean;
   dispose(): void;

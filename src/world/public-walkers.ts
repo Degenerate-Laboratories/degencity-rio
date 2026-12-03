@@ -1,13 +1,15 @@
+import {siteDistance} from "./coruja-site";
 import * as T from "three/webgpu";
 import {CastPerson,civilianId} from "../client/cast-person";
 import waterfront from "./data/waterfront.json";
 import mappedWalks from "./data/street-walks.json";
+import {inBabilonia} from "./babilonia";
 import {region} from "./regional";
 import {random} from "./venue-kit";
 import {pathFrom,walkPosition,type WalkPath} from "./pedestrian-routes";
 import type {Point} from "./geography";
 
-type Person={offset:number;speed:number;side:number;color:number;scale:number;phase:number;path:WalkPath;beach:boolean};
+type Person={offset:number;speed:number;side:number;color:number;scale:number;phase:number;path:WalkPath;beach:boolean;resident:boolean};
 const palette=[0x758f80,0xa66e54,0xabb5aa,0x667e91,0xb99562,0x974f53,0x426775,0xeddfc5];
 
 function position(p:Person,time:number) {
@@ -27,11 +29,12 @@ export function createPublicWalkers() {
   const bucket=120;
   function populate(path:WalkPath,beach:boolean) {
     const people:Person[]=[];
-    const step=beach?42:62;
+    const resident=!beach && path.points.every(([x,z])=>inBabilonia(x,z));
+    const step=resident?8:beach?42:62;
     for(let d=Math.min(path.length*.5,rng()*step);d<path.length;d+=step+rng()*step*.8) {
       const speed=beach&&rng()<.24?2.8:1.02+rng()*.48;
       people.push({path,offset:d,speed:rng()>.5?speed:-speed,side:beach?(rng()-.5)*5.1:0,
-        color:Math.floor(rng()*palette.length),scale:.93+rng()*.14,phase:rng(),beach});
+        color:Math.floor(rng()*palette.length),scale:.93+rng()*.14,phase:rng(),beach,resident});
     }
     const touched=new Set<string>();
     for(let i=1;i<path.points.length;i++){
@@ -67,12 +70,12 @@ export function createPublicWalkers() {
         for(const person of bins.get(i+","+j)??[])candidates.add(person);
       }
       const near=Array.from(candidates,person=>{
-        const p=position(person,time);return {person,d:(p.x-x)**2+(p.z-z)**2};
-      }).filter(v=>v.d<105**2).sort((a,b)=>a.d-b.d).slice(0,7).map(v=>v.person);
+        const p=position(person,time);return {person,d:siteDistance(p.x,p.z)<.7?Infinity:(p.x-x)**2+(p.z-z)**2};
+      }).filter(v=>v.d<105**2).sort((a,b)=>a.d-b.d).slice(0,inBabilonia(x,z)?20:7).map(v=>v.person);
       for(const [p,actor] of live)if(!near.includes(p)){if(!actor.adopted)actor.dispose();live.delete(p);}
       for(const p of near)if(!live.has(p)) {
         // On the sand, under a third the bikini cast.
-        const seed=p.phase*10000,actor=new CastPerson(civilianId(seed,p.beach?(Math.floor(seed)%10<3?"bikini":"beach"):undefined),"promenade",group,p.phase*100);
+        const seed=p.phase*10000,actor=new CastPerson(civilianId(seed,p.resident?(Math.floor(seed)%3===0?"city":"local"):p.beach?(Math.floor(seed)%10<3?"bikini":"beach"):undefined),p.resident?"resident":"promenade",group,p.phase*100);
         actor.pose=Math.abs(p.speed)>2?"jog":"walk";
         actor.speed=Math.abs(p.speed)/(actor.pose==="jog"?3.1:1.4);
         live.set(p,actor);
@@ -82,8 +85,9 @@ export function createPublicWalkers() {
     for(const [p,actor] of live){
       if(actor.health<=0||actor.adopted)continue;
       const at=position(p,time);
+      actor.root.visible=siteDistance(at.x,at.z)>=.7;if(!actor.root.visible)continue;
       const ground=p.beach?region.terrainHeight(at.x,at.z)+.202:
-        region.streetHeight(at.x,at.z)??region.terrainHeight(at.x,at.z)+.14;
+        inBabilonia(at.x,at.z)?region.groundHeight(at.x,at.z):region.streetHeight(at.x,at.z)??region.terrainHeight(at.x,at.z)+.14;
       actor.root.position.set(at.x,ground,at.z);
       actor.root.rotation.y=at.yaw;positions.push(actor.root.position);
     }

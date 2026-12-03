@@ -1,11 +1,13 @@
+import {mark} from "./coruja-set";
 import type { Place } from "./types";
 
-export const policeStation: Place = { name: "Delegacia Posto 6", x: -739, z: 6412 };
+export const policeStation: Place = { name: "DOPA · Posto 6", x: -739, z: 6412 };
 export const stationDesk: Place = { name: "Ferraz’s desk", x: -741, z: 6414.2 };
+export const interview: Place = { name: "DOPA · sala de depoimento", x: policeStation.x - 2.25, z: policeStation.z - 2.75 };
 export const cell: Place = { name: "Holding cell", x: -736.2, z: 6410 };
-export const stationExit: Place = { name: "Delegacia steps", x: -739, z: 6418.4 };
+export const stationExit: Place = { name: "DOPA · entrance", x: -739, z: 6418.4 };
 export const muster: Place = { name: "Paineiras motor pool", x: -2358, z: 3705 };
-export const policePad: Place = { name: "Alto da Coruja helipad", x: -1803, z: 3323 };
+export const policePad: Place = mark(27,-12,"Alto da Coruja helipad");
 
 // Surveyed from the local avenue centerline. The march occupies the seaside
 // promenade, outside the opposing carriageways. Distances are metres marched.

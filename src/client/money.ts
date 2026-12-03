@@ -25,9 +25,12 @@ export const wallet = {
  * The soft account: a random key and the player's progress (cash, weapons, rounds, look, jobs) in this browser's localStorage.
  * No server and nothing secret: clearing site data, or New game on the map, starts again.
  */
+import {questStage} from "../campaign/quest-outline";
+import {recordChoices,rememberQuest} from "./quest-replay";
+import {replayEnabled,travelAssist} from "./qa-console";
 import {readCampaign} from "../campaign/save";
 import type {CampaignState} from "../campaign/types";
-import {QA_SAVE,qaActive} from "./qa-console";
+import {QA_SAVE,qaActive,visitSave} from "./qa-console";
 import {readPrologue, type PrologueCheckpoint} from "../story/checkpoint";
 import {readSaveSlot, writeSaveSlot} from "./save-storage";
 const SAVE = "rio-save";
@@ -39,7 +42,7 @@ export const save = {
   campaign: undefined as CampaignState | undefined, key: "", kit: [] as Kit, stars: 0, look: "", work: { done: [] } as Work,
   prologue: undefined as PrologueCheckpoint | undefined,
   /** Read the save (or another tab's newer one, as `raw`). Anything malformed is dropped, not trusted. */
-  load(raw = readSaveSlot(qaActive ? QA_SAVE : SAVE, qaActive)) {
+  load(raw = visitSave?JSON.stringify(visitSave):readSaveSlot(qaActive ? QA_SAVE : SAVE, qaActive)) {
     let s: { campaign?:unknown; prologue?:unknown; key?: unknown; cash?: unknown; kit?: unknown; stars?: unknown; look?: unknown; work?: { done?: unknown; job?: { id?: unknown; step?: unknown; bag?: unknown } } } = {};
     try { s = JSON.parse(raw ?? "{}") ?? {}; } catch { /* a broken save starts again */ }
     this.key = typeof s.key === "string" ? s.key : this.key || Math.random().toString(36).slice(2, 10);
@@ -52,10 +55,17 @@ export const save = {
     const w = s.work && typeof s.work === "object" ? s.work : {}, j = w.job;
     this.work = { done: strings(w.done), job: j && typeof j.id === "string" && (j.step === "need" || j.step === "task" || j.step === "back") ? { id: j.id, step: j.step, bag: strings(j.bag) } : undefined };
   },
+  snapshot(){
+    return {key:this.key,cash:wallet.cash,campaign:this.campaign,prologue:this.prologue,kit:this.kit,stars:this.stars,look:this.look,work:this.work};
+  },
   /** `stars`: the police on the player's tail as the page goes, so a reload is no escape from them. */
   write(kit: Kit, stars = 0) {
     this.kit = kit; this.stars = stars;
-    const data = JSON.stringify({key:this.key, cash:wallet.cash, campaign:this.campaign, prologue:this.prologue, kit, stars, look:this.look, work:this.work});
+    const data = JSON.stringify(this.snapshot());
+    if((replayEnabled||travelAssist)&&(this.campaign||this.prologue)){
+      rememberQuest(questStage(this.campaign,wallet.cash,this.prologue?.scene),data);
+      recordChoices(this.campaign?.decisions);
+    }
     return writeSaveSlot(qaActive ? QA_SAVE : SAVE, data, qaActive);
   },
 };

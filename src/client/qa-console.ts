@@ -1,54 +1,122 @@
 import hashes from "./qa-console-hashes.json";
 import {qaCheckpoint,qaScenes} from "../campaign/qa-checkpoints";
-export const QA_SAVE="rio-qa-save";
+import {questEntry,resetQuestHistory,rewindEntries} from "./quest-replay";
+const modeKey="rio-qa-tools";
+type TestModes={travel?:boolean;replay?:boolean;playtest?:boolean};
+let modes:TestModes={};
+const visit=import.meta.env.DEV?new URLSearchParams(location.search).get("visit"):null;
+const visitId=visit && ({babilonia:"visit:babilonia",corujas:"visit:corujas",suite:"visit:suite",portao:"visit:portao",bondinho:"visit:bondinho",delegacia:"police",equipe:"police:convoy"} as Record<string,string>)[visit];
+export const visitSave=visitId?qaCheckpoint(visitId):undefined;
+export const QA_SAVE=visitSave?"rio-location-visit":"rio-qa-save";
 const qaOn="rio-qa-on",qaScene="rio-qa-scene",qaPending="rio-qa-pending";
 const session=(()=>{
+  if(visitSave)return {active:true,scene:undefined};
   try{
     const pending=sessionStorage.getItem(qaPending);
     if(pending){
       sessionStorage.removeItem(qaPending);
       const next=JSON.parse(pending);
       if(next.exit){
-        for(const key of [qaOn,qaScene,QA_SAVE])sessionStorage.removeItem(key);
+        resetQuestHistory();
+        for(const key of [qaOn,qaScene,QA_SAVE,modeKey])sessionStorage.removeItem(key);
       }else{
+        if(next.modes)sessionStorage.setItem(modeKey,JSON.stringify(next.modes));
+        if(!next.keepHistory)rewindEntries(next.rewind);
         sessionStorage.setItem(qaOn,"1");
         if(next.scene)sessionStorage.setItem(qaScene,next.scene);else sessionStorage.removeItem(qaScene);
         if(next.save)sessionStorage.setItem(QA_SAVE,JSON.stringify(next.save));else sessionStorage.removeItem(QA_SAVE);
       }
     }
     const active=sessionStorage.getItem(qaOn)==="1";
+    if(active)modes=JSON.parse(sessionStorage.getItem(modeKey)??"{}")??{};
     return {active,scene:active?sessionStorage.getItem(qaScene)??undefined:undefined};
   }catch{return {active:false,scene:undefined};}
 })();
 export const qaActive=session.active,qaStart=session.scene;
 
-async function command(code:string) {
-  const bytes=new TextEncoder().encode(code.trim().toUpperCase());
+export const travelAssist=qaActive&&!!modes.travel,replayEnabled=qaActive&&!!modes.replay;
+/** Playtest: Space does the marked step, V and Z mark it on the checklist. */
+export const playtest=qaActive&&!!modes.playtest;
+function reloadTest(next:object){
+  sessionStorage.setItem(qaPending,JSON.stringify(next));
+  const url=new URL(location.href);url.searchParams.delete("visit");
+  if(url.href!==location.href)location.replace(url.href);else location.reload();
+}
+/** The whole game again from the balcony, in the test save. The checklist marks stay. */
+export function restartPlaytest(){
+  reloadTest({save:{prologue:{scene:"0.01",cleaned:[]}},modes:{travel:true,replay:true,playtest:true}});
+}
+export function replayQuest(id:string){
+  if(!replayEnabled)return;
+  const checkpoint=questEntry(id);
+  const save=checkpoint??(qaScenes.some(scene=>scene===id)?{prologue:{scene:id,cleaned:[]}}:qaCheckpoint(id));
+  if(!save)return;
+  if(id.startsWith("film:")&&save.campaign)save.campaign.flags.endingWatched=false;
+  reloadTest({save,rewind:id});
+}
+
+const historyKey="rio-used-cheats";
+function usedCodes():string[] {
+  try {
+    const saved:unknown=JSON.parse(localStorage.getItem(historyKey)??"[]");
+    return Array.isArray(saved)?saved.filter((v):v is string=>typeof v==="string"):[];
+  } catch {return [];}
+}
+
+async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object) {
+  const normalized=code.trim().toUpperCase().replace(/\s+/g," ").replace(/^([A-Z]+)[\s-]+(\d{1,2})$/, "$1$2");
+  const bytes=new TextEncoder().encode(normalized);
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
   const id=(hashes as Record<string,string>)[digest];
   if(!id)return false;
-  if(id==="exit")sessionStorage.setItem(qaPending,JSON.stringify({exit:true}));
-  else if(qaScenes.includes(id as typeof qaScenes[number]))sessionStorage.setItem(qaPending,JSON.stringify({scene:id}));
+  if(id==="helicopter"){
+    if(!await fly())throw new Error("Press Play, then enter the helicopter code.");
+    try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
+    return true;
+  }
+  let pending:object;
+  if(id==="playtest"){
+    try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
+    restartPlaytest();return true;
+  }
+  if(id==="travel-assist"||id==="quest-replay"){
+    pending={save:snapshot(),modes:{...modes,[id==="travel-assist"?"travel":"replay"]:true},keepHistory:qaActive&&!visitSave};
+  }else if(id==="exit")pending={exit:true};
+  else if(qaScenes.some(scene=>scene===id))pending={save:{prologue:{scene:id,cleaned:[]}}};
   else{
     const old=JSON.parse(sessionStorage.getItem(QA_SAVE)??"null")??undefined;
     const next=qaCheckpoint(id,old);if(!next)return false;
-    sessionStorage.setItem(qaPending,JSON.stringify({save:next}));
+    pending={save:next,keepHistory:id==="cash"||id==="late"||id.startsWith("weapon:")};
   }
-  location.reload();
+  try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
+  reloadTest(pending);
   return true;
 }
-export function installQAConsole(open:()=>void,close:()=>void){
+export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object){
   const dialog=document.createElement("dialog");dialog.className="campaign-phone";dialog.setAttribute("aria-label","QA console");
   const form=document.createElement("form"),title=document.createElement("h2"),field=document.createElement("input"),result=document.createElement("p"),go=document.createElement("button");
-  title.textContent="QA console";field.type="password";field.autocomplete="off";field.setAttribute("aria-label","Test code");
+  title.textContent="QA console";field.type="text";field.spellcheck=false;field.autocomplete="off";field.setAttribute("aria-label","Test code");
   result.setAttribute("role","status");go.textContent="Run code";form.append(title,field,go,result);dialog.append(form);document.body.append(dialog);
   dialog.addEventListener("close",close);
   form.addEventListener("submit",async event=>{
     event.preventDefault();go.disabled=true;
-    try{if(await command(field.value))return;result.textContent="Code not recognized.";}
-    catch{result.textContent="Local test codes require HTTPS or localhost and browser storage.";}
+    try{if(await command(field.value,fly,snapshot)){dialog.close();return;}result.textContent="Code not recognized.";}
+    catch(error){result.textContent=error instanceof Error&&error.message.startsWith("Press Play")?error.message:"Local test codes require HTTPS or localhost and browser storage.";}
     finally{go.disabled=false;field.select();}
   });
+  function show(){
+    open();dialog.showModal();field.value="";result.textContent="";field.focus();
+  }
+  const history=document.createElement("section");
+  dialog.append(history);
+  const codes=usedCodes();
+  if(codes.length){
+    const heading=document.createElement("h3");heading.textContent="Used codes";history.append(heading);
+    for(const code of codes){
+      const button=document.createElement("button");button.type="button";button.textContent=code;
+      button.onclick=()=>{field.value=code;form.requestSubmit();};history.append(button);
+    }
+  }
   let slashAt=-Infinity;
   window.addEventListener("keydown",event=>{
     if(dialog.open){event.stopImmediatePropagation();return;}
@@ -56,6 +124,7 @@ export function installQAConsole(open:()=>void,close:()=>void){
     if(event.code==="Slash"){slashAt=performance.now();event.preventDefault();return;}
     if(event.code!=="KeyX"||performance.now()-slashAt>1000)return;
     slashAt=-Infinity;event.preventDefault();event.stopImmediatePropagation();
-    open();dialog.showModal();field.value="";result.textContent="";field.focus();
+    show();
   },true);
+  return show;
 }

@@ -29,7 +29,7 @@ export function courierEnding(){
     elapsed+=dt;
     const x=from.x+along.x*elapsed*3.5,z=from.z+along.z*elapsed*3.5;
     set.root.position.set(x,c.ground(x,z),z);
-    if(elapsed>=6)c.finish("The Courier");
+    if(elapsed>=6)c.finish("deadline");
   }
   return {update,dispose(){set?.dispose();set=undefined;}};
 }

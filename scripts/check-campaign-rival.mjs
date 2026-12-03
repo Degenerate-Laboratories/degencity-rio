@@ -190,11 +190,26 @@ try {
     await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]")&&!window.__campaign.busy);
     await use();
     await verifyTerrace(label,complete);
+    if(label==="Open the office safe"){
+      await verifyTerrace("Tomé escaped to the cable line",()=>window.__campaign.ctx.state.flags.gondolaChase);
+      for(const action of ["Call out to Tomé","Board the gondola to Pão de Açúcar","Continue to Mirante do Sol","Confront Tomé","Take Aurélio’s launcher","Stop the getaway helicopter"]){
+        try{await page.waitForFunction(label=>window.__campaign.objective()?.label===label,action,{timeout:60000});}
+        catch(cause){
+          const status=await page.evaluate(()=>({objective:__campaign.objective()?.label,prompt:__campaign.prompt(),
+            beat:__campaign.ctx.state.steps.gondolaBeat,t:__campaign.ctx.state.steps.gondolaTime,
+            shot:document.querySelector("#hud").hasAttribute("data-cinematic"),cover:document.querySelector("#shot-loading")?.innerText}));
+          throw new Error("Waiting for "+action+" at "+JSON.stringify(status),{cause});
+        }
+        await go();await use();
+        console.log(action);
+      }
+      await verifyTerrace("Back on the terrace",()=>window.__campaign.ctx.state.flags.gondolaDone);
+    }
   }
   await verifyTerrace("The Chair",()=>window.__campaign.ctx.state.ending==="The Chair");
   const cash=await page.evaluate(()=>window.__campaign.ctx.cash());
   assert.equal(cash,245040);
   await photo("chair");
   assert.deepEqual(errors,[]);
-  console.log("The Chair · 3 jobs paid R$5,000 · radio delivered on wheels · sidearm hit · C8 ledger · east gate and kennel · 600 HP Tomé · Luana freed · R$240,000 safe");
+  console.log("The Chair · 3 jobs paid R$5,000 · radio delivered on wheels · sidearm hit · C8 ledger · east gate and kennel · Luana freed · R$240,000 safe · gondola pursuit · launcher handoff");
 }finally{await browser.close();}

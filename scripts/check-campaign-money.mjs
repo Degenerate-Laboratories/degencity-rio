@@ -58,7 +58,13 @@ try {
     task();const yes=money.objective(ctx);use(yes);use(yes);
     assert(ctx.balance===40&&ctx.state.flags.ransomPaid,"Cash buyback/debit guard failed");
     ctx.state=readCampaign(JSON.parse(JSON.stringify(ctx.state)));tick();
-    assert(ctx.state.steps.fetchPhase===2,"Reload after payment lost the dog");
+    assert(ctx.state.steps.fetchPhase===4&&ctx.state.flags.gondolaChase,"Payment handoff did not open the station dialogue");
+    ctx.state=readCampaign(JSON.parse(JSON.stringify(ctx.state)));tick();
+    assert(!money.objective(ctx)&&!ctx.state.ending&&ctx.balance===40,"Gondola save replayed the payment or skipped the goodbye");
+    ctx.state.flags.gondolaDone=true;ctx.state.flags.gondolaChase=false;tick(1);
+    assert(ctx.state.steps.fetchPhase===2&&!ctx.state.flags.gondolaChase,"Completing the ride did not release the home objective");
+    // Pre-gondola saves already on the trip home continue from their original phase.
+    delete ctx.state.flags.gondolaDone;ctx.state=readCampaign(JSON.parse(JSON.stringify(ctx.state)));
     task();tick();assert(ctx.state.ending==="Fetch","Throwing the ball did not end the route");
     assert(localStorage.getItem("rio-good-boy:local")==="earned","Farofa’s first ball throw did not earn Good Boy");
 
@@ -72,7 +78,7 @@ try {
     }
     ctx.state.steps.runsDone=-.5;assert(money.objective(ctx),"Malformed saved dispatch index failed");
     money.dispose();clues.dispose();
-    return "Four dispatches, both payment methods, escort, pursuit, cash guards, save restoration, and Fetch passed.";
+    return "Four dispatches, both payment methods, escort, gondola handoff, cash guards, save restoration, and Fetch passed.";
   });
   console.log(result);
 } finally {await browser.close();}

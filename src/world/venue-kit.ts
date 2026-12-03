@@ -27,6 +27,7 @@ export class VenueKit {
   /** Parts and meshes added while `inside` is set: a room's furnishings, in a group of their own its owner can hide. */
   readonly inner = new T.Group();
   inside = false;
+  elevation = 0;
   readonly anchors: VenueAnchor[] = [];
   private readonly batches = new Map<string, { shape: Primitive; finish: Finish; inside: boolean; parts: Part[] }>();
   private readonly floors: (Rect & { height: number | ((x: number, z: number) => number) })[] = [];
@@ -35,10 +36,11 @@ export class VenueKit {
   private readonly textures = new Set<T.Texture>();
 
   anchor(id: string, x: number, y: number, z: number) {
-    this.anchors.push({ id, x, y, z });
+    this.anchors.push({ id, x, y:y+this.elevation, z });
   }
   floor(x: number, z: number, w: number, d: number, height: number | ((x: number, z: number) => number)) {
-    this.floors.push({ x, z, w, d, height });
+    const base=this.elevation;
+    this.floors.push({ x, z, w, d, height:typeof height==="number"?height+base:(lx,lz)=>height(lx,lz)+base });
   }
   block(x: number, z: number, w: number, d: number) {
     this.obstacles.push({ x, z, w, d });
@@ -55,7 +57,7 @@ export class VenueKit {
       batch = { shape, finish, inside: this.inside, parts: [] };
       this.batches.set(key, batch);
     }
-    const matrix = new T.Matrix4().compose(new T.Vector3(x, y, z),
+    const matrix = new T.Matrix4().compose(new T.Vector3(x, y+this.elevation, z),
       new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(width, height, depth));
     batch.parts.push({ matrix, color: new T.Color(color) });
   }
@@ -76,7 +78,7 @@ export class VenueKit {
   }
   custom(geometry: T.BufferGeometry, material: T.Material, x = 0, y = 0, z = 0) {
     const mesh = new T.Mesh(geometry, material);
-    mesh.position.set(x, y, z);
+    mesh.position.set(x, y+this.elevation, z);
     mesh.receiveShadow = true;
     (this.inside ? this.inner : this.group).add(mesh);
     for(const value of Object.values(material))if(value instanceof T.Texture)this.textures.add(value);

@@ -231,6 +231,10 @@ writePage("devblog/index.html", page({
         <p>Small playable drops, short clips and what broke along the way. Built in the browser with three.js WebGPU, Rapier and OpenStreetMap, with Claude Code in the loop.</p></div>
       <a class="button" href="${prototype}#gym">Play the gyms <span aria-hidden="true">↗</span></a>
     </section>
+    <section><h2>December 2 · Campaign map and ridge review</h2>
+      <p>Campaign leads now open fast travel stops. In Chrome we traveled to Aurélio’s SUV from the map and replayed a previously entered cheat from Settings after a reload. A flyover exposed rows of identical houses on an artificial ramp. Morro da Babilônia now uses the existing street network and municipal building footprints, with measured heights where available.</p>
+      <p>The old terrain put the foot of the hill 24 metres too high at one point in Leme. We rebuilt the slope from Rio’s 2019 LiDAR and checked it at 27 points from Urca to Leme. The average elevation error fell from 9.5 to 1.5 metres. The Urca side now shows the pale rock faces visible between strips of forest in the city’s aerial imagery.</p>
+    </section>
     ${drops.length ? `<section class="drops" aria-labelledby="drops-heading">
       <h2 id="drops-heading">Latest drops</h2>
       ${drops.map((drop) => `

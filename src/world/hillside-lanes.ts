@@ -1,5 +1,6 @@
+import {siteDistance} from "./coruja-site";
 import * as T from "three/webgpu";
-import {pathSurface,pathVertex,type HillsideSection} from "./hillside-grade";
+import {pathSurface,pathVertex,type HillsideGrade,type HillsideSection} from "./hillside-grade";
 import {type District,hash} from "./geography";
 import {VenueKit,type Point} from "./venue-kit";
 import {pbrSurface} from "./surfaces";
@@ -30,10 +31,11 @@ function translated(p:Point,dy:number):Point {return [p[0],p[1]+dy,p[2]];}
 
 /** Cross-sections follow the street's centreline elevation. A retaining face
  * and gutter take up the difference to the original ground on either side. */
-export function createHillsideLanes(kit:VenueKit,d:District){
-  const hill=d.hillside;if(!hill)return;
-  const steps=new Strip(),banks=new Strip(),coping=new Strip(),gutter=new Strip();
+export function createHillsideLanes(kit:VenueKit,d:Pick<District,"hillside">){
+  const hill:HillsideGrade|undefined=d.hillside;if(!hill)return;
+  const roads=new Strip(),steps=new Strip(),banks=new Strip(),coping=new Strip(),gutter=new Strip();
   for(const s of hill.sections){
+    if(siteDistance((s.a[0]+s.b[0])/2,(s.a[1]+s.b[1])/2)<.7)continue;
     const seed=hash(s.id),phase=(seed%317)/25;
     const tread=s.treads.length?s.treads:[{from:0,to:s.length,y:s.h0}];
     for(let j=0;j<tread.length;j++){
@@ -41,7 +43,7 @@ export function createHillsideLanes(kit:VenueKit,d:District){
       const a=vertex(s,p.from,-s.half,y0),b=vertex(s,p.from,s.half,y0);
       const c=vertex(s,p.to,s.half,y1),e=vertex(s,p.to,-s.half,y1);
       const u=(p.from+phase)/1.90,w=(p.to-p.from)/1.90,h=s.half/1.90;
-      steps.face(a,e,c,b,[u,-h,u+w,-h,u+w,h,u,h]);
+      (s.carriageway?roads:steps).face(a,e,c,b,[u,-h,u+w,-h,u+w,h,u,h]);
       if(j){
         const delta=tread[j-1].y-y0;
         steps.wall(translated(a,delta),translated(b,delta),b,a,phase,p.y/1.90,s.half*2/1.90,Math.abs(delta)/1.90);
@@ -123,6 +125,7 @@ export function createHillsideLanes(kit:VenueKit,d:District){
       kit.beam(0x73796c,f,p,.021);kit.beam(0x73796c,g,q,.021);kit.beam(0x898b7b,p,q,.027);
     }
   }
+  roads.install(kit,new T.MeshStandardMaterial({map:streetTexture("asphalt"),color:0xa4a09a,roughness:.96,side:T.DoubleSide}),"Babilônia shared asphalt roads");
   const bankMat=pbrSurface("plaster_stone_wall_02",0xe2d8be,.65);bankMat.side=T.DoubleSide;banks.install(kit,bankMat,"Retained stone banks and house foundations");
   for(const [strip,tint,name] of [[steps,0xc3bcb0,"Stair flights and landings"],[porch,0xc8bfa9,"Door landings"],
     [coping,0xb9b4a5,"Retaining wall caps"],[gutter,0x726f61,"Open side gutters"]] as const){

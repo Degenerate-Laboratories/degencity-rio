@@ -1,5 +1,17 @@
 # Local game review
 
+## Ending screenplay review
+
+Run `node tools/ending-review/server.mjs` from the repository root and open the [local ending screenplays](http://127.0.0.1:4389/). Select Deadline, Ransom, Rival crew or Police. Each tab opens on a full voice recording and its continuous screenplay. The rival tab has separate **Kill Tomé** and **Spare Tomé** cuts. Press play once to hear the selected version from start to finish. The active spoken line is highlighted while the track plays. Use **Download dialogue WAV** for the 48 kHz stem and **Download screenplay** for the same cut’s UTF-8 Fountain script. A pending message appears while a matching full recording is being prepared.
+
+The rival tab places its synopsis, crew portraits and branch-specific timeline immediately below the recording. The supporting cast is under a disclosure. **Jump to screenplay** moves straight to the selected cut’s script. The [portrait register](../review/endings/rival-portraits.json) records the source render, underlying game model and crop for each face.
+
+**Shot details** opens the selected scene’s concept art, cast and location reference sheet, timing, sound direction, video prompt and local notes. Existing direct scene links open this section. The spare-Tomé party shares the deadline pool location reference. The bar prelude uses a still from the current playable location. Send corrections or approvals in chat with the ending and line or scene.
+
+Concept images appear when the art record and image are ready. Select one to open the original. **Production notes and video attachments** holds the optional local forms and video takes. **Export review** downloads the screenplay and notes as Markdown. The server keeps review data in `artifacts/private-authoring/ending-review/` and concept images in `artifacts/private-authoring/ending-concepts/`. The earlier 25-scene transcription has its own [playable campaign snapshot](../review/endings/playable-campaign-snapshot.json).
+
+## Game exhibits
+
 Run `npm run review` and open [localhost's review entrance](http://127.0.0.1:5173/review/). The development server binds to loopback. Run `npm run check` for the TypeScript check or `npm run build:review` to produce the static review build in `dist-review`. `npm run preview:review` serves that build at [the local static preview](http://127.0.0.1:4173/review/).
 
 Use the [gym register](GYMS.md) for direct links, first build dates and planned standalone gyms. The [gameplay handoff](HANDOFF.md) defines the next driving and combat tests.

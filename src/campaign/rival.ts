@@ -1,3 +1,5 @@
+import {logDecision} from "./save";
+import {mark} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
 import { compoundObjective, dinner } from "./compound";
@@ -5,14 +7,15 @@ import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
 export const aurelioBar={x:-1172.9,z:5190.79,name:"Bar do Aurélio · Ladeira dos Tabajaras"};
-const barKerb={x:-1174.8,z:5186.25,name:"Ladeira dos Tabajaras · loading bay"};
-const courier={x:-828.59,z:5722.25,name:"Rua Tenreiro Aranha · snack cart"};
-const radio={x:-1207.71,z:5341.02,name:"Ladeira dos Tabajaras · radio repair"};
-const printer={x:-1334.37,z:4961.26,name:"Ladeira dos Tabajaras · print shop"};
-const tunnel={x:-1199.76,z:5058.47,name:"Rua Real Grandeza · Aurélio’s SUV"};
-const vans={x:-1447.6,z:3426.8,name:"Rua Oswaldo Seabra · crew vans"};
+export const barKerb={x:-1174.8,z:5186.25,name:"Ladeira dos Tabajaras · loading bay"};
+export const courier={x:-828.59,z:5722.25,name:"Rua Tenreiro Aranha · snack cart"};
+export const radio={x:-1207.71,z:5341.02,name:"Ladeira dos Tabajaras · radio repair"};
+export const printer={x:-1334.37,z:4961.26,name:"Ladeira dos Tabajaras · print shop"};
+export const tunnel={x:-1199.76,z:5058.47,name:"Rua Real Grandeza · Aurélio’s SUV"};
+export const vans={x:-1447.6,z:3426.8,name:"Rua Oswaldo Seabra · crew vans"};
 // Campaign starts Day 1 at 06:12.
-const muster=24*60+20*60-(6*60+12);
+export const rivalMusterMinutes=24*60+20*60-(6*60+12);
+export const rivalArrival={...mark(56,9,"Beco da Coruja · foot of the lane"),yaw:-1.70};
 const gap=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 const n=(ctx:CampaignContext)=>ctx.state.steps.rival??0;
 const leader="Seu Aurélio";
@@ -29,6 +32,7 @@ function next(c:CampaignContext,step:number,speaker:string,line:string,pay=0){
 }
 function closeRoute(c:CampaignContext,why:string){
   c.cancelCall?.("tunnel");
+  logDecision(c.state,n(c)===6?"rival:rescue":"rival:vans",why);
   c.state.flags.rivalClosed=true;
   const alternatives=c.state.flags.policeClosed?"You can still raise the ransom.":"Ferraz’s station or the ransom. Pick one in your phone.";
   const message=why+" "+alternatives;
@@ -73,10 +77,16 @@ function propKit(ground:number,place:Place,kind:"bar"|"cart"|"radio"|"print"|"su
 export function createRivalRoute():MissionRoute {
   const venues=new Map<Place,ReturnType<typeof propKit>>(),riders:ReturnType<typeof makeGuard>[]=[];
   let aurelio:CastPerson|undefined,leaderHere:Place|undefined,leaderSeat=false;
-  let lastStage=-1,leaving=0;
+  let lastStage=-1;
   const allies:CastPerson[]=[];
   const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
   const leadLook="local-arpoador-uncle";
+  function answerLuana(c:CampaignContext){
+    c.choose("Luana steps between you",[
+      {label:"Don’t kill Tomé · go home with Farofa",pick:()=>c.finish("rival-spare")},
+      {label:"Shove Luana and fire",pick:()=>c.finish("rival-kill")},
+    ],"“NO! Look at me. I’m right here.”");
+  }
   function objective(c:CampaignContext):MissionAction|undefined {
     if(c.state.track!=="rival"||c.state.flags.rivalClosed||c.state.ending)return;
     const step=n(c);
@@ -102,38 +112,28 @@ export function createRivalRoute():MissionRoute {
         return at(step,tunnel,down?"Help Aurélio out of the SUV":"Protect Aurélio from the two riders",ctx=>{
           if(!down){ctx.say(leader,"The two Corujas are still here! I can't get the door open.");return;}
           if(ctx.player.mode!=="foot"){ctx.say("Léo","I need to get out and reach his door.");return;}
-          next(ctx,7,leader,"My boy. You could've left the old man. There's a blue book at the bar under my till. Read the Sundays.");
+          logDecision(ctx.state,"rival:rescue","Rescued Aurélio");next(ctx,7,leader,"My boy. You could've left the old man. There's a blue book at the bar under my till. Read the Sundays.");
         },down?4:14);
       }
       case 7:return at(step,aurelioBar,"Read the blue ledger",ctx=>{
         ctx.clue("C8","Aurélio’s ledger lists F. on the fifth every month. His Sunday entries put Ferraz on Tomé’s yacht.");
         next(ctx,8,leader,"Ferraz on the fifth. Maré Branca on Sundays. You find me a door, I give you five good people. The vans leave Oswaldo Seabra at eight tomorrow night.");
       });
-      case 8:return at(step,vans,c.state.minutes<muster?"Meet the vans · wait until 20:00 Day 2":"Join Aurélio’s vans",ctx=>{
-        if(ctx.state.minutes>muster){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
-        ctx.state.minutes=muster;ctx.state.flags.rivalAssault=true;ctx.arm?.();
-        ctx.travel({x:-1765,z:3346,name:"Beco da Coruja · foot of the lane"},-1.70);
+      case 8:return at(step,vans,c.state.minutes<rivalMusterMinutes?"Meet the vans · wait until 20:00 Day 2":"Join Aurélio’s vans",ctx=>{
+        if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
+        logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
+        ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalAssault=true;ctx.arm?.();
+        ctx.travel(rivalArrival,rivalArrival.yaw);
         next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
       },8);
       case 9:
-        if(!c.state.flags.ridgeSafe||!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
-        return at(step,dinner,"Sit down with Aurélio and Luana",ctx=>{
-          const y=ctx.ground(dinner.x,dinner.z);
-          ctx.shot({x:dinner.x-.6,y:y+1.52,z:dinner.z+1.8},{x:dinner.x+1,y:y+1.38,z:dinner.z-.9},3.1,ctx.compoundDog);
-          next(ctx,10,"Luana","Count those chairs, amor. He gave you five men, not a hill. If Aurélio gets up before you do, it's his name on that gate.");
-        });
-      case 10:return at(step,dinner,"Take the chair at the head of the table",ctx=>{
-        const y=ctx.ground(dinner.x,dinner.z);
-        ctx.shot({x:dinner.x+1.1,y:y+1.36,z:dinner.z+1.8},{x:dinner.x-1.3,y:y+1.05,z:dinner.z-.6},3.15,ctx.compoundDog);
-        next(ctx,11,"Léo","Seu Aurélio. Leave your keys with the boys. They'll take you down the hill.");
-      });
-      case 11:return at(step,dinner,"Watch Farofa leave the terrace",ctx=>{
-        ctx.state.flags.dogLeftChair=true;
-        ctx.state.steps.rival=12;
-        const y=ctx.ground(dinner.x,dinner.z);
-        ctx.shot({x:dinner.x-.4,y:y+.93,z:dinner.z+.9},{x:dinner.x-3.9,y:y+.43,z:dinner.z+1.2},4,ctx.compoundDog);
-        ctx.say(leader,"You brought me up this hill, Léo. Now you’ll have to live on it.");
-      });
+        if(!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
+        return at(step,dinner,"Confront Tomé",ctx=>{
+          ctx.choose("Face Tomé",[{label:"Kill Tomé",pick(){
+            ctx.state.steps.rival=10;ctx.save();answerLuana(ctx);
+          }}],"Farofa is with Valmir. Luana is standing beside Tomé.");
+        },6);
+      case 10:return at(step,dinner,"Decide whether Tomé lives",answerLuana,6);
     }
   }
   function addSet(c:CampaignContext,place:Place,kind:Parameters<typeof propKit>[2],show:boolean){
@@ -174,8 +174,13 @@ export function createRivalRoute():MissionRoute {
     update(c,dt){
       const step=n(c),f=c.state.flags;
       const active=c.state.track==="rival"&&!f.rivalClosed&&!c.state.ending;
-      if(active && step===12 && (leaving+=dt)>=4){c.finish("The Chair");return;}
-      if(!c.state.ending&&!f.rivalClosed&&!f.rivalAssault&&c.state.minutes>muster){
+      if(active && step>=11){c.finish("rival-kill");return;}
+      if(active && (f.gondolaChase||f.gondolaDone)){
+        f.gondolaChase=false;f.gondolaDone=false;
+        const yaw=Math.atan2(-1.3,.6);c.travel(dinner,yaw);
+        c.state.lastPlace={...dinner,yaw};c.save();
+      }
+      if(!c.state.ending&&!f.rivalClosed&&!f.rivalAssault&&c.state.minutes>rivalMusterMinutes){
         closeRoute(c,"The vans left Oswaldo Seabra at eight.");
       }
       if(active&&step===6&&!f.lastRiderWarning&&c.state.minutes>(c.state.steps.rescueUntil??Infinity)-30){

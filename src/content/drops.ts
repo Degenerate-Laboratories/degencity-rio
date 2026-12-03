@@ -30,6 +30,43 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'dopa-posto-seis', date: '2026-12-03', status: 'draft', order: 24, topic: 'World',
+    title: 'A statement at Posto 6',
+    hook: 'Ferraz takes the gold through the service window. Walk round the counter to find Pinho with a recorder and two chairs under the interview lamp.',
+    image: { file: 'dopa-reception.jpg', alt: 'The DOPA reception window with its steel talk-through grille and Ferraz behind the counter.' },
+    stack: ['Three.js', 'Rapier'],
+    how: ['The cells have shaped bedding, ceramic basins and tiled walls. The detention checkpoint restores the position of Léo and the sliding gate. We reloaded the static game offline, read tag 7714 and took the deal back to the street.'],
+    broke: ['At street height, the projecting slab cut across the station name. We moved the enamel sign forward and checked its lettering from the approach.'],
+    links: [], thread: [],
+  },
+  {
+    id: 'replaying-the-parcel', date: '2026-12-03', status: 'draft', order: 23, topic: 'Campaign',
+    title: 'Two outcomes at the support van',
+    hook: 'At the support van, Léo can warn Ícaro or leave Ferraz’s parcel. The map now lets a tester play both sides of that decision.',
+    stack: ['Campaign checkpoints', 'Browser session storage'],
+    how: ['The quest outline keeps a copy of the wallet, clock and clues at mission entry. In Chrome we warned Ícaro, returned to that entry and planted the parcel. Both choices stayed visible in the test record.'],
+    broke: ['Jumping to the radio delivery on foot leaves Aurélio waiting for his ride. The travel shortcut now brings the motorcycle to the loading bay, and the handoff pays through the ordinary mission interaction.'],
+    links: [], thread: []
+  },
+  {
+    id: 'above-the-pool', date: '2026-12-03', status: 'draft', order: 17, topic: 'World',
+    title: 'Above the pool at Alto da Coruja',
+    hook: 'From the water, you can see the bedroom balcony. Take the stairs beside the west house and you can stand up there with Tomé and Luana.',
+    stack: ['Three.js', 'Procedural architecture'],
+    how: ['Five houses share the far edge of the courtyard. The gate, pool, office and bedroom step up the block in Babilônia. The same owl mural and kitchen arches appear behind Luana in the ending.'],
+    broke: ['In the first party shot, the light on the wall left Luana’s face in shadow. A closer camera and a warm light beside it reveal her expression across the water. The first bedroom camera cropped the bed. Moving the player’s arrival beside the writing desk brought the bed and both characters into view.'],
+    links: [], thread: []
+  },
+  {
+    id: 'blocking-the-last-shot', date: '2026-12-02', status: 'draft', order: 16, topic: 'Cinematics',
+    title: 'Blocking the last shot',
+    hook: 'Two endings take Luana back to the same party. From the same spot at the edge of the pool, a change in her expression gives the moment a different meaning.',
+    stack: ['Venice', 'ElevenLabs'],
+    how: ['We used the game’s cast and locations as references for a private storyboard. Each choice opens its own sequence, with a camera direction and a cue for the next cut.', 'We recorded the endings with the campaign cast. Playing either version of the same confrontation made it possible to hear how the next line changed its meaning. The editor can take that complete read into the picture edit with its dialogue timing intact.'],
+    broke: ['The first party frames read like quiet indoor gatherings. We moved the dancers around the pool and onto the yacht’s open deck. Comparing the pool frames side by side also exposed a duplicate of Luana in one shot. The corrected pair keeps her in the same foreground position.'],
+    links: [], thread: [],
+  },
+  {
     id: 'farofa-and-the-controller', date: '2026-12-02', status: 'draft', order: 15, topic: 'Campaign',
     title: 'Farofa and the controller',
     hook: 'Léo told Luana the apartment was clean. Pick up the controller with the dishes still out and she gets home in time to catch him.',

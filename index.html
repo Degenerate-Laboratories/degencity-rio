@@ -63,7 +63,7 @@
   <div id="hurt"></div>
   <div class="location"><strong id="place"></strong><span id="street"></span><span id="clock"></span></div>
   <div id="toasts" aria-live="polite"></div>
-  <div id="travel"><button id="graphics-button" title="Graphics quality (G)">Graphics <kbd>G</kbd></button> <button id="map-button" title="Map and travel (M)">Map <kbd>M</kbd></button></div>
+  <div id="travel"><button id="graphics-button" title="Settings (G)">Settings <kbd>G</kbd></button> <button id="map-button" title="Map and travel (M)">Map <kbd>M</kbd></button></div>
   <div class="status"><div id="cash"></div><div id="job" hidden></div><div id="weapon" hidden></div><div id="heat" aria-label="Police heat" hidden></div></div>
   <div class="nav"><canvas id="radar" width="192" height="146" aria-label="Local street map, north up"></canvas><div id="health" aria-label="Health"></div><div id="car-state"></div></div>
   <div id="speedo" hidden><div class="dial"><b>0</b><span>km/h</span><i>1</i></div><div class="nos"></div></div>
@@ -76,7 +76,12 @@
   <header><h2 id="map-title">Rio de Janeiro</h2><button id="resume">Resume</button></header>
   <p id="save-status" role="status" hidden></p>
   <p id="good-boy-entry" hidden></p>
-  <div class="sheet-body"><nav id="places" aria-label="Travel to district"></nav>
+  <div id="map-tabs" role="tablist" aria-label="Map views" hidden>
+    <button id="streets-tab" role="tab" aria-controls="streets-panel" aria-selected="true">Street map</button>
+    <button id="quests-tab" role="tab" aria-controls="quests-panel" aria-selected="false" tabindex="-1">Quest progression</button>
+  </div>
+  <div id="quests-panel" role="tabpanel" aria-labelledby="quests-tab" hidden></div>
+  <div id="streets-panel" role="tabpanel" aria-labelledby="streets-tab" class="sheet-body"><nav id="places" aria-label="Travel to district"></nav>
   <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive">Travel here</button></div></div>
   <footer><button id="restart">Restart district</button><button id="sound" aria-pressed="true">Sound on</button><label id="look-pick">Character <select id="look"></select></label><button id="new-game" title="Start over: R$ 100 and bare hands. Progress is kept only in this browser.">New game</button><button id="chaos" aria-pressed="false" title="The police hit hard and keep coming. How long can you last?">Chaos off</button><button id="water" aria-pressed="false" title="Full ocean, breakers and underwater effects. Reloads the game.">Advanced water off</button>
   <details><summary>Controls &amp; credits</summary><p>WASD to move or drive. Mouse or arrow keys to look on foot. Shift to run, or nitro in a car. E beside a vehicle door to take the wheel. Stop and press E to get out. Space to handbrake. B to sound the horn. Click to fire, right button to aim down the sights, R to reload. Hold Tab and move the mouse to select a weapon. Scroll or use the arrow keys to change pages. Keys 1–0 select the ten quick slots, Q puts the weapon away. F to rob the person in front of you, or at the gun shop, the club and the paint booth (in the car). P for the phone. M to open or close the map.</p><p id="credits"></p><p id="offline"></p></details></footer>

@@ -1,0 +1,199 @@
+import "./ending-film.css";
+
+const cuts = ["deadline", "ransom", "rival-kill", "rival-spare", "police"] as const;
+export type EndingCutId = typeof cuts[number];
+export function isEndingCut(value: unknown): value is EndingCutId {
+  return cuts.some(id => id === value);
+}
+
+type Line = { awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
+type Scene = {
+  id: string; start: number; end: number; action: string;
+  cards?: { at: number; text: string }[];
+  clip?: { src: string; at: number; length: number };
+};
+type Cut = { id: EndingCutId; title: string; duration: number; audio: string; scenes: Scene[]; lines: Line[] };
+type Stage = Awaited<ReturnType<typeof import("./ending-stage").createEndingStage>>;
+const base = import.meta.env.BASE_URL + "film/endings/";
+
+export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string }) {
+  const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const overlay = document.createElement("dialog");
+  overlay.className = "ending-film";
+  overlay.dataset.ending = id;
+  overlay.dataset.state = "loading";
+  overlay.setAttribute("aria-label", "Campaign ending");
+  overlay.innerHTML = `<canvas aria-hidden="true"></canvas><video muted playsinline hidden></video>
+    <div class="ef-card" hidden></div><div class="ef-action" hidden></div>
+    <div class="ef-status" role="status">Preparing ending…</div>
+    <div class="ef-caption" hidden><b></b><span></span></div>
+    <footer><button type="button" data-control="play" disabled>Play ending</button>
+    <button type="button" data-control="captions">Captions</button>
+    <button type="button" data-control="leave">Skip ending</button></footer>`;
+  const el = <T extends HTMLElement>(selector: string) => overlay.querySelector<T>(selector)!;
+  const canvas = el<HTMLCanvasElement>("canvas"), video = el<HTMLVideoElement>("video");
+  const status = el(".ef-status"), card = el(".ef-card"), action = el(".ef-action"), caption = el(".ef-caption");
+  const speaker = el(".ef-caption b"), words = el(".ef-caption span");
+  const play = el<HTMLButtonElement>('[data-control="play"]');
+  const cc = el<HTMLButtonElement>('[data-control="captions"]');
+  const leave = el<HTMLButtonElement>('[data-control="leave"]');
+  const audio = new Audio();
+  audio.preload = "auto";
+  audio.volume = Math.min(1, Math.max(0, options.volume ?? 1));
+  video.muted = true;
+  const abort = new AbortController();
+  const rejectedClips = new Set<string>();
+  let cut: Cut | undefined, stage: Stage | undefined, shot: Scene | undefined;
+  let firstTime=0, endTime=0;
+  let running = false, closed = false, silent = false, captions = options.captions ?? true;
+  let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false;
+  let lastLine: Line | undefined, currentVideo = "", lastCard = "";
+  document.body.append(overlay);
+  if (document.pointerLockElement) document.exitPointerLock();
+  overlay.showModal();
+  leave.focus();
+
+  function dispose() {
+    if (closed) return;
+    closed = true;
+    abort.abort();
+    cancelAnimationFrame(frame);
+    window.removeEventListener("keydown", keys, true);
+    document.removeEventListener("visibilitychange", visibility);
+    for (const media of [audio, video]) { media.pause(); media.removeAttribute("src"); media.load(); }
+    stage?.dispose();
+    overlay.close();
+    overlay.remove();
+    if (previous?.isConnected) previous.focus();
+  }
+  function done() { if (!closed) { dispose(); options.onDone(); } }
+  function showStatus(message: string) { status.textContent = message; status.hidden = !message; }
+  function time() { return silent ? elapsed + (running ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }
+  function pause() {
+    if (!running) return;
+    if (silent) elapsed = time();
+    running = false;
+    audio.pause(); video.pause(); cancelAnimationFrame(frame);
+    overlay.dataset.state = "paused"; play.textContent = "Resume";
+  }
+  function visibleClip(active: boolean) {
+    clipVisible = active;
+    video.hidden = !active;
+    overlay.dataset.medium = active ? "clip" : stage ? "engine" : "screenplay";
+    action.hidden = active || !!stage;
+  }
+  function paint() {
+    if (!cut || closed) return;
+    const t = time();
+    if (t >= endTime) { done(); return; }
+    const s = cut.scenes.find(s => t < s.end) ?? cut.scenes.at(-1)!;
+    const local = Math.max(0, t - s.start);
+    if (shot !== s) {
+      shot = s; overlay.dataset.scene = s.id; action.textContent = s.action;
+      currentVideo = s.clip?.src ?? ""; video.pause();
+      visibleClip(false);
+      if (currentVideo && !rejectedClips.has(currentVideo)) {
+        video.src = base + currentVideo; video.load();
+      }
+    }
+    const clip = s.clip;
+    if (clip && !rejectedClips.has(clip.src) && local >= clip.at && local < clip.at + clip.length && video.readyState >= 2) {
+      const target = local - clip.at;
+      if (Math.abs(video.currentTime - target) > .20 && !video.seeking) video.currentTime = target;
+      if (running && video.paused && !video.ended) void video.play().catch(() => { rejectedClips.add(clip.src); });
+      visibleClip(!video.seeking && !video.ended);
+    } else {
+      if (!video.paused) video.pause();
+      if (clipVisible) visibleClip(false);
+    }
+    const line = cut.lines.find(l => t >= l.start && t < l.end);
+    if (line !== lastLine) { lastLine = line; speaker.textContent = line?.who ?? ""; words.textContent = line?.text ?? ""; }
+    caption.hidden = !(line && (captions || line.awaitingVoice));
+    const title = s.cards?.find(c => local >= c.at && local < c.at + 3)?.text ?? "";
+    if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
+    if (!clipVisible && stage) {
+      try { stage.shot(s.id, local, s.end - s.start, line?.who); }
+      catch (error) { console.error("Ending picture unavailable", error); stage.dispose(); stage = undefined; visibleClip(false); }
+    }
+  }
+  function tick() { paint(); if (running && !closed) frame = requestAnimationFrame(tick); }
+  async function start() {
+    if (closed || running || !ready || !cut) return;
+    if (!silent) {
+      try { await audio.play(); }
+      catch (error) {
+        if (closed) return;
+        if (error instanceof DOMException && error.name === "NotAllowedError") {
+          showStatus(cut.title); play.focus(); return;
+        }
+        if (!audio.error && error instanceof DOMException && error.name === "AbortError") return;
+        silent = true; elapsed = Math.max(firstTime,audio.currentTime); captions = true;
+      }
+    }
+    if (closed || running) return;
+    started = performance.now(); running = true; overlay.dataset.state = "playing";
+    showStatus(""); play.textContent = "Pause"; tick();
+  }
+  function visibility() { if (document.hidden) pause(); }
+  function keys(e: KeyboardEvent) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (running) pause(); else done(); }
+    else if (e.code === "Space" && e.target !== cc && e.target !== leave) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (running) pause(); else void start();
+    }
+  }
+  play.onclick = () => { if (running) pause(); else void start(); };
+  cc.setAttribute("aria-pressed", String(captions));
+  cc.onclick = () => { captions = !captions; cc.setAttribute("aria-pressed", String(captions)); paint(); };
+  leave.onclick = done;
+  overlay.oncancel = e => { e.preventDefault(); };
+  window.addEventListener("keydown", keys, true);
+  document.addEventListener("visibilitychange", visibility);
+  audio.onended = done;
+  audio.onerror = () => {
+    if (closed || silent || !cut) return;
+    const wasRunning = running; pause();
+    elapsed = Math.max(firstTime,audio.currentTime); silent = true; captions = true; cc.setAttribute("aria-pressed", "true");
+    showStatus("Audio unavailable. Play with subtitles."); play.textContent = "Play with subtitles";
+    if (wasRunning) void start();
+  };
+  video.onerror = () => { if (!closed && currentVideo) { rejectedClips.add(currentVideo); visibleClip(false); } };
+  void (async () => {
+    try {
+      const response = await fetch(base + "timeline.json", { signal: abort.signal });
+      if (!response.ok) throw Error("Missing ending timeline");
+      const data: { cuts: Cut[] } = await response.json();
+      cut = data.cuts.find(c => c.id === id);
+      if (!cut?.scenes.length) throw Error("Ending has no scenes");
+      if (closed) return;
+      const single=options.previewScene ? cut.scenes.find(scene=>scene.id===options.previewScene) : undefined;
+      if(options.previewScene && !single)throw Error("Unknown scene in ending");
+      if(single)cut={...cut,scenes:[single]};
+      firstTime=single?.start ?? 0;
+      endTime=single?.end ?? cut.duration;
+      elapsed=firstTime;
+      audio.src = base + cut.audio;
+      audio.load();
+      if(firstTime)audio.currentTime=firstTime;
+      try {
+        const { createEndingStage } = await import("./ending-stage");
+        if (closed) return;
+        const prepared = await createEndingStage(canvas);
+        if (closed) { prepared.dispose(); return; }
+        stage = prepared;
+        await stage.prepare(cut.scenes.map(s => s.id));
+      } catch (error) {
+        if (closed) return;
+        console.error("Ending stage unavailable", error); stage?.dispose(); stage = undefined;
+      }
+      if (closed) return;
+      ready = true; play.disabled = false;
+      overlay.dataset.state = "ready"; showStatus(cut.title); paint(); await start();
+    } catch (error) {
+      if (closed) return;
+      console.error("Ending unavailable", error);
+      overlay.dataset.state = "error"; showStatus("Couldn’t load this ending."); leave.textContent = "Continue";
+    }
+  })();
+  return dispose;
+}

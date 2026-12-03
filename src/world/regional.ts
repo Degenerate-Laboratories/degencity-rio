@@ -1,3 +1,7 @@
+import {corujaSite,siteDistance,parcelHeight} from "./coruja-site";
+import {HillsideGrade,pathSurface} from "./hillside-grade";
+import {inBabilonia,babiloniaRoadWidths} from "./babilonia";
+import {babiloniaGround} from "./babilonia-relief";
 import {blocksBoulevardBed} from "./boulevard-plan";
 import {isSurfaceStreet,roadLevel,type StreetHeights} from "./street-plan";
 import {RoadGrade,BORE} from "./road-grade";
@@ -140,6 +144,9 @@ export function segmentProjection(x:number,z:number,s:{a:Point;b:Point}) {
 }
 
 export class Region {
+  readonly corujaGrade:number;
+  readonly babiloniaLanes:HillsideGrade;
+  readonly babiloniaWays=new Set<string>();
   readonly boundary=src.boundary;readonly water=src.water;readonly coast=src.coast;readonly green=src.green;
   readonly roads=src.roads; readonly detailIds=ids;
   readonly cellSize=src.cellSize;readonly buildingCells=new Set(src.buildingCells);
@@ -188,6 +195,11 @@ export class Region {
       }
     }
     this.grade=new RoadGrade(this.roads.filter(r=>!pedestrianRoads.has(r.kind)),(x,z)=>this.terrainHeight(x,z,false),(x,z)=>this.authored(x,z));
+    const lanes=this.roads.filter(r=>babiloniaRoadWidths[r.id] || pedestrianRoads.has(r.kind)&&!r.bridge&&!r.tunnel&&r.points.every(p=>inBabilonia(...p)));
+    this.babiloniaLanes=new HillsideGrade(lanes,[],(x,z)=>this.terrainHeight(x,z,false),babiloniaRoadWidths);
+    for(const r of lanes)this.babiloniaWays.add(r.id);
+    const gate=this.babiloniaLanes.project(corujaSite.x-30,corujaSite.z+32);
+    this.corujaGrade=gate?pathSurface(gate.section,gate.station):this.baseHeight(corujaSite.x-30,corujaSite.z+32);
     // A district draws its own ground, so the cut and fill of its surveyed ground is handed to it. Only the first
     // region does: a second copy of this module, as a dev page can load, must not regrade the districts under the game.
     for(const id of ids){
@@ -237,7 +249,7 @@ export class Region {
     const fx=clamp((x-g.x)/g.stride,0,g.width-1.000001),fz=clamp((z-g.z)/g.stride,0,g.height-1.000001);
     const i=Math.floor(fx),j=Math.floor(fz),t=fx-i,u=fz-j,p=j*g.width+i;
     const base=(g.values[p]*(1-t)+g.values[p+1]*t)*(1-u)+(g.values[p+g.width]*(1-t)+g.values[p+g.width+1]*t)*u;
-    return mountainHeight(x,z,base);
+    return babiloniaGround(x,z,mountainHeight(x,z,base));
   }
   /** Ground height. Pass graded=false for the land as surveyed, before any road was cut into it. */
   terrainHeight(x:number,z:number,graded=true){
@@ -261,6 +273,21 @@ export class Region {
       // Over the lining itself the ground always closes; a street crossing there rides over the vault.
       const hood=this.grade.hood(x,z);if(hood)h+=(Math.max(h,hood.floor+BORE+1)-h)*Math.max(hood.tight,hood.cover*(1-this.grade.through));
       for(const p of this.pads){const d=Math.hypot(x-p.x,z-p.z);if(d<p.r+12)h+=(p.y-h)*(1-smooth((d-p.r)/12));}
+    }
+    if(graded && inBabilonia(x,z)){
+      const lane=this.babiloniaLanes?.project(x,z);
+      if(lane){
+        const edge=lane.distance-lane.section.half;
+        const weight=1-smooth((edge-.6)/2.5);
+        h+=(pathSurface(lane.section,lane.station,false)-h)*weight;
+      }
+    }
+    if(graded && this.corujaGrade!==undefined){
+      const edge=siteDistance(x,z),blend=1-smooth((edge-1.2)/5.8);
+      if(blend>0){
+        const terrace=this.corujaGrade+parcelHeight(x-corujaSite.x,z-corujaSite.z);
+        h+=(terrace-h)*blend;
+      }
     }
     const shore=shoreDistance(x,z),sand=shore<SHORE?shoreSand(x,z):0,beach=.12+.055*shore;
     if(this.isOcean(x,z)){
@@ -303,6 +330,8 @@ export class Region {
    * pass `from`, the height the caller is at, and the level under it is returned: the highest surface no more
    * than a step above that height, or the lowest surface there is. */
   groundHeight(x:number,z:number,from?:number){
+    const lane=inBabilonia(x,z)?this.babiloniaLanes.project(x,z):undefined;
+    if(siteDistance(x,z)>1&&lane&&lane.distance<=lane.section.half)return pathSurface(lane.section,lane.station);
     let near=Infinity,pick:number|undefined,strip=false;const built:number[]=[];
     for(const s of this.segmentsAt(x,z)){
       if(!this.grade.has(s.road))continue;
@@ -330,12 +359,25 @@ export class Region {
     const near=this.nearbyRoad(x,z);
     return near.s && near.distance<18 && near.s.road.name ? near.s.road.name : districtNames[this.nearestDistrict(x,z)];
   }
+  private roofs=new WeakMap<Point[][],number>();
+  setRoof(lot:Point[][],y:number){this.roofs.set(lot,y);}
+  flightFloor(x:number,z:number){
+    const id=this.districtAt(x,z);
+    if(id){const o=this.offset(id),h=getDistrict(id).roofAt(x-o.x,z-o.z);if(h!==undefined)return o.y+h;}
+    const cx=Math.floor(x/this.cellSize),cz=Math.floor(z/this.cellSize);
+    for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){
+      for(const lot of this.solidTiles.get(i+"_"+j)??[])if(insideShape(x,z,lot))return this.roofs.get(lot)??-Infinity;
+    }
+    return -Infinity;
+  }
   setSolids(cell:string,rings:Point[][][]|null) {
     if(rings)this.solidTiles.set(cell,rings);else this.solidTiles.delete(cell);
   }
   /** `beds` false lets a car's solid test ignore planted islands, which a car hops onto. */
   canMove(x:number,z:number,radius=.34,driving=false,beds=true) {
     if(!Number.isFinite(x+z+radius)||!this.inside(x,z)||(beds&&blocksBoulevardBed(x,z,radius)))return false;
+    const access=inBabilonia(x,z)?this.babiloniaLanes.project(x,z):undefined;
+    if(access&&access.section.carriageway&&access.distance+radius<access.section.half)return true;
     if(this.pads.some(p=>!p.level&&Math.hypot(x-p.x,z-p.z)<p.r-radius))return true;
     const id=this.districtAt(x,z);
     if(driving){

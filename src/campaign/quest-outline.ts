@@ -1,0 +1,99 @@
+// Stable mission IDs are shared by the map, the test save history and checkpoint starts.
+import type {CampaignState,Ending} from "./types";
+import {drops} from "./money-route";
+import {deadline} from "./save";
+import {leadPlaces} from "./clues";
+import {Step} from "./police";
+import {yardSecured} from "./compound";
+
+export const policeStages=["police","police:search","police:cell","police:deal","march","police:listen1","police:listen2","police:phone","police:choice","police:report","police:convoy","police:follow","police:raid"];
+export const rivalStages=["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:decision"];
+export const moneyStages=["dispatch","money:delivery","money:collector","money:envelope","money:pickup","money:gold"];
+export const endingNames:Record<Ending,string>={
+  deadline:"Time runs out",ransom:"The ransom",police:"The police","rival-spare":"Home with Farofa","rival-kill":"The chair",
+};
+type Row = readonly [id:string,title:string,options?:string];
+export const questGroups:{name:string;rows:Row[]}[]=[
+  {name:"Santa Marta · Prologue",rows:[
+    ["0.01","Sunday at home","Tidy the apartment, play the game or spend time with Farofa."],["0.02","Luana comes home"],
+    ["0.03","The bag"],["0.04","The necklace"],["0.05","Lights out"],["0.06","Three knocks"],["0.07","The Owls"],["0.08","Tomorrow"],
+  ]},
+  {name:"At dawn",rows:[
+    ["dawn","Meet Nando","Léo drives or Nando takes the bars."],["crash","Inspect the cracked visor"],
+    ["leads","Choose a lead","Police, Aurélio or independent work. Change leads on the phone until committed."],
+    ["ridge","Scout Alto da Coruja","Leave the gate or stay for Tomé’s warning."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
+  ]},
+  {name:"Optional evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},
+  {name:"Ferraz · Police",rows:[
+    ["police","Bring Ferraz the evidence"],["police:search","Pinho’s search","Give a statement or walk out and close the police lead."],
+    ["police:cell","Read the evidence hook"],["police:deal","Ferraz’s deal","Take the recorder or refuse and lose three hours."],
+    ["march","Meet the march"],["police:listen1","Record the kiosk owners"],["police:listen2","Record the delegates"],
+    ["police:phone","Ícaro’s folder","Copy the folder or leave his phone at the stage."],
+    ["police:choice","Ferraz’s parcel","Frame Ícaro or warn him."],["police:report","Report to Pinho","Your evidence and choices determine whether the convoy accepts you."],
+    ["police:convoy","Meet the convoy","Join by 17:00 on Day 2 or lose the lead."],["police:follow","Follow the convoy"],
+    ["police:raid","Open the ridge gate"],["police:yard","Clear the courtyard"],
+    ["police:boss","Confront Tomé on the terrace"],["police:cable","Join Ferraz at the cable car"],["gondola:police","Board with Ferraz"],
+  ]},
+  {name:"Aurélio · Rival crew",rows:[
+    ["rival","Meet Aurélio"],["rival:envelope","Deliver Luz’s envelope"],["rival:radio","Collect the radio"],
+    ["rival:return","Return the radio on wheels"],["rival:tickets","Collect the raffle tickets"],["rival:suv","Find the stalled SUV"],
+    ["rival:rescue","Rescue Aurélio","Save him before the riders finish the ambush or lose his lead."],["rival:ledger","Read the blue ledger"],
+    ["rival:vans","Meet the vans","Bring five allies or trade Dani’s packages for a sixth. The vans leave at 20:00 on Day 2."],
+    ["assault","Open the east gate"],["rival:kennel","Free Farofa"],["rival:yard","Clear the courtyard"],["rival:boss","Face Tomé on the terrace"],
+    ["rival:annex","Unlock Luana’s door"],
+    ["rival:face","Confront Tomé"],["rival:decision","Luana steps between you","Spare Tomé and take Farofa home, or fire and take the chair."],
+  ]},
+  {name:"Duda · Independent",rows:[
+    ["dispatch","Collect a parcel"],["money:delivery","Deliver the parcel","R$ 25,000 per delivery. Return to Duda for the next address."],
+    ...drops.slice(1).flatMap(([at],i):Row[]=>[
+      ["dispatch:"+String(i+2),"Collect parcel "+String(i+2)],["delivery:"+String(i+2),"Deliver to "+at.name],
+    ]),
+    ["money:collector","Meet the collector"],["money:envelope","Return the collector’s envelope"],["money:pickup","Armoured pickup"],
+    ["money:gold","Appraise the gold","Confirm a sale or keep the evidence."],["buyback","Call Tomé with R$ 100,000"],
+    ["money:meeting","Arrange the handoff","Travel independently, take the driver’s offer or cancel the meeting."],
+  ]},
+  {name:"Endings",rows:(Object.entries(endingNames) as [Ending,string][]).map(([id,title])=>["film:"+id,title,{
+    deadline:"Reach 22:00 on Day 2 before committing.",ransom:"Pay Tomé at the gate.",police:"Board Ferraz’s gondola.",
+    "rival-spare":"Spare Tomé.","rival-kill":"Shove Luana and fire.",
+  }[id]])},
+];
+
+export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):string{
+  if(!s)return scene;
+  if(s.ending)return "film:"+s.ending;
+  if(s.opening==="bike")return "dawn";
+  if(s.opening==="crash")return "crash";
+  if(s.opening==="briefing")return "leads";
+  if(s.flags.corujasPinned&&!s.flags.ridgeCommitted&&!s.flags.paymentMeeting)return "ridge";
+  const clue=s.steps.trackedClue;
+  if(clue&&!s.clues.includes("C"+clue)&&!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&!s.flags.policeDetained)
+    return "clue:"+clue;
+  if(s.track==="police"){
+    const step=s.steps.policeStep??0;
+    if(s.flags.gondolaChase||step>Step.Assault)return "gondola:police";
+    if(step===Step.Assault&&s.flags.ridgeFront){
+      if(s.flags.tomeYielded)return "police:cable";
+      return yardSecured(s.steps)?"police:boss":"police:yard";
+    }
+    return policeStages[step]??"police";
+  }
+  if(s.track==="rival"){
+    if(s.steps.rival===9){
+      if(s.flags.luanaFree&&s.flags.farofaFree)return "rival:face";
+      if(s.flags.ridgeEast){
+        if(!s.flags.farofaFree)return "rival:kennel";
+        if(!yardSecured(s.steps))return "rival:yard";
+        return s.flags.tomeKey?"rival:annex":"rival:boss";
+      }
+    }
+    return rivalStages[s.steps.rival??0]??"rival:decision";
+  }
+  if(s.track==="money"){
+    if(s.flags.paymentMeeting||s.flags.ransomPaid)return "money:meeting";
+    if(cash>=100000)return "buyback";
+    const job=s.steps.moneyJob??0,parcel=(s.steps.runsDone??0)%drops.length+1;
+    if(parcel>1&&(job===0||job===1))return (job===1?"delivery:":"dispatch:")+parcel;
+    return moneyStages[job]??"dispatch";
+  }
+  return s.minutes>=deadline-10?"courier":"leads";
+}

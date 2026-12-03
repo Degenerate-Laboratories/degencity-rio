@@ -1,3 +1,7 @@
+import {overlapsCorujaLot} from "./coruja-site";
+import {inBabilonia} from "./babilonia";
+import {createHillsideLanes} from "./hillside-lanes";
+import {VenueKit} from "./venue-kit";
 import {createBoulevard} from "./boulevard-islands";
 import {loadStreetDeck,drawStreetTile} from "./street-deck";
 import {isSurfaceStreet} from "./street-plan";
@@ -8,7 +12,7 @@ import {landscapeMaterial,landscapeUv} from "./regional-landscape";
 import {loadWoodland} from "./regional-woodland";
 import * as T from "three/webgpu";
 import { region, type Segment } from "./regional";
-import { getDistrict, hash, opened, pedestrianRoads, type DistrictId, type Point } from "./geography";
+import { getDistrict, hash, insideShape, opened, pedestrianRoads, type DistrictId, type Point } from "./geography";
 import { dissolving, glazingTexture, facadeMaterial,roadTexture,sidewalkTexture } from "./city-materials";
 import {loadSkyline} from "./regional-skyline";
 import {groundCell,mouthSide} from "./ground";
@@ -16,6 +20,8 @@ import {BORE,type Piece} from "./road-grade";
 import {roadSegments,portalsIn,apron,APRON,stripHeight} from "./road-strips";
 import arcos from "./data/arcos.json";
 import raw from "./data/regional.json";
+import surveyedColors from "./data/babilonia-roof-colors.json";
+const roofTints:Record<string,number>=surveyedColors;
 
 const tileUrls=import.meta.glob("./data/blocks/*.json",{query:"?url",import:"default",eager:true}) as Record<string,string>;
 type BuildingRow=[number,number,...number[][]];
@@ -86,6 +92,7 @@ const TILE=0xcbc6b6,VAULT=0x4d4a45,LAMP=0xffe9bd,TARMAC=0x343536;
 function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
   const asphalt=new Faces(),stone=new Faces(),paint=new Faces(),wall=new Faces(),bore=new Faces();
   for(const s of segments){
+    if(region.babiloniaWays.has(s.road.id))continue;
     const a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],L=s.length,nx=-dz/L,nz=dx/L;
     const walking=pedestrianRoads.has(s.road.kind),width=s.road.width/2,graded=region.grade.has(s.road),surface=isSurfaceStreet(s.road);
     const steps=Math.ceil(L/6);
@@ -181,29 +188,58 @@ function portals(group:T.Group,list:{piece:Piece;start:boolean}[],material:T.Mat
   }
   wall.mesh(group,material,"Tunnel portals",true);bore.mesh(group,lining,"Tunnel mouths");
 }
-function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[],roofMat:T.Material,shopMats:T.Material[]){
+function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[],roofMat:T.Material,shopMats:T.Material[],sheetMat:T.Material){
   const [i,j]=key.split("_").map(Number),ox=i*region.cellSize,oz=j*region.cellSize;
   const solids:Point[][][]=[],walls=mats.map(()=>new Faces()),roof=new Faces();
-  const display=new Faces(),glass=new Faces(),sign=new Faces();
+  const display=new Faces(),glass=new Faces(),sign=new Faces(),sheet=new Faces();
   const surfaces={walls,masonry:roof,display,glass,sign};
   const grade=(x:number,z:number)=>region.terrainHeight(x,z);
   for(const [index,[id,sourceHeight,...packed]] of rows.entries()){
     const rings=packed.map(row=>{const p:Point[]=[];for(let k=0;k+1<row.length;k+=2)p.push([ox+row[k]/2,oz+row[k+1]/2]);return p;});
     const outline=rings[0];if(!outline || outline.length<3)continue;
+    if(overlapsCorujaLot(outline))continue;
     // A race start forecourt is an open lot: nothing stands on it.
     if(region.pads.some(p=>!p.level&&outline.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3))||opened.has(String(id)))continue;
     solids.push(rings);
     const zone=region.nearestDistrict(...outline[0]),seed=hash(String(id));
-    const top=buildingShell(surfaces,rings,zone,seed,sourceHeight,frontagePlan(key,index,id),grade,false);
+    const top=buildingShell(surfaces,rings,zone,seed,sourceHeight,frontagePlan(key,index,id),grade,false,id<0||inBabilonia(...outline[0])?"hillside":"yes");
+    region.setRoof(rings,top+1);
     const vec=rings.map(r=>r.map(p=>new T.Vector2(...p))),p=rings.flat();
+    // A shallow shed roof follows its surveyed outline. Align the ribs to an eave.
+    const sheeted=id<0&&sourceHeight<18&&seed%5!==0;
+    const eave=outline.reduce((best,v,i)=>{
+      const next=outline[(i+1)%outline.length],dx=next[0]-v[0],dz=next[1]-v[1];
+      return dx*dx+dz*dz>best[0]*best[0]+best[1]*best[1]?[dx,dz]:best;
+    },[1,0]);
+    const len=Math.hypot(...eave),ux=eave[0]/len,uz=eave[1]/len;
+    const cross=(q:Point)=>-uz*q[0]+ux*q[1];
+    const low=Math.min(...outline.map(cross));
+    const rise=(q:Point)=>sheeted?Math.min(.95,(cross(q)-low)*.11):0;
+    const roofColor=roofTints[id]??[0xb3aa99,0xa89b89,0xae8980][seed%3];
     for(const [a,b,c] of T.ShapeUtils.triangulateShape(vec[0],vec.slice(1))){
-      const point=(k:number):V=>[p[k][0],top,p[k][1]];
-      roof.tri(point(c),point(b),point(a),[0xb3aa99,0xa89b89,0xae8980][seed%3]);
+      const point=(k:number):V=>[p[k][0],top+rise(p[k]),p[k][1]];
+      if(sheeted)sheet.tri(point(c),point(b),point(a),roofColor,[c,b,a].flatMap(k=>[(p[k][0]*ux+p[k][1]*uz)/2,cross(p[k])/3]));
+      else roof.tri(point(c),point(b),point(a),roofColor);
+    }
+    if(sheeted)for(const ring of rings)for(const [i,a] of ring.entries()){
+      const b=ring[(i+1)%ring.length],lo:V=[a[0],top,a[1]],hi:V=[a[0],top+rise(a),a[1]];
+      const end:V=[b[0],top+rise(b),b[1]];
+      roof.tri(lo,hi,end,0x9b8976);roof.tri(lo,end,[b[0],top,b[1]],0x9b8976);
+    }
+    if(id<0&&!sheeted&&seed%3===0){
+      const x=outline.reduce((v,q)=>v+q[0],0)/outline.length,z=outline.reduce((v,q)=>v+q[1],0)/outline.length;
+      const rim=Array.from({length:10},(_,i):Point=>[x+.74*Math.cos(i*Math.PI/5),z+.74*Math.sin(i*Math.PI/5)]);
+      if(rim.every(q=>insideShape(q[0],q[1],rings)))for(const [i,a] of rim.entries()){
+        const b=rim[(i+1)%rim.length],cap:V=[b[0],top+1.05,b[1]];
+        roof.tri([a[0],top,a[1]],[a[0],top+1.05,a[1]],cap,0x465363);
+        roof.tri([a[0],top,a[1]],cap,[b[0],top,b[1]],0x465363);
+        roof.tri([x,top+1.12,z],cap,[a[0],top+1.05,a[1]],0x516373);
+      }
     }
   }
   region.setSolids(key,solids);
   return [...walls.map((wall,i)=>wall.mesh(group,mats[i],"Mapped regional façades",true)),
-    roof.mesh(group,roofMat,"Regional roofscape and frontage masonry",true),
+    sheet.mesh(group,sheetMat,"Corrugated hillside roofs",true),roof.mesh(group,roofMat,"Regional roofscape and frontage masonry",true),
     display.mesh(group,shopMats[0],"Recessed street windows"),
     sign.mesh(group,shopMats[1],"Street shop fascias"),
     glass.mesh(group,shopMats[2],"Glazing")].filter(m=>m!==null);
@@ -225,7 +261,17 @@ export async function createRegionalCity(){
   const shops=[surface(streetTexture("storefront")),surface(shopSignAtlas()),glazing];
   // Tunnel linings carry their own light: the vault is lit by its lamps, whatever the sun is doing outside.
   const lining=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
-  const land=landscapeMaterial(),all=[plain,asphalt,stone,land,lining,...faces,...shops];
+  const swatch=document.createElement("canvas");swatch.width=128;swatch.height=128;
+  const brush=swatch.getContext("2d")!;
+  for(let x=0;x<128;x++){
+    const value=Math.round(232+16*Math.cos(x*Math.PI/8));
+    brush.fillStyle=`rgb(${value},${value},${value})`;brush.fillRect(x,0,1,128);
+  }
+  brush.fillStyle="#aaaaa6";brush.fillRect(0,126,128,2);
+  const corrugation=new T.CanvasTexture(swatch);corrugation.wrapS=corrugation.wrapT=T.RepeatWrapping;
+  corrugation.colorSpace=T.SRGBColorSpace;
+  const sheetMat=surface(corrugation);
+  const land=landscapeMaterial(),all=[plain,asphalt,stone,land,lining,sheetMat,...faces,...shops];
   const tileRequests = new Map<string,Promise<void>>();
   const tiles=new Map<string,T.Group>(),loads=new Map<string,AbortController>();let dead=false,last="";
   // A cell's buildings dissolve in over its distant massing instead of popping: each mesh draws through a dithered
@@ -251,7 +297,15 @@ export async function createRegionalCity(){
     return true;
   }historicPaving(group,stone);const skyline=loadSkyline(group,land),woodland=loadWoodland(group),landmarks=createRegionalLandmarks(group);
   const boulevard=createBoulevard(group,(x,z)=>region.terrainHeight(x,z));
+  let hillside:ReturnType<VenueKit["finish"]>|undefined;
   function update(x:number,z:number){
+    const nearby=Math.abs(x-1212)<760&&Math.abs(z-5000)<680;
+    if(nearby&&!hillside){
+      const kit=new VenueKit();
+      createHillsideLanes(kit,{hillside:region.babiloniaLanes});
+      hillside=kit.finish({x:0,y:0,z:0,yaw:0});group.add(hillside.group);
+    }
+    if(hillside)hillside.group.visible=nearby;
     const cx=Math.floor(x/region.cellSize),cz=Math.floor(z/region.cellSize),key=cx+"_"+cz;
     if(dead)return;dissolve();landmarks.update(performance.now());skyline.focus(x,z);focusTerrain(x,z);
     if(key===last){ground();return;} last=key;woodland.focus(x,z);boulevard.focus(x,z);
@@ -284,7 +338,7 @@ export async function createRegionalCity(){
         const request = fetch(url,{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw new Error("Map tile "+r.status);return r.json() as Promise<BuildingRow[]>;})
           .then(rows=>{
             if(dead || tiles.get(k)!==tile)return;
-            const meshes=buildings(tile,k,rows,faces,plain,shops);
+            const meshes=buildings(tile,k,rows,faces,plain,shops,sheetMat);
             for(const m of meshes){m.userData.solid=m.material;m.material=twin(m.material as T.Material);m.userData.dissolve=0;}
             fades.set(k,{meshes,start:performance.now()});skyline.fade(k,0);
           })
@@ -294,7 +348,7 @@ export async function createRegionalCity(){
       }
     }
   }
-  function dispose(){dead=true;boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
+  function dispose(){hillside?.group.removeFromParent();hillside?.dispose();dead=true;boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
     clearGeometry(group);tiles.clear();grounds.clear();fades.clear();twins.forEach(m=>m.dispose());for(const m of all){(m as T.MeshStandardNodeMaterial).map?.dispose();m.dispose();}}
   /** Boot waits for the cells within `reach` of the player's cell (1: the 3×3 round it); the outer ring streams in
    * after the first frame like any cell crossed while driving. */

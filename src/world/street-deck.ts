@@ -1,6 +1,6 @@
 import * as T from "three/webgpu";
 import deckUrl from "./data/street-deck.bin?url";
-import {readStreetPlan,roadLevel,walkLevel,StreetHeights,type StreetTile,type Indices} from "./street-plan";
+import {readStreetPlan,roadLevel,walkLevel,streetTileSurface,hiddenStreetFace,type StreetTile,type Indices} from "./street-plan";
 
 /** The street deck, fetched and read once: the city's tiles and the car's ground share it (both only read it). */
 let deck:Promise<ReturnType<typeof readStreetPlan>>|undefined;
@@ -18,14 +18,10 @@ export function drawStreetTile(group:T.Group,tile:StreetTile,cell:number,scale:n
   batch.name="Continuous carriageway and curb islands";
   batch.position.set(tile.ix*cell,0,tile.iz*cell);
   group.add(batch);
-  const n=tile.xy.length/2, h=new Float32Array(n);
   const ox=batch.position.x,oz=batch.position.z;
-  for(let i=0;i<n;i++) h[i]=ground(ox+tile.xy[i*2]/scale,oz+tile.xy[i*2+1]/scale);
-  const surface = new StreetHeights(tile,scale,cell,h);
   // Street that lies on the ground closed over a bore (side 1) is left out: the ground itself covers the hood, and a
   // face reaching from there down to the approach would hang across the opening.
-  const side=new Uint8Array(n);
-  for(let i=0;i<n;i++)side[i]=mouth(ox+tile.xy[i*2]/scale,oz+tile.xy[i*2+1]/scale);
+  const {h,side,surface}=streetTileSurface(tile,scale,cell,ground,mouth);
   function mesh(name:string,material:T.Material,positions:number[],uv:number[],color:number[],indices?:number[]) {
     if (!positions.length)return;
     const g = new T.BufferGeometry();
@@ -46,7 +42,7 @@ export function drawStreetTile(group:T.Group,tile:StreetTile,cell:number,scale:n
       for(let k=0;k<ids.length;k++) {
         const id=ids[k];
         // Sidewalks also stop short of the mouth, where the tunnel's own floor and walls take over.
-        if(k%3===0 && [id,ids[k+1],ids[k+2]].some(v=>side[v]===1||clear&&side[v])){k+=2;continue;}
+        if(k%3===0 && hiddenStreetFace(side,ids,k,clear)){k+=2;continue;}
         let dest=used.get(id);
         if(dest===undefined) {
           dest=xyz.length/3;used.set(id,dest);

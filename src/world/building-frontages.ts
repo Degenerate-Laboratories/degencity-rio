@@ -25,6 +25,7 @@ export interface BuildingSurfaces {
 const stone=[0xe9dbc3,0xe4e7dc,0xc8d6d0,0xe5c8b0,0xd5d6bf,0xeacfb9,0xdfddca];
 // Copacabana plaster as it reads from above in the reference frames: warm whites, creams, peach, salmon and ochre.
 const copaPlaster=[0xffffff,0xfff1dc,0xffdcc0,0xf6c3ad,0xf5d9a3,0xf3cfc6,0xeadbc2];
+const hillsidePaint=[0xd2c5af,0xbd8971,0xe3d5bc,0xb6c0aa,0xbcb8b1,0xd6b47a,0x9bb3ac];
 const trim=[0xeee6d7,0xe5dece,0xd6d9ce,0xe5dbc4];
 const shopColors=[0x345953,0x685341,0x445c65,0x7c5945,0x75534f];
 const glazing=[0xdfddd1,0xd2dcd7,0xe4e0d9,0xc7d5d7];
@@ -87,15 +88,16 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
   const terrace=height>18 && footprint>90 && seed%5!==0 ? roofTerrace(rings):undefined;
   const top=terrace?crown-Math.min(2.65,height*.08):crown;
   const tall=height>=17;
-  const style=zone==="copa"?(seed%7===0?1:seed%3===0?3:0):zone==="estate"?(seed%3===0?2:1):seed%4;
-  const body=surfaces.walls[style], light=trim[(seed>>>5)%trim.length],baseTint=wallTint((zone==="copa"?copaPlaster:stone)[seed%stone.length],seed);
+  const hillside=use==="hillside";
+  const style=hillside?(seed%5<2?2:seed%4):zone==="copa"?(seed%7===0?1:seed%3===0?3:0):zone==="estate"?(seed%3===0?2:1):seed%4;
+  const body=surfaces.walls[style], light=trim[(seed>>>5)%trim.length],baseTint=wallTint((hillside?hillsidePaint:zone==="copa"?copaPlaster:stone)[seed%stone.length],seed);
   const floors=Math.max(1,Math.round(height/(tall?3.02:3.23)));
   // Façade u counts bays and v storeys from the street; each building starts at its own whole bay, so the window
   // shader draws different rooms on neighbouring walls.
   const shift=(seed>>>4)%32;
   const type=(seed>>>8)%4;
   const retail=use==="retail" || use==="commercial";
-  const privateUse=use==="house" || use==="residential" || use==="church" || use==="university" || use==="carport" || use==="ruins";
+  const privateUse=(hillside&&seed%12!==0) || use==="house" || use==="residential" || use==="church" || use==="university" || use==="carport" || use==="ruins";
   const apartments=use==="apartments" || use==="hotel" || zone==="estate" || ((seed>>>2)%5===0 && !retail);
   const bayWidth=tall?[4.9,6.7,5.4,7.1][type]:[4.6,5.4,5.9,5.1][type];
   const outerSign=signedArea(outline)>0?1:-1;

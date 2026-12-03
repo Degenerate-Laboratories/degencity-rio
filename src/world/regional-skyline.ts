@@ -1,3 +1,5 @@
+import {overlapsCorujaLot} from "./coruja-site";
+import {inBabiloniaSurvey} from "./babilonia-relief";
 import {decodeRelief} from "./regional-landscape";
 import * as T from "three/webgpu";
 import cityFile from "./data/regional-skyline.bin?url";
@@ -28,8 +30,17 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
       const y=view.getInt16(cursor,true),top=view.getInt16(cursor+2,true),style=view.getUint8(cursor+4),size=view.getUint8(cursor+5);
       cursor+=6;const ring:Point[]=[];
       for(let i=0;i<size;i++){ring.push([view.getInt16(cursor,true),view.getInt16(cursor+2,true)]);cursor+=4;}
+      if(overlapsCorujaLot(ring))continue;
       // The massing was baked on the surveyed ground. Stand it on the ground the near city now uses.
-      const drop=region.inside(...ring[0])&&!region.districtAt(...ring[0])?Math.max(0,y-region.terrainHeight(...ring[0])):0;
+      let drop=0;
+      if(inBabiloniaSurvey(...ring[0])){
+        // Match buildingShell's roof rule on a sloping lot. The baked skirt extends 2 m below grade.
+        const ground=ring.map(([x,z])=>region.terrainHeight(x,z));
+        const average=ground.reduce((sum,h)=>sum+h,0)/ground.length;
+        drop=top-Math.max(Math.max(...ground)+.7,average+top-y-2);
+      }else if(region.inside(...ring[0])&&!region.districtAt(...ring[0])){
+        drop=Math.max(0,y-region.terrainHeight(...ring[0]));
+      }
       color.setHex(colors[style]);
       // Each block starts at its own bay, as the near buildings do, so the window shader draws different rooms.
       const shift=Math.abs(ring[0][0]*31+ring[0][1]*17)%32;

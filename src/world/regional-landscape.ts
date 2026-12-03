@@ -1,9 +1,11 @@
 import * as T from "three/webgpu";
-import {attribute,dot,float,max,mix,normalWorld,positionWorld,smoothstep,texture,uv,vec3} from "three/tsl";
+import {attribute,dot,float,max,mix,normalWorld,positionWorld,smoothstep,texture,uv,vec2,vec3} from "three/tsl";
+import {rockBounds,rockCover,rockWidth,rockHeight} from "./babilonia-rock";
+import weatherImage from "./data/babilonia-rock-weather.webp?url";
 import landscapeImage from "./data/regional-landscape.webp?url";
 import {surfaceColor} from "./surfaces";
 
-import {landscapeBounds} from "./regional-landscape-height";
+import {cablewayGround,landscapeBounds} from "./regional-landscape-height";
 
 export function landscapeUv(x:number,z:number):[number,number]{
   const [left,top,right,bottom]=landscapeBounds;
@@ -26,7 +28,27 @@ export function landscapeMaterial(){
   const sand=texture(surfaceColor("coast_sand_01"),at.mul(1/6)).rgb.mul(2.1);
   const rock=vec3(.21,.19,.17).mul(grain),boulders=vec3(.34,.335,.32).mul(grain);
   const cover=attribute("cover","vec2"),steep=smoothstep(.4,.62,float(1).sub(normalWorld.y));
-  material.colorNode=mix(mix(mix(mix(paved,grass,planted),sand,cover.x),boulders,cover.y),rock,steep);
+  const ground=mix(mix(mix(mix(paved,grass,planted.mul(cover.x.min(0).add(1))),sand,cover.x.max(0)),boulders,cover.y),rock,steep);
+  const [west,north,east,south]=rockBounds;
+  const mask=new T.DataTexture(rockCover,rockWidth,rockHeight,T.RedFormat);
+  mask.unpackAlignment=1;mask.magFilter=T.LinearFilter;mask.minFilter=T.LinearFilter;mask.needsUpdate=true;
+  const st=at.sub(vec2(west,north)).div(vec2(east-west,south-north));
+  const outcrop=texture(mask,st);
+  const edge=st.x.min(st.y).min(st.x.oneMinus()).min(st.y.oneMinus());
+  const exposure=smoothstep(.17,.73,outcrop.r).mul(smoothstep(0,.004,edge));
+  // Vertical projections preserve the grain on cliffs. The aerial luminance carries
+  // the dark streaks and broad sun-bleached patches across the entire face.
+  const stone=surfaceColor("rock_3"),pos=positionWorld.mul(1/1.7);
+  const side=normalWorld.x.abs().div(normalWorld.x.abs().add(normalWorld.z.abs()).max(.001));
+  const detail=mix(texture(stone,pos.xy).rgb,texture(stone,pos.zy).rgb,side);
+  const ledge=texture(stone,vec2(positionWorld.x.add(positionWorld.z.mul(.31)),positionWorld.y).mul(1/15)).rgb;
+  const mineral=dot(detail,vec3(.27,.57,.16)).mul(1.3).add(.69)
+    .mul(dot(ledge,vec3(.27,.57,.16)).mul(1.65).add(.80));
+  const weatherMap=new T.TextureLoader().load(weatherImage);weatherMap.flipY=false;
+  weatherMap.anisotropy=4;
+  const weather=smoothstep(.14,.57,texture(weatherMap,st).r);
+  const face=mix(vec3(.24,.22,.19),vec3(.86,.77,.62),weather).mul(mineral);
+  material.colorNode=mix(ground,face,exposure);
   return material;
 }
 
@@ -39,7 +61,7 @@ export function decodeRelief(bytes:ArrayBuffer,material:T.Material){
   const xyz=new Float32Array(count*3),uv=new Float32Array(count*2);
   for(let i=0;i<count;i++){
     const x=source[i*3],z=source[i*3+2];
-    xyz.set([x,source[i*3+1]/4-.25,z],i*3);uv.set(landscapeUv(x,z),i*2);
+    xyz.set([x,cablewayGround(x,z,source[i*3+1]/4)-.25,z],i*3);uv.set(landscapeUv(x,z),i*2);
   }
   const indices=new Uint32Array(indexCount);
   for(let i=0;i<indexCount;i++)indices[i]=view.getUint32(offset+i*4,true);

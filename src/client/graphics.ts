@@ -10,7 +10,7 @@ const defaults={pixelRatio:1.5,scale:1,taa:.06,ao:true,bloom:true,people:24,rang
 type Settings=typeof defaults;
 function load():Settings{try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)??"{}")};}catch{return {...defaults};}}
 
-export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void){
+export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void){
   const s=load(),panel=document.createElement("div"),fps=document.createElement("p");
   panel.id="graphics";panel.hidden=true;
   const native=Math.max(1,devicePixelRatio);
@@ -22,12 +22,13 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
     ["range","Full-detail people range (m)",15,150,5],
   ];
   const checks:[keyof Settings,string,boolean?][]=[["ao","Ambient occlusion",!post],["bloom","Bloom",!post],["aniso","Sharp textures at angles (16× anisotropic)"]];
-  panel.innerHTML=`<header><strong>Graphics</strong><button type="button" data-act="reset">Defaults</button><button type="button" data-act="close">Close</button></header>`+
+  panel.innerHTML=`<header><strong>Settings</strong><button type="button" data-act="reset">Defaults</button><button type="button" data-act="close">Close</button></header>`+
     `<label><input type=checkbox data-act="water" ${advancedWater?"checked":""}> Advanced water: FFT ocean, breakers, underwater, TAA post chain (reloads)</label>`+
     rows.map(([k,label,min,max,step,off])=>`<label${off?" class=off":""}>${label} <output></output><input type=range data-k=${k} min=${min} max=${max} step=${step} ${off?"disabled":""}></label>`).join("")+
     checks.map(([k,label,off])=>`<label${off?" class=off":""}><input type=checkbox data-k=${k} ${off?"disabled":""}> ${label}</label>`).join("")+
     `<p class=note>People models ship as baked LOD2 meshes with 512 px textures; the sliders above only choose how many get the rigged model instead of the distance figure.${post?"":" Turn on advanced water above to use the greyed-out knobs."}</p>`;
-  panel.append(fps);document.body.append(panel);
+  const cheats=document.createElement("button");cheats.textContent="Cheat codes";cheats.onclick=()=>{toggle(false);openCheats();};
+  panel.append(cheats,fps);document.body.append(panel);
   const inputs=[...panel.querySelectorAll<HTMLInputElement>("input")];
 
   let maxAniso=1,anisoTimer=0;

@@ -6,10 +6,13 @@ https://opendatacommons.org/licenses/odbl/1-0/
 The complete machine-readable map extract is available in the game's Map under Controls & credits.
 Terrain data via Mapzen / AWS Terrain Tiles, SRTM courtesy of the USGS, NASA and NGA. ETOPO1 courtesy of NOAA.
 https://registry.opendata.aws/terrain-tiles/
-Additional building heights are adapted from Edificações (2013), Instituto Municipal de Urbanismo Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, CC BY 4.0. Roof outlines were matched to the game footprints. Buildings without a match use inferred heights.
+Bare-earth terrain on Morro da Babilônia and around the Morro da Urca and Pão de Açúcar mountain stations is adapted from Instituto Pereira Passos / Prefeitura da Cidade do Rio de Janeiro, Modelo Digital de Terreno (2019 LiDAR, 5 m), CC BY 4.0. The game resamples the elevations to 8 m and blends the survey edges with the regional terrain.
+https://www.arcgis.com/home/item.html?id=4dd8af31ff8f4486802613a8d1a22f33
+https://creativecommons.org/licenses/by/4.0/
+Leme hillside building outlines and additional building heights are adapted from Edificações (2013), Instituto Municipal de Urbanismo Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, CC BY 4.0. Roof outlines were matched to the game footprints. Buildings without a match use inferred heights.
 https://www.arcgis.com/home/item.html?id=124f1607b57d4292af5c0dfc2ff8572c
 https://creativecommons.org/licenses/by/4.0/
-Copacabana and Santa Marta tree positions and roof colours are derived from Mosaico 2024 (true-orthophoto, 15 cm), Instituto Pereira Passos, PCRJ, CC BY 4.0. Tree crowns were detected by colour; roof colours are the median of each footprint, brightened.
+Morro da Babilônia exposed-rock cover, aerial rock brightness and roof colours, plus Copacabana and Santa Marta tree positions and roof colours are derived from Mosaico 2024 (true-orthophoto, 15 cm), Instituto Pereira Passos, PCRJ, CC BY 4.0. Tree crowns were detected by colour; roof colours are the median of each footprint, brightened.
 https://pgeo3.rio.rj.gov.br/arcgis/rest/services/Imagens/Mosaico_2024/ImageServer
 Architectural details, boulevard planting, estate, party yacht and terminal scene are authored interpretations.
 
@@ -120,6 +123,7 @@ Coast Sand 01 — Rob Tuytel, https://polyhaven.com/a/coast_sand_01
 Damp Beach Sand — Dimitrios Savva, https://polyhaven.com/a/damp_beach_sand
 Teak Veneer — Jenelle van Heerden, https://polyhaven.com/a/teak_veneer
 Terrazzo Tiles — Amal Kumar, https://polyhaven.com/a/terrazzo_tiles
+Rock 3 — Rob Tuytel, https://polyhaven.com/a/rock_3
 Granite Tile 02 — Charlotte Baglioni, https://polyhaven.com/a/granite_tile_02
 Asset terms: https://polyhaven.com/license
 

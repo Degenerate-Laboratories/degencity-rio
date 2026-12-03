@@ -306,6 +306,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       }
       sync(elapsed);
     },
+    carryPassenger(at:{x:number;y:number;z:number},yaw:number){
+      foot.x=at.x;foot.z=at.z;foot.yaw=cameraYaw=yaw;eyeY=at.y+1.65;
+      footVX=footVZ=footVY=0;sync(0);
+    },
     reset(nextSpawn: WorldPose, nextCar: WorldPose) {
       neutralize();
       driving = crouched = false;

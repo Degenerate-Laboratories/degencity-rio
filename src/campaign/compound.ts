@@ -1,3 +1,6 @@
+import {swimmerSpots,waterline} from "./courtyard-water";
+import {parcelHeight,poolLanding,rearLanding} from "../world/coruja-site";
+import {suiteMarks,suiteLevel} from "./coruja-house";
 import * as T from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -13,11 +16,23 @@ export function showRidge(scene:T.Scene) {
   if(!activeSet){activeSet=makeRidgeSet();scene.add(activeSet.group);}
   return activeSet;
 }
+/** World streaming also follows a pilot who leaves Léo on the ground. */
+export function streamCompound(scene:T.Scene,x:number,z:number){
+  const near=Math.hypot(x-ridge.x,z-ridge.z)<730;
+  if(near)showRidge(scene);
+  if(activeSet)activeSet.group.visible=near;
+}
+export function compoundRoof(x:number,z:number){
+  if(!activeSet)return;
+  const lx=x-ridge.x,lz=z-ridge.z;
+  if(lx>-36&&lx<-18.9&&lz>-27.3&&lz<-12)return activeSet.deckY+poolLanding+suiteLevel+4.8;
+  if(lx>-20&&lx<20&&lz>-33&&lz<-25)return activeSet.deckY+rearLanding+9.5;
+}
 export function compoundHeight(x:number,z:number) {
-  return Math.abs(x-ridge.x)<67&&Math.abs(z-ridge.z)<30?activeSet?.heightAt(x,z):undefined;
+  return Math.abs(x-ridge.x)<67&&Math.abs(z-ridge.z)<34?activeSet?.heightAt(x,z):undefined;
 }
 export function compoundBlocks(x:number,z:number,r:number) {
-  return Math.abs(x-ridge.x)<39+r&&Math.abs(z-ridge.z)<52+r&&!!activeSet?.blocks(x,z,r);
+  return Math.abs(x-ridge.x)<115+r&&Math.abs(z-ridge.z)<150+r&&!!activeSet?.blocks(x,z,r);
 }
 const posts:[string,string,number,number,number,number?][]=[
   ["bell","coruja-rider",-30,23,.1],["hut","coruja-young",-20,19,1.02],
@@ -27,6 +42,7 @@ const posts:[string,string,number,number,number,number?][]=[
   ["east","coruja-rider",28,3,1.45],["approach-left","coruja-big",-34,31,0],["approach-right","coruja-rider",-25,31,0],
   ["lane","coruja-young",39,9,1.5],["roof-lookout","coruja-lieutenant",30,27,0,4.6],
 ];
+export const compoundGuardKeys=posts.map(([name])=>"ridge-"+name);
 const post=(key:string,skin:string,x:number,z:number,yaw:number,height=0):GuardPost=>({...mark(x,z,key),key:"ridge-"+key,skin,yaw,height});
 const fightMark=mark(-4,9,"Alto da Coruja · courtyard");
 const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -57,17 +73,18 @@ const openEast=act(eastGate,"Unhook the east wicket",ctx=>{
 const openFront=act(compoundGate,"Open the ridge gate",ctx=>{
   ctx.state.flags.ridgeFront=true;ctx.say("Pinho","Gate’s open. Ferraz wants Tomé on his feet.");ctx.save();
 },6);
-function yardClear(ctx:CampaignContext){
-  return ["bell","cars","yard","hall"].filter(k=>ctx.state.steps["ridge-"+k]===0).length>=3;
+export function yardSecured(steps:Record<string,number>){
+  return ["bell","cars","yard","hall"].filter(key=>steps["ridge-"+key]===0).length>=3;
 }
 export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
   const f=ctx.state.flags;
+  if(f.gondolaChase||f.gondolaDone)return;
   const rival=f.rivalAssault&&ctx.state.track==="rival",police=f.policeAssault&&ctx.state.track==="police";
   if(!rival&&!police)return;
   if(rival&&!f.ridgeEast)return openEast;
   if(police&&!f.ridgeFront)return openFront;
   if(rival&&!f.farofaFree)return freeDog;
-  if(!yardClear(ctx))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
+  if(!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
   if(!f.tomeKey)return act(terrace,police?"Bring Tomé to his knees":"Face Tomé on the pool terrace",c=>c.say("Tomé","You climbed my hill. Now look me in the eye."),7);
   if(rival&&!f.luanaFree)return freeGirl;
   if(rival&&!f.ridgeSafe){
@@ -79,15 +96,27 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
 export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
   let set:ReturnType<typeof makeRidgeSet>|undefined,luana:CastPerson|undefined,dog:T.Group|undefined;
   let mixer:T.AnimationMixer|undefined,dogTried=false,retryDog=0,alarm=false,clock=0;
+  const bathers:CastPerson[]=[];
+  let swimTime=0;
   const guards:ReturnType<typeof makeGuard>[]=[];
   let distant=true;
   function build(ctx:CampaignContext){
     set=showRidge(ctx.scene);
   }
+  const inSuite=(ctx:CampaignContext)=>!alarm&&!ctx.state.ending&&
+    !["ridgeCaptured","policeAssault","rivalAssault","luanaMoved","luanaFree","tomeKey","ransomPaid","gondolaChase","gondolaDone"].some(key=>ctx.state.flags[key]);
+  function atSuite(person:CastPerson,id:"tome"|"luana"){
+    const at=suiteMarks[id],other=suiteMarks[id==="tome"?"luana":"tome"];
+    person.root.position.set(ridge.x+at.x,set!.deckY+poolLanding+suiteLevel,ridge.z+at.z);
+    person.root.rotation.y=Math.atan2(other.x-at.x,other.z-at.z);
+    person.pose="idle";person.gesture=id==="tome"?"talk":"idle";
+  }
   function people(ctx:CampaignContext) {
     const f=ctx.state.flags;
     for(const row of posts)guards.push(makeGuard(ctx,post(...row)));
-    const boss=makeGuard(ctx,{...post("tome","tome",-1,-16.1,0),boss:true});guards.push(boss);
+    if(!f.tomeKey||(!f.rivalAssault&&!f.gondolaChase&&!f.gondolaDone)){
+      guards.push(makeGuard(ctx,{...post("tome","tome",-1,-16.1,0),boss:true}));
+    }
     if(!f.luanaMoved || f.rivalAssault || f.policeAssault){
       luana=new CastPerson("luana","guest",ctx.scene,14);
       luana.face=true;
@@ -101,7 +130,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       const parent=set!.group;
       void new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(dogUrl).then(({scene,animations})=>{
         if(!set||set.group!==parent)return;
-        dog=scene;dog.name="Farofa";dog.position.set(25,0,10);dog.rotation.y=-Math.PI/2;parent.add(dog);
+        dog=scene;dog.name="Farofa";dog.position.set(25,parcelHeight(25,10),10);dog.rotation.y=-Math.PI/2;parent.add(dog);
         mixer=new T.AnimationMixer(dog);
         const idle=animations.find(a=>a.name==="idle-breathing")??animations[0];
         if(idle)mixer.clipAction(idle).play();
@@ -109,13 +138,41 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
     }
     return retryDog?"failed":"loading";
   }
-  function clearPeople(){clearGuards(guards);luana?.dispose();luana=undefined;}
+  function poolGuests(ctx:CampaignContext,dt:number,occupied:boolean){
+    if(occupied&&!bathers.length){
+      for(const [i,id] of ["bikini-ipanema","bikini-barra","bikini-leme"].entries()){
+        const guest=new CastPerson(id,"pool guest",ctx.scene,7+i*3.25);
+        guest.pose=i===2?"swim":"tread";bathers.push(guest);
+      }
+    }
+    swimTime+=dt;
+    const spots=swimmerSpots(swimTime);
+    bathers.forEach((guest,i)=>{
+      guest.root.visible=occupied;
+      if(!occupied)return;
+      const spot=spots[i],wave=Math.sin(swimTime*1.35+i*2.4);
+      const y=set!.deckY+poolLanding+waterline-(i===2?.78:1.08)+wave*.034;
+      guest.root.position.set(ridge.x+spot.x,y,ridge.z+spot.z);
+      guest.root.rotation.set(0,spot.yaw,.018*wave);
+    });
+  }
+  function clearPeople(){for(const b of bathers)b.dispose();bathers.length=0;clearGuards(guards);luana?.dispose();luana=undefined;}
   return {
     dogStatus:loadHound,
     objective:compoundObjective,
     actions(ctx){
-      if(ctx.state.opening!=="routes" || ctx.state.ending)return [];
+      if(ctx.state.opening!=="routes"||ctx.state.ending||ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return [];
       const f=ctx.state.flags,inside=f.rivalAssault||f.policeAssault,actions:MissionAction[]=[];
+      if(set&&inSuite(ctx)){
+        const at=suiteMarks.camera,look=suiteMarks.target;
+        actions.push(act(mark(at.x,at.z,"Upper house"),"View Tomé and Luana above the courtyard",c=>{
+          const y=set!.deckY+poolLanding+suiteLevel;
+          const actor=guards.find(g=>g.post.boss)?.p;
+          c.shot({x:ridge.x+suiteMarks.shot.x,y:y+2.45,z:ridge.z+suiteMarks.shot.z},
+            {x:ridge.x+look.x,y:y+1.27,z:ridge.z+look.z},8,
+            ()=>actor?.actor&&luana?.actor?"ready":actor?.failedLoads||luana?.failedLoads?"failed":"loading",true);
+        },3.4));
+      }
       if(!f.ridgeEast&&!f.ridgeCommitted&&inside)actions.push(openEast);
       if(inside && !f.ridgeNoiseOff)actions.push(act(gen,"Switch off the yard alarm",c=>{c.state.flags.ridgeNoiseOff=true;c.say("Léo","The yard’s gone quiet. Farofa can hear me now.");c.save();}));
       if(inside && !f.farofaFree)actions.push(freeDog);
@@ -130,7 +187,9 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       set.group.visible=near<730;
       if(near>150){set.lightYard(0,0,false);if(!distant)clearPeople();distant=true;alarm=false;return;}
       if(distant){people(ctx);distant=false;}
-      loadHound();clock+=dt;
+      loadHound();
+      const occupied=!alarm&&!f.policeAssault&&!f.rivalAssault;
+      poolGuests(ctx,dt,occupied);set.updateWater(dt,occupied);clock+=dt;
       const h=((ctx.state.minutes+372)/60)%24;
       set.lightYard(ctx.player.x-ridge.x,ctx.player.z-ridge.z,near<72&&(h>=17||h<7));
       const progress=ctx.state.steps.safeSeconds;
@@ -157,17 +216,24 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
           }
         }
       }
+      if(dog)dog.position.y=parcelHeight(dog.position.x,dog.position.z);
+      const together=inSuite(ctx);
       if(luana){
-        luana.root.visible=!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault;
-        if(f.luanaFree){luana.pose="idle";luana.root.position.set(dinner.x+1,ctx.ground(dinner.x,dinner.z),dinner.z-.9);}
+        luana.root.visible=(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
+        if(together)atSuite(luana,"luana");
+        else if(!f.luanaFree){luana.gesture=undefined;luana.pose="cower";luana.root.position.set(annex.x,ctx.ground(annex.x,annex.z),annex.z-4.4);}
+        if(f.luanaFree){luana.gesture=undefined;luana.pose="idle";luana.root.position.set(dinner.x+1,ctx.ground(dinner.x,dinner.z),dinner.z-.9);}
       }
       const rival=f.rivalAssault&&ctx.state.track==="rival",police=f.policeAssault&&ctx.state.track==="police";
       const assault=rival||police;
       const within=Math.abs(ctx.player.x-ridge.x)<35.9&&Math.abs(ctx.player.z-ridge.z)<27.8;
-      const live=within&&!ctx.state.ending&&!f.ransomPaid;
+      const live=within&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
       let raised=false;
-      for(const g of guards){
-        if(!g.p.health && g.post.boss && !f.tomeKey && !yardClear(ctx)){
+      for(let i=guards.length-1;i>=0;i--){
+        const g=guards[i];
+        if(g.post.boss&&together){atSuite(g.p,"tome");continue;}
+        if(g.post.boss){g.p.root.position.z=g.post.z;g.p.root.position.y=ctx.ground(g.post.x,g.post.z);}
+        if(!g.p.health && g.post.boss && !f.tomeKey && !yardSecured(ctx.state.steps)){
           // A distant hit before the arena opens should not leave a fallen boss frozen on reload.
           g.p.health=600;
         }
@@ -175,17 +241,22 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
           const dx=g.post.boss?2.8:1.8;
           g.p.root.position.x=g.post.x+Math.sin(clock*.27+(g.post.boss?0:1.7))*dx;
         }
-        if(g.post.boss && f.tomeKey){g.p.pose=f.tomeYielded?"kneel":"ko";g.p.gesture=f.tomeYielded?"handsUp":undefined;continue;}
-        if(g.post.boss && !yardClear(ctx) && g.p.health<600)g.p.health=600;
-        const shooting=live && (!g.post.boss || yardClear(ctx));
+        if(g.post.boss&&f.tomeKey){
+          if(rival||f.gondolaChase||f.gondolaDone){
+            g.dispose();guards.splice(i,1);
+          }else {g.p.pose="kneel";g.p.gesture="handsUp";}
+          continue;
+        }
+        if(g.post.boss && !yardSecured(ctx.state.steps) && g.p.health<600)g.p.health=600;
+        const shooting=live && !(import.meta.env.DEV && f.castVisit) && (!g.post.boss || yardSecured(ctx.state.steps));
         const guardTakingHit=g.p.health<(ctx.state.steps[g.post.key]??(g.post.boss?600:100));
         const engaged=g.update(ctx,dt,shooting,alarm&&!f.ridgeNoiseOff,compoundBlocks);
         if(engaged)raised=true;
         if(assault && (guardTakingHit||engaged)&&!f.ridgeCommitted){f.ridgeCommitted=true;ctx.save();}
-        if(g.post.boss && assault&&yardClear(ctx)&&g.p.health<=(police?120:0)){
+        if(g.post.boss&&assault&&yardSecured(ctx.state.steps)&&g.p.health<=120){
           f.tomeKey=true;
           if(police){g.p.health=Math.max(1,g.p.health);f.tomeYielded=true;ctx.say("Tomé","All right. Call your captain. Ask him what time our boat leaves.");}
-          else ctx.say("Léo","He's down. Farofa, here! There's a little brass key on his chain.");
+          else ctx.say("Léo","He dropped his key and ran! Luana first. Then we go after him.");
           ctx.save();
         }
       }

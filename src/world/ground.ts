@@ -1,8 +1,9 @@
 import * as T from "three/webgpu";
 import {region,shoreDistance} from "./regional";
+import {siteDistance} from "./coruja-site";
 import {landscapeUv} from "./regional-landscape";
 
-const STEP=4;
+import {settledBabilonia,inBabilonia} from "./babilonia";
 /** Faces that join the hood over a bore (1) to the approach in front of its mouth (2) would hang across the opening. */
 export function mouthSide(x:number,z:number){
   const hood=region.grade.hood(x,z);
@@ -12,7 +13,8 @@ export function mouthSide(x:number,z:number){
 /** The ground of one map cell on a 4 m grid, close enough to follow every road cut, bank and shoreline.
  * Sea, the interior of an authored district and the mouth of a bored tunnel are left open. */
 export function groundCell(key:string,material:T.Material){
-  const [ci,cj]=key.split("_").map(Number),size=region.cellSize,n=size/STEP,ox=ci*size,oz=cj*size,row=n+1;
+  const [ci,cj]=key.split("_").map(Number),size=region.cellSize,ox=ci*size,oz=cj*size;
+  const STEP=ox<1430&&ox+size>990&&oz<5160&&oz+size>4840?2:4,n=size/STEP,row=n+1;
   let dry=false;
   for(let j=0;j<=8 && !dry;j++)for(let i=0;i<=8;i++)if(!region.isOcean(ox+i*size/8,oz+j*size/8)){dry=true;break;}
   if(!dry)return null;
@@ -20,16 +22,18 @@ export function groundCell(key:string,material:T.Material){
   for(let j=0,k=0;j<=n;j++)for(let i=0;i<=n;i++,k++){
     const x=ox+i*STEP,z=oz+j*STEP,y=region.terrainHeight(x,z),wet=region.isOcean(x,z);
     // Just under the asphalt, so the back of a sidewalk stands a kerb's height above the ground behind it.
-    xyz.set([x,y-.1,z],k*3);uv.set(landscapeUv(x,z),k*2);
+    const lane=inBabilonia(x,z)?region.babiloniaLanes.project(x,z):undefined;
+    const clearance=lane&&lane.distance<lane.section.half+1?.38:.1;
+    xyz.set([x,y-clearance,z],k*3);uv.set(landscapeUv(x,z),k*2);
     // The bank and the first metres of sea bed are stone.
     const sand=region.sandAt(x,z);
-    cover[k*2]=sand;cover[k*2+1]=(1-sand)*(1-Math.min(1,Math.max(0,(shoreDistance(x,z)-(wet?12:3))/3)));
-    state[k]=(wet?1:0)|(region.districtAt(x,z)?2:0)|mouthSide(x,z)<<2;
+    cover[k*2]=settledBabilonia(x,z)?-1:sand;cover[k*2+1]=(1-sand)*(1-Math.min(1,Math.max(0,(shoreDistance(x,z)-(wet?12:3))/3)));
+    state[k]=(wet?1:0)|(region.districtAt(x,z)?2:0)|mouthSide(x,z)<<2|(siteDistance(x,z)<-.2?16:0);
   }
   const indices:number[]=[];
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const a=j*row+i,b=a+1,c=a+row,d=c+1,all=state[a]&state[b]&state[c]&state[d],any=state[a]|state[b]|state[c]|state[d];
-    if(all&3 || (any&12)===12)continue;
+    if(all&19 || (any&12)===12)continue;
     indices.push(a,c,b,b,c,d);
   }
   if(!indices.length)return null;

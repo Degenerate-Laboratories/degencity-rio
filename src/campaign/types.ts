@@ -1,7 +1,8 @@
 // Shared by the playable campaign routes. Positions are city metres, as in the map.
 import type { Scene } from "three/webgpu";
 export type Place = { x: number; z: number; name: string };
-export type Ending = "Fetch" | "The Yacht" | "The Chair" | "The Courier";
+export type {EndingCutId as Ending} from "./ending-film";
+import type {EndingCutId as Ending} from "./ending-film";
 export type Track = "police" | "rival" | "money";
 export type ShotAsset = () => "ready" | "loading" | "failed";
 export interface CampaignState {
@@ -12,6 +13,7 @@ export interface CampaignState {
   clues: string[];
   minutes: number; // elapsed game minutes from 06:12 Day 1
   ending?: Ending;
+  decisions?: Record<string,string>;
   notes?: Record<string,string>;
   messages?: Record<string,{who:string;subject:string;lines:string[]}>;
   bikePlace?: {x:number;z:number;yaw:number};
@@ -22,6 +24,7 @@ export interface CampaignContext {
   player: { x:number; z:number; mode:"foot"|"drive"; heading:number; speedKmh:number };
   scene: Scene;
   ground(x:number,z:number):number;
+  staticBox?(centre:{x:number;y:number;z:number},size:{x:number;y:number;z:number}): (()=>void)|undefined;
   cash():number;
   earn(amount:number):void;
   spend(amount:number):boolean;
@@ -33,8 +36,10 @@ export interface CampaignContext {
   makeCall?(who:string,speak:()=>void):void;
   clue(id:string,note:string):void;
   finish(ending:Ending):void;
+  choose(title:string,items:{label:string;pick():void}[],about:string):void;
   save():void;
   travel(at:Place,yaw?:number):void;
+  carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;
   hurt?(amount:number):void;
   wanted?(stars:number):void;
   arm?():void;
@@ -42,7 +47,7 @@ export interface CampaignContext {
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
   endShot?():void;
   compoundDog?:ShotAsset;
-  shot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number},seconds:number,asset?:ShotAsset):void;
+  shot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number},seconds:number,asset?:ShotAsset,sceneryOnly?:boolean):void;
 }
 export interface MissionAction {
   at: Place;

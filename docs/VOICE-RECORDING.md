@@ -28,6 +28,8 @@ Only described, synthetic voices belong in this pipeline. Do not mint a voice fr
 
 Compare the three matched English readings for each ride character in the private `voices/campaign-audition/index.html` sheet. Mãe and Nando currently use the second reading for their respective roles. The selected voice IDs and design requests stay beside their auditions. `tools/voice/campaign.py` records each campaign line against that selection and ships the indexed local Opus files.
 
+The private ending screenplay has its own cue sheet and recording workflow. It checks the selected cast against the archived receipt and keeps review takes separate from shipped dialogue. [Ending review voice workflow](../tools/ending-review/VOICES.md)
+
 ## Quest lines
 
 `tools/voice/lines.py` records the game's spoken job, phone and Duda lines. Its sheet (`artifacts/private-authoring/voices/lines.json`) maps each speaker to an audition candidate and lists each line with its caption exactly as the game shows it. Every take passes the same pitch, drift and transcription gates as an audition line. The masters and the review page `lines.html` stay with the private files. The game gets mono Opus in `public/sound/lines/` and a manifest from caption to file and length. `src/client/dialogue-voice.ts` plays a clip when its caption shows, stops it when the next caption replaces it, and holds the caption until the line ends. Lines built from street names or prices stay caption-only.

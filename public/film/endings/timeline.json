@@ -1,0 +1,534 @@
+{
+  "cuts": [
+    {
+      "id": "deadline",
+      "title": "Time runs out",
+      "duration": 26.8553,
+      "audio": "audio/deadline-d7d356b3f314e88f.ogg",
+      "lines": [
+        {
+          "who": "Nando",
+          "text": "One hour, Léo. Check the money. If we go now we can still make the gate.",
+          "start": 0.24,
+          "end": 4.88
+        },
+        {
+          "who": "Léo",
+          "text": "I counted it three times, Nando.",
+          "start": 5.12,
+          "end": 7.92
+        },
+        {
+          "who": "Nando",
+          "text": "Tell me where you are.",
+          "start": 8.16,
+          "end": 9.9718
+        },
+        {
+          "who": "Léo",
+          "text": "Let me talk to Luana. One minute.",
+          "start": 11.7018,
+          "end": 14.2618
+        },
+        {
+          "who": "Tomé",
+          "text": "Time’s up, Léo.",
+          "start": 14.5018,
+          "end": 15.9297
+        },
+        {
+          "who": "Tomé",
+          "text": "Lu! You know this one?",
+          "start": 21.6597,
+          "end": 23.6053
+        },
+        {
+          "who": "Luana",
+          "text": "I know it.",
+          "start": 23.8453,
+          "end": 25.3653
+        }
+      ],
+      "scenes": [
+        {
+          "id": "deadline-clock",
+          "start": 0.0,
+          "end": 11.4618,
+          "action": "At a lit Copacabana kiosk Léo stops beside his red motorbike. His phone reads 21:00. He picks up when Nando rings. Nando hears a bus pass at Léo’s end and waits for the street name. Léo puts the phone in his pocket."
+        },
+        {
+          "id": "deadline-arrival",
+          "start": 11.4618,
+          "end": 17.4197,
+          "action": "At ten, a familiar shoe scuffs the courtyard tile. Léo looks up from his phone. Tomé has come himself. Two of his crew stop behind him. Léo sees no sign of Luana. He asks for her before Tomé can speak."
+        },
+        {
+          "id": "deadline-flash",
+          "start": 17.4197,
+          "end": 21.4197,
+          "action": "Léo opens his mouth. Light reaches his face before the sound does. The image goes white and cuts to black. The blast kills him. Over the black comes the bass from Tomé’s house."
+        },
+        {
+          "id": "deadline-party",
+          "start": 21.4197,
+          "end": 26.8553,
+          "action": "At Tomé’s hillside home the DJ plays beneath a crowded balcony. Luana stands with the women at the near left edge of the blue pool. From across the water Tomé calls out when he recognizes the song. Luana answers so quietly only the woman beside her turns. Tomé is already dancing. Luana watches the water."
+        }
+      ]
+    },
+    {
+      "id": "ransom",
+      "title": "The money changes hands",
+      "duration": 31.9366,
+      "audio": "audio/ransom-8574ab0e15ce063a.ogg",
+      "lines": [
+        {
+          "who": "Léo",
+          "text": "A hundred thousand. There you are.",
+          "start": 0.24,
+          "end": 2.7183
+        },
+        {
+          "who": "Léo",
+          "text": "It’s all there. Let him off that chain.",
+          "start": 4.4483,
+          "end": 7.1629
+        },
+        {
+          "who": "Tomé",
+          "text": "You worked. Good.",
+          "start": 7.4029,
+          "end": 9.1629
+        },
+        {
+          "who": "Léo",
+          "text": "Come on, Lu. I parked down the hill.",
+          "start": 10.8929,
+          "end": 13.4529
+        },
+        {
+          "who": "Luana",
+          "text": "Tomé’s not so bad, Léo. He’s got money, he makes me laugh, and I think he’s cute. I like it here. I’m staying. You go home.",
+          "start": 13.6929,
+          "end": 23.1329
+        },
+        {
+          "who": "Tomé",
+          "text": "Lu! You know this one?",
+          "start": 24.8629,
+          "end": 26.8085
+        },
+        {
+          "who": "Luana",
+          "text": "I know your part, too. You come in late!",
+          "start": 27.0485,
+          "end": 30.4467
+        }
+      ],
+      "scenes": [
+        {
+          "id": "ransom-earn",
+          "start": 0.0,
+          "end": 4.2083,
+          "action": "On a Rio street, Léo counts notes against his red motorbike seat. However he earned it, the last note brings the total to R$100,000. He counts it again. This time he puts it away. The player can now take it to Tomé in a single payment."
+        },
+        {
+          "id": "ransom-pay",
+          "start": 4.2083,
+          "end": 10.6529,
+          "action": "Léo hands the full bundle to Tomé. The second Tomé unhooks Farofa, the dog walks straight past him and presses his shoulder into Léo’s shin. Léo reaches down with the hand that held the money. Luana is beside Tomé when Léo looks up."
+        },
+        {
+          "id": "ransom-speech",
+          "start": 10.6529,
+          "end": 24.6229,
+          "action": "Farofa has settled against Léo’s leg. Léo looks up and offers Luana the ride home. She answers him, then glances at Tomé when she says he makes her laugh. She brightens a little at the sight of him. She turns back to Léo for “You go home.” He still has his bike keys in his hand."
+        },
+        {
+          "id": "ransom-party",
+          "start": 24.6229,
+          "end": 31.9366,
+          "action": "The same song is playing at the same pool. Luana stands with the same women at the near left edge. Tomé calls to her from the other side. This time she throws the answer back over the water, half a beat ahead of his next step. One of the women sees him come in late. She and Luana burst out laughing together."
+        }
+      ]
+    },
+    {
+      "id": "rival-kill",
+      "title": "The Chair",
+      "duration": 84.16,
+      "audio": "audio/rival-kill-52a55402b5996515.ogg",
+      "lines": [
+        {
+          "who": "Seu Aurélio",
+          "text": "My boy. You could've left the old man. There's a blue book at the bar under my till. Read the Sundays.",
+          "start": 0.24,
+          "end": 6.8
+        },
+        {
+          "who": "Seu Aurélio",
+          "text": "Valmir, slide over. He’s eating with us.",
+          "start": 7.04,
+          "end": 10.39,
+          "awaitingVoice": true
+        },
+        {
+          "who": "Tomé",
+          "text": "You climbed my hill. Now look me in the eye.",
+          "start": 12.12,
+          "end": 15.5571
+        },
+        {
+          "who": "Léo",
+          "text": "I’m going to kill you, Tomé.",
+          "start": 15.7971,
+          "end": 18.1971
+        },
+        {
+          "who": "Luana",
+          "text": "NO!",
+          "start": 21.12,
+          "end": 22.2243
+        },
+        {
+          "who": "Luana",
+          "text": "Look at me. I’m right here.",
+          "start": 22.4643,
+          "end": 25.072
+        },
+        {
+          "who": "Léo",
+          "text": "Luana. Move.",
+          "start": 26.802,
+          "end": 28.6656
+        },
+        {
+          "who": "Léo",
+          "text": "You used to bring him the keys. Bring them to me.",
+          "start": 30.3156,
+          "end": 33.4356
+        },
+        {
+          "who": "Luana",
+          "text": "I want more money, Léo. You know what the other crew brings in.",
+          "start": 39.4356,
+          "end": 44.4818
+        },
+        {
+          "who": "Léo",
+          "text": "I ate at their table yesterday.",
+          "start": 44.7218,
+          "end": 47.0418
+        },
+        {
+          "who": "Nando",
+          "text": "Six months, Léo. Now you remember my number?",
+          "start": 52.5318,
+          "end": 56.2441
+        },
+        {
+          "who": "Nando",
+          "text": "Aurélio and Valmir went up that hill with you. Tell me you didn’t kill them.",
+          "start": 57.2441,
+          "end": 62.0441
+        },
+        {
+          "who": "Léo",
+          "text": "I did, Nando.",
+          "start": 62.2841,
+          "end": 63.8507
+        },
+        {
+          "who": "Nando",
+          "text": "Then what are you calling me for?",
+          "start": 64.0907,
+          "end": 66.2507
+        },
+        {
+          "who": "Luana",
+          "text": "Léo? Come do this clasp for me.",
+          "start": 69.1406,
+          "end": 71.9177
+        },
+        {
+          "who": "Léo",
+          "text": "Come on, Farofa. There’s room up here.",
+          "start": 72.1577,
+          "end": 74.9936
+        },
+        {
+          "who": "Léo",
+          "text": "All right, boy. Stay there.",
+          "start": 77.5436,
+          "end": 79.9199
+        }
+      ],
+      "scenes": [
+        {
+          "id": "rival-table",
+          "start": 0.0,
+          "end": 11.88,
+          "action": "The car door hangs open. Léo has both hands under Seu Aurélio’s arm. When the older man finds his feet, he hangs on a moment longer and tells Léo where to find his blue ledger. Cut to supper at Bar do Aurélio. The book lies shut beside the salt. Valmir, one of Aurélio’s riders, has his helmet on the third chair. At the sound of his name he lifts it off, turns the chair toward Léo and cuts his piece of fish in half. Léo sits. Valmir slides the better half across.",
+          "cards": [
+            {
+              "at": 0,
+              "text": "Day 1 · Late afternoon"
+            }
+          ]
+        },
+        {
+          "id": "rival-first-choice",
+          "start": 11.88,
+          "end": 20.88,
+          "action": "Outside Tomé’s room, Valmir rises from the bench. Farofa is safe beside him. Seu Aurélio rests a hand briefly on Léo’s arm, as he did after the rescue. Léo steps inside. Across the room Tomé waits for Léo to look up. The player chooses Kill Tomé. Léo says the words to his face. Luana hears him from the doorway."
+        },
+        {
+          "id": "rival-last-choice",
+          "start": 20.88,
+          "end": 26.562,
+          "action": "Luana steps between them and cries out. Léo goes still. Beyond her shoulder Farofa gives one small pull on his leash. Valmir has it loose in his hand, ready for Léo to take. Hold on Luana until Léo meets her eyes. The player makes the second choice."
+        },
+        {
+          "id": "rival-inherits",
+          "start": 26.562,
+          "end": 48.5318,
+          "action": "Léo asks Luana to move. She holds her ground. He shoves past her and fires. On the report cut to Tomé’s empty place behind his desk. The Coruja lieutenant comes in with the keys and looks toward the chair out of habit. Léo holds out his hand. The lieutenant puts the ring in it. Keep this patch of worn wood in the same corner of the frame over the next several weeks. A thin envelope lands in morning sun, a damp one in the rain, a thick one under a desk lamp. Léo’s cuffs change each time. One night at supper Valmir clears his helmet off Léo’s chair, and Aurélio passes Léo the fish. The next evening Luana counts the week’s money at the desk and asks about the other crew. Léo still has yesterday’s supper in mind. His fingers tighten around Tomé’s keys.",
+          "cards": [
+            {
+              "at": 0,
+              "text": "The night Tomé died"
+            },
+            {
+              "at": 7.1136,
+              "text": "Over the following weeks"
+            }
+          ]
+        },
+        {
+          "id": "rival-takeover",
+          "start": 48.5318,
+          "end": 67.7406,
+          "action": "SIX MONTHS LATER. At their usual table Valmir pulls Léo’s chair out with his foot. Seu Aurélio is pouring three glasses. Léo walks straight past the chair. Stay on his face as he kills Aurélio and Valmir offscreen. When we see the table again, their chairs are empty. Three glasses, still full. Across the room the Coruja lieutenant waits alongside the surviving Tamanduás. Léo nods once and both crews leave. He sits in the chair Valmir pulled out for him and calls Nando for the first time in six months. Nando asks after the two men by name. Léo tells his friend what he did. His hand stays at his ear after Nando hangs up.",
+          "cards": [
+            {
+              "at": 0,
+              "text": "Six months later"
+            }
+          ]
+        },
+        {
+          "id": "rival-chair",
+          "start": 67.7406,
+          "end": 84.16,
+          "action": "THE FOLLOWING SUMMER. On a hot night the study doors stand wide open. In the pool light a moth circles the glass. Léo sits alone in Tomé’s oversized chair, one hand hanging over its arm. Beyond the doors Luana sits in the hot tub among opened gifts. Gold bracelets slide down her wet wrist as she lifts a necklace and asks Léo for help with the clasp. He stays where he is. Farofa sits on the hard floor beside his full bowl, his head lowered and his ears flat. The enormous upholstered dog bed beside him is untouched. Léo pats the chair once. Farofa stays sitting. His head never lifts. After his last words Léo starts to make room on the cushion anyway. He catches himself, looks down at the empty space and sits back. Hold the wide frame for four quiet seconds.",
+          "cards": [
+            {
+              "at": 0,
+              "text": "The following summer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rival-spare",
+      "title": "Home with Farofa",
+      "duration": 39.4606,
+      "audio": "audio/rival-spare-94d7d6986ae827ee.ogg",
+      "lines": [
+        {
+          "who": "Seu Aurélio",
+          "text": "My boy. You could've left the old man. There's a blue book at the bar under my till. Read the Sundays.",
+          "start": 0.24,
+          "end": 6.8
+        },
+        {
+          "who": "Seu Aurélio",
+          "text": "Valmir, slide over. He’s eating with us.",
+          "start": 7.04,
+          "end": 10.39,
+          "awaitingVoice": true
+        },
+        {
+          "who": "Tomé",
+          "text": "You climbed my hill. Now look me in the eye.",
+          "start": 12.12,
+          "end": 15.5571
+        },
+        {
+          "who": "Léo",
+          "text": "I’m going to kill you, Tomé.",
+          "start": 15.7971,
+          "end": 18.1971
+        },
+        {
+          "who": "Luana",
+          "text": "NO!",
+          "start": 21.12,
+          "end": 22.2243
+        },
+        {
+          "who": "Luana",
+          "text": "Look at me. I’m right here.",
+          "start": 22.4643,
+          "end": 25.072
+        },
+        {
+          "who": "Léo",
+          "text": "Okay. He lives. Come on, Farofa.",
+          "start": 26.802,
+          "end": 30.482
+        },
+        {
+          "who": "Léo",
+          "text": "You can have her side tonight.",
+          "start": 32.132,
+          "end": 34.0474
+        },
+        {
+          "who": "Luana",
+          "text": "Leave it on. I like this one.",
+          "start": 35.7773,
+          "end": 37.9706
+        }
+      ],
+      "scenes": [
+        {
+          "id": "rival-table",
+          "start": 0.0,
+          "end": 11.88,
+          "action": "The car door hangs open. Léo has both hands under Seu Aurélio’s arm. When the older man finds his feet, he hangs on a moment longer and tells Léo where to find his blue ledger. Cut to supper at Bar do Aurélio. The book lies shut beside the salt. Valmir, one of Aurélio’s riders, has his helmet on the third chair. At the sound of his name he lifts it off, turns the chair toward Léo and cuts his piece of fish in half. Léo sits. Valmir slides the better half across.",
+          "cards": [
+            {
+              "at": 0,
+              "text": "Day 1 · Late afternoon"
+            }
+          ]
+        },
+        {
+          "id": "rival-first-choice",
+          "start": 11.88,
+          "end": 20.88,
+          "action": "Outside Tomé’s room, Valmir rises from the bench. Farofa is safe beside him. Seu Aurélio rests a hand briefly on Léo’s arm, as he did after the rescue. Léo steps inside. Across the room Tomé waits for Léo to look up. The player chooses Kill Tomé. Léo says the words to his face. Luana hears him from the doorway."
+        },
+        {
+          "id": "rival-last-choice",
+          "start": 20.88,
+          "end": 26.562,
+          "action": "Luana steps between them and cries out. Léo goes still. Beyond her shoulder Farofa gives one small pull on his leash. Valmir has it loose in his hand, ready for Léo to take. Hold on Luana until Léo meets her eyes. The player makes the second choice."
+        },
+        {
+          "id": "rival-spare-home",
+          "start": 26.562,
+          "end": 35.5373,
+          "action": "Léo lets his arm fall. He tells Luana he will spare Tomé, then turns and calls Farofa. Valmir puts the leash in his hand. Aurélio holds the door open for them. The dog’s tag jingles over the cut. At home in Santa Marta, Léo sits on the tile beside the couch. Farofa settles against his ankle. Léo touches his forehead to the dog’s. He makes room for him on Luana’s side."
+        },
+        {
+          "id": "rival-spare-party",
+          "start": 35.5373,
+          "end": 39.4606,
+          "action": "A guest cups her hand to ask Luana a question, then points toward the DJ. Luana leans in so the woman can hear her reply. Across the water Tomé is laughing at something one of his riders said. Luana stays by the pool. The record plays on."
+        }
+      ]
+    },
+    {
+      "id": "police",
+      "title": "Cell and yacht",
+      "duration": 38.4288,
+      "audio": "audio/police-9bc80bd77adcc736.ogg",
+      "lines": [
+        {
+          "who": "Ferraz",
+          "text": "Put them in the same cell. You can stay with your beloved dog.",
+          "start": 0.24,
+          "end": 5.99,
+          "awaitingVoice": true
+        },
+        {
+          "who": "Léo",
+          "text": "You said we were taking her home.",
+          "start": 7.72,
+          "end": 9.9261
+        },
+        {
+          "who": "Ferraz",
+          "text": "You were right about me, Léo. Just a little late.",
+          "start": 10.1661,
+          "end": 13.2061
+        },
+        {
+          "who": "Luana",
+          "text": "Oh, Léo.",
+          "start": 13.4461,
+          "end": 17.5472
+        },
+        {
+          "who": "Léo",
+          "text": "Farofa. Here, boy.",
+          "start": 19.2772,
+          "end": 21.4709
+        },
+        {
+          "who": "Léo",
+          "text": "Easy. It’s just the keys. I heard them too.",
+          "start": 23.2009,
+          "end": 26.798
+        },
+        {
+          "who": "Luana",
+          "text": "Come on, Captain. Watch my feet.",
+          "start": 28.5279,
+          "end": 31.2479
+        },
+        {
+          "who": "Tomé",
+          "text": "Give him a little room!",
+          "start": 31.4879,
+          "end": 33.0187
+        },
+        {
+          "who": "Ferraz",
+          "text": "To Maré Branca. Another Sunday in paradise!",
+          "start": 33.2587,
+          "end": 36.9387
+        }
+      ],
+      "scenes": [
+        {
+          "id": "police-crossing",
+          "start": 0.0,
+          "end": 7.48,
+          "action": "The gondola crosses from Morro da Urca toward Pão de Açúcar. We are still outside, watching the last light cross a window, when we hear Ferraz inside. He tells his officers where Léo and Farofa will sleep, then turns the order into a private joke at Léo’s expense.",
+          "clip": {
+            "src": "clips/police-crossing.mp4",
+            "at": 0.0,
+            "length": 4.458333
+          }
+        },
+        {
+          "id": "police-betrayal",
+          "start": 7.48,
+          "end": 19.0372,
+          "action": "Inside the fictional cabin Léo keeps one hand at Farofa’s neck. He looks at Luana, then at Ferraz. Léo reminds him of their deal. Ferraz answers as though they are still on friendly terms. Léo lowers his hands. Luana holds his gaze as the officers cover his head. From the dark he hears her laugh."
+        },
+        {
+          "id": "police-arrest",
+          "start": 19.0372,
+          "end": 22.9609,
+          "action": "At the station an officer holds the cell door while his partner ushers Léo and Farofa inside together, exactly as Ferraz ordered. Farofa hesitates at the sill. Léo calls to him and he steps in. The door closes behind them both."
+        },
+        {
+          "id": "police-cell",
+          "start": 22.9609,
+          "end": 28.2879,
+          "action": "Léo sits against the painted wall. Farofa presses in under his arm. Keys pass in the corridor. The dog’s ears lift and Léo looks the same way. He rubs Farofa’s chest until the sound passes them by."
+        },
+        {
+          "id": "police-yacht",
+          "start": 28.2879,
+          "end": 38.4288,
+          "action": "On Maré Branca’s aft deck, a live tamborim answers the DJ. Tomé’s crew clap a path for Luana. She calls Chief Ferraz into the circle. Tomé makes room for him. The two officers who took Léo join them with their uniform sleeves rolled up. On the break Ferraz lifts his glass. The crowd takes up the beat again."
+        }
+      ]
+    }
+  ]
+}

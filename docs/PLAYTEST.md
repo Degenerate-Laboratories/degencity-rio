@@ -1,0 +1,39 @@
+# Playtest and checklist
+
+How the owner and Claude verify the campaign together, what the 3 December walk found, and the order of work that follows from it.
+
+## Run a playtest
+
+1. Press Play, then **/** and **X**, type `playtest`, Enter. The game starts again from the balcony in this tab's test save. The regular save is untouched (`back0` returns to it).
+2. **Space** is "next". In a prologue cutscene it cuts to the next line. In a played prologue step it counts the step as done. In the campaign it answers a ringing phone, then cuts to the next line, then travels to the marked step, then does the step. In a fight it puts the gunmen down. Menus with a choice wait for a click.
+3. **V** marks the step being played as working. **Z** marks it broken and opens its note on the checklist.
+4. **M → Quest progression** is the checklist: every prologue scene, mission, clue and ending with ✓, ✗ and a note. Marks are kept in this browser (`rio-checklist`) across reloads, new games and test sessions. Any row can be replayed from there.
+5. **Copy report** puts the list on the clipboard as Markdown. Paste it to Claude.
+6. Claude answers in `src/campaign/verify-notes.json`. An answer newer than a mark shows on that row as "Play it again" and turns the row amber.
+
+`node scripts/playtest-walk.mjs <url> <police|rival-kill|rival-spare|money|deadline> <out dir>` plays a route the same way and saves a still per step. Add `--watch` to let cutscene lines run at their own length.
+
+## What the walk found, 3 December
+
+All five endings were reached from the balcony with Space, with no page errors. What is on screen along the way:
+
+| Part | State |
+| --- | --- |
+| Prologue 0.01 to 0.08 | The finished part of the game: voiced, faces move, cameras cut, in the real house. It is the bar for the rest. |
+| Dawn, visor, leads | Works. Mission lines share one queue with phone calls, so a ringing phone holds every line behind it. |
+| Duda, the money | Four identical parcel runs make the R$ 100,000. Tomé's call still sends Léo to Estrada Mirante. |
+| Ferraz, the police | The DOPA station holds up. The march is a crowd to walk through with three "press F" stops. The muster is still at Paineiras, 3.6 km from the compound. |
+| Aurélio, the rival crew | Four errands between kerbside props. The bar is a counter on a verge. The ambush is a box for an SUV and two riders who stand still. |
+| Alto da Coruja | Moved to Babilônia on 3 December. Names and voiced lines around it still say Estrada Mirante, Paineiras and Oswaldo Seabra. Dark at night. Arriving by Space can set Léo on a roof. |
+| Combat | Every gunman is a fixed post that fires on a timer with a dice roll. Nobody moves, takes cover or flinches. Tomé is 600 health on a rail. Allies and police are not in the fight. |
+| Endings | All five are films in a second renderer on stand-in sets, started by a menu. They replay what the player just did, then cut to a results menu. One Beast clip is in (the cable-car crossing). |
+| Left in the code, unplugged | The earlier endings played in the world: the terrace betrayal, helicopter and yacht (`police-world.ts`), Fetch at home (`fetch.ts`), the courier ride (`courier.ts`). |
+| Beast | 23 compound shots were queued on 3 December from frames of the stand-in sets. Six clips are back in `artifacts/private-authoring/ending-film/compound-batch/masters/`; none is in the game. |
+
+## Order of work
+
+1. **Done 3 December.** Playtest mode, checklist, scripted walk. The fictional cable-car stations file was deleted (nothing used it).
+2. **Endings in the world.** One ending first, shown and accepted before the others: the police route. The betrayal on the terrace where the raid ends, the helicopter out, Léo and Farofa in the real DOPA cell, the yacht at Marina da Glória, on the existing voiced mix. No cable car. Then ransom (ends at home with Farofa), the rival choice played as a scene at the pool with the montage after it, and the deadline.
+3. **Combat.** Gunmen that move between cover, react to hits and push; Tomé as a fight with phases; allies and police who shoot. Tuned in the combat gym first.
+4. **The middle.** One geography for the compound in names, routes and voiced lines. The bar, the ambush and the parcel runs brought up to the station's level.
+5. **Beast clips.** Action beats only, from frames of the real scenes once step 2 has them.

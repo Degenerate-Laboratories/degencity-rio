@@ -10,7 +10,9 @@ try {
   await page.route(address, route => route.fulfill({contentType:"text/html", body:"<!doctype html><title>Police route check</title>"}));
   await page.goto(address);
   const result = await page.evaluate(async () => {
-    const {createPoliceRoute} = await import("/src/campaign/police.ts");
+    const {createPoliceRoute,Step} = await import("/src/campaign/police.ts");
+    const {qaCheckpoint} = await import("/src/campaign/qa-checkpoints.ts");
+    const {rivalArrival,createRivalRoute} = await import("/src/campaign/rival.ts");
     const {region} = await import("/src/world/regional.ts");
     const {freshCampaign,readCampaign} = await import("/src/campaign/save.ts");
     const {compoundGate} = await import("/src/campaign/compound.ts");
@@ -84,7 +86,27 @@ try {
     occupy(12);take();
     check(ctx.state.flags.ridgeCommitted&&ctx.state.flags.policeAssault,"Reach the road end and join the raid");
     ctx.state.flags.tomeYielded=true;take();occupy(26);
-    check(shots.length===3&&ctx.state.ending==="The Yacht","Terrace, helicopter, yacht, ending");
+    check(ctx.state.flags.gondolaChase&&!route.objective(ctx)&&!ctx.state.ending&&!shots.length,"Terrace hands control to the gondola");
+    ctx.state=readCampaign(JSON.parse(JSON.stringify(ctx.state)));
+    ctx.state.flags.gondolaDone=true;occupy(12);
+    check(shots.length===1&&ctx.state.ending==="The Yacht","Completed gondola leads directly to the yacht");
+    start();ctx.state=qaCheckpoint("police:raid").campaign;
+    check(ctx.state.minutes===2088&&ctx.state.steps.policeTrust>=5&&route.objective(ctx).label==="Open the ridge gate","Police raid jump starts Day 2 at the front gate");
+    const yacht=qaCheckpoint("ending:yacht");
+    check(yacht.campaign.minutes===2088&&yacht.campaign.flags.gondolaDone&&yacht.campaign.steps.policeStep===Step.Party,"Yacht jump starts at the post-flight epilogue");
+    for(const track of ["police","rival","money"]){
+      const checkpoint=qaCheckpoint("gondola:"+track);
+      check(checkpoint.campaign.track===track&&checkpoint.campaign.flags.gondolaChase&&!checkpoint.campaign.flags.gondolaDone,"Cable jump starts "+track);
+    }
+    const rivals=createRivalRoute(),assault=qaCheckpoint("assault"),arrival=assault.campaign.lastPlace;
+    check(assault.cash===5040&&assault.campaign.minutes===2268&&["x","z","yaw"].every(key=>arrival[key]===rivalArrival[key]),"Rival jump uses Day 2 van drop with earned cash and approach heading");
+    const chair=qaCheckpoint("ending:chair");
+    ctx.state=chair.campaign;
+    check(ctx.state.minutes===2268&&chair.cash===245040&&rivals.objective(ctx).label.includes("Sit down"),"Chair jump starts after the gondola");
+    rivals.dispose();
+    start();ctx.state=yacht.campaign;delete ctx.state.flags.gondolaDone;delete ctx.state.flags.gondolaChase;
+    ctx.state.steps.policeStep=Step.Betrayal;occupy(26);
+    check(shots.length===3&&ctx.state.ending==="The Yacht","Legacy terrace saves finish their existing cinematics");
     route.dispose();
     const way=region.route(muster,compoundGate);
     return {ending:ctx.state.ending,convoyRoadPoints:way.length,

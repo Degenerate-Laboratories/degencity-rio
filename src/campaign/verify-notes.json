@@ -1,0 +1,90 @@
+{
+  "0.01": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Walks clean on Space. The fly-in over Santa Marta cannot be cut short; say if you want Space to skip it."
+  },
+  "dawn": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Mission lines wait behind a ringing phone, so Nando’s first line can land minutes late. For the dialogue pass."
+  },
+  "dispatch": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Four identical parcel runs make the whole R$ 100,000. The route needs variety or pressure beyond the clock."
+  },
+  "buyback": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Tomé still says “Top of Estrada Mirante”. The compound is in Babilônia now; the line needs a new take."
+  },
+  "police:convoy": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "The muster is still at Paineiras above Santa Marta, 3.6 km from the compound, and Pinho still says Estrada Mirante. Needs a muster in Leme and a new take."
+  },
+  "police:follow": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Space waits here for the armoured car to reach the gate, a few seconds, then starts the raid."
+  },
+  "police:yard": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+  },
+  "police:boss": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Tomé has 600 health and slides side to side on one line. Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+  },
+  "police:cable": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Takes Léo from Leme to the Sugarloaf cable car. To remove: the betrayal belongs on this terrace, and that version is still in the code, unplugged."
+  },
+  "gondola:police": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "The cable-car beat. To remove with the step above."
+  },
+  "rival": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "The bar is a counter on a grass verge. It should read as a bar."
+  },
+  "rival:rescue": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "The SUV is a dark box and the two riders stand still beside it. Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+  },
+  "rival:vans": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "The place is still named Rua Oswaldo Seabra; the vans now stand in Leme."
+  },
+  "rival:kennel": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Arriving with Space set Léo on a roof above the kennel, and the yard is very dark at 20:00."
+  },
+  "rival:yard": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+  },
+  "rival:boss": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Tomé has 600 health and slides side to side on one line. Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
+  },
+  "rival:decision": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Both choices are menus over a still view. They should play as the scene at the pool, with Luana stepping in."
+  },
+  "film:deadline": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Plays on stand-in sets in a separate renderer, not in the world. Léo dies in a blast nothing sets up."
+  },
+  "film:ransom": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Opens on a recap at a cane-juice stall, replays the payment you just made, ends at the pool and a menu. The scene at home with Farofa is in the code, unplugged."
+  },
+  "film:police": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "A grey cabin, a stand-in cell and a flat-backdrop yacht in a separate renderer; one Beast clip (the crossing). To rebuild in the world: the terrace, the helicopter, the DOPA cell, the yacht at the marina."
+  },
+  "film:rival-spare": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Re-enacts the rescue and the choices you just made before it gets to the new material."
+  },
+  "film:rival-kill": {
+    "date": "2026-12-03T20:00:00.000Z",
+    "note": "Re-enacts the rescue and the two choices you just made, then the months-long montage. The montage is the part to keep."
+  }
+}

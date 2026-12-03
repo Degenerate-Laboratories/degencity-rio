@@ -25,8 +25,9 @@ const data = raw as unknown as Record<DistrictId, Data>;
  * (way ids) or the regional city (row ids). */
 // The mapped house at the top of Santa Marta whose place Léo and Luana's room takes (interiors.ts `casa`).
 export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0"]);
-/** Ground kept clear of forest, in world metres: round Léo and Luana's room, so its window looks out over the hill. */
-export const clearings=[{x:-1580.06,z:3400.59,r:13}];
+/** Building clearances include the mapped platform footprint and overhanging crowns. */
+export const clearings=[{x:-1580.06,z:3400.59,r:13},
+  {x:1585.6,z:3972.7,r:24},{x:2297.1,z:3797.7,r:24}];
 export const pedestrianRoads = new Set(["footway","steps","pedestrian","path","cycleway"]);
 export const stairYaw = 2.0523;
 const stairDir = { x: -Math.sin(stairYaw), z: -Math.cos(stairYaw) };
@@ -209,6 +210,9 @@ export class District {
     return {road:closest,distance:Math.sqrt(dist)};
   }
 
+  roofAt(x:number,z:number){
+    for(const b of this.buildings.at(x,z))if(insideShape(x,z,b.rings))return this.groundHeight(x,z)+(b.height||7);
+  }
   roadName(x:number,z:number) {
     const closest=this.nearestRoad(x,z);
     return closest.distance<16 && closest.road?.name ? closest.road.name : this.name;

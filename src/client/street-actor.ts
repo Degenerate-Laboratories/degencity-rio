@@ -183,6 +183,18 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
     },
     /** The clip playing, for checks. */
     get clip() { return gait; },
+    /** Evaluate a film frame from its absolute time, including after scrubbing backwards. */
+    poseAt(name: string, seconds: number) {
+      const clip = clips.find(c => c.name === name) ?? clips.find(c => c.name === "idle");
+      if (!clip) return;
+      if (action?.getClip() !== clip) {
+        mixer.stopAllAction();
+        action = mixer.clipAction(clip).reset().play();
+        gait = clip.name;
+      }
+      action.time = ((seconds % clip.duration) + clip.duration) % clip.duration;
+      mixer.update(0);
+    },
     update(dt: number) { mixer.update(dt); },
     dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); dispose(); },
   };

@@ -1,19 +1,89 @@
-import {randomBytes,createHash} from "node:crypto";
-import {existsSync,writeFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {chmodSync, existsSync, readFileSync, writeFileSync} from "node:fs";
 
-const reference=".env.rio-cheats";
-if(existsSync(reference))throw new Error("Save the current local QA reference before rotating the codes.");
-const commands=[
-  "exit","0.01","0.02","0.03","0.04","0.05","0.06","0.07","0.08","dawn","crash","leads",
-  "police","march","rival","assault","dispatch","buyback","ridge","courier","cash","late",
-  "weapon:sidearm","weapon:carbine","weapon:pump","weapon:compact","weapon:marksman","weapon:knife",
+const reference=".env.rio-cheats", guide="RIO-CHEATS.md", manifest="src/client/qa-console-hashes.json";
+const sections=[
+  ["Play the endings", "Jump into the last playable beat of each ending.", [
+    ["end1","ending:yacht","The Yacht · Watch the betrayal, helicopter departure and yacht."],
+    ["end2","ending:chair","The Chair · Sit with Aurélio and Luana, then follow the table prompts."],
+    ["end3","ending:fetch","Fetch · Back home with Farofa. Press F to throw the ball."],
+    ["end4","ending:courier","The Courier · Watch the deadline ending immediately."],
+  ]],
+  ["Gondola finales", "Start at the pursuit before each ending.", [
+    ["cable1","gondola:police","Follow the fleeing cabin and confront Ferraz and Luana."],
+    ["cable2","gondola:rival","Pursue Tomé to the upper station."],
+    ["cable3","gondola:money","Talk to Luana after the payment and follow her cabin."],
+  ]],
+  ["Police route · The Yacht", "Follow Ferraz from the station to the ridge.", [
+    ["cop1","police","Enter the station and show Ferraz the gold."],
+    ["cop2","police:cell","Read the empty evidence hook in the holding cell."],
+    ["cop3","march","Report to the drum truck at the march."],
+    ["cop4","police:choice","Decide what to do with Ferraz’s parcel at the support van."],
+    ["cop5","police:convoy","Join the Day 2 convoy at the motor pool."],
+    ["cop6","police:raid","Meet the police at the compound gate and begin the raid."],
+  ]],
+  ["Rival crew · The Chair", "Pick up Aurélio’s story at a specific job.", [
+    ["gang1","rival","Meet Seu Aurélio at his bar."],
+    ["gang2","rival:suv","Reach Aurélio’s stalled SUV and start the rescue."],
+    ["gang3","rival:ledger","Read the blue ledger after the rescue."],
+    ["gang4","rival:vans","Meet the crew vans before the assault."],
+    ["gang5","assault","Unhook the east gate and enter the compound."],
+  ]],
+  ["Independent route · Fetch", "Drive for Duda, collect the ransom, or go straight to the handoff.", [
+    ["pay1","dispatch","Collect Duda’s first parcel."],
+    ["pay2","money:last-run","Start the fourth dispatch with R$75,040 already in hand."],
+    ["pay3","buyback","Call Tomé from the phone with the full ransom available."],
+    ["pay4","money:meeting","Meet Tomé at the gate and confirm payment."],
+    ["pay5","money:departure","See the ridge handoff after paying Tomé, then talk to Luana."],
+  ]],
+  ["Opening ride and ridge", "Use these to test who drives, inspect the clue or choose a lead.", [
+    ["ride1","dawn","Meet Nando at Léo’s motorcycle and choose the driver."],
+    ["ride2","crash","Inspect the visor and box at the first bend."],
+    ["ride3","leads","Choose one of the three leads at the bend."],
+    ["hill1","ridge","Approach Alto da Coruja before committing to a route."],
+    ["clock1","courier","Play the last ten game minutes before the deadline."],
+  ]],
+  ["Apartment and prologue", "The number is the scene number.", [
+    ["intro1","0.01","Sunday · balcony call and apartment cleanup."],
+    ["intro2","0.02","Home · Luana arrives."],
+    ["intro3","0.03","Don’t Touch My Stuff · the shower and the bag."],
+    ["intro4","0.04","Thrown From a Car · the necklace conversation."],
+    ["intro5","0.05","Lights Out."],["intro6","0.06","Three Knocks."],
+    ["intro7","0.07","The Owls · Tomé and his crew."],["intro8","0.08","Tomorrow · the handoff to dawn."],
+  ]],
+  ["Test utilities", "These change the current test session.", [
+    ["playtest","playtest","Start the whole game again from the balcony in the test save. Space does the marked step (travel, the interaction, the fight). V marks the step working, Z marks it broken with a note. Map → Quest progression is the checklist."],
+    ["ultra fast travel","travel-assist","Space takes you to the current mission objective in your test save."],
+    ["replaygod","quest-replay","Open Map → Quest progression and replay any mission or ending."],
+    ["heli1","helicopter","Board a helicopter above your current position. Space lifts off. C descends. F exits after landing. Esc returns to where you boarded."],
+    ["back0","exit","Return to your regular campaign."],
+    ["cash1","cash","Set the test wallet to R$100,040."],
+    ["late1","late","Move the current test campaign to eight game minutes before the deadline."],
+  ]],
+  ["Weapons", "Add one weapon to the test loadout.", [
+    ["gun1","weapon:sidearm","Sidearm."],["gun2","weapon:carbine","Carbine."],
+    ["gun3","weapon:pump","Pump shotgun."],["gun4","weapon:compact","Compact firearm."],
+    ["gun5","weapon:marksman","Marksman rifle."],["knife1","weapon:knife","Knife."],
+  ]],
 ];
-const hashes={},lines=[];
-for(const command of commands){
-  const code="RIO-"+randomBytes(8).toString("hex").toUpperCase();
-  hashes[createHash("sha256").update(code).digest("hex")]=command;
-  lines.push("RIO_"+command.toUpperCase().replaceAll(/[^A-Z0-9]/g,"_")+"="+code);
+
+// Retain previously issued digests so an existing note or bookmark keeps working.
+const hashes=JSON.parse(readFileSync(manifest,"utf8"));
+const env=[],seen=new Set(),md=["# Rio quest jumps", "", "Press **/** then **X**, type a code and press **Enter**. Uppercase and lowercase both work. Each jump uses a separate test save in this tab. Use `back0` to return to your regular campaign.", ""];
+for(const [title,intro,rows] of sections){
+  md.push("## "+title,"",intro,"","| Code | Where it takes you |","| --- | --- |");
+  for(const [code,command,description] of rows){
+    const hash=createHash("sha256").update(code.toUpperCase()).digest("hex");
+    if(seen.has(command)||!/^[a-z]+(?: [a-z]+)*[0-9]*$/.test(code)||hashes[hash]&&hashes[hash]!==command)throw Error("Conflicting QA command: "+command);
+    seen.add(command);hashes[hash]=command;
+    env.push("RIO_"+command.toUpperCase().replaceAll(/[^A-Z0-9]/g,"_")+"="+(code.includes(" ")?JSON.stringify(code):code));
+    md.push("| `"+code+"` | "+description+" |");
+  }
+  md.push("");
 }
-writeFileSync(reference,lines.join("\n")+"\n",{flag:"wx",mode:0o600});
-writeFileSync("src/client/qa-console-hashes.json",JSON.stringify(hashes,null,2)+"\n");
-console.log("Wrote",lines.length,"codes to",reference,"and their digests to the game manifest.");
+for(const [file,body] of [[reference,env.join("\n")+"\n"],[guide,md.join("\n")]]){
+  if(!existsSync(file)||readFileSync(file,"utf8")!==body)writeFileSync(file,body,{mode:0o600});
+  chmodSync(file,0o600);
+}
+writeFileSync(manifest,JSON.stringify(hashes,null,2)+"\n");
+console.log("Prepared "+seen.size+" shortcuts and their private Markdown reference.");

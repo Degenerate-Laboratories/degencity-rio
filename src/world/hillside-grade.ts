@@ -8,7 +8,7 @@ const smooth = (x:number) => { const t=Math.max(0,Math.min(1,x));return t*t*(3-2
 export type TerraceTread = {from:number; to:number; y:number};
 export type HillsideSection = {
   id:string; a:Point; b:Point; h0:number; h1:number; length:number; ux:number; uz:number;
-  half:number; startNormal:Point; endNormal:Point; treads:TerraceTread[];
+  carriageway:boolean; half:number; startNormal:Point; endNormal:Point; treads:TerraceTread[];
 };
 export type HillsideProjection = {section:HillsideSection; station:number; distance:number; side:number};
 export type HillsideDoor = {
@@ -68,13 +68,15 @@ function miters(points:Point[]):Point[] {
 
 export class HillsideGrade {
   readonly sections:HillsideSection[]=[];
+  private readonly sharedStreetNetwork:boolean;
   private index=new Map<number,HillsideSection[]>();
   readonly doors=new Map<string,HillsideDoor>();
   private yards=new Map<number,HillsideDoor[]>();
   private openings=new Map<HillsideSection,{station:number;side:number}[]>();
 
 
-  constructor(roads:Road[],buildings:Building[],private raw:(x:number,z:number)=>number) {
+  constructor(roads:Road[],buildings:Building[],private raw:(x:number,z:number)=>number, roadWidths:Readonly<Record<string,number>>={}) {
+    this.sharedStreetNetwork=Object.keys(roadWidths).length>0;
     for(const road of roads){
       if(!paths.has(road.kind))continue;
       const points:Point[]=[];
@@ -87,12 +89,14 @@ export class HillsideGrade {
         for(let i=1;i<=cuts;i++)points.push([last[0]+(p[0]-last[0])*i/cuts,last[1]+(p[1]-last[1])*i/cuts]);
       }
       if(points.length<2)continue;
-      const n=miters(points),half=Math.max(1.15,Math.min(2.6,road.width))*.5;
+      const carriageway=!!roadWidths[road.id];
+      const n=miters(points),half=(roadWidths[road.id]??Math.max(1.15,Math.min(2.6,road.width)))*.5;
       for(let i=1;i<points.length;i++){
         const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
-        const h0=raw(...a)+.10,h1=raw(...b)+.10;
-        const s={id:road.id,a,b,h0,h1,length,ux:dx/length,uz:dz/length,half,startNormal:n[i-1],endNormal:n[i],
-          treads:landings(length,h0,h1)};
+        const lift=this.sharedStreetNetwork?-.44:.10;
+        const h0=raw(...a)+lift,h1=raw(...b)+lift;
+        const s={id:road.id,carriageway,a,b,h0,h1,length,ux:dx/length,uz:dz/length,half,startNormal:n[i-1],endNormal:n[i],
+          treads:carriageway?[]:landings(length,h0,h1)};
         this.sections.push(s);
         const reach=half+5;
         for(let x=Math.floor((Math.min(a[0],b[0])-reach)/cellSize);x<=Math.floor((Math.max(a[0],b[0])+reach)/cellSize);x++)
@@ -166,6 +170,15 @@ export class HillsideGrade {
     return center+(natural-center)*t;
   }
   hasEntrance(section:HillsideSection,station:number,side:number){
+    if(this.sharedStreetNetwork){
+      const [x,z]=pathVertex(section,station,Math.sign(side)*(section.half+.25));
+      const neighbours=this.index.get(Math.floor(x/cellSize)*128+Math.floor(z/cellSize))??[];
+      if(neighbours.some(s=>{
+        if(s.id===section.id)return false;
+        const dx=x-s.a[0],dz=z-s.a[1],at=Math.max(0,Math.min(s.length,dx*s.ux+dz*s.uz));
+        return Math.hypot(dx-at*s.ux,dz-at*s.uz)<s.half+.65;
+      }))return true;
+    }
     return this.openings.get(section)?.some(o=>o.side===Math.sign(side) && Math.abs(o.station-station)<.93)??false;
   }
   natural(x:number,z:number){return this.raw(x,z);}

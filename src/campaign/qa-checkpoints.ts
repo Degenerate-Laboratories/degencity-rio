@@ -1,28 +1,170 @@
-import {dawn, deadline, freshCampaign, posto} from "./save";
-import {aurelioBar} from "./rival";
-import {compoundGate, eastGate} from "./coruja-set";
-import {dudaStand, openingKerb} from "./clues";
-import {marchStart, stationExit} from "./police-places";
+import {endingNames} from "./quest-outline";
+import type {Ending} from "./types";
+import {collector,drops,till,vanStop} from "./money-route";
+import {suiteMarks} from "./coruja-house";
+import {mark} from "./coruja-set";
+import {dawn, deadline, freshCampaign} from "./save";
+import {aurelioBar, courier, radio, barKerb, printer, rivalArrival, rivalMusterMinutes, tunnel, vans} from "./rival";
+import {compoundGate, dinner, terrace, vault, kennel, annex} from "./coruja-set";
+import {compoundGuardKeys} from "./compound";
+import {fetchCorner} from "./fetch";
+import {policeMusterMinutes, Step as PoliceStep} from "./police";
+import {yachtQuay} from "./police-world";
+import type {Place,Track} from "./types";
+import {dudaStand, openingKerb, jeweller, leadPlaces} from "./clues";
+import {cell, firstPost, secondPost, rally, interview, marchStart, muster, stationExit, supportVan} from "./police-places";
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
 export const qaScenes=["0.01","0.02","0.03","0.04","0.05","0.06","0.07","0.08"] as const;
 export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   const campaign=freshCampaign();
   let cash=40,at={...dawn},kit=Array.isArray(previous?.kit)?previous.kit:[];
-  const route=()=>{campaign.opening="routes";campaign.flags.nandoRang=true;at={...posto,yaw:0};};
+  function route(place:Place,track?:Track){
+    campaign.opening="routes";campaign.track=track;campaign.flags.nandoRang=true;
+    campaign.clues=["C2"];at={...place,yaw:0};
+    if(place!==fetchCorner)campaign.bikePlace={x:place.x-1.5,z:place.z+1.6,yaw:0};
+  }
+  function police(place:Place,step:PoliceStep){
+    route(place,"police");campaign.steps.policeStep=step;
+    if(step>=PoliceStep.Truck)campaign.clues.push("C7");
+    if(step>=PoliceStep.Muster){
+      // The copied folder lets Léo warn Ícaro and still qualify for the convoy.
+      campaign.steps.policeTrust=5;campaign.flags.policeWarned=true;
+      campaign.minutes=step===PoliceStep.Muster?policeMusterMinutes-60:policeMusterMinutes;
+    }
+    if(step>=PoliceStep.Assault){
+      Object.assign(campaign.flags,{ridgeCommitted:true,policeAssault:true});arm();
+    }
+  }
+  function rival(place:Place,step:number){
+    route(place,"rival");campaign.steps.rival=step;
+    if(step>=7){
+      cash=5040;campaign.steps["ambush-left"]=campaign.steps["ambush-right"]=0;
+    }
+    if(step>=8){
+      campaign.clues.push("C8");
+      campaign.minutes=step===8?rivalMusterMinutes-60:rivalMusterMinutes;
+    }
+    if(step===9){campaign.flags.rivalAssault=true;arm();}
+  }
+  function arm(){
+    if(!kit.some(item=>item?.id==="sidearm"))kit=[...kit,{id:"sidearm",ammo:weapons.sidearm.magazine,reserve:80}];
+  }
+  function clearYard(){
+    for(const key of compoundGuardKeys)campaign.steps[key]=0;
+    Object.assign(campaign.flags,{ridgeCommitted:true,tomeKey:true,ridgeNoiseOff:true});
+  }
+  function rivalAfterSafe(place:Place){
+    rival(place,9);clearYard();cash+=240000;
+    Object.assign(campaign.flags,{ridgeEast:true,luanaFree:true,farofaFree:true,ridgeSafe:true,gondolaChase:true});
+  }
+  function policeAfterTerrace(place:Place,step:PoliceStep){
+    police(place,step);clearYard();
+    Object.assign(campaign.flags,{ridgeFront:true,tomeYielded:true,gondolaChase:true});
+  }
   switch(id){
+    case "visit:babilonia":
+      route({x:1188.9,z:5002.2,name:"Morro da Babilônia"});at.yaw=1.60;campaign.minutes=199;break;
+    case "visit:portao":
+      route(mark(-29.5,32.3,"Alto da Coruja · entrada"));at.yaw=.18;
+      Object.assign(campaign.flags,{ridgeFront:true,ridgeWarned:true,castVisit:true});campaign.minutes=199;break;
+    case "visit:suite":
+      route(mark(suiteMarks.camera.x,suiteMarks.camera.z,"Tomé’s upper house"));at.yaw=.80;
+      Object.assign(campaign.flags,{ridgeFront:true,ridgeWarned:true,castVisit:true});campaign.minutes=199;break;
+    case "visit:corujas":
+      route(mark(-17.5,-3.6,"Alto da Coruja"));at.yaw=.48;
+      Object.assign(campaign.flags,{ridgeFront:true,ridgeWarned:true,castVisit:true});campaign.minutes=199;break;
+    case "visit:bondinho":
+      policeAfterTerrace(terrace,PoliceStep.Assault);campaign.flags.cableVisit=true;campaign.minutes=218;break;
     case "dawn":break;
-    case "crash":campaign.opening="crash";at={...openingKerb,yaw:0};break;
-    case "leads":route();break;
-    case "police":route();campaign.track="police";at={...stationExit,yaw:0};break;
-    case "march":route();campaign.track="police";campaign.steps.policeStep=4;at={...marchStart,yaw:0};break;
-    case "rival":route();campaign.track="rival";at={...aurelioBar,yaw:0};break;
-    case "assault":route();campaign.track="rival";campaign.flags.rivalAssault=true;campaign.steps.rival=9;at={...eastGate,yaw:-Math.PI/2};break;
-    case "dispatch":route();campaign.track="money";at={...dudaStand,yaw:0};break;
-    case "buyback":route();campaign.track="money";cash=100040;at={...compoundGate,yaw:0};break;
-    case "ridge":route();at={...compoundGate,z:compoundGate.z+11,yaw:0};break;
-    case "courier":route();campaign.minutes=deadline-10;break;
+    case "crash":campaign.opening="crash";at={...openingKerb,yaw:0};campaign.bikePlace={x:at.x-2,z:at.z-1,yaw:1.5};break;
+    case "leads":route(openingKerb);break;
+    case "police":police(stationExit,PoliceStep.Report);break;
+    case "police:search":police(interview,PoliceStep.Search);campaign.flags.goldGiven=true;break;
+    case "police:deal":police(cell,PoliceStep.Deal);campaign.flags.policeDetained=true;campaign.clues.push("C7");break;
+    case "police:listen1":police(firstPost,PoliceStep.ListenOne);break;
+    case "police:listen2":police(secondPost,PoliceStep.ListenTwo);campaign.steps.policeTrust=1;break;
+    case "police:phone":police(rally,PoliceStep.Phone);campaign.steps.policeTrust=2;break;
+    case "police:report":police(rally,PoliceStep.ReportBack);campaign.steps.policeTrust=5;campaign.flags.policeWarned=true;break;
+    case "police:follow":police(muster,PoliceStep.Convoy);break;
+    case "police:cell":police(cell,PoliceStep.Cell);campaign.flags.policeDetained=true;break;
+    case "march":police(marchStart,PoliceStep.Truck);break;
+    case "police:choice":police(supportVan,PoliceStep.Choice);campaign.steps.policeTrust=5;break;
+    case "police:convoy":police(muster,PoliceStep.Muster);break;
+    case "police:raid":
+      police(compoundGate,PoliceStep.Assault);break;
+    case "gondola:police":policeAfterTerrace(terrace,PoliceStep.Assault);break;
+    case "ending:yacht":
+      policeAfterTerrace(yachtQuay,PoliceStep.Party);
+      Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});break;
+    case "rival":rival(aurelioBar,0);break;
+    case "rival:envelope":rival(courier,1);arm();break;
+    case "rival:radio":rival(radio,2);cash=1540;arm();break;
+    case "rival:return":rival(barKerb,3);cash=1540;arm();break;
+    case "rival:tickets":rival(printer,4);cash=3540;arm();break;
+    case "rival:rescue":rival(tunnel,6);arm();campaign.steps.rescueUntil=95;break;
+    case "police:yard":case "police:boss":case "police:cable":
+      police(id==="police:yard"?compoundGate:terrace,PoliceStep.Assault);campaign.flags.ridgeFront=true;
+      if(id!=="police:yard")for(const name of ["bell","cars","yard","hall"])campaign.steps["ridge-"+name]=0;
+      if(id==="police:cable"){clearYard();campaign.flags.tomeYielded=true;}
+      break;
+    case "rival:kennel":case "rival:yard":case "rival:boss":case "rival:annex":
+      rival(id==="rival:annex"?annex:id==="rival:boss"?terrace:kennel,9);
+      Object.assign(campaign.flags,{ridgeCommitted:true,ridgeEast:true,farofaFree:id!=="rival:kennel"});
+      if(id==="rival:boss"||id==="rival:annex")
+        for(const name of ["bell","cars","yard","hall"])campaign.steps["ridge-"+name]=0;
+      if(id==="rival:annex")clearYard();
+      break;
+    case "rival:face":case "rival:decision":
+      rival(dinner,9);clearYard();
+      Object.assign(campaign.flags,{ridgeEast:true,luanaFree:true,farofaFree:true});
+      campaign.steps.rival=id==="rival:face"?9:10;break;
+    case "rival:suv":rival(tunnel,5);arm();break;
+    case "rival:ledger":rival(aurelioBar,7);arm();break;
+    case "rival:vans":rival(vans,8);arm();break;
+    case "assault":
+      rival(rivalArrival,9);at.yaw=rivalArrival.yaw;break;
+    case "gondola:rival":rivalAfterSafe(vault);break;
+    case "ending:chair":
+      rivalAfterSafe(dinner);at.yaw=Math.atan2(-1.3,.6);campaign.flags.gondolaDone=true;break;
+    case "dispatch":route(dudaStand,"money");break;
+    case "money:delivery":route(drops[0][0],"money");campaign.steps.moneyJob=1;campaign.clues.push("C10");break;
+    case "money:collector":route(collector,"money");campaign.steps.moneyJob=2;break;
+    case "money:envelope":route(till,"money");campaign.steps.moneyJob=3;campaign.flags.collectorEnvelope=true;break;
+    case "money:pickup":route(vanStop,"money");campaign.steps.moneyJob=4;campaign.minutes=228;break;
+    case "money:gold":route(jeweller,"money");campaign.steps.moneyJob=5;break;
+    case "money:last-run":route(dudaStand,"money");cash=75040;campaign.steps.runsDone=3;campaign.clues.push("C10");break;
+    case "buyback":route(compoundGate,"money");cash=100040;break;
+    case "money:meeting":route(compoundGate,"money");cash=100040;campaign.flags.paymentMeeting=true;break;
+    case "money:departure":route(compoundGate,"money");campaign.flags.ransomPaid=true;campaign.steps.fetchPhase=1;break;
+    case "gondola:money":
+      route(compoundGate,"money");campaign.flags.ransomPaid=true;campaign.flags.gondolaChase=true;campaign.steps.fetchPhase=4;break;
+    case "ending:fetch":
+      route(fetchCorner,"money");Object.assign(campaign.flags,{ransomPaid:true,gondolaChase:true,gondolaDone:true});campaign.steps.fetchPhase=2;break;
+    case "ridge":route({...compoundGate,z:compoundGate.z+11});campaign.flags.corujasPinned=true;break;
+    case "courier":route(openingKerb);campaign.minutes=deadline-10;break;
+    case "ending:courier":route(openingKerb);campaign.minutes=deadline;break;
     default:{
+      const parcel=/^(dispatch|delivery):([2-6])$/.exec(id);
+      if(parcel){
+        const index=Number(parcel[2])-1,loaded=parcel[1]==="delivery";
+        route(loaded?drops[index][0]:dudaStand,"money");
+        campaign.steps.runsDone=index;campaign.steps.moneyJob=loaded?1:0;campaign.clues.push("C10");
+        cash=40+25000*Math.min(index,3);break;
+      }
+      const clue=leadPlaces.find(([n])=>id==="clue:"+n);
+      if(clue){
+        const [n,,place]=clue;route(place);campaign.steps.trackedClue=n;
+        if(n===2)campaign.clues=[];
+        if(n===5)campaign.clues.push("C4");
+        if(n===9||n===11)campaign.clues.push("C6");
+        if(n===9)campaign.minutes=750;
+        break;
+      }
+      const ending=id.slice(5);
+      if(id.startsWith("film:")&&Object.hasOwn(endingNames,ending)){
+        route(openingKerb);campaign.ending=ending as Ending;break;
+      }
       if(!id.startsWith("weapon:")&&!["cash","late"].includes(id))return;
       const existing=previous??{cash:40,campaign:{...campaign,lastPlace:at},kit:[]};
       if(id==="cash")return {...existing,cash:100040};

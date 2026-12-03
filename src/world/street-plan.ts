@@ -82,18 +82,34 @@ export function readStreetPlan(buffer:ArrayBuffer) {
   return {cell,scale,tiles};
 }
 
+/** Mouth side 1 is covered by the hill. Side 2 has its own tunnel sidewalks. */
+export function hiddenStreetFace(sides:Uint8Array,ids:Indices,i:number,walk:boolean) {
+  const a=sides[ids[i]],b=sides[ids[i+1]],c=sides[ids[i+2]];
+  return walk ? Boolean(a||b||c) : a===1||b===1||c===1;
+}
+
+export function streetTileSurface(tile:StreetTile,scale:number,cell:number,ground:(x:number,z:number)=>number,mouth:(x:number,z:number)=>number) {
+  const h=new Float32Array(tile.xy.length/2),side=new Uint8Array(h.length);
+  for(let i=0;i<h.length;i++) {
+    const x=tile.ix*cell+tile.xy[i*2]/scale,z=tile.iz*cell+tile.xy[i*2+1]/scale;
+    h[i]=ground(x,z);side[i]=mouth(x,z);
+  }
+  return {h,side,surface:new StreetHeights(tile,scale,cell,h,side)};
+}
+
 /** The controller and paint sample the very triangles the renderer draws, including their slope. */
 export class StreetHeights {
   private cells = new Map<number,number[]>();
   private stride:number;
   private x0:number;
   private z0:number;
-  constructor(private tile:StreetTile,private scale:number,cell:number,private elevations:Float32Array) {
+  constructor(private tile:StreetTile,private scale:number,cell:number,private elevations:Float32Array,sides?:Uint8Array) {
     this.x0=tile.ix*cell; this.z0=tile.iz*cell;
     this.stride=Math.ceil(cell/16)+1;
     const {xy,asphalt,walks}=tile;
     for (const indices of [asphalt,walks]) {
       for (let i=0;i<indices.length;i+=3) {
+        if(sides && hiddenStreetFace(sides,indices,i,indices===walks))continue;
         const a=2*indices[i],b=2*indices[i+1],c=2*indices[i+2];
         const u=Math.floor(Math.min(xy[a],xy[b],xy[c])/(16*scale)),v=Math.floor(Math.min(xy[a+1],xy[b+1],xy[c+1])/(16*scale));
         const r=Math.floor(Math.max(xy[a],xy[b],xy[c])/(16*scale)),s=Math.floor(Math.max(xy[a+1],xy[b+1],xy[c+1])/(16*scale));

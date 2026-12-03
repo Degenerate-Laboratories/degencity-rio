@@ -1,3 +1,4 @@
+import {babilonia} from "../world/babilonia";
 import { getDistrict, type District, type Point } from "../world/geography";
 import { beachView } from "../world/coastal-sites";
 import type { ControllerState } from "../world/controller";
@@ -143,6 +144,9 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
       hits.push({id:place.id,x:sx,y:sz,r:dot?6:0},{id:place.id,x:tx+(dx<0?-1:1)*ctx.measureText(place.name).width/2,y:tz});
     }
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
+    const label="Morro da Babilônia",tx=px(babilonia.x)+8,tz=pz(babilonia.z)-18;
+    ctx.font="600 13px system-ui";ctx.strokeStyle="#192f2c";ctx.lineWidth=4;ctx.fillStyle="#f3edd3";
+    ctx.strokeText(label,tx,tz);ctx.fillText(label,tx,tz);
   }
   if(state.mode!=="drive"){
     ctx.strokeStyle="#8de8ed";ctx.lineWidth=2;ctx.strokeRect(px(state.carX)-3.5,pz(state.carZ)-2.5,7,5);

@@ -4,6 +4,8 @@ import { airframe } from "../client/chopper";
 import { VenueKit } from "../world/venue-kit";
 import { region } from "../world/regional";
 import { compoundGate } from "./coruja-set";
+import { cellGate, grille, serviceWindow } from "./dopa-rooms";
+import { dopaStationKit } from "./dopa-station";
 import { dressForScene } from "./police-wardrobe";
 import { marchaDrums } from "./police-drums";
 import { exhibit } from "./evidence-art";
@@ -15,7 +17,7 @@ import { firstPost, marchLength, marchPosition, marchStart, muster, policePad, p
 
 type Set = ReturnType<VenueKit["finish"]>;
 type Prop = Pick<Set,"group"|"dispose">;
-const burgundy=0x982b38, white=0xefe8d8, navy=0x233f55, blue=0x538999;
+const burgundy=0x982b38, navy=0x233f55;
 const castIds=["protester-resident","protester-teacher","protester-drummer","protester-masked","protester-retiree"];
 
 function atBerth(x:number,z:number){
@@ -33,44 +35,17 @@ function placeKit(ctx:CampaignContext,k:VenueKit, at:{x:number;z:number},yaw=0){
   const set=k.finish({...at,y:ctx.ground(at.x,at.z),yaw});ctx.scene.add(set.group);return set;
 }
 function stationSet(ctx:CampaignContext){
-  const k=new VenueKit(), wall=0xe3ded1, floor=0xaaa99c;
-  k.box(floor,0,.02,0,11,.12,9.7);k.floor(0,0,11,9.7,.08);
-  k.wall(wall,0,1.8,-4.7,11,3.6,.18);k.wall(wall,-5.4,1.8,0,.18,3.6,9.6);
-  k.wall(wall,5.4,1.8,0,.18,3.6,9.6);
-  k.wall(wall,-3.5,1.8,4.7,3.9,3.6,.18);k.wall(wall,3.5,1.8,4.7,3.9,3.6,.18);
-  k.box(navy,0,3.65,0,11.6,.22,10.3,"paint");
-  for(const z of [-4.58,4.57])k.box(0x87a7a6,-2.8,.76,z,5,.14,.05,"paint");
-  k.box(0x87a7a6,-5.27,.76,0,.05,.14,9,"paint");
-  k.box(0x58626b,-4.55,.85,-3.84,.88,1.68,.65,"metal");
-  for(const y of [.37,.86,1.36])k.box(0xd8d5c8,-4.55,y,-3.48,.27,.05,.035,"metal");
-  k.box(0x526168,-3.18,1.94,-4.54,2.30,1.18,.075,"metal");
-  k.box(0xb4a18c,-3.18,1.94,-4.48,2.21,1.09,.045);
-  for(let i=0;i<6;i++)k.box(i%2?0xddd8bd:0xc6d0c8,-3.84+(i%3)*.63,1.67+Math.floor(i/3)*.49,-4.44,.43,.36,.025,"paint");
-  k.box(0x354953,3,1.48,-4.52,1.97,.78,.04,"metal");
-  k.label("CUSTÓDIA",.03,2.18,-4.51,1.5,.31,"#315569");
-  k.box(blue,0,3.10,4.81,11,.86,.06,"paint");k.label("DELEGACIA • POSTO 6",0,3.14,4.86,6.5,.58,"#294e62");
-  k.box(0xa17652,-2.1,.5,1,3.4,1,.75,"paint");k.block(-2.1,1,3.4,.75);
-  k.box(0x393f43,-2.8,1.25,1,.56,.46,.09,"paint");k.box(0xd4bc82,-1.65,1.04,.96,.43,.06,.3,"paint");
-  k.label("ATENDIMENTO",-2,1.7,-4.56,3.0,.42,"#304654");k.label("EVIDÊNCIA 7714",3,1.55,-4.48,1.5,.32,"#695a3c");
-  k.box(navy,3,1.18,-4.4,.04,.12,.19,"metal");k.box(0xc2a569,3,1.09,-4.31,.10,.09,.02,"metal");
-  k.box(0x85745d,3.3,.4,-3.8,2.25,.18,.55);
-  // The two cells share a partition. The left door is unlocked; the player's
-  // bars use one movable mesh with the same bounds used by blocks().
-  for(const x of [.55,3.6])k.wall(wall,x,1.40,-2.7,.12,2.8,3.8);
-  k.wall(navy,4.55,1.3,-.78,1.65,2.6,.07);k.wall(navy,1.0,1.3,-.78,.85,2.6,.07);
-  for(let n=0;n<6;n++)k.box(navy,1.45+n*.14,1.35,-.78,.04,2.7,.065,"metal");
-  k.block(1.82,-.78,.85,.08);
-  for(const z of [-2.8,2.3]){
-    k.box(white,0,3.44,z,2.2,.055,.23,"light");
-    k.box(0x9a9da2,-4.1,.46,z,1.3,.13,.58,"paint");
-  }
-  const built=placeKit(ctx,k,policeStation);
+  const built=placeKit(ctx,dopaStationKit(),policeStation);
   const gateKit=new VenueKit();
-  for(let i=0;i<9;i++)gateKit.box(navy,-.62+i*.155,1.31,0,.045,2.62,.065,"metal");
-  for(const y of [.15,1.17,2.5])gateKit.box(navy,0,y,0,1.40,.045,.08,"metal");
-  const door=gateKit.finish({x:2.93,y:0,z:-.78,yaw:0}); built.group.add(door.group);
-  const staff=[actor(built.group,"ferraz",-2.15,.08,-.1,0),actor(built.group,"police-2",-.25,.08,-1.8,.4)];
-  return {built,door,staff};
+  grille(gateKit,0,0,cellGate.width);
+  const door=gateKit.finish({x:cellGate.open,y:0,z:cellGate.z,yaw:0});
+  built.group.add(door.group);
+  const w=serviceWindow;
+  const removePane=ctx.staticBox?.({x:policeStation.x+w.x,y:built.group.position.y+w.y,z:policeStation.z+w.z},
+    {x:w.width,y:w.height,z:w.depth});
+  const staff=[actor(built.group,"ferraz",-2.15,.08,-.1,0),actor(built.group,"police-2",-2.73,.08,-3.98,.50)];
+  function dispose(){removePane?.();staff.forEach(p=>p.dispose());door.dispose();built.dispose();}
+  return {built,door,staff,dispose};
 }
 
 function rallyStage(){
@@ -211,8 +186,8 @@ export function createPoliceWorld(){
   function clearConvoy(){convoy?.dispose();backup?.dispose();convoy=backup=undefined;}
   function update(ctx:CampaignContext,dt:number,showParade:boolean,detained:boolean,enRoute:boolean){
     locked=detained;
-    if(distance(ctx.player,policeStation)<95){station??=stationSet(ctx);station.door.group.position.x=locked?2.93:1.53;}
-    else if(station){station.staff.forEach(p=>p.dispose());station.door.dispose();station.built.dispose();station=undefined;}
+    if(distance(ctx.player,policeStation)<95){station??=stationSet(ctx);station.door.group.position.x=locked?cellGate.closed:cellGate.open;}
+    else if(station){station.dispose();station=undefined;}
     const marchVisible=ctx.state.opening==="routes" && (showParade||ctx.state.flags.policeFramed) && distance(ctx.player,secondPost)<340;
     if(marchVisible){if(!parade)startParade(ctx);march(ctx,dt);}else clearParade();
     const marshaling=ctx.state.steps.policeStep===10;
@@ -247,14 +222,6 @@ export function createPoliceWorld(){
     p.root.position.set(x,y,z);p.root.rotation.set(0,yaw,0);p.pose=pose;
     p.root.visible=true;p.hideBody=false;p.preload=false;
     return p;
-  }
-  function prepareDeparture(ctx:CampaignContext){
-    if(currentLeg!==-1||finalCast.length)return;
-    // Keep the close-up cast warm while Léo is still crossing the courtyard.
-    for(const id of ["luana-towel","tome","ferraz"]){
-      const person=positionCast(ctx,id,policePad.x,ctx.ground(policePad.x,policePad.z),policePad.z,0);
-      person.hideBody=true;person.preload=true;
-    }
   }
   function betrayal(ctx:CampaignContext){
     // Terrace level outside the office. Profile framing lets the kiss and
@@ -315,14 +282,14 @@ export function createPoliceWorld(){
   function convoyReady(ctx:CampaignContext){
     return !!convoyPath&&(ctx.state.steps.policeConvoyDistance??0)>=convoyPath.length-12;
   }
-  return {organiser,update,convoyReady,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,prepareDeparture,betrayal,kiss,boardHelicopter,party,finale,
+  return {organiser,update,convoyReady,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,betrayal,kiss,boardHelicopter,party,finale,
     blocks(x:number,z:number,r:number){
       if(!station)return false;
       const door=station.door.group.position;
-      return station.built.blocks(x,z,r) || (Math.abs(x-policeStation.x-door.x)<.7+r && Math.abs(z-policeStation.z-door.z)<.04+r);
+      return station.built.blocks(x,z,r) || (Math.abs(x-policeStation.x-door.x)<cellGate.width/2+r && Math.abs(z-policeStation.z-door.z)<.04+r);
     },
     heightAt(x:number,z:number){return station?.built.heightAt(x,z);},
-    dispose(){clearParade();clearEnding();clearConvoy();if(station){station.staff.forEach(p=>p.dispose());station.door.dispose();station.built.dispose();station=undefined;}}
+    dispose(){clearParade();clearEnding();clearConvoy();if(station){station.dispose();station=undefined;}}
   };
 }
 

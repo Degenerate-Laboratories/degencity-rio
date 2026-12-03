@@ -1,16 +1,23 @@
+import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
+import {inBabilonia as inMirante} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
 import {startCampaign} from "../campaign/play";
 import {dawn, freshCampaign} from "../campaign/save";
 import type {Place, ShotAsset} from "../campaign/types";
-import {compoundBlocks,compoundHeight,showRidge} from "../campaign/compound";
+import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../campaign/compound";
 import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
+import {mountainStationName} from "../world/bondinho";
 import {region} from "../world/regional";
 import {bootDone} from "../world/booted";
-import {installQAConsole,qaActive,qaStart} from "./qa-console";
+import {drawQuestMap} from "./quest-map";
+import {rewindEntries,resetQuestHistory} from "./quest-replay";
+import {installQAConsole,qaActive,qaStart,travelAssist,replayEnabled,playtest} from "./qa-console";
+import {setMark,stepTitle} from "./checklist";
+import {questStage} from "../campaign/quest-outline";
 import {createFpPhone} from "./fp-phone";
 import {createRegionalCity} from "../world/regional-city";
 import {createAqueduct,archesView} from "../world/lapa-aqueduct";
@@ -32,6 +39,7 @@ import {createRaceCar} from "./race-car";
 import {createHeat} from "./heat";
 import {CastPerson,createCastRenderer,people} from "./cast-person";
 import {createCityInjuries} from "./city-injury";
+import RAPIER from "@dimforge/rapier3d-compat";
 import {createCityGun} from "./city-gun";
 import {createCashDrops,createDeliveries,createMugging,reais,save,wallet} from "./money";
 import {createVenues} from "./venues";
@@ -141,12 +149,12 @@ let pillion:ReturnType<typeof openingPassenger>|undefined;
 function nandoAtBars(){
   return !!(save.campaign?.opening==="crash" && save.campaign.flags.nandoDrives && fleet?.current.personal && controller.state.mode==="drive" && !missionShot);
 }
-let missionShot:{from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};left:number;waiting:boolean;audioOnly:boolean;since:number;asset?:ShotAsset}|undefined;
+let missionShot:{from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};left:number;waiting:boolean;audioOnly:boolean;since:number;asset?:ShotAsset;sceneryOnly?:boolean}|undefined;
 const shotCover=el("shot-loading"),shotStatus=el("shot-loading-status"),continueShot=el<HTMLButtonElement>("shot-listen");
 continueShot.onclick=()=>{if(missionShot){missionShot.audioOnly=true;missionShot.waiting=false;canvas.focus();}};
 function updateShotCover(){
   if(!missionShot){shotCover.hidden=true;return;}
-  const cast=missingShotCast(scene,camera),asset=missionShot.asset?.()??"ready";
+  const cast=missionShot.sceneryOnly?{missing:0,failed:false}:missingShotCast(scene,camera),asset=missionShot.asset?.()??"ready";
   const missing=cast.missing>0||asset!=="ready", failed=cast.failed||asset==="failed";
   missionShot.waiting=missing&&!missionShot.audioOnly;
   shotCover.hidden=!missing;
@@ -166,13 +174,24 @@ function relocate(at:Place,yaw=dawn.yaw){
 }
 function beginMissions(resuming=false){
   if(missions)return;
-  if(!save.campaign){save.prologue=undefined;save.campaign=freshCampaign();wallet.cash=40;showCash(0);store();}
+  if(!save.campaign){
+    const home=save.prologue?.homeArrival;
+    save.prologue=undefined;save.campaign=freshCampaign();
+    if(home)save.campaign.decisions={"0.01":home==="tv-clean"?"Played after tidying":"Played with the apartment untidy"};
+    wallet.cash=40;showCash(0);store();
+  }
   const state=save.campaign;
   if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw);if(save.stars)heat?.restore(save.stars);}
   pillion??=openingPassenger(scene,region);
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
     current:()=>save.campaign??(save.campaign=freshCampaign()),scene,get player(){return controller.state;},
+    staticBox(centre,size){
+      const world=cityCar?.city.sim.world;
+      if(!world)return;
+      const collider=world.createCollider(RAPIER.ColliderDesc.cuboid(size.x/2,size.y/2,size.z/2).setTranslation(centre.x,centre.y,centre.z));
+      return ()=>world.removeCollider(collider,false);
+    },
     ground:(x,z)=>groundHeightAt(x,z),cash:()=>wallet.cash,earn:n=>wallet.earn(n),spend:n=>wallet.spend(n),write:store,
     notice:text=>hudView.toast(text),caption:(who,text)=>{el("subtitles").textContent=text?who.toUpperCase()+" · "+text:"";return playCampaignVoice(who,text,ambience.enabled);},
     bike:()=>fleet?.bike?{x:fleet.bike.x,z:fleet.bike.z,name:"Léo’s motorcycle"}:undefined,
@@ -189,16 +208,18 @@ function beginMissions(resuming=false){
     },
     ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
     pause:on=>{controller.setActive(!on&&!map.open);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
-    restart:keepClues=>{const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
+    restart:keepClues=>{if(qaActive)rewindEntries();const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(dawn);parkBike();beginMissions();store();controller.setActive(true);},
     cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){document.querySelector<HTMLDialogElement>(".campaign-phone[open]")?.close();subtitle(...c.call());}})),
-    openMap,travel:relocate,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
+    openMap,openProgress:()=>{openMap();mapView(true);},travel:relocate,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
     shotWaiting:()=>!!missionShot?.waiting,
-    shot:(from,to,seconds,asset)=>{missionShot={from,to,left:seconds,asset,waiting:true,audioOnly:false,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
+    carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
+    shot:(from,to,seconds,asset,sceneryOnly)=>{missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:!sceneryOnly,audioOnly:false,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
   });
   Object.assign(globalThis,{__campaign:missions});
+  if(travelAssist||replayEnabled)store();
   if(state.ending)missions.showEnding();
 }
 
@@ -268,7 +289,7 @@ let last = 0, lastHud = -1, startedAt = 0;
 let lighting: Awaited<ReturnType<typeof lightWorld>>;
 
 function track(x:number,z:number) {
-  details.stream(x,z);regional.update(x,z);streetLights.update(x,z);waterfront.update(x,z);
+  streamCompound(scene,x,z);details.stream(x,z);regional.update(x,z);streetLights.update(x,z);waterfront.update(x,z);
   const here=region.districtAt(x,z);
   if(here!==staging) {
     staging=here;
@@ -276,7 +297,7 @@ function track(x:number,z:number) {
   }
   district=here??region.nearestDistrict(x,z);
   canvas.dataset.district=district;
-  el("place").textContent=Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":districtNames[district];
+  el("place").textContent=(compoundHeight(x,z)!==undefined?"Alto da Coruja · Babilônia, Leme":undefined)??mountainStationName(x,z)??(missions?.sightseeing?"Bondinho · Urca – Pão de Açúcar":inMirante(x,z)?"Morro da Babilônia · Leme":Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":districtNames[district]);
 }
 
 function restartStreet() {
@@ -302,11 +323,11 @@ function travel(stop:MapStop) {
 function hud(time: number) {
   const s = controller.state;
   const driving = s.mode === "drive";
-  const streetName = region.roadName(s.x,s.z);
+  const streetName = missions?.sightseeing?"Parque Bondinho":region.roadName(s.x,s.z);
   el("street").textContent = streetName===el("place").textContent?"":streetName;
   el("car-state").textContent = driving ? "" : gun ? "" : "On foot";
   el("car-state").hidden = !!gun || driving;
-  el("aim").hidden = driving || !gun?.firearm;
+  el("aim").hidden = driving || !!missions?.sightseeing || !gun?.firearm;
   el("cash").hidden = !!story?.quiet;
   const car=cityCar?.city.car;
   hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:0);
@@ -331,12 +352,18 @@ function hud(time: number) {
   else el("job").textContent=jobLine??"";
   if(missions&&save.campaign){
     const status=document.createElement("small");
-    status.textContent=missions.status(wallet.cash);el("job").hidden=false;el("job").append(status);
+    status.textContent=missions.status(wallet.cash)+(playtest?" · Playtest · V works · Z broken":"");el("job").hidden=false;el("job").append(status);
   }
   canvas.dataset.mode = s.mode;
   const live=!story?.quiet && (heat?.health??100)>0,venue=live?missions?.prompt()??jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
   el("hint").textContent = nandoAtBars() ? "E  ·  Ask Nando to pull over" : venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"?"E  ·  Dismount":"E  ·  Leave car") : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "");
+  if(travelAssist&&!missionShot&&!story?.quiet&&travelTarget())el("hint").textContent="Space · Skip travel";
+  if(playtest&&!missionShot&&!story?.quiet&&missions&&!missions.busy){
+    const next=missions.objective();
+    if(missions.talking)el("hint").textContent=missions.menuLabel().startsWith("Answer")?"Space · "+missions.menuLabel():"Space · Next line";
+    else if(next&&!travelTarget())el("hint").textContent="Space · "+next.label;
+  }
   drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,target?jobs!.route:[],cellRadar,target?"#"+target.color.toString(16).padStart(6,"0"):undefined);
   canvas.dataset.traffic=String(traffic.group.userData.activeCars);
   canvas.dataset.movingTraffic=String(traffic.group.userData.movingCars);
@@ -406,21 +433,54 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
   for(const {ped,bark} of street.barks.splice(0))citySound.shout(ped,bark,region.sandAt(ped.x,ped.z)>.3?"beach":"street");
 }
 
+let flight:ReturnType<typeof reviewHelicopter>|undefined;
 let qaOpen=false;
-installQAConsole(()=>{
+async function flyReview(){
+  if(!ready||!started)return false;
+  if(flight)return true;
+  const model=await loadPilotHelicopter();
+  if(map.open)resume();
+  controller.setActive(false);
+  const hidden=camera.children.filter(o=>o.visible&&!(o instanceof T.Light));
+  hidden.forEach(o=>o.visible=false);
+  const hudHidden=el("hud").hidden;
+  el("hud").hidden=true;
+  flight=reviewHelicopter(scene,camera,model.scene,controller.state,
+    (x,z)=>Math.max(groundHeightAt(x,z),region.flightFloor(x,z),compoundRoof(x,z)??-Infinity),(x,z,yaw)=>{
+    if(story?.watching||missionShot||missions?.busy||controller.state.mode==="drive")return false;
+    if(region.isOcean(x,z)||!details.surface.canMove(x,z,.7,false)||compoundBlocks(x,z,.7)||missions?.blocks(x,z,.7))return false;
+    controller.carryPassenger({x,z,y:groundHeightAt(x,z)},yaw);return true;
+  },()=>{
+    flight?.dispose();flight=undefined;
+    hidden.forEach(o=>o.visible=true);el("hud").hidden=hudHidden;
+    controller.setActive(!story?.watching&&!missions?.busy&&!missionShot);
+    track(controller.state.x,controller.state.z);canvas.focus();last=0;
+  });
+  return true;
+}
+const openCheats=installQAConsole(()=>{
   qaOpen=true;
   if(document.pointerLockElement)document.exitPointerLock();
   if(started)controller?.setActive(false);
 },()=>{
   qaOpen=false;
-  if(started){controller?.setActive(!story?.watching&&!missions?.busy&&!map.open&&!missionShot);canvas.focus();}
+  if(started){controller?.setActive(!flight&&!story?.watching&&!missions?.busy&&!map.open&&!missionShot);canvas.focus();}
+},flyReview,()=>{
+  if(started)store();
+  return save.snapshot();
 });
 function frame(time: number) {
   // Time slows while the weapon wheel is open.
   const elapsed=last?Math.max(0,(time-last)/1000):0;
   const dt=Math.min(.1,elapsed)*hudView.slow;
   last = time;
-  if (!started || document.hidden || map.open || qaOpen || missions?.busy) return;
+  if (!started || document.hidden || map.open || qaOpen) return;
+  if(flight){
+    const pos=flight.update(dt);track(pos.x,pos.z);details.update(dt);
+    publicWalkers.update(dt,pos.x,pos.z);forest?.update(camera,dt);lighting.follow(camera,time);
+    castRenderer.update(dt,camera,false);ocean.update(dt,camera);ocean.render(dt);return;
+  }
+  if(missions?.busy)return;
   const streetFocus=story?.focus ?? controller.state;
   cityCar?.life.focus(streetFocus.x,streetFocus.z,!story?.quiet);
   const openingRun=save.campaign;
@@ -436,7 +496,7 @@ function frame(time: number) {
   }
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
   fpPhone?.update(dt);gun?.fists.bandage(onFoot&&!missionShot&&!gun.held&&!!save.campaign?.flags.ridgeBandage);
-  gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !hudView.busy && !venues?.busy);
+  gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !missions?.sightseeing && !hudView.busy && !venues?.busy);
   if(player){
     const drive=!onFoot && cityCar;
     player.root.visible=!story?.quiet;
@@ -475,8 +535,8 @@ function frame(time: number) {
     if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,!onFoot&&!!fleet?.current.personal,groundHeightAt);
     const inCar=controller.state.mode==="drive";
     const chest=inCar?{x,y:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
-    if(!story?.quiet)heat?.update(dt,chest,speed,inCar,inCar&&(!!fleet?.current.skin&&!fleet.current.personal));
-    if(heat&&chopper&&!story?.quiet){
+    if(!story?.quiet&&!missions?.ridingCableLine)heat?.update(dt,chest,speed,inCar,inCar&&(!!fleet?.current.skin&&!fleet.current.personal));
+    if(heat&&chopper&&!story?.quiet&&!missions?.ridingCableLine){
       chopper.update(dt,chest,heat.stars,speed,inCar,lighting.clock.night);
       if(chopper.spotted)heat.spot();
       if(chopper.firing&&chopper.position)citySound.gatling(chopper.position,14);
@@ -541,10 +601,18 @@ function campaignMap(){
     button.setAttribute("aria-pressed",String(i===0));
     button.onclick=()=>{l.select();campaignMap();};list.append(button);
   }
+  const stops=missionShot||story?.watching?[]:missions.travelStops();
+  for(const [i,at] of stops.entries()){
+      const button=document.createElement("button");button.dataset.lead=String(leads.length+i);
+      button.textContent="Fast travel · "+at.name;
+      button.onclick=()=>{if(missions?.fastTravel(at))resume();};
+      list.append(button);
+  }
   el("district-name").textContent=active?.at.name??"Rio";
   el("district-copy").textContent=active?.label??"Check the phone for leads.";
   arrive.disabled=false;arrive.textContent="Back to Rio";
   const pins=leads.map((l,i)=>({...l.at,color:i===0?"#ffd23f":"#97d8ce",size:i===0?6:3}));
+  pins.push(...stops.map(at=>({...at,color:"#63bcff",size:5})));
   drawRegionMap(el<HTMLCanvasElement>("street-plan"),s,undefined,active?region.route(s,active.at):[],pins,"#ffbd61",true);
 }
 for (const dest of landmarks) {
@@ -552,15 +620,33 @@ for (const dest of landmarks) {
   button.dataset.id = dest.id; button.textContent = dest.name;
   button.onclick = () => select(dest.id); el("places").append(button);
 }
+function mapView(quests:boolean,note?:string){
+  for(const [id,selected] of [["quests",quests],["streets",!quests]] as const){
+    const tab=el(id+"-tab");tab.setAttribute("aria-selected",String(selected));tab.tabIndex=selected?0:-1;
+    el(id+"-panel").hidden=!selected;
+  }
+  if(quests)drawQuestMap(el("quests-panel"),save.campaign,wallet.cash,save.prologue,missions?.objective()?.label,note);
+}
+for(const id of ["quests","streets"]){
+  el(id+"-tab").onclick=()=>mapView(id==="quests");
+  el(id+"-tab").onkeydown=event=>{
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+    event.preventDefault();
+    const quests=event.key==="Home"?false:event.key==="End"?true:id==="streets";
+    mapView(quests);el(quests?"quests-tab":"streets-tab").focus();
+  };
+}
 function openMap() {
-  if (!started || map.open) return;
+  if (!started || map.open || flight) return;
   encounters.stop();hudView.close();venues?.close();
   controller.setActive(false);
   ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);
+  el("map-tabs").hidden=!campaign;mapView(false);
   map.showModal(); if(missions){campaignMap();return;} select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
 }
 function resume() { if (map.open) map.close(); }
-map.addEventListener("close",() => { controller.setActive(!story?.watching); canvas.focus(); last = 0; });
+map.addEventListener("close",() => { controller.setActive(!flight&&!story?.watching&&!missions?.busy&&!missionShot); canvas.focus(); last = 0;
+  if(save.campaign?.ending&&!missions?.busy)missions?.showEnding(); });
 map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
 arrive.onclick = () => { if(missions){resume();return;}travel(selected); resume(); };
@@ -577,7 +663,7 @@ el("new-game").onclick=()=>{
   if(performance.now()-wipeAsked>3000){wipeAsked=performance.now();el("new-game").textContent="Click again to start over";setTimeout(()=>el("new-game").textContent="New game",3000);return;}
   wipeAsked=0;el("new-game").textContent="New game";
   if(campaign){
-    save.prologue=undefined;save.campaign=undefined;
+    if(qaActive)resetQuestHistory();save.prologue=undefined;save.campaign=undefined;
     gun?.strip();wallet.reset();jobs?.clear();store();location.reload();return;
   }
   gun?.strip();wallet.reset();jobs?.clear();save.write([]);hudView.toast("New game · R$ 100 and empty hands");
@@ -596,6 +682,60 @@ el("sound").onclick = () => {
   ambience.enabled = !ambience.enabled;muteCampaignVoice(!ambience.enabled);
   el("sound").setAttribute("aria-pressed",String(ambience.enabled)); el("sound").textContent = ambience.enabled ? "Sound on" : "Sound off";
 };
+function travelTarget(){
+  if(!travelAssist||!missions||!save.campaign||save.campaign.ending||save.campaign.flags.ridgeCaptured)return;
+  const delivery=deliveries?.current;
+  const action=missions.objective();
+  const at=delivery?.target??action?.at;
+  if(!at)return;
+  const wheels=!!delivery||(save.campaign.track==="rival"&&save.campaign.steps.rival===3&&!save.campaign.steps.trackedClue);
+  if(Math.hypot(controller.state.x-at.x,controller.state.z-at.z)<(delivery?3:action?.radius??4)&&(!wheels||controller.state.mode==="drive"))return;
+  return {at:{x:at.x,z:at.z,name:delivery?"Delivery "+delivery.stage:action!.at.name},wheels};
+}
+// Playtest: V and Z mark the step being played. Space also does the played step of a prologue scene and, once Léo
+// stands at the marked job, the job itself. The listener below still makes the trip there.
+function playtestNote(text:string){
+  // Its own layer: the HUD and its toasts are hidden while a cutscene plays.
+  const note=document.createElement("div");note.className="playtest-note";note.setAttribute("role","status");note.textContent=text;
+  document.body.append(note);setTimeout(()=>note.remove(),1800);
+}
+window.addEventListener("keydown",event=>{
+  if(!playtest||!started||event.repeat||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||map.open||document.querySelector("dialog[open]")||
+     (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
+  const take=()=>{event.preventDefault();event.stopImmediatePropagation();};
+  if(event.code==="KeyV"||event.code==="KeyZ"){
+    const id=document.body.dataset.storyScene??questStage(save.campaign,wallet.cash,save.prologue?.scene);
+    take();
+    if(event.code==="KeyV"){setMark(id,"ok");playtestNote("✓ Working · "+stepTitle(id));}
+    else{setMark(id,"bad");openMap();mapView(true,id);}
+    return;
+  }
+  if(event.code!=="Space")return;
+  if(story?.quiet){if(!story.watching&&story.advance())take();return;}
+  if(!missions||missions.busy||missionShot||hudView.busy||venues?.busy||(heat?.health??100)<=0)return;
+  if(missions.skipLine()){take();return;}
+  if(travelTarget())return;
+  take();
+  if(!missions.assist())playtestNote("Nothing to skip here yet · try again in a moment");
+  store();
+},true);
+window.addEventListener("keydown",event=>{
+  if(event.code!=="Space"||!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
+     missions?.busy||missionShot||hudView.busy||venues?.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
+     (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
+  const target=travelTarget();
+  if(!target)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  if(event.repeat)return;
+  missions!.cancelHold();
+  const s=save.campaign!;
+  if(s.opening==="crash")s.flags.nandoDrives=false;
+  relocate(target.at);
+  if(target.wheels){
+    parkBike({...target.at,yaw:controller.state.heading});if(fleet?.mountPersonal())controller.ride();
+  }else if(s.opening!=="bike")parkBike({x:target.at.x+2.2,z:target.at.z+1.6,yaw:controller.state.heading});
+  store();hudView.toast("Arrived · "+target.at.name);
+},true);
 window.addEventListener("keydown",event => {
   if (!started || missions?.busy || missionShot || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.code === "KeyE" && !map.open && !qaOpen && nandoAtBars()) {
@@ -615,7 +755,7 @@ window.addEventListener("keydown",event => {
 });
 window.addEventListener("keyup",event => { if(event.code==="KeyF")missions?.cancelHold(); if (event.code === "KeyB") cityCar?.audio.horn(false); });
 document.addEventListener("visibilitychange",() => { if (document.hidden) { openMap(); if (ready) store(); } });
-el<HTMLCanvasElement>("street-plan").onclick=event=>{if(missions){const i=hitMapPin(el<HTMLCanvasElement>("street-plan"),event);if(i>=0){missions.mapLeads()[i]?.select();campaignMap();}return;}const id=hitStop(el("street-plan"),event);if(id)select(id);};
+el<HTMLCanvasElement>("street-plan").onclick=event=>{if(missions){const i=hitMapPin(el<HTMLCanvasElement>("street-plan"),event);if(i>=0){const lead=missions.mapLeads()[i];if(lead){lead.select();campaignMap();}else el("places").querySelector<HTMLButtonElement>('[data-lead="'+i+'"]')?.focus();}return;}const id=hitStop(el("street-plan"),event);if(id)select(id);};
 const credits = el("credits");
 credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="https://degencity.ai/play/geography/rio-map.zip" download>Download the Rio map data (degencity.ai/play/geography/rio-map.zip)</a> · <a href="./world-credits.txt" target="_blank" rel="noopener">World credits and licenses</a>.';
 
@@ -639,7 +779,6 @@ function begin() {
     if(!story){
       const outcome=new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined;
       gun?.equip(0);
-      if(!storyStart||storyStart.startsWith("0."))showRidge(scene);
       story=createStory(storyWorld(),{
         start:storyStart||undefined,outcome,resume:storyStart?undefined:save.prologue,
         onCheckpoint:storyStart?undefined:checkpoint=>{
@@ -825,7 +964,8 @@ async function boot() {
     // A car's wheels and outline, however small their circles, never come into a room: its doorway is a person's.
     // Nor through a terrace's tables.
     groundHeight,carBlocked:(x,z,r)=>carBlocked(x,z,r)||!!venues?.blocks(x,z,r,true)||!!venues?.rooms.inside(x,z),
-    canMove:(x,z,r,drive=false)=>!compoundBlocks(x,z,r)&&!missions?.blocks(x,z,r)&&(harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive))&&
+    canMove:(x,z,r,drive=false)=>missions?.ridingCableLine?(!drive&&!!missions.gondolaWalk(x,z,r)):
+      !compoundBlocks(x,z,r)&&!missions?.blocks(x,z,r)&&((harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive)))&&
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region,__scene:scene,__terrain:(x:number,z:number)=>details.surface.groundHeight(x,z)});
@@ -866,7 +1006,7 @@ async function boot() {
   await gpu.device?.queue.onSubmittedWorkDone();
   performance.mark("boot:gpu-drain");
   window.addEventListener("resize",resize);
-  graphics=createGraphicsPanel(renderer,scene,ocean.post,resize);el("graphics-button").onclick=()=>graphics?.toggle();
+  graphics=createGraphicsPanel(renderer,scene,ocean.post,resize,openCheats);el("graphics-button").onclick=()=>graphics?.toggle();
   await renderer.setAnimationLoop(frame);
   performance.mark("boot:loop");
   ready = true; canvas.dataset.ready="true";bootDone();
@@ -884,10 +1024,10 @@ void boot().catch(error => {
   el("load").textContent="The world could not open. Enable WebGL 2 or WebGPU in this browser and retry.";
 });
 window.addEventListener("pagehide",e => {
-  if (ready) store();
+  if (ready && started) store();
   if (e.persisted) return;
   encounters.clear();story?.dispose();missions?.dispose();pillion?.clear();
   streetLights?.dispose();
-  void renderer?.setAnimationLoop(null); controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
+  void renderer?.setAnimationLoop(null); flight?.dispose();controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
   if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();
 });

@@ -5,6 +5,14 @@ import { createWeaponArt } from "../gyms/combat/weapon-art";
 import type { CampaignContext, Place } from "./types";
 
 export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean };
+const standing=new Set<{p:CastPerson;post:GuardPost}>();
+/** Playtest: put down the gunmen near the player. The boss is left until his crew has gone, then brought to yielding. */
+export function dropGuards(x:number,z:number){
+  const near=[...standing].filter(g=>g.p.health>0&&Math.hypot(g.post.x-x,g.post.z-z)<120);
+  const crew=near.filter(g=>!g.post.boss);
+  for(const g of crew.length?crew:near)g.p.health=g.post.boss?100:0;
+  return near.length>0;
+}
 export function makeGuard(ctx:CampaignContext,post:GuardPost) {
   const p=new CastPerson(post.skin,"coruja",ctx.scene,post.x*.31);
   p.root.position.set(post.x,ctx.ground(post.x,post.z)+(post.height??0),post.z);
@@ -50,7 +58,9 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
     }
     return true;
   }
-  return {p,post,update,dispose:()=>p.dispose()};
+  const guard={p,post,update,dispose(){standing.delete(guard);p.dispose();}};
+  standing.add(guard);
+  return guard;
 }
 
 export function clearGuards(group:ReturnType<typeof makeGuard>[]) {

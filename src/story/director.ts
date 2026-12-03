@@ -38,7 +38,7 @@ export function createStory(world: StoryWorld, options: {
     options.onCheckpoint({scene: id, opening: id === "0.01" ? opening : undefined, cleaned: cleanedClutter(), homeArrival});
   }
   // What `update` resolves: a wait counts scene time down, an until is asked every frame.
-  const pending = new Set<{ left?: number; test?: () => boolean; done: () => void }>();
+  const pending = new Set<{ left?: number; test?: () => boolean; done: () => void; loading?: boolean }>();
   // Per-frame work the current scene's beats registered, such as a staged race's view.
   const updaters = new Set<(dt: number) => void>();
   let scene: SceneScript | undefined, stage: SceneStage = {}, row = -1;
@@ -52,7 +52,7 @@ export function createStory(world: StoryWorld, options: {
   let endLine: (() => void) | undefined;
 
   const wait = (seconds: number) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ left: seconds, done }));
-  const until = (test: () => boolean) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ test, done }));
+  const until = (test: () => boolean, loading = false) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ test, done, loading }));
   async function castReady(includePrepared = false) {
     if (!missingCast(includePrepared).length) return;
     const start = performance.now();
@@ -65,7 +65,7 @@ export function createStory(world: StoryWorld, options: {
         if (message !== next) ui.hint(message = next);
       }
       return false;
-    });
+    }, true);
     if (message) ui.hint();
   }
   // For what the frame loop does not drive, a fade or the city loading. A story disposed of meanwhile stops here
@@ -373,6 +373,12 @@ export function createStory(world: StoryWorld, options: {
       return { mode: "drive", x, z, heading: yaw, carX: x, carZ: z, carHeading: yaw, speedKmh: speed * 3.6, canEnter: false, canExit: false };
     },
     get quiet() { return quiet; },
+    advance() {
+      if (!scene || watched || showingFilm) return false;
+      const waits = [...pending].filter(wait => wait.test && !wait.loading);
+      for (const wait of waits) { pending.delete(wait); wait.done(); }
+      return waits.length > 0;
+    },
     get watching() { return !!scene && watched; },
     dispose() {
       disposed = true;
