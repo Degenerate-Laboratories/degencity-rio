@@ -337,8 +337,9 @@ export function startCampaign(h:Hooks) {
     return !!fighting&&dropGuards(h.player.x,h.player.z);
   }
   /** Playtest: answer the phone that is ringing, or cut to the next line. False when nobody is talking. */
-  function skipLine(){
-    if(calls.ringing){calls.answer();return true;}
+  /** Playtest Space: answer a ringing phone (not during a cutscene, where the call would stall it), else cut the line. */
+  function skipLine(answer=true){
+    if(answer&&calls.ringing){calls.answer();return true;}
     if(menu.open||(talking<=0&&!queued.length&&!phoneLines.length))return false;
     talking=Math.min(talking,.01);return true;
   }

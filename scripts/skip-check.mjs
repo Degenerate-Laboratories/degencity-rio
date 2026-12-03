@@ -37,14 +37,15 @@ try{
   // 2 · Tomé's warning, a campaign cutscene of about 10 s.
   await code("hill1");
   await page.waitForFunction(()=>window.__campaign);
-  await page.evaluate(()=>{const c=window.__campaign.ctx;c.state.flags.ridgeCaptured=true;});
+  // A call rings during the scene: Space must not answer it there, or the scene stalls behind the phone.
+  await page.evaluate(()=>{const c=window.__campaign.ctx;c.state.flags.ridgeCaptured=true;c.offerCall("skip-check","Nando","Checking in","Léo? Call me back.");});
   await page.waitForFunction(()=>"cinematic" in document.getElementById("hud").dataset);
   const t1=Date.now();
   while(!(await page.evaluate(()=>window.__campaign.ctx.state.flags.ridgeWarned))){
     assert.ok(Date.now()-t1<5000,"the warning still running after 5 s of Space");
     await page.keyboard.press("Space");await page.waitForTimeout(250);
   }
-  console.log(`warning · ${((Date.now()-t1)/1000).toFixed(1)} s`);
+  console.log(`warning · ${((Date.now()-t1)/1000).toFixed(1)} s · phone ${await page.evaluate(()=>window.__campaign.talking?"ringing or talking":"quiet")}`);
 
   // 3 · The police ending film, 38 s at speed.
   await code("end1");

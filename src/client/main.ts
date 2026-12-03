@@ -721,7 +721,7 @@ window.addEventListener("keydown",event=>{
   if(!missions)return;
   if(missionShot){
     // A campaign cutscene: cut the line, stop waiting on the cast, and run the rest of it at ten times speed.
-    take();missions.skipLine();shotRush=true;missionShot.audioOnly=true;missionShot.waiting=false;
+    take();missions.skipLine(false);shotRush=true;missionShot.audioOnly=true;missionShot.waiting=false;
     return;
   }
   if(missions.skipLine()){take();return;}
