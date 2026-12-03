@@ -115,7 +115,7 @@ All coordinates are world metres from the existing map data (house-frame coordin
 | Voluntários crash site | (-1320, 4301) | street | prop set: skid marks, visor, jeweller's box |
 | Rua Real Grandeza | (-1199, 5069) | street | ride stop B |
 | Posto 6, the drop | (-580, 6262) | Copacabana | ride stop C |
-| **DOPA · Posto 6** | (−739, 6412), Copacabana | Glazed reception, Pinho’s interview room and two furnished holding cells. The arrest, evidence clue and release play in this building | Separate evidence cage remains a design proposal |
+| **DOPA · Posto 6** | (−739, 6412), Copacabana | Glazed reception, Pinho’s interview room and two furnished holding cells. The arrest, evidence clue and release play in this building as three dialogue scenes with camera cuts (`stationShot` marks in `police-world.ts`): the story at the counter, the statement and search in the interview room with the planting clip and Ferraz at the door, then a card and the deal through the bars | Separate evidence cage remains a design proposal |
 | Joalheria Atlântica | Av. Atlântica (-922, 6800) | nothing | walk-in Room (counter, back room); Seu Moacir |
 | Parade route | Posto 4 (-848.7, 6609.5) to the stage at (-1038, 7022), about 454 m, six minutes | Av. Atlântica | marchers, marshals, a drum truck, a stage |
 | Bar do Aurélio | Ladeira dos Tabajaras (-1171, 5190) | Tabajaras road | bar Room or set |

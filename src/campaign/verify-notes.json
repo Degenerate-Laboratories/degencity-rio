@@ -82,5 +82,17 @@
   "police:terrace": {
     "date": "2026-12-03T20:45:00.000Z",
     "note": "New last step: the route ends on the compound terrace. The cable car is gone from the campaign."
+  },
+  "police": {
+    "date": "2026-12-03T23:30:00.000Z",
+    "note": "Rebuilt: three scenes with camera cuts and about twice the lines. The counter, then the statement and search in the interview room with a clip of Pinho planting the packet, Ferraz at the door, \"Three hours later\", then the deal at the bars. New Ferraz and Pinho lines are captions until their voices record (the voice service was down)."
+  },
+  "police:search": {
+    "date": "2026-12-03T23:30:00.000Z",
+    "note": "Rebuilt: three scenes with camera cuts and about twice the lines. The counter, then the statement and search in the interview room with a clip of Pinho planting the packet, Ferraz at the door, \"Three hours later\", then the deal at the bars. New Ferraz and Pinho lines are captions until their voices record (the voice service was down)."
+  },
+  "police:deal": {
+    "date": "2026-12-03T23:30:00.000Z",
+    "note": "Rebuilt: three scenes with camera cuts and about twice the lines. The counter, then the statement and search in the interview room with a clip of Pinho planting the packet, Ferraz at the door, \"Three hours later\", then the deal at the bars. New Ferraz and Pinho lines are captions until their voices record (the voice service was down)."
   }
 }

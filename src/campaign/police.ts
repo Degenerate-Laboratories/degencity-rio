@@ -28,6 +28,9 @@ export function createPoliceRoute(): MissionRoute {
     ctx.state.flags.gondolaChase=true;
     ctx.finish("police");
   }
+  // The station's dialogue scenes: a camera cut between lines, and the room given back at the end.
+  const cut=(c:CampaignContext,name:string)=>c.cue?.(done=>{world.stationShot(c,name);done();});
+  const release=(c:CampaignContext,then?:()=>void)=>c.cue?.(done=>{world.stationRelease(c);then?.();done();});
   function action(at:Place,label:string,use:(ctx:CampaignContext)=>void,radius=3):MissionAction {
     return {at,label,use,radius};
   }
@@ -47,15 +50,46 @@ export function createPoliceRoute(): MissionRoute {
     switch(step(ctx)) {
       case Step.Report: return action(stationDesk,ctx.state.flags.goldSold?"Show Ferraz the jeweller’s evidence":"Show Ferraz the gold at Posto 6",c=>{
         logDecision(c.state,"police","Brought evidence to Ferraz");if(!c.state.flags.goldSold)c.state.flags.goldGiven=true;
-        c.say("Ferraz","Sit down, Léo. You carried that box all the way here? Put it on my desk. Pinho, get him some water.");
-        c.say("Léo","My girlfriend, my dog. Os Corujas took both last night. The gold came out of her bag.");
+        cut(c,"desk-wide");
+        c.say("Ferraz","Nando’s friend. The one with the motorcycle. You look like you slept in a ditch.");
+        cut(c,"desk-leo");
+        c.say("Léo","My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.");
+        cut(c,"desk-ferraz");
+        c.say("Ferraz","Tomé doesn’t come to doors. Tomé sends boys.");
+        cut(c,"desk-leo");
+        c.say("Léo","He came to mine. Then this was in her bag.");
+        cut(c,"desk-ferraz");
+        c.say("Ferraz","Heavy. Who gives a girl from the morro a chain like this?");
+        cut(c,"desk-leo");
+        c.say("Léo","That’s what I want you to ask him.");
+        cut(c,"desk-ferraz");
+        c.say("Ferraz","We’ll ask. First a statement, so it’s on paper. Pinho, take him in the back. Get him some water.");
+        c.say("Pinho","This way, irmão.");
+        release(c);
         advance(c,Step.Search);
       });
       case Step.Search:return action(interview,"Give your statement to Pinho",c=>{
-        c.say("Pinho","Funny place to keep forty grams, irmão. Inside a jacket you just told me was empty.");
-        c.say("Léo","Your hand was in that pocket before mine!");
         logDecision(c.state,"police:search","Gave a statement");c.state.minutes+=180;c.state.flags.policeDetained=true;
-        c.travel(cell,0);advance(c,Step.Cell);
+        cut(c,"room-wide");
+        c.say("Pinho","Name, address, what they took. Slowly. I type with two fingers.");
+        cut(c,"room-leo");
+        c.say("Léo","Santa Marta, the top row. Luana. And Farofa, my dog.");
+        cut(c,"room-pinho");
+        c.say("Pinho","The dog goes in the statement? Fine. The dog goes in the statement.");
+        c.say("Pinho","Stand up. Arms out. Everybody gets searched. It’s not personal.");
+        cut(c,"room-search");
+        c.say("Léo","I came here to report a kidnapping.");
+        c.clip?.("dopa-plant.mp4","Pinho pats Léo down. His hand goes into Léo’s back pocket and comes out with a taped packet.");
+        cut(c,"room-caught");
+        c.say("Pinho","Funny place to keep forty grams, irmão. Your back pocket.");
+        c.say("Léo","Your hand was in that pocket before mine!");
+        cut(c,"room-door");
+        c.say("Ferraz","Trafficking. In my station. On a Sunday.");
+        c.say("Léo","Capitão. You watched me walk in with nothing but that box.");
+        c.say("Ferraz","I watched you walk in. Pinho, put him in the cell. Let him think about what he carries.");
+        c.clip?.("","Three hours later");
+        release(c,()=>c.travel(cell,0));
+        advance(c,Step.Cell);
       },1.0);
       case Step.Cell:return action(cell,"Read the evidence hook beside the bars",c=>{
         c.clue("C7","Tag 7714 · Cabo Jair. Released by Capitão Ferraz. The hook was empty.");
@@ -64,9 +98,18 @@ export function createPoliceRoute(): MissionRoute {
         advance(c,Step.Deal);
       });
       case Step.Deal:return action(cell,"Take Ferraz’s recorder and red shirt",c=>{
+        logDecision(c.state,"police:deal","Accepted the recorder");
+        cut(c,"cell-ferraz");
+        c.say("Ferraz","Forty grams. That’s eight years, Léo, if I write it down.");
+        cut(c,"cell-leo");
+        c.say("Léo","You won’t write it down. You want something.");
+        cut(c,"cell-ferraz");
         c.say("Ferraz","Beach-kiosk licences. Forty people with red shirts and a drum truck. Ícaro keeps a folder. I want to know what’s in it.");
+        c.say("Ferraz","Wear the shirt, walk with them, keep the recorder running. Bring me the folder and the packet goes back in the drawer. Then we go up that hill together.");
+        cut(c,"cell-leo");
         c.say("Léo","You can keep the shirt when I’m done. I want my family.");
-        logDecision(c.state,"police:deal","Accepted the recorder");c.state.flags.policeDetained=false;advance(c,Step.Truck);c.travel(stationExit,0);
+        release(c,()=>{c.state.flags.policeDetained=false;c.travel(stationExit,0);});
+        advance(c,Step.Truck);
       });
       case Step.Truck:return action(marchStart,"Meet the Marcha Maré Cheia at Posto 4",c=>{
         c.say("Teo","They make us renew a licence for the kiosk my mãe built with her own two hands. Today we all renew together. Bora!");

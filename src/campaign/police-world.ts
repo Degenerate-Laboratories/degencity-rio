@@ -194,8 +194,8 @@ export function createPoliceWorld(){
     "desk-leo":{leo:[-2,1.9,Math.PI],ferraz:[-2.15,-.1,0],from:[-1.25,1.72,.15],to:[-2,1.52,1.9]},
     // The interview room: the statement across the table, then the search by the door.
     "room-wide":{leo:[-3.4,-2.12,Math.PI,"seat"],pinho:[-3.97,-3.75,0,"seat"],from:[-1.75,1.75,-2.9],to:[-3.7,.95,-2.95]},
-    "room-pinho":{leo:[-3.4,-2.12,Math.PI,"seat"],pinho:[-3.97,-3.75,0,"seat"],from:[-3.15,1.4,-1.95],to:[-3.97,1.1,-3.75]},
-    "room-leo":{leo:[-3.4,-2.12,Math.PI,"seat"],pinho:[-3.97,-3.75,0,"seat"],from:[-4.2,1.45,-3.95],to:[-3.4,1.1,-2.12]},
+    "room-pinho":{leo:[-3.4,-2.12,Math.PI,"seat"],pinho:[-3.97,-3.75,0,"seat"],from:[-2.45,1.4,-1.5],to:[-3.97,1.05,-3.75]},
+    "room-leo":{leo:[-3.4,-2.12,Math.PI,"seat"],pinho:[-3.97,-3.75,0,"seat"],from:[-4.95,1.4,-4.4],to:[-3.4,1.05,-2.12]},
     "room-search":{leo:[-2.95,-2.45,-Math.PI/2,"handsUp"],pinho:[-2.35,-2.45,-Math.PI/2],from:[-2.6,1.5,-4.25],to:[-2.65,1.1,-2.45]},
     "room-caught":{leo:[-2.95,-2.45,Math.PI/2],pinho:[-2.35,-2.45,-Math.PI/2],from:[-2.6,1.5,-4.25],to:[-2.65,1.25,-2.45]},
     "room-door":{leo:[-2.95,-2.45,Math.PI/2],pinho:[-2.35,-2.6,-Math.PI/2],ferraz:[-1.25,-2.85,-Math.PI/2],from:[-3.45,1.6,-3.45],to:[-1.6,1.45,-2.7]},

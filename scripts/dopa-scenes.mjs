@@ -1,0 +1,31 @@
+// node scripts/dopa-scenes.mjs <url> <still prefix>
+// Plays the DOPA station scenes (counter, interview room and plant clip, cell) at their own pace, with a still per line.
+import {chromium} from "@playwright/test";
+const [base,out]=process.argv.slice(2);
+const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
+try{
+  const page=await (await browser.newContext({viewport:{width:1280,height:720}})).newPage();page.setDefaultTimeout(120000);
+  page.on("pageerror",e=>console.log("PAGE ERROR",e.message));
+  const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();};
+  await page.goto(base);await play();
+  await page.keyboard.press("Slash");await page.keyboard.press("x");
+  const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
+  await field.fill("cop1");await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();
+  await page.waitForFunction(()=>window.__campaign?.objective());
+  let n=0;
+  for(const label of ["Show Ferraz","Give your statement","Read the evidence","Take Ferraz"]){
+    await page.evaluate(()=>{const c=window.__campaign,o=c.objective();c.ctx.travel({...o.at,name:"x"},0);});
+    await page.waitForTimeout(2500);
+    const got=await page.evaluate(()=>{const c=window.__campaign,o=c.objective();o.use(c.ctx);return o.label;});
+    console.log("USE",got);
+    let last="",t0=Date.now();
+    while(Date.now()-t0<120000){
+      const s=await page.evaluate(()=>({sub:document.getElementById("subtitles").textContent,cin:"cinematic" in document.getElementById("hud").dataset,
+        clip:document.querySelector("dialog.campaign-clip")?(document.querySelector("dialog.campaign-clip p:not([hidden])")?.textContent||"video"):"",talking:window.__campaign.talking}));
+      const key=s.sub+"|"+s.clip;
+      if(key!==last){last=key;await page.waitForTimeout(400);await page.screenshot({path:`${out}-${String(++n).padStart(2,"0")}.jpg`,type:"jpeg",quality:60});console.log(n,s.cin?"CIN":"   ",s.clip,s.sub.slice(0,90));}
+      if(!s.cin&&!s.clip&&!s.sub&&Date.now()-t0>3000)break;
+      await page.waitForTimeout(300);
+    }
+  }
+}finally{await browser.close();}
