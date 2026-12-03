@@ -54,9 +54,24 @@ function reloadTest(next:object){
   const url=new URL(location.href);url.searchParams.delete("visit");
   if(url.href!==location.href)location.replace(url.href);else location.reload();
 }
-/** The whole game again from the balcony, in the test save. The checklist marks stay. */
+/** The game again from dawn after the prologue (tested and accepted), in the test save. The checklist marks stay. */
 export function restartPlaytest(){
-  reloadTest({save:{prologue:{scene:"0.01",cleaned:[]}},modes:{travel:true,replay:true,playtest:true}});
+  reloadTest({save:qaCheckpoint("dawn"),modes:{travel:true,replay:true,playtest:true}});
+}
+/** Saves made in advance at each mission, past the prologue, for the Load menu. They play in the test save. */
+export const testStarts:[string,string][]=[
+  ["dawn","Dawn · Nando at the motorcycle"],["crash","The visor at the first bend"],["leads","Choose a lead"],["ridge","Scout Alto da Coruja"],
+  ["police","Police · Ferraz at DOPA Posto 6"],["police:cell","Police · the holding cell"],["march","Police · the march"],
+  ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · the convoy"],["police:raid","Police · the raid"],
+  ["rival","Rival · Aurélio’s bar"],["rival:suv","Rival · the stalled SUV"],["rival:ledger","Rival · the blue ledger"],
+  ["rival:vans","Rival · the crew vans"],["assault","Rival · the east gate"],
+  ["dispatch","Money · Duda’s first parcel"],["money:last-run","Money · the fourth run"],["buyback","Money · call Tomé"],
+  ["money:meeting","Money · pay at the gate"],["courier","Deadline · the last ten minutes"],
+];
+/** Starts a test save made in advance: at once in a test session, otherwise through a page load into one. */
+export function startAt(id:string){
+  const save=qaCheckpoint(id);
+  if(save)go({save,keepHistory:qaActive&&!visitSave});
 }
 export function replayQuest(id:string){
   if(!replayEnabled)return;
@@ -101,6 +116,10 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object)
     pending={save:next,keepHistory:id==="cash"||id==="late"||id.startsWith("weapon:")};
   }
   try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
+  go(pending);
+  return true;
+}
+function go(pending:object){
   // Inside a test session a campaign jump, a mode, cash, the clock or a weapon happens at once. Entering the test
   // session, leaving it and prologue scenes still reload: the save slot and the screenplay are chosen at load.
   const next=pending as {exit?:boolean;modes?:TestModes;save?:{prologue?:unknown;campaign?:unknown}};
@@ -108,11 +127,10 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object)
     const before=sessionStorage.getItem(QA_SAVE);
     persist(pending);
     if(next.modes){modes=next.modes;readModes();}
-    if(applyNow(next.modes?undefined:next.save))return true;
+    if(applyNow(next.modes?undefined:next.save))return;
     if(before)sessionStorage.setItem(QA_SAVE,before);
   }
   reloadTest(pending);
-  return true;
 }
 export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object,apply?:(save?:object)=>boolean){
   applyNow=apply;

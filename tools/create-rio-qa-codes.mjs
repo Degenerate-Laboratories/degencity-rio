@@ -47,7 +47,7 @@ const sections=[
     ["intro7","0.07","The Owls · Tomé and his crew."],["intro8","0.08","Tomorrow · the handoff to dawn."],
   ]],
   ["Test utilities", "These change the current test session.", [
-    ["playtest","playtest","Start the whole game again from the balcony in the test save. Space does the marked step (travel, the interaction, the fight). V marks the step working, Z marks it broken with a note. Map → Quest progression is the checklist."],
+    ["playtest","playtest","Start the game again at dawn, past the accepted prologue, in the test save. Space does the marked step (travel, the interaction, the fight). V marks the step working, Z marks it broken with a note. Map → Quest progression is the checklist."],
     ["ultra fast travel","travel-assist","Space takes you to the current mission objective in your test save."],
     ["godmode","god","Léo takes no damage, carries every weapon and never runs out of rounds, in this test session."],
     ["replaygod","quest-replay","Open Map → Quest progression and replay any mission or ending."],

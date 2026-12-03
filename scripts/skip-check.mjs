@@ -21,7 +21,8 @@ try{
   };
   const caption=()=>page.evaluate(()=>(document.querySelector(".story-caption")?.textContent||document.getElementById("subtitles")?.textContent||"").trim());
   await page.goto(base);await play();
-  await code("playtest");
+  await code("playtest"); // starts at dawn: the prologue is accepted
+  await code("intro1"); // the balcony, still checked here
 
   // 1 · The balcony: Space every 0.35 s. No line may stay up longer than 1.6 s, and the scene ends inside 30 s.
   await page.waitForFunction(()=>document.body.dataset.storyScene==="0.01");

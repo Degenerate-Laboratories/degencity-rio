@@ -15,7 +15,8 @@ import {region} from "../world/regional";
 import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
 import {rewindEntries,resetQuestHistory} from "./quest-replay";
-import {installQAConsole,qaActive,qaStart,travelAssist,replayEnabled,playtest,godMode} from "./qa-console";
+import {installQAConsole,qaActive,qaStart,travelAssist,replayEnabled,playtest,godMode,testStarts,startAt} from "./qa-console";
+import {openSaves,saveSlot} from "./save-slots";
 import {setMark,stepTitle} from "./checklist";
 import {questStage} from "../campaign/quest-outline";
 import {createFpPhone} from "./fp-phone";
@@ -472,16 +473,36 @@ const openCheats=installQAConsole(()=>{
   if(started)store();
   return save.snapshot();
 },next=>{
-  // A test code inside a test session: the campaign save swaps in place (no save means only the modes changed).
+  // A test code inside a test session (no save means only the modes changed).
+  if(next&&!swapSave(next))return false;
   if(!started)return false;
-  if(next){
-    if(!missions||save.prologue||!("campaign" in next))return false;
-    missions.dispose();missions=undefined;missionShot=undefined;delete el("hud").dataset.cinematic;
-    save.load(JSON.stringify(next));restartStreet();heat?.clear();gun?.strip();gun?.restore(save.kit);showCash(0);
-    beginMissions(true);
-  }
   godKit();store();
   return true;
+});
+/** Puts a campaign save in place of the running one, without a page load. False when the game is not in the campaign. */
+function swapSave(next:object){
+  if(!started||!missions||save.prologue||!("campaign" in next)||!next.campaign)return false;
+  missions.dispose();missions=undefined;missionShot=undefined;delete el("hud").dataset.cinematic;
+  save.load(JSON.stringify(next));restartStreet();heat?.clear();gun?.strip();gun?.restore(save.kit);showCash(0);
+  beginMissions(true);godKit();store();
+  return true;
+}
+// Save game keeps a copy of the running save; Load game puts one back (in place, or through a page load from the prologue).
+el("save-game").onclick=()=>{
+  store();
+  const where=el("place").textContent||"Rio",job=missions?.objective()?.label;
+  hudView.toast(saveSlot(job?`${where} · ${job}`:where,save.snapshot())?"Game saved":"This browser refused the save");
+};
+let loading=false; // a loaded save is on its way in: the page going must not write the old game over it
+el("load-game").onclick=()=>openSaves({
+  load(data){
+    if(map.open)map.close();
+    if(swapSave(data)){hudView.toast("Game loaded");return;}
+    save.load(JSON.stringify(data));save.write(save.kit,save.stars);loading=true;location.reload();
+  },
+  starts:qaActive||import.meta.env.DEV?testStarts:undefined,
+  start(id){if(map.open)map.close();startAt(id);},
+  closed(){},
 });
 function godKit(){
   if(!godMode||!heat)return;
@@ -1062,7 +1083,7 @@ void boot().catch(error => {
   el("load").textContent="The world could not open. Enable WebGL 2 or WebGPU in this browser and retry.";
 });
 window.addEventListener("pagehide",e => {
-  if (ready && started) store();
+  if (ready && started && !loading) store();
   if (e.persisted) return;
   encounters.clear();story?.dispose();missions?.dispose();pillion?.clear();
   streetLights?.dispose();

@@ -4,13 +4,14 @@ How the owner and Claude verify the campaign together, what the 3 December walk 
 
 ## Run a playtest
 
-1. Press Play, then **/** and **X**, type `playtest`, Enter. The game starts again from the balcony in this tab's test save. The regular save is untouched (`back0` returns to it).
+1. Press Play, then **/** and **X**, type `playtest`, Enter. The game starts again at dawn in this tab's test save: the prologue is tested and accepted, so playtests start after it (`intro1` to `intro8` still open its scenes). The regular save is untouched (`back0` returns to it).
 2. **Space** is "next", and nothing spoken or staged has to be sat through. In the prologue it stops a film, cuts the line being said, or ends whatever the scene is waiting on (the fly-in, the ringing phone, a walk, a press). In the campaign it answers a ringing phone, cuts to the next line, travels to the marked step, then does the step; in a fight it puts the gunmen down. In a campaign cutscene (Tomé's warning, a look at the upper house) it cuts the line and runs the rest at ten times speed. In an ending it jumps to the next line or scene. It also cuts a street encounter's line. Menus with a choice wait for a click. `scripts/skip-check.mjs` checks the balcony call, Tomé's warning and the police ending.
 3. **V** marks the step being played as working. **Z** marks it broken and opens its note on the checklist.
 4. **M → Quest progression** is the checklist: every prologue scene, mission, clue and ending with ✓, ✗ and a note. Marks are kept in this browser (`rio-checklist`) across reloads, new games and test sessions. Any row can be replayed from there.
 5. **Copy report** puts the list on the clipboard as Markdown. Paste it to Claude.
 6. Inside a test session a code applies at once, without a page load: campaign jumps (`cop1`, `hill1`, `end1`…), modes, cash, the clock and weapons. Entering or leaving the test session and prologue scenes still load the page. `godmode` makes Léo take no damage, gives every weapon and keeps the rounds topped up. `scripts/code-check.mjs` checks both.
-7. Claude answers in `src/campaign/verify-notes.json`. An answer newer than a mark shows on that row as "Play it again" and turns the row amber.
+7. **Map → Load game** lists the player's own saves and, in a test session, **Test starts**: saves made in advance at every mission of the three leads, the ridge and the deadline. **Save game** keeps a copy of the running game (twelve at most, in this browser). Loading inside the campaign is instant; from the prologue it loads the page. `scripts/save-check.mjs` checks a start, a save, a load and that a reload restores the place.
+8. Claude answers in `src/campaign/verify-notes.json`. An answer newer than a mark shows on that row as "Play it again" and turns the row amber.
 
 `node scripts/playtest-walk.mjs <url> <police|rival-kill|rival-spare|money|deadline> <out dir>` plays a route the same way and saves a still per step. Add `--watch` to let cutscene lines run at their own length.
 
