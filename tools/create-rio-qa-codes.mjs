@@ -49,6 +49,7 @@ const sections=[
   ["Test utilities", "These change the current test session.", [
     ["playtest","playtest","Start the whole game again from the balcony in the test save. Space does the marked step (travel, the interaction, the fight). V marks the step working, Z marks it broken with a note. Map → Quest progression is the checklist."],
     ["ultra fast travel","travel-assist","Space takes you to the current mission objective in your test save."],
+    ["godmode","god","Léo takes no damage, carries every weapon and never runs out of rounds, in this test session."],
     ["replaygod","quest-replay","Open Map → Quest progression and replay any mission or ending."],
     ["heli1","helicopter","Board a helicopter above your current position. Space lifts off. C descends. F exits after landing. Esc returns to where you boarded."],
     ["back0","exit","Return to your regular campaign."],

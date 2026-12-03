@@ -48,6 +48,10 @@ export interface CampaignContext {
   endShot?():void;
   compoundDog?:ShotAsset;
   shot(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number},seconds:number,asset?:ShotAsset,sceneryOnly?:boolean):void;
+  /** Queues a step between lines: a camera cut, a clip, a move. The next line waits until it calls done. */
+  cue?(run:(done:()=>void)=>void):void;
+  /** Queues an action clip from public/film/cutscenes/, or a card on black when src is empty. */
+  clip?(src:string,text:string):void;
 }
 export interface MissionAction {
   at: Place;

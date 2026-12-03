@@ -95,7 +95,7 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
 }
 export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
   let set:ReturnType<typeof makeRidgeSet>|undefined,luana:CastPerson|undefined,dog:T.Group|undefined;
-  let mixer:T.AnimationMixer|undefined,dogTried=false,retryDog=0,alarm=false,clock=0;
+  let mixer:T.AnimationMixer|undefined,dogTried=false,retryDog=0,alarm=false,clock=0,waves=0,lastWave=0;
   const bathers:CastPerson[]=[];
   let swimTime=0;
   const guards:ReturnType<typeof makeGuard>[]=[];
@@ -185,7 +185,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       if(!set && near<620)build(ctx);
       if(!set)return;
       set.group.visible=near<730;
-      if(near>150){set.lightYard(0,0,false);if(!distant)clearPeople();distant=true;alarm=false;return;}
+      if(near>150){set.lightYard(0,0,false);if(!distant)clearPeople();distant=true;alarm=false;waves=0;return;}
       if(distant){people(ctx);distant=false;}
       loadHound();
       const occupied=!alarm&&!f.policeAssault&&!f.rivalAssault;
@@ -261,8 +261,15 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
           f.luanaMoved=true;ctx.say("Tomé","You rang my bell without an invitation. Luana’s on her way to the marina. Come back when you have something to offer.");ctx.save();
         }else ctx.say("Coruja lookout",f.ridgeNoiseOff?"I see somebody in the yard!":"Alarme! Movement in the yard!");
       }
-      if(alarm&&!f.ridgeNoiseOff && !guards.some(g=>g.post.key==="ridge-relief-1")){
-        for(let i=1;i<=2;i++)guards.push(makeGuard(ctx,post("relief-"+i,"coruja-rider",-34+i*2,24,Math.PI)));
+      // The alarm brings the relief: four waves of hunters, from the gate road and the east lane, 18 s apart.
+      if(alarm&&!f.ridgeNoiseOff&&live&&waves<4&&(clock-lastWave>18||!waves)){
+        const gate=waves%2===0,skins=["coruja-rider","coruja-young","coruja-big","coruja-rider"];
+        for(let i=0;i<4;i++){
+          const [x,z,yaw]=gate?[-36+i*2,25,Math.PI]:[38,7+i*1.6,-Math.PI/2];
+          guards.push(makeGuard(ctx,{...post("relief-"+(waves*4+i+1),skins[i],x,z,yaw),hunt:true}));
+        }
+        waves++;lastWave=clock;
+        if(waves>1)ctx.say("Coruja lookout",gate?"More of ours on the road! Box him in!":"Boys on the lane! Push him to the pool!");
       }
     },
     dispose(){clearPeople();mixer?.stopAllAction();mixer=undefined;dog=undefined;dogTried=false;

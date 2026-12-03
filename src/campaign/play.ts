@@ -4,6 +4,7 @@ import {ridgeWarning} from "./ridge-warning";
 import {nandoChat,openingRide,rideCall} from "./opening-ride";
 import {compoundGate} from "./coruja-set";
 import {playEndingFilm} from "./ending-film";
+import {playClip} from "./clip";
 import {campaignCalls,type PhoneCall} from "./calls";
 import {dawn, deadline, logDecision, posto} from "./save";
 import {campaignMenu, type MenuItem} from "./menu";
@@ -31,8 +32,9 @@ const dist=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function startCampaign(h:Hooks) {
   const routesById:Record<Track,MissionRoute>={police:createPoliceRoute(),rival:createRivalRoute(),money:createMoneyRoute()};
   const warning=ridgeWarning(),clues=createClues(),compound=createCompound(),gondola=gondolaFinale(), systems=[clues,compound,...Object.values(routesById)];
-  type Line={who:string;text:string};
+  type Line={who:string;text:string;run?:undefined}|{run:(done:()=>void)=>void};
   const queued:Line[]=[],phoneLines:Line[]=[];
+  let holding=false,closeClip:(()=>void)|undefined; // a cue in progress, and the clip on screen
   let recordingCall=false,waitingReply=false;
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
     locked:()=>menu.open||h.quiet(),notice:h.notice,clearVoice(){phoneLines.length=0;waitingReply=false;talking=0;h.caption("","");}});
@@ -60,7 +62,12 @@ export function startCampaign(h:Hooks) {
       calls.interrupt();calls.connect({who,message:"",listen(){recordingCall=true;try{listen();}finally{recordingCall=false;}}});
     },
     shot(from,to,seconds,asset,sceneryOnly){calls.interrupt();h.shot(from,to,seconds,asset,sceneryOnly);},
-    sayNow(who,text){queued.length=0;calls.interrupt();
+    cue(run){queued.push({run});},
+    clip(src,text){queued.push({run(done){
+      h.pause(true);
+      closeClip=playClip(src,text,{muted:h.soundEnabled?.()===false,onDone(){closeClip=undefined;h.pause(false);done();}});
+    }});},
+    sayNow(who,text){queued.length=0;holding=false;calls.interrupt();
       if(h.shotWaiting?.()){talking=0;say(who,text);}else speak(who,text);
     },
     clue(id,text){if(state().clues.includes(id))return;state().clues.push(id);note(id,text);h.notice("Clue found · "+id+" · Tab for Notes");h.write();},
@@ -273,8 +280,15 @@ export function startCampaign(h:Hooks) {
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
       if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0&&!lines.length)h.caption("","");}
-      if(talking<=0&&!calls.ringing){
-        if(lines.length){const line=lines.shift()!;speak(line.who,line.text);}
+      // Cues between lines run in order; one that has not called done yet holds the lines behind it.
+      while(talking<=0&&!holding&&lines[0]?.run){
+        const {run}=lines.shift() as {run:(done:()=>void)=>void};
+        let finished=false;holding=true;
+        run(()=>{if(!finished){finished=true;holding=false;}});
+      }
+      if(talking<=0&&!calls.ringing&&!holding){
+        const line=lines[0];
+        if(line&&!line.run){lines.shift();speak(line.who,line.text);}
         else if(calls.connected&&!waitingReply)calls.finish();
       }
     }
@@ -343,7 +357,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||(talking<=0&&!queued.length&&!phoneLines.length))return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||menu.open;},get filming(){return worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filming(){return worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;
@@ -360,6 +374,6 @@ export function startCampaign(h:Hooks) {
       const deck=gondola.heightAt(x,z);if(deck!==undefined)return deck;
       for(const s of systems){const y=s.heightAt?.(x,z,from);if(y!==undefined)return y;}
     },
-    dispose(){closeFilm?.();closeFilm=undefined;gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
+    dispose(){closeFilm?.();closeFilm=undefined;closeClip?.();gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
   };
 }

@@ -15,7 +15,7 @@ import {region} from "../world/regional";
 import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
 import {rewindEntries,resetQuestHistory} from "./quest-replay";
-import {installQAConsole,qaActive,qaStart,travelAssist,replayEnabled,playtest} from "./qa-console";
+import {installQAConsole,qaActive,qaStart,travelAssist,replayEnabled,playtest,godMode} from "./qa-console";
 import {setMark,stepTitle} from "./checklist";
 import {questStage} from "../campaign/quest-outline";
 import {createFpPhone} from "./fp-phone";
@@ -40,7 +40,8 @@ import {createHeat} from "./heat";
 import {CastPerson,createCastRenderer,people} from "./cast-person";
 import {createCityInjuries} from "./city-injury";
 import RAPIER from "@dimforge/rapier3d-compat";
-import {createCityGun} from "./city-gun";
+import {arms,createCityGun} from "./city-gun";
+import {createWeaponDrops} from "./weapon-drops";
 import {createCashDrops,createDeliveries,createMugging,reais,save,wallet} from "./money";
 import {createVenues} from "./venues";
 import {createJobs} from "./jobs";
@@ -244,6 +245,7 @@ let lastX=0,lastZ=0,groundHeightAt=(_x:number,_z:number,_from?:number)=>0;
 let heat:ReturnType<typeof createHeat>|undefined,gun:Awaited<ReturnType<typeof createCityGun>>|undefined;
 let cityCar:Awaited<ReturnType<typeof createRaceCar>>|undefined,chopper:ReturnType<typeof createChopper>|undefined;
 let jobs:ReturnType<typeof createJobs>|undefined;
+let weaponDrops:ReturnType<typeof createWeaponDrops>|undefined;
 let cashDrops:ReturnType<typeof createCashDrops>|undefined,mugging:ReturnType<typeof createMugging>|undefined,deliveries:ReturnType<typeof createDeliveries>|undefined;
 // Where the player stands, for walkers squaring up to it.
 const foe={x:0,z:0};
@@ -306,7 +308,7 @@ function restartStreet() {
   if (story?.quiet) gun?.equip(0);
 }
 function travel(stop:MapStop) {
-  injuries?.clear();fleet?.reset();cashDrops?.clear();mugging?.clear();venues?.close();deliveries?.fail();
+  injuries?.clear();fleet?.reset();cashDrops?.clear();weaponDrops?.clear();mugging?.clear();venues?.close();deliveries?.fail();
   if(cityCar){
     const street=cityCar.city.sim.street;street.restartWalkers(new Set(cityCar.city.liveCells));
     // Walkers with no street cell (adopted crowds) skip the restart: end their fights here so none follows the player.
@@ -353,7 +355,7 @@ function hud(time: number) {
   else el("job").textContent=jobLine??"";
   if(missions&&save.campaign){
     const status=document.createElement("small");
-    status.textContent=missions.status(wallet.cash)+(playtest?" · Playtest · V works · Z broken":"");el("job").hidden=false;el("job").append(status);
+    status.textContent=missions.status(wallet.cash)+(playtest?" · Playtest · V works · Z broken":"")+(godMode?" · God mode":"");el("job").hidden=false;el("job").append(status);
   }
   canvas.dataset.mode = s.mode;
   const live=!story?.quiet && (heat?.health??100)>0,venue=live?missions?.prompt()??jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
@@ -469,7 +471,22 @@ const openCheats=installQAConsole(()=>{
 },flyReview,()=>{
   if(started)store();
   return save.snapshot();
+},next=>{
+  // A test code inside a test session: the campaign save swaps in place (no save means only the modes changed).
+  if(!started)return false;
+  if(next){
+    if(!missions||save.prologue||!("campaign" in next))return false;
+    missions.dispose();missions=undefined;missionShot=undefined;delete el("hud").dataset.cinematic;
+    save.load(JSON.stringify(next));restartStreet();heat?.clear();gun?.strip();gun?.restore(save.kit);showCash(0);
+    beginMissions(true);
+  }
+  godKit();store();
+  return true;
 });
+function godKit(){
+  if(!godMode||!heat)return;
+  heat.immortal=true;for(const a of arms)if(a.weapon)gun?.grant(a.weapon);gun?.grant("sidearm");
+}
 function frame(time: number) {
   // Time slows while the weapon wheel is open.
   const elapsed=last?Math.max(0,(time-last)/1000):0;
@@ -496,6 +513,7 @@ function frame(time: number) {
     store();
   }
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
+  if(godMode&&gun)for(const a of arms)if(a.weapon&&a.magazine&&(gun.weapons().find(w=>w.id===a.id)?.reserve??0)<a.magazine)gun.buyAmmo(a.weapon,3); // god mode: never dry
   fpPhone?.update(dt);gun?.fists.bandage(onFoot&&!missionShot&&!gun.held&&!!save.campaign?.flags.ridgeBandage);
   gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !missions?.sightseeing && !hudView.busy && !venues?.busy);
   if(player){
@@ -547,6 +565,7 @@ function frame(time: number) {
     lastX=x;lastZ=z;
     if(!story?.quiet)streetReactions(dt,x,z,inCar,speed);
     cashDrops?.update(dt,chest,story?.quiet||down?0:inCar?2.8:1.3);
+    weaponDrops?.update(dt,chest,story?.quiet||down||inCar||missionShot?0:1.4);
     if(!story?.quiet){deliveries?.update(dt,controller.state);jobs?.update(dt,controller.state);}
   }
   fauna.update(dt,x,z);encounters.update(dt);
@@ -965,6 +984,14 @@ async function boot() {
           if(missions&&recovery){relocate(recovery,recovery.yaw);if(save.campaign?.flags.ridgeCommitted)missions.ctx.arm?.();}else travel(district);
         },2600);
       }});
+    weaponDrops=createWeaponDrops(scene,weapon=>{
+      if(!gun)return;
+      const arm=arms.find(a=>a.weapon===weapon)!,had=!gun.weapons().find(w=>w.id===arm.id)?.locked;
+      if(had)gun.buyAmmo(weapon,2);else gun.grant(weapon);
+      citySound.cash();hudView.toast(had?`+${arm.magazine*2} rounds · ${arm.name}`:`+ ${arm.name}`,"cash");store();
+    });
+    if(import.meta.env.DEV)Object.assign(globalThis,{__weaponDrops:weaponDrops}); // scripts/combat-check.mjs
+    godKit();
   }
   // A car taken from a driver is a carjack; one parked, left at a venue or abandoned by its driver is a theft.
   if(drive)fleet=createCityFleet(drive,traffic,raceVenues,carBlocked,()=>{const c=fleet?.current.skin as {done?:boolean;abandoned?:boolean}|undefined;heat?.stole(!!c&&"done" in c&&!c.abandoned);});

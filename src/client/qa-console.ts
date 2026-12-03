@@ -2,7 +2,7 @@ import hashes from "./qa-console-hashes.json";
 import {qaCheckpoint,qaScenes} from "../campaign/qa-checkpoints";
 import {questEntry,resetQuestHistory,rewindEntries} from "./quest-replay";
 const modeKey="rio-qa-tools";
-type TestModes={travel?:boolean;replay?:boolean;playtest?:boolean};
+type TestModes={travel?:boolean;replay?:boolean;playtest?:boolean;god?:boolean};
 let modes:TestModes={};
 const visit=import.meta.env.DEV?new URLSearchParams(location.search).get("visit"):null;
 const visitId=visit && ({babilonia:"visit:babilonia",corujas:"visit:corujas",suite:"visit:suite",portao:"visit:portao",bondinho:"visit:bondinho",delegacia:"police",equipe:"police:convoy"} as Record<string,string>)[visit];
@@ -15,28 +15,40 @@ const session=(()=>{
     const pending=sessionStorage.getItem(qaPending);
     if(pending){
       sessionStorage.removeItem(qaPending);
-      const next=JSON.parse(pending);
-      if(next.exit){
-        resetQuestHistory();
-        for(const key of [qaOn,qaScene,QA_SAVE,modeKey])sessionStorage.removeItem(key);
-      }else{
-        if(next.modes)sessionStorage.setItem(modeKey,JSON.stringify(next.modes));
-        if(!next.keepHistory)rewindEntries(next.rewind);
-        sessionStorage.setItem(qaOn,"1");
-        if(next.scene)sessionStorage.setItem(qaScene,next.scene);else sessionStorage.removeItem(qaScene);
-        if(next.save)sessionStorage.setItem(QA_SAVE,JSON.stringify(next.save));else sessionStorage.removeItem(QA_SAVE);
-      }
+      persist(JSON.parse(pending));
     }
     const active=sessionStorage.getItem(qaOn)==="1";
     if(active)modes=JSON.parse(sessionStorage.getItem(modeKey)??"{}")??{};
     return {active,scene:active?sessionStorage.getItem(qaScene)??undefined:undefined};
   }catch{return {active:false,scene:undefined};}
 })();
+// A code is written to the tab's session as if the page were loading with it.
+function persist(next:{exit?:boolean;modes?:TestModes;keepHistory?:boolean;rewind?:string;scene?:string;save?:object}){
+  if(next.exit){
+    resetQuestHistory();
+    for(const key of [qaOn,qaScene,QA_SAVE,modeKey])sessionStorage.removeItem(key);
+    return;
+  }
+  if(next.modes)sessionStorage.setItem(modeKey,JSON.stringify(next.modes));
+  if(!next.keepHistory)rewindEntries(next.rewind);
+  sessionStorage.setItem(qaOn,"1");
+  if(next.scene)sessionStorage.setItem(qaScene,next.scene);else sessionStorage.removeItem(qaScene);
+  if(next.save)sessionStorage.setItem(QA_SAVE,JSON.stringify(next.save));else sessionStorage.removeItem(QA_SAVE);
+}
 export const qaActive=session.active,qaStart=session.scene;
 
-export const travelAssist=qaActive&&!!modes.travel,replayEnabled=qaActive&&!!modes.replay;
-/** Playtest: Space does the marked step, V and Z mark it on the checklist. */
-export const playtest=qaActive&&!!modes.playtest;
+// Live bindings: a code entered in a test session changes them without a reload.
+export let travelAssist=false,replayEnabled=false,playtest=false,godMode=false;
+function readModes(){
+  travelAssist=qaActive&&!!modes.travel;replayEnabled=qaActive&&!!modes.replay;
+  /** Playtest: Space does the marked step, V and Z mark it on the checklist. */
+  playtest=qaActive&&!!modes.playtest;
+  /** God mode: Léo takes no damage, carries every weapon, and his rounds never run out. */
+  godMode=qaActive&&!!modes.god;
+}
+readModes();
+/** Set by the game: puts a test campaign save in place now (undefined: only the modes changed). False sends the code through a reload. */
+let applyNow:((save?:object)=>boolean)|undefined;
 function reloadTest(next:object){
   sessionStorage.setItem(qaPending,JSON.stringify(next));
   const url=new URL(location.href);url.searchParams.delete("visit");
@@ -79,8 +91,8 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object)
     try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
     restartPlaytest();return true;
   }
-  if(id==="travel-assist"||id==="quest-replay"){
-    pending={save:snapshot(),modes:{...modes,[id==="travel-assist"?"travel":"replay"]:true},keepHistory:qaActive&&!visitSave};
+  if(id==="travel-assist"||id==="quest-replay"||id==="god"){
+    pending={save:snapshot(),modes:{...modes,[id==="travel-assist"?"travel":id==="god"?"god":"replay"]:true},keepHistory:qaActive&&!visitSave};
   }else if(id==="exit")pending={exit:true};
   else if(qaScenes.some(scene=>scene===id))pending={save:{prologue:{scene:id,cleaned:[]}}};
   else{
@@ -89,10 +101,21 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object)
     pending={save:next,keepHistory:id==="cash"||id==="late"||id.startsWith("weapon:")};
   }
   try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
+  // Inside a test session a campaign jump, a mode, cash, the clock or a weapon happens at once. Entering the test
+  // session, leaving it and prologue scenes still reload: the save slot and the screenplay are chosen at load.
+  const next=pending as {exit?:boolean;modes?:TestModes;save?:{prologue?:unknown;campaign?:unknown}};
+  if(qaActive&&!visitSave&&!next.exit&&!next.save?.prologue&&applyNow){
+    const before=sessionStorage.getItem(QA_SAVE);
+    persist(pending);
+    if(next.modes){modes=next.modes;readModes();}
+    if(applyNow(next.modes?undefined:next.save))return true;
+    if(before)sessionStorage.setItem(QA_SAVE,before);
+  }
   reloadTest(pending);
   return true;
 }
-export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object){
+export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object,apply?:(save?:object)=>boolean){
+  applyNow=apply;
   const dialog=document.createElement("dialog");dialog.className="campaign-phone";dialog.setAttribute("aria-label","QA console");
   const form=document.createElement("form"),title=document.createElement("h2"),field=document.createElement("input"),result=document.createElement("p"),go=document.createElement("button");
   title.textContent="QA console";field.type="text";field.spellcheck=false;field.autocomplete="off";field.setAttribute("aria-label","Test code");

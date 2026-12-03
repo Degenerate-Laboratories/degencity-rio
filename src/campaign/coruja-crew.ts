@@ -4,7 +4,7 @@ import { CastPerson } from "../client/cast-person";
 import { createWeaponArt } from "../gyms/combat/weapon-art";
 import type { CampaignContext, Place } from "./types";
 
-export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean };
+export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean };
 const standing=new Set<{p:CastPerson;post:GuardPost}>();
 if(import.meta.env.DEV)Object.assign(globalThis,{__guards:standing}); // read by scripts/combat-check.mjs
 /** Playtest: put down the gunmen near the player. The boss is left until his crew has gone, then brought to yielding. */
@@ -24,7 +24,8 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
   let lastHealth=p.health, sight=0, wait=.7+Math.abs(post.x%3)*.27;
   let held:typeof p.actor;
   // A gunman fires, then ducks or runs to a new angle near his post. A hit staggers him and moves him.
-  // ponytail: he picks a random clear spot within 9 m, not real cover. Cover points per post if fights still read flat.
+  // ponytail: he picks a random clear spot within 14 m, not real cover. Cover points per post if fights still read flat.
+  // A hunter (the relief from outside) has no post to hold: he keeps closing on Léo.
   const mobile=!post.height; // a man on a roof holds his perch
   let goal:{x:number;z:number}|undefined, down=0, stagger=0, lost=0, recoil=0;
   function update(ctx:CampaignContext,dt:number,active:boolean,alert:boolean,blocked:(x:number,z:number,r:number)=>boolean) {
@@ -42,7 +43,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
     const move=(push:number)=>{
       const side=(Math.random()<.5?-1:1)*(2.5+Math.random()*2);
       const x=at.x-dz/r*side+dx/r*push,z=at.z+dx/r*side+dz/r*push;
-      if(mobile&&Math.hypot(x-post.x,z-post.z)<9&&!blocked(x,z,.35)&&Math.abs(ctx.ground(x,z)-at.y)<.5)goal={x,z};
+      if(mobile&&(post.hunt||Math.hypot(x-post.x,z-post.z)<14)&&!blocked(x,z,.35)&&Math.abs(ctx.ground(x,z)-at.y)<.5)goal={x,z};
     };
     wait-=dt;
     if(hit){stagger=.4;move(r<7?-2:0);}
@@ -62,7 +63,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
       }
     }
     const dayHour=((ctx.state.minutes+372)/60)%24;
-    const range=alert?50:post.height?70:dayHour<6||dayHour>=19?20:40;
+    const range=alert?70:post.height?70:dayHour<6||dayHour>=19?20:40;
     const cone=Math.cos(p.root.rotation.y)*dz+Math.sin(p.root.rotation.y)*dx;
     let sees=r<range&&(alert||cone>r*.5||hit);
     const playerY=ctx.ground(ctx.player.x,ctx.player.z)+1.25;
@@ -75,7 +76,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
     sight=sees?sight+dt:0;
     if(!sees){
       // Lost sight of him: after a few seconds he goes looking.
-      lost+=dt;if(alert&&lost>3){lost=0;move(3);}
+      lost+=dt;if(alert&&lost>1.5){lost=0;move(post.hunt?6:4);}
       return hit;
     }
     lost=0;
@@ -86,9 +87,10 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
       if(down<=0)wait=Math.max(wait,.4); // up, a beat to aim, then the shot
       return true;
     }
+    if(post.hunt&&r>12&&wait>.6&&!goal&&Math.random()<dt*1.5)move(5); // close in between shots
     p.pose="aim";p.gesture="rifleAim";
     if(wait<=0){
-      wait=(post.boss?1.5:2.75)+(post.x%1)*.3;
+      wait=(post.boss?1.1:1.7)+(post.x%1)*.3;
       const aim=(!ctx.state.flags.rivalAssault||Math.random()>(ctx.state.flags.rivalSix ? .65 : .53))&&Math.random()<Math.max(.14,.72-r*.012);
       const to={x:ctx.player.x+(aim?0:2.7),y:playerY+(aim?0:.8),z:ctx.player.z+(aim?0:1.4)};
       ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},to);

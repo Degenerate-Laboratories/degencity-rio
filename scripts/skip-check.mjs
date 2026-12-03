@@ -14,8 +14,10 @@ try{
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
     await field.fill(text);
-    await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
-    await play();
+    // Inside the test session a code applies in place; only entering it (playtest) loads the page again.
+    // (from the prologue a campaign code still loads the page).
+    const loaded=page.waitForEvent("domcontentloaded",{timeout:4000}).then(()=>true,()=>false);
+    await field.press("Enter");if(await loaded)await play();
   };
   const caption=()=>page.evaluate(()=>(document.querySelector(".story-caption")?.textContent||document.getElementById("subtitles")?.textContent||"").trim());
   await page.goto(base);await play();

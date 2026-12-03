@@ -22,3 +22,8 @@ dialog.ending-film {
 .ending-preview-complete button { color: inherit; background: #273640; margin: .3rem; padding: .65rem 1rem; font: 600 1rem system-ui; border: 1px solid #9e9d92; border-radius: .2rem; cursor: pointer; }
 .ending-film[data-medium="world"], .ending-film[data-medium="world"]::backdrop { background: transparent; }
 .ending-film[data-medium="world"] canvas { display: none; }
+dialog.campaign-clip { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: #000; color: #fff8ea; display: grid; place-items: center; outline: none; }
+.campaign-clip::backdrop { background: #000; }
+.campaign-clip video { width: 100%; height: 100%; object-fit: contain; }
+.campaign-clip p { font: 500 clamp(18px, 2.6vw, 30px)/1.4 system-ui, sans-serif; letter-spacing: .06em; max-width: 46rem; text-align: center; }
