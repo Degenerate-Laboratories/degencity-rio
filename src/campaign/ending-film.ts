@@ -1,4 +1,5 @@
 import "./ending-film.css";
+import { playtest } from "../client/qa-console";
 
 const cuts = ["deadline", "ransom", "rival-kill", "rival-spare", "police"] as const;
 export type EndingCutId = typeof cuts[number];
@@ -54,7 +55,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   document.body.append(overlay);
   if (document.pointerLockElement) document.exitPointerLock();
   overlay.showModal();
-  leave.focus();
+  // Space would press a focused Skip; in a playtest it steps through the film instead.
+  if (playtest) { overlay.tabIndex = -1; overlay.focus(); } else leave.focus();
 
   function dispose() {
     if (closed) return;
@@ -148,11 +150,20 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     showStatus(""); play.textContent = "Pause"; tick();
   }
   function visibility() { if (document.hidden) pause(); }
+  /** Playtest Space: on to the next line or scene, whichever starts first. */
+  function skipAhead() {
+    if (!cut) return;
+    const t = time(), after = (start: number) => start > t + .05;
+    const to = Math.min(cut.lines.find(l => after(l.start))?.start ?? endTime, cut.scenes.find(s => after(s.start))?.start ?? endTime);
+    if (to >= endTime) { done(); return; }
+    if (silent) { elapsed = to; started = performance.now(); } else audio.currentTime = to;
+    paint();
+  }
   function keys(e: KeyboardEvent) {
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (running) pause(); else done(); }
-    else if (e.code === "Space" && e.target !== cc && e.target !== leave) {
+    else if (e.code === "Space" && (playtest || e.target !== cc && e.target !== leave)) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (running) pause(); else void start();
+      if (playtest && running) skipAhead(); else if (running) pause(); else void start();
     }
   }
   play.onclick = () => { if (running) pause(); else void start(); };

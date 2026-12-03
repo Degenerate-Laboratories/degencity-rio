@@ -1,7 +1,7 @@
 {
   "0.01": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "Walks clean on Space. The fly-in over Santa Marta cannot be cut short; say if you want Space to skip it."
+    "date": "2026-12-03T22:18:00.000Z",
+    "note": "Fixed: Space now skips the fly-in, answers the call and cuts each of Luana's lines. The whole scene takes about 6 s of Space. Every other voice, cutscene and ending line is skippable the same way."
   },
   "dawn": {
     "date": "2026-12-03T20:00:00.000Z",

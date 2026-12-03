@@ -71,6 +71,12 @@ export class Encounters {
     finally { if (this.playback?.signal===signal) this.pending=false; }
   }
   update(dt:number) { this.member?.vrm.update(dt); }
+  /** Playtest: cut the line being said and move on to the next encounter, as if it had ended. */
+  skip() {
+    if (!this.pending) return false;
+    this.stop(); this.next++; void this.arrive(this.district!,this.anchors);
+    return true;
+  }
   stop() { this.playback?.abort(); this.playback=undefined; this.pending=false; this.caption(""); }
   clear() {
     this.stop(); this.loading?.abort(); this.member?.dispose(); this.member=undefined;

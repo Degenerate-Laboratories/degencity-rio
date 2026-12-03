@@ -374,8 +374,12 @@ export function createStory(world: StoryWorld, options: {
     },
     get quiet() { return quiet; },
     advance() {
-      if (!scene || watched || showingFilm) return false;
-      const waits = [...pending].filter(wait => wait.test && !wait.loading);
+      // Playtest Space: a film, then the line being said, then whatever the scene is waiting on (a timed beat,
+      // an answer, a walk). Only the cast loading is left to finish.
+      if (!scene) return false;
+      if (showingFilm) { ui.stopFilm(); return true; }
+      if (endLine) { endLine(); return true; }
+      const waits = [...pending].filter(wait => !wait.loading);
       for (const wait of waits) { pending.delete(wait); wait.done(); }
       return waits.length > 0;
     },

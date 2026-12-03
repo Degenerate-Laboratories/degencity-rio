@@ -149,6 +149,7 @@ let pillion:ReturnType<typeof openingPassenger>|undefined;
 function nandoAtBars(){
   return !!(save.campaign?.opening==="crash" && save.campaign.flags.nandoDrives && fleet?.current.personal && controller.state.mode==="drive" && !missionShot);
 }
+let shotRush=false; // playtest: the campaign cutscene on screen runs at ten times speed, and so do its next shots
 let missionShot:{from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};left:number;waiting:boolean;audioOnly:boolean;since:number;asset?:ShotAsset;sceneryOnly?:boolean}|undefined;
 const shotCover=el("shot-loading"),shotStatus=el("shot-loading-status"),continueShot=el<HTMLButtonElement>("shot-listen");
 continueShot.onclick=()=>{if(missionShot){missionShot.audioOnly=true;missionShot.waiting=false;canvas.focus();}};
@@ -216,7 +217,7 @@ function beginMissions(resuming=false){
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
     shotWaiting:()=>!!missionShot?.waiting,
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
-    shot:(from,to,seconds,asset,sceneryOnly)=>{missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:!sceneryOnly,audioOnly:false,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
+    shot:(from,to,seconds,asset,sceneryOnly)=>{missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:!sceneryOnly&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
   });
   Object.assign(globalThis,{__campaign:missions});
   if(travelAssist||replayEnabled)store();
@@ -519,11 +520,13 @@ function frame(time: number) {
     }
   }
   story?.update(dt);
-  if(!missionShot?.waiting)missions?.update(dt,missionShot?0:elapsed*hudView.slow);
+  if(!missionShot)shotRush=false;
+  const shotDt=shotRush?dt*10:dt;
+  if(!missionShot?.waiting)missions?.update(shotDt,missionShot?0:elapsed*hudView.slow);
   if(missions&&save.campaign)lighting.setHour(save.campaign.flags.courierRide?6.2:(6.2+save.campaign.minutes/60)%24);
   if(missionShot){
     const {from,to}=missionShot;camera.position.set(from.x,from.y,from.z);camera.lookAt(to.x,to.y,to.z);
-    if(!missionShot.waiting&&!save.campaign?.ending&&(missionShot.left-=dt)<=0){missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!missions?.busy);}
+    if(!missionShot.waiting&&!save.campaign?.ending&&(missionShot.left-=shotDt)<=0){missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!missions?.busy);}
   }
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
@@ -711,8 +714,16 @@ window.addEventListener("keydown",event=>{
     return;
   }
   if(event.code!=="Space")return;
-  if(story?.quiet){if(!story.watching&&story.advance())take();return;}
-  if(!missions||missions.busy||missionShot||hudView.busy||venues?.busy||(heat?.health??100)<=0)return;
+  if(story?.quiet){if(story.advance())take();return;}
+  // The ending film takes its own Space. A menu or the phone wheel waits for a pick.
+  if(missions?.busy||hudView.busy||venues?.busy||(heat?.health??100)<=0)return;
+  if(encounters.skip()){take();return;}
+  if(!missions)return;
+  if(missionShot){
+    // A campaign cutscene: cut the line, stop waiting on the cast, and run the rest of it at ten times speed.
+    take();missions.skipLine();shotRush=true;missionShot.audioOnly=true;missionShot.waiting=false;
+    return;
+  }
   if(missions.skipLine()){take();return;}
   if(travelTarget())return;
   take();

@@ -5,7 +5,7 @@ How the owner and Claude verify the campaign together, what the 3 December walk 
 ## Run a playtest
 
 1. Press Play, then **/** and **X**, type `playtest`, Enter. The game starts again from the balcony in this tab's test save. The regular save is untouched (`back0` returns to it).
-2. **Space** is "next". In a prologue cutscene it cuts to the next line. In a played prologue step it counts the step as done. In the campaign it answers a ringing phone, then cuts to the next line, then travels to the marked step, then does the step. In a fight it puts the gunmen down. Menus with a choice wait for a click.
+2. **Space** is "next", and nothing spoken or staged has to be sat through. In the prologue it stops a film, cuts the line being said, or ends whatever the scene is waiting on (the fly-in, the ringing phone, a walk, a press). In the campaign it answers a ringing phone, cuts to the next line, travels to the marked step, then does the step; in a fight it puts the gunmen down. In a campaign cutscene (Tomé's warning, a look at the upper house) it cuts the line and runs the rest at ten times speed. In an ending it jumps to the next line or scene. It also cuts a street encounter's line. Menus with a choice wait for a click. `scripts/skip-check.mjs` checks the balcony call, Tomé's warning and the police ending.
 3. **V** marks the step being played as working. **Z** marks it broken and opens its note on the checklist.
 4. **M → Quest progression** is the checklist: every prologue scene, mission, clue and ending with ✓, ✗ and a note. Marks are kept in this browser (`rio-checklist`) across reloads, new games and test sessions. Any row can be replayed from there.
 5. **Copy report** puts the list on the clipboard as Markdown. Paste it to Claude.
