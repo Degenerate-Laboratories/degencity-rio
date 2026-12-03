@@ -32,7 +32,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["police:choice","Ferraz’s parcel","Frame Ícaro or warn him."],["police:report","Report to Pinho","Your evidence and choices determine whether the convoy accepts you."],
     ["police:convoy","Meet the convoy","Join by 17:00 on Day 2 or lose the lead."],["police:follow","Follow the convoy"],
     ["police:raid","Open the ridge gate"],["police:yard","Clear the courtyard"],
-    ["police:boss","Confront Tomé on the terrace"],["police:cable","Join Ferraz at the cable car"],["gondola:police","Board with Ferraz"],
+    ["police:boss","Confront Tomé on the terrace"],["police:terrace","Reach Luana on the terrace"],
   ]},
   {name:"Aurélio · Rival crew",rows:[
     ["rival","Meet Aurélio"],["rival:envelope","Deliver Luz’s envelope"],["rival:radio","Collect the radio"],
@@ -53,7 +53,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["money:meeting","Arrange the handoff","Travel independently, take the driver’s offer or cancel the meeting."],
   ]},
   {name:"Endings",rows:(Object.entries(endingNames) as [Ending,string][]).map(([id,title])=>["film:"+id,title,{
-    deadline:"Reach 22:00 on Day 2 before committing.",ransom:"Pay Tomé at the gate.",police:"Board Ferraz’s gondola.",
+    deadline:"Reach 22:00 on Day 2 before committing.",ransom:"Pay Tomé at the gate.",police:"Reach Luana on the terrace.",
     "rival-spare":"Spare Tomé.","rival-kill":"Shove Luana and fire.",
   }[id]])},
 ];
@@ -70,9 +70,9 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
     return "clue:"+clue;
   if(s.track==="police"){
     const step=s.steps.policeStep??0;
-    if(s.flags.gondolaChase||step>Step.Assault)return "gondola:police";
+    if(s.flags.gondolaChase||step>Step.Assault)return "police:terrace";
     if(step===Step.Assault&&s.flags.ridgeFront){
-      if(s.flags.tomeYielded)return "police:cable";
+      if(s.flags.tomeYielded)return "police:terrace";
       return yardSecured(s.steps)?"police:boss":"police:yard";
     }
     return policeStages[step]??"police";

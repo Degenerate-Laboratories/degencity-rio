@@ -93,7 +93,6 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "police:convoy":police(muster,PoliceStep.Muster);break;
     case "police:raid":
       police(compoundGate,PoliceStep.Assault);break;
-    case "gondola:police":policeAfterTerrace(terrace,PoliceStep.Assault);break;
     case "ending:yacht":
       policeAfterTerrace(yachtQuay,PoliceStep.Party);
       Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});break;
@@ -103,10 +102,10 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "rival:return":rival(barKerb,3);cash=1540;arm();break;
     case "rival:tickets":rival(printer,4);cash=3540;arm();break;
     case "rival:rescue":rival(tunnel,6);arm();campaign.steps.rescueUntil=95;break;
-    case "police:yard":case "police:boss":case "police:cable":
+    case "police:yard":case "police:boss":case "police:terrace":
       police(id==="police:yard"?compoundGate:terrace,PoliceStep.Assault);campaign.flags.ridgeFront=true;
       if(id!=="police:yard")for(const name of ["bell","cars","yard","hall"])campaign.steps["ridge-"+name]=0;
-      if(id==="police:cable"){clearYard();campaign.flags.tomeYielded=true;}
+      if(id==="police:terrace"){clearYard();campaign.flags.tomeYielded=true;}
       break;
     case "rival:kennel":case "rival:yard":case "rival:boss":case "rival:annex":
       rival(id==="rival:annex"?annex:id==="rival:boss"?terrace:kennel,9);
@@ -124,7 +123,6 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "rival:vans":rival(vans,8);arm();break;
     case "assault":
       rival(rivalArrival,9);at.yaw=rivalArrival.yaw;break;
-    case "gondola:rival":rivalAfterSafe(vault);break;
     case "ending:chair":
       rivalAfterSafe(dinner);at.yaw=Math.atan2(-1.3,.6);campaign.flags.gondolaDone=true;break;
     case "dispatch":route(dudaStand,"money");break;
@@ -137,8 +135,6 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "buyback":route(compoundGate,"money");cash=100040;break;
     case "money:meeting":route(compoundGate,"money");cash=100040;campaign.flags.paymentMeeting=true;break;
     case "money:departure":route(compoundGate,"money");campaign.flags.ransomPaid=true;campaign.steps.fetchPhase=1;break;
-    case "gondola:money":
-      route(compoundGate,"money");campaign.flags.ransomPaid=true;campaign.flags.gondolaChase=true;campaign.steps.fetchPhase=4;break;
     case "ending:fetch":
       route(fetchCorner,"money");Object.assign(campaign.flags,{ransomPaid:true,gondolaChase:true,gondolaDone:true});campaign.steps.fetchPhase=2;break;
     case "ridge":route({...compoundGate,z:compoundGate.z+11});campaign.flags.corujasPinned=true;break;

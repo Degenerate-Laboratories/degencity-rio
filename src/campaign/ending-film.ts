@@ -16,7 +16,10 @@ type Cut = { id: EndingCutId; title: string; duration: number; audio: string; sc
 type Stage = Awaited<ReturnType<typeof import("./ending-stage").createEndingStage>>;
 const base = import.meta.env.BASE_URL + "film/endings/";
 
-export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string }) {
+/** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
+export type WorldStage = { shot(scene: string, seconds: number): boolean; dispose(): void };
+
+export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string; world?: WorldStage }) {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement("dialog");
   overlay.className = "ending-film";
@@ -46,7 +49,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   let cut: Cut | undefined, stage: Stage | undefined, shot: Scene | undefined;
   let firstTime=0, endTime=0;
   let running = false, closed = false, silent = false, captions = options.captions ?? true;
-  let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false;
+  let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false, held = false;
   let lastLine: Line | undefined, currentVideo = "", lastCard = "";
   document.body.append(overlay);
   if (document.pointerLockElement) document.exitPointerLock();
@@ -62,13 +65,22 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     document.removeEventListener("visibilitychange", visibility);
     for (const media of [audio, video]) { media.pause(); media.removeAttribute("src"); media.load(); }
     stage?.dispose();
+    options.world?.dispose();
     overlay.close();
     overlay.remove();
     if (previous?.isConnected) previous.focus();
   }
   function done() { if (!closed) { dispose(); options.onDone(); } }
   function showStatus(message: string) { status.textContent = message; status.hidden = !message; }
-  function time() { return silent ? elapsed + (running ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }
+  function time() { return silent ? elapsed + (running && !held ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }
+  // The clock waits while the world loads the people in the shot.
+  function hold(on: boolean) {
+    if (on && !audio.paused) audio.pause();
+    if (held === on) return;
+    if (on && silent) elapsed = time();
+    held = on;
+    if (!on) { started = performance.now(); if (running && !silent) void audio.play().catch(() => {}); }
+  }
   function pause() {
     if (!running) return;
     if (silent) elapsed = time();
@@ -79,8 +91,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   function visibleClip(active: boolean) {
     clipVisible = active;
     video.hidden = !active;
-    overlay.dataset.medium = active ? "clip" : stage ? "engine" : "screenplay";
-    action.hidden = active || !!stage;
+    overlay.dataset.medium = active ? "clip" : options.world ? "world" : stage ? "engine" : "screenplay";
+    action.hidden = active || !!stage || !!options.world;
   }
   function paint() {
     if (!cut || closed) return;
@@ -111,7 +123,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     caption.hidden = !(line && (captions || line.awaitingVoice));
     const title = s.cards?.find(c => local >= c.at && local < c.at + 3)?.text ?? "";
     if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
-    if (!clipVisible && stage) {
+    if (options.world) hold(!options.world.shot(s.id, local));
+    else if (!clipVisible && stage) {
       try { stage.shot(s.id, local, s.end - s.start, line?.who); }
       catch (error) { console.error("Ending picture unavailable", error); stage.dispose(); stage = undefined; visibleClip(false); }
     }
@@ -175,7 +188,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       audio.src = base + cut.audio;
       audio.load();
       if(firstTime)audio.currentTime=firstTime;
-      try {
+      if (!options.world) try {
         const { createEndingStage } = await import("./ending-stage");
         if (closed) return;
         const prepared = await createEndingStage(canvas);

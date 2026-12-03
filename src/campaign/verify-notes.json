@@ -31,14 +31,6 @@
     "date": "2026-12-03T20:00:00.000Z",
     "note": "Tomé has 600 health and slides side to side on one line. Guards stand at fixed posts and trade dice-roll shots; nobody moves, takes cover or reacts. This is the combat to rebuild."
   },
-  "police:cable": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "Takes Léo from Leme to the Sugarloaf cable car. To remove: the betrayal belongs on this terrace, and that version is still in the code, unplugged."
-  },
-  "gondola:police": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "The cable-car beat. To remove with the step above."
-  },
   "rival": {
     "date": "2026-12-03T20:00:00.000Z",
     "note": "The bar is a counter on a grass verge. It should read as a bar."
@@ -76,8 +68,8 @@
     "note": "Opens on a recap at a cane-juice stall, replays the payment you just made, ends at the pool and a menu. The scene at home with Farofa is in the code, unplugged."
   },
   "film:police": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "A grey cabin, a stand-in cell and a flat-backdrop yacht in a separate renderer; one Beast clip (the crossing). To rebuild in the world: the terrace, the helicopter, the DOPA cell, the yacht at the marina."
+    "date": "2026-12-03T20:45:00.000Z",
+    "note": "Rebuilt in the game world: the compound helipad, the real DOPA cell, the yacht at Marina da Glória, on the same voices. The cable-car clip is removed. Framing and poses are a first take for your notes."
   },
   "film:rival-spare": {
     "date": "2026-12-03T20:00:00.000Z",
@@ -86,5 +78,9 @@
   "film:rival-kill": {
     "date": "2026-12-03T20:00:00.000Z",
     "note": "Re-enacts the rescue and the two choices you just made, then the months-long montage. The montage is the part to keep."
+  },
+  "police:terrace": {
+    "date": "2026-12-03T20:45:00.000Z",
+    "note": "New last step: the route ends on the compound terrace. The cable car is gone from the campaign."
   }
 }

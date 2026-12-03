@@ -3,7 +3,7 @@ import type {CampaignContext,MissionAction} from "./types";
 
 const board={...span.cabin(0),name:"Morro da Urca · Bondinho"};
 export function gondolaActive(c:CampaignContext){
-  return c.state.track==="police" && !!c.state.flags.gondolaChase && !c.state.flags.gondolaDone && !c.state.ending;
+  return import.meta.env.DEV && !!c.state.flags.cableVisit && !c.state.ending;
 }
 export function gondolaFinale(){
   let atStation=false,progress=0,depart=0;
@@ -15,8 +15,6 @@ export function gondolaFinale(){
   }
   function update(c:CampaignContext,dt:number){
     if(!gondolaActive(c))return;
-    // Previously saved rides beyond boarding have already earned the crossing.
-    if((c.state.steps.gondolaBeat??0)>=3){dispose();c.finish("police");return;}
     if(atStation){
       if(visit(c) && progress!==destination){
         depart=Math.min(1,depart+dt/33);
@@ -43,10 +41,6 @@ export function gondolaFinale(){
         // Advance away from the station on the next game frame.
       }};
     }
-    return {at:board,label:"Board the gondola with Ferraz",radius:4.5,use(ctx){
-      if(!gondolaActive(ctx))return;
-      dispose();ctx.finish("police");
-    }};
   }
   return {update,objective,dispose,get sightseeing(){return atStation;},
     canWalk:(x:number,z:number,r:number)=>atStation && span.stationDeck(x,z,r)!==undefined,

@@ -24,9 +24,9 @@ function closeFile(ctx: CampaignContext) {
 export function createPoliceRoute(): MissionRoute {
   const world=createPoliceWorld();
   function startDeparture(ctx:CampaignContext) {
+    // ponytail: the flag keeps its old name; it now only marks that the finale has begun.
     ctx.state.flags.gondolaChase=true;
-    ctx.say("Pinho","Ferraz is waiting for you at the cable car. Come on, Léo.");
-    ctx.save();
+    ctx.finish("police");
   }
   function action(at:Place,label:string,use:(ctx:CampaignContext)=>void,radius=3):MissionAction {
     return {at,label,use,radius};
@@ -121,7 +121,7 @@ export function createPoliceRoute(): MissionRoute {
       },17);
       case Step.Assault:if(ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return;
         return ctx.state.flags.tomeYielded
-        ?action(terrace,"Join Ferraz at the cable car",startDeparture,7):compoundObjective(ctx);
+        ?action(terrace,"Reach Luana on the terrace",startDeparture,7):compoundObjective(ctx);
       case Step.Betrayal:case Step.Flight:case Step.Party:return;
     }
   }
@@ -168,7 +168,9 @@ export function createPoliceRoute(): MissionRoute {
     }
     if(!active)return;
     if(s<=Step.Deal&&world.hurtStaff()){stationViolence(ctx);return;}
-    if(s>=Step.Flight||s===Step.Assault&&ctx.state.flags.gondolaDone){ctx.finish("police");return;}
+    // Saves from the cable-car version of this finale go straight to the ending.
+    const f=ctx.state.flags;
+    if(s>=Step.Flight||s===Step.Assault&&(f.gondolaDone||f.gondolaChase&&!f.cableVisit)){ctx.finish("police");return;}
     if(s===Step.Search&&Math.hypot(ctx.player.x-stationDesk.x,ctx.player.z-stationDesk.z)>12){
       logDecision(ctx.state,"police:search","Left before the search");ctx.wanted?.(3);ctx.say("Pinho","We still have your statement, Léo!");closeFile(ctx);return;
     }
@@ -180,5 +182,5 @@ export function createPoliceRoute(): MissionRoute {
     }
     if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Paineiras","One hour until Ferraz pulls out. Decide now, Léo.");}
   }
-  return {objective,actions:alternatives,update,fired,blocks:world.blocks,heightAt:world.heightAt,dispose:world.dispose};
+  return {objective,actions:alternatives,update,fired,film:world.film,blocks:world.blocks,heightAt:world.heightAt,dispose:world.dispose};
 }

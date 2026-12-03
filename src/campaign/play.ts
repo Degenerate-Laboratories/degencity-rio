@@ -36,7 +36,7 @@ export function startCampaign(h:Hooks) {
   let recordingCall=false,waitingReply=false;
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
     locked:()=>menu.open||h.quiet(),notice:h.notice,clearVoice(){phoneLines.length=0;waitingReply=false;talking=0;h.caption("","");}});
-  let closeFilm:(()=>void)|undefined;
+  let closeFilm:(()=>void)|undefined,worldFilm=false;
   let talking=0,saveAt=0,ringIn=65+Math.random()*50;
   let pendingHold:{action:MissionAction;left:number}|undefined;
   const menu=campaignMenu(()=>{h.pause(!!closeFilm||menu.open);if(!menu.open)waitingReply=false;});
@@ -89,7 +89,11 @@ export function startCampaign(h:Hooks) {
     }
     function watch(){
       h.pause(true);
-      closeFilm=playEndingFilm(ending!,{volume:h.soundEnabled?.()===false?0:1,onDone(){
+      const set=ending==="police"?routesById.police.film?.(ctx):undefined;
+      worldFilm=!!set;
+      const world=set&&{shot:(scene:string,t:number)=>set.shot(scene,t)&&!h.shotWaiting?.(),
+        dispose(){set.dispose();worldFilm=false;h.endShot?.();}};
+      closeFilm=playEndingFilm(ending!,{world,volume:h.soundEnabled?.()===false?0:1,onDone(){
         closeFilm=undefined;state().flags.endingWatched=true;h.write();results();
       }});
     }
@@ -265,7 +269,7 @@ export function startCampaign(h:Hooks) {
   function update(dt:number,elapsed=dt){
     if(h.quiet())return;
     const s=state();
-    if(s.ending)return;
+    if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
       if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0&&!lines.length)h.caption("","");}
@@ -338,7 +342,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||(talking<=0&&!queued.length&&!phoneLines.length))return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||menu.open;},cancelHold(){pendingHold=undefined;},
+  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||menu.open;},get filming(){return worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;

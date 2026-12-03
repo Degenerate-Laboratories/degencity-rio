@@ -3,7 +3,7 @@ import { CastPerson, type Pose } from "../client/cast-person";
 import { airframe } from "../client/chopper";
 import { VenueKit } from "../world/venue-kit";
 import { region } from "../world/regional";
-import { compoundGate } from "./coruja-set";
+import { compoundGate, terrace } from "./coruja-set";
 import { cellGate, grille, serviceWindow } from "./dopa-rooms";
 import { dopaStationKit } from "./dopa-station";
 import { dressForScene } from "./police-wardrobe";
@@ -12,8 +12,8 @@ import { exhibit } from "./evidence-art";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { fetchDog, waitForDog } from "./fetch";
 import { berthPoint, dockHeight } from "../world/marina-shore";
-import type { CampaignContext, Place } from "./types";
-import { firstPost, marchLength, marchPosition, marchStart, muster, policePad, policeStation, rally, secondPost, supportVan } from "./police-places";
+import type { CampaignContext, Place, ShotAsset } from "./types";
+import { cell, firstPost, marchLength, marchPosition, marchStart, muster, policePad, policeStation, rally, secondPost, supportVan } from "./police-places";
 
 type Set = ReturnType<VenueKit["finish"]>;
 type Prop = Pick<Set,"group"|"dispose">;
@@ -102,9 +102,9 @@ export function createPoliceWorld(){
   let station:ReturnType<typeof stationSet>|undefined, locked=false;
   let parade:{root:T.Group;people:CastPerson[];boards:Set[];sets:Prop[];support:CastPerson[];truck:Prop;arrest:CastPerson[]; elapsed:number;groundAt:number} |undefined;
   let convoy:Prop|undefined, backup:Prop|undefined, chopper:ReturnType<typeof airframe>|undefined;
-  let finalCast:CastPerson[]=[],currentLeg=-1;
+  let finalCast:CastPerson[]=[];
   let convoyPath:ReturnType<typeof motorPoolRoute>|undefined;
-  let previousGround=0, shoveIn=0;
+  let shoveIn=0;
   let farofa:T.Object3D|undefined,mixer:T.AnimationMixer|undefined;
   let dogTake=0;
   function bringFarofa(ctx:CampaignContext, pos:{x:number;y:number;z:number}, roaming:boolean){
@@ -210,7 +210,6 @@ export function createPoliceWorld(){
       convoy.group.position.set(nose.x,ctx.ground(nose.x,nose.z),nose.z);convoy.group.rotation.y=nose.yaw;
       if(backup){const b=convoyPath?.at(Math.max(0,metres-9))??{x:nose.x-5,z:nose.z-4,yaw:nose.yaw};backup.group.position.set(b.x,ctx.ground(b.x,b.z),b.z);backup.group.rotation.y=b.yaw;}
     }else if(convoy)clearConvoy();
-    if(ctx.state.ending && (currentLeg>=0||finalCast.length))clearEnding();
   }
   function ensureHeli(ctx:CampaignContext){
     if(!chopper){chopper=airframe();ctx.scene.add(chopper.g);}
@@ -223,66 +222,91 @@ export function createPoliceWorld(){
     p.root.visible=true;p.hideBody=false;p.preload=false;
     return p;
   }
-  function betrayal(ctx:CampaignContext){
-    // Terrace level outside the office. Profile framing lets the kiss and
-    // the pendant read between Ferraz's outstretched hand and the pool.
-    const at={x:policePad.x-5.7,z:policePad.z+1.8};
-    currentLeg=2;const y=ctx.ground(at.x,at.z);
-    positionCast(ctx,"luana-towel",at.x-.58,y,at.z,.5*Math.PI);
-    positionCast(ctx,"tome",at.x+.58,y,at.z,-.5*Math.PI);
-    positionCast(ctx,"ferraz",at.x+1.65,y,at.z+.35,-.9*Math.PI);
-    return {...at,y};
-  }
-  function kiss(t:number){
-    if(currentLeg!==2)return;
-    const [lu,tome]=finalCast;dressForScene(lu);
-    const a=Math.max(0,Math.min(1,(t-.8)/1.2)),ease=a*a*(3-2*a);
-    lu.root.position.x=policePad.x-5.7-.58+.48*ease;
-    tome.root.position.x=policePad.x-5.7+.58-.48*ease;
-    lu.root.position.y=tome.root.position.y+.09*ease;
-    lu.root.rotation.x=.09*ease;tome.root.rotation.x=-.12*ease;
-  }
-  function boardHelicopter(ctx:CampaignContext){
-    ++dogTake;farofa?.removeFromParent();mixer?.stopAllAction();farofa=undefined;mixer=undefined;
-    currentLeg=0; const h=ensureHeli(ctx);previousGround=ctx.ground(policePad.x,policePad.z);
-    h.g.position.set(policePad.x,previousGround+1.4,policePad.z);h.g.rotation.y=-.45;
-    const dog=bringFarofa(ctx,{x:policePad.x-2.9,y:previousGround,z:policePad.z+3.1},false);
-    const marks=[["ferraz",-3.7,1.6],["luana-towel",-2.5,.9],["tome",-2.0,2.6]] as const;
-    for(const [id,dx,dz] of marks)positionCast(ctx,id,policePad.x+dx,previousGround,policePad.z+dz,Math.atan2(-dx,-dz));
-    return dog;
-  }
-  function party(ctx:CampaignContext){
-    currentLeg=1;
-    const h=ensureHeli(ctx),stern=yachtShot();
-    h.g.position.set(stern.x,stern.y+4.7,stern.z);h.g.rotation.y=-.47;
-    const paw=atBerth(.7,-15.1),dog=bringFarofa(ctx,{...paw,y:stern.y},true);
-    const marks=[["ferraz",-.7,-24],["luana-towel",1,-16.9],["tome",-.3,-16.3],["protester-drummer",-1.6,-17.4]] as const;
-    for(const [id,x,z] of marks){const p=atBerth(x,z);positionCast(ctx,id,p.x,stern.y,p.z,x-.5,"dance");}
-    return dog;
-  }
-  function finale(ctx:CampaignContext,flight:boolean,t:number){
-    if(!chopper)return;
-    for(const a of finalCast)dressForScene(a);
-    mixer?.setTime(t);if(farofa)farofa.visible=!flight||t<=2.5;
-    chopper.rotor.rotation.y=t*31;chopper.tail.rotation.x=t*37;
-    chopper.beacons.forEach((m,i)=>m.visible=Math.floor(t*4+i)%2===0);
-    if(flight){
-      if(t>2.5)for(const a of finalCast)a.hideBody=true;
-      const lift=Math.max(0,t-2.5);chopper.g.position.set(policePad.x+lift*.85,previousGround+1.4+lift*1.55,policePad.z-lift*1.9);
-    }else{
-      const stern=yachtShot(),at=atBerth(0,-11.4);
-      chopper.g.position.set(at.x,stern.y+2.8+Math.max(0,6-t)*.85+.12*Math.sin(t*1.6),at.z);
+  /** The police ending where it happens: the compound helipad, the DOPA holding cell and the yacht at the marina. */
+  function film(ctx:CampaignContext){
+    let scene="",shotY=NaN,dog:ShotAsset|undefined;
+    const ease=(t:number,from:number,to:number)=>{const a=Math.max(0,Math.min(1,(t-from)/(to-from)));return a*a*(3-2*a);};
+    function look(from:[number,number,number],to:[number,number,number],y:number,cut:boolean){
+      // Aim once per cut, and again if the ground under the scene arrives late.
+      if(!cut&&Math.abs(y-shotY)<.02)return;
+      shotY=y;ctx.shot({x:from[0],y:y+from[1],z:from[2]},{x:to[0],y:y+to[1],z:to[2]},60,dog);
     }
+    function shot(id:string,t:number){
+      const cut=id!==scene;
+      if(cut){scene=id;for(const a of finalCast)a.root.visible=false;}
+      const pad=policePad;
+      if(id==="police-crossing"||id==="police-betrayal"){
+        if(cut){
+          if(distance(ctx.player,pad)>70)ctx.travel(terrace);
+          // The compound's own Tomé and Luana step aside for the ones in this scene.
+          Object.assign(ctx.state.flags,{gondolaChase:true,tomeKey:true});
+        }
+        const y=ctx.ground(pad.x,pad.z),h=ensureHeli(ctx);
+        h.g.position.set(pad.x,y+1.4,pad.z);h.g.rotation.y=-.45;
+        h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;h.beacons.forEach((m,i)=>m.visible=Math.floor(t*4+i)%2===0);
+        if(cut&&id==="police-crossing")dog=bringFarofa(ctx,{x:pad.x-2.9,y,z:pad.z+3.1},false);
+        if(id==="police-crossing"){
+          for(const [who,dx,dz] of [["ferraz",-3.7,1.6],["luana",-2.5,.9],["tome",-2.0,2.6]] as const)
+            positionCast(ctx,who,pad.x+dx,y,pad.z+dz,Math.atan2(-dx,-dz));
+          positionCast(ctx,"police-2",pad.x+3.4,y,pad.z+7.2,-2.6);
+          look([pad.x+6.5,2.7,pad.z+9],[pad.x-1.8,1.25,pad.z+1.2],y,cut);
+        }else{
+          // Léo's eye line. Luana goes to Tomé as she says his name.
+          const x=pad.x-5.7,z=pad.z+1.8,k=ease(t,5.6,7.2);
+          const lu=positionCast(ctx,"luana",x-.58+.48*k,y+.09*k,z,.5*Math.PI);
+          const tome=positionCast(ctx,"tome",x+.58-.48*k,y,z,-.5*Math.PI);
+          lu.root.rotation.x=.09*k;tome.root.rotation.x=-.12*k;
+          positionCast(ctx,"ferraz",x+1.65,y,z+.35,Math.atan2(.68-1.65,2.65-.35));
+          look([x+.68,1.46,z+2.65],[x,1.41,z],y,cut);
+        }
+      }else if(id==="police-arrest"||id==="police-cell"){
+        if(cut&&distance(ctx.player,cell)>40)ctx.travel(cell,0);
+        station??=stationSet(ctx);
+        for(const person of station.staff)person.root.visible=false; // Ferraz is on the yacht
+        const o=station.built.group.position,y=o.y+.08,at=(x:number,z:number)=>[o.x+x,o.z+z] as const;
+        const inCell=id==="police-cell",[lx,lz]=inCell?at(1.36,-3.1):at(2.25,-2.45),[dx,dz]=inCell?at(2.05,-2.85):at(2.45,-1.25); // in the cell Léo is on the bunk's edge
+        station.door.group.position.x=cellGate.open+(cellGate.closed-cellGate.open)*(inCell?1:ease(t,2.4,3.6));
+        if(cut){
+          dog=bringFarofa(ctx,{x:dx,y,z:dz},false);
+          if(inCell)look([o.x+2.9,1.25,o.z-1.4],[o.x+1.45,.75,o.z-3.05],y,true);
+          else look([o.x+2.7,1.55,o.z+.95],[o.x+2.35,.8,o.z-1.9],y,true);
+        }
+        positionCast(ctx,"leo",lx,y,lz,inCell?.5*Math.PI:Math.atan2(dx-lx,dz-lz),inCell?"sit":"idle");
+        if(!inCell){
+          const [px,pz]=at(3.5,-.2),[qx,qz]=at(1.35,.1);
+          positionCast(ctx,"police-2",px,y,pz,-2.2);positionCast(ctx,"police-1",qx,y,qz,2.6);
+        }
+        if(farofa){farofa.position.set(dx,y,dz);farofa.rotation.y=Math.atan2(lx-dx,lz-dz);}
+      }else{
+        // Berth metres: the aft deck is around z -17, the quay is behind the camera.
+        const stern=yachtShot(),h=ensureHeli(ctx),above=atBerth(-9,-17),mid=atBerth(0,-17),eye=atBerth(4.6,-12.2);
+        if(cut){
+          ctx.travel(yachtQuay);
+          dog=bringFarofa(ctx,{...atBerth(.7,-15.1),y:stern.y},true);
+          look([eye.x,2.1,eye.z],[mid.x,1.15,mid.z],stern.y,true);
+        }
+        for(const [who,x,z] of [["luana-towel",.3,-16.6],["tome",-1.2,-16.2],["ferraz",1.3,-17.3],["protester-drummer",-1.9,-18.2],
+          ["police-2",1.9,-15.2],["police-1",-.4,-18.8]] as const){
+          const p=atBerth(x,z);positionCast(ctx,who,p.x,stern.y,p.z,Math.atan2(mid.x-p.x,mid.z-p.z),"dance");
+        }
+        h.g.rotation.y=-.47;h.g.position.set(above.x,stern.y+5.5+.15*Math.sin(t*1.6),above.z);
+        h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;
+      }
+      for(const a of finalCast)dressForScene(a);
+      mixer?.setTime(t);
+      return true;
+    }
+    return {shot,dispose(){clearEnding();station?.staff.forEach(person=>person.root.visible=true);}};
   }
   function clearEnding(){
     ++dogTake;farofa?.removeFromParent();mixer?.stopAllAction();farofa=undefined;mixer=undefined;
-    for(const a of finalCast)a.dispose();finalCast=[];currentLeg=-1;
+    for(const a of finalCast)a.dispose();finalCast=[];
     if(chopper){chopper.g.removeFromParent();chopper.g.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});chopper.parts.forEach(m=>m.dispose());chopper=undefined;}
   }
   function convoyReady(ctx:CampaignContext){
     return !!convoyPath&&(ctx.state.steps.policeConvoyDistance??0)>=convoyPath.length-12;
   }
-  return {organiser,update,convoyReady,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,betrayal,kiss,boardHelicopter,party,finale,
+  return {organiser,update,convoyReady,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,film,
     blocks(x:number,z:number,r:number){
       if(!station)return false;
       const door=station.door.group.position;

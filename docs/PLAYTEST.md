@@ -26,14 +26,14 @@ All five endings were reached from the balcony with Space, with no page errors. 
 | Aurélio, the rival crew | Four errands between kerbside props. The bar is a counter on a verge. The ambush is a box for an SUV and two riders who stand still. |
 | Alto da Coruja | Moved to Babilônia on 3 December. Names and voiced lines around it still say Estrada Mirante, Paineiras and Oswaldo Seabra. Dark at night. Arriving by Space can set Léo on a roof. |
 | Combat | Every gunman is a fixed post that fires on a timer with a dice roll. Nobody moves, takes cover or flinches. Tomé is 600 health on a rail. Allies and police are not in the fight. |
-| Endings | All five are films in a second renderer on stand-in sets, started by a menu. They replay what the player just did, then cut to a results menu. One Beast clip is in (the cable-car crossing). |
+| Endings | On 3 December all five were films in a second renderer on stand-in sets, started by a menu. They replay what the player just did, then cut to a results menu. The police ending has since moved into the world (below); the cable-car clip, the only Beast clip in the game, went with it. |
 | Left in the code, unplugged | The earlier endings played in the world: the terrace betrayal, helicopter and yacht (`police-world.ts`), Fetch at home (`fetch.ts`), the courier ride (`courier.ts`). |
 | Beast | 23 compound shots were queued on 3 December from frames of the stand-in sets. Six clips are back in `artifacts/private-authoring/ending-film/compound-batch/masters/`; none is in the game. |
 
 ## Order of work
 
 1. **Done 3 December.** Playtest mode, checklist, scripted walk. The fictional cable-car stations file was deleted (nothing used it).
-2. **Endings in the world.** One ending first, shown and accepted before the others: the police route. The betrayal on the terrace where the raid ends, the helicopter out, Léo and Farofa in the real DOPA cell, the yacht at Marina da Glória, on the existing voiced mix. No cable car. Then ransom (ends at home with Farofa), the rival choice played as a scene at the pool with the montage after it, and the deadline.
+2. **Endings in the world.** One ending first, shown and accepted before the others: the police route. **Built 3 December, awaiting the owner’s notes:** the route ends on the terrace, and the ending plays with the game’s camera at the compound helipad, in the real DOPA cell and on the yacht at Marina da Glória, on the existing voiced mix. No cable car. The film player takes a world stage per ending (`MissionRoute.film`), so the others move one at a time. Then ransom (ends at home with Farofa), the rival choice played as a scene at the pool with the montage after it, and the deadline.
 3. **Combat.** Gunmen that move between cover, react to hits and push; Tomé as a fight with phases; allies and police who shoot. Tuned in the combat gym first.
 4. **The middle.** One geography for the compound in names, routes and voiced lines. The bar, the ambush and the parcel runs brought up to the station's level.
 5. **Beast clips.** Action beats only, from frames of the real scenes once step 2 has them.

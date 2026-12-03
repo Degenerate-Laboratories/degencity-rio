@@ -497,36 +497,31 @@
           "id": "police-crossing",
           "start": 0.0,
           "end": 7.48,
-          "action": "The gondola crosses from Morro da Urca toward Pão de Açúcar. We are still outside, watching the last light cross a window, when we hear Ferraz inside. He tells his officers where Léo and Farofa will sleep, then turns the order into a private joke at Léo’s expense.",
-          "clip": {
-            "src": "clips/police-crossing.mp4",
-            "at": 0.0,
-            "length": 4.458333
-          }
+          "action": "On the compound helipad the rotors are already turning. Ferraz stands with Tomé and Luana beside the helicopter and Farofa sits loose at their feet. He tells Pinho where Léo and the dog will sleep tonight."
         },
         {
           "id": "police-betrayal",
           "start": 7.48,
           "end": 19.0372,
-          "action": "Inside the fictional cabin Léo keeps one hand at Farofa’s neck. He looks at Luana, then at Ferraz. Léo reminds him of their deal. Ferraz answers as though they are still on friendly terms. Léo lowers his hands. Luana holds his gaze as the officers cover his head. From the dark he hears her laugh."
+          "action": "From where Léo stands. He reminds Ferraz of their deal. Ferraz answers as though they are still on friendly terms. Luana says his name and goes to Tomé."
         },
         {
           "id": "police-arrest",
           "start": 19.0372,
           "end": 22.9609,
-          "action": "At the station an officer holds the cell door while his partner ushers Léo and Farofa inside together, exactly as Ferraz ordered. Farofa hesitates at the sill. Léo calls to him and he steps in. The door closes behind them both."
+          "action": "At DOPA Posto 6 an officer holds the cell gate while his partner waits. Farofa hesitates at the sill. Léo calls to him and the gate slides shut."
         },
         {
           "id": "police-cell",
           "start": 22.9609,
           "end": 28.2879,
-          "action": "Léo sits against the painted wall. Farofa presses in under his arm. Keys pass in the corridor. The dog’s ears lift and Léo looks the same way. He rubs Farofa’s chest until the sound passes them by."
+          "action": "Léo sits against the painted wall of the holding cell. Farofa presses in beside him. Keys pass in the corridor."
         },
         {
           "id": "police-yacht",
           "start": 28.2879,
           "end": 38.4288,
-          "action": "On Maré Branca’s aft deck, a live tamborim answers the DJ. Tomé’s crew clap a path for Luana. She calls Chief Ferraz into the circle. Tomé makes room for him. The two officers who took Léo join them with their uniform sleeves rolled up. On the break Ferraz lifts his glass. The crowd takes up the beat again."
+          "action": "On Maré Branca at Marina da Glória the helicopter settles over the stern. Tomé’s crew dance with Luana and Ferraz joins them."
         }
       ]
     }

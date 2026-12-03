@@ -61,6 +61,8 @@ export interface MissionRoute {
   actions?(ctx:CampaignContext): MissionAction[];
   fired?(ctx:CampaignContext,from:{x:number;y:number;z:number}):void;
   update?(ctx:CampaignContext,dt:number):void;
+  /** This route's ending, played in the world. */
+  film?(ctx:CampaignContext):{shot(scene:string,seconds:number):boolean;dispose():void};
   blocks?(x:number,z:number,r:number):boolean;
   heightAt?(x:number,z:number,from?:number):number|undefined;
   dispose?():void;

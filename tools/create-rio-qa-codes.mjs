@@ -9,11 +9,6 @@ const sections=[
     ["end3","ending:fetch","Fetch · Back home with Farofa. Press F to throw the ball."],
     ["end4","ending:courier","The Courier · Watch the deadline ending immediately."],
   ]],
-  ["Gondola finales", "Start at the pursuit before each ending.", [
-    ["cable1","gondola:police","Follow the fleeing cabin and confront Ferraz and Luana."],
-    ["cable2","gondola:rival","Pursue Tomé to the upper station."],
-    ["cable3","gondola:money","Talk to Luana after the payment and follow her cabin."],
-  ]],
   ["Police route · The Yacht", "Follow Ferraz from the station to the ridge.", [
     ["cop1","police","Enter the station and show Ferraz the gold."],
     ["cop2","police:cell","Read the empty evidence hook in the holding cell."],

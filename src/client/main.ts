@@ -480,7 +480,7 @@ function frame(time: number) {
     publicWalkers.update(dt,pos.x,pos.z);forest?.update(camera,dt);lighting.follow(camera,time);
     castRenderer.update(dt,camera,false);ocean.update(dt,camera);ocean.render(dt);return;
   }
-  if(missions?.busy)return;
+  if(missions?.busy&&!missions.filming)return; // an ending in the world still needs its frames
   const streetFocus=story?.focus ?? controller.state;
   cityCar?.life.focus(streetFocus.x,streetFocus.z,!story?.quiet);
   const openingRun=save.campaign;
@@ -535,7 +535,7 @@ function frame(time: number) {
     if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,!onFoot&&!!fleet?.current.personal,groundHeightAt);
     const inCar=controller.state.mode==="drive";
     const chest=inCar?{x,y:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
-    if(!story?.quiet&&!missions?.ridingCableLine)heat?.update(dt,chest,speed,inCar,inCar&&(!!fleet?.current.skin&&!fleet.current.personal));
+    if(!story?.quiet&&!missions?.ridingCableLine&&!missions?.filming)heat?.update(dt,chest,speed,inCar,inCar&&(!!fleet?.current.skin&&!fleet.current.personal));
     if(heat&&chopper&&!story?.quiet&&!missions?.ridingCableLine){
       chopper.update(dt,chest,heat.stars,speed,inCar,lighting.clock.night);
       if(chopper.spotted)heat.spot();

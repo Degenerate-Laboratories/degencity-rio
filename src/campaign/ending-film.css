@@ -20,3 +20,5 @@ dialog.ending-film {
 .ending-preview-complete { padding: 1rem; border: 0; border-radius: .35rem; background: #17212a; color: #f4ead9; }
 .ending-preview-complete::backdrop { background: #0c1016; }
 .ending-preview-complete button { color: inherit; background: #273640; margin: .3rem; padding: .65rem 1rem; font: 600 1rem system-ui; border: 1px solid #9e9d92; border-radius: .2rem; cursor: pointer; }
+.ending-film[data-medium="world"], .ending-film[data-medium="world"]::backdrop { background: transparent; }
+.ending-film[data-medium="world"] canvas { display: none; }
