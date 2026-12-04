@@ -24,6 +24,7 @@ npm run dev
 
 ## Working on Rio
 
+- **New here? [Start here](docs/START-HERE.md)**: what the game is, how to run and test it, and what we are working on.
 - [Game sheet](GAMESHEET.md) and [world generation](tools/world/README.md)
 - [Gameplay handoff](docs/HANDOFF.md), [gym register](docs/GYMS.md) and [production schedule](docs/PRODUCTION.md)
 - [Character art](docs/CHARACTER-PIPELINE.md) and [offline dialogue](docs/OFFLINE-VOICE.md)
