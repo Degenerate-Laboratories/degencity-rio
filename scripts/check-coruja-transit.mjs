@@ -178,11 +178,11 @@ try{
     }finally{await page.keyboard.up("w");}
   }
   const bell=[1048,5026.2],east=[1118,4993.2];
-  for(const [name,at] of [["hill1",[1048,5037.2]],["police:yard",bell],["cop6",bell],["gang5",east],["pay4",bell],["pay5",bell],["end1",[1077,4982]]]){
+  for(const [name,at] of [["hill1",[1048,5037.2]],["police:yard",[1103,4984]],["cop6",bell],["gang5",east],["pay4",bell],["pay5",bell],["end1",[1077,4982]]]){
     if(name==="police:yard"){
       await page.locator("#map-button").click();
       await page.locator("#load-game").click();
-      await page.getByRole("button",{name:"Police · courtyard on foot"}).click();
+      await page.getByRole("button",{name:"Police · helipad landing"}).click();
     }else await code(name);
     if(name==="cop6"){
       await page.waitForFunction(()=>__campaign.ctx.state.flags.convoyRiding && __campaign.ctx.state.flags.gateCrushed);
@@ -195,6 +195,8 @@ try{
     }
     if(name==="police:yard"){
       assert.ok(await page.evaluate(()=>__campaign.ctx.state.flags.ridgeFront));
+      await page.waitForFunction(()=>!__campaign.ctx.scenePending);
+      await page.evaluate(([x,z])=>__campaign.ctx.travel({x,z,name:"West stair approach"},0),bell);
       await walkStraight(4992.8,-1);
       await page.screenshot({path:out+"/west-stair.jpg"});
     }

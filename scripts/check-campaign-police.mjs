@@ -97,7 +97,7 @@ try {
     check(assault.cash===5040&&assault.campaign.minutes===2268&&["x","z","yaw"].every(key=>arrival[key]===rivalArrival[key]),"Rival jump uses Day 2 van drop with earned cash and approach heading");
     const chair=qaCheckpoint("ending:chair");
     ctx.state=chair.campaign;rivals.update(ctx,0);
-    check(ctx.state.minutes===2268&&chair.cash===245040&&rivals.objective(ctx)?.label==="Confront Tomé","Chair jump still returns to the rival route");
+    check(ctx.state.minutes===2268&&chair.cash===245040&&rivals.objective(ctx)?.label==="Reach Tomé’s door by the pool","Chair jump still returns to the rival route");
     rivals.dispose();
     start();ctx.state=yacht.campaign;delete ctx.state.flags.gondolaDone;delete ctx.state.flags.gondolaChase;
     ctx.state.steps.policeStep=Step.Betrayal;occupy(1);

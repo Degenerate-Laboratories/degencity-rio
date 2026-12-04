@@ -100,7 +100,6 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
   if(rival&&!f.farofaFree)return freeDog;
   if(!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
   if(!f.poolPhotoTaken)return photoAction;
-  if(!f.tomeKey)return act(terrace,police?"Bring Tomé to his knees":"Face Tomé on the pool terrace",c=>c.say("Tomé","You climbed my hill. Now look me in the eye."),7);
   if(rival&&!f.luanaFree)return freeGirl;
   if(rival&&!f.ridgeSafe){
     const elapsed=ctx.state.steps.safeSeconds;
@@ -145,7 +144,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
   function people(ctx:CampaignContext) {
     const f=ctx.state.flags;
     for(const row of posts)guards.push(makeGuard(ctx,post(...row)));
-    if(!f.tomeKey||(!f.rivalAssault&&!f.gondolaChase&&!f.gondolaDone)){
+    if(!f.policeAssault&&!f.rivalAssault&&!f.tomeKey){
       guards.push(makeGuard(ctx,{...post("tome","tome",-1,-16.1,0),boss:true}));
     }
     if(!f.luanaMoved || f.rivalAssault || f.policeAssault){
@@ -214,8 +213,8 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       }
       if(!f.ridgeEast&&!f.ridgeCommitted&&inside)actions.push(openEast);
       if(inside && !f.ridgeNoiseOff)actions.push(act(gen,"Switch off the yard alarm",c=>{c.state.flags.ridgeNoiseOff=true;c.say("Léo","The yard’s gone quiet. Farofa can hear me now.");c.save();}));
-      if(inside && !f.farofaFree)actions.push(freeDog);
-      if(inside && f.tomeKey && !f.luanaFree)actions.push(freeGirl);
+      if(f.rivalAssault && !f.farofaFree)actions.push(freeDog);
+
       if(f.rivalAssault && f.tomeKey && !f.ridgeSafe)actions.push(openSafe);
       return actions;
     },
@@ -242,7 +241,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       if(f.paymentVisit&&!f.paymentMeeting&&ctx.player.z>=compoundGate.z)delete f.paymentVisit;
       set.openDoors(!!(f.ridgeFront||f.paymentVisit),!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
       if(dog){
-        dog.visible=!f.ransomPaid;
+        dog.visible=!f.ransomPaid&&!f.poolScene;
         if(ctx.state.ending==="deadline" && !untieFarofa && mixer)untieFarofa=tieFarofa(dog,mixer);
         else if(ctx.state.ending!=="deadline" && untieFarofa){untieFarofa();untieFarofa=undefined;}
         mixer?.update(dt);
@@ -267,7 +266,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       const deadlineParty=ctx.state.ending==="deadline";
       const together=inSuite(ctx);
       if(luana){
-        luana.root.visible=!deadlineParty&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
+        luana.root.visible=!f.poolScene&&!deadlineParty&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
         if(together)atSuite(luana,"luana");
         else if(!f.luanaFree){luana.gesture=undefined;luana.pose="cower";luana.root.position.set(annex.x,ctx.ground(annex.x,annex.z),annex.z-4.4);}
         if(f.luanaFree){luana.gesture=undefined;luana.pose="idle";luana.root.position.set(dinner.x+1,ctx.ground(dinner.x,dinner.z),dinner.z-.9);}
@@ -277,12 +276,15 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       const within=Math.abs(ctx.player.x-ridge.x)<35.9&&Math.abs(ctx.player.z-ridge.z)<27.8;
       const air=!!f.airRaid&&!!ctx.raidTargets;
       const invited=f.paymentVisit&&f.paymentMeeting&&ctx.state.track==="money";
-      const live=(air||within&&!f.convoyRiding&&!invited)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
+      const secured=assault&&yardSecured(ctx.state.steps);
+      if(rival&&secured&&!f.tomeKey){f.tomeKey=true;ctx.save();}
+      const live=!f.poolScene&&(!secured||air)&&(air||within&&!f.convoyRiding&&!invited)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
       // Rehydrate only surviving hunters when a player resumes in the orbit.
       if(air)while(waves<(ctx.state.steps.raidWaves??0)){spawnWave(ctx,waves++);lastWave=clock;}
       let raised=false;
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];
+        if(g.post.boss&&assault){g.dispose();guards.splice(i,1);continue;}
         if(g.post.boss&&deadlineParty){g.p.root.visible=false;continue;}
         if(g.post.boss&&together){atSuite(g.p,"tome");continue;}
         if(!g.p.health && g.post.boss && !f.tomeKey && !yardSecured(ctx.state.steps)){
@@ -296,42 +298,34 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
           continue;
         }
         if(g.post.boss && !yardSecured(ctx.state.steps) && g.p.health<600)g.p.health=600;
-        const shooting=live && (!air||airDefender(g.post)&&!f.airYardClear) && !(import.meta.env.DEV && f.castVisit) && (!g.post.boss || yardSecured(ctx.state.steps));
+        const shooting=live && (!air||!ctx.scenePending) && (!air||airDefender(g.post)&&!f.airYardClear) && !(import.meta.env.DEV && f.castVisit) && (!g.post.boss || yardSecured(ctx.state.steps));
         const guardTakingHit=g.p.health<(ctx.state.steps[g.post.key]??(g.post.boss?600:100));
         const engaged=g.update(ctx,dt,shooting,air||alarm&&!f.ridgeNoiseOff,compoundBlocks);
         if(engaged)raised=true;
         if(assault && (guardTakingHit||engaged)&&!f.ridgeCommitted){f.ridgeCommitted=true;ctx.save();}
-        if(!f.convoyRiding&&g.post.boss&&assault&&yardSecured(ctx.state.steps)&&g.p.health<=120){
-          f.tomeKey=true;
-          if(police){g.p.health=Math.max(1,g.p.health);f.tomeYielded=true;ctx.say("Tomé","All right. Call your captain. Ask him what time our boat leaves.");}
-          else ctx.say("Léo","He dropped his key and ran! Luana first. Then we go after him.");
-          ctx.save();
-        }
+
       }
       if(air && !f.airYardClear){
         if(!f.raidCasualty && guards.some(g=>airDefender(g.post)&&!g.p.health)){
           f.raidCasualty=true;ctx.say("Coruja lookout","Yard crew’s hit. Tomé?","CORUJAS");
         }
-        if((ctx.state.steps.raidWaves??0)===4 && !guards.some(g=>airDefender(g.post)&&g.p.health>0)){
+        if((ctx.state.steps.raidWaves??0)>=1 && !guards.some(g=>airDefender(g.post)&&g.p.health>0)){
           f.airYardClear=true;ctx.say("Pilot","Yard’s clear. I’m putting you on the pad.","POLICE");ctx.save();
         }
       }
       if((raised||air)&&!alarm){
         alarm=true;
-        if(air && !waves)lastWave=clock-6;
+        if(air && !waves)lastWave=clock-10;
         if(!assault&&!f.luanaMoved){
           f.luanaMoved=true;ctx.say("Tomé","You rang my bell without an invitation. Luana’s on her way to the marina. Come back when you have something to offer.");ctx.save();
         }else if(!air)ctx.say("Coruja lookout",f.ridgeNoiseOff?"I see somebody in the yard!":"Alarme! Movement in the yard!");
       }
-      // The alarm brings the relief: four waves of hunters, from the gate road and the east lane, at 12 s intervals during the orbit and 18 s on foot.
-      if(alarm&&(air||!f.ridgeNoiseOff)&&live&&waves<4&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
+      // One four-person relief van in the police orbit. Existing saves can already have further waves in the yard.
+      if(alarm&&(air||!f.ridgeNoiseOff)&&live&&(!air||!ctx.scenePending)&&waves<(air?1:4)&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
         spawnWave(ctx,waves++);lastWave=clock;
         if(air){
           ctx.state.steps.raidWaves=waves;
           if(waves===1)ctx.say("Tomé","Four to the bell. Where’s my lookout?","CORUJAS");
-          if(waves===2)ctx.say("Pinho","More coming out of the east lane. I count four.","POLICE");
-          if(waves===3)ctx.say("Coruja lookout","Another four off the road. Nobody answers from the bell.","CORUJAS");
-          if(waves===4)ctx.say("Tomé","Last crew, you’re all I’ve got. Somebody answer me.","CORUJAS");
           ctx.save();
         }else if(waves>1)ctx.say("Coruja lookout",waves%2?"More of ours on the road! Box him in!":"Boys on the lane! Push him to the pool!");
       }

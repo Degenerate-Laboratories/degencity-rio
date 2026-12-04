@@ -55,7 +55,7 @@ try {
   const page=await chrome.newPage({viewport:{width:1440,height:900}});
   const errors=[];
   const webgl=process.argv.includes("--webgl");
-  const url=id=>"http://127.0.0.1:4515/?review="+id+(webgl?"&renderer=webgl2":"");
+  const url=id=>(process.env.BASE??"http://127.0.0.1:4515")+"/?review="+id+(webgl?"&renderer=webgl2":"");
   page.setDefaultTimeout(150000);
   page.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});
   const still=async name=>{

@@ -160,6 +160,14 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
       held.quaternion.setFromRotationMatrix(basis.makeBasis(side, up, z)).premultiply(root.getWorldQuaternion(inv).invert());
       held.position.copy(root.worldToLocal(grip));
     },
+    /** Both wrists stay together. Léo can still hold his hands out to Luana. */
+    cuffed(reaching: boolean) {
+      for(const side of ["left","right"]){
+        const out=side==="left"?1:-1;
+        point(side+"UpperArm",side+"LowerArm",out*.1,reaching?-.48:-.95,reaching?.86:.2);
+        point(side+"LowerArm",side+"Hand",-out*.52,reaching?.12:.37,.81);
+      }
+    },
     /** A walker filming on its phone: the right arm raised over the texting clip. */
     film() {
       point("rightUpperArm","rightLowerArm",-.25,-.35,.9);

@@ -1,3 +1,4 @@
+import {raidRecovery,RaidStage} from "../campaign/raid-checkpoint";
 import {aurelioBar,nearBoteco} from "../campaign/rival-places";
 import {kerbParking,rivalParking} from "../campaign/motorcycle-parking";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
@@ -194,7 +195,7 @@ function beginMissions(resuming=false){
     wallet.cash=40;showCash(0);store();
   }
   const state=save.campaign;
-  if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw,state.bikePlace);if(save.stars)heat?.restore(save.stars);}
+  if(resuming){const last=raidRecovery(state)??state.lastPlace??dawn;relocate(last,last.yaw,state.bikePlace);if(save.stars)heat?.restore(save.stars);}
   pillion??=openingPassenger(scene,region);
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
@@ -215,7 +216,7 @@ function beginMissions(resuming=false){
       relocate(at,yaw,parked);state.lastPlace={...at,yaw};store();
     },
     ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
-    pause:on=>{controller.setActive(!on&&!map.open);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
+    pause:on=>{controller.setActive(!on&&!map.open&&!missionShot);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
     restart:keepClues=>{if(qaActive)rewindEntries();const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(dawn);parkBike();beginMissions();store();controller.setActive(true);},
     cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){
@@ -232,7 +233,7 @@ function beginMissions(resuming=false){
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
     shotWaiting:()=>!!missionShot?.waiting,
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
-    shot:(from,to,seconds,asset,sceneryOnly)=>{missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:!sceneryOnly&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
+    shot:(from,to,seconds,asset,sceneryOnly)=>{missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:(!!asset||!sceneryOnly)&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
   });
   Object.assign(globalThis,{__campaign:missions});
   if(travelAssist||replayEnabled)store();
@@ -600,7 +601,7 @@ function frame(time: number) {
   }
   story?.update(dt);
   if(!missionShot||save.campaign?.flags.airRaid)shotRush=false;
-  const shotDt=shotRush?dt*10:dt;
+  const shotDt=shotRush&&!(save.campaign?.flags.convoyRiding&&missions?.talking)?dt*10:dt;
   // A world ending still streams the compound and its kennel while a shot waits for Farofa.
   if(!missionShot?.waiting||missions?.filming)missions?.update(shotDt,missionShot?0:elapsed*hudView.slow);
   if(missions&&save.campaign)lighting.setHour(missions.filmHour??(save.campaign.flags.courierRide?6.2:(6.2+save.campaign.minutes/60)%24));
@@ -801,6 +802,11 @@ function playtestNote(text:string){
   document.body.append(note);setTimeout(()=>note.remove(),1800);
 }
 window.addEventListener("keydown",event=>{
+  const campaign=save.campaign,stage=campaign?.steps.raidCheckpoint;
+  const stagedRaid=campaign?.flags.poolScene||stage===RaidStage.Landed||stage===RaidStage.Door;
+  if(!playtest&&started&&missionShot&&(stagedRaid||campaign?.flags.convoyRiding&&missions?.talking)&&!document.querySelector("dialog[open]")&&event.code==="Space"){
+    event.preventDefault();event.stopImmediatePropagation();if(!event.repeat&&!missionShot.waiting)missions?.skipLine(false);return;
+  }
   if(!playtest||!started||event.repeat||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||map.open||document.querySelector("dialog[open]")||
      (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
   const take=()=>{event.preventDefault();event.stopImmediatePropagation();};
@@ -815,16 +821,21 @@ window.addEventListener("keydown",event=>{
   if(story?.quiet){if(story.advance())take();return;}
   // The ending film takes its own Space. A menu or the phone wheel waits for a pick.
   if(missions?.busy||hudView.busy||venues?.busy||(heat?.health??100)<=0)return;
-  if(encounters.skip()){take();return;}
+
   if(!missions)return;
   if(missionShot){
     // A campaign cutscene: cut the line, stop waiting on the cast, and run the rest of it at ten times speed.
-    take();const skipped=missions.skipLine(false);
-    if(!skipped&&save.campaign?.flags.airRaid)missions.assist();
+    take();
+    if(stagedRaid){
+      if(!missionShot.waiting)missions.skipLine(false);
+      return;
+    }
+    if(missions.skipLine(false)&&!missionShot.waiting)return;
+    if(save.campaign?.flags.airRaid)missions.assist();
     shotRush=true;missionShot.audioOnly=true;missionShot.waiting=false;
     return;
   }
-  if(missions.skipLine()){take();return;}
+  if(missions.skipLine()||encounters.skip()){take();return;}
   if(travelTarget())return;
   take();
   if(missions.objective()?.at===stageDoor&&heat?.stars)heat.wipe();
@@ -833,7 +844,7 @@ window.addEventListener("keydown",event=>{
 },true);
 window.addEventListener("keydown",event=>{
   if(event.code!=="Space"||!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
-     missions?.busy||missionShot||hudView.busy||venues?.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
+     missions?.busy||missions?.talking||missionShot||hudView.busy||venues?.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
      (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
   const target=travelTarget();
   if(!target)return;
@@ -1070,9 +1081,12 @@ async function boot() {
         if(!story?.quiet){wallet.spend(bill);gun?.strip();if(missions&&save.campaign){save.campaign.minutes+=25;lostTill(missions.ctx);missions.ctx.say("Nando","Twenty-five minutes in the clinic. I'm keeping an eye on the time for you.");}store();}
         setTimeout(()=>{
           el("down").hidden=true;chaosSince=performance.now();chaosStars=0;heat?.clear();chopper?.clear();
-          const recovery=save.campaign?.lastPlace;
+          const checkpoint=raidRecovery(save.campaign);
+          const recovery=checkpoint??save.campaign?.lastPlace;
           restartStreet();
-          if(missions&&recovery){relocate(recovery,recovery.yaw);if(save.campaign?.flags.ridgeCommitted)missions.ctx.arm?.();}else travel(district);
+          if(checkpoint&&missions){
+            missions.dispose();missions=undefined;missionShot=undefined;delete el("hud").dataset.cinematic;beginMissions(true);gun?.grant("sidearm");
+          }else if(missions&&recovery){relocate(recovery,recovery.yaw);if(save.campaign?.flags.ridgeCommitted)missions.ctx.arm?.();}else travel(district);
         },2600);
       }});
     weaponDrops=createWeaponDrops(scene,weapon=>{

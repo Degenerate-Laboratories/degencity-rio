@@ -8,6 +8,7 @@ export type Point3 = {x:number;y:number;z:number};
 export type Track = "police" | "rival" | "money";
 export type ShotAsset = () => "ready" | "loading" | "failed";
 export interface CampaignState {
+  raidRadio?:{who:string;text:string;channel:RadioChannel}[];
   opening: "bike" | "crash" | "briefing" | "routes";
   track?: Track;
   flags: Record<string, boolean>;
@@ -38,7 +39,9 @@ export interface CampaignContext {
   makeCall?(who:string,speak:()=>void):void;
   clue(id:string,note:string):void;
   finish(ending:Ending):void;
-  choose(title:string,items:{label:string;pick():void}[],about:string):void;
+  choose(title:string,items:{label:string;pick():void}[],about:string,required?:boolean):void;
+  readonly scenePending?:boolean;
+  holdShot?(seconds:number):void;
   save():void;
   travel(at:Place,yaw?:number,parkedBike?:CampaignState["bikePlace"]):void;
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;
@@ -48,7 +51,7 @@ export interface CampaignContext {
   streetBlocked?(x:number,z:number,r:number):boolean;
   arm?():void;
   soundEnabled?():boolean;
-  raidTargets?:{eye:Point3;van:Point3;hit():void};
+  raidTargets?:{eye:Point3;van:Point3;hit():void;officerHit?():Point3|undefined};
   mountedRound?(eye:Point3,direction:Point3,muzzle:Point3):void;
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
   endShot?():void;

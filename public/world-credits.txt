@@ -220,6 +220,12 @@ Models and humanoid rigs created with Meshy 7.1 under its paid customer ownershi
 Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity Rio. Locomotion uses the credited Mixamo clips above.
 Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.
 
+Police raid, pool and helipad action inserts
+DegenCity Rio commissioned these silent shots from frames of its own city, cast and vehicles.
+Source images are in-game Chrome captures. Selected shots use Qwen-Image Edit stills made from those captures. Beast Sulphur-3 generated the motion in ten-second takes.
+Game files: public/film/cutscenes/raid-{gate,yard}.mp4, public/film/cutscenes/pool-{release,cuffs}.mp4 and public/film/endings/clips/police-{cuffs,payment,boarding,kiss,away}.mp4.
+The helipad dialogue uses the existing Pioneer and ElevenLabs cast. The original Ferraz dog line and the cell and yacht recordings are retained in public/film/endings/audio/police-15a9d1d48de01a98.ogg.
+
 DegenCity Rio original instrumental score
 Generated 4 December 2026 with ElevenLabs Music v2.5 from original composition prompts under the active Creator plan. No reference recordings were supplied. The game edits use stereo Ogg Opus.
 Licence: ElevenLabs Music Terms, 9 October 2026, sections 4.1 and 4.7 and Exhibit A. Creator permits online and offline commercial synchronization in qualifying indie games. https://elevenlabs.io/music-terms

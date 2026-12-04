@@ -1,3 +1,4 @@
+import {landing,poolDoor,RaidStage} from "./raid-checkpoint";
 import {beteSite,copaErrandNote,kitchen,lidoKerb,lidoSite,printer,radio,sabiaSite,vans,workplaceMark} from "../world/copa-workplaces";
 import {rivalParking} from "./motorcycle-parking";
 import {endingNames} from "./quest-outline";
@@ -114,9 +115,9 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "police:raid":
       police(compoundGate,PoliceStep.Convoy);
       Object.assign(campaign.flags,{convoyRiding:true,raidGateStart:true,ridgeCommitted:true,raidScanner:true,convoyRadio:true,convoyGate:true});break;
-    case "ending:yacht":
+    case "ending:police":case "ending:yacht":
       policeAfterTerrace(terrace,PoliceStep.Party);
-      Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});break;
+      Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});campaign.ending="police";break;
     case "rival":rival(aurelioBar,0);break;
     case "rival:envelope":rival(kitchen,1);arm();break;
     case "rival:radio":rival(radio,2);cash=1540;arm();break;
@@ -124,15 +125,15 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "rival:tickets":rival(printer,4);cash=3540;arm();break;
     case "rival:rescue":rival(tunnel,6);arm();campaign.steps.rescueUntil=95;break;
     case "police:yard":case "police:boss":case "police:terrace":
-      police(id==="police:yard"?compoundGate:terrace,PoliceStep.Assault);campaign.flags.ridgeFront=true;
-      if(id!=="police:yard"){
-        for(const name of ["bell","cars","yard","hall"])campaign.steps["ridge-"+name]=0;
-        collectedPhoto();
-      }
+      police(id==="police:yard"?landing:id==="police:boss"?poolDoor:terrace,PoliceStep.Assault);
+      Object.assign(campaign.flags,{ridgeFront:true,gateCrushed:true,airYardClear:true});
+      for(const key of compoundGuardKeys)campaign.steps[key]=0;
+      campaign.steps.raidCheckpoint=id==="police:yard"?RaidStage.Landed:id==="police:boss"?RaidStage.Door:RaidStage.After;
+      if(id!=="police:yard")collectedPhoto();
       if(id==="police:terrace"){clearYard();campaign.flags.tomeYielded=true;}
       break;
     case "rival:kennel":case "rival:yard":case "rival:boss":case "rival:annex":
-      rival(id==="rival:annex"?annex:id==="rival:boss"?terrace:kennel,9);
+      rival(id==="rival:annex"||id==="rival:boss"?poolDoor:kennel,9);
       Object.assign(campaign.flags,{ridgeCommitted:true,ridgeEast:true,farofaFree:id!=="rival:kennel"});
       if(id==="rival:boss"||id==="rival:annex"){
         for(const name of ["bell","cars","yard","hall"])campaign.steps["ridge-"+name]=0;
@@ -141,7 +142,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       if(id==="rival:annex")clearYard();
       break;
     case "rival:face":case "rival:decision":
-      rival(tableArrival,9);clearYard();collectedPhoto();
+      rival(poolDoor,9);clearYard();collectedPhoto();
       Object.assign(campaign.flags,{ridgeEast:true,luanaFree:true,farofaFree:true});
       campaign.steps.rival=id==="rival:face"?9:10;break;
     case "rival:suv":rival(tunnel,5);arm();break;
@@ -202,5 +203,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       return {...existing,kit:[...kit,{id:weapon,ammo,reserve:ammo*4}]};
     }
   }
+  if((campaign.flags.rivalAssault||campaign.flags.policeAssault)&&Math.hypot(at.x-terrace.x,at.z-terrace.z)<45)
+    campaign.bikePlace={x:compoundGate.x+2.4,z:compoundGate.z+4,yaw:0};
   return {campaign:{...campaign,lastPlace:at},cash,kit};
 }

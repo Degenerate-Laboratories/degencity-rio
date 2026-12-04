@@ -87,7 +87,7 @@ try{
   }
   await replay("Luana steps between you","Aurélio");
   await interact("Decide whether Tomé lives");
-  await page.getByRole("button",{name:"Don’t kill Tomé · go home with Farofa"}).click();
+  await page.getByRole("button",{name:"Spare Tomé · go home with Farofa"}).click();
   await page.locator('.ending-film[data-ending="rival-spare"] [data-control="leave"]').click();
   await page.getByRole("button",{name:"Quest progression",exact:true}).click();
   await replay("Luana steps between you","Aurélio");
