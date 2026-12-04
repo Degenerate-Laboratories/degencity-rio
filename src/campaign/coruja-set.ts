@@ -2,7 +2,7 @@ import {furnishCorujaHouse} from "./coruja-house";
 import {buildCourtyard} from "./coruja-courtyard";
 import * as T from "three/webgpu";
 import { VenueKit } from "../world/venue-kit";
-import {corujaSite,parcelHeight,poolLanding,officeLanding,annexLanding,kennelLanding} from "../world/coruja-site";
+import {corujaSite,eastStair,parcelHeight,poolLanding,officeLanding,annexLanding,kennelLanding} from "../world/coruja-site";
 import { region } from "../world/regional";
 import type { Place } from "./types";
 
@@ -54,6 +54,7 @@ export function makeRidgeSet() {
   // Floodlights over the lane, lanterns along the house and kennel. The nearest pair
   // of real lamps is selected below; the others keep their glass visible from afar.
   const lamps:[[number,number,number],number][]=[
+    [[-34.4,4.6,29.4],0xffe0ae],[[35.7,3.6,8.3],0xffcc93],[[-30.9,3.3,11.7],0xffd7a0],
     [[-24,4.1,20.4],0xffc783],[[-9.5,4.6,9],0xffce9b],[[23,3.45,12],0xfeba7a],
     [[-3.35,4.0,-12],0xffcc86],[[6,3.12,-6.7],0xffe9ab],[[15,2.75,-15.7],0xffd998],
     [[21,4.1,-8],0xffc386],[[-18.4,3.7,-20],0xffad66],
@@ -89,13 +90,32 @@ export function makeRidgeSet() {
   k.part("column","glass",0x476b3b,-17,.99,-20.8,.12,.38,.12);
   // A continuous stepped path from the last district lane to the east wicket.
   k.elevation=0;
+  // The sill covers the edge of the yard slab and slopes down to the lane.
+  const sillWidth=8.8,sillRun=3.8,sillZ=28+sillRun/2;
+  const sillY=(z:number)=>-.32*Math.max(0,Math.min(1,(z-28)/sillRun));
+  k.part("box","mineral",0xb7a897,-29.5,sillY(sillZ)-.67,sillZ,
+    sillWidth,1.34,Math.hypot(sillRun,.32),Math.atan2(.32,sillRun));
+  k.floor(-29.5,sillZ,sillWidth,sillRun,(_x,z)=>sillY(z));
   const startY=parcelHeight(36,6);
-  const footX=56,footZ=9,footY=region.terrainHeight(ridge.x+footX,ridge.z+footZ)-deckY;
-  const stepCount=Math.max(25,Math.ceil(Math.abs(footY-startY)/.18));
-  for(let i=0;i<=stepCount;i++){
-    const f=i/stepCount,x=36+(footX-36)*f,z=6+(footZ-6)*f,y=startY+(footY-startY)*f;
-    const run=(footX-36)/stepCount+.02;
-    k.box(i%3?0xb5a588:0x9c886d,x,y-.18,z,run,.36,2.5);k.floor(x,z,run,2.5,y);
+  const {x:stairX,streetZ,landingZ,width}=eastStair;
+  // Finish the flight at the near edge of the mapped carriageway. Keep a
+  // level turning landing beside the open wicket and a full tread at the kerb.
+  const topZ=streetZ+2.45,bottomZ=landingZ-width/2;
+  const streetY=region.groundHeight(ridge.x+stairX,ridge.z+streetZ)-deckY;
+  function tread(x:number,z:number,w:number,d:number,y:number){
+    k.box(0xbba991,x,y-.6,z,w,1.2,d);k.floor(x,z,w,d,y);
+  }
+  tread((36+stairX+width/2)/2,landingZ,stairX+width/2-36,width,startY);
+  const count=Math.ceil(Math.abs(streetY-startY)/.17),run=(bottomZ-topZ)/count;
+  for(let i=0;i<count;i++){
+    const y=startY+(streetY-startY)*(i+1)/count;
+    tread(stairX,bottomZ-(i+.5)*run,width,run+.001,y);
+  }
+  const railX=stairX+width/2;
+  k.beam(iron,[railX,startY+.9,bottomZ],[railX,streetY+.9,topZ],.035);
+  for(const f of [0,.5,1]){
+    const z=bottomZ+(topZ-bottomZ)*f,y=startY+(streetY-startY)*f;
+    k.beam(iron,[railX,y,z],[railX,y+.9,z],.03);
   }
   const set=k.finish({...ridge,y:deckY,yaw:0});
   set.group.name="Alto da Coruja";

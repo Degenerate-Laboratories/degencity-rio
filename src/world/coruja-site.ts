@@ -8,7 +8,8 @@ export function siteDistance(x:number,z:number){
 export function overlapsCorujaLot(ring:ReadonlyArray<readonly [number,number]>){
   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
   for(const [x,z] of ring){minX=Math.min(x,minX);maxX=Math.max(x,maxX);minZ=Math.min(z,minZ);maxZ=Math.max(z,maxZ);}
-  return minX<corujaSite.x+36.6&&maxX>corujaSite.x-36.6&&minZ<corujaSite.z+28.6&&maxZ>corujaSite.z-33.4;
+  const stair=minX<corujaSite.x+eastStair.x+1.4&&maxX>corujaSite.x+36&&minZ<corujaSite.z+7.4&&maxZ>corujaSite.z+eastStair.streetZ;
+  return stair || minX<corujaSite.x+36.6&&maxX>corujaSite.x-36.6&&minZ<corujaSite.z+28.6&&maxZ>corujaSite.z-33.4;
 }
 
 // Elevations above the gate sill. The west stair lane climbs to the pool.
@@ -37,4 +38,12 @@ export function parcelHeight(x:number,z:number){
     }
   }
   return contour(contours[contours.length-1]);
+}
+
+// Local metres. The east wicket turns uphill onto Rua Dom Hélder Câmara.
+export const eastStair={x:40,streetZ:-2.8,landingZ:6,width:2.5};
+export function gateOpening(x:number,z:number){
+  const lx=x-corujaSite.x,lz=z-corujaSite.z;
+  return (Math.abs(lx+29.5)<5.4 && lz>=27 && lz<=42)
+    || (Math.abs(lx-eastStair.x)<2.2 && lz>=eastStair.streetZ-1 && lz<=7.5);
 }

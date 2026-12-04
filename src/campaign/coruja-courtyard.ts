@@ -159,7 +159,7 @@ export function buildCourtyard(k:VenueKit){
     const run=(from-to)/n;
     for(let i=0;i<n;i++){
       const z=from-(i+.5)*run,y=lo+(hi-lo)*(i+1)/n+.022;
-      skin.block(m.cement,-29,y-.24,z,3.25,.24,run,m.laje);
+      skin.block(m.cement,-29,y-.24,z,3.25,.24,run,m.cement);
       k.floor(-29,z,3.25,run+.001,y);
     }
     for(const side of [-1,1]){

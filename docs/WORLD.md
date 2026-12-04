@@ -75,7 +75,7 @@ The exposed Urca-facing rock bands and their variations in brightness follow the
 
 ### Alto da Coruja
 
-Tomé’s fictional home occupies a block within the built-up part of Babilônia in Leme. From the street gate, the western stair climbs 12.6 metres to the pool. Five adjoining houses face the courtyard pool. The west house has an upper bedroom and a covered timber gallery. The south exterior stair gives the bedroom and the pool a continuous walking route. The existing cast can be framed together upstairs before the assault or departure. In a local development game, open `?visit=corujas&start=1` at the pool or `?visit=suite&start=1` inside the bedroom. Press F at the bedroom arrival to view the two characters.
+Tomé’s fictional home occupies a block within the built-up part of Babilônia in Leme. The gate sill opens across the retaining bank toward Rua Doutor Vitorino. The east wicket has a turning landing and a short flight to Rua Dom Hélder Câmara. Lamps at both openings and on the middle landing light the approaches at night. From the street gate, the western stair climbs 12.6 metres to the pool. Five adjoining houses face the courtyard pool. The west house has an upper bedroom and a covered timber gallery. The south exterior stair gives the bedroom and the pool a continuous walking route. The existing cast can be framed together upstairs before the assault or departure. In a local development game, open `?visit=corujas&start=1` at the pool or `?visit=suite&start=1` inside the bedroom. Press F at the bedroom arrival to view the two characters.
 
 ### Morro da Urca to Pão de Açúcar
 

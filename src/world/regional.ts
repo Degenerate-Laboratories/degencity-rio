@@ -1,4 +1,4 @@
-import {corujaSite,siteDistance,parcelHeight} from "./coruja-site";
+import {corujaSite,eastStair,siteDistance,parcelHeight} from "./coruja-site";
 import {HillsideGrade,pathSurface} from "./hillside-grade";
 import {inBabilonia,babiloniaRoadWidths} from "./babilonia";
 import {babiloniaGround} from "./babilonia-relief";
@@ -287,6 +287,28 @@ export class Region {
       if(blend>0){
         const terrace=this.corujaGrade+parcelHeight(x-corujaSite.x,z-corujaSite.z);
         h+=(terrace-h)*blend;
+      }
+    }
+    // Cut the bank under the east flight and its turning landing. The street
+    // retains its own transverse grade right up to the head of the stairs.
+    if(graded && this.corujaGrade!==undefined){
+      const lx=x-corujaSite.x,lz=z-corujaSite.z;
+      if(lx>=34 && lx<eastStair.x+4 && lz>eastStair.streetZ-3 && lz<9){
+        const lane=this.babiloniaLanes.project(corujaSite.x+eastStair.x,corujaSite.z+eastStair.streetZ)!;
+        const t=clamp((eastStair.landingZ-eastStair.width/2-lz)/(eastStair.landingZ-eastStair.width/2-eastStair.streetZ-2.45));
+        const low=this.corujaGrade+parcelHeight(36,6),cut=low+(pathSurface(lane.section,lane.station)-low)*t;
+        const side=lz>=eastStair.landingZ-eastStair.width/2?Math.max(0,lx-eastStair.x):Math.abs(lx-eastStair.x);
+        h+=(Math.min(h,cut-.47)-h)*(1-smooth((side-eastStair.width/2-.8)/1.6));
+      }
+    }
+    // Where the small lanes meet Doutor Vitorino the through street takes
+    // precedence across its width. Its asphalt triangles and kerbs span the junction.
+    if(graded && this.grade && x>980 && x<1064 && z>4970 && z<5051){
+      const road=this.nearbyRoad(x,z,true),s=road.s;
+      if(s?.road.id==="way/233926521/0"){
+        const y=this.grade.height(s.road,s.along+road.t*s.length);
+        const blend=(1-smooth((road.distance-s.road.width/2-1)/2))*smooth(Math.min(x-980,1064-x,z-4970,5051-z)/8);
+        h+=(y-h)*blend;
       }
     }
     const shore=shoreDistance(x,z),sand=shore<SHORE?shoreSand(x,z):0,beach=.12+.055*shore;
