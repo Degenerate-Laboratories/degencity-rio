@@ -52,7 +52,7 @@ build-public:
 	npm run build:public
 
 preview:
-	npm run preview
+	npm run preview $(if $(filter command line,$(origin PORT)),-- --port $(PORT) --strictPort)
 
 preview-review:
 	npm run preview:review
@@ -322,3 +322,9 @@ check-crew-sheets:
 .PHONY: crew-review
 crew-review:
 	python3 scripts/check-crew-sheets.py --write-review
+
+.PHONY: check-ransom-ending
+check-ransom-ending: PORT=4517
+check-ransom-ending: OUT=test-results/ransom/after
+check-ransom-ending:
+	node scripts/check-ransom-ending.mjs $(BASE) "$(OUT)" "$(RENDERER)"
