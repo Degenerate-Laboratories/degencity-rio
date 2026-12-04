@@ -473,3 +473,16 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Nando | Chegou inteiro? Quase. Tá pago. | Indexed | nando-3 |
 | Nando | Tá maluco? Vem com a polícia atrás de você? Some primeiro. | Indexed | Job response |
 | Street witness | Alô, polícia? Tem um maluco aqui! | Missing · speaker not cast | Witness call |
+
+## Pioneer incident
+
+Pioneer's Speech and Face API describes HTTP 502 as a speech or face backend that could not complete the request. It uses HTTP 400 for unknown voice IDs and bad input. The accessible service checkout did not contain the speech handler or logs for the incident. The 502s stopped after the owner's restart. The gateway status and recovery point to an upstream availability failure. The exact worker fault is unverified.
+
+After the restart, each of the three affected voices and one working control received the same short request (`Bom dia.`, 62 JSON bytes including the voice ID, spaced at least one second apart). Each returned mono 48 kHz WAV via the same endpoint. All four requests used the locked candidate IDs already selected in `ROLES`.
+
+| Speaker | Locked candidate | HTTP | Response bytes | Seconds |
+| --- | --- | ---: | ---: | ---: |
+| Ferraz | `ferraz/A` | 200 | 76,844 | 0.80 |
+| Pinho | `beto/A` | 200 | 76,844 | 0.80 |
+| Coruja lookout | `caio/A` | 200 | 92,204 | 0.96 |
+| Duda (control) | `duda/A` | 200 | 107,564 | 1.12 |
