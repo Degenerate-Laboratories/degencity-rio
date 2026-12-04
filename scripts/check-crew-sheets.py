@@ -5,6 +5,7 @@ import hashlib
 import json
 from collections import defaultdict
 from datetime import datetime
+from html import escape
 from pathlib import Path
 
 from PIL import Image
@@ -66,12 +67,64 @@ def check_collection(root, sheets):
             raise ValueError(f"Unmatched dress reference for Bastos {candidate}")
 
 
+def render_review(sheets):
+    groups = defaultdict(list)
+    for sheet in sheets:
+        group = "bastos" if sheet["id"].startswith("bastos-") else sheet["id"]
+        groups[group].append(sheet)
+
+    navigation = []
+    sections = []
+    for group, rows in groups.items():
+        name = escape(rows[0]["character"])
+        role = "Police chief" if group == "bastos" else escape(rows[0]["role"])
+        navigation.append(f'<a href="#{group}">{name}</a>')
+        options = []
+        for letter in sorted({row["candidate"] for row in rows}):
+            pair = [row for row in rows if row["candidate"] == letter]
+            figures = []
+            for row in pair:
+                title = escape(row["title"])
+                file = escape(row["file"])
+                alt = f"{name}, candidate {letter}, {title}, full-body front T-pose"
+                caption = f'<figcaption>{escape(row["role"])} · {title}</figcaption>' if len(pair) > 1 else ""
+                figures.append(
+                    f'<figure><a href="{file}" target="_blank" rel="noopener" data-sha256="{row["sha256"]}">'
+                    f'<img src="{file}" width="{row["width"]}" height="{row["height"]}" alt="{alt}"></a>'
+                    f'{caption}</figure>'
+                )
+            label = f"Candidate {letter}"
+            if len(pair) == 1:
+                label += " · " + escape(pair[0]["title"])
+            # Changed artwork invalidates the saved choice, including either half of a uniform pair.
+            value = "-".join(row["sha256"] for row in pair)
+            options.append(
+                '<article>' + "".join(figures) +
+                f'<label><input type="radio" name="{group}" value="{value}" data-letter="{letter}">{label}</label></article>'
+            )
+        sections.append(
+            f'<section id="{group}" aria-labelledby="title-{group}"><div class="role">{role}</div>'
+            f'<h2 id="title-{group}">{name}</h2><p>{escape(rows[0]["brief"])}</p>'
+            f'<div class="choices" role="radiogroup" aria-labelledby="title-{group}">{"".join(options)}</div></section>'
+        )
+    template = Path(__file__).with_name("crew-review.html").read_text(encoding="utf-8")
+    return template.replace("{{NAV}}", "\n".join(navigation)).replace("{{CAST}}", "\n".join(sections))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--write-review", action="store_true", help="Rebuild the offline review page")
     args = parser.parse_args()
     sheets = json.loads((args.root / "crew-sources.json").read_text(encoding="utf-8"))["images"]
     check_collection(args.root, sheets)
+    expected = render_review(sheets)
+    page = args.root / "crew-review.html"
+    if args.write_review:
+        page.write_text(expected, encoding="utf-8")
+    if not page.is_file() or expected != page.read_text(encoding="utf-8"):
+        raise ValueError("Review page is missing or stale. Run make crew-review.")
+    print(f"Verified the offline review page and {len(sheets)} PNG links.")
     print(f"Verified {len(sheets)} PNGs, generation records and both Bastos wardrobes.")
 
 

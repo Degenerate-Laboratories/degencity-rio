@@ -309,3 +309,7 @@ check-campaign-money:
 .PHONY: check-crew-sheets
 check-crew-sheets:
 	python3 scripts/check-crew-sheets.py
+
+.PHONY: crew-review
+crew-review:
+	python3 scripts/check-crew-sheets.py --write-review
