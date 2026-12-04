@@ -38,6 +38,8 @@ export function createDialogueVoice(muted: () => boolean) {
       else if (clip.bytes) decoding = true, void ctx.decodeAudioData(clip.bytes.slice(0)).then(buffer => { clip.buffer = buffer; clip.bytes = undefined; play(buffer); }).catch(() => { if (id === said) decoding = false; });
       return clip.seconds * 1000;
     },
+    /** Cut whatever line is playing (and cancel one still decoding): used when the player goes down mid-sentence. */
+    stop() { said++; current?.stop(); current = started = undefined; decoding = false; },
     /** Seconds into the clip now being heard, for a face that moves with it: 0 while it decodes, undefined when no clip is coming or the audio is not running. */
     time() {
       const ctx = output?.context as AudioContext | undefined;
