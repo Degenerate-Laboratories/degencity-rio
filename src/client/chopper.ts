@@ -1,8 +1,9 @@
 // The police helicopter: out from three stars. It flies in from a distance, circles the player about 35 m up with
 // its door gunner facing in, and fires bursts from a rotary gun whenever it has a clear line. It can be shot down:
-// it spins in, explodes and another one comes out half a minute later if the heat is still up. A low-poly airframe
-// drawn in code, white with a navy band and no markings.
+// it spins in, explodes and another one comes out half a minute later if the heat is still up.
 import * as T from "three/webgpu";
+import {airframe} from "./assets/dopa/airframe";
+export {airframe};
 
 type V3 = { x: number; y: number; z: number };
 export interface ChopperWorld {
@@ -23,45 +24,9 @@ const tough = 24, burstRounds = 14, orbit = 36, altitude = 34;
  * buildings heights when this matters. */
 const roofs = 30;
 
-export function airframe(openDoor=false) {
-  const g = new T.Group(), white = new T.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.35, metalness: 0.3 });
-  const navy = new T.MeshStandardMaterial({ color: 0x15264d, roughness: 0.45, metalness: 0.3 }), dark = new T.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.6, metalness: 0.5 });
-  const glass = new T.MeshStandardMaterial({ color: 0x0b1420, roughness: 0.05, metalness: 0.9, envMapIntensity: 2 });
-  const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => { const m = new T.Mesh(geometry, material); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
-  if(openDoor){
-    // Enclose the cockpit and tail bulkhead. The cabin between them has a floor, roof and open starboard side.
-    add(new T.SphereGeometry(1,16,12).scale(1.14,1.02,1.15),white,0,.02,-1.42);
-    add(new T.SphereGeometry(1,16,12).scale(1.12,.98,1.20),white,0,0,1.50);
-    add(new T.BoxGeometry(2.28,.16,2.9),white,0,.97,0);
-    add(new T.BoxGeometry(2.28,.16,3.1),navy,0,-.80,0);
-    add(new T.BoxGeometry(.12,1.7,2.8),navy,-1.05,.08,0);
-    for(const z of [-1.16,1.12])add(new T.BoxGeometry(.12,1.79,.13),dark,1.05,.10,z);
-    add(new T.BoxGeometry(.65,.14,.72),dark,.30,-.28,.03);
-  }else add(new T.SphereGeometry(1, 14, 10).scale(1.15, 1.05, 2.3), white, 0, 0, 0);
-  add(new T.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.05, 0.85, 1.3).rotateX(-Math.PI / 2.6), glass, 0, 0.15, -1.35);
-  if(!openDoor)add(new T.BoxGeometry(2.36, 0.34, 3.6), navy, 0, -0.25, 0.1);
-  add(new T.CylinderGeometry(0.14, 0.3, 5.2, 8).rotateX(Math.PI / 2), white, 0, 0.25, 4.3);
-  add(new T.BoxGeometry(0.1, 1.3, 0.8), navy, 0, 0.85, 6.6);
-  add(new T.BoxGeometry(1.6, 0.08, 0.5), navy, 0, 0.3, 6.1);
-  for (const side of [-1, 1]) {
-    add(new T.BoxGeometry(0.1, 0.1, 3.4), dark, side * 0.95, -1.35, 0);
-    add(new T.BoxGeometry(0.08, 0.5, 0.08), dark, side * 0.85, -1.1, -0.8);
-    add(new T.BoxGeometry(0.08, 0.5, 0.08), dark, side * 0.85, -1.1, 0.9);
-  }
-  add(new T.CylinderGeometry(0.12, 0.16, 0.5, 8), dark, 0, 1.25, 0);
-  const rotor = new T.Group(), blade = new T.BoxGeometry(0.32, 0.04, 9.6);
-  rotor.add(new T.Mesh(blade, dark), new T.Mesh(blade.clone().rotateY(Math.PI / 2), dark));
-  rotor.position.y = 1.5; g.add(rotor);
-  const tail = new T.Group();
-  tail.add(new T.Mesh(new T.BoxGeometry(0.04, 1.5, 0.16), dark), new T.Mesh(new T.BoxGeometry(0.04, 0.16, 1.5), dark));
-  tail.position.set(0.12, 0.9, 6.8); g.add(tail);
-  const red = new T.MeshBasicMaterial({ color: 0xff2a2a, toneMapped: false }), blue = new T.MeshBasicMaterial({ color: 0x2a6bff, toneMapped: false });
-  const beacons = [add(new T.SphereGeometry(0.12, 6, 4), red, -0.5, -0.8, -1.6), add(new T.SphereGeometry(0.12, 6, 4), blue, 0.5, -0.8, -1.6)];
-  return { g, rotor, tail, beacons, parts: [white, navy, dark, glass, red, blue] };
-}
-
 export function createChopper(scene: T.Scene, world: ChopperWorld) {
-  const frame = airframe(), body = frame.g;
+  const frame = airframe(false,true), body = frame.g;
+  frame.rotorBlur(1);
   // The searchlight stays in the scene, dark when unused: adding or hiding a light makes WebGPU rebuild every
   // material in view, a stall of seconds.
   const light = new T.SpotLight(0xf2f6ff, 0, 140, 0.22, 0.5, 1.2);
@@ -161,6 +126,6 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
       if (--hp <= 0) { phase = "falling"; vel.y = 2; world.downed(); }
     },
     clear() { phase = "gone"; body.visible = false; light.intensity = 0; wait = 0; },
-    dispose() { body.removeFromParent(); light.removeFromParent(); light.target.removeFromParent(); frame.parts.forEach(m => m.dispose()); body.traverse(n => (n as T.Mesh).geometry?.dispose()); },
+    dispose() { frame.dispose(); light.removeFromParent(); light.target.removeFromParent(); },
   };
 }

@@ -66,8 +66,9 @@ export function raidHelicopter(ctx: CampaignContext) {
   function update(c:CampaignContext,dt:number,position:T.Vector3,focus:T.Vector3,aboard:boolean){
     const dx=focus.x-position.x,dz=focus.z-position.z;
     const facing=Math.atan2(-dz,dx);
-    body.position.copy(position);body.rotation.y=facing;
-    time+=dt;frame.rotor.rotation.y+=dt*35;frame.tail.rotation.x+=dt*47;
+    body.position.copy(position);body.rotation.set(0,facing,0,"YXZ");
+    frame.restOnGear(c.ground);
+    time+=dt;frame.rotorBlur(aboard?1:0);frame.rotor.rotation.y+=dt*(aboard?35:1.5);frame.tail.rotation.x+=dt*(aboard?47:2);
     frame.beacons.forEach((b,i)=>{b.visible=Math.floor(time*4+i)%2===0;});
     body.updateMatrixWorld();
     body.localToWorld(from.set(.94,.62,.17));
@@ -122,12 +123,12 @@ export function raidHelicopter(ctx: CampaignContext) {
     const line=c.state.flags.airYardClear?"Yard clear · landing":!fighting?"Observe the column":hot?"Overheated · cooling":held&&spin<.82?"Spinning up":held?"Firing":"Mouse aim · hold to fire";
     status.data=line+"  "; panel.dataset.state=hot?"hot":fighting?"live":"observe";
   }
-  return {update,eye:from,hit(){kick=1;},dispose(){
+  return {update,eye:from,roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){if(!seat)frame.roadUsers(out);},hit(){kick=1;},dispose(){
     disposed=true;stopMotor();events.abort();panel.remove();
     if(seat&&document.pointerLockElement===canvas)document.exitPointerLock();
     for(const e of brass)e.mesh.removeFromParent();shellGeo.dispose();brassMat.dispose();
     flash.geometry.dispose();flash.material.dispose();
     cradle.removeFromParent();body.removeFromParent();
-    body.traverse(n=>(n as T.Mesh).geometry?.dispose());frame.parts.forEach(m=>m.dispose());
+    frame.dispose();
   }};
 }

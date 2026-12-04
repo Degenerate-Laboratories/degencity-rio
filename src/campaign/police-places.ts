@@ -1,6 +1,7 @@
 import {mark} from "./coruja-set";
 import {raidMusterStreet} from "./place-names";
-import type { Place } from "./types";
+import {Step} from "./police";
+import type { CampaignState, Place } from "./types";
 
 export const policeStation: Place = { name: "DOPA · Posto 6", x: -739, z: 6412 };
 export const stationDesk: Place = { name: "Ferraz’s desk", x: -741, z: 6414.2 };
@@ -8,9 +9,18 @@ export const interview: Place = { name: "DOPA · sala de depoimento", x: policeS
 export const cell: Place = { name: "Holding cell", x: -736.2, z: 6410 };
 export const stationExit: Place = { name: "DOPA · entrance", x: -739, z: 6418.4 };
 // The raid column forms on Rua Gustavo Sampaio in Leme, at the foot of Babilônia: 1.26 km by road to the compound gate.
-export const muster: Place = { name: raidMusterStreet+" · the raid column", x: 637, z: 5401 };
+export const muster: Place = { name: raidMusterStreet+" · the raid column", x: 633, z: 5404 };
 export const helicopterDoor: Place = {name:"DOPA helicopter · open side door",x:muster.x,z:muster.z+3.5};
 export const policePad: Place = mark(27,-12,"Alto da Coruja helipad");
+
+// Three wheels on the same terrace, with the tail clear of the annex.
+export const policeTouchdown: Place = mark(30,-13,"Alto da Coruja · aircraft stand");
+
+/** Traffic's initial fill can run before the helicopter or its stop points exist. */
+export function aircraftStandOccupied(s:CampaignState|undefined,x:number,z:number){
+  if(!s||s.flags.policeClosed||s.flags.convoyRiding)return false;
+  return (s.steps.policeStep===Step.Muster||s.steps.policeStep===Step.Convoy) && Math.hypot(x-muster.x,z-muster.z)<13;
+}
 
 // Surveyed from the local avenue centerline. The march occupies the seaside
 // promenade, outside the opposing carriageways. Distances are metres marched.
