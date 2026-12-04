@@ -204,7 +204,7 @@ async function offline(){
     }
     return info;
   });
-  assert.ok(decoded.every(v=>v.width===960&&v.duration>1&&v.duration<5));console.log("PASS offline reload, muted mouth playback and normal controls",decoded);
+  assert.ok(decoded.every(v=>v.width===960&&v.duration>=(["release","cuffs"].includes(v.name)?8:1)));console.log("PASS offline reload, muted mouth playback and normal controls",decoded);
   await page.context().close();
 }
 try{

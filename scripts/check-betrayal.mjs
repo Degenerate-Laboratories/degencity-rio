@@ -4,7 +4,10 @@ import {copyFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {chromium} from "@playwright/test";
 
 const [base="http://127.0.0.1:4510",out="test-results/betrayal",mode="online"]=process.argv.slice(2);
-const photoAt={"police-kiss":3.45,"police-boarding":2.55,"police-payment":2.35,"police-cuffs":2.25,"police-away":2.15,"raid-gate":2.9,"raid-yard":2.4};
+const photoAt={
+  "raid-gate":6.7,"raid-yard":7.7,"pool-release":9.2,"pool-cuffs":9.1,
+  "police-cuffs":8.9,"police-payment":7.6,"police-boarding":9.1,"police-kiss":6.7,"police-away":9.4,
+};
 const expected=["raid-gate","raid-yard","pool-release","pool-cuffs","police-cuffs","police-payment","police-boarding","police-kiss","police-away"];
 mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
@@ -23,15 +26,28 @@ try{
         e.preventDefault();e.stopImmediatePropagation();
       }
     },true);
+    document.addEventListener("ended",e=>{
+      const v=e.target;
+      if(!(v instanceof HTMLVideoElement)||!v.currentSrc)return;
+      const name=new URL(v.currentSrc).pathname.split("/").pop().replace(/\.mp4$/,"");
+      const record=window.takes[name];
+      if(record){
+        record.ended=true;
+        record.played=Array.from({length:v.played.length},(_,i)=>[v.played.start(i),v.played.end(i)]);
+      }
+    },true);
+    const observed=new WeakMap();
     document.addEventListener("playing",e=>{
       const v=e.target;
       if(!(v instanceof HTMLVideoElement))return;
       const name=new URL(v.currentSrc).pathname.split("/").pop().replace(/\.mp4$/,"");
+      if(observed.get(v)===name)return;
+      observed.set(v,name);
       const record=window.takes[name]??={scene:v.closest("dialog")?.dataset.scene??"campaign",playing:true,frames:0,lastTime:0};
       function frame(_now,info){
         if(!v.isConnected||!v.currentSrc.endsWith("/"+name+".mp4"))return;
         if(v.checkVisibility()&&info.mediaTime>0){
-          record.frames++;record.lastTime=info.mediaTime;record.width=v.videoWidth;
+          record.frames++;record.firstTime??=info.mediaTime;record.lastTime=info.mediaTime;record.width=v.videoWidth;record.duration=v.duration;
           if(!window.movieStills[name]&&info.mediaTime>=(photoAt[name]??.75)){
             const canvas=document.createElement("canvas"),g=canvas.getContext("2d");
             canvas.width=innerWidth;canvas.height=innerHeight;
@@ -146,7 +162,10 @@ try{
     assert.deepEqual(Object.keys(evidence),expected);
     for(const name of expected){
       const v=evidence[name];
-      assert.ok(v.playing&&v.frames>=2&&v.lastTime>1&&v.width===960,name+" presented frames");
+      assert.ok(v.duration>=8 && v.width===960,name+" meets the insert standard");
+      assert.ok(v.ended && v.played.length===1 && v.played[0][0]<.1 && v.played[0][1]>=v.duration-.10,
+        name+" played continuously through its natural end: "+JSON.stringify(v));
+      assert.ok(v.frames>=8 && v.firstTime<.65 && v.lastTime>=v.duration-.55,name+" presented its first and last frames: "+JSON.stringify(v));
       assert.equal(v.scene,name.startsWith("police-")?name:"campaign");
     }
     assert.deepEqual([...takes].sort(),[...expected].sort());
