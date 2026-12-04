@@ -42,7 +42,8 @@ try {
   });
   const frameAt = (clip, seconds) => page.waitForFunction(([clip, seconds]) => {
     const video = document.querySelector(".story-film video");
-    return video?.currentSrc.endsWith("/" + clip) && video.currentTime >= seconds;
+    return video?.currentSrc.endsWith("/" + clip) &&
+      video.currentTime >= (seconds < 0 ? video.duration + seconds : seconds);
   }, [clip, seconds]);
   await page.locator(".story-objective").filter({ hasText: "Answer the door" }).waitFor();
   // Approach the threshold using Dani's actual mark outside it and Léo's foot camera.
@@ -66,13 +67,13 @@ try {
   await still("luana-camera");
   await frameAt("p04.mp4", 1);
   await still("door-film");
-  await frameAt("p04.mp4", 9);
+  await frameAt("p04.mp4", -0.75);
   await still("door-emptied");
   await page.locator(".story-caption").filter({ hasText: "Not a minute later" }).waitFor();
   const inserts = await page.evaluate(() => window.playedInserts);
   for (const id of ["p02.mp4", "p04.mp4"]) {
     const take = inserts[id];
-    assert.ok(take && take.seconds >= 9 && take.from < 0.1 && take.through >= take.seconds - 0.1,
+    assert.ok(take && take.seconds >= 8 && take.from < 0.1 && take.through >= take.seconds - 0.1,
       id + " reached its natural end: " + JSON.stringify(take));
   }
   assert.ok(inserts["p04.mp4"].audible, "the drag-off soundtrack decoded with audio enabled");

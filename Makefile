@@ -344,6 +344,11 @@ check-betrayal: OUT = test-results/betrayal
 check-betrayal:
 	node scripts/check-betrayal.mjs "$(BASE)" "$(OUT)" $(ARGS)
 
+.PHONY: check-dopa-search
+check-dopa-search: OUT = test-results/dopa-search
+check-dopa-search:
+	node scripts/dopa-scenes.mjs "$(BASE)" "$(OUT)/station"
+
 .PHONY: check-rival-cast
 check-rival-cast:
 	node scripts/check-rival-cast.mjs "$(BASE)/" "$(or $(OUT),artifacts/rival-cast-check)" $(ARGS)
