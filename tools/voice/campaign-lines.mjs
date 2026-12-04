@@ -16,7 +16,7 @@ for(const file of files){
   const {program}=parseSync(file,fs.readFileSync("src/campaign/"+file,"utf8"));
   function visit(n){
     if(!n||typeof n!=="object")return;
-    if(n.type==="CallExpression"&&(n.callee?.name==="say"||["say","sayNow"].includes(n.callee?.property?.name)||n.callee?.expression?.left?.property?.name==="sayNow"))
+    if(n.type==="CallExpression"&&(["say","speak"].includes(n.callee?.name)||["say","sayNow"].includes(n.callee?.property?.name)||n.callee?.expression?.left?.property?.name==="sayNow"))
       for(const who of values(n.arguments[0]))for(const line of values(n.arguments[1]))add(who,line);
     if(n.type==="CallExpression"&&n.callee?.property?.name==="offerCall")
       for(const who of values(n.arguments[1]))for(const arg of n.arguments.slice(3))for(const line of values(arg))add(who,line);
