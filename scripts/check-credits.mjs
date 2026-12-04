@@ -166,6 +166,16 @@ try {
     });
     assert.deepEqual(cue,[206,128]);
     console.log("Installed edition reloaded and resumed the police save offline. Credits audio range served.");
+    const preview=await open("?ending=ransom&shot=ransom-home");
+    assert.ok(preview.fromServiceWorker());await play();
+    await page.locator('.ending-film[data-state="playing"][data-medium="world"][data-scene="ransom-home"]').waitFor();
+    await page.getByRole("dialog",{name:"End credits"}).waitFor();
+    const slides=page.getByRole("dialog",{name:"Story artwork"});
+    await slides.locator("figure.current img").waitFor();
+    await slides.getByRole("button",{name:"Skip slideshow"}).click();
+    await page.getByRole("button",{name:"Replay ending"}).waitFor();
+    assert.ok(await page.evaluate(()=>!navigator.onLine && JSON.parse(sessionStorage.getItem("rio-location-visit")).seenEndings.includes("ransom")));
+    console.log("Offline ransom balcony reached credits, artwork and results. Watched ending saved.");
   }else{
     await page.locator("#map-button").click();
     await page.locator("#save-game").click();
