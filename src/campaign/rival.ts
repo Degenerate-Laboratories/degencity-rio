@@ -156,7 +156,7 @@ export function createRivalRoute():MissionRoute {
         return at(step,tableArrival,"Confront Tomé",ctx=>{
           ctx.choose("Face Tomé",[{label:"Kill Tomé",pick(){
             ctx.state.steps.rival=10;ctx.save();answerLuana(ctx);
-          }}],"Farofa is with Valmir. Luana is standing beside Tomé.");
+          }},{label:"Spare Tomé · take Farofa and go home",pick:()=>ctx.finish("rival-spare")}],"Farofa is with Valmir. Luana is standing beside Tomé.");
         },6);
       case 10:return at(step,tableArrival,"Decide whether Tomé lives",answerLuana,6);
     }
