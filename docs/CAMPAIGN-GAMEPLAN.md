@@ -169,7 +169,7 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
 
 ### 5.3 Route 2: the other favela ("The Chair")
 
-1. **Bar do Aurélio.** "You find me a door, I give you men." Pay is small, about R$ 5,000 in total, never near R$ 100,000. Three errands (existing `jobs.ts` tasks `give`, `boost`, `goto`) and a pistol.
+1. **Bar do Aurélio.** "You find me a door, I give you men." Pay is small, about R$ 5,000 in total, never near R$ 100,000. Léo carries lunch tins down Luz’s queue, tunes the repaired football radio at Sabiá’s bench and returns it on wheels, then checks Dona Bete’s raffle proof against Aurélio’s lucky thirteen. Aurélio supplies the pistol.
 2. **The ambush** at the Rua Real Grandeza tunnel mouth: two Coruja riders hit his SUV; Léo shoots both and drags Aurélio to cover before a third closes. **If Aurélio dies** the route closes with a plain on-screen reason and a call from Nando listing what is left; no silent lock.
 3. In the boteco’s back office, Léo reads **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
 4. **Assault window 20:00 Day 2.** The vans leave Rua Oswaldo Seabra. The game takes Léo to the foot of Beco da Coruja in Babilônia to walk up to the east gate. Allies are a **friendly flag that draws fire**, not real AI. Léo frees Farofa first, clears the yard and house, wins the terrace fight and recovers Tomé’s key.

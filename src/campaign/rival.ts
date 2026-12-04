@@ -11,9 +11,8 @@ import {aurelioBar,barMark,barCounter,ledgerDesk,buildBoteco} from "./rival-bote
 import {rivalScenes} from "./rival-scenes";
 export {aurelioBar};
 export const barKerb={x:-1174.8,z:5186.25,name:"Ladeira dos Tabajaras · loading bay"};
-export const courier={x:-828.59,z:5722.25,name:"Rua Tenreiro Aranha · snack cart"};
-export const radio={x:-1207.71,z:5341.02,name:"Ladeira dos Tabajaras · radio repair"};
-export const printer={x:-1334.37,z:4961.26,name:"Ladeira dos Tabajaras · print shop"};
+import {courier,radio,printer,lunchQueue,shopKit,shopPeople} from "./rival-shops";
+export {courier,radio,printer};
 export const tunnel={x:-1199.76,z:5058.47,name:"Rua Real Grandeza · Aurélio’s SUV"};
 export const vans={x:-1447.6,z:3426.8,name:"Rua Oswaldo Seabra · crew vans"};
 // Campaign starts Day 1 at 06:12.
@@ -47,7 +46,6 @@ function closeRoute(c:CampaignContext,why:string){
 function propKit(ground:number,place:Place,kind:"bar"|"cart"|"radio"|"print"|"suv"|"vans"){
   if(kind==="bar")return buildBoteco(ground);
   const k=new VenueKit();
-  const wood=0x84593f;
   const van=(x:number,z:number,paint:number)=>{
     k.wall(paint,x,.78,z,1.92,.98,4.4,"paint");k.part("rounded","glass",0x475657,x,1.54,z-.13,1.72,1,2.65);
     for(const sx of [-.97,.97])for(const sz of [-1.45,1.45])k.part("column","paint",0x262a2a,x+sx,.38,z+sz,.67,.19,.67,0,0,Math.PI/2);
@@ -59,19 +57,13 @@ function propKit(ground:number,place:Place,kind:"bar"|"cart"|"radio"|"print"|"su
       for(const off of [-.63,.63])k.part("column","paint",0x272929,x,.32,z+off,.6,.14,.6,0,0,Math.PI/2);
       k.part("rounded","paint",0x84574b,x,.63,z,.46,.57,1.09);k.box(0x34302c,x,.91,z+.2,.37,.09,.7);
     }
-  }else{
-    const color=kind==="cart"?0xc45737:kind==="radio"?0x64806b:0x626d99;
-    k.wall(color,0,.6,-1,1.95,1.2,.92);k.box(0xc8bba0,0,1.24,-1,2.05,.1,1.04);
-    k.box(color,0,2.35,-1,2.8,.14,1.7);for(const x of [-.86,.86])k.box(wood,x,1.76,-1.33,.065,1.12,.065);
-    k.label(kind==="cart"?"PASTEL DA LUZ":kind==="radio"?"RÁDIO SABIÁ":"GRÁFICA DO ALTO",0,1.92,-1.39,1.85,.42);
-    k.box(kind==="radio"?0x25392f:0xe9cf98,0,1.43,-1,.62,.26,.44);
-  }
-  const set=k.finish({x:place.x,y:ground,z:place.z,yaw:0});set.group.name=place.name;return set;
+  }else shopKit(k,kind);
+  const set=k.finish({x:place.x,y:ground,z:place.z,yaw:kind==="cart"?courier.yaw:kind==="radio"?radio.yaw:kind==="print"?printer.yaw:0});set.group.name=place.name;return set;
 }
 export function createRivalRoute():MissionRoute {
   const venues=new Map<Place,ReturnType<typeof propKit>>(),riders:ReturnType<typeof makeGuard>[]=[];
   let aurelio:CastPerson|undefined,leaderHere:Place|undefined,leaderSeat=false;
-  const scenes=rivalScenes();
+  const scenes=rivalScenes(),shops=shopPeople();
   let lastStage=-1;
   const allies:CastPerson[]=[];
   const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
@@ -90,13 +82,37 @@ export function createRivalRoute():MissionRoute {
       case 0:return at(step,barCounter,"Ask Aurélio about Tomé",c=>{
         c.arm?.();scenes.meeting(c);c.state.steps.rival=1;
       },1.2);
-      case 1:return at(step,courier,"Give Luz the envelope",ctx=>next(ctx,2,"Luz","Recebido, meu filho. That covers a hundred lunches. Aurélio owes you fifteen hundred. My radio’s with Sabiá upstairs.",1500));
-      case 2:return at(step,radio,"Collect Sabiá’s repaired radio",ctx=>next(ctx,3,"Sabiá","Put it in the boot or strap it to your bike. If the game goes to penalties, everybody wants to hear."));
+      case 1:
+        if(!c.state.flags.luzEnvelope)return at(step,courier,"Give Luz the envelope and take the lunch tins",c=>{
+          c.state.flags.luzEnvelope=true;
+          c.say("Luz","Beans for a week. Here, take these tins down the line. The riders get six minutes for lunch.");
+        },2);
+        return at(step,lunchQueue,"Pass the lunch tins down the queue",c=>{
+          c.say("Luz","That’s everybody fed. Your pay is in the envelope flap. Fetch our radio from Sabiá before the match starts.");
+          c.state.steps.rival=2;c.earn(1500);
+        },1.35);
+      case 2:return at(step,radio,"Test the repaired radio",c=>{
+        c.choose("Test Sabiá’s dial",[
+          {label:"Tune to 92",pick(){
+            c.say("Sabiá","Hear that whistle? Luz serves twice as fast at half time. Take it back on wheels or I’ll be soldering it again.");
+            c.state.steps.rival=3;c.save();
+          }},
+          {label:"Tune to 108",pick(){c.say("Sabiá","Weather report. The football frequency is pinned above my bench. Try again.");}},
+        ],"Luz wants the match. The dial slips unless someone holds it on the station.");
+      },2.3);
       case 3:return at(step,barKerb,"Bring the radio back on wheels",ctx=>{
         if(ctx.player.mode!=="drive"){ctx.say(leader,"Bring your ride up to the bar. That battery weighs more than my nephew.");return;}
         next(ctx,4,leader,"Two thousand for the ride. Last thing. The printer has my raffle tickets. Mine is number thirteen. Always is.",2000);
       },8);
-      case 4:return at(step,printer,"Collect Aurélio’s raffle tickets",ctx=>next(ctx,5,"Dona Bete","Your other fifteen hundred is under the tickets. Wait. That's Aurélio calling. Why can I hear his horn?",1500));
+      case 4:return at(step,printer,"Check the raffle proof",c=>{
+        c.choose("Stamp Aurélio’s ticket",[
+          {label:"Stamp the ochre 13",pick(){
+            c.say("Dona Bete","Thirteen for him, the rest for Luz’s kitchen. Your pay’s under the pad. Wait. I know that horn.");
+            c.state.steps.rival=5;c.earn(1500);c.save();
+          }},
+          {label:"Stamp the blue 31",pick(){c.say("Dona Bete","That was my trial print. Read me his lucky number again.");}},
+        ],"The first sheet off the press has the digits reversed. Which proof goes to the bar?");
+      },2.3);
       case 5:return at(step,tunnel,"Reach Aurélio’s stalled SUV",ctx=>{
         ctx.cancelCall?.("tunnel");
         ctx.state.steps.rescueUntil=ctx.state.minutes+95;
@@ -184,8 +200,10 @@ export function createRivalRoute():MissionRoute {
       if(!f.rivalClosed&&step===6&&c.state.minutes>(c.state.steps.rescueUntil??Infinity)){
         closeRoute(c,"I heard from the bar. Aurélio didn't make it out.");
       }
-      addSet(c,aurelioBar,"bar",true);addSet(c,courier,"cart",active&&step===1);
-      addSet(c,radio,"radio",active&&step===2);addSet(c,printer,"print",active&&step===4);
+      addSet(c,aurelioBar,"bar",true);
+      for(const [site,kind] of [[courier,"cart"],[radio,"radio"],[printer,"print"]] as const){
+        addSet(c,site,kind,true);shops.update(c,site,active);
+      }
       addSet(c,tunnel,"suv",!f.rivalClosed&&(step===5||step===6));addSet(c,vans,"vans",!f.rivalClosed&&(step===8||step===9));
       const crewHere=active&&step===8&&gap(c.player,vans)<70;
       if(!crewHere){for(const ally of allies.splice(0))ally.dispose();}
@@ -216,8 +234,8 @@ export function createRivalRoute():MissionRoute {
       }
     },
     blocks(x,z,r){for(const v of venues.values())if(v.group.visible&&v.blocks(x,z,r))return true;return false;},
-    heightAt(x,z){return venues.get(aurelioBar)?.heightAt(x,z);},
-    dispose(){scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
+    heightAt(x,z){for(const set of venues.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}},
+    dispose(){shops.dispose();scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
       for(const set of venues.values()){set.group.removeFromParent();set.dispose();}venues.clear();
     },
   };
