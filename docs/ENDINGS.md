@@ -36,8 +36,23 @@ The police van fades to black. The Narrator reads the outcome of Ferraz’s repo
   before merging. Clips fade in and out through black.
 - **Time breaks** as title cards over black: place and time ("DOPA Posto 6 · that night", "Later that night…", "SIX
   MONTHS LATER", "THE FOLLOWING SUMMER").
-- **The Narrator** (one voice, `artifacts/private-authoring/voices/narrator.json`) speaks over black between fates: one
+- **The Narrator** (one voice: ElevenLabs premade **George**, a deep, traditional storyteller, owner pick 2026-12-04; `artifacts/private-authoring/voices/narrator.json`) speaks over black between fates: one
   or two short lines, never describing what the picture shows. Each ending ends on a held last shot and the narrator.
 - **Music**: each ending has its own approved track in `public/music/tracks.json` (`ending-deadline`, `ending-police`,
   `ending-ransom`, `ending-rival-kill`, `ending-rival-spare`).
 - Every line is voiced (bundled recordings only), skippable, and Space steps in order.
+
+## After every ending (owner, 2026-12-04)
+
+1. **Short credits** over black: the Degen Labs mark (`public/credits/degen-labs.png`), "Made by Degen Labs with
+   Claude", and the tech stack (Three.js WebGPU, TypeScript, Vite, Meshy, ElevenLabs voices and music, the Beast
+   renderer with Qwen-Image and Sulphur-3, Blender). Short: under 20 seconds.
+2. **The story artwork slideshow** with its own music: painted crime-saga illustrations of the people, places and
+   events of the campaign, ending on the art for the ending the player just saw.
+
+## Story artwork and the loading screen
+
+One growing gallery (`public/art/story/manifest.json`) of original painted illustrations, in the bold style of an
+open-world crime saga's loading screens (no real game's logos, fonts or artwork). Each piece unlocks at a story stage.
+The loading screen always plays the pieces the player has unlocked, so it fills up as they progress; ending art shows
+only after that ending has been seen.
