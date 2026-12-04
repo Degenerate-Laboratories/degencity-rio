@@ -1,4 +1,5 @@
 import * as T from "three/webgpu";
+import {sitLift} from "../client/cast-person";
 import {VenueKit} from "../world/venue-kit";
 import {exhibit} from "./evidence-art";
 import type {Place} from "./types";
@@ -6,7 +7,7 @@ import type {Place} from "./types";
 export const tunnel={x:-1219.12,z:5142.03,name:"Rua Real Grandeza · Aurélio’s SUV"};
 // Axis of the rendered northern portal; the OSM tunnel road starts out in daylight.
 export const boreYaw=-.35;
-export const seatLift=.19;
+export const seatLift=.19+sitLift;
 const cs=Math.cos(boreYaw),sn=Math.sin(boreYaw);
 export function tunnelMark(x:number,z:number,name:string):Place{
   return {x:tunnel.x+cs*x+sn*z,z:tunnel.z-sn*x+cs*z,name};

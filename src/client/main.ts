@@ -41,6 +41,7 @@ import {createWaterfront} from "../world/waterfront";
 import {createBeachSurface} from "../world/beach-surface";
 import {createFauna} from "../world/coastal-fauna";
 import {createTraffic,type TrafficCar} from "../world/traffic";
+import {driverSeat} from "../world/traffic-fleet";
 import {fights,temperament,type Ped} from "../drive/street";
 import {createWorldController} from "../world/controller";
 import {createCityFleet} from "./city-fleet";
@@ -562,9 +563,9 @@ function frame(time: number) {
     player.hideBody=onFoot && !down;
     player.pose=drive?"seat":"idle";
     if(drive){
-      const c=drive.city.car;
+      const c=drive.city.car,seat=driverSeat(c.spec.id);
       player.root.quaternion.copy(c.body.rotation());
-      player.root.position.set(c.spec.id==="bike"?0:-.32,c.spec.id==="bike"?-.61:-.86,friendDriving ? .67 : .10)
+      player.root.position.set(seat.x,seat.y,friendDriving ? .67 : seat.z)
         .applyQuaternion(player.root.quaternion).add(c.pos);
       player.root.rotateY(Math.PI);
     }else{

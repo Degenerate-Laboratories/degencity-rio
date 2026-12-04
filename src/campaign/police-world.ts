@@ -1,4 +1,5 @@
 import * as T from "three/webgpu";
+import {sitLift} from "../client/cast-person";
 import { CastPerson, type Pose } from "../client/cast-person";
 import { raidHelicopter } from "./raid-helicopter";
 import { airframe } from "../client/chopper";
@@ -88,7 +89,7 @@ function vehicleSet(ctx:CampaignContext, at:{x:number;z:number},kind:VehicleKind
     // Passengers, so passing traffic does not count as running them over.
     const crew=([["police-1",-.66,-1.3,Math.PI/2],["police-2",.66,-.6,-Math.PI/2]] as const).map(([id,x,z,yaw],i)=>{
       const p=new CastPerson(id,"passenger",art.root,31+i*7);p.face=true;
-      p.root.position.set(x,.82,z);p.root.rotation.y=yaw;p.pose="seat";p.gesture="idle";return p;
+      p.root.position.set(x,.82+sitLift,z);p.root.rotation.y=yaw;p.pose="seat";p.gesture="idle";return p;
     });
     art.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);art.root.rotation.y=yaw;ctx.scene.add(art.root);
     return {group:art.root,dispose(){crew.forEach(p=>p.dispose());art.dispose();}};
@@ -119,7 +120,7 @@ function vehicleSet(ctx:CampaignContext, at:{x:number;z:number},kind:VehicleKind
   }
   art.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);art.root.rotation.y=yaw;ctx.scene.add(art.root);
   const rider=passenger?new CastPerson(passenger,"passenger",art.root,11):undefined;
-  if(rider){rider.root.position.set(.48,.62,1);rider.pose="seat";rider.gesture="idle";}
+  if(rider){rider.root.position.set(.48,.62+sitLift,1);rider.pose="seat";rider.gesture="idle";}
   return {group:art.root,dispose(){rider?.dispose();art.dispose();}};
 }
 function banners(){
