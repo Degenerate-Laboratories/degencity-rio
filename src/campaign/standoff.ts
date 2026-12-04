@@ -63,7 +63,7 @@ export function poolScene(c:CampaignContext){
       leave:[-7.2,1.57,-12.9,-3.95,.97,-15.45],
       fall:[-6.95,1.52,-14.75,-3.58,1.12,-15.95],
     };
-    const [x,y,z,tx,ty,tz]=name==="luana"&&c.state.steps.poolOutcome===1?[-5.38,1.56,-14.57,-4.45,1.5,-15.75]:cams[name];
+    const [x,y,z,tx,ty,tz]=name==="luana"&&c.state.track==="rival"&&c.state.steps.poolOutcome===1?[-5.38,1.56,-14.57,-4.45,1.5,-15.75]:cams[name];
     if(name==="leave"||name==="down"||name==="lower"||name==="fall")released=true;
     c.shot(at(x,y,z),at(tx,ty,tz),Infinity,()=>{
       mixer?.setTime((performance.now()-began)/1000);
@@ -109,7 +109,7 @@ export function standoffDirector(){
       cut(fire?"fall":"lower");
       if(fire)c.say("Léo","Luana. Move.");
       else c.say("Léo","Okay. He lives. Come on, Farofa.");
-      c.clip?.(fire?"pool-fall.mp4":"pool-lower.mp4",fire?"Tomé falls beside the pool.":"Léo lowers his hand. Farofa follows him.");
+      c.clip?.(fire?"pool-fall.mp4":"pool-lower.mp4",fire?"Léo fires. Tomé falls beside the pool.":"Luana watches Léo lower the gun. Farofa follows him.");
       if(!fire){
         cut("luana");c.say("Luana","I’m staying here with Tomé, Léo.");
       }
