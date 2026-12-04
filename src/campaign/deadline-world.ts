@@ -124,7 +124,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
       actor("coruja-rider",-3.35,-12,-1.1,"samba");
       if(name==="kennel"){
         const y=ctx.ground(ridge.x+25,ridge.z+10)-set.root.position.y;
-        look(name,[22.8,y+.81,11.05],[25,y+.4,10]);
+        look(name,[23.40,y+.65,10.85],[25,y+.37,10]);
       }else if(name==="last")look(name,[-6.56,1.57,-11.42],[-4.72,1.36,-10.04]);
       else if(who==="Luana"||t>=2.42)look("party-lu",[-6.05,1.54,-10.52],[-4.8,1.49,-10.1]);
       else look("party-tome",[-7.5,1.58,-8.58],[-4.54,1.37,-9.44]);
@@ -158,7 +158,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
         else look("blast-wide",[-3.35,1.48,7.1],[.1,.99,4.7]);
       }
     }
-    return true;
+    return name!=="kennel" || !ctx.compoundDog || ctx.compoundDog()==="ready";
   }
   return {get hour(){return hour;},shot,dispose(){set.dispose();key.dispose();fire.dispose();char.dispose();}};
 }
