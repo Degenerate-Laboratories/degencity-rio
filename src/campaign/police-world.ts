@@ -147,7 +147,7 @@ export function createPoliceWorld(){
   let convoyPath:ReturnType<typeof motorPoolRoute>|undefined;
   let shoveIn=0;
   let farofa:T.Object3D|undefined,mixer:T.AnimationMixer|undefined;
-  let dogTake=0;
+  let dogTake=0,dogWalk:T.AnimationClip|undefined;
   function bringFarofa(ctx:CampaignContext, pos:{x:number;y:number;z:number}, roaming:boolean){
     const take=++dogTake;
     farofa?.removeFromParent();mixer?.stopAllAction();farofa=undefined;mixer=undefined;
@@ -156,7 +156,7 @@ export function createPoliceWorld(){
       if(take!==dogTake)return false;
       farofa=clone(gltf.scene);farofa.position.set(pos.x,pos.y,pos.z);farofa.rotation.y=.85;
       ctx.scene.add(farofa);
-      mixer=new T.AnimationMixer(farofa);
+      mixer=new T.AnimationMixer(farofa);dogWalk=gltf.animations.find(a=>a.name==="walk");
       const clip=gltf.animations.find(a=>a.name.includes(roaming?"playing":"breathing"));
       if(clip)mixer.clipAction(clip).play();
       return true;
@@ -421,7 +421,8 @@ export function createPoliceWorld(){
         const y=ctx.ground(pad.x,pad.z),h=ensureHeli(ctx);
         h.g.position.set(pad.x,y+1.4,pad.z);h.g.rotation.y=-.45;
         h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;
-        padScene.shot(id.slice(7),cut,mouth,t,dog);
+        if(id==="police-van"&&dogWalk&&mixer&&!mixer.existingAction(dogWalk)?.isRunning()){mixer.stopAllAction();mixer.clipAction(dogWalk).play();}
+        padScene.shot(id.slice(7),cut,mouth,t,dog,farofa);
       }else if(id==="police-arrest"||id==="police-cell"){
         if(padScene){padScene.dispose();padScene=undefined;padVan?.dispose();padVan=undefined;}
         if(cut&&distance(ctx.player,cell)>40)ctx.travel(cell,0);
