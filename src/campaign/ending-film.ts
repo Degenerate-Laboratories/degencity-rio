@@ -4,10 +4,11 @@ import { playtest } from "../client/qa-console";
 import { isEndingCut, type EndingCutId } from "./ending-cuts";
 export { isEndingCut, type EndingCutId };
 
-type Line = { awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
+type Line = { mouth?: string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
 type Scene = {
   id: string; start: number; end: number; action: string;
   cards?: { at: number; text: string }[];
+  black?: boolean; fadeIn?: number; fadeOut?: number;
   clip?: { src: string; at: number; length: number };
 };
 type Cut = { id: EndingCutId; title: string; duration: number; audio: string; scenes: Scene[]; lines: Line[] };
@@ -15,9 +16,10 @@ type Stage = Awaited<ReturnType<typeof import("./ending-stage").createEndingStag
 const base = import.meta.env.BASE_URL + "film/endings/";
 
 /** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
-export type WorldStage = { shot(scene: string, seconds: number): boolean; dispose(): void };
+export type WorldStage = { shot(scene: string, seconds: number, speaker?: string, mouth?: number): boolean; dispose(): void };
 
 export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string; world?: WorldStage }) {
+  const stepWithSpace=playtest || id==="deadline";
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement("dialog");
   overlay.className = "ending-film";
@@ -25,17 +27,19 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   overlay.dataset.state = "loading";
   overlay.setAttribute("aria-label", "Campaign ending");
   overlay.innerHTML = `<canvas aria-hidden="true"></canvas><video muted playsinline hidden></video>
-    <div class="ef-card" hidden></div><div class="ef-action" hidden></div>
+    <div class="ef-fade" aria-hidden="true"></div><div class="ef-card" hidden></div><div class="ef-action" hidden></div>
     <div class="ef-status" role="status">Preparing ending…</div>
     <div class="ef-caption" hidden><b></b><span></span></div>
-    <footer><button type="button" data-control="play" disabled>Play ending</button>
+    <footer><button type="button" data-control="listen" hidden>Continue with dialogue</button><button type="button" data-control="play" disabled>Play ending</button>
     <button type="button" data-control="captions">Captions</button>
     <button type="button" data-control="leave">Skip ending</button></footer>`;
   const el = <T extends HTMLElement>(selector: string) => overlay.querySelector<T>(selector)!;
   const canvas = el<HTMLCanvasElement>("canvas"), video = el<HTMLVideoElement>("video");
+  const fade = el(".ef-fade");
   const status = el(".ef-status"), card = el(".ef-card"), action = el(".ef-action"), caption = el(".ef-caption");
   const speaker = el(".ef-caption b"), words = el(".ef-caption span");
   const play = el<HTMLButtonElement>('[data-control="play"]');
+  const listen = el<HTMLButtonElement>('[data-control="listen"]');
   const cc = el<HTMLButtonElement>('[data-control="captions"]');
   const leave = el<HTMLButtonElement>('[data-control="leave"]');
   const audio = new Audio();
@@ -49,11 +53,14 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   let running = false, closed = false, silent = false, captions = options.captions ?? true;
   let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false, held = false;
   let lastLine: Line | undefined, currentVideo = "", lastCard = "";
+  let castWait=0, listenOnly=false;
+  let clipDeadline=0, clipStarted=false, requestedPlay=false;
+  video.onplaying=()=>{clipStarted=true;};
   document.body.append(overlay);
   if (document.pointerLockElement) document.exitPointerLock();
   overlay.showModal();
   // Space would press a focused Skip; in a playtest it steps through the film instead.
-  if (playtest) { overlay.tabIndex = -1; overlay.focus(); } else leave.focus();
+  if (stepWithSpace) { overlay.tabIndex = -1; overlay.focus(); } else leave.focus();
 
   function dispose() {
     if (closed) return;
@@ -102,27 +109,54 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     if (shot !== s) {
       shot = s; overlay.dataset.scene = s.id; action.textContent = s.action;
       currentVideo = s.clip?.src ?? ""; video.pause();
+      clipDeadline=0; clipStarted=false; requestedPlay=false;
       visibleClip(false);
       if (currentVideo && !rejectedClips.has(currentVideo)) {
         video.src = base + currentVideo; video.load();
       }
     }
     const clip = s.clip;
-    if (clip && !rejectedClips.has(clip.src) && local >= clip.at && local < clip.at + clip.length && video.readyState >= 2) {
-      const target = local - clip.at;
-      if (Math.abs(video.currentTime - target) > .20 && !video.seeking) video.currentTime = target;
-      if (running && video.paused && !video.ended) void video.play().catch(() => { rejectedClips.add(clip.src); });
-      visibleClip(!video.seeking && !video.ended);
+    const atClip = !!clip && local >= clip.at && local < clip.at + clip.length && !rejectedClips.has(clip.src);
+    let waitingForClip = false;
+    if (clip && atClip) {
+      if (running && !clipStarted) {
+        if (!clipDeadline) clipDeadline=performance.now()+8000;
+        waitingForClip = performance.now()<clipDeadline;
+        if (!waitingForClip) rejectedClips.add(clip.src);
+      }
+      if (clipStarted && !video.seeking && Math.abs(video.currentTime-(local-clip.at))>.45) video.currentTime=local-clip.at;
+      if (running && !requestedPlay && video.paused && !video.ended && video.readyState>=2) {
+        requestedPlay=true;
+        const src=clip.src;
+        void video.play().catch(error=>{
+          if (currentVideo===src && error.name!=="AbortError") rejectedClips.add(src);
+        }).finally(()=>{if (currentVideo===src) requestedPlay=false;});
+      }
+      visibleClip(clipStarted && !video.ended && !video.seeking);
     } else {
       if (!video.paused) video.pause();
       if (clipVisible) visibleClip(false);
     }
+    if (clip && rejectedClips.has(clip.src)) action.hidden=false;
     const line = cut.lines.find(l => t >= l.start && t < l.end);
     if (line !== lastLine) { lastLine = line; speaker.textContent = line?.who ?? ""; words.textContent = line?.text ?? ""; }
     caption.hidden = !(line && (captions || line.awaitingVoice));
     const title = s.cards?.find(c => local >= c.at && local < c.at + 3)?.text ?? "";
     if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
-    if (options.world) hold(!options.world.shot(s.id, local));
+    const shade=Math.max(s.black?1:0,s.fadeIn?1-local/s.fadeIn:0,s.fadeOut?1-(s.end-t)/s.fadeOut:0);
+    fade.style.opacity=String(Math.min(1,shade));
+    if (options.world) {
+      const frame=Math.max(0,Math.floor((t-(line?.start??t))*25));
+      const mouth=parseInt(line?.mouth?.[frame]??"0",16)/15;
+      const worldReady=options.world.shot(s.id,local,line?.who,mouth);
+      const missingCast=!worldReady && !atClip;
+      if (missingCast && !castWait) castWait=performance.now();
+      if (!missingCast) castWait=0;
+      listen.hidden=listenOnly || !castWait || performance.now()-castWait<8000;
+      hold((missingCast && !listenOnly) || waitingForClip);
+      if (missingCast && listenOnly) action.hidden=false;
+      else if (!clip || !rejectedClips.has(clip.src)) action.hidden=true;
+    }
     else if (!clipVisible && stage) {
       try { stage.shot(s.id, local, s.end - s.start, line?.who); }
       catch (error) { console.error("Ending picture unavailable", error); stage.dispose(); stage = undefined; visibleClip(false); }
@@ -158,11 +192,12 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   }
   function keys(e: KeyboardEvent) {
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (running) pause(); else done(); }
-    else if (e.code === "Space" && (playtest || e.target !== cc && e.target !== leave)) {
+    else if (e.code === "Space" && (stepWithSpace || e.target !== cc && e.target !== leave)) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (playtest && running) skipAhead(); else if (running) pause(); else void start();
+      if (stepWithSpace && running) skipAhead(); else if (running) pause(); else void start();
     }
   }
+  listen.onclick=()=>{listenOnly=true;captions=true;cc.setAttribute("aria-pressed","true");paint();};
   play.onclick = () => { if (running) pause(); else void start(); };
   cc.setAttribute("aria-pressed", String(captions));
   cc.onclick = () => { captions = !captions; cc.setAttribute("aria-pressed", String(captions)); paint(); };

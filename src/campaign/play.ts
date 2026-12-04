@@ -4,6 +4,7 @@ import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRout
 import {ridgeWarning} from "./ridge-warning";
 import {nandoChat,openingRide,rideCall} from "./opening-ride";
 import {compoundGate} from "./coruja-set";
+import {deadlineWorld} from "./deadline-world";
 import {playEndingFilm} from "./ending-film";
 import {playClip} from "./clip";
 import {campaignCalls,type PhoneCall} from "./calls";
@@ -42,6 +43,7 @@ export function startCampaign(h:Hooks) {
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
     locked:()=>menu.open||h.quiet(),notice:h.notice,clearVoice(){phoneLines.length=0;waitingReply=false;talking=0;h.caption("","");}});
   let closeFilm:(()=>void)|undefined,worldFilm=false;
+  let filmHour:number|undefined;
   let talking=0,saveAt=0,ringIn=65+Math.random()*50;
   let pendingHold:{action:MissionAction;left:number}|undefined;
   const menu=campaignMenu(()=>{h.pause(!!closeFilm||menu.open);if(!menu.open)waitingReply=false;});
@@ -92,20 +94,30 @@ export function startCampaign(h:Hooks) {
   function showEnding(){
     const ending=state().ending;
     if(!ending||closeFilm)return;
+    const query=new URLSearchParams(location.search);
+    const preview=ending==="deadline"&&query.get("ending")==="deadline";
+    const previewScene=preview?query.get("shot")??undefined:undefined;
     function results(){
       show(endingTitles[ending!],[
         {label:"Replay ending",pick(){close();watch();}},
+        ...(preview?[{label:"Back to game",pick(){
+          const url=new URL(location.href);url.searchParams.delete("ending");url.searchParams.delete("shot");
+          location.replace(url.href);
+        }}]:[]),
         ...(h.openProgress?[{label:"Quest progression",pick(){close();h.openProgress!();}}]:[]),
         {label:"Start again at dawn",pick(){close();h.restart(ending==="deadline");}},
       ]);
     }
     function watch(){
       h.pause(true);
-      const set=ending==="police"?routesById.police.film?.(ctx):undefined;
+      const set=ending==="deadline"?deadlineWorld(ctx):ending==="police"?routesById.police.film?.(ctx):undefined;
       worldFilm=!!set;
-      const world=set&&{shot:(scene:string,t:number)=>set.shot(scene,t)&&!h.shotWaiting?.(),
-        dispose(){set.dispose();worldFilm=false;h.endShot?.();}};
-      closeFilm=playEndingFilm(ending!,{world,volume:h.soundEnabled?.()===false?0:1,onDone(){
+      const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>{
+        if(ending==="deadline")filmHour=scene==="deadline-clock"?21:22;
+        return set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.();
+      },
+        dispose(){set.dispose();worldFilm=false;filmHour=undefined;h.endShot?.();}};
+      closeFilm=playEndingFilm(ending!,{world,previewScene,volume:h.soundEnabled?.()===false?0:1,onDone(){
         closeFilm=undefined;state().flags.endingWatched=true;h.write();results();
       }});
     }
@@ -363,7 +375,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||(talking<=0&&!queued.length&&!phoneLines.length))return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filming(){return worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return filmHour;},get filming(){return worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;

@@ -213,3 +213,8 @@ DegenCity Rio. Owner-supplied dress and tactical reference sheets, December 3, 2
 Models and humanoid rigs created with Meshy 7.1 under its paid customer ownership terms for private assets, including commercial use. https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
 Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity Rio. Locomotion uses the credited Mixamo clips above.
 Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.
+
+The Courier · Narrator
+Recorded in English using the Manoel Lopes voice from the ElevenLabs Voice Library, 4 December 2026.
+Project-authorized ElevenLabs subscription output. https://elevenlabs.io/terms-of-use
+Game file: public/film/endings/audio/deadline-copa.ogg
