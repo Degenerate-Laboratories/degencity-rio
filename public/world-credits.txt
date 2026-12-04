@@ -223,3 +223,7 @@ The empty seat · The Courier
 Original instrumental score generated 4 December 2026 with ElevenLabs Music v2.5 on the Creator plan.
 Licensed under the ElevenLabs Music Terms for qualifying commercial indie games. https://elevenlabs.io/music-terms
 Game file: public/music/ending-deadline.ogg
+
+The Courier · Santa Marta memories and Quiosque da Volta blast
+Original game locations and fictional cast, captured in Chrome. Image edits with Qwen-Image-Edit-2509 and motion with Sulphur-3 on the project’s Beast renderer, 4 December 2026.
+Game files: public/film/endings/clips/deadline-memory.mp4 and public/film/endings/clips/deadline-blast.mp4

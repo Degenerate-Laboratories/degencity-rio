@@ -119,7 +119,12 @@
           "id": "deadline-memory",
           "start": 22.0197,
           "end": 25.3797,
-          "action": "For an instant he is home. Farofa wants his ball. Luana laughs on the balcony."
+          "action": "For an instant he is home. Farofa wants his ball. Luana laughs on the balcony.",
+          "clip": {
+            "src": "clips/deadline-memory.mp4",
+            "at": 0,
+            "length": 3.36
+          }
         },
         {
           "id": "deadline-return",
@@ -131,7 +136,12 @@
           "id": "deadline-flash",
           "start": 25.7597,
           "end": 29.7597,
-          "action": "The bike erupts. Léo is thrown clear of the fire."
+          "action": "The bike erupts. Léo is thrown clear of the fire.",
+          "clip": {
+            "src": "clips/deadline-blast.mp4",
+            "at": 0,
+            "length": 4
+          }
         },
         {
           "id": "deadline-wreck",
