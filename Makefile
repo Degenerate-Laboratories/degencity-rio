@@ -375,3 +375,7 @@ check-ending-narrator:
 check-rival-endings: OUT = test-results/rival/after
 check-rival-endings:
 	node scripts/check-rival-endings.mjs "$(OUT)" $(ARGS)
+
+.PHONY: check-story-art
+check-story-art:
+	node scripts/check-story-art.mjs $(BASE) $(ARGS)
