@@ -396,3 +396,7 @@ check-story-art:
 .PHONY: check-story-repaints
 check-story-repaints:
 	node scripts/check-story-repaints.mjs "$(BASE)" "$(if $(filter command line,$(origin OUT)),$(OUT),artifacts/story-repaints)"
+
+.PHONY: check-prologue-door-art
+check-prologue-door-art:
+	node scripts/check-prologue-door-art.mjs "$(BASE)" "$(if $(filter command line,$(origin OUT)),$(OUT),artifacts/prologue-door-art)"
