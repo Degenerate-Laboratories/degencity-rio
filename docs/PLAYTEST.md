@@ -14,6 +14,8 @@ How the owner and Claude verify the campaign together, what the 3 December walk 
 8. For the police raid, `cop5` starts at the helicopter door and `cop6` starts on the approach to the gate. In playtest, Space skips the current transmission or accelerates the drive. During the orbit it puts down the current defenders once the line queue is clear. To test the door gun itself, hold the primary mouse button and aim at the marked defenders. `make check-raid PORT=4505` drives the real mouse through the fight.
 9. Claude answers in `src/campaign/verify-notes.json`. An answer newer than a mark shows on that row as "Play it again" and turns the row amber.
 
+**Review links (dev server):** `http://127.0.0.1:4410/?review=<start id>` opens any test start (the ids in `qaCheckpoint`, e.g. `police:deal`, `rival:suv`, `money:last-run`) in a fresh playtest session. `scripts/review-link-check.mjs` checks four of them.
+
 `node scripts/playtest-walk.mjs <url> <police|rival-kill|rival-spare|money|deadline> <out dir>` plays a route the same way and saves a still per step. Add `--watch` to let cutscene lines run at their own length.
 
 `make check-geography PORT=4503` checks the street names, ransom call, convoy route and Bondinho on the running dev server. It saves stills in `artifacts/geography-check`.

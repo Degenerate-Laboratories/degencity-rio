@@ -134,6 +134,14 @@ function go(pending:object){
 }
 export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object,apply?:(save?:object)=>boolean){
   applyNow=apply;
+  // Dev review links: ?review=<test start id> (see testStarts / qaCheckpoint) opens that point in a playtest session.
+  // ponytail: one reload into the test save; the param is dropped so a refresh keeps playing instead of restarting.
+  const review=import.meta.env.DEV?new URLSearchParams(location.search).get("review"):null;
+  if(review){
+    const save=qaCheckpoint(review),url=new URL(location.href);url.searchParams.delete("review");
+    if(save){sessionStorage.setItem(qaPending,JSON.stringify({save,modes:{travel:true,replay:true,playtest:true}}));location.replace(url.href);}
+    else console.warn("Unknown review point",review);
+  }
   const dialog=document.createElement("dialog");dialog.className="campaign-phone";dialog.setAttribute("aria-label","QA console");
   const form=document.createElement("form"),title=document.createElement("h2"),field=document.createElement("input"),result=document.createElement("p"),go=document.createElement("button");
   title.textContent="QA console";field.type="text";field.spellcheck=false;field.autocomplete="off";field.setAttribute("aria-label","Test code");
