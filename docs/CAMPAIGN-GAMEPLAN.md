@@ -403,4 +403,4 @@ Campaign map fast travel starts after the visor. Selecting a lead unlocks its me
 
 The score reads local masters from `public/music/tracks.json`. Boarding the police helicopter selects `raid-flight`. The first relief wave switches to `raid-relief`, clearing the yard brings the flight cue back for descent, and landing releases it. On the street, `last-hour` covers the final uncommitted hour and `copa-day` covers outdoor daytime in Copacabana. The Music volume slider lives in Settings. Radio lines, dialogue and calls lower the score.
 
-The ending cue IDs reserved for the final cuts are `ending-deadline`, `ending-police`, `ending-ransom`, `ending-rival-kill` and `ending-rival-spare`. The manifest lists available recordings. A cue without a recording plays silence.
+The five one-shot masters available to the ending scripts are `ending-deadline`, `ending-police`, `ending-ransom`, `ending-rival-kill` and `ending-rival-spare`. Read filenames and durations from the manifest when timing the final cuts. The four repeating cues are cut to their loop boundaries. Each of the two helicopter loops spans 40 bars at approximately 144 BPM.

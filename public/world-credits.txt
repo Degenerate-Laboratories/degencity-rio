@@ -213,3 +213,8 @@ DegenCity Rio. Owner-supplied dress and tactical reference sheets, December 3, 2
 Models and humanoid rigs created with Meshy 7.1 under its paid customer ownership terms for private assets, including commercial use. https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
 Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity Rio. Locomotion uses the credited Mixamo clips above.
 Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.
+
+DegenCity Rio original instrumental score
+Generated 4 December 2026 with ElevenLabs Music v2.5 from original composition prompts under the active Creator plan. No reference recordings were supplied. The game edits use stereo Ogg Opus.
+Licence: ElevenLabs Music Terms, 9 October 2026, sections 4.1 and 4.7 and Exhibit A. Creator permits online and offline commercial synchronization in qualifying indie games. https://elevenlabs.io/music-terms
+Game files under public/music/: raid-flight.ogg, raid-relief.ogg, ending-deadline.ogg, ending-police.ogg, ending-ransom.ogg, ending-rival-kill.ogg, ending-rival-spare.ogg, last-hour.ogg, copa-day.ogg.
