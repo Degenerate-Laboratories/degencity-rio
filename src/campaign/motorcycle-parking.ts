@@ -1,3 +1,4 @@
+import {lidoKerb} from "../world/copa-workplaces";
 import {region} from "../world/regional";
 import {eastApproach,siteDistance} from "../world/coruja-site";
 import {barParking,nearBoteco} from "./rival-places";
@@ -22,6 +23,7 @@ export function kerbParking(at:Place){
 export const eastKerb={x:eastApproach.x+3.4,z:eastApproach.z-2,yaw:1.48};
 
 export function rivalParking(at:Place,step:number){
+  if(Math.hypot(at.x-lidoKerb.x,at.z-lidoKerb.z)<2)return {...lidoKerb,yaw:-2};
   if(nearBoteco(at.x,at.z))return barParking;
   if(Math.hypot(at.x-tunnel.x,at.z-tunnel.z)<20)
     return {...tunnelMark(2,-11,"Tunnel kerb"),yaw:-boreYaw};

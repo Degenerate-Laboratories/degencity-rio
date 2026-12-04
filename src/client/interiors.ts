@@ -11,6 +11,8 @@ import {region} from "../world/regional";
 import {getDistrict,type DistrictId} from "../world/geography";
 import {CastPerson,type Pose} from "./cast-person";
 import {flags} from "../content/flags";
+import {copaWorkrooms} from "./copa-workrooms";
+import {lidoSite} from "../world/copa-workplaces";
 import {casa} from "./casa";
 export {casa,casaProps} from "./casa";
 
@@ -105,10 +107,11 @@ function table(k:VenueKit,low:(r:Rect)=>void,x:number,z:number,top:number,seats:
  * footway widths in the browser: the lot between the tower behind and the Atlântica kerb, the front 8 m off the
  * kerb. Local +z faces the beach.
  */
-const farol:Room={name:"Farol do Lido",x:513.54,z:5513.7,yaw:.43,y:3.8,w:25,d:17,door:0,wide:3.2,shell:27,seed:0x5a3f17,dot:"#ffb34a",gates:[[-3,-5.2,1.6]],
+const farol:Room={name:"Farol do Lido",...lidoSite,y:3.8,w:25,d:17,door:0,wide:3.2,shell:27,seed:0x5a3f17,dot:"#ffb34a",gates:[[-3,-5.2,1.6]],
   lights:[[-5,2.9,-.8,0xffc07a,18,7],[4.5,2.9,0,0xfff0d8,19,7.5],[0,1.9,10.6,0xffb066,18,14]],
   spots:{duda:[2.6,-3.1],meal:[-6.9,1.6]},
   guests:[
+    {id:"beach-grandma",kind:"staff",role:"luz",x:6.6,z:-5.99,yaw:0,seed:19},
     {id:"city-boteco",kind:"staff",x:2.6,z:-4.3,yaw:0,seed:5,role:"duda"},
     {id:"city-busdriver",kind:"staff",x:-10.4,z:-.6,yaw:Math.PI/2,seed:10},
     {id:"city-office",kind:"plaza",x:-7.2,z:-3.1,yaw:-Math.PI/2,seed:3},
@@ -202,6 +205,15 @@ const farol:Room={name:"Farol do Lido",x:513.54,z:5513.7,yaw:.43,y:3.8,w:25,d:17
     k.wall(wall,.9,2,-5.2,6.2,4,.3);k.wall(wall,10.6,2,-5.2,3.2,4,.3);k.block(5,-5.2,14.4,.3);menu(k,6.5,3.2,-5.04);
     k.box(wall,6.5,.52,-5.2,5,1.04,.3);k.box(wall,6.5,3.1,-5.2,5,1.8,.3);k.box(0xc3c6ca,6.5,1.08,-5.05,5.2,.06,.7,"metal");
     for(const x of [5,6.5,8])k.custom(new T.BoxGeometry(.3,.12,.3),glow(0xff8a3a),x,2.1,-5.2);
+    k.label("LUZ   •   MARMITAS",6.5,.76,-5.039,3.6,.35,"#335977");
+    for(let i=0;i<8;i++){
+      const x=5.1+(i%4)*.37,y=1.16+Math.floor(i/4)*.12;
+      k.part("rounded","metal",0xaab6af,x,y,-4.91,.35,.11,.27);
+      k.box(0xe3d4a8,x,y+.058,-4.91,.085,.009,.25);
+    }
+    k.part("column","metal",0xb7b8ad,7.8,1.32,-5.03,.53,.42,.53);
+    k.part("column","metal",0x808f87,7.8,1.54,-5.03,.57,.04,.57);
+    k.beam(wood,[7.72,1.59,-5.03],[7.88,1.59,-5.03],.025);
     k.box(0xb8bcc0,5.5,.45,-7.7,10,.9,.8,"metal");k.box(0xa8acb0,5.5,3.1,-7.6,6,.5,1.1,"metal");
     k.box(0xfff4dc,5.5,3.99,-6.7,3,.03,.4,"light");
     for(const [x,label] of [[-9.5,"MASC"],[-5.5,"FEM"]] as const){
@@ -543,7 +555,7 @@ const orion:Room={name:"Clube Órion",x:-1598.13,z:7747.57,yaw:-.8721,y:12.2,w:1
   },
 };
 
-export const rooms=[farol,venus,orion,casa];
+export const rooms=[farol,venus,orion,casa,...copaWorkrooms];
 export const clubs={venus,orion};
 /** Without flags.clubs (src/content/flags.ts) the two clubs stand closed: their buildings and fronts as ever, a shutter
  * down over the door, nobody inside and no counter. */

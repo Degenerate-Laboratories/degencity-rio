@@ -6,6 +6,7 @@ import {parasolModel,chairModel,kioskModel,beachBench,beachLight,coolerModel,pos
 import {createStreetTrees,type StreetTree} from "./street-detail-botany";
 import {createPromenade} from "./prom-mesh";
 import {random} from "./venue-kit";
+import {lunchKiosk} from "./copa-workplaces";
 import data from "./data/waterfront.json";
 
 type Placement={x:number;y:number;z:number;yaw:number;scale:number};
@@ -44,7 +45,7 @@ export function createWaterfront() {
         break;
       case "kiosk": {
         const s=Math.min(1.26,Math.max(.86,(param??4.4)/4.4));
-        place("kiosk"+id%3,x,z,yaw,s);solid(x,z,1.94*s);
+        if(id!==lunchKiosk.id){place("kiosk"+id%3,x,z,yaw,s);solid(x,z,1.94*s);}
         for(const dir of [-1,1]){
           const oz=dir*(4.5+rng()*.9),px=x+Math.sin(yaw)*oz,pz=z+Math.cos(yaw)*oz;
           place("parasol"+id%5,px,pz,yaw,.84);
