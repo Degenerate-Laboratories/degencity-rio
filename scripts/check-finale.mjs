@@ -12,7 +12,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
   await page.routeWebSocket("**/*",()=>{});
   page.setDefaultTimeout(120000);
   page.on("pageerror",e=>errors.push(e.message));
-  if(brokenClip)await page.route("**/film/cutscenes/pool-*.mp4",route=>route.abort());
+  if(brokenClip)await page.route(/\/film\/cutscenes\/(pool|raid)-[^/]+\.mp4$/,route=>route.abort());
   const tag=start.replace(":","-")+"-"+(reload?"reload":ending);
   const still=name=>page.screenshot({path:out+"/"+tag+"-"+name+".jpg",quality:82});
   const play=async()=>{
@@ -66,7 +66,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
     if(s.clip&&!clips.includes(s.clip)){
       clips.push(s.clip);
       if(brokenClip)await page.locator(".campaign-clip p:not([hidden])").waitFor();
-      else await page.waitForFunction(()=>document.querySelector(".campaign-clip video")?.readyState>=2);
+      else await page.waitForFunction(()=>document.querySelector(".campaign-clip video")?.currentTime>.07);
       const held=await page.evaluate(()=>{
         const c=window.__campaign,s=c.ctx.state,at=[c.ctx.player.x,c.ctx.player.z,s.steps.raidCheckpoint,s.steps.rival];
         document.dispatchEvent(new KeyboardEvent("keydown",{code:"Space",repeat:true,bubbles:true,cancelable:true}));
@@ -136,7 +136,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
     }
   }
   opened.push(...await page.evaluate(()=>window.finaleClips));
-  if(!reload&&start!=="police:terrace")assert.deepEqual(opened,ending==="police"?["pool-release.mp4","pool-cuffs.mp4"]:[ending==="rival-kill"?"pool-fall.mp4":"pool-lower.mp4"]);
+  if(!reload&&start!=="police:terrace")assert.deepEqual(opened,ending==="police"?[...(start==="police:convoy"?["raid-gate.mp4","raid-yard.mp4"]:[]),"pool-release.mp4","pool-cuffs.mp4"]:[ending==="rival-kill"?"pool-fall.mp4":"pool-lower.mp4"]);
   writeFileSync(out+"/"+tag+".json",JSON.stringify({stages,resumed,died,lines,clips:opened,ending},null,2));
   console.log("PASS",tag,{stages,resumed,died,clips:opened,ending});await page.context().close();
 }
@@ -165,7 +165,7 @@ async function offline(){
     assert.ok(Date.now()<until,"offline police scene finished");
     const video=page.locator(".campaign-clip video");
     if(await video.count()){
-      await page.waitForFunction(()=>document.querySelector(".campaign-clip video")?.readyState>=2);
+      await page.waitForFunction(()=>document.querySelector(".campaign-clip video")?.currentTime>.07);
       clips.push(await video.getAttribute("src"));
       await page.waitForFunction(()=>!document.querySelector(".campaign-clip"));
       continue;

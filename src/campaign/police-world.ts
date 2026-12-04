@@ -1,3 +1,4 @@
+import {raidSquad} from "./raid-squad";
 import {helipadScene,onHelipad} from "./helipad";
 import {RaidStage} from "./raid-checkpoint";
 import * as T from "three/webgpu";
@@ -100,7 +101,7 @@ function vehicleSet(ctx:CampaignContext, at:{x:number;z:number},kind:VehicleKind
   }
   const vehicle=art.vehicle(kind==="armour"?"blindado":kind==="escort"?"viatura":kind==="tank"?"tanque":"van",
     kind==="support"?0x4d7395:kind==="sound"?0xddc692:kind==="tank"?0x4d5a3c:navy);
-  vehicle.rotation.y=Math.PI;
+  vehicle.rotation.y=kind==="support"||kind==="sound"?Math.PI:0;
   if(kind==="sound"){
     for(const x of [-.67,.67]){
       const cabinet=art.box(0x323234,x,2.35,-.30,.49,.78,.57);
@@ -141,6 +142,7 @@ export function createPoliceWorld(){
   let column:Prop[]|undefined, chopper:ReturnType<typeof airframe>|undefined;
   let aircraft:ReturnType<typeof raidHelicopter>|undefined;
   const airPos=new T.Vector3(),airFocus=new T.Vector3(),van=new T.Vector3();
+  let squad:ReturnType<typeof raidSquad>|undefined;
   let finalCast:CastPerson[]=[];
   let convoyPath:ReturnType<typeof motorPoolRoute>|undefined;
   let shoveIn=0;
@@ -280,12 +282,27 @@ export function createPoliceWorld(){
     aircraft?.dispose();aircraft=undefined;
   }
   function boardAt(){return helicopterDoor;}
+  function raidInsert(c:CampaignContext,name:"gate"|"yard"){
+    const gate=name==="gate",z=ridge.z,x=ridge.x-29.5;
+    c.cue?.(done=>{
+      const y=c.ground(x,z+28);
+      c.shot(gate?{x:x+6.1,y:y+3.4,z:z+22.2}:{x:x+4.2,y:y+2.55,z:z+22.4},
+        gate?{x,y:y+1.3,z:z+31.7}:{x:x-.68,y:y+1.2,z:z+27.5},Infinity,undefined,true);
+      done();
+    });
+    c.holdShot?.(.75);
+    c.clip?.("raid-"+name+".mp4",gate?"The tank folds the gate under its tracks.":"Pinho’s officers pour out of the vans and into the yard.");
+    c.cue?.(done=>{aircraft?.restoreView();done();});
+  }
   function riding(ctx:CampaignContext,dt:number){
     const path=convoyPath!,f=ctx.state.flags;
     let m=Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
     if(f.raidGateStart){m=path.gate-20;delete f.raidGateStart;}
     m=Math.min(path.length,m+dt*(m>path.gate-45?6:12));
     ctx.state.steps.policeConvoyDistance=m;
+    if(m>=path.gate-4.6&&!f.gateCrushed&&!f.raidGateInsert){
+      f.raidGateInsert=true;raidInsert(ctx,"gate");
+    }
     if(m>=path.gate&&!f.gateCrushed){
       f.gateCrushed=true;f.ridgeFront=true;ctx.state.steps.raidCheckpoint=RaidStage.Gate;
       ctx.say("Tank driver","Gate down. Tracks on tile.","POLICE");
@@ -310,16 +327,28 @@ export function createPoliceWorld(){
     const orbitBlend=T.MathUtils.smoothstep(s.raidOrbit??0,0,5);
     const tank=path.at(m);
     ahead.x=T.MathUtils.lerp(ahead.x,tank.x,gateView);ahead.z=T.MathUtils.lerp(ahead.z,tank.z,gateView);
-    airFocus.set(T.MathUtils.lerp(ahead.x,ridge.x,orbitBlend),T.MathUtils.lerp(ctx.ground(ahead.x,ahead.z)+1.3,ctx.ground(ridge.x,ridge.z)+1,orbitBlend),T.MathUtils.lerp(ahead.z,ridge.z+9,orbitBlend));
+    airFocus.set(T.MathUtils.lerp(ahead.x,ridge.x-8,orbitBlend),T.MathUtils.lerp(ctx.ground(ahead.x,ahead.z)+1.3,ctx.ground(ridge.x,ridge.z)+1,orbitBlend),T.MathUtils.lerp(ahead.z,ridge.z+12,orbitBlend));
     airFocus.x=T.MathUtils.lerp(muster.x+2,airFocus.x,lift);
     airFocus.z=T.MathUtils.lerp(muster.z+8,airFocus.z,lift);
+    // The pilot tracks the dismount from outside the gate before widening into the gun orbit.
+    const lead=squad?.lead();
+    if(lead&&f.gateCrushed&&!f.airYardClear){
+      const age=s.raidSquadTime??0;
+      const follow=T.MathUtils.smoothstep(age,0,3)*(1-T.MathUtils.smoothstep(s.raidOrbit??0,5,15));
+      airPos.x=T.MathUtils.lerp(airPos.x,lead.x+10,follow);
+      airPos.y=T.MathUtils.lerp(airPos.y,lead.y+14,follow);
+      airPos.z=T.MathUtils.lerp(airPos.z,lead.z+12,follow);
+      airFocus.x=T.MathUtils.lerp(airFocus.x,lead.x,follow);
+      airFocus.y=T.MathUtils.lerp(airFocus.y,lead.y+1,follow);
+      airFocus.z=T.MathUtils.lerp(airFocus.z,lead.z,follow);
+    }
     if(descent){
       airPos.lerp(new T.Vector3(policePad.x,ctx.ground(policePad.x,policePad.z)+1.36,policePad.z),descent);
     }
     aircraft??=raidHelicopter(ctx);aircraft.update(ctx,dt,airPos,airFocus,aboard);
     if(f.airRaid){
       van.copy(column![1].group.position);van.y+=1.4;
-      ctx.raidTargets={eye:aircraft.eye,van,hit:aircraft.hit};
+      ctx.raidTargets={eye:aircraft.eye,van,hit:aircraft.hit,officerHit:squad?.officerHit};
     }
   }
   function update(ctx:CampaignContext,dt:number,showParade:boolean,detained:boolean,enRoute:boolean){
@@ -335,11 +364,25 @@ export function createPoliceWorld(){
     const near=(marshaling||enRoute)&&!ctx.state.flags.policeClosed&&(aboard||distance(ctx.player,boardAt())<400);
     if(near){
       convoyPath??=motorPoolRoute();
-      column??=columnOrder.map(([kind],i)=>vehicleSet(ctx,muster,kind,0,i===1?"ferraz":undefined));
+      column??=columnOrder.map(([kind],i)=>{
+        const vehicle=vehicleSet(ctx,muster,kind,0,i===1?"ferraz":undefined);
+        vehicle.group.name="DOPA column "+(i+1)+" "+kind;
+        return vehicle;
+      });
       const m=aboard?riding(ctx,ctx.scenePending?0:dt):Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
       column.forEach((v,i)=>{const p=convoyPath!.at(m-columnOrder[i][1]);v.group.position.set(p.x,ctx.ground(p.x,p.z),p.z);v.group.rotation.y=p.yaw;});
+      if(aboard&&ctx.state.flags.gateCrushed){
+        squad??=raidSquad(ctx);
+        squad.yard(dt,[column[1].group.position,column[3].group.position]);
+        if(!ctx.state.flags.raidYardInsert&&(ctx.state.steps.raidSquadTime??0)>=3.3){
+          ctx.state.flags.raidYardInsert=true;raidInsert(ctx,"yard");
+        }
+      }
       fly(ctx,m,dt,aboard);
     }else if(column)clearConvoy();
+    if(ctx.state.track==="police"&&ctx.state.steps.raidCheckpoint===RaidStage.Landed&&!ctx.state.flags.poolScene){
+      squad??=raidSquad(ctx);squad.onFoot(dt);
+    }else if(!aboard&&squad){squad.dispose();squad=undefined;}
   }
   function ensureHeli(ctx:CampaignContext){
     if(!chopper){chopper=airframe(true);ctx.scene.add(chopper.g);}
@@ -441,7 +484,7 @@ export function createPoliceWorld(){
       return station.built.blocks(x,z,r) || (Math.abs(x-policeStation.x-door.x)<cellGate.width/2+r && Math.abs(z-policeStation.z-door.z)<.04+r);
     },
     heightAt(x:number,z:number){return station?.built.heightAt(x,z);},
-    dispose(){clearParade();clearEnding();clearConvoy();if(station){station.dispose();station=undefined;}}
+    dispose(){squad?.dispose();clearParade();clearEnding();clearConvoy();if(station){station.dispose();station=undefined;}}
   };
 }
 

@@ -51,7 +51,7 @@ export interface CampaignContext {
   streetBlocked?(x:number,z:number,r:number):boolean;
   arm?():void;
   soundEnabled?():boolean;
-  raidTargets?:{eye:Point3;van:Point3;hit():void};
+  raidTargets?:{eye:Point3;van:Point3;hit():void;officerHit?():Point3|undefined};
   mountedRound?(eye:Point3,direction:Point3,muzzle:Point3):void;
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
   endShot?():void;

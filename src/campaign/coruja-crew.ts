@@ -13,6 +13,16 @@ const markerShape=new T.ConeGeometry(.36,.62,4).rotateZ(Math.PI);
 const markerInk=new T.MeshBasicMaterial({color:0xffcf71,toneMapped:false});
 const standing=new Set<{p:CastPerson;post:GuardPost}>();
 if(import.meta.env.DEV)Object.assign(globalThis,{__guards:standing}); // read by scripts/combat-check.mjs
+export function raidOpponent(at:{x:number;z:number}) {
+  let nearest:{p:CastPerson;post:GuardPost}|undefined;
+  let distance=Infinity;
+  for(const g of standing){
+    if(g.p.health<=0||!airDefender(g.post))continue;
+    const d=Math.hypot(g.p.root.position.x-at.x,g.p.root.position.z-at.z);
+    if(d<distance){distance=d;nearest=g;}
+  }
+  return nearest;
+}
 /** Playtest only resolves the active crew fight. Scene cast never participate. */
 export function dropGuards(x:number,z:number,airOnly=false){
   const near=[...standing].filter(g=>!g.post.boss&&g.p.health>0&&(!airOnly||airDefender(g.post))&&Math.hypot(g.post.x-x,g.post.z-z)<120);
@@ -118,7 +128,10 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
         to=air.van;ctx.state.flags.raidVanHit=true;
         ctx.say("Pinho","Fire from the yard! Down in the back!","POLICE");
         ctx.say("Van driver","My windscreen! We’re still here, Coronel.","POLICE");
-      }else if(air && aim)air.hit();
+      }else if(air){
+        const officer=air.officerHit?.();
+        if(officer)to=officer;else if(aim)air.hit();
+      }
       ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},to);
       if(aim&&!air)ctx.hurt?.(post.boss?12:5);
       p.pose="fire";p.gesture="rifleFire";

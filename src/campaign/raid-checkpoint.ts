@@ -3,7 +3,7 @@ import {helicopterDoor,policePad} from "./police-places";
 import type {CampaignState} from "./types";
 
 export const enum RaidStage { Boarded=1, Gate, Landed, Door, After }
-export const landing={...policePad,x:policePad.x-2,yaw:-Math.PI/2};
+export const landing={...policePad,x:policePad.x-2,yaw:-.34};
 export const poolDoor=mark(-4.75,-24.1,"Tomé’s pool terrace door");
 
 export function raidRecovery(s:CampaignState|undefined){

@@ -65,8 +65,8 @@ export const drops: Drop[] = [
     hook: 'Pinho rides in the pickup. From the open helicopter door Léo can see the tank reach the gate and hear the Corujas call for help.',
     image: { file: 'batuque-at-the-gate.jpg', alt: 'The mounted Batuque in the foreground as the tank flattens the compound gate below.' },
     stack: ['Three.js', 'Blender', 'Campaign radio'],
-    how: ['Coronel Bastos gives the order to open fire. The door gun now covers four yard posts and one relief crew. The pilot lands at the helipad, where Pinho directs Léo to Luana and Farofa at the pool. We reloaded at all five raid checkpoints in Chrome.'],
-    broke: ['Repeated Space presses used to clear defenders during a radio call. The pilot now waits for the transmission before landing. Our first approach put the helicopter directly above the tank. The gun hid the breach. Moving the door camera to one side of the gate let us watch the tracks cross it.'],
+    how: ['Coronel Bastos gives the order to open fire. The door gun now covers four yard posts and one relief crew. Eight officers come out of the vans and cross the yard below the door. The pilot lands at the helipad, where four officers walk with Léo toward the gallery. We reloaded at all five raid checkpoints in Chrome.'],
+    broke: ['Repeated Space presses used to clear defenders during a radio call. The pilot now waits for the transmission before landing. Our first approach put the helicopter directly above the tank. The gun hid the breach. Moving the door camera to one side of the gate let us watch the tracks cross it. Our first landing still faced a wall. Turning Léo toward the gallery brought the escort into his first-person view.'],
     links: [], thread: [],
   },
   {

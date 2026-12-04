@@ -45,10 +45,10 @@ export function createPoliceRoute(): MissionRoute {
   function radioOnLanding(c:CampaignContext){
     escortShot(c,landing,false);
     c.say("Pinho","Boots down. I’ve got Farofa’s side. Go find Luana.","POLICE");
-    c.cue?.(done=>{c.state.flags.heardOnPad=true;c.endShot?.();c.save();done();});
+    c.cue?.(done=>{c.state.flags.heardOnPad=true;dismissEscort();c.endShot?.();c.save();done();});
   }
   function followEscort(c:CampaignContext){
-    c.travel(poolDoor,Math.PI);
+    if(Math.hypot(c.player.x-poolDoor.x,c.player.z-poolDoor.z)>4)return;
     c.state.steps.raidCheckpoint=RaidStage.Door;c.save();
     escortShot(c,poolDoor,true);
     c.say("Léo","Let me get a closer look on foot.");
@@ -240,7 +240,7 @@ export function createPoliceRoute(): MissionRoute {
         return action(world.boardAt(),"Take the helicopter door seat",c=>{board(c);c.save();},8);
       case Step.Assault:if(ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return;
         if(ctx.state.steps.raidCheckpoint===RaidStage.Landed&&!ctx.state.flags.tomeYielded)
-          return action(landing,"Follow Pinho to Tomé’s pool door",followEscort,4);
+          return action(poolDoor,"Follow Pinho to Tomé’s pool door",followEscort,4);
         return ctx.state.flags.tomeYielded
         ?action(terrace,"Reach Luana on the terrace",startDeparture,7):yardSecured(ctx.state.steps)?pool.action:compoundObjective(ctx);
       case Step.Betrayal:case Step.Flight:case Step.Party:return;
