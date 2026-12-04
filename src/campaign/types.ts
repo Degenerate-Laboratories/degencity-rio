@@ -42,6 +42,8 @@ export interface CampaignContext {
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;
   hurt?(amount:number):void;
   wanted?(stars:number):void;
+  stars?():number;
+  streetBlocked?(x:number,z:number,r:number):boolean;
   arm?():void;
   soundEnabled?():boolean;
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;

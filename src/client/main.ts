@@ -3,6 +3,7 @@ import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
+import {lostTill} from "../campaign/duda-dispatch";
 import {startCampaign} from "../campaign/play";
 import {dawn, freshCampaign} from "../campaign/save";
 import type {Place, ShotAsset} from "../campaign/types";
@@ -218,7 +219,7 @@ function beginMissions(resuming=false){
     restart:keepClues=>{if(qaActive)rewindEntries();const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(dawn);parkBike();beginMissions();store();controller.setActive(true);},
     cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){document.querySelector<HTMLDialogElement>(".campaign-phone[open]")?.close();subtitle(...c.call());}})),
-    openMap,openProgress:()=>{openMap();mapView(true);},travel:relocate,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
+    openMap,openProgress:()=>{openMap();mapView(true);},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
     shotWaiting:()=>!!missionShot?.waiting,
@@ -248,6 +249,7 @@ let controller: ReturnType<typeof createWorldController>;
 let details:ReturnType<typeof createDistrictScenes>, regional:Awaited<ReturnType<typeof createRegionalCity>>;
 let lastX=0,lastZ=0,groundHeightAt=(_x:number,_z:number,_from?:number)=>0;
 let heat:ReturnType<typeof createHeat>|undefined,gun:Awaited<ReturnType<typeof createCityGun>>|undefined;
+let streetBlocked:(x:number,z:number,r:number)=>boolean;
 let cityCar:Awaited<ReturnType<typeof createRaceCar>>|undefined,chopper:ReturnType<typeof createChopper>|undefined;
 let jobs:ReturnType<typeof createJobs>|undefined;
 let weaponDrops:ReturnType<typeof createWeaponDrops>|undefined;
@@ -948,6 +950,7 @@ async function boot() {
   // A planted island is a kerb the car hops onto (its ground stands 0.18 m up); only its tree is solid.
   const carBlocked=(x:number,z:number,r:number)=>baseStationHeight(x,z)!==undefined||compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
   // Which rule stops a car at a point, for review in the console.
+  streetBlocked=carBlocked;
   const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)||venues?.blocks(x,z,r)?"venue":"";
   deliveries=createDeliveries(scene,{ground:(x,z)=>groundHeightAt(x,z),solid:carBlocked,heat:n=>heat?.report(n,"police")??false,toast:(text,kind)=>hudView.toast(text,kind),paid:()=>citySound.cash()});
   // On foot the player carries the combat gym's sidearm, firing into the same physics world the car drives in.
@@ -1025,7 +1028,7 @@ async function boot() {
           (story?.quiet?"":`<small>Hospital · −${reais(bill)} · weapons lost</small>`);
         el("down").hidden=false;deliveries?.fail();venues?.close();
         // Billed and stripped at once and saved, so a reload during the notice is no way out of it.
-        if(!story?.quiet){wallet.spend(bill);gun?.strip();if(missions&&save.campaign){save.campaign.minutes+=25;missions.ctx.say("Nando","Twenty-five minutes in the clinic. I'm keeping an eye on the time for you.");}store();}
+        if(!story?.quiet){wallet.spend(bill);gun?.strip();if(missions&&save.campaign){save.campaign.minutes+=25;lostTill(missions.ctx);missions.ctx.say("Nando","Twenty-five minutes in the clinic. I'm keeping an eye on the time for you.");}store();}
         setTimeout(()=>{
           el("down").hidden=true;chaosSince=performance.now();chaosStars=0;heat?.clear();chopper?.clear();
           const recovery=save.campaign?.lastPlace;

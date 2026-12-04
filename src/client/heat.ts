@@ -187,7 +187,7 @@ export function createHeat(world: Response) {
     /** A meal: health back to full, unless already down. */
     heal() { if (health > 0) health = 100; },
     /** Back from a save with police on the player's tail: the points for that many stars. */
-    restore(n: number) { if (n > 0) { points = starAt[Math.min(n, 5) - 1]; calm = 0; spotted = true; } },
+    restore(n: number) { if (n > 0) { stars = Math.min(n, 5); points = starAt[stars - 1]; calm = quiet = 0; spotted = true; } },
     /** The paint booth: no stars and every unit sent home, health as it is. */
     wipe,
     /** `at` is the player's chest; `speed` and `inCar` make them harder to hit. `stolen`: the car is one taken off the street. */
