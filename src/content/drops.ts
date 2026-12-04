@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'farofa-comes-home', date: '2026-12-04', status: 'draft', order: 30, topic: 'Campaign',
+    title: 'Farofa comes home',
+    hook: 'Léo counts ten bundles on his motorcycle seat. By nightfall Luana is at Tomé’s pool and the dog is back on the Santa Marta balcony.',
+    image: { file: 'farofa-balcony.jpg', alt: 'Léo kneels beside Farofa on the balcony at night, with the roofs of Santa Marta beyond the railing.' },
+    stack: ['Three.js', 'Qwen-Image-Edit', 'Sulphur-3', 'ElevenLabs'],
+    how: ['The actors speak from the Farol kerb, the compound gate and the pool deck. Luana looks over at Tomé halfway through her answer. We followed her turn in Chrome and watched the score carry the last narrator line onto the balcony.'],
+    broke: ['The first reunion take ended just as Farofa reached Léo. We set a second camera on the pavement so we could hold on the embrace.'],
+    links: [], thread: [],
+  },
+  {
     id: 'copacabana-lunch-run', date: '2026-12-03', status: 'draft', order: 29, topic: 'World',
     title: 'A lunch run across Avenida Atlântica',
     hook: 'Luz stacks the tins at the kitchen pass in Farol do Lido. Across the avenue, a helmeted courier waits in the shade at Quiosque da Volta.',

@@ -66,7 +66,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   let firstTime=0, endTime=0;
   let running = false, closed = false, silent = false, captions = options.captions ?? true;
   let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false, held = false;
-  let blackTimer=0;
+  let transportTimer=0;
   let lastLine: Line | undefined, currentVideo = "", lastCard = "";
   document.body.append(overlay);
   if (document.pointerLockElement) document.exitPointerLock();
@@ -79,7 +79,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     closed = true;
     abort.abort();
     cancelAnimationFrame(frame);
-    clearTimeout(blackTimer);
+    clearTimeout(transportTimer);
     window.removeEventListener("keydown", keys, true);
     document.removeEventListener("visibilitychange", visibility);
     for (const media of score?[audio,video,score]:[audio,video]) { media.pause(); media.removeAttribute("src"); media.load(); }
@@ -104,7 +104,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     if (!running) return;
     if (silent) elapsed = time();
     running = false;
-    audio.pause(); video.pause(); score?.pause(); cancelAnimationFrame(frame); clearTimeout(blackTimer);
+    audio.pause(); video.pause(); score?.pause(); cancelAnimationFrame(frame); clearTimeout(transportTimer);
     overlay.dataset.state = "paused"; play.textContent = "Resume";
   }
   function visibleClip(active: boolean) {
@@ -179,9 +179,9 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   function tick() {
     paint();
     if (!running || closed) return;
-    // A held black frame needs no GPU presents. Keep its subtitles and
-    // score on the clock even when Chrome idles the compositor.
-    if (shot?.black) blackTimer=window.setTimeout(tick,40);
+    // The game already renders world shots. Keep the edit, fade and mouth
+    // sampling on the media clock when Chrome idles the covered canvas.
+    if (id==="ransom" && options.world) transportTimer=window.setTimeout(tick,32);
     else frame=requestAnimationFrame(tick);
   }
   async function start() {

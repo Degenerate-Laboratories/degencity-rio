@@ -51,10 +51,10 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
   const fill=new T.PointLight(0xffdbac,0,7,2);
   scene.root.add(fill);
   const contactMap=contactShadow();
-  const contactMat=new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,opacity:.65});
+  const contactMat=new T.MeshBasicMaterial({map:contactMap,color:0x443a32,transparent:true,depthWrite:false,opacity:.95});
   const contactGeo=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2);
   const contacts=new T.Group();
-  for(const [x,z,width,depth] of [[-.64,.02,.72,.60],[.11,.21,.96,.43]]){
+  for(const [x,z,width,depth] of [[-.86,-.045,1.34,.96],[.20,.21,1.06,.56]]){
     const shadow=new T.Mesh(contactGeo,contactMat);shadow.position.set(x,.012,z);shadow.scale.set(width,1,depth);contacts.add(shadow);
   }
   scene.root.add(contacts);
@@ -123,7 +123,7 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
       else camera([1.55,1.58,1.33],[-.46,1.23,0]);
     }else if(balcony){
       place("leo",-.63,.02,1.35,"kneel");
-      camera([1.43,.97,-.5],[-.29,.54,.16],true);
+      camera([.30,.93,-1.02],[-.29,.58,.16],true);
     }else if(party){
       place("luana",.1,-.15,-1.74);place("tome",-13.4,-1.4,1.36);
       friends.forEach((p,i)=>{p.root.position.set(.65+i*.68,0,-1.35+i*.76);p.root.rotation.y=-1.34;p.pose="dance";});
