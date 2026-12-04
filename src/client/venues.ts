@@ -55,6 +55,7 @@ function paintBooth(k:VenueKit){
 }
 
 export interface VenueHooks {
+  awayAtMuster():readonly string[];
   /** A campaign scene is running: the venues are taken down and stand in no one's way. */
   quiet():boolean;
   ground(x:number,z:number):number;
@@ -74,7 +75,7 @@ type Player={mode:"foot"|"drive";x:number;z:number;heading:number;speedKmh:numbe
 
 export function createVenues(hooks:VenueHooks){
   const group=new T.Group();group.name="Money venues";
-  const rooms=createInteriors({ground:hooks.ground,night:hooks.night});group.add(rooms.group);
+  const rooms=createInteriors(hooks);group.add(rooms.group);
   const made={gun:new VenueKit(),paint:new VenueKit()};
   const rings={gun:ring(made.gun,tint.gun,0,3.3,1.3),paint:ring(made.paint,tint.paint,0,0,3.2)};
   gunShop(made.gun);paintBooth(made.paint);

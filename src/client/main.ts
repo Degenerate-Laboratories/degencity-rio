@@ -4,6 +4,7 @@ import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
 import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
+import {crewAtVans} from "../campaign/rival-places";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
 import {lostTill,stageDoor} from "../campaign/duda-dispatch";
 import {startCampaign} from "../campaign/play";
@@ -934,7 +935,7 @@ async function boot() {
   harbour=createHarbour();scene.add(harbour.group);
   waterfront=createWaterfront();publicWalkers=createPublicWalkers();beachPeople=createBeachPeople();scene.add(waterfront.group,publicWalkers.group,beachPeople.group);
   raceVenues=createRaceVenues();scene.add(raceVenues.group);
-  venues=createVenues({quiet:()=>!!story?.quiet,ground:(x,z)=>groundHeightAt(x,z),gun:()=>gun,heat:()=>heat,toast:(text,kind)=>hudView.toast(text,kind),
+  venues=createVenues({awayAtMuster:()=>crewAtVans(save.campaign),quiet:()=>!!story?.quiet,ground:(x,z)=>groundHeightAt(x,z),gun:()=>gun,heat:()=>heat,toast:(text,kind)=>hudView.toast(text,kind),
     caption:subtitle,spray:at=>citySound.spray(at),night:()=>lighting.clock.night,job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):deliveryReplies.none,
     // A taken car is drawn by the traffic renderer from its paint. The player's own car carries a clearcoat only on
     // its paint, or on the whole livery where the model bakes it into one texture, which the colour then tints.

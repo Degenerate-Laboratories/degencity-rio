@@ -11,7 +11,9 @@ const roster=JSON.parse(await readFile(new URL("roster.json",folder)));
 await MeshoptSimplifier.ready;
 const pack=[];
 const v=new T.Vector3();
-for(const {id} of roster){
+// These campaign identities stream like the street cast but have fixed story roles.
+const rival=["aurelio","crew-boteco","crew-flanelinha","crew-motoboy","luz","sabia","dona-bete"];
+for(const id of [...roster.map(row=>row.id),...rival]){
   const file=gunzipSync(await readFile(new URL(id+".rioped",folder)));
   const size=file.readUInt32LE(12),doc=JSON.parse(file.subarray(20,20+size)),bin=file.subarray(28+size);
   const mat=doc.materials[0].pbrMetallicRoughness,texture=doc.textures[mat.baseColorTexture.index],image=doc.bufferViews[doc.images[texture.source].bufferView];

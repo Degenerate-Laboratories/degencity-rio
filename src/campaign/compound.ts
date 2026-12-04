@@ -97,6 +97,21 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
   let set:ReturnType<typeof makeRidgeSet>|undefined,luana:CastPerson|undefined,dog:T.Group|undefined;
   let mixer:T.AnimationMixer|undefined,dogTried=false,retryDog=0,alarm=false,clock=0,waves=0,lastWave=0;
   const bathers:CastPerson[]=[];
+  const eastCrew:CastPerson[]=[];
+  function stageEastCrew(ctx:CampaignContext){
+    if(!ctx.state.flags.rivalAssault||ctx.state.track!=="rival"||ctx.state.ending){
+      for(const ally of eastCrew)ally.dispose();
+      eastCrew.length=0;
+      return;
+    }
+    if(eastCrew.length)return;
+    for(const [skin,x,z,yaw] of [["crew-boteco",37.6,6.42,.95],["crew-motoboy",40.7,4.05,-2.75],["crew-flanelinha",39.55,5.72,2.8]] as const){
+      const ally=new CastPerson(skin,"rival ally",ctx.scene,19+eastCrew.length);
+      const at=mark(x,z,"East stair");
+      ally.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);
+      ally.root.rotation.y=yaw;ally.gesture="look";eastCrew.push(ally);
+    }
+  }
   let swimTime=0;
   const guards:ReturnType<typeof makeGuard>[]=[];
   let distant=true;
@@ -164,7 +179,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       if(ctx.state.steps[role.key]!==0)guards.push(makeGuard(ctx,role));
     }
   }
-  function clearPeople(){for(const b of bathers)b.dispose();bathers.length=0;clearGuards(guards);luana?.dispose();luana=undefined;}
+  function clearPeople(){for(const ally of eastCrew.splice(0))ally.dispose();for(const b of bathers)b.dispose();bathers.length=0;clearGuards(guards);luana?.dispose();luana=undefined;}
   return {
     dogStatus:loadHound,
     objective:compoundObjective,
@@ -195,6 +210,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       set.group.visible=near<730;
       if(near>150){set.lightYard(0,0,false);if(!distant)clearPeople();distant=true;alarm=false;waves=0;return;}
       if(distant){people(ctx);distant=false;}
+      stageEastCrew(ctx);
       loadHound();
       const occupied=!alarm&&!f.policeAssault&&!f.rivalAssault;
       poolGuests(ctx,dt,occupied);set.updateWater(dt,occupied);clock+=dt;
