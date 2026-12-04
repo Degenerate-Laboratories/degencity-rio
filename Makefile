@@ -366,3 +366,9 @@ check-police-ending:
 
 check-deadline:
 	DEADLINE_PORT=$(PORT) node scripts/deadline-check.mjs $(ARGS)
+
+# Visual review sheets at one-second intervals plus the exact first, middle and final frames.
+.PHONY: check-ending-likeness
+check-ending-likeness: OUT = test-results/ending-likeness
+check-ending-likeness:
+	python3 scripts/check-ending-likeness.py "$(OUT)" $(ARGS)
