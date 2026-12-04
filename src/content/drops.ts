@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'august-at-the-pool-stair', date: '2026-12-04', status: 'draft', order: 31, topic: 'Story',
+    title: 'August at the pool stair',
+    hook: 'At home, Léo asks where Luana got the heavy gold chain. The next morning, he hears how she speaks to Tomé on the phone.',
+    image: { file: 'luana-august.jpg', alt: 'Léo lifts a framed photograph of Luana and Tomé. The print is marked Agosto.' },
+    stack: ['Three.js', 'ElevenLabs', 'Pioneer'],
+    how: ['Nando passes along what people on the morro remember about the baile. At Alto da Coruja, a date on a photograph gives Léo something he can check for himself. We picked it up on all three leads in Chrome and reopened the clue in Notes.'],
+    broke: ['The first table put Luana’s face behind Léo’s fists. Raising the frame brought both faces into view on the walk up.'],
+    links: [], thread: [],
+  },
+  {
     id: 'faces-at-the-boteco', date: '2026-12-03', status: 'draft', order: 30, topic: 'Characters',
     title: 'The faces behind the blue ledger',
     hook: 'Aurélio wears a striped sage polo behind the bar. His errands lead to Luz in a paprika apron, Sabiá in workshop olive and Dona Bete in a blue smock marked with printer’s ink.',

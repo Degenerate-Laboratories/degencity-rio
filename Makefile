@@ -326,3 +326,10 @@ crew-review:
 .PHONY: check-rival-cast
 check-rival-cast:
 	node scripts/check-rival-cast.mjs "$(BASE)/" "$(or $(OUT),artifacts/rival-cast-check)" $(ARGS)
+
+# Four main-path Luana and Tomé beats in Chrome, with the subtitle and evidence stills.
+.PHONY: check-luana
+check-luana: PORT = 4519
+check-luana: OUT = luana-review.local/stills
+check-luana:
+	node scripts/check-luana.mjs "$(BASE)" "$(OUT)" $(ARGS)
