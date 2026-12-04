@@ -2,7 +2,10 @@ import * as T from "three/webgpu";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {region} from "./regional";
 import {peaks} from "./regional-landscape-height";
-import {bondinhoProgress,cableSpans,mountainSpan} from "./bondinho";
+import {cableSpans} from "./bondinho";
+import {createCabins} from "./bondinho-cabins";
+import {createRopes} from "./bondinho-ropes";
+import {pbrSurface} from "./surfaces";
 
 type V=[number,number,number];
 /** Original, distant silhouettes for the public Corcovado and Sugarloaf sights. */
@@ -50,24 +53,19 @@ function corcovado(staticArt:Sculpture){
   staticArt.part(new T.SphereGeometry(1,11,8),shade,[x,h+35,z],[0,0,-.07],[1.48,2.95,1.57]);
   staticArt.part(new T.SphereGeometry(1,7,5),robe,[x+.32,h+34.6,z],[0,0,0],[1.5,1.89,1.29]);
 }
-function gondola(material:T.Material){
-  const p=new Sculpture();
-  p.block([0,.24,0],[3.3,.46,5.2],0x788b98);
-  p.block([0,.61,0],[3.14,.65,4.98],0x648887);
-  for(const x of [-1.49,1.49])p.block([x,1.12,0],[.09,.09,5.04],0x98aba7);
-  for(const z of [-2.45,2.45])p.block([0,1.12,z],[3.14,.09,.09],0x98aba7);
-  p.block([0,2.24,0],[3.36,.28,5.24],0xe3e2d2);
-  for(const x of [-1.53,1.53])for(const z of [-2.4,-.8,.8,2.4])p.block([x,1.35,z],[.11,1.8,.13],0xceccbe);
-  p.bar([-.9,2.38,0],[0,5.35,0],.11,0x64645f);p.bar([.9,2.38,0],[0,5.35,0],.11,0x64645f);
-  return p.mesh(material,"Bondinho · original observation cabin");
-}
-
 export function createRegionalLandmarks(group:T.Group){
   const material=new T.MeshLambertMaterial({vertexColors:true});
   const built=new Sculpture();corcovado(built);
-  const cars:{mesh:T.Mesh,span:typeof mountainSpan,phase:number,offset:number}[]=[];
-  cableSpans.forEach((span,i)=>{
-    const {a,b,ux,uz,nx,nz,yaw,cable:line}=span;
+  const metal=pbrSurface("worn_corrugated_iron",0xffffff,.055);
+  // Painted sheet and aluminium retain the rolled metal roughness under their enamel.
+  metal.map?.dispose();metal.map=null;metal.vertexColors=true;metal.metalness=.28;metal.roughness=.76;
+  const glass=new T.MeshStandardMaterial({color:0xa3d7db,metalness:.23,roughness:.16,opacity:.20,
+    transparent:true,side:T.DoubleSide,depthWrite:false});
+  glass.forceSinglePass=true;
+  const teak=pbrSurface("teak_veneer",0xf5e0c2,.3);teak.vertexColors=true;
+  const cabins=createCabins(group,metal,glass,teak),ropes=createRopes();group.add(ropes);
+  cableSpans.forEach(span=>{
+    const {a,b,ux,uz,nx,nz,yaw}=span;
     for(const [endX,endZ,high] of [[a[0],a[1],span.fromY+5.4],[b[0],b[1],span.toY+5.4]]){
       built.block([endX,high-7.1,endZ],[14,3.4,20.3],0x8b9291,yaw);
       built.block([endX,high+1.1,endZ],[14.4,.6,20.8],0x92b2af,yaw);
@@ -76,21 +74,15 @@ export function createRegionalLandmarks(group:T.Group){
         built.bar([x,region.terrainHeight(x,z)-.4,z],[x,high+1,z],.35,0x6c7372);
       }
     }
-    for(const offset of [-3.4,3.4]){
-      for(let j=0;j<14;j++)built.bar(line(j/14,offset),line((j+1)/14,offset),.075,0x424b4b);
-      const mesh=gondola(material);mesh.rotation.y=yaw;group.add(mesh);
-      cars.push({mesh,span,phase:i*.64+(offset<0?0:Math.PI),offset});
-    }
   });
   const solid=built.mesh(material,"Corcovado and Parque Bondinho · public skyline");group.add(solid);
-  return {update(time:number){
-    for(const car of cars){
-      const passenger=car.span===mountainSpan?bondinhoProgress():undefined;
-      const t=passenger===undefined?(1-Math.cos(time*.000098+car.phase))*.49+.01:car.offset>0?passenger:1-passenger;
-      const p=car.span.cabin(t,car.offset);car.mesh.position.set(p.x,p.y,p.z);
+  return {update:cabins.update,dispose(){
+    cabins.dispose();ropes.removeFromParent();ropes.geometry.dispose();ropes.material.dispose();
+    solid.removeFromParent();solid.geometry.dispose();solid.dispose();
+    for(const m of [metal,teak]){
+      for(const texture of new Set([m.map,m.normalMap,m.roughnessMap,m.aoMap]))texture?.dispose();
+      m.dispose();
     }
-  },dispose(){
-    for(const m of [solid,...cars.map(c=>c.mesh)]){m.removeFromParent();m.geometry.dispose();m.dispose();}
-    material.dispose();
+    material.dispose();glass.dispose();
   }};
 }

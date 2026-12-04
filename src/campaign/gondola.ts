@@ -44,5 +44,11 @@ export function gondolaFinale(){
   }
   return {update,objective,dispose,get sightseeing(){return atStation;},
     canWalk:(x:number,z:number,r:number)=>atStation && span.stationDeck(x,z,r)!==undefined,
-    heightAt:(x:number,z:number)=>atStation?span.stationDeck(x,z):undefined};
+    heightAt(x:number,z:number){
+      if(!atStation)return;
+      // Controller ground queries run again when the passenger is placed. Supply the moving floor.
+      const car=span.cabin(progress);
+      if(Math.abs(x-car.x)<.1 && Math.abs(z-car.z)<.1)return car.y;
+      return span.stationDeck(x,z);
+    }};
 }
