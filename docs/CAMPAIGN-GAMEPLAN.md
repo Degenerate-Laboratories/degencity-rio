@@ -197,7 +197,11 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
 
 ### 5.5 The fail ending: "The Courier"
 
-The clock hits 22:00 Day 2 with a route still open. Last image: Léo on a motorbike with a bag on Voluntários at dawn, as the courier was. **A restart keeps the clues and resets cash, weapons and the clock.** If the player is already unwinnable (the money is out of reach and no route is open), Nando rings an hour before and says so. The fail is never silent.
+The clock reaches 22:00 on Day 2 with Léo uncommitted. The film opens an hour earlier at Quiosque da Volta. This mapped concession on the Copacabana promenade is where Léo brings Luz’s lunch tins to the couriers. The sign and Léo’s bike carry the viewer from the phone call into the meeting an hour later. At ten, Tomé brings two crew and leaves Luana up the hill. The light under the bike brings back Farofa’s ball and Luana’s laugh at their Santa Marta home. The blast kills Léo. Sirens carry over the burnt motorcycle. On black, the Narrator remembers what Nando did with Léo’s key. At Alto da Coruja Luana wears the chain beside Tomé, and Farofa is still in the kennel. The last shot holds on Luana at the pool.
+
+The campaign and the isolated `?ending=deadline` preview use the same world cameras and local recordings. Space advances to the next line or scene. “The empty seat” (`ending-deadline`) starts at `deadline-later` +0.00 s over black. The local score follows pauses and Space skips and lowers under voices.
+
+**A restart keeps the clues and resets cash, weapons and the clock.** If the player is already unwinnable (the money is out of reach and no route is open), Nando rings an hour before and says so. The fail is never silent.
 
 ### Calls, map objectives and recording cues
 

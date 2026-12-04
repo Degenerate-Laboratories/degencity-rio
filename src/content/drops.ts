@@ -48,6 +48,16 @@ export const drops: Drop[] = [
     links: [], thread: [],
   },
   {
+    id: 'the-last-call-at-volta', date: '2026-12-04', status: 'draft', order: 32, topic: 'Campaign',
+    title: 'The last call at Quiosque da Volta',
+    hook: 'An hour before the deadline, Nando asks Léo where he is. The light under the kiosk roof catches the red paint on his bike.',
+    image: {file:'deadline-quiosque.jpg',alt:'Léo and his motorcycle outside the lit promenade kiosk, with Tomé and two of his crew on the wave paving.'},
+    stack: ['Three.js', 'Qwen-Image', 'Sulphur-3'],
+    how: ['We shot the call on the same stretch of promenade where Léo brings lunch to the couriers. The counter stays in view an hour later when Tomé walks up. At the pool, Luana’s mouth follows the recorded words and the gold chain catches the light.'],
+    broke: ['The ending used to cut away from Léo without showing what happened to his bike. For his last memory we took the camera back to his house. A kitchen chair hid Farofa on the first take, so we moved to the other side of his ball.'],
+    links: [], thread: [],
+  },
+  {
     id: 'copacabana-lunch-run', date: '2026-12-03', status: 'draft', order: 29, topic: 'World',
     title: 'A lunch run across Avenida Atlântica',
     hook: 'Luz stacks the tins at the kitchen pass in Farol do Lido. Across the avenue, the courier waits in the shade at Quiosque da Volta.',
