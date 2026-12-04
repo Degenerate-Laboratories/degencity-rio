@@ -1,3 +1,4 @@
+import {raidRecovery} from "../campaign/raid-checkpoint";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
 import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
@@ -189,7 +190,7 @@ function beginMissions(resuming=false){
     wallet.cash=40;showCash(0);store();
   }
   const state=save.campaign;
-  if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw);if(save.stars)heat?.restore(save.stars);}
+  if(resuming){const last=raidRecovery(state)??state.lastPlace??dawn;relocate(last,last.yaw);if(save.stars)heat?.restore(save.stars);}
   pillion??=openingPassenger(scene,region);
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
@@ -1042,9 +1043,12 @@ async function boot() {
         if(!story?.quiet){wallet.spend(bill);gun?.strip();if(missions&&save.campaign){save.campaign.minutes+=25;lostTill(missions.ctx);missions.ctx.say("Nando","Twenty-five minutes in the clinic. I'm keeping an eye on the time for you.");}store();}
         setTimeout(()=>{
           el("down").hidden=true;chaosSince=performance.now();chaosStars=0;heat?.clear();chopper?.clear();
-          const recovery=save.campaign?.lastPlace;
+          const checkpoint=raidRecovery(save.campaign);
+          const recovery=checkpoint??save.campaign?.lastPlace;
           restartStreet();
-          if(missions&&recovery){relocate(recovery,recovery.yaw);if(save.campaign?.flags.ridgeCommitted)missions.ctx.arm?.();}else travel(district);
+          if(checkpoint&&missions){
+            missions.dispose();missions=undefined;missionShot=undefined;delete el("hud").dataset.cinematic;beginMissions(true);gun?.grant("sidearm");
+          }else if(missions&&recovery){relocate(recovery,recovery.yaw);if(save.campaign?.flags.ridgeCommitted)missions.ctx.arm?.();}else travel(district);
         },2600);
       }});
     weaponDrops=createWeaponDrops(scene,weapon=>{

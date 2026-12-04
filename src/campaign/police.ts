@@ -1,7 +1,8 @@
+import {landing,poolDoor,RaidStage} from "./raid-checkpoint";
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 import { compoundObjective, terrace } from "./compound";
-import { cell, interview, firstPost, marchLength, marchStart, policeStation, policePad, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
+import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
 import { createPoliceWorld } from "./police-world";
 import { raidMusterNote } from "./place-names";
 
@@ -33,6 +34,7 @@ export function createPoliceRoute(): MissionRoute {
   const cut=(c:CampaignContext,name:string)=>c.cue?.(done=>{world.stationShot(c,name);done();});
   const release=(c:CampaignContext,then?:()=>void)=>c.cue?.(done=>{world.stationRelease(c);then?.();done();});
   function board(c:CampaignContext){
+    c.state.steps.raidCheckpoint=RaidStage.Boarded;
     c.state.flags.convoyRiding=true;c.state.flags.ridgeCommitted=true;
     if(c.player.mode==="drive")c.travel(world.boardAt());
     c.say("Pilot","Feet on the step, Léo. That empty seat by the door is yours.","POLICE");
@@ -58,8 +60,8 @@ export function createPoliceRoute(): MissionRoute {
   }
   function arrive(c:CampaignContext){
     const f=c.state.flags;f.convoyRiding=false;f.airRaid=false;c.raidTargets=undefined;c.endShot?.();
-    const at={...policePad,x:policePad.x-2};
-    c.travel(at,-Math.PI/2);c.arm?.();
+    c.state.steps.raidCheckpoint=RaidStage.Landed;
+    c.travel(landing,landing.yaw);c.arm?.();
     c.say("Pinho","Boots down. I’ve got Farofa’s side. Go find Luana.","POLICE");
     advance(c,Step.Assault);
   }
@@ -275,6 +277,9 @@ export function createPoliceRoute(): MissionRoute {
         ctx.say("Pilot","I’ll circle. Keep the yard in the door.","POLICE");ctx.save();
       }
       if(f.airYardClear&&!ctx.scenePending&&(ctx.state.steps.raidDescent??0)>=6)arrive(ctx);}
+    if(s===Step.Assault&&f.airYardClear&&!f.tomeYielded&&ctx.state.steps.raidCheckpoint===RaidStage.Landed&&Math.hypot(ctx.player.x-poolDoor.x,ctx.player.z-poolDoor.z)<6){
+      ctx.state.steps.raidCheckpoint=RaidStage.Door;ctx.save();
+    }
     if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Gustavo Sampaio","One hour until Ferraz pulls out. Decide now, Léo.");}
   }
   return {objective,actions:alternatives,update,fired,film:world.film,blocks:world.blocks,heightAt:world.heightAt,dispose:world.dispose};

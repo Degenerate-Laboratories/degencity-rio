@@ -1,3 +1,4 @@
+import {RaidStage} from "./raid-checkpoint";
 import * as T from "three/webgpu";
 import { CastPerson, type Pose } from "../client/cast-person";
 import { raidHelicopter } from "./raid-helicopter";
@@ -273,7 +274,7 @@ export function createPoliceWorld(){
     m=Math.min(path.length,m+dt*(m>path.gate-45?6:12));
     ctx.state.steps.policeConvoyDistance=m;
     if(m>=path.gate&&!f.gateCrushed){
-      f.gateCrushed=true;f.ridgeFront=true;
+      f.gateCrushed=true;f.ridgeFront=true;ctx.state.steps.raidCheckpoint=RaidStage.Gate;
       ctx.say("Tank driver","Gate down. Tracks on tile.","POLICE");
       ctx.save();
     }

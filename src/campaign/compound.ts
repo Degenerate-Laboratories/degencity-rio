@@ -1,3 +1,4 @@
+import {RaidStage} from "./raid-checkpoint";
 import {swimmerSpots,waterline} from "./courtyard-water";
 import {parcelHeight,poolLanding,rearLanding} from "../world/coruja-site";
 import {suiteMarks,suiteLevel} from "./coruja-house";
@@ -261,7 +262,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         if(assault && (guardTakingHit||engaged)&&!f.ridgeCommitted){f.ridgeCommitted=true;ctx.save();}
         if(!f.convoyRiding&&g.post.boss&&assault&&yardSecured(ctx.state.steps)&&g.p.health<=120){
           f.tomeKey=true;
-          if(police){g.p.health=Math.max(1,g.p.health);f.tomeYielded=true;ctx.say("Tomé","All right. Call your captain. Ask him what time our boat leaves.");}
+          if(police){g.p.health=Math.max(1,g.p.health);f.tomeYielded=true;ctx.state.steps.raidCheckpoint=RaidStage.After;ctx.say("Tomé","All right. Call your captain. Ask him what time our boat leaves.");}
           else ctx.say("Léo","He dropped his key and ran! Luana first. Then we go after him.");
           ctx.save();
         }
