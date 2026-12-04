@@ -7,6 +7,7 @@ const fast=process.argv.includes("--fast"), fallback=process.argv.includes("--fa
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});
+  await page.routeWebSocket("**/*",()=>{});
   const mouse=await page.context().newCDPSession(page);
   page.setDefaultTimeout(120000);
   const errors=[], channels=new Set();
@@ -103,7 +104,7 @@ try{
       gate:flags.gateCrushed,vanHit:flags.raidVanHit,clear:flags.airYardClear,assault:flags.policeAssault,
       objective:c.objective()?.label,x:c.ctx.player.x,z:c.ctx.player.z,onFoot:c.ctx.player.mode==="foot"&&!document.querySelector(".raid-sight")};
   });
-  console.log(JSON.stringify(result));assert.equal(result.waves,4);assert.equal(result.huntersDown,16);
+  console.log(JSON.stringify(result));assert.equal(result.waves,1);assert.equal(result.huntersDown,4);
   assert.ok(result.gate&&result.vanHit&&result.clear&&result.assault&&result.onFoot);
   assert.match(result.objective,/Tomé/);assert.ok(Math.hypot(result.x-1105,result.z-4984)<4,"landed at the helipad");
   await shot("landing");
@@ -115,13 +116,14 @@ try{
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.ending),"police");
   await page.waitForFunction(()=>document.querySelector(".ending-film") && document.getElementById("shot-loading").hidden);
   await shot("ending");
+  await page.goto(base);await play();
   await code("cop6");
-  await page.waitForFunction(()=>window.__campaign?.ctx.state.steps.raidWaves===4);
+  await page.waitForFunction(()=>window.__campaign?.ctx.state.steps.raidWaves===1);
   await page.reload();await play();
   await page.waitForFunction(()=>window.__campaign?.ctx.raidTargets&&document.querySelector(".raid-sight")?.dataset.state==="live");
-  assert.equal(await page.evaluate(()=>[...window.__guards].filter(g=>g.post.hunt&&g.p.health>0).length),16);
+  assert.equal(await page.evaluate(()=>[...window.__guards].filter(g=>g.post.hunt&&g.p.health>0).length),4);
   await shot("resumed");assert.deepEqual(errors,[]);
   if(fallback)assert.ok(blockedModels>0,"exercised the procedural door-gun fallback");
   console.log([...channels].filter(Boolean).join("\n"));
-  console.log("convoy check ok · cop5 to landing by mouse, cop6 fourth wave restored");
+  console.log("convoy check ok · cop5 to landing by mouse, cop6 relief crew restored");
 }finally{await browser.close();}

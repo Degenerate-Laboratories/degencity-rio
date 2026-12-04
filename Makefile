@@ -52,7 +52,7 @@ build-public:
 	npm run build:public
 
 preview:
-	npm run preview
+	npm run preview $(if $(filter command line,$(origin PORT)),-- --port $(PORT) --strictPort)
 
 preview-review:
 	npm run preview:review
@@ -311,5 +311,6 @@ check-campaign-money:
 	node scripts/check-campaign-money.mjs "$(BASE)" "$(OUT)" $(RENDERER)
 
 .PHONY: check-finale
+check-finale: OUT = test-results/finale
 check-finale:
 	node scripts/check-finale.mjs "$(BASE)" "$(OUT)" $(ARGS)
