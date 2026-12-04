@@ -17,7 +17,7 @@ export {openingStop as openingKerb} from "./ride-stop";
 export const crashSite = place("Voluntários · cracked visor",-1317.8,4306.7);
 export const jeweller = place("Joalheria Atlântica",-922,6800);
 export const hardware = place("Ferragem Riachuelo",-302,-143);
-export const dudaStand = place("Farol do Lido · Duda",520.8,5530.4);
+export const dudaStand = place("Farol do Lido · Duda",518.6,5525.7);
 const balcony = inHouse("Léo’s balcony landing",5.75,5.1);
 const dani = place("Dani · Rua Duvivier 64",125.1,5573.1);
 const tank = place("Dani’s roof tank",dani.x+3.1,dani.z+.3);

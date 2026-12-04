@@ -5,7 +5,7 @@ import {compoundGate} from "./coruja-set";
 import {exhibit,exhibitStreet} from "./evidence-art";
 import type {CampaignContext,MissionAction,MissionRoute,Place} from "./types";
 
-import {collector,createDispatch,originalDrops,vanStop} from "./duda-dispatch";
+import {blueCrate,carryingTill,collector,costumes,createDispatch,drumPickup,originalDrops,stageDoor,ticketWindow,upholstery,vanStop} from "./duda-dispatch";
 
 const price=100_000;
 export const till=place("Farol do Lido · cashier",dudaStand.x-2.6,dudaStand.z+.9);
@@ -136,27 +136,33 @@ function moneyObjective(ctx:CampaignContext,dispatch:ReturnType<typeof createDis
   }
   return dispatch.objective(ctx);
 }
-function counter(){
+function counter(sign="EXPEDIÇÃO"){
  const e=exhibit();e.box(0x8c5a38,0,.51,0,1.38,1.02,.66);e.box(0x28544a,0,1.05,0,1.46,.07,.76);
  e.box(0xa97c51,.1,1.22,.04,.53,.28,.34);e.box(0xd7c191,.1,1.369,.04,.08,.01,.34);
- e.sign(0,.68,.338,1.17,.23,"EXPEDIÇÃO","#154c47","#f7e2b7");e.actor("city-office",0,-.72,0);return e;
+ e.sign(0,.68,.338,1.17,.23,sign,"#154c47","#f7e2b7");e.actor("city-office",0,-.72,0);return e;
 }
-function crate(){
+function crate(sign="ENTREGAS"){
  const e=exhibit();e.box(0x496175,0,.36,0,.76,.72,.62);
  for(const y of [.13,.38,.65]) e.box(0x314556,0,y,.32,.73,.039,.04);
- e.sign(0,.51,.315,.55,.16,"ENTREGAS","#dcd5a9","#234c4c");return e;
+ e.sign(0,.51,.315,.55,.16,sign,"#dcd5a9","#234c4c");return e;
 }
 export function createMoneyRoute():MissionRoute{
  const dispatch=createDispatch();
+ const parcelAt=(c:CampaignContext,at:Place)=>onTrack(c)&&c.state.steps.moneyJob===1&&dispatch.objective(c).at===at;
  const props=exhibitStreet([
    {at:dudaStand,build:counter,yaw:.43},
    {at:collector,show:c=>onTrack(c)&&step(c,"moneyJob")===2,build:()=>{const e=exhibit();e.actor("city-office",0,0,.6);return e;}},
-   {at:vanStop,show:c=>(vanOpen(c)&&!c.state.flags.vanPaid)||(onTrack(c)&&step(c,"moneyJob")===1&&dispatch.objective(c).at===vanStop),build:()=>{const e=exhibit();const v=e.vehicle("blindado",0x465b59);v.position.set(-1.65,0,.35);e.box(0x87673d,.1,.35,0,.5,.64,.35);return e;},yaw:-.48},
+   {at:vanStop,show:c=>vanOpen(c)&&!c.state.flags.vanPaid,build:()=>{const e=exhibit();const v=e.vehicle("blindado",0x465b59);v.position.set(-1.65,0,.35);e.box(0x87673d,.1,.35,0,.5,.64,.35);return e;},yaw:-.48},
    ...pickupCorners.map((at,i)=>({at,show:(c:CampaignContext)=>!!c.state.flags.paymentMeeting&&!c.state.flags.escortArrived&&step(c,"escortCorner")===i,build:()=>{
      const e=exhibit();const car=e.vehicle("sedan",0x895441);car.position.set(.8,0,-1.7);e.actor("city-motoboy",-.65,-1.55,.5);return e;
    }})),
-   ...originalDrops.map(at=>({at,show:(c:CampaignContext)=>onTrack(c)&&step(c,"moneyJob")===1&&dispatch.objective(c).at===at&&
-     !(at===originalDrops[0]&&c.state.steps.parcelPhase),build:crate})),
+   ...originalDrops.map(at=>({at,show:(c:CampaignContext)=>!c.state.steps.parcelPhase&&parcelAt(c,at),build:crate})),
+   ...([[blueCrate,"TECIDOS"],[upholstery,"CELINA"],[costumes,"FIGURINO"],[stageDoor,"PERCUSSÃO"]] as const)
+     .map(([at,sign])=>({at,show:(c:CampaignContext)=>!!c.state.steps.parcelPhase&&parcelAt(c,at),build:()=>crate(sign)})),
+   {at:drumPickup,show:c=>parcelAt(c,drumPickup),yaw:-2.1,build:()=>{
+     const e=crate("SOM"),van=e.vehicle("van",0x42655d);van.position.set(2.6,0,-1);return e;
+   }},
+   {at:ticketWindow,show:c=>!!c.state.steps.parcelPhase&&(parcelAt(c,ticketWindow)||carryingTill(c.state)),build:()=>counter("BILHETERIA"),yaw:-1},
  ]);
  let escortTime=0;
  return {objective:c=>moneyObjective(c,dispatch),actions(ctx){

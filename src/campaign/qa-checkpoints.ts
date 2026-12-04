@@ -22,7 +22,10 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   function route(place:Place,track?:Track){
     campaign.opening="routes";campaign.track=track;campaign.flags.nandoRang=true;
     campaign.clues=["C2"];at={...place,yaw:0};
-    if(place!==fetchCorner)campaign.bikePlace={x:place.x-1.5,z:place.z+1.6,yaw:0};
+    if(place===dudaStand){
+      at={...place,x:place.x+1.2,z:place.z+2.4,yaw:-.45};
+      campaign.bikePlace={x:516,z:5532.3,yaw:-2.0};
+    }else if(place!==fetchCorner)campaign.bikePlace={x:place.x-1.5,z:place.z+1.6,yaw:0};
   }
   function police(place:Place,step:PoliceStep){
     route(place,"police");campaign.steps.policeStep=step;

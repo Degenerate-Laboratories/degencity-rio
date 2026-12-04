@@ -3,7 +3,7 @@ import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
-import {lostTill} from "../campaign/duda-dispatch";
+import {lostTill,stageDoor} from "../campaign/duda-dispatch";
 import {startCampaign} from "../campaign/play";
 import {dawn, freshCampaign} from "../campaign/save";
 import type {Place, ShotAsset} from "../campaign/types";
@@ -797,6 +797,7 @@ window.addEventListener("keydown",event=>{
   if(missions.skipLine()){take();return;}
   if(travelTarget())return;
   take();
+  if(missions.objective()?.at===stageDoor&&heat?.stars)heat.wipe();
   if(!missions.assist())playtestNote("Nothing to skip here yet · try again in a moment");
   store();
 },true);

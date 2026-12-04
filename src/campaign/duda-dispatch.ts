@@ -5,14 +5,16 @@ import {clearGuards,makeGuard} from "./coruja-crew";
 import type {CampaignContext,CampaignState,MissionAction,Place} from "./types";
 
 export const blueCrate=place("Rua Fernando Mendes · blue crate",-92.2,5848);
-const upholstery=place("Figueiredo · upholstery shop",-738.7,6046.9);
-const stageDoor=place("Rua Duvivier · stage door",114.2,5572.4);
-const costumes=place("Rua Bolívar · costume repair",-920.4,6738.9);
-const ticketWindow=place("Hilário de Gouveia · ticket window",-431.6,5978.9);
+export const upholstery=place("Figueiredo · upholstery shop",-738.7,6046.9);
+export const stageDoor=place("Rua Duvivier · stage door",101.4,5551.0);
+export const costumes=place("Rua Bolívar · costume repair",-950.4,6735.6);
+export const ticketWindow=place("Hilário de Gouveia · ticket window",-431.6,5978.9);
+export const drumPickup=place("Constante Ramos · drum case",-886.1,6580.1);
 export const collector=place("Lido · the collector",274.3,5360.8);
 export const vanStop=place("Av. Atlântica · armoured pickup",-848.7,6609.5);
 // Older saves store the index into this list for parcels already accepted and for the optional driver.
-export const originalDrops=[blueCrate,upholstery,stageDoor,costumes,ticketWindow,collector];
+export const originalDrops=[blueCrate,upholstery,place(stageDoor.name,114.2,5572.4),place(costumes.name,-920.4,6738.9),
+  ticketWindow,place("Belfort Roxo · sign painter",collector.x,collector.z)];
 export const dispatches=[
   {name:"Closing bell",start:costumes,
     before:"Bolívar needs those bells before the curtain goes up. Three and a half minutes, Léo. My niece is the one dancing.",
@@ -20,7 +22,7 @@ export const dispatches=[
   {name:"Short count",start:blueCrate,
     before:"Pick up twelve rolls at the blue crate. Count them yourself. Beto counts with his fingers and stops at ten.",
     after:"Twelve rolls on Celina's shelf. Beto can come back Sunday for an arithmetic lesson."},
-  {name:"Stage door",start:vanStop,
+  {name:"Stage door",start:drumPickup,
     before:"Collect the drum case on Constante Ramos. Our drummer's got the loudest job in Rio and the quietest stage door.",
     after:"Case arrived. He's tapping on it already. There goes my quiet afternoon."},
   {name:"Last takings",start:ticketWindow,
@@ -100,7 +102,7 @@ export function createDispatch(){
       return action(upholstery,"Deliver all twelve rolls to Celina · Figueiredo",pay);
     }
     if(i===2){
-      if(p===1)return action(vanStop,"Pick up the drum case · Constante Ramos",c=>{
+      if(p===1)return action(drumPickup,"Pick up the drum case · Constante Ramos",c=>{
         c.state.steps.parcelPhase=2;c.wanted?.(2);
         c.say("Duda","That siren's in your key, maestro. Lose the stars before you knock on Duvivier.");
       });
@@ -122,7 +124,7 @@ export function createDispatch(){
     if(active&&i===1&&(p===1||p===2)&&gap(c.player,blueCrate)<190){
       runner??=new CastPerson("city-motoboy","campaign",c.scene,47);
       if(p===2)s.steps.courierMetres=Math.min(82,(s.steps.courierMetres??6)+dt*3.7);
-      const at=p===1?blueCrate:runnerAt(s);
+      const at=p===1?{x:blueCrate.x-.85,z:blueCrate.z-1.2}:runnerAt(s);
       runner.root.position.set(at.x,c.ground(at.x,at.z),at.z);
       runner.pose=p===1?"idle":s.steps.courierMetres<82?"jog":"handsUp";
       runner.root.rotation.y=p===2&&s.steps.courierMetres<82?-2.52:Math.atan2(c.player.x-at.x,c.player.z-at.z);
