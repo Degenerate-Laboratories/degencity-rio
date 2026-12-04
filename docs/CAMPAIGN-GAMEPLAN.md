@@ -8,7 +8,7 @@ The December 2 editorial board follows each ending from its last condition throu
 | --- | --- |
 | Deadline | Tomé and his crew arrive when time runs out. An explosion kills Léo. Cut to tattooed Luana beside Tomé at a favela party among his other adult girlfriends. Her expression is subdued. |
 | Ransom | R$100,000 from any open-world activity, including street crime, buys one handoff with Tomé. He releases Farofa, who goes straight to Léo. Luana likes Tomé’s money, his looks and the way he makes her laugh. She tells Léo she’s staying and sends him home. Repeat the deadline party composition with Luana visibly happier. |
-| Rival crew | Léo chooses to kill Tomé and Luana cries “NO!” The player can then shove Luana and fire or choose “Don’t kill.” If he fires, the montage opens on the night Tomé dies. Léo takes command of the Corujas. The same desk recurs over weeks of collections before Luana asks for more money. Six months later Léo kills his friends and takes the rival crew too. By the following summer he sits in the mansion chair thinking about what it cost. Luana wears her jewelry in the hot tub among opened gifts. The last image belongs to Farofa, sitting sadly at his bowl beside an enormous dog bed. If Léo spares Tomé, he goes home with Farofa and the story cuts to Luana at the pool party. |
+| Rival crew | At the pool Luana tells Léo she opened the door and asks him to take Farofa. Léo can leave immediately or raise the gun and reconsider. If he fires, Valmir and Aurélio hold the yard as the Corujas surrender. Aurélio pledges both crews to Léo in Tomé’s chair. Luana takes her place beside him. Six months later she questions Aurélio’s share. Léo chooses to kill Aurélio and Valmir for it, then calls Nando from their empty table. The following summer Luana wants help with her necklace. Farofa whimpers at Léo’s invitation and sits back down. If Léo spares Tomé, Luana stays at Alto da Coruja. The film returns from her party to Léo and Farofa on their Santa Marta balcony. |
 | Police | On the compound helipad, Pinho cuffs Léo. Tomé pays Ferraz in an owl-stamped envelope marked DIA 5. Bastos takes Ícaro’s folder to the helicopter. Luana tells Léo she loves Tomé and kisses him. Léo and Farofa go to the DOPA cell. Luana and Tomé dance together on the yacht at Marina da Glória. |
 
 The local ending player accepts a single scene for review, for example `?ending=deadline&shot=deadline-party`. The complete cut plays at `?ending=deadline`.
@@ -186,7 +186,7 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
 3. In the boteco’s back office, Léo reads **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
 4. **Assault window 20:00 Day 2.** The vans leave Bete’s loading bay on Rua Aires Saldanha. The game takes Léo to the foot of Beco da Coruja in Babilônia to walk up to the east gate. Allies are a **friendly flag that draws fire**, not real AI. Léo opens the kennel and clears the yard. The crew secures the office key. The gallery by the pool leads straight to the confrontation.
 5. **The optional safe**, R$ 240,000. The code is in the Riachuelo ledger (C6); without it the lock takes a minute under fire.
-6. **The choice.** Léo confronts Tomé at Alto da Coruja. Luana steps between them. Sparing Tomé sends Léo home with Farofa. Firing leads to The Chair.
+6. **The choice.** At the pool Luana admits she opened the door. Léo can take Farofa home immediately. If he raises the gun, she steps between them and he can still lower it. The spare cut returns to his Santa Marta balcony. The kill cut follows him from Tomé’s chair to Aurélio’s supper table and back to the chair the following summer. The music cues are **The chair** (`ending-rival-kill`) and **Home again** (`ending-rival-spare`).
 
 ### 5.4 Route 3: brute force ("Fetch")
 
@@ -222,7 +222,7 @@ One want explains Luana in all three routes: **she wants Alto da Coruja and her 
 | Route | Luana | Dani's kilos | "You, I need working" | The jeweller's gold |
 |---|---|---|---|---|
 | 1 | a guest in a new dress, then the kiss | Dani is the evidence in the cell corridor, then the leverage Ferraz uses | Tomé yields: "You worked. Good." | the piece Léo puts on the counter is the bribe that books him |
-| 2 | manipulates Léo against Aurélio | six men instead of five; Dani is the one who points out the ledger | Léo is now the one who makes Tomé work (he is killed, Léo takes the chair) | in the safe, Léo's now |
+| 2 | stays beside whoever holds Alto da Coruja; asks for a larger share and leaves the decision to Léo | six men instead of five; Dani is the one who points out the ledger | Léo is now the one who makes Tomé work (he is killed, Léo takes the chair) | in the safe, Léo's now |
 | 3 | stays with Tomé after the handoff | the kilos are R$ 50,000 toward the price | "You worked. Good." at the gate | sold at the jeweller for R$ 4,000 (10,000 with the slip) |
 
 Dani's secret is told three different ways (doorstep, cell corridor, a short note in the safe) so a second route does not feel copied.

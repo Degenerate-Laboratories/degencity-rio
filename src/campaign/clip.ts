@@ -14,7 +14,9 @@ export function playClip(src:string,text:string,options:{muted:boolean;onDone:()
   function done(){
     if(closed)return;closed=true;
     window.clearTimeout(timer);window.removeEventListener("keydown",keys,true);
-    video.pause();video.removeAttribute("src");video.load();dialog.close();dialog.remove();options.onDone();
+    // Fade back through black to the game rather than a hard cut.
+    video.pause();dialog.classList.add("out");
+    window.setTimeout(()=>{video.removeAttribute("src");video.load();dialog.close();dialog.remove();options.onDone();},350);
   }
   function showCard(seconds:number){
     if(closed||showingCard)return;
