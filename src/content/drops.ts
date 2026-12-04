@@ -39,6 +39,15 @@ export const drops: Drop[] = [
     links: [], thread: [],
   },
   {
+    id: 'rio-campaign-score', date: '2026-12-04', status: 'draft', order: 31, topic: 'Music',
+    title: 'Forty bars over the convoy',
+    hook: 'Léo boards the helicopter to a 144 BPM pulse. When the relief crews reach the yard, a second arrangement takes over. The flight cue returns for the descent and fades as Léo steps onto the helipad.',
+    stack: ['ElevenLabs Music', 'Web Audio', 'Ogg Opus'],
+    how: ['We generated two takes for each of nine cues. Both raid edits repeat after forty bars. In Chrome we checked the handovers, the drop in level under the pilot’s radio and the return to the relief cue after reloading mid-raid. Five one-shot themes await their ending cuts.'],
+    broke: ['The first music pass reached boarding with an empty track list. The release check now decodes every master and plays through each loop boundary.'],
+    links: [], thread: [],
+  },
+  {
     id: 'copacabana-lunch-run', date: '2026-12-03', status: 'draft', order: 29, topic: 'World',
     title: 'A lunch run across Avenida Atlântica',
     hook: 'Luz stacks the tins at the kitchen pass in Farol do Lido. Across the avenue, the courier waits in the shade at Quiosque da Volta.',

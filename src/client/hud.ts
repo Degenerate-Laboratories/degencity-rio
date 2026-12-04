@@ -198,6 +198,7 @@ export function createHud(hooks: HudHooks) {
     toast,
     /** Time slows while the wheel is open. */
     get slow() { return wheelOpen ? 0.25 : 1; },
+    get inCall() { return phoneOpen && calling!==undefined; },
     get busy() { return wheelOpen || phoneOpen; },
     start() { started = true; },
     close() { openWheel(false); openPhone(false); },

@@ -52,7 +52,7 @@ build-public:
 	npm run build:public
 
 preview:
-	npm run preview
+	npm run preview $(if $(filter command line,$(origin PORT)),-- --port $(PORT) --strictPort)
 
 preview-review:
 	npm run preview:review
@@ -326,3 +326,8 @@ crew-review:
 .PHONY: check-rival-cast
 check-rival-cast:
 	node scripts/check-rival-cast.mjs "$(BASE)/" "$(or $(OUT),artifacts/rival-cast-check)" $(ARGS)
+
+.PHONY: check-music
+check-music: PORT = 4518
+check-music:
+	node scripts/check-music.mjs "$(BASE)" $(ARGS)

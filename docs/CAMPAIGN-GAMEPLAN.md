@@ -398,3 +398,9 @@ Name-check Ferraz, Pinho, Aurélio, Ícaro Salgueiro, Teo Brandão, Maré Cheia,
 5. **Where is the base?** Alto da Coruja is on Morro da Babilônia in Leme. See section 4.1.
 
 Campaign map fast travel starts after the visor. Selecting a lead unlocks its meeting place. The completed SUV encounter, police muster orders and first warning at Alto da Coruja open further stops. Travel uses the meeting drop-off with Léo’s bike and keeps the current objective. Settings → Cheat codes lists successfully entered codes for reuse on this browser across playthroughs.
+
+### Campaign score
+
+The score reads local masters from `public/music/tracks.json`. Boarding the police helicopter selects `raid-flight`. The first relief wave switches to `raid-relief`, clearing the yard brings the flight cue back for descent, and landing releases it. On the street, `last-hour` covers the final uncommitted hour and `copa-day` covers outdoor daytime in Copacabana. The Music volume slider lives in Settings. Radio lines, dialogue and calls lower the score.
+
+The five one-shot masters available to the ending scripts are `ending-deadline`, `ending-police`, `ending-ransom`, `ending-rival-kill` and `ending-rival-spare`. Read filenames and durations from the manifest when timing the final cuts. The four repeating cues are cut to their loop boundaries. Each of the two helicopter loops spans 40 bars at approximately 144 BPM.
