@@ -1,11 +1,8 @@
 import "./ending-film.css";
 import { playtest } from "../client/qa-console";
 
-const cuts = ["deadline", "ransom", "rival-kill", "rival-spare", "police"] as const;
-export type EndingCutId = typeof cuts[number];
-export function isEndingCut(value: unknown): value is EndingCutId {
-  return cuts.some(id => id === value);
-}
+import { isEndingCut, type EndingCutId } from "./ending-cuts";
+export { isEndingCut, type EndingCutId };
 
 type Line = { awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
 type Scene = {

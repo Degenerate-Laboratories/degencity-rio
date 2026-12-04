@@ -1,5 +1,5 @@
 import {corujaSite} from "../world/coruja-site";
-import {isEndingCut} from "./ending-film";
+import {isEndingCut} from "./ending-cuts";
 import type { CampaignState, Ending } from "./types";
 
 export const dawn = {x:-1444.4,z:3429.18,yaw:.46,name:"Rua Oswaldo Seabra"};
