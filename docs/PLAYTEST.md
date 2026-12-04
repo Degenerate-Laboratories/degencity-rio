@@ -34,6 +34,14 @@ All five endings were reached from the balcony with Space, with no page errors. 
 | Left in the code, unplugged | The earlier endings played in the world: the terrace betrayal, helicopter and yacht (`police-world.ts`), Fetch at home (`fetch.ts`), the courier ride (`courier.ts`). |
 | Beast | 23 compound shots were queued on 3 December from frames of the stand-in sets. Six clips are back in `artifacts/private-authoring/ending-film/compound-batch/masters/`; none is in the game. |
 
+## Aurélio follow-up, 3 December
+
+The front door on Ladeira dos Tabajaras now leads to a tiled bar and a separate office. Walk to the counter to meet Aurélio. After the rescue, walk past the stools to read the blue ledger at his desk. Luz needs lunches passed down her queue, Sabiá needs the football station tuned before the radio can travel, and Dona Bete needs the right raffle proof stamped.
+
+The old SUV pin was outside Túnel Velho. Moving the encounter into the bore exposed a hillside building footprint blocking shots underground. The Chrome walk now checks that the two Coruja riders leave their posts, fire from the roadway and duck behind dividers. It shoots both through the city gun system, collects a dropped carbine and opens the driver’s door.
+
+Run `make check-rival-scenes PORT=4507` against the running dev server for gang1 through gang4, including the desk reload and the missed rescue. Stills from the player and dialogue cameras go to `artifacts/rival-check/after`. Add `ARGS=--whole-route` to continue from the vans to the decision at the pool. Against an installed production build, use `ARGS=--offline-ledger` to disconnect Chrome, reload at the desk and verify the ledger read awards C8. The new dialogue is ready for recording.
+
 ## Order of work
 
 1. **Done 3 December.** Playtest mode, checklist, scripted walk. The Bondinho remains available for development sightseeing on the Morro da Urca to Pão de Açúcar leg. Its first leg begins at Praia Vermelha.
