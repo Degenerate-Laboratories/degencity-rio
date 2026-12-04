@@ -1,4 +1,6 @@
 import * as THREE from "three/webgpu";
+import { packedWeapon } from "./court-armory";
+import { workshopProp } from "./workshop-props";
 import { weapons, type WeaponId } from "./weapons";
 
 const box = new THREE.BoxGeometry();
@@ -8,6 +10,13 @@ const sight = new THREE.MeshStandardMaterial({ color: 0x24272b, roughness: 0.55 
 const metal = new THREE.MeshStandardMaterial({ color: 0x353a3e, metalness: 0.65, roughness: 0.41 });
 
 export function createWeaponArt(id: WeaponId) {
+  if (id === "knife" || id === "cleaver" || id === "launcher") return workshopProp(id);
+  const packed = packedWeapon(id);
+  if (packed) return packed;
+  return fallbackArt(id);
+}
+
+function fallbackArt(id: WeaponId) {
   const profile = weapons[id];
   const { length, width } = profile;
   const body = new THREE.MeshStandardMaterial({ color: profile.tint, metalness: 0.34, roughness: 0.62 });

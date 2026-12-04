@@ -20,6 +20,8 @@ function key(t: number, keys: [number, number][]) {
 }
 
 export interface ViewState {
+  /** Normalized hunting rifle bolt cycle, from seated through travel and back. */
+  boltProgress?: number;
   dt: number; fov: number; aim: number; sprint: number; reduce: number;
   bobX: number; bobY: number; bobRoll: number;
   lookX: number; lookY: number;
@@ -41,6 +43,11 @@ export class ViewModel {
   private readonly weaponParts: THREE.Object3D[];
   private readonly tools = new Map<WeaponId, THREE.Object3D>();
   private weapon: WeaponId = "sidearm";
+  private artSlide?: THREE.Object3D;
+  private artMagazine?: THREE.Object3D;
+  private artBolt?: THREE.Object3D;
+  private optic?: THREE.Object3D;
+  private boltTime = 0;
   rotor?: THREE.Object3D;
   private slash = 0;
   private jab = 0;
@@ -114,7 +121,8 @@ export class ViewModel {
   fire(last: boolean, aim: number) {
     this.slideT = 0;
     this.locked = last;
-    const kick = 1 - 0.5 * aim;
+    if (this.weapon === "marksman") this.boltTime = weapons.marksman.interval;
+    const kick = (1 - 0.5 * aim) * (this.weapon === "marksman" ? 1.65 : 1);
     this.flip.v += 300 * deg * kick;
     this.push.v += 0.42 * kick;
     this.twist.v += (Math.random() - 0.5) * 3 * kick;
@@ -123,7 +131,7 @@ export class ViewModel {
   equip(id: WeaponId) {
     this.weapon = id;
     for (const f of this.fingers) f.bone.quaternion.copy(f.grip);
-    this.rotor = undefined;
+    this.rotor = this.artSlide = this.artMagazine = this.artBolt = this.optic = undefined;
     this.reset();
     const packed = this.armory?.get(id);
     const useRigGun = id === "sidearm" && !packed;
@@ -134,11 +142,21 @@ export class ViewModel {
     let tool = this.tools.get(id);
     if (!tool) {
       tool = packed?.clone() ?? createWeaponArt(id);
+      if (weapons[id].blade) {
+        // Lift and turn the blade out of the camera axis so the knife belly and
+        // cleaver cheek are visible beside the gripping hand.
+        tool.rotation.set(0.92, -0.65, -0.20, "YXZ");
+        tool.position.set(0.009, 0.027, -0.016);
+      }
       this.pose.add(tool);
       this.tools.set(id, tool);
     }
     tool.visible = true;
     this.rotor = tool.getObjectByName("rotor");
+    this.artSlide = tool.getObjectByName("slide");
+    this.artMagazine = tool.getObjectByName("magazine");
+    this.artBolt = tool.getObjectByName("bolt");
+    this.optic = tool.getObjectByName("hunting-scope");
     this.pose.updateMatrixWorld(true);
     const parent = this.muzzle.parent!;
     const socket = tool.getObjectByName("court-muzzle");
@@ -163,7 +181,7 @@ export class ViewModel {
   reset() {
     this.locked = this.dropped = false;
     this.slideT = 1; this.reload = 0;
-    this.slash = this.jab = 0;
+    this.slash = this.jab = this.boltTime = 0;
     for (const spring of [this.flip, this.push, this.twist, this.swayX, this.swayY]) spring.x = spring.v = 0;
   }
 
@@ -202,16 +220,25 @@ export class ViewModel {
 
     // Hip pose, sights on the eye line when aimed, a low carry at a sprint and a cant toward the support hand to reload.
     const longGun = weapons[this.weapon].length >= 0.39;
-    const sightHeight = this.weapon === "minigun" ? 0.15 : longGun ? 0.119 : this.sightY;
+    const sightHeight = this.optic?.position.y ?? (this.weapon === "minigun" ? 0.15 : longGun ? 0.119 : this.sightY);
+    const scopeApproach = this.optic ? aim * aim * 0.27 : 0;
+    const separateHip = this.weapon !== "minigun" && longGun;
+    this.boltTime = Math.max(0, this.boltTime - dt);
+    const boltPhase = s.boltProgress ?? (this.boltTime ? 1 - this.boltTime / weapons.marksman.interval : 0);
+    const boltOpen = this.artBolt ? key(boltPhase, [[0.12, 0], [0.37, 1], [0.54, 1], [0.86, 0]]) : 0;
+    if (this.artBolt) {
+      this.artBolt.position.z = boltOpen * 0.064;
+      this.artBolt.position.y = 0.009 * Math.sin(Math.PI * boltPhase);
+    }
     this.pose.position.set(
       (longGun ? 0.102 : 0.062) * hip + sprint * -0.015 + r * -0.065 + s.bobX * bob + lagX * 0.06 - jab * this.side * 0.03,
       (longGun ? -0.175 : -0.094) * hip - sightHeight * aim - sprint * 0.035 + r * 0.1 + s.bobY * bob + breath + lagY * 0.05 + jab * 0.03,
-      (longGun ? -0.49 : -0.335) * hip - 0.48 * aim + sprint * 0.05 + r * 0.03 + back - jab * 0.16,
+      (longGun ? -0.49 : -0.335) * hip - 0.48 * aim + scopeApproach + sprint * 0.05 + r * 0.03 + back - jab * 0.16,
     );
     e.set(
       (1.2 * hip - sprint * 16 + r * 30) * deg + kick + lagY * 0.6 + swing * 0.24 + jab * 0.12,
-      (2.2 * hip + sprint * 34 + r * 10) * deg + lagX * 0.8 - swing * 0.75 + jab * this.side * 0.12,
-      (-2 * hip + sprint * 16 - r * 36) * deg + roll * 0.05 + s.bobRoll * bob - lagX * 0.5 - swing * 0.4,
+      ((separateHip ? 6.5 : 2.2) * hip + sprint * 34 + r * 10) * deg + lagX * 0.8 - swing * 0.75 + jab * this.side * 0.12,
+      (-2 * hip + sprint * 16 - r * 36 - boltOpen * 9) * deg + roll * 0.05 + s.bobRoll * bob - lagX * 0.5 - swing * 0.4,
       "YXZ",
     );
     this.pose.quaternion.setFromEuler(e);
@@ -220,7 +247,9 @@ export class ViewModel {
     this.slideT += dt / 0.11;
     if (s.reloading && s.reloadEmpty && s.reloadProgress > 0.86) this.locked = false;
     const cycle = this.slideT < 0.3 ? this.slideT / 0.3 : Math.max(0, 1 - (this.slideT - 0.3) / 0.7);
-    this.slide.position.z = this.slideRest + 0.07 * (this.locked && this.slideT >= 0.3 ? 1 : cycle);
+    const slideTravel = this.locked && this.slideT >= 0.3 ? 1 : cycle;
+    this.slide.position.z = this.slideRest + 0.07 * slideTravel;
+    if (this.artSlide) this.artSlide.position.z = 0.035 * slideTravel;
 
     // Reload: the support hand strips the magazine, drops it, brings a fresh one up and seats it.
     const p = s.reloading ? s.reloadProgress : 1;
@@ -235,6 +264,10 @@ export class ViewModel {
     if (!s.reloading) this.dropped = false;
     else if (!this.dropped && p > 0.34) { this.dropped = true; if (this.weapon === "sidearm") this.onMagazineDrop?.(); }
     this.magazine.visible = !(this.dropped && p < 0.46);
+    if (this.artMagazine) {
+      this.artMagazine.position.set(0, carried ? drop + 0.035 : 0, carried ? pull - 0.01 : 0);
+      this.artMagazine.visible = this.magazine.visible;
+    }
     // The arm starts each frame from its authored grip so the solve never accumulates twist.
     this.upper.quaternion.copy(this.restUpper);
     this.fore.quaternion.copy(this.restFore);
