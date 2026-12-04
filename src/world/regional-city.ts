@@ -1,5 +1,6 @@
 import {replacesStationBuilding} from "./bondinho";
 import {overlapsCorujaLot} from "./coruja-site";
+import {stationPathId} from "./praia-vermelha";
 import {inBabilonia} from "./babilonia";
 import {createHillsideLanes} from "./hillside-lanes";
 import {VenueKit} from "./venue-kit";
@@ -93,7 +94,7 @@ const TILE=0xcbc6b6,VAULT=0x4d4a45,LAMP=0xffe9bd,TARMAC=0x343536;
 function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
   const asphalt=new Faces(),stone=new Faces(),paint=new Faces(),wall=new Faces(),bore=new Faces();
   for(const s of segments){
-    if(region.babiloniaWays.has(s.road.id))continue;
+    if(region.babiloniaWays.has(s.road.id)||s.road.id===stationPathId)continue;
     const a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],L=s.length,nx=-dz/L,nz=dx/L;
     const walking=pedestrianRoads.has(s.road.kind),width=s.road.width/2,graded=region.grade.has(s.road),surface=isSurfaceStreet(s.road);
     const steps=Math.ceil(L/6);

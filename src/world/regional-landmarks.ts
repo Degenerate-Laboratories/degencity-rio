@@ -2,6 +2,9 @@ import * as T from "three/webgpu";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {region} from "./regional";
 import {peaks} from "./regional-landscape-height";
+import {stationKerb,stationPath} from "./praia-vermelha";
+import {VenueKit} from "./venue-kit";
+import {stationStair} from "./bondinho";
 import {createStations} from "./bondinho-stations";
 import {createCabins} from "./bondinho-cabins";
 import {createRopes} from "./bondinho-ropes";
@@ -53,9 +56,39 @@ function corcovado(staticArt:Sculpture){
   staticArt.part(new T.SphereGeometry(1,11,8),shade,[x,h+35,z],[0,0,-.07],[1.48,2.95,1.57]);
   staticArt.part(new T.SphereGeometry(1,7,5),robe,[x+.32,h+34.6,z],[0,0,0],[1.5,1.89,1.29]);
 }
+function baseEntrance(){
+  const {startX,startZ,width,lower,upper,length,riseLength,count,run}=stationStair;
+  const k=new VenueKit();
+  // Local +z runs from the public footpath up to the boarding floor.
+  function slab(z:number,d:number,top:number){
+    const depth=top-lower+1.1;
+    k.box(0xc8bda3,0,top-depth/2,z,width,depth,d);
+  }
+  for(let i=0;i<count;i++)slab((i+.5)*run,run,lower+(upper-lower)*(i+1)/count);
+  slab((riseLength+length)/2,length-riseLength,upper);
+  for(const x of [-width/2,width/2]){
+    k.beam(0x52716a,[x,lower+.98,0],[x,upper+.98,riseLength],.045);
+    k.beam(0x52716a,[x,upper+.98,riseLength],[x,upper+.98,length],.045);
+    for(const f of [0,.33,.66,1]){
+      const y=lower+(upper-lower)*f;
+      k.beam(0x52716a,[x,y,riseLength*f],[x,y+.98,riseLength*f],.036);
+    }
+  }
+  const stairs=k.finish({x:startX,y:0,z:startZ,yaw:0});
+  // Treads stay parallel to the boarding island as the flight approaches it obliquely.
+  stairs.group.matrixAutoUpdate=false;
+  stairs.group.matrix.set(stationStair.sideX,0,stationStair.ux,startX, 0,1,0,0,
+    stationStair.sideZ,0,stationStair.uz,startZ, 0,0,0,1);
+  return stairs;
+}
 export function createRegionalLandmarks(group:T.Group){
   const material=new T.MeshLambertMaterial({vertexColors:true});
+  const stairs=baseEntrance();group.add(stairs.group);
   const built=new Sculpture();corcovado(built);
+  const [kx,kz]=stationKerb,[px,pz]=stationPath;
+  const forecourtY=stationStair.lower;
+  built.block([(kx+px)/2,forecourtY-.17,(kz+pz)/2],[stationStair.width,.34,Math.hypot(px-kx,pz-kz)+.3],
+    0xd1c4a8,Math.atan2(px-kx,pz-kz));
   const metal=pbrSurface("worn_corrugated_iron",0xffffff,.055);
   // Painted sheet and aluminium retain the rolled metal roughness under their enamel.
   metal.map?.dispose();metal.map=null;metal.vertexColors=true;metal.metalness=.28;metal.roughness=.76;
@@ -69,7 +102,7 @@ export function createRegionalLandmarks(group:T.Group){
   const stations=createStations(group,metal,stone,tiles);
   const solid=built.mesh(material,"Corcovado · public skyline");group.add(solid);
   return {update(time:number,x:number,z:number){cabins.update(time,x,z);stations.focus(x,z);},dispose(){
-    stations.dispose();cabins.dispose();ropes.removeFromParent();ropes.geometry.dispose();ropes.material.dispose();ropes.dispose();
+    stairs.dispose();stations.dispose();cabins.dispose();ropes.removeFromParent();ropes.geometry.dispose();ropes.material.dispose();ropes.dispose();
     solid.removeFromParent();solid.geometry.dispose();solid.dispose();
     for(const m of [metal,teak,stone,tiles]){
       for(const texture of new Set([m.map,m.normalMap,m.roughnessMap,m.aoMap]))texture?.dispose();

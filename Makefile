@@ -261,6 +261,14 @@ check-campaign:
 	node scripts/check-campaign-police.mjs $(BASE)
 	node scripts/check-campaign-rival.mjs $(BASE)
 
+.PHONY: check-coruja-transit
+check-coruja-transit:
+	node scripts/check-coruja-transit.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT))
+
+.PHONY: bake-city-walks
+bake-city-walks:
+	node tools/world/prepare-city-walks.mjs
+
 .PHONY: check-geography
 check-geography:
 	node scripts/geography-check.mjs "$(BASE)" $(if $(filter command line,$(origin OUT)),"$(OUT)")

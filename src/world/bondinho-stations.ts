@@ -1,12 +1,13 @@
 import * as T from "three/webgpu";
 import {cableSpans,mountainSpan} from "./bondinho";
+import {islandFront} from "./praia-vermelha";
 import {Sections,type Point} from "./bondinho-metalwork";
 
 type Terminal=typeof mountainSpan.terminals[number];
 const limestone=0xffefcf,green=0x286866,rail=0xc2c9b8,ochre=0xe8a34b;
 const uv=(width:number,length:number)=>[0,0,width,0,width,length,0,length];
 
-function platform(e:Terminal,stone:Sections,tiles:Sections,metal:Sections,distant=false){
+function platform(e:Terminal,stone:Sections,tiles:Sections,metal:Sections,streetEntrance:boolean,distant=false){
   // A skirt follows the terrain independently at every pier face. The deck stays level.
   function slab(left:number,right:number,rear:number,front:number,ramp=false){
     const level=(z:number)=>ramp?e.ramp(z):0;
@@ -19,7 +20,7 @@ function platform(e:Terminal,stone:Sections,tiles:Sections,metal:Sections,distan
       stone.face([lo,hi,b,a],[0,lo[1],len,hi[1],len,b[1],0,a[1]],0xc7baa7);
     }
   }
-  slab(-7,7,-10,-3.05);slab(-1.53,1.53,-3.05,6);
+  slab(-7,7,-10,-3.05);slab(-1.53,1.53,-3.05,islandFront);
   for(const side of [-1,1])slab(side<0?-7:5.27,side<0?-5.27:7,-3.05,6);
   for(let i=1;i<e.rampSections.length;i++)slab(-2.4,2.4,e.rampSections[i],e.rampSections[i-1],true);
   if(distant)return;
@@ -32,7 +33,7 @@ function platform(e:Terminal,stone:Sections,tiles:Sections,metal:Sections,distan
     }
     for(const h of [.48,1.05])metal.rod([x0,y(z0)+h,z0],[x1,y(z1)+h,z1],h>.5?.048:.026,rail);
   }
-  fence(-1.47,5.9,1.47,5.9);
+  if(!streetEntrance)fence(-1.47,5.9,1.47,5.9);
   for(const side of [-1,1]){
     fence(side*6.93,-9.8,side*6.93,5.9);
     fence(side*6.93,5.9,side*5.36,5.9);
@@ -161,13 +162,18 @@ export function createStations(group:T.Group,metal:T.Material,stone:T.Material,t
     const root=new T.Group();root.position.set(e.p[0],e.height,e.p[1]);root.rotation.y=e.yaw;group.add(root);roots.push(root);
     const detail=new T.Group();root.add(detail);
     const slab=new Sections(),deck=new Sections(),enamel=new Sections();
-    platform(e,slab,deck,enamel);roof(enamel,slab,e,kind);driveHouse(enamel);headhouse(e,kind,slab,enamel);
+    platform(e,slab,deck,enamel,kind==="base");roof(enamel,slab,e,kind);driveHouse(enamel);headhouse(e,kind,slab,enamel);
     function mesh(g:T.BufferGeometry,m:T.Material,label:string){
       const o=new T.Mesh(g,m);o.name="Bondinho · "+name+" · "+label;detail.add(o);meshes.push(o);return o;
     }
     mesh(slab.finish(),stone,"abutments");mesh(deck.finish(),tiles,"boarding aprons");
     enamel.box([0,4.15,-3.75],[4.1,.64,.16],green);
     for(const x of [-1.77,1.77])enamel.rod([x,4.4,-3.75],[x,6.17,-3.75],.038,rail);
+    if(kind==="base"){
+      // A hanging sign faces the visitor approaching the island from the kerb.
+      enamel.box([0,6.75,6.8],[5.84,.89,.17],green);
+      for(const x of [-1.4,1.4])enamel.rod([x,7.18,6.8],[x,7.63,6.8],.04,rail);
+    }
     mesh(enamel.finish(),metal,"station ironwork");
     const ink=new T.MeshBasicMaterial({map:signTexture(name,s===mountainSpan?"LINHA 02   /   EMBARQUE":"LINHA 01   /   EMBARQUE")});
     signs.push(ink);
@@ -177,11 +183,12 @@ export function createStations(group:T.Group,metal:T.Material,stone:T.Material,t
       labels.face([[x-side*half,y-h,z],[x+side*half,y-h,z],[x+side*half,y+h,z],[x-side*half,y+h,z]],uv(1,1),0xffffff);
     }
     for(const side of [-1,1])label(0,4.15,-3.75+side*.084,2.02,side);
+    if(kind==="base")label(0,6.75,6.89,2.85,1);
     // Name the entrance on the uphill lintel as well as the boarding side.
     label(0,5.15,-13.906,2.85,-1);
     mesh(labels.finish(),ink,"wayfinding");
     const proxy=new Sections();
-    platform(e,proxy,proxy,proxy,true);roof(proxy,proxy,e,kind,true);headhouse(e,kind,proxy,proxy,true);
+    platform(e,proxy,proxy,proxy,kind==="base",true);roof(proxy,proxy,e,kind,true);headhouse(e,kind,proxy,proxy,true);
     proxy.box([0,6.4,-5.55],[7,1.35,3.7],green);
     const far=mesh(proxy.finish(),metal,"distant terminal");root.add(far);levels.push({near:detail,far});
   }

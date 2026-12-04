@@ -29,7 +29,7 @@ export function compoundRoof(x:number,z:number){
   if(lx>-20&&lx<20&&lz>-33&&lz<-25)return activeSet.deckY+rearLanding+9.5;
 }
 export function compoundHeight(x:number,z:number) {
-  return Math.abs(x-ridge.x)<67&&Math.abs(z-ridge.z)<34?activeSet?.heightAt(x,z):undefined;
+  return Math.abs(x-ridge.x)<67&&Math.abs(z-ridge.z)<40?activeSet?.heightAt(x,z):undefined;
 }
 export function compoundBlocks(x:number,z:number,r:number) {
   return Math.abs(x-ridge.x)<115+r&&Math.abs(z-ridge.z)<150+r&&!!activeSet?.blocks(x,z,r);

@@ -2,7 +2,7 @@ import {furnishCorujaHouse} from "./coruja-house";
 import {buildCourtyard} from "./coruja-courtyard";
 import * as T from "three/webgpu";
 import { VenueKit } from "../world/venue-kit";
-import {corujaSite,parcelHeight,poolLanding,officeLanding,annexLanding,kennelLanding} from "../world/coruja-site";
+import {corujaSite,eastStair,gateBell,parcelHeight,poolLanding,officeLanding,annexLanding,kennelLanding} from "../world/coruja-site";
 import { region } from "../world/regional";
 import type { Place } from "./types";
 
@@ -12,13 +12,14 @@ export function mark(x:number,z:number,name:string):Place {
 }
 // Set the threshold from the same road surface on which Léo arrives.
 const deckY=region.corujaGrade+.19;
-export const compoundGate=mark(-30,30.2,"Rua Mário de Carvalho · Alto da Coruja gate");
+export const compoundGate={x:gateBell[0],z:gateBell[1],name:"Rua Mário de Carvalho · Alto da Coruja gate"};
 export const eastGate=mark(38,6,"Beco da Coruja · east gate");
 export const terrace=mark(-1,-14,"Alto da Coruja · terrace");
 export const kennel=mark(22.5,10,"Farofa’s kennel");
 export const annex=mark(14,-9.5,"Luana’s annex");
 export const vault=mark(7,-6,"Tomé’s office safe");
 export const dinner=mark(-17,-19,"Aurélio’s table");
+export const tableArrival=mark(-18,-18.25,"Aurélio’s table");
 export const gen=mark(32,7.5,"East generator");
 export const owlFlag={x:ridge.x+31.1,y:deckY+parcelHeight(32,23)+14.6,z:ridge.z+25.1};
 
@@ -54,6 +55,7 @@ export function makeRidgeSet() {
   // Floodlights over the lane, lanterns along the house and kennel. The nearest pair
   // of real lamps is selected below; the others keep their glass visible from afar.
   const lamps:[[number,number,number],number][]=[
+    [[-34.4,4.6,29.4],0xffe0ae],[[35.7,3.6,8.3],0xffcc93],[[-30.9,3.3,11.7],0xffd7a0],
     [[-24,4.1,20.4],0xffc783],[[-9.5,4.6,9],0xffce9b],[[23,3.45,12],0xfeba7a],
     [[-3.35,4.0,-12],0xffcc86],[[6,3.12,-6.7],0xffe9ab],[[15,2.75,-15.7],0xffd998],
     [[21,4.1,-8],0xffc386],[[-18.4,3.7,-20],0xffad66],
@@ -89,13 +91,47 @@ export function makeRidgeSet() {
   k.part("column","glass",0x476b3b,-17,.99,-20.8,.12,.38,.12);
   // A continuous stepped path from the last district lane to the east wicket.
   k.elevation=0;
+  // Cross the side lane and meet the edge of Rua Doutor Vitorino. The road
+  // is cambered around a bend, so each side of the apron has its own elevation.
+  const sillWidth=8.8,sillEnd=39,sillRun=sillEnd-28;
+  function streetEdge(x:number){
+    const road=region.nearbyRoad(ridge.x+x,ridge.z+sillEnd,true),s=road.s!;
+    return region.grade.height(s.road,s.along+road.t*s.length)+.11-deckY;
+  }
+  const left=streetEdge(-29.5-sillWidth/2),right=streetEdge(-29.5+sillWidth/2);
+  function sillHeight(x:number,z:number){
+    const across=(x+29.5)/sillWidth+.5;
+    return ((1-across)*left+across*right)*(z-28)/sillRun;
+  }
+  const apron=new T.BoxGeometry(sillWidth,1.7,sillRun,8,1,10);
+  const vertices=apron.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i)-29.5,z=vertices.getZ(i)+28+sillRun/2;
+    vertices.setXYZ(i,x,vertices.getY(i)-.85+sillHeight(x,z),z);
+  }
+  apron.computeVertexNormals();
+  k.custom(apron,new T.MeshStandardMaterial({color:0x978d7c,roughness:.96}));
+  k.floor(-29.5,28+sillRun/2,sillWidth,sillRun,sillHeight);
   const startY=parcelHeight(36,6);
-  const footX=56,footZ=9,footY=region.terrainHeight(ridge.x+footX,ridge.z+footZ)-deckY;
-  const stepCount=Math.max(25,Math.ceil(Math.abs(footY-startY)/.18));
-  for(let i=0;i<=stepCount;i++){
-    const f=i/stepCount,x=36+(footX-36)*f,z=6+(footZ-6)*f,y=startY+(footY-startY)*f;
-    const run=(footX-36)/stepCount+.02;
-    k.box(i%3?0xb5a588:0x9c886d,x,y-.18,z,run,.36,2.5);k.floor(x,z,run,2.5,y);
+  const {x:stairX,streetZ,landingZ,width}=eastStair;
+  // Finish the flight at the near edge of the mapped carriageway. Keep a
+  // level turning landing beside the open wicket and a full tread at the kerb.
+  const topZ=streetZ+2.45,bottomZ=landingZ-width/2;
+  const streetY=region.groundHeight(ridge.x+stairX,ridge.z+streetZ)-deckY;
+  function tread(x:number,z:number,w:number,d:number,y:number){
+    k.box(0xbba991,x,y-.6,z,w,1.2,d);k.floor(x,z,w,d,y);
+  }
+  tread((36+stairX+width/2)/2,landingZ,stairX+width/2-36,width,startY);
+  const count=Math.ceil(Math.abs(streetY-startY)/.17),run=(bottomZ-topZ)/count;
+  for(let i=0;i<count;i++){
+    const y=startY+(streetY-startY)*(i+1)/count;
+    tread(stairX,bottomZ-(i+.5)*run,width,run+.001,y);
+  }
+  const railX=stairX+width/2;
+  k.beam(iron,[railX,startY+.9,bottomZ],[railX,streetY+.9,topZ],.035);
+  for(const f of [0,.5,1]){
+    const z=bottomZ+(topZ-bottomZ)*f,y=startY+(streetY-startY)*f;
+    k.beam(iron,[railX,y,z],[railX,y+.9,z],.03);
   }
   const set=k.finish({...ridge,y:deckY,yaw:0});
   set.group.name="Alto da Coruja";
