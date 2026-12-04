@@ -65,6 +65,14 @@
       "order": 80
     },
     {
+      "id": "dawn-motorcycle",
+      "src": "art/story/dawn-motorcycle.webp",
+      "title": "First ignition",
+      "caption": "Léo takes his red motorcycle out at dawn.",
+      "stage": "dawn",
+      "order": 90
+    },
+    {
       "id": "dawn-oswaldo",
       "src": "art/story/dawn-oswaldo.webp",
       "title": "Rua Oswaldo Seabra",
@@ -103,6 +111,30 @@
       "caption": "Bastos comes down to the cell to make an offer.",
       "stage": "police",
       "order": 150
+    },
+    {
+      "id": "police-muster",
+      "src": "art/story/police-muster.webp",
+      "title": "Rua Gustavo Sampaio",
+      "caption": "The helicopter waits for the column in Leme.",
+      "stage": "police",
+      "order": 160
+    },
+    {
+      "id": "police-column",
+      "src": "art/story/police-column.webp",
+      "title": "The column",
+      "caption": "Six vehicles climb towards Babilônia.",
+      "stage": "police",
+      "order": 170
+    },
+    {
+      "id": "police-yard",
+      "src": "art/story/police-yard.webp",
+      "title": "In the yard",
+      "caption": "The squad crosses the courtyard below Léo.",
+      "stage": "police",
+      "order": 190
     },
     {
       "id": "rival-boteco",
@@ -153,6 +185,14 @@
       "order": 270
     },
     {
+      "id": "money-drum",
+      "src": "art/story/money-drum.webp",
+      "title": "Stage door",
+      "caption": "A drum case waits on Constante Ramos.",
+      "stage": "money",
+      "order": 290
+    },
+    {
       "id": "money-till",
       "src": "art/story/money-till.webp",
       "title": "Last takings",
@@ -177,12 +217,60 @@
       "order": 340
     },
     {
+      "id": "ending-ransom-run",
+      "src": "art/story/ending-ransom-run.webp",
+      "title": "Off the lead",
+      "caption": "Farofa runs straight to Léo at the handover.",
+      "stage": "ending-ransom",
+      "order": 360
+    },
+    {
       "id": "ending-ransom-balcony",
       "src": "art/story/ending-ransom-balcony.webp",
       "title": "The balcony",
       "caption": "Léo and Farofa watch the bay together.",
       "stage": "ending-ransom",
       "order": 370
+    },
+    {
+      "id": "ending-police-kiss",
+      "src": "art/story/ending-police-kiss.webp",
+      "title": "Above the pool",
+      "caption": "Luana kisses Tomé on the helipad.",
+      "stage": "ending-police",
+      "order": 380
+    },
+    {
+      "id": "ending-police-cell",
+      "src": "art/story/ending-police-cell.webp",
+      "title": "That night",
+      "caption": "Léo shares the Posto 6 cell with Farofa.",
+      "stage": "ending-police",
+      "order": 390
+    },
+    {
+      "id": "ending-police-yacht",
+      "src": "art/story/ending-police-yacht.webp",
+      "title": "Sunday on Maré Branca",
+      "caption": "Ferraz toasts Luana and Tomé at the marina.",
+      "stage": "ending-police",
+      "order": 400
+    },
+    {
+      "id": "ending-rival-kill-chair",
+      "src": "art/story/ending-rival-kill-chair.webp",
+      "title": "The following summer",
+      "caption": "Léo sits alone in the chair above Babilônia.",
+      "stage": "ending-rival-kill",
+      "order": 410
+    },
+    {
+      "id": "ending-rival-spare-home",
+      "src": "art/story/ending-rival-spare-home.webp",
+      "title": "Farofa’s corner",
+      "caption": "Léo kneels beside Farofa in their Santa Marta home.",
+      "stage": "ending-rival-spare",
+      "order": 420
     }
   ]
 }
