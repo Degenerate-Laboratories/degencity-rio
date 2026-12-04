@@ -29,20 +29,10 @@
 <body>
 <main id="game">
 <canvas id="view" tabindex="-1" aria-label="Explore Rio de Janeiro"></canvas>
-<div id="shot-loading" hidden><span id="shot-loading-status" role="status"></span><button id="shot-listen" hidden>Continue with dialogue</button></div>
+<div id="arrival-loading" hidden><div class="story-gallery"></div><span role="status">Loading Rio…</span></div>
+<div id="shot-loading" hidden><div class="story-gallery"></div><span id="shot-loading-status" role="status"></span><button id="shot-listen" hidden>Continue with dialogue</button></div>
 <section id="entry" aria-labelledby="title">
-  <div class="entry-panel entry-copa">
-    <img src="/src/client/entry-art/copacabana.webp" alt="Footvolley on Copacabana’s mosaic promenade" fetchpriority="high">
-    <span aria-hidden="true">Copacabana</span>
-  </div>
-  <div class="entry-panel entry-lapa">
-    <img src="/src/client/entry-art/lapa.webp" alt="The white Arcos da Lapa in the game" fetchpriority="low">
-    <span aria-hidden="true">Lapa</span>
-  </div>
-  <div class="entry-panel entry-marta">
-    <img src="/src/client/entry-art/santa-marta.webp" alt="Léo and Luana’s house in Santa Marta in the game" fetchpriority="low">
-    <span aria-hidden="true">Santa Marta</span>
-  </div>
+  <div id="entry-gallery" class="story-gallery"></div>
   <div class="entry-title">
     <h1 id="title">DegenCity <span>Rio</span></h1>
     <p>Contains graphic fictional violence, gore and crime.</p>

@@ -55,4 +55,11 @@ The police van fades to black. The Narrator reads the outcome of Ferraz’s repo
 One growing gallery (`public/art/story/manifest.json`) of original painted illustrations, in the bold style of an
 open-world crime saga's loading screens (no real game's logos, fonts or artwork). Each piece unlocks at a story stage.
 The loading screen always plays the pieces the player has unlocked, so it fills up as they progress; ending art shows
-only after that ending has been seen.
+only after that ending has been seen. Watched endings belong to the local soft account and survive New Game, a restart
+at dawn and loading an older slot. Other stages follow the current campaign. Returning to an already watched ending
+opens its results screen; Replay ending also replays its credits.
+
+The credits card holds for 8.5 seconds. The gallery plays each unlocked illustration in story order, with the current
+ending’s illustrations last, accompanied by “The last light on the bay.” Space, Escape or the skip button returns to
+the results screen. Loading galleries rotate about every five seconds and cut between still frames when reduced motion
+is enabled. A destination already in memory opens immediately.

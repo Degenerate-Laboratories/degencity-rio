@@ -1,3 +1,6 @@
+import {entryGallerySave} from "../client/story-gallery";
+import {playEndingCredits} from "./ending-credits";
+import type {GallerySave} from "./story-stages";
 import "./ending-film.css";
 import { playtest } from "../client/qa-console";
 
@@ -19,7 +22,7 @@ const base = import.meta.env.BASE_URL + "film/endings/";
 /** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
 export type WorldStage = { readonly hour?:number; shot(scene: string, seconds: number, speaker?: string, mouth?: number): boolean; dispose(): void };
 
-export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string; afterLine?:string; world?: WorldStage }) {
+export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; gallerySave?:()=>GallerySave; onFilmEnd?:()=>void; volume?: number; captions?: boolean; previewScene?: string; afterLine?:string; world?: WorldStage }) {
   const stepWithSpace=playtest || id==="deadline" || id==="police";
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement("dialog");
@@ -82,7 +85,12 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     overlay.remove();
     if (previous?.isConnected) previous.focus();
   }
-  function done() { if (!closed) { dispose(); options.onDone(); } }
+  let stopCredits:(()=>void)|undefined;
+  function done() {
+    if(closed)return;
+    dispose();options.onFilmEnd?.();
+    stopCredits=playEndingCredits(id,options.gallerySave?.()??entryGallerySave(),options.volume??1,options.onDone);
+  }
   function showStatus(message: string) { status.textContent = message; status.hidden = !message; }
   function time() { return silent ? elapsed + (running && !held ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }
   // The clock waits while the world loads the people in the shot.
@@ -176,7 +184,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     caption.hidden = !(line && (captions || line.awaitingVoice));
     const title = s.cards?.find(c => local >= c.at && local < c.at + (c.length ?? 3))?.text ?? "";
     if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
-    const shade=Math.max(clipShade,s.black?1:0,s.fadeIn?1-local/s.fadeIn:0,s.fadeOut?1-(s.end-t)/s.fadeOut:0);
+    const shade=Math.max(1-(endTime-t)/.85,clipShade,s.black?1:0,s.fadeIn?1-local/s.fadeIn:0,s.fadeOut?1-(s.end-t)/s.fadeOut:0);
     fade.style.opacity=String(Math.min(1,shade));
     if (options.world) {
       const elapsedLine=t-(line?.start??t);
@@ -296,5 +304,5 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       overlay.dataset.state = "error"; showStatus("Couldn’t load this ending."); leave.textContent = "Continue";
     }
   })();
-  return dispose;
+  return ()=>{dispose();stopCredits?.();};
 }

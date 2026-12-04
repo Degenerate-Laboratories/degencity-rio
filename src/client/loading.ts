@@ -1,3 +1,4 @@
+import {entryGallerySave,playGallery} from "./story-gallery";
 import {og} from "@opengamehq/sdk";
 const params = new URLSearchParams(location.search);
 const preview = params.get("ending");
@@ -39,6 +40,11 @@ function loadCampaign() {
   void og.init();
   // The document handles trusted Play presses until the world installs its own handler.
   const entry = document.getElementById("entry")!;
+  const stopGallery=playGallery(document.getElementById("entry-gallery")!,entryGallerySave());
+  const entryObserver=new MutationObserver(()=>{
+    if(entry.hidden){stopGallery();entryObserver.disconnect();}
+  });
+  entryObserver.observe(entry,{attributes:true,attributeFilter:["hidden"]});
   const button = document.getElementById("play") as HTMLButtonElement;
   const load = document.getElementById("load")!;
   if (new URLSearchParams(location.search).get("start") === "1") {

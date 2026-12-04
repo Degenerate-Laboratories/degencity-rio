@@ -1,3 +1,4 @@
+import type {GallerySave} from "./story-stages";
 import {compoundLocation} from "./place-names";
 import {questStage,endingNames as endingTitles} from "./quest-outline";
 import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRoute, Place, Track } from "./types";
@@ -28,7 +29,7 @@ const routes:Record<Track,{name:string;about:string}>={
   money:{name:"Work for yourself",about:"Earn R$ 100,000 and buy Luana and Farofa back."},
 };
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save"> & {
-  current():CampaignState; write():void; caption(who:string,text:string,channel?:RadioChannel):number;
+  gallerySave():GallerySave; current():CampaignState; write():void; caption(who:string,text:string,channel?:RadioChannel):number;
   dropOff(at:Place):void; bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
   openMap():void; openProgress?():void; cityContacts():MenuItem[]; quiet():boolean; shotWaiting?():boolean;
 };
@@ -121,8 +122,9 @@ export function startCampaign(h:Hooks) {
       worldFilm=set;
       const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}};
-      closeFilm=playEndingFilm(ending!,{world,previewScene,afterLine:rival?(ending==="rival-kill"?"Luana. Move.":"Okay. He lives. Come on, Farofa."):undefined,volume:h.soundEnabled?.()===false?0:1,onDone(){
-        closeFilm=undefined;state().flags.endingWatched=true;h.write();results();
+      closeFilm=playEndingFilm(ending!,{world,previewScene,afterLine:rival?(ending==="rival-kill"?"Luana. Move.":"Okay. He lives. Come on, Farofa."):undefined,volume:h.soundEnabled?.()===false?0:1,
+        gallerySave:h.gallerySave,onFilmEnd(){state().flags.endingWatched=true;h.write();h.pause(true);},onDone(){
+        closeFilm=undefined;results();
       }});
     }
     if(state().flags.endingWatched)results();else watch();

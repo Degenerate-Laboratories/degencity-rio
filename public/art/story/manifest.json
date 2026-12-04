@@ -1,0 +1,5 @@
+{"pieces":[
+  {"id":"copacabana","src":"../entry/copacabana.webp","title":"Copacabana","caption":"One more game before the sun goes down.","stage":"start","order":0},
+  {"id":"lapa","src":"../entry/lapa.webp","title":"Arcos da Lapa","caption":"The white arches carry the bonde above the square.","stage":"start","order":1},
+  {"id":"santa-marta","src":"../entry/santa-marta.webp","title":"Santa Marta","caption":"From the balcony, Léo can see all the way to the bay.","stage":"start","order":2}
+]}

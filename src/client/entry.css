@@ -11,43 +11,29 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, .7fr);
-  grid-template-rows: minmax(0, 2.05fr) minmax(0, 1fr);
-  grid-template-areas: "title copa copa" "title lapa marta";
-  gap: 7px;
+  grid-template-columns: minmax(17rem, .72fr) minmax(0, 1.7fr);
+  grid-template-areas: "title gallery";
   padding: 7px;
   background: #090807;
   color: #fff7e8;
 }
-
-.entry-panel {
-  position: relative;
-  overflow: hidden;
-  background: #322a22;
+#entry-gallery {
+  grid-area: gallery;
+  background: #392e26 url("/art/entry/copacabana.webp") center / cover;
 }
-.entry-panel img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.story-gallery { position: relative; isolation: isolate; overflow: hidden; }
+.story-gallery figure { position:absolute; inset:0; margin:0; overflow:hidden; }
+.story-gallery figure.current { animation: gallery-dissolve .85s ease-out both; }
+.story-gallery img { width:100%; height:100%; object-fit:cover; animation: gallery-drift 7s linear both; }
+.story-gallery figcaption {
+  position:absolute; inset:auto 0 0; padding:4rem clamp(1.25rem,3vw,3.4rem) 2.4rem;
+  background:linear-gradient(transparent,rgba(12,10,9,.85)); color:#fff6e5;
 }
-.entry-panel span {
-  position: absolute;
-  bottom: 12px;
-  left: 0;
-  padding: .28em .7em;
-  color: #0c0a06;
-  background: var(--gold);
-  font: 400 clamp(.7rem, 1.1vw, 1rem)/1.1 var(--display);
-  letter-spacing: .065em;
-  text-transform: uppercase;
-}
-.entry-copa { grid-area: copa; background: #755539; }
-.entry-copa img { object-position: 58% 50%; }
-.entry-lapa { grid-area: lapa; background: #594e44; }
-.entry-lapa img { object-position: 53% 44%; }
-.entry-marta { grid-area: marta; background: #422821; }
-.entry-marta img { object-position: 46% 54%; }
+.story-gallery figcaption strong { display:block; font:400 clamp(2rem,4.6vw,5rem)/1 Anton,Impact,sans-serif; text-transform:uppercase; }
+.story-gallery figcaption span { display:block; font:500 clamp(.95rem,1.3vw,1.2rem)/1.45 system-ui,sans-serif; margin-top:.5rem; max-width:55ch; }
+@keyframes gallery-drift { from {transform:scale(1.015) translateX(-.5%)} to {transform:scale(1.075) translateX(.7%)} }
+@keyframes gallery-dissolve { from {opacity:0} to {opacity:1} }
+@media (prefers-reduced-motion: reduce) { .story-gallery img,.story-gallery figure.current { animation:none; } }
 
 .entry-title {
   grid-area: title;
@@ -116,9 +102,9 @@
 
 @media (max-width: 760px) {
   #entry {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: minmax(75px, 1.35fr) auto minmax(60px, .8fr);
-    grid-template-areas: "copa copa" "title title" "lapa marta";
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(12rem, 1fr) auto;
+    grid-template-areas: "gallery" "title";
     overflow: auto;
   }
   .entry-title { padding: clamp(16px, 5vw, 30px); }
@@ -127,3 +113,11 @@
   .entry-title p { margin: .75rem 0 .8rem; }
   .entry-actions { min-height: 3rem; }
 }
+
+#arrival-loading { position:absolute; inset:0; z-index:2; background:#100f0d; pointer-events:none; }
+#shot-loading .story-gallery,#arrival-loading .story-gallery { position:absolute; inset:0; }
+#shot-loading>span,#shot-loading>button,#arrival-loading>span {
+  position:relative; z-index:1; color:#fff7ea; background:#16130ee8; padding:.5em .85em;
+}
+#shot-loading>span:empty { display:none; }
+#arrival-loading>span { position:absolute; top:1rem; left:1rem; }

@@ -390,7 +390,7 @@ export async function createRegionalCity(){
     clearGeometry(group);tiles.clear();grounds.clear();fades.clear();twins.forEach(m=>m.dispose());for(const m of all){(m as T.MeshStandardNodeMaterial).map?.dispose();m.dispose();}}
   /** Boot waits for the cells within `reach` of the player's cell (1: the 3×3 round it); the outer ring streams in
    * after the first frame like any cell crossed while driving. */
-  return {group,update,dispose, waitForTiles: (reach=1) => {
+  return {group,update,dispose, arrivalTile:()=>tileRequests.get(last), waitForTiles: (reach=1) => {
     const [cx,cz]=last.split("_").map(Number),inReach=(k:string)=>{const [i,j]=k.split("_").map(Number);return Math.max(Math.abs(i-cx),Math.abs(j-cz))<=reach;};
     const later=wanted.filter(k=>!inReach(k));wanted=wanted.filter(inReach);
     while(ground(false));wanted=later;far.open(new Set(grounds.keys()));

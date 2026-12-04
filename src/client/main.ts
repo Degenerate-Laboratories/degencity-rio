@@ -1,3 +1,4 @@
+import {playGallery} from "./story-gallery";
 import {raidRecovery,RaidStage} from "../campaign/raid-checkpoint";
 import {aurelioBar,nearBoteco} from "../campaign/rival-places";
 import {kerbParking,rivalParking} from "../campaign/motorcycle-parking";
@@ -167,12 +168,19 @@ let shotRush=false; // playtest: the campaign cutscene on screen runs at ten tim
 let missionShot:{from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};left:number;waiting:boolean;audioOnly:boolean;since:number;asset?:ShotAsset;sceneryOnly?:boolean}|undefined;
 const shotCover=el("shot-loading"),shotStatus=el("shot-loading-status"),continueShot=el<HTMLButtonElement>("shot-listen");
 continueShot.onclick=()=>{if(missionShot){missionShot.audioOnly=true;missionShot.waiting=false;canvas.focus();}};
+let stopShotGallery:(()=>void)|undefined;
+function showShotCover(visible:boolean){
+  if(shotCover.hidden===!visible)return;
+  shotCover.hidden=!visible;
+  stopShotGallery?.();
+  stopShotGallery=visible?playGallery(shotCover.querySelector(".story-gallery")!,save):undefined;
+}
 function updateShotCover(){
-  if(!missionShot){shotCover.hidden=true;return;}
+  if(!missionShot){showShotCover(false);return;}
   const cast=missionShot.sceneryOnly?{missing:0,failed:false}:missingShotCast(scene,camera),asset=missionShot.asset?.()??"ready";
   const missing=cast.missing>0||asset!=="ready", failed=cast.failed||asset==="failed";
   missionShot.waiting=missing&&!missionShot.audioOnly;
-  shotCover.hidden=!missing;
+  showShotCover(missing);
   if(!missing){missionShot.since=performance.now();return;}
   const seconds=(performance.now()-missionShot.since)/1000;
   const status=missionShot.audioOnly?"Playing the scene with dialogue":failed?"Character download interrupted. Retrying…":seconds>1?"Loading characters…":"";
@@ -182,9 +190,22 @@ function updateShotCover(){
 function parkBike(at=save.campaign?.bikePlace??{x:-1443.25,z:3426.82,yaw:1.515}){
   fleet?.parkBike({...at,y:groundHeightAt(at.x,at.z)});
 }
+// A warm destination can be ready synchronously. Show art only for outstanding tile I/O.
+let stopArrival:(()=>void)|undefined;
+function showArrival(){
+  stopArrival?.();
+  const tile=regional?.arrivalTile();
+  if(!started || !tile)return;
+  const cover=el("arrival-loading");
+  const stop=playGallery(cover.querySelector(".story-gallery")!,save);
+  cover.hidden=false;
+  const close=()=>{stop();cover.hidden=true;stopArrival=undefined;};
+  stopArrival=close;
+  void tile.finally(()=>{if(stopArrival===close)close();});
+}
 function relocate(at:Place,yaw=dawn.yaw,bike=fleet?.bike??save.campaign?.bikePlace){
   const foot={...at,yaw},car={x:at.x+22,z:at.z+18,yaw};
-  storyWorld().moveTo(foot,car);parkBike(bike);
+  storyWorld().moveTo(foot,car);parkBike(bike);showArrival();
 }
 function beginMissions(resuming=false){
   if(missions)return;
@@ -199,7 +220,7 @@ function beginMissions(resuming=false){
   pillion??=openingPassenger(scene,region);
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
-    current:()=>save.campaign??(save.campaign=freshCampaign()),scene,get player(){return controller.state;},
+    gallerySave:()=>save,current:()=>save.campaign??(save.campaign=freshCampaign()),scene,get player(){return controller.state;},
     staticBox(centre,size){
       const world=cityCar?.city.sim.world;
       if(!world)return;
@@ -345,7 +366,7 @@ function travel(stop:MapStop) {
   const car=race?{x:race.x-race.fx*6+race.fz*race.half*.45,z:race.z-race.fz*6-race.fx*race.half*.45,yaw:race.yaw}:venueAt(stop)?.car??region.car(id);
   details.stream(pose.x,pose.z);regional.update(pose.x,pose.z);
   traffic.reset(pose,car);controller.reset(pose,car);arrival=stop;
-  track(pose.x,pose.z);lastHud=-1;
+  track(pose.x,pose.z);lastHud=-1;showArrival();
 }
 
 function hud(time: number) {

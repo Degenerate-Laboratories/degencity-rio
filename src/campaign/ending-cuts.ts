@@ -5,3 +5,9 @@ export type EndingCutId = typeof endingCutIds[number];
 export function isEndingCut(value: unknown): value is EndingCutId {
   return endingCutIds.some(id => id === value);
 }
+
+const legacyEndings:Record<string,EndingCutId>={"Fetch":"ransom","The Yacht":"police","The Chair":"rival-kill","The Courier":"deadline"};
+export function savedEnding(value:unknown):EndingCutId|undefined {
+  if(isEndingCut(value))return value;
+  if(typeof value==="string" && Object.hasOwn(legacyEndings,value))return legacyEndings[value];
+}

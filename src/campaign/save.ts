@@ -1,9 +1,9 @@
 import {copaErrandNote,vanMusterNote} from "../world/copa-workplaces";
 import {barCounter,barParking} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
-import {isEndingCut} from "./ending-cuts";
+import {savedEnding} from "./ending-cuts";
 import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-names";
-import type { CampaignState, Ending } from "./types";
+import type { CampaignState } from "./types";
 
 export const dawn = {x:-1444.4,z:3429.18,yaw:.46,name:"Rua Oswaldo Seabra"};
 export const posto = {x:-580,z:6262,name:"Posto 6"};
@@ -16,10 +16,8 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   const s=freshCampaign();
   s.opening=v.opening!;
   if(v.track&&["police","rival","money"].includes(v.track))s.track=v.track;
-  const savedEnding:unknown=v.ending;
-  const previous:Record<string,Ending>={"Fetch":"ransom","The Yacht":"police","The Chair":"rival-kill","The Courier":"deadline"};
-  if(isEndingCut(savedEnding))s.ending=savedEnding;
-  else if(typeof savedEnding==="string" && Object.hasOwn(previous,savedEnding))s.ending=previous[savedEnding];
+  const ending=savedEnding(v.ending);
+  if(ending)s.ending=ending;
   s.minutes=Math.min(deadline,Math.max(0,Number.isFinite(v.minutes)?v.minutes!:0));
   const entries=(n:unknown)=>Object.entries(n&&typeof n==="object"?n:{});
   for(const [k,b] of entries(v.flags))if(typeof b==="boolean")s.flags[k]=b;
