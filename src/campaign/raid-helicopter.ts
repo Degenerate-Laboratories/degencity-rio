@@ -123,7 +123,7 @@ export function raidHelicopter(ctx: CampaignContext) {
     const line=c.state.flags.airYardClear?"Yard clear · landing":!fighting?"Observe the column":hot?"Overheated · cooling":held&&spin<.82?"Spinning up":held?"Firing":"Mouse aim · hold to fire";
     status.data=line+"  "; panel.dataset.state=hot?"hot":fighting?"live":"observe";
   }
-  return {update,eye:from,roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){if(!seat)frame.roadUsers(out);},hit(){kick=1;},dispose(){
+  return {update,eye:from,blocks:(x:number,z:number,r:number)=>!seat&&frame.blocksWalker(x,z,r),roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){if(!seat)frame.roadUsers(out);},hit(){kick=1;},dispose(){
     disposed=true;stopMotor();events.abort();panel.remove();
     if(seat&&document.pointerLockElement===canvas)document.exitPointerLock();
     for(const e of brass)e.mesh.removeFromParent();shellGeo.dispose();brassMat.dispose();

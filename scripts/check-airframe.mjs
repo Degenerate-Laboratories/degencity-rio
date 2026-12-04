@@ -96,6 +96,8 @@ try {
     assert.deepEqual(blocked,[],"vehicle occupying the aircraft stand");
   };
   await checkStand();
+  assert.ok(await page.evaluate(({x,z})=>window.__campaign.blocks(x,z,.35),places.muster),"parked hull blocks walkers");
+  assert.ok(!await page.evaluate(({x,z})=>window.__campaign.blocks(x,z,.35),places.helicopterDoor),"door can be reached on foot");
   await travel(x+9,z+5.5,Math.atan2(-9,5.5));await page.waitForTimeout(800);await checkStand();await still("muster");
   await page.evaluate(()=>{
     const body=window.__scene.getObjectByName("DOPA raid helicopter"),v=body.position.clone();

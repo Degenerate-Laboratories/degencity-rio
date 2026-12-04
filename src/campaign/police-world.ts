@@ -439,6 +439,7 @@ export function createPoliceWorld(){
   }
   return {roadUsers:(out:Pick<T.Vector3,"x"|"y"|"z">[])=>aircraft?.roadUsers(out),organiser,update,convoyReady,boardAt,gateAt:()=>(convoyPath??=motorPoolRoute()).gate,stationShot,stationRelease,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,film,
     blocks(x:number,z:number,r:number){
+      if(aircraft?.blocks(x,z,r))return true;
       if(!station)return false;
       const door=station.door.group.position;
       return station.built.blocks(x,z,r) || (Math.abs(x-policeStation.x-door.x)<cellGate.width/2+r && Math.abs(z-policeStation.z-door.z)<.04+r);

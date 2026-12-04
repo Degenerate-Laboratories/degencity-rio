@@ -404,6 +404,20 @@ export function airframe(openDoor=false,distant=false){
     g.rotation.x=-Math.atan(slope)*weight;g.rotation.z=Math.atan((right-left)/3.44)*weight;
     g.position.y+=(front+1.87*slope-surface)*weight;
   }
+  function blocksWalker(x:number,z:number,r:number){
+    const dx=x-g.position.x,dz=z-g.position.z;
+    if(dx*dx+dz*dz>(5.5+r)**2)return false;
+    const c=Math.cos(g.rotation.y),s=Math.sin(g.rotation.y);
+    const along=dx*s+dz*c,across=Math.abs(dx*c-dz*s);
+    if(along<stations[0][0]-r||along>3.85+r)return false;
+    for(let i=1;i<stations.length;i++){
+      const [end,w1]=stations[i];
+      if(along>end)continue;
+      const [start,w0]=stations[i-1];
+      return across<r+w0+(w1-w0)*T.MathUtils.clamp((along-start)/(end-start),0,1);
+    }
+    return false;
+  }
   const stops=openDoor?[-3.8,-1.1,1.7,4.4].flatMap(z=>[-1,1].map(x=>new T.Vector3(x,-1,z))):[];
   const streetStops=stops.map(p=>p.clone());
   function roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){
@@ -414,5 +428,5 @@ export function airframe(openDoor=false,distant=false){
     g.traverse(n=>(n as T.Mesh).geometry?.dispose());parts.forEach(m=>m.dispose());
     for(const t of [paint,finish,wake])t.dispose();
   }
-  return {g,rotor,tail,beacons,parts,rotorBlur,restOnGear,roadUsers,dispose};
+  return {g,rotor,tail,beacons,parts,rotorBlur,restOnGear,blocksWalker,roadUsers,dispose};
 }
