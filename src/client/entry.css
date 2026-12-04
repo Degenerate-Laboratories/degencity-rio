@@ -19,7 +19,7 @@
 }
 #entry-gallery {
   grid-area: gallery;
-  background: #392e26 url("/art/entry/copacabana.webp") center / cover;
+  background: #392e26 url("/art/story/start-copacabana.webp") center / cover;
 }
 .story-gallery { position: relative; isolation: isolate; overflow: hidden; }
 .story-gallery figure { position:absolute; inset:0; margin:0; overflow:hidden; }
