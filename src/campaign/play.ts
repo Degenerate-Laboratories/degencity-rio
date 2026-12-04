@@ -123,7 +123,10 @@ export function startCampaign(h:Hooks) {
       const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}};
       closeFilm=playEndingFilm(ending!,{world,previewScene,afterLine:rival?(ending==="rival-kill"?"Luana. Move.":"Okay. He lives. Come on, Farofa."):undefined,volume:h.soundEnabled?.()===false?0:1,
-        gallerySave:h.gallerySave,onFilmEnd(){state().flags.endingWatched=true;h.write();h.pause(true);},onDone(){
+        gallerySave:h.gallerySave,onFilmEnd(played){
+          if(played){state().flags.endingWatched=true;h.write();}
+          h.pause(true);
+        },onDone(){
         closeFilm=undefined;results();
       }});
     }

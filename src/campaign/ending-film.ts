@@ -1,6 +1,6 @@
 import {entryGallerySave,playGallery} from "../client/story-gallery";
 import {playEndingCredits} from "./ending-credits";
-import type {GallerySave} from "./story-stages";
+import {seenEndings, type GallerySave} from "./story-stages";
 import "./ending-film.css";
 import { playtest } from "../client/qa-console";
 
@@ -22,7 +22,7 @@ const base = import.meta.env.BASE_URL + "film/endings/";
 /** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
 export type WorldStage = { readonly hour?:number; shot(scene: string, seconds: number, speaker?: string, mouth?: number): boolean; dispose(): void };
 
-export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; gallerySave?:()=>GallerySave; onFilmEnd?:()=>void; volume?: number; captions?: boolean; previewScene?: string; afterLine?:string; world?: WorldStage }) {
+export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; gallerySave?:()=>GallerySave; onFilmEnd?:(played:boolean)=>void; volume?: number; captions?: boolean; previewScene?: string; afterLine?:string; world?: WorldStage }) {
   const stepWithSpace=playtest || id==="deadline" || id==="police";
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement("dialog");
@@ -63,7 +63,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
   const rejectedClips = new Set<string>();
   let cut: Cut | undefined, stage: Stage | undefined, shot: Scene | undefined;
   let firstTime=0, endTime=0;
-  let running = false, closed = false, silent = false, captions = options.captions ?? true;
+  let played = false, running = false, closed = false, silent = false, captions = options.captions ?? true;
   let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false, held = false;
   let clipStarted=false,clipLastTime=0,clipProgressAt=0;
   let lastLine: Line | undefined, currentVideo = "", lastCard = "";
@@ -92,8 +92,11 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
   let stopCredits:(()=>void)|undefined;
   function done() {
     if(closed)return;
-    dispose();options.onFilmEnd?.();
-    stopCredits=playEndingCredits(id,options.gallerySave?.()??entryGallerySave(),options.volume??1,options.onDone);
+    dispose();options.onFilmEnd?.(played);
+    const save=options.gallerySave?.()??entryGallerySave();
+    // Standalone previews have no campaign writer. Keep their watched art in this showing only.
+    const gallery=played?{...save,seenEndings:[...seenEndings(save),id]}:save;
+    stopCredits=playEndingCredits(id,gallery,options.volume??1,options.onDone);
   }
   function showStatus(message: string) { status.textContent = message; status.hidden = !message; }
   function time() { return silent ? elapsed + (running && !held ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }
@@ -226,7 +229,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
       }
     }
     if (closed || running) return;
-    started = performance.now(); clipProgressAt=0; running = true; overlay.dataset.state = "playing";
+    started = performance.now(); clipProgressAt=0; played = true; running = true; overlay.dataset.state = "playing";
     showStatus(""); play.textContent = "Pause"; tick();
   }
   function visibility() { if (document.hidden) pause(); }

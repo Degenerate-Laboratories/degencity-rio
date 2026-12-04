@@ -28,8 +28,16 @@ try {
     await field.fill("ride3");
     await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
     await play();
+    // A dropped timeline can still return to results, without granting its unrevealed ending.
+    await page.route("**/film/endings/timeline.json",r=>r.abort(),{times:1});
+    await page.evaluate(()=>window.__campaign.ctx.finish("deadline"));
+    await page.locator('.ending-film[data-state="error"] [data-control=leave]').click();
+    await page.getByRole("dialog",{name:"End credits"}).waitFor();await page.keyboard.press("Space");
+    await page.getByRole("button",{name:"Start again at dawn"}).click();
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem("rio-qa-save")).seenEndings),[]);
+    console.log("Interrupted ending returned to results and kept its art locked.");
     const seen=[];
-    for(const ending of ["deadline","ransom","police","rival-kill","rival-spare"]){
+    for(const ending of ["deadline","police","rival-kill","rival-spare","ransom"]){
       await page.waitForFunction(()=>window.__campaign && !window.__campaign.ctx.state.ending);
       await page.evaluate(id=>window.__campaign.ctx.finish(id),ending);
       const film=page.locator("dialog.ending-film");
@@ -37,8 +45,26 @@ try {
       const medium=await film.getAttribute("data-medium");
       assert.equal(medium,ending==="ransom"?"engine":"world");
       await film.locator("[data-control=leave]").click();
-      await page.getByRole("dialog",{name:"End credits"}).waitFor();
-      await page.keyboard.press("Space");
+      const credits=page.getByRole("dialog",{name:"End credits"});
+      await credits.waitFor();
+      if(ending==="ransom"){
+        const pieces=(await(await page.request.get(url("art/story/manifest.json"))).json()).pieces;
+        const eligible=pieces.filter(p=>[...seen,ending].includes(p.stage.replace(/^ending-/,"")) && p.stage.startsWith("ending-"));
+        const sequence=eligible.sort((a,b)=>Number(a.stage==="ending-ransom")-Number(b.stage==="ending-ransom")||a.order-b.order).map(p=>p.id);
+        await credits.evaluate(dialog=>{
+          window.endingPieces=[];
+          const obs=new MutationObserver(()=>{
+            const picture=dialog.querySelector("figure.current");
+            if(picture?.dataset.stage.startsWith("ending-") && window.endingPieces.at(-1)!==picture.dataset.piece)window.endingPieces.push(picture.dataset.piece);
+          });
+          obs.observe(dialog,{childList:true,subtree:true});
+          dialog.addEventListener("close",()=>obs.disconnect(),{once:true});
+        });
+        await page.waitForFunction(last=>window.endingPieces.at(-1)===last,sequence.at(-1),{timeout:180000});
+        assert.deepEqual(await page.evaluate(()=>window.endingPieces),sequence);
+        await page.waitForTimeout(900);await still("last-ransom-art");await page.keyboard.press("Escape");
+        console.log("Collected ending pieces in order: "+sequence.join(", ")+".");
+      }else await page.keyboard.press("Space");
       await page.getByRole("button",{name:"Start again at dawn"}).click();
       seen.push(ending);
       assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem("rio-qa-save")).seenEndings),seen);
@@ -142,10 +168,33 @@ try {
     console.log("Installed edition reloaded and resumed the police save offline. Credits audio range served.");
   }else{
     await page.locator("#map-button").click();
-    const fast=page.locator("#places button").filter({hasText:/Fast travel.*DOPA/i}).first();
-    await fast.click();
-    await page.waitForFunction(()=>document.querySelector("#arrival-loading").hidden);
-    assert.equal(await page.locator("#arrival-loading figure").count(),0);
+    await page.locator("#save-game").click();
+    async function checkTransfer(action,name){
+      await page.evaluate(()=>{
+        const fetch=window.fetch;
+        let release;
+        const held=new Promise(resolve=>{release=resolve;});
+        window.fetch=async(input,init)=>{
+          const path=input instanceof Request?input.url:String(input);
+          if(/\/data\/blocks\/[^/]+\.json(?:\?.*)?$/.test(path))await held;
+          return fetch(input,init);
+        };
+        window.releaseGalleryCheck=()=>{window.fetch=fetch;release();delete window.releaseGalleryCheck;};
+      });
+      try{
+        await action();
+        const cover=page.locator("#arrival-loading figure.current");
+        await cover.waitFor({timeout:15000});
+        assert.equal(await cover.getAttribute("data-stage"),newest);
+        await page.waitForTimeout(900);await still(name);
+      }finally{await page.evaluate(()=>window.releaseGalleryCheck());}
+      await page.waitForFunction(()=>document.querySelector("#arrival-loading").hidden);
+      assert.equal(await page.locator("#arrival-loading figure").count(),0);
+    }
+    await checkTransfer(()=>page.locator("#places button").filter({hasText:/Fast travel.*DOPA/i}).click(),"fast-travel");
+    await page.locator("#map-button").click();
+    await page.locator("#load-game").click();
+    await checkTransfer(()=>page.getByRole("dialog",{name:"Load game"}).locator("button").first().click(),"checkpoint");
     await page.locator("#map-button").click();
     const wipe=page.locator("#new-game");
     await wipe.click();
@@ -153,7 +202,7 @@ try {
     await current.waitFor();
     const kept=await page.evaluate(()=>JSON.parse(localStorage.getItem("rio-save")));
     assert.equal(kept.campaign,undefined);assert.deepEqual(kept.seenEndings,["ransom"]);
-    console.log("Map fast travel cleared its gallery. New Game kept the seen ending.");
+    console.log("Fast travel and checkpoint galleries cleared when the destination loaded. New Game kept the seen ending.");
     // Play the last camera of the world-staged police preview through the real results menu.
     await open("?ending=police&shot=police-last");
     await play();

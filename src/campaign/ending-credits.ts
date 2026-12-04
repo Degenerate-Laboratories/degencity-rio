@@ -1,6 +1,6 @@
 import {createMusicBus, defaultMusicVolume} from "../client/music";
 import {playGallery} from "../client/story-gallery";
-import {seenEndings, type GallerySave} from "./story-stages";
+import type {GallerySave} from "./story-stages";
 import type {Ending} from "./types";
 
 export function playEndingCredits(ending:Ending,save:GallerySave,volume:number,onDone:()=>void){
@@ -41,7 +41,7 @@ export function playEndingCredits(ending:Ending,save:GallerySave,volume:number,o
     card.hidden=true;gallery.hidden=false;button.textContent="Skip slideshow";
     dialog.setAttribute("aria-label","Story artwork");
     music.select("end-credits");visibility();
-    stopGallery=playGallery(gallery,{...save,seenEndings:[...seenEndings(save),ending]},ending,finishSlideshow);
+    stopGallery=playGallery(gallery,save,ending,finishSlideshow);
   }
   let timer=window.setTimeout(slideshow,8500);
   button.onclick=done;dialog.oncancel=e=>{e.preventDefault();done();};
