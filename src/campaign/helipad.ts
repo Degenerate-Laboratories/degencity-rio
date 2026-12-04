@@ -51,13 +51,14 @@ export function helipadScene(c:CampaignContext){
   for(const prop of [folder,envelope,chain])c.scene.add(prop.root);
   const pendant=new T.Vector3();
   const silver=new T.MeshStandardMaterial({color:0xb6bbc0,metalness:.82,roughness:.24});
-  const ring=new T.TorusGeometry(.037,.008,8,18);
+  const ring=new T.TorusGeometry(.047,.010,10,24);
+  const axis=new T.Vector3(),normal=new T.Vector3(0,0,1),inside=new T.Vector3(),outside=new T.Vector3();
   const cuffs=["leftHand","rightHand"].map(hand=>{
     const mesh=new T.Mesh(ring,silver);mesh.visible=false;c.scene.add(mesh);return {hand,mesh};
   });
   const cuffEye=new T.Vector3(),cuffTarget=new T.Vector3();
-  const linkShape=new T.TorusGeometry(.010,.003,6,12);
-  const wristLinks=Array.from({length:5},()=>{
+  const linkShape=new T.TorusGeometry(.015,.004,8,16);
+  const wristLinks=Array.from({length:6},()=>{
     const mesh=new T.Mesh(linkShape,silver);mesh.visible=false;c.scene.add(mesh);return mesh;
   });
   const leadMaterial=new T.MeshStandardMaterial({color:0x9a693d,roughness:.88});
@@ -136,19 +137,30 @@ export function helipadScene(c:CampaignContext){
     }
     for(const {hand,mesh} of cuffs){
       const joint=cast.get("leo")?.actor?.bone(hand);mesh.visible=cuffed&&!!joint;
-      if(mesh.visible&&joint){joint.getWorldPosition(mesh.position);joint.getWorldQuaternion(mesh.quaternion);}
+      if(mesh.visible&&joint){
+        joint.getWorldPosition(mesh.position);
+        const elbow=cast.get("leo")?.actor?.bone(hand==="leftHand"?"leftLowerArm":"rightLowerArm");
+        if(elbow){
+          elbow.getWorldPosition(axis).sub(mesh.position).normalize();
+          mesh.position.addScaledVector(axis,.044);mesh.quaternion.setFromUnitVectors(normal,axis);
+        }
+      }
     }
     const [left,right]=cuffs;
+    // Join the tops of the two bracelets. The slack hangs between the wrists.
+    inside.copy(left.mesh.position);outside.copy(right.mesh.position);inside.y+=.047;outside.y+=.047;
     wristLinks.forEach((m,i)=>{
       m.visible=left.mesh.visible&&right.mesh.visible;
       if(m.visible){
-        m.position.copy(left.mesh.position).lerp(right.mesh.position,(i+1)/6);
-        m.rotation.set(.7*(i%2),.4,i%2?.5:-.5);
+        const t=(i+.5)/wristLinks.length;
+        m.position.copy(inside).lerp(outside,t);m.position.y-=.014*Math.sin(t*Math.PI);
+        m.lookAt(outside);m.rotateY(Math.PI/2);m.rotateX(i%2?1.2:.2);
+        m.scale.x=Math.max(.65,inside.distanceTo(outside)/(.028*wristLinks.length));
       }
     });
     if(name==="bound"&&left.mesh.visible&&right.mesh.visible){
       cuffTarget.copy(left.mesh.position).lerp(right.mesh.position,.5);
-      cuffEye.copy(cuffTarget);cuffEye.x+=.26;cuffEye.y+=.27;cuffEye.z+=.39;
+      cuffEye.copy(cuffTarget);cuffEye.x-=.20;cuffEye.y+=.48;cuffEye.z+=.36;
     }
     hand(folder,"chief-tactical","leftHand",-.13);
     hand(envelope,"ferraz","leftHand",.01);
