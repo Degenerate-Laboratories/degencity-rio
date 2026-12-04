@@ -47,3 +47,7 @@ export function gateOpening(x:number,z:number){
   return (Math.abs(lx+29.5)<5.4 && lz>=27 && lz<=42)
     || (Math.abs(lx-eastStair.x)<2.2 && lz>=eastStair.streetZ-1 && lz<=7.5);
 }
+
+// The apron joins the existing node on Rua Doutor Vitorino.
+export const gateRoadNode:[number,number]=[1047.6,5038.3];
+export const gateBell:[number,number]=[corujaSite.x-30,corujaSite.z+30.2];

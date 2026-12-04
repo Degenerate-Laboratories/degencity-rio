@@ -2,7 +2,9 @@ import * as T from "three/webgpu";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {region} from "./regional";
 import {peaks} from "./regional-landscape-height";
-import {bondinhoProgress,cableSpans,mountainSpan} from "./bondinho";
+import {stationKerb,stationPath} from "./praia-vermelha";
+import {VenueKit} from "./venue-kit";
+import {stationStair,bondinhoProgress,cableSpans,mountainSpan} from "./bondinho";
 
 type V=[number,number,number];
 /** Original, distant silhouettes for the public Corcovado and Sugarloaf sights. */
@@ -62,14 +64,47 @@ function gondola(material:T.Material){
   return p.mesh(material,"Bondinho · original observation cabin");
 }
 
+function baseEntrance(){
+  const {startX,startZ,width,lower,upper,length,riseLength,count,run,yaw}=stationStair;
+  const k=new VenueKit();
+  // Local +z runs from the public footpath up to the boarding floor.
+  function slab(z:number,d:number,top:number){
+    const depth=top-lower+1.1;
+    k.box(0xc8bda3,0,top-depth/2,z,width,depth,d);
+  }
+  for(let i=0;i<count;i++)slab((i+.5)*run,run,lower+(upper-lower)*(i+1)/count);
+  slab((riseLength+length)/2,length-riseLength,upper);
+  for(const x of [-width/2,width/2]){
+    k.beam(0x52716a,[x,lower+.98,0],[x,upper+.98,riseLength],.045);
+    k.beam(0x52716a,[x,upper+.98,riseLength],[x,upper+.98,length],.045);
+    for(const f of [0,.33,.66,1]){
+      const y=lower+(upper-lower)*f;
+      k.beam(0x52716a,[x,y,riseLength*f],[x,y+.98,riseLength*f],.036);
+    }
+  }
+  // A sign on the outer canopy beam faces the visitor coming from the kerb.
+  const stairs=k.finish({x:startX,y:0,z:startZ,yaw});
+  const fascia=new VenueKit();
+  fascia.box(0x266558,0,0,0,10.4,.93,.2);
+  fascia.label("BONDINHO  ·  PRAIA VERMELHA",0,0,.11,10.25,.88,"#255b50");
+  const base=cableSpans.find(s=>s.id==="way/29189291")!;
+  const board=fascia.finish({x:base.a[0]+base.ux*10.4,y:base.fromY+6.43,z:base.a[1]+base.uz*10.4,yaw:base.yaw});
+  return {stairs,board};
+}
 export function createRegionalLandmarks(group:T.Group){
   const material=new T.MeshLambertMaterial({vertexColors:true});
+  const {stairs,board}=baseEntrance();group.add(stairs.group,board.group);
   const built=new Sculpture();corcovado(built);
+  const [kx,kz]=stationKerb,[px,pz]=stationPath;
+  const forecourtY=stationStair.lower;
+  built.block([(kx+px)/2,forecourtY-.17,(kz+pz)/2],[stationStair.width,.34,Math.hypot(px-kx,pz-kz)+.3],
+    0xd1c4a8,Math.atan2(px-kx,pz-kz));
   const cars:{mesh:T.Mesh,span:typeof mountainSpan,phase:number,offset:number}[]=[];
   cableSpans.forEach((span,i)=>{
     const {a,b,ux,uz,nx,nz,yaw,cable:line}=span;
     for(const [endX,endZ,high] of [[a[0],a[1],span.fromY+5.4],[b[0],b[1],span.toY+5.4]]){
-      built.block([endX,high-7.1,endZ],[14,3.4,20.3],0x8b9291,yaw);
+      const depth=span.id==="way/29189291"&&endX===a[0]?7.5:3.4;
+      built.block([endX,high-5.4-depth/2,endZ],[14,depth,20.3],0xb2aaa0,yaw);
       built.block([endX,high+1.1,endZ],[14.4,.6,20.8],0x92b2af,yaw);
       for(const side of [-1,1])for(const along of [-1,1]){
         const x=endX+nx*6*side+ux*7.5*along,z=endZ+nz*6*side+uz*7.5*along;
@@ -91,6 +126,6 @@ export function createRegionalLandmarks(group:T.Group){
     }
   },dispose(){
     for(const m of [solid,...cars.map(c=>c.mesh)]){m.removeFromParent();m.geometry.dispose();m.dispose();}
-    material.dispose();
+    stairs.dispose();board.dispose();material.dispose();
   }};
 }

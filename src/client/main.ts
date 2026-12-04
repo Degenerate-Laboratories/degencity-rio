@@ -10,7 +10,9 @@ import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../camp
 import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
-import {mountainStationName} from "../world/bondinho";
+import {gateBell,siteDistance} from "../world/coruja-site";
+import {stationAddress,stationKerb} from "../world/praia-vermelha";
+import {atStationEntrance,baseStationHeight,mountainStationName} from "../world/bondinho";
 import {region} from "../world/regional";
 import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
@@ -301,7 +303,7 @@ function track(x:number,z:number) {
   }
   district=here??region.nearestDistrict(x,z);
   canvas.dataset.district=district;
-  el("place").textContent=(compoundHeight(x,z)!==undefined?"Alto da Coruja · Babilônia, Leme":undefined)??mountainStationName(x,z)??(missions?.sightseeing?"Bondinho · Urca – Pão de Açúcar":inMirante(x,z)?"Morro da Babilônia · Leme":Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":districtNames[district]);
+  el("place").textContent=(siteDistance(x,z)<1||compoundHeight(x,z)!==undefined?"Alto da Coruja · Babilônia, Leme":undefined)??mountainStationName(x,z)??(missions?.sightseeing?"Bondinho · Urca – Pão de Açúcar":inMirante(x,z)?"Morro da Babilônia · Leme":Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":(!here&&region.bairro(x,z))||districtNames[district]);
 }
 
 function restartStreet() {
@@ -327,7 +329,8 @@ function travel(stop:MapStop) {
 function hud(time: number) {
   const s = controller.state;
   const driving = s.mode === "drive";
-  const streetName = missions?.sightseeing?"Parque Bondinho":region.roadName(s.x,s.z);
+  const streetName = missions?.sightseeing?"Parque Bondinho":atStationEntrance(s.x,s.z)?stationAddress:
+    siteDistance(s.x,s.z)<0?"":region.roadName(s.x,s.z,"",driving);
   el("street").textContent = streetName===el("place").textContent?"":streetName;
   el("car-state").textContent = driving ? "" : gun ? "" : "On foot";
   el("car-state").hidden = !!gun || driving;
@@ -634,6 +637,11 @@ function select(id: MapStop) {
   const route=Math.hypot(target.x-state.x,target.z-state.z)>80 ? region.route(state,target) : [];
   drawRegionMap(el<HTMLCanvasElement>("street-plan"),state,id,route);
 }
+const transitPlaces=[
+  {x:stationKerb[0],z:stationKerb[1],name:"Bondinho · Praia Vermelha"},
+  {x:gateBell[0],z:gateBell[1],name:"Alto da Coruja · Babilônia"},
+];
+let transitPreview:Place|undefined;
 function campaignMap(){
   if(!missions)return;
   const list=el("places"),leads=missions.mapLeads(),active=leads[0],s=controller.state;
@@ -641,8 +649,8 @@ function campaignMap(){
   for(const b of list.querySelectorAll<HTMLElement>("[data-id]"))b.hidden=true;
   for(const [i,l] of leads.entries()){
     const button=document.createElement("button");button.dataset.lead=String(i);button.textContent=l.label;
-    button.setAttribute("aria-pressed",String(i===0));
-    button.onclick=()=>{l.select();campaignMap();};list.append(button);
+    button.setAttribute("aria-pressed",String(i===0&&!transitPreview));
+    button.onclick=()=>{transitPreview=undefined;l.select();campaignMap();};list.append(button);
   }
   const stops=missionShot||story?.watching?[]:missions.travelStops();
   for(const [i,at] of stops.entries()){
@@ -651,12 +659,24 @@ function campaignMap(){
       button.onclick=()=>{if(missions?.fastTravel(at))resume();};
       list.append(button);
   }
-  el("district-name").textContent=active?.at.name??"Rio";
-  el("district-copy").textContent=active?.label??"Check the phone for leads.";
+  const nearStop=transitPlaces.findIndex(p=>Math.hypot(s.x-p.x,s.z-p.z)<100);
+  const destination=nearStop<0?transitPreview:transitPlaces[1-nearStop];
+  if(transitPreview && transitPreview===transitPlaces[nearStop])transitPreview=undefined;
+  if(destination){
+    const button=document.createElement("button");button.dataset.lead="transit";
+    button.textContent="Show road route · "+destination.name;
+    button.setAttribute("aria-pressed",String(transitPreview===destination));
+    button.onclick=()=>{transitPreview=transitPreview?undefined:destination;campaignMap();};list.append(button);
+  }
+  el("district-name").textContent=transitPreview?.name??active?.at.name??"Rio";
+  el("district-copy").textContent=transitPreview===transitPlaces[0]?stationAddress+" · walk from the kerb to the station stair.":
+    transitPreview?"Gate entrance off Rua Doutor Vitorino.":active?.label??"Check the phone for leads.";
   arrive.disabled=false;arrive.textContent="Back to Rio";
   const pins=leads.map((l,i)=>({...l.at,color:i===0?"#ffd23f":"#97d8ce",size:i===0?6:3}));
   pins.push(...stops.map(at=>({...at,color:"#63bcff",size:5})));
-  drawRegionMap(el<HTMLCanvasElement>("street-plan"),s,undefined,active?region.route(s,active.at):[],pins,"#ffbd61",true);
+  const target=transitPreview??active?.at;
+  if(transitPreview)pins.push({...transitPreview,color:"#ffbd61",size:6});
+  drawRegionMap(el<HTMLCanvasElement>("street-plan"),s,undefined,target?region.route(s,target):[],pins,"#ffbd61",true);
 }
 for (const dest of landmarks) {
   const button = document.createElement("button");
@@ -914,11 +934,11 @@ async function boot() {
   // Play clicked while the world loaded ran before the race car existed: start its engine now.
   if(requested&&cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput());
   const raceCar=lap?createPreviewLap(scene,lap):cityCar;
-  const groundHeight=(x:number,z:number,from?:number)=>missions?.heightAt(x,z,from)??compoundHeight(x,z)??harbourDeck(x,z)??raceVenues.heightAt(x,z)??venues?.rooms.heightAt(x,z)??details.surface.groundHeight(x,z,from)+(inBoulevardBed(x,z)?bedHeight:0);
+  const groundHeight=(x:number,z:number,from?:number)=>missions?.heightAt(x,z,from)??compoundHeight(x,z)??baseStationHeight(x,z)??harbourDeck(x,z)??raceVenues.heightAt(x,z)??venues?.rooms.heightAt(x,z)??details.surface.groundHeight(x,z,from)+(inBoulevardBed(x,z)?bedHeight:0);
   // What stops a race car or a shot outright: buildings, walls, venue structures and the waterfront. Lamps, street
   // furniture and traffic are left to the physics world, so they can be hit.
   // A planted island is a kerb the car hops onto (its ground stands 0.18 m up); only its tree is solid.
-  const carBlocked=(x:number,z:number,r:number)=>compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
+  const carBlocked=(x:number,z:number,r:number)=>baseStationHeight(x,z)!==undefined||compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
   // Which rule stops a car at a point, for review in the console.
   const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)||venues?.blocks(x,z,r)?"venue":"";
   deliveries=createDeliveries(scene,{ground:(x,z)=>groundHeightAt(x,z),solid:carBlocked,heat:n=>heat?.report(n,"police")??false,toast:(text,kind)=>hudView.toast(text,kind),paid:()=>citySound.cash()});

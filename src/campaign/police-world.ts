@@ -421,7 +421,7 @@ const squadBehind=25,columnStart=60; // parked, the column fills the first 60 m 
 // straight through the front gate into the yard, where the tank stops.
 function motorPoolRoute(){
   const gatePoint=mark(-29.5,28,"gate");
-  const points=[...region.route(muster,compoundGate),[gatePoint.x,gatePoint.z+10],[gatePoint.x,gatePoint.z],[gatePoint.x,gatePoint.z-12]] as [number,number][];
+  const points=[...region.route(muster,compoundGate),[gatePoint.x,gatePoint.z],[gatePoint.x,gatePoint.z-12]] as [number,number][];
   const legs:{x:number;z:number;dx:number;dz:number;start:number;length:number}[]=[];
   let total=0;
   for(let i=1;i<points.length;i++){

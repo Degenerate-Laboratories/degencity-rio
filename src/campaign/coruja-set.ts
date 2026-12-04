@@ -2,7 +2,7 @@ import {furnishCorujaHouse} from "./coruja-house";
 import {buildCourtyard} from "./coruja-courtyard";
 import * as T from "three/webgpu";
 import { VenueKit } from "../world/venue-kit";
-import {corujaSite,eastStair,parcelHeight,poolLanding,officeLanding,annexLanding,kennelLanding} from "../world/coruja-site";
+import {corujaSite,eastStair,gateBell,parcelHeight,poolLanding,officeLanding,annexLanding,kennelLanding} from "../world/coruja-site";
 import { region } from "../world/regional";
 import type { Place } from "./types";
 
@@ -12,7 +12,7 @@ export function mark(x:number,z:number,name:string):Place {
 }
 // Set the threshold from the same road surface on which Léo arrives.
 const deckY=region.corujaGrade+.19;
-export const compoundGate=mark(-30,30.2,"Alto da Coruja · gate bell");
+export const compoundGate={x:gateBell[0],z:gateBell[1],name:"Alto da Coruja · gate bell"};
 export const eastGate=mark(38,6,"Beco da Coruja · east gate");
 export const terrace=mark(-1,-14,"Alto da Coruja · terrace");
 export const kennel=mark(22.5,10,"Farofa’s kennel");
@@ -90,12 +90,27 @@ export function makeRidgeSet() {
   k.part("column","glass",0x476b3b,-17,.99,-20.8,.12,.38,.12);
   // A continuous stepped path from the last district lane to the east wicket.
   k.elevation=0;
-  // The sill covers the edge of the yard slab and slopes down to the lane.
-  const sillWidth=8.8,sillRun=3.8,sillZ=28+sillRun/2;
-  const sillY=(z:number)=>-.32*Math.max(0,Math.min(1,(z-28)/sillRun));
-  k.part("box","mineral",0xb7a897,-29.5,sillY(sillZ)-.67,sillZ,
-    sillWidth,1.34,Math.hypot(sillRun,.32),Math.atan2(.32,sillRun));
-  k.floor(-29.5,sillZ,sillWidth,sillRun,(_x,z)=>sillY(z));
+  // Cross the side lane and meet the edge of Rua Doutor Vitorino. The road
+  // is cambered around a bend, so each side of the apron has its own elevation.
+  const sillWidth=8.8,sillEnd=39,sillRun=sillEnd-28;
+  function streetEdge(x:number){
+    const road=region.nearbyRoad(ridge.x+x,ridge.z+sillEnd,true),s=road.s!;
+    return region.grade.height(s.road,s.along+road.t*s.length)+.11-deckY;
+  }
+  const left=streetEdge(-29.5-sillWidth/2),right=streetEdge(-29.5+sillWidth/2);
+  function sillHeight(x:number,z:number){
+    const across=(x+29.5)/sillWidth+.5;
+    return ((1-across)*left+across*right)*(z-28)/sillRun;
+  }
+  const apron=new T.BoxGeometry(sillWidth,1.7,sillRun,8,1,10);
+  const vertices=apron.attributes.position;
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i)-29.5,z=vertices.getZ(i)+28+sillRun/2;
+    vertices.setXYZ(i,x,vertices.getY(i)-.85+sillHeight(x,z),z);
+  }
+  apron.computeVertexNormals();
+  k.custom(apron,new T.MeshStandardMaterial({color:0x978d7c,roughness:.96}));
+  k.floor(-29.5,28+sillRun/2,sillWidth,sillRun,sillHeight);
   const startY=parcelHeight(36,6);
   const {x:stairX,streetZ,landingZ,width}=eastStair;
   // Finish the flight at the near edge of the mapped carriageway. Keep a

@@ -1,4 +1,5 @@
 import {cableways} from "./regional-landscape-height";
+import {stationPath,stationKerb,stationLanding} from "./praia-vermelha";
 import {region} from "./regional";
 
 /** The landmark mesh, the moving cabins and the passenger camera use the same two mapped ways. */
@@ -31,7 +32,26 @@ export const cableSpans=cableways.map(way=>{
 });
 
 export const mountainSpan=cableSpans.find(s=>s.id==="way/29189293")!;
+const baseSpan=cableSpans.find(s=>s.id==="way/29189291")!;
+const [startX,startZ]=stationPath;
+// A straight visitor stair from the path mouth to a landing just inside the
+// deck. End the rise before the oblique front edge meets the first stringer.
+const dx=stationLanding[0]-startX,dz=stationLanding[1]-startZ;
+const length=Math.hypot(dx,dz),ux=dx/length,uz=dz/length,width=3.4;
+const lower=region.terrainHeight(startX,startZ)+.09,upper=baseSpan.fromY+.025;
+const riseLength=length-2.7,count=Math.ceil((upper-lower)/.17),run=riseLength/count;
+export const stationStair={startX,startZ,ux,uz,width,lower,upper,length,riseLength,count,run,yaw:Math.atan2(ux,uz)};
+export function baseStationHeight(x:number,z:number){
+  if(Math.abs(x-baseSpan.a[0])>24||Math.abs(z-baseSpan.a[1])>25)return;
+  const along=(x-startX)*ux+(z-startZ)*uz,side=(x-startX)*uz-(z-startZ)*ux;
+  if(along>=0&&along<=length&&Math.abs(side)<=width/2)
+    return lower+(upper-lower)*Math.min(count,1+Math.floor(along/run))/count;
+  return baseSpan.stationDeck(x,z);
+}
+export const atStationEntrance=(x:number,z:number)=>Math.hypot(x-stationKerb[0],z-stationKerb[1])<18 || baseStationHeight(x,z)!==undefined;
 export function mountainStationName(x:number,z:number){
+  if(atStationEntrance(x,z))return "Bondinho · Praia Vermelha, Urca";
+  if(Math.hypot(x-baseSpan.b[0],z-baseSpan.b[1])<28)return "Morro da Urca";
   if(Math.abs(x-mountainSpan.a[0])<28&&Math.abs(z-mountainSpan.a[1])<28)return "Morro da Urca";
   if(Math.abs(x-mountainSpan.b[0])<28&&Math.abs(z-mountainSpan.b[1])<28)return "Pão de Açúcar";
 }
