@@ -57,12 +57,28 @@
       "order": 70
     },
     {
+      "id": "prologue-taken",
+      "src": "art/story/prologue-taken.webp",
+      "title": "Down the stairs",
+      "caption": "Luana and Farofa disappear into the night.",
+      "stage": "prologue",
+      "order": 80
+    },
+    {
       "id": "dawn-oswaldo",
       "src": "art/story/dawn-oswaldo.webp",
       "title": "Rua Oswaldo Seabra",
       "caption": "Morning climbs the hill on Rua Oswaldo Seabra.",
       "stage": "dawn",
       "order": 100
+    },
+    {
+      "id": "dawn-friends",
+      "src": "art/story/dawn-friends.webp",
+      "title": "First call of the morning",
+      "caption": "Nando is on the line when Léo reaches the bike.",
+      "stage": "dawn",
+      "order": 120
     },
     {
       "id": "police-counter",
@@ -87,6 +103,86 @@
       "caption": "Bastos comes down to the cell to make an offer.",
       "stage": "police",
       "order": 150
+    },
+    {
+      "id": "rival-boteco",
+      "src": "art/story/rival-boteco.webp",
+      "title": "Bar do Aurélio",
+      "caption": "Seu Aurélio keeps a stool for Léo on Rua Jupira.",
+      "stage": "rival",
+      "order": 200
+    },
+    {
+      "id": "rival-ledger",
+      "src": "art/story/rival-ledger.webp",
+      "title": "Blue cover",
+      "caption": "The blue ledger is waiting in the back office.",
+      "stage": "rival",
+      "order": 210
+    },
+    {
+      "id": "rival-luz",
+      "src": "art/story/rival-luz.webp",
+      "title": "The kitchen pass",
+      "caption": "Luz has the couriers’ lunch ready at the Farol.",
+      "stage": "rival",
+      "order": 220
+    },
+    {
+      "id": "rival-couriers",
+      "src": "art/story/rival-couriers.webp",
+      "title": "Lunch on the orla",
+      "caption": "The couriers stop at the kiosk for Luz’s lunch.",
+      "stage": "rival",
+      "order": 230
+    },
+    {
+      "id": "rival-loading",
+      "src": "art/story/rival-loading.webp",
+      "title": "The loading door",
+      "caption": "Aurélio and Valmir gather the crew at Bete’s loading bay.",
+      "stage": "rival",
+      "order": 260
+    },
+    {
+      "id": "money-duda",
+      "src": "art/story/money-duda.webp",
+      "title": "The Farol dispatch",
+      "caption": "Duda has work for Léo on the Lido beachfront.",
+      "stage": "money",
+      "order": 270
+    },
+    {
+      "id": "money-till",
+      "src": "art/story/money-till.webp",
+      "title": "Last takings",
+      "caption": "Two Corujas are waiting for the till.",
+      "stage": "money",
+      "order": 300
+    },
+    {
+      "id": "compound-gate",
+      "src": "art/story/compound-gate.webp",
+      "title": "Alto da Coruja",
+      "caption": "An owl watches over the gate on Babilônia.",
+      "stage": "compound",
+      "order": 310
+    },
+    {
+      "id": "compound-chair",
+      "src": "art/story/compound-chair.webp",
+      "title": "Tomé’s chair",
+      "caption": "Tomé watches the house from his chair.",
+      "stage": "compound",
+      "order": 340
+    },
+    {
+      "id": "ending-ransom-balcony",
+      "src": "art/story/ending-ransom-balcony.webp",
+      "title": "The balcony",
+      "caption": "Léo and Farofa watch the bay together.",
+      "stage": "ending-ransom",
+      "order": 370
     }
   ]
 }
