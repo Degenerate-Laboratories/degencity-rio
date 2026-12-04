@@ -300,7 +300,7 @@ let beachSurface:Awaited<ReturnType<typeof createBeachSurface>>;
 let aqueduct:ReturnType<typeof createAqueduct>;
 let raceVenues:ReturnType<typeof createRaceVenues>,venues:ReturnType<typeof createVenues>|undefined;
 const roadUsers:{x:number;y:number;z:number}[]=[];
-let worldTime=0;
+let worldTime=0,inCopacabana=false;
 let district:DistrictId="lapa",staging:DistrictId|null=null,selected:MapStop="lapa",arrival:MapStop="lapa";
 let started = false, ready = false, requested = false, failed = false;
 let last = 0, lastHud = -1, startedAt = 0;
@@ -317,7 +317,9 @@ function track(x:number,z:number) {
   canvas.dataset.district=district;
   const onMusterStreet=Math.hypot(x-muster.x,z-muster.z)<80&&region.roadName(x,z)===raidMusterStreet;
   const atCompound=siteDistance(x,z)<1||compoundHeight(x,z)!==undefined;
-  const neighbourhood=(!here&&region.bairro(x,z))||districtNames[district];
+  const bairro=here?undefined:region.bairro(x,z);
+  inCopacabana=here==="copa" || bairro==="Copacabana";
+  const neighbourhood=bairro||districtNames[district];
   el("place").textContent=atCompound?compoundLocation:nearBoteco(x,z)?aurelioBar.name:mountainStationName(x,z)??(
     missions?.sightseeing?"Bondinho · Morro da Urca – Pão de Açúcar":
     inBabilonia(x,z)?"Morro da Babilônia · Leme":onMusterStreet?"Leme":
@@ -539,7 +541,7 @@ function scoreCue(){
   if(s && s.minutes>=deadline-60 && s.minutes<deadline && !s.flags.ransomPaid && !s.flags.ridgeCommitted)return "last-hour";
   if(s?.flags.ridgeCommitted || s?.flags.rivalAssault || heat?.stars)return;
   const {x,z}=controller.state;
-  if(staging==="copa" && lighting.clock.hour>=6 && lighting.clock.hour<18 && !venues?.rooms.inside(x,z))return "copa-day";
+  if(inCopacabana && lighting.clock.hour>=6 && lighting.clock.hour<18 && !venues?.rooms.inside(x,z))return "copa-day";
 }
 function frame(time: number) {
   // Time slows while the weapon wheel is open.
