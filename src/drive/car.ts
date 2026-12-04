@@ -144,6 +144,18 @@ export class Car {
     }
     let torque = this.torqueAt(this.rpm) * ratio * I.throttle * (this.shiftT > 0 ? 0 : 1) * 0.92;
     if (this.nosActive) torque *= 1.62;
+    // Engine braking for the player when off-pedals and rolling forward or backward in gear.
+    if (this.assist && I.throttle < 0.05 && I.brake < 0.05) {
+      if (this.vLong > 1.8) {
+        const rpm01 = clamp((this.rpm - 900) / Math.max(1, s.redline - 900), 0, 1);
+        const fade = clamp((this.vLong - 1.8) / 1.2, 0, 1);
+        torque = -s.torque * ratio * (0.04 + 0.14 * rpm01) * fade;
+      } else if (this.vLong < -1.8) {
+        const rev01 = clamp((-this.vLong - 1.8) / 14, 0, 1);
+        const fade = clamp((-this.vLong - 1.8) / 1.2, 0, 1);
+        torque = s.torque * gears[0] * finalDrive * (0.08 + 0.14 * rev01) * fade;
+      }
+    }
     return torque / s.wheelR;
   }
 
@@ -156,14 +168,25 @@ export class Car {
     const com = body.worldCom(), av = body.angvel();
     const flats = this.flats, hb = this.frozen ? 1 : I.handbrake, brake = this.frozen ? 1 : I.brake;
 
-    // Steering: speed-sensitive lock, more lock handed back while sliding so a drift can be caught.
+    // Steering: progressive by speed for the player (agile low-speed lock, calm high-speed turn-in, fast counter-steer).
     const spd01 = clamp(this.speed / s.topSpeed, 0, 1);
-    let maxSteer = lerp(s.steerLock, s.steerLock * 0.45, Math.pow(spd01, 0.85));
+    const lowZone = this.assist ? clamp(1 - this.speed / 12, 0, 1) : 0;
+    const highZone = this.assist ? clamp((this.speed - 14) / 42, 0, 1) : 0;
+    let maxSteer = this.assist
+      ? lerp(s.steerLock * 1.32, s.steerLock * 0.28, Math.pow(clamp((this.speed - 4) / (s.topSpeed - 4), 0, 1), 0.72)) * (1 + 0.08 * lowZone)
+      : lerp(s.steerLock, s.steerLock * 0.45, Math.pow(spd01, 0.85));
     const slipNow = Math.abs(Math.atan2(this.vLat, Math.max(1, Math.abs(this.vLong))));
-    if (slipNow > 0.3) maxSteer = Math.max(maxSteer, Math.min(s.steerLock * 0.85, slipNow * 0.9 + 0.06));
-    const rate = (5.2 + 4 * (1 - spd01)) * (this.assist ? 2.3 : 1);
+    if (slipNow > 0.28) maxSteer = Math.max(maxSteer, Math.min(s.steerLock * 0.9, slipNow * 0.95 + 0.06));
+    const returning = Math.abs(I.steer) < 0.05 || I.steer * this.steerSmoothed < -0.05;
+    const rate = this.assist
+      ? (returning ? 20 : lerp(16, 4.2, highZone))
+      : 5.2 + 4 * (1 - spd01);
     this.steerSmoothed += (I.steer - this.steerSmoothed) * clamp(rate * dt, 0, 1);
-    let steer = this.steerSmoothed * maxSteer;
+    // At high speed, soften small keyboard taps while still reaching full lock cleanly when held.
+    const steerCurve = this.assist
+      ? Math.sign(this.steerSmoothed) * Math.pow(Math.abs(this.steerSmoothed), lerp(1, 1.45, highZone))
+      : this.steerSmoothed;
+    let steer = steerCurve * maxSteer;
     // A flat thumps once a turn and tugs at the wheel.
     for (const w of this.wheels) {
       if (!w.flat) continue;
@@ -198,21 +221,21 @@ export class Car {
     const [fl, fr, rl, rr] = this.wheels;
     const FzF = load(fl) + load(fr), FzR = load(rl) + load(rr);
 
-    // Grip per axle, with load sensitivity. The handbrake collapses rear grip, which is what rotates the car.
+    // Grip per axle, with load sensitivity. The handbrake eases rear grip enough to rotate without turning the road to ice.
     const loadSens = (Fz: number) => Math.max(0.8, 1 - 0.000012 * Math.max(0, Fz - 4200));
-    const muF = s.gripFront * loadSens(FzF), muR = s.gripRear * lerp(1, 0.42, hb) * loadSens(FzR);
+    const muF = s.gripFront * loadSens(FzF), muR = s.gripRear * lerp(1, this.assist ? 0.45 : 0.42, hb) * loadSens(FzR);
     const mu = (w: Wheel) => (w.front ? muF : muR) * (w.flat ? carTuning.flatGrip : 1);
     const rearCap = mu(rl) * load(rl) + mu(rr) * load(rr);
 
     // Drive force with the reference's traction aid: trimmed toward the limit unless the driver is asking to slide.
     let drive = this.driveline(dt);
     const vmax = s.topSpeed * (this.nosActive ? 1.11 : 1) * Math.max(0.3, 1 - 0.2 * flats);
-    drive *= clamp((vmax - this.vLong) / 3, 0, 1);
+    if (drive > 0) drive *= clamp((vmax - this.vLong) / 3, 0, 1);
     this.wheelSpin = clamp((Math.abs(drive) / Math.max(1, rearCap) - 0.9) / 0.6, 0, 1) * (I.throttle > 0.2 ? 1 : 0);
     const betaNow = Math.atan2(this.vLat, Math.max(1, Math.abs(this.vLong)));
     const slideIntent = clamp(Math.max(Math.abs(betaNow) / 0.26, Math.abs(I.steer) / 0.6, hb), 0, 1);
     const ceiling = rearCap * lerp(0.98, 1.42, slideIntent);
-    if (Math.abs(drive) > ceiling) drive = Math.sign(drive) * Math.max(rearCap * 0.72, ceiling - (Math.abs(drive) - ceiling) * 0.06);
+    if (drive > ceiling) drive = Math.max(rearCap * 0.72, ceiling - (drive - ceiling) * 0.06);
     let service = 0, reverse = 0;
     if (brake > 0.01) {
       if (this.vLong > 0.4 || this.frozen) service = brake * s.brakeForce;
@@ -224,21 +247,28 @@ export class Car {
     this.brakeLight = clamp(brake * 1.2 + hb * 0.8, 0, 1);
 
     // Drift stabiliser on the rear axle: a saturating restore past the drift window, an always-on slip restore
-    // and launch stability below about 50 km/h.
+    // and launch stability below about 50 km/h. At low city speeds the player gets less stiffness-induced understeer.
     const vAbs = Math.max(3.4, Math.abs(this.vLong));
     const beta = this.beta = Math.atan2(this.vLat, vAbs);
     const excess = Math.max(0, Math.abs(beta) - s.driftAngle), knee = 0.3;
+    const lowBite = this.assist ? clamp(1 - this.speed / 22, 0, 1) : 0;
+    const stabScale = this.assist ? lerp(1, 0.72, lowBite) : 1;
+    const steeredHb = this.assist && hb > 0.3 && Math.abs(I.steer) > 0.1;
+    const hbKeep = steeredHb ? 0.12 : 1 - hb * 0.53;
     let rearAid = 0;
     if (this.speed > 6) {
-      rearAid -= Math.sign(beta) * knee * Math.tanh(excess / knee) * s.stability * FzR * (1 - hb * 0.55);
-      rearAid -= Math.sign(beta) * Math.min(Math.abs(beta), 0.1) * 3.4 * FzR * (1 - clamp(hb, 0, 1));
+      rearAid -= Math.sign(beta) * knee * Math.tanh(excess / knee) * s.stability * stabScale * FzR * hbKeep;
+      rearAid -= Math.sign(beta) * Math.min(Math.abs(beta), 0.1) * 3.4 * FzR * (steeredHb ? 0 : 1 - clamp(hb, 0, 1) * 0.92);
     }
     const lowSpd = clamp(1 - this.speed / 14, 0, 1);
-    rearAid -= Math.sign(beta) * Math.abs(beta) * lowSpd * 2.2 * FzR * (1 - hb * 0.75);
+    rearAid -= Math.sign(beta) * Math.abs(beta) * lowSpd * 2.2 * FzR * (steeredHb ? 0.1 : 1 - hb * 0.72);
     this.drift = clamp((Math.abs(beta) - 0.06) / 0.5, 0, 1) * clamp(this.speed / 12, 0, 1);
 
     // Tyres. Each wheel works in its own rolling frame on the surface it touches.
     const cs = s.corneringStiffness, quarter = m / 4 / dt * 0.9;
+    const frontBal = this.assist
+      ? lerp(s.steerBalance, Math.max(s.steerBalance, 1.06), lowBite) * (1 + 0.12 * brake)
+      : s.steerBalance;
     let frontSide = 0, rearSide = 0;
     for (const w of this.wheels) {
       if (!w.contact) continue;
@@ -247,13 +277,14 @@ export class Car {
       const roll = unit(addScaled(heading, n, -dot(heading, n))), side = cross(roll, n);
       const at = add(this.vel, cross(av, sub(w.point, com)));
       const vl = dot(at, roll), vs = dot(at, side);
-      const stiffness = cs * (w.front ? s.steerBalance : 2 - s.steerBalance) * (w.flat ? 0.6 : 1);
+      const stiffness = cs * (w.front ? frontBal : 2 - s.steerBalance) * (w.flat ? 0.6 : 1);
       let Fy = -grip * Fz * Math.tanh(stiffness * Math.atan2(vs, Math.max(3.4, Math.abs(vl))) / Math.max(0.2, grip));
       // A tyre cannot push harder than it takes to stop its own sideways motion this tick.
       Fy = clamp(Fy, -Math.abs(vs) * quarter, Math.abs(vs) * quarter);
       let Fx = 0, used = 0;
       const stop = Math.abs(vl) * quarter, cap = Math.max(1, grip * Fz);
-      const braking = Math.min(service * (w.front ? 0.3 : 0.2) + (w.front ? 0 : hb * s.brakeForce * 0.21), cap, stop);
+      const hbBrake = w.front ? 0 : hb * s.brakeForce * 0.28;
+      const braking = Math.min(service * (w.front ? 0.3 : 0.2) + hbBrake, cap, stop);
       const dragging = w.flat ? Math.min(carTuning.flatDrag * Fz, stop) : 0;
       Fx -= Math.sign(vl) * (braking + dragging);
       if (!w.front) {
@@ -284,21 +315,29 @@ export class Car {
         const headingRate = (frontSide * Math.cos(steer) + rearSide) / (m * Math.max(8, this.speed));
         const betaDot = headingRate - yawRate;
         const opening = clamp(betaDot * Math.sign(beta) / 0.6, 0, 1);
-        yawRate += betaDot * clamp(s.driftDamp * Math.tanh(excess / knee) * (0.7 + 0.3 * opening) * (1 - hb * 0.55) * dt, 0, 0.4);
+        yawRate += betaDot * clamp(s.driftDamp * Math.tanh(excess / knee) * (0.7 + 0.3 * opening) * hbKeep * dt, 0, 0.4);
       }
-      yawRate *= Math.exp(-(1.4 + 3.2 * spd01 + 4 * lowSpd) * dt);
+      yawRate *= Math.exp(-(steeredHb ? 0.45 : 1.4 + 3.2 * spd01 + 4 * lowSpd) * dt);
       if (Math.abs(this.steerSmoothed) <= 0.1 && hb <= 0.1 && this.speed > 8) yawRate *= Math.exp(-3.4 * spd01 * dt);
       // Player arcade layer: below drift conditions the car goes where its nose points and yaw follows the wheel,
-      // capped by the grip budget. A handbrake, a big slide or a fresh impact hands the car back to the tyres.
+      // capped by the grip budget. A handbrake turn, a big slide or a fresh impact hands the car back to the tyres.
       const bigSlide = hb > 0.3 || Math.abs(betaNow) > 0.45;
+      if (this.assist && hb > 0.3 && Math.abs(I.steer) < 0.1 && this.speed > 2 && grounded >= 3 && this.trauma < 0.25) {
+        vLat *= Math.exp(-5.5 * dt);
+        yawRate *= Math.exp(-4.0 * dt);
+      } else if (steeredHb && this.speed > 5 && grounded >= 3 && this.trauma < 0.25) {
+        // Active handbrake flick: build enough yaw rotation to execute a 180° turn cleanly, then recover on release.
+        const flickYaw = Math.sign(I.steer) * lerp(2.7, 3.0, clamp((this.speed - 5) / 18, 0, 1));
+        yawRate = lerp(yawRate, flickYaw, 1 - Math.exp(-6.2 * dt));
+      }
       if (this.assist && !bigSlide && this.speed > 3 && grounded >= 3 && this.trauma < 0.25) {
-        vLat *= Math.exp(-5.5 / (1 + flats) * dt);
-        const gCap = (s.gripFront + s.gripRear) * 0.5 * (1 + s.downforce * 0.1) * 9.81 * (1 - 0.18 * flats);
+        vLat *= Math.exp(-lerp(6.2, 7.5, highZone) / (1 + flats) * dt);
+        const gCap = (s.gripFront + s.gripRear) * 0.5 * (1 + s.downforce * 0.1) * 9.81 * (1 + 0.16 * lowBite) * (1 - 0.18 * flats);
         const yawCap = gCap / Math.max(this.speed, 4);
         let want = clamp(this.vLong * Math.sin(steer) / s.wheelbase, -yawCap, yawCap);
         // A flat pulls the car toward its own side.
         for (const w of this.wheels) if (w.flat) want += w.side * (w.front ? 0.16 : 0.09) * clamp(this.speed / 15, 0, 1);
-        yawRate = lerp(yawRate, want, 1 - Math.exp(-11 / (1 + flats * 0.6) * dt));
+        yawRate = lerp(yawRate, want, 1 - Math.exp(-lerp(13, 8.5, highZone) / (1 + flats * 0.6) * dt));
       }
     } else {
       // Airborne: keep the flight readable.

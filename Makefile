@@ -4,10 +4,10 @@
 # `make dev PORT=5191` and point checks at it with `make check-chaos BASE=http://127.0.0.1:5191`.
 PORT ?= 5173
 BASE ?= http://127.0.0.1:$(PORT)
-.PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev
+.PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev start
 
 help:
-	@echo "make install | check | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs"
+	@echo "make install | check | start | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs"
 
 install:
 	npm ci
@@ -23,7 +23,20 @@ check:
 check-worldgen:
 	npm run check:worldgen
 
+start: dev
+
 dev:
+	@pids=$$(lsof -ti tcp:$(PORT) -sTCP:LISTEN 2>/dev/null); \
+	if [ -n "$$pids" ]; then \
+		echo "Stopping existing server on port $(PORT) ($$pids)..."; \
+		kill $$pids 2>/dev/null || true; \
+		for _ in 1 2 3 4 5 6 7 8 9 10; do \
+			lsof -ti tcp:$(PORT) -sTCP:LISTEN >/dev/null 2>&1 || break; \
+			sleep 0.2; \
+		done; \
+		pids=$$(lsof -ti tcp:$(PORT) -sTCP:LISTEN 2>/dev/null); \
+		[ -n "$$pids" ] && kill -9 $$pids 2>/dev/null || true; \
+	fi
 	npm run dev -- --port $(PORT) --strictPort
 
 review:
