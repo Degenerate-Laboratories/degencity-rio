@@ -37,7 +37,7 @@ The police van fades to black. The Narrator reads the outcome of Ferraz’s repo
 - **Time breaks** as title cards over black: place and time ("DOPA Posto 6 · that night", "Later that night…", "SIX
   MONTHS LATER", "THE FOLLOWING SUMMER").
 - **The Narrator** (one voice: ElevenLabs premade **George**, a deep, traditional storyteller, owner pick 2026-12-04; `artifacts/private-authoring/voices/narrator.json`) speaks over black between fates: one
-  or two short lines, never describing what the picture shows. Each ending ends on a held last shot and the narrator.
+  or two short lines, never describing what the picture shows. Each ending ends on a held last shot, the narrator and fate cards (LÉO · …, then LUANA · …).
 - **Music**: each ending has its own approved track in `public/music/tracks.json` (`ending-deadline`, `ending-police`,
   `ending-ransom`, `ending-rival-kill`, `ending-rival-spare`).
 - Every line is voiced (bundled recordings only), skippable, and Space steps in order.
