@@ -265,7 +265,7 @@ export function rivalEpilogue(c:CampaignContext,openBar:()=>void,bar:Place){
       angle=shot;
       switch(shot){
         case "rival-pool-fall":case "rival-pool-lower":camera(-3.1,1.52,.24,.48,1.06,-.9);break;
-        case "rival-pool-stays":camera(-1.43,1.57,.19,-.45,1.5,-.75);break;
+        case "rival-pool-stays":camera(-1.97,1.57,-2.55,.08,1.37,-1.42);break;
         case "rival-yard":camera(.45,1.72,3.65,.18,1.07,-.62);break;
         case "rival-inherits":camera(-2.72,1.73,3.67,-.64,1.13,1.4);break;
         case "rival-inherits-oath":camera(-2.70,1.52,1.65,-.47,1.24,1.87);break;

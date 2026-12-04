@@ -63,7 +63,7 @@ export function poolScene(c:CampaignContext){
       leave:[-7.2,1.57,-12.9,-3.95,.97,-15.45],
       fall:[-6.95,1.52,-14.75,-3.58,1.12,-15.95],
     };
-    const [x,y,z,tx,ty,tz]=name==="luana"&&c.state.track==="rival"&&c.state.steps.poolOutcome===1?[-5.38,1.56,-14.57,-4.45,1.5,-15.75]:cams[name];
+    const [x,y,z,tx,ty,tz]=name==="luana"&&c.state.track==="rival"&&c.state.steps.poolOutcome===1?[-5.97,1.57,-17.55,-3.92,1.37,-16.42]:cams[name];
     if(name==="leave"||name==="down"||name==="lower"||name==="fall")released=true;
     c.shot(at(x,y,z),at(tx,ty,tz),Infinity,()=>{
       mixer?.setTime((performance.now()-began)/1000);
