@@ -27,7 +27,7 @@ type Rect={x:number;z:number;w:number;d:number};
  * place in the room's frame; Luana's bag on the kitchen table; the front door, which stands open unless a scene shuts
  * it; and `root`, the house's own group, which the cast stands in.
  */
-export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;bagContents?:T.Group;root?:T.Group;setDoor(open:boolean):void;
+export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;bagChain?:T.Group;bagContents?:T.Group;root?:T.Group;setDoor(open:boolean):void;
   /** Running spray. Only Léo closes the door for his optional shower. */
   shower(on:boolean, closeDoor?:boolean):void;
   /** Farofa does his play bow, now. */
@@ -309,12 +309,28 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     const bag=new T.Group();bag.position.set(2.6,.783,2.38);bag.rotation.y=.3;bag.scale.setScalar(.66);k.inner.add(bag);
     const leather=new T.MeshStandardMaterial({color:0xd4486a,roughness:.42}),trim=new T.MeshStandardMaterial({color:0xa8324f,roughness:.42}),gold=new T.MeshStandardMaterial({color:0xd9b24c,roughness:.3,metalness:.9});
     // A four-sided frustum turned square to the table: wider at the foot than at the mouth.
-    const body=new T.Mesh(new T.CylinderGeometry(.19,.235,.25,4,1),leather);body.rotation.y=Math.PI/4;body.scale.z=.42;body.position.y=.125;body.castShadow=true;
+    const body=new T.Mesh(new T.CylinderGeometry(.19,.235,.25,4,1).rotateY(Math.PI/4),leather);body.scale.z=.42;body.position.y=.125;body.castShadow=true;
     const flap=new T.Mesh(new T.BoxGeometry(.28,.11,.012),trim);flap.position.set(0,.2,.075);flap.rotation.x=-.12;
     const clasp=new T.Mesh(new T.BoxGeometry(.04,.03,.012),gold);clasp.position.set(0,.15,.088);
     bag.add(body,flap,clasp);
     for(const z of [-.05,.05]){const handle=new T.Mesh(new T.TorusGeometry(.085,.009,6,16,Math.PI),trim);handle.position.set(0,.245,z);handle.rotation.x=z*4;bag.add(handle);
       for(const x of [-.085,.085]){const ring=new T.Mesh(new T.TorusGeometry(.012,.004,5,10),gold);ring.position.set(x,.245,z);ring.rotation.y=Math.PI/2;bag.add(ring);}}
+    // A folded length of the curb chain hangs over the flap until Luana takes it to the bathroom.
+    const chain=new T.Group();bag.add(chain);casaProps.bagChain=chain;
+    const link=new T.TorusGeometry(.016,.0045,6,14);
+    for(let i=0;i<19;i++){
+      const t=i/18,ring=new T.Mesh(link,gold);
+      ring.scale.y=.7;ring.rotation.y=i%2?.85:-.22;ring.rotation.z=(t-.5)*1.8;
+      ring.position.set(-.118+.228*t,.253-.126*Math.sin(Math.PI*t),.095+.013*Math.sin(Math.PI*t));
+      chain.add(ring);
+    }
+    const pendantGold=new T.MeshStandardMaterial({color:0xe2b756,metalness:.65,roughness:.32});
+    const pendant=new T.Mesh(new T.BoxGeometry(.057,.064,.014),pendantGold);
+    pendant.position.set(-.005,.097,.110);chain.add(pendant);
+    for(const [w,h,x,y] of [[.005,.032,-.008,0],[.019,.005,-.001,-.014]]){
+      const stamp=new T.Mesh(new T.BoxGeometry(w,h,.002),gold);
+      stamp.position.set(x,y,.008);pendant.add(stamp);
+    }
     // Léo lays the pieces beside the handbag. The empty velvet box is pendant-sized.
     const contents = new T.Group();
     contents.position.set(2.46, .783, 2.53); k.inner.add(contents);

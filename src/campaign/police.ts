@@ -1,6 +1,6 @@
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
-import { compoundObjective, terrace } from "./compound";
+import { compoundObjective, photoAction, terrace } from "./compound";
 import { cell, interview, firstPost, marchLength, marchStart, policeStation, policePad, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
 import { createPoliceWorld } from "./police-world";
 import { raidMusterNote } from "./place-names";
@@ -208,6 +208,7 @@ export function createPoliceRoute(): MissionRoute {
         if(ctx.state.flags.convoyRiding)return; // The door seat owns movement and input.
         return action(world.boardAt(),"Take the helicopter door seat",c=>{board(c);c.save();},8);
       case Step.Assault:if(ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return;
+        if(ctx.state.flags.tomeYielded&&!ctx.state.flags.poolPhotoTaken)return photoAction;
         return ctx.state.flags.tomeYielded
         ?action(terrace,"Reach Luana on the terrace",startDeparture,7):compoundObjective(ctx);
       case Step.Betrayal:case Step.Flight:case Step.Party:return;

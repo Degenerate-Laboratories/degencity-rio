@@ -115,6 +115,7 @@ const set = (door: boolean, bag: boolean, messy?: boolean) => () => {
   casaProps.setDoor(door);
   if (casaProps.bag) casaProps.bag.visible = bag;
   if (casaProps.bagContents) casaProps.bagContents.visible = false;
+  if (casaProps.bagChain) casaProps.bagChain.visible = false;
   if (messy) for (const piece of casaProps.mess) piece.visible = true;
 };
 
@@ -366,7 +367,10 @@ export const prologueStage: Record<string, SceneStage> = {
       "0.02.02": { shot: HIM2, mood: { happy: .3 } }, "0.02.03": { when: flags => flags.homeArrival !== "tv-mess", shot: HER2, mood: { happy: .5 } },
       "0.02.04": { when: flags => flags.homeArrival !== "tv-mess", shot: HIM2 }, "0.02.05": { shot: HER2 },
       "0.02.06": { shot: HIM2 }, "0.02.07": { shot: HER2 }, "0.02.08": { shot: HER2, mood: {} }, "0.02.09": { shot: HIM2, mood: {} },
-      "0.02.10": { shot: HER2, mood: { sad: .4 } }, "0.02.11": { shot: HIM2, mood: { happy: .3 } }, "0.02.12": { shot: HOME, mood: { happy: .6 } },
+      "0.02.10": { shot: HER2, mood: { sad: .4 } }, "0.02.11": { shot: HIM2, mood: { happy: .3 } }, "0.02.12": {
+        shot: shot([2.90, 1.15, 2.91], [2.60, .88, 2.38], 37), mood: { happy: .6 },
+        beat: () => { casaProps.bag!.visible=true; casaProps.bagChain!.visible=true; },
+      },
     },
     on: {
       "cast:home": ctx => ctx.flags.homeArrival ? undefined : ctx.wait(.4),
@@ -405,7 +409,9 @@ export const prologueStage: Record<string, SceneStage> = {
     // Past his shoulder to open and for the plan; between, each of them from beside the other.
     lines: {
       "0.04.01": { shot: glide(shot([.5, 1.38, .65], [1.0, 1.32, -.9], 38), HER4), toward: "leo" },
-      "0.04.02": { shot: shot([.57, 1.36, .40], [1.0, 1.25, -.9], 39) }, "0.04.03": { shot: HER4 }, "0.04.04": { shot: HIM4 }, "0.04.05": { shot: HER4 }, "0.04.06": { shot: HIM4 },
+      "0.04.02": { shot: shot([.57, 1.36, .40], [1.0, 1.25, -.9], 39) },
+      "0.04.15": { shot: HIM4 }, "0.04.16": { shot: HER4 },
+      "0.04.03": { shot: HER4 }, "0.04.04": { shot: HIM4 }, "0.04.05": { shot: HER4 }, "0.04.06": { shot: HIM4 },
       "0.04.07": { shot: glide(HER4, shot([.58, 1.5, .05], [1.0, 1.5, -.9], 30)), mood: { sad: .6 } },
       "0.04.08": { shot: HIM4, mood: { sad: .4 } }, "0.04.09": { shot: HER4 },
       "0.04.10": { shot: glide(HIM4, shot([.72, 1.52, -.05], [.2, 1.55, .9], 30)), mood: { sad: .5, angry: .3 } },

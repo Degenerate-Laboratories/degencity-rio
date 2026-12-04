@@ -280,6 +280,8 @@ async function run(){
     for(let i=0;i<12&&await page.evaluate(()=>window.__campaign.objective()?.label.includes("out of the yard"));i++){
       await page.evaluate(()=>window.__campaign.assist());await page.waitForTimeout(350);
     }
+    await page.waitForFunction(()=>window.__campaign.objective().label.includes("framed photo"));
+    await arrive();await use();await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
     await page.waitForFunction(()=>window.__campaign.objective().label.includes("pool terrace"));
     await arrive();await page.waitForFunction(()=>[...window.__guards].some(g=>g.post.boss&&g.p.health===600));
     for(let i=0;i<8&&!await page.evaluate(()=>window.__campaign.ctx.state.flags.tomeKey);i++){

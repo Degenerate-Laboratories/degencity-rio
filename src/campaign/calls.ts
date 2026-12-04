@@ -2,7 +2,7 @@ import {ringtone} from "../client/phone-ring";
 import {callPanel} from "./call-panel";
 import type {CampaignState} from "./types";
 
-export type PhoneCall={who:string;listen():void;id?:string;message:string;subject?:string};
+export type PhoneCall={who:string;listen():void;id?:string;message:string;subject?:string;voiceMessage?:boolean};
 type Hooks={state():CampaignState;save():void;sound():boolean;describe(id:string):PhoneCall|undefined;
   locked():boolean;clearVoice():void;notice(text:string):void;};
 const pending="phonePending:",retry="phoneRetry:";
@@ -23,7 +23,7 @@ export function campaignCalls(h:Hooks){
     if(connected)return;
     // Léo may have left his companion between the first ring and picking up.
     const current=call.id?h.describe(call.id)??call:call;
-    silence();h.clearVoice();ringing=undefined;connected=current;panel.show(current.who,"connected");
+    silence();h.clearVoice();ringing=undefined;connected=current;panel.show(current.who,"connected",current.voiceMessage);
     current.listen();
   }
   function answer(){if(ringing)connect(ringing);}

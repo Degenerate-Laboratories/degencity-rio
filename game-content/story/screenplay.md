@@ -80,7 +80,7 @@ Luana home with her handbag, hair still wet from the pool. Farofa gets to her fi
 - `0.02.09` LÉO: Friday I get paid for the Botafogo job. We're fine. We're always fine by Friday.
 - `0.02.10` LUANA: And my mother's roof? It rained on Caio's bed again.
 - `0.02.11` LÉO: Then Saturday I'm on your mother's roof with a hammer, and she can shout at me from below, the way she likes.
-- `0.02.12` LUANA (laughing, dropping the bag on the kitchen table): She does like it. Okay. Shower. Don't touch my stuff.
+- `0.02.12` LUANA (dropping her bag on the kitchen table, the gold chain hanging over its flap): She does like it. Okay. Shower. Don't touch my stuff.
 - EVENT `door:bathroom` · She goes into the bathroom, leaves the door open and starts the water.
 
 ### 0.03 · Don't Touch My Stuff
@@ -99,6 +99,8 @@ Luana home with her handbag, hair still wet from the pool. Farofa gets to her fi
 - EVENT `cast:necklace` · Luana in the bathroom doorway in an ivory towel. The square gold pendant rests against its folded edge. Léo stands by the table.
 - `0.04.01` LUANA: Don't look at me like that.
 - `0.04.02` LÉO: I'm not looking at you. I'm looking at a year of my salary, sitting on your neck.
+- `0.04.15` LÉO (looking at the chain): Where's this from?
+- `0.04.16` LUANA: A gift. Don't start.
 - `0.04.03` LUANA: Somebody threw the bag out of a car. On Voluntários. I picked it up. That's all.
 - `0.04.04` LÉO: Lu. People throw cigarettes out of cars. Sometimes a husband. Not gold.
 - `0.04.05` LUANA: Rich people throw everything.

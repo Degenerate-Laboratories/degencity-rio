@@ -12,7 +12,9 @@ export function rideCall(ctx:CampaignContext,beat:number,withNando=true) {
       ctx.say("Farofa","[A scuffle. Farofa barks, then whimpers.]");
       ctx.say("Léo","Lu? Put her back on. That noise was my dog.");
       ctx.say("Tomé","He doesn't like me much. She asked for water for him before she'd take a glass herself. We'll take good care of her. I promise.");
-      ctx.say("Luana","Don't come alone, Léo. Promise me that at least.");
+      ctx.say("Luana","Tomé, give him some water.");
+      ctx.say("Tomé","Tell him, Lu.");
+      ctx.say("Luana","Just do what he says, Léo.");
       ctx.say("Tomé","When you've got the hundred thousand, call this number. I'll tell you where to meet. Until ten tomorrow, you have my word.");
       (ctx.state.notes??={})["Tomé · ransom"]="R$ 100,000 by 22:00 on Day 2. Luana and Farofa were both on the line. Call Tomé from the phone when the money is ready.";
     }};

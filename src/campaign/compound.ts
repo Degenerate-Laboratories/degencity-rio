@@ -1,3 +1,4 @@
+import {photoNote,photoPlace,photoShotSeconds,photoTable} from "./pool-photo";
 import {swimmerSpots,waterline} from "./courtyard-water";
 import {parcelHeight,poolLanding,rearLanding} from "../world/coruja-site";
 import {suiteMarks,suiteLevel} from "./coruja-house";
@@ -49,6 +50,18 @@ const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z
 function act(at:Place,label:string,use:(ctx:CampaignContext)=>void,radius=3):MissionAction{
   return {at,label,radius,use:ctx=>{if(ctx.player.mode==="foot"&&dist(ctx.player,at)<=radius&&!ctx.state.ending)use(ctx);}};
 }
+export const photoAction=act(photoPlace,"Pick up the framed photo",ctx=>{
+  if(ctx.state.flags.poolPhotoTaken)return;
+  const set=showRidge(ctx.scene),y=set.deckY+poolLanding+photoTable.top;
+  set.photo.lift();
+  ctx.shot({x:photoPlace.x,y:y+.68,z:photoPlace.z-.09},
+    {x:photoPlace.x,y:y+.49,z:photoPlace.z-.64},photoShotSeconds,undefined,true);
+  ctx.state.flags.poolPhotoTaken=true;
+  (ctx.state.notes??={}).C11=photoNote;
+  ctx.clue("C11",photoNote);
+  (ctx.sayNow??ctx.say)("Léo","August.");
+  ctx.save();
+},1.85);
 const freeDog=act(kennel,"Lift the kennel latch",ctx=>{
   if(ctx.state.flags.farofaFree)return;
   ctx.state.flags.farofaFree=true;ctx.say("Léo","Farofa! Easy, menino. I kept your bit of the sofa.");ctx.save();
@@ -85,6 +98,7 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
   if(police&&!f.ridgeFront)return openFront;
   if(rival&&!f.farofaFree)return freeDog;
   if(!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
+  if(!f.poolPhotoTaken)return photoAction;
   if(!f.tomeKey)return act(terrace,police?"Bring Tomé to his knees":"Face Tomé on the pool terrace",c=>c.say("Tomé","You climbed my hill. Now look me in the eye."),7);
   if(rival&&!f.luanaFree)return freeGirl;
   if(rival&&!f.ridgeSafe){
@@ -207,6 +221,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       const f=ctx.state.flags,near=dist(ctx.player,ridge);
       if(!set && near<620)build(ctx);
       if(!set)return;
+      set.photo.update(!!f.poolPhotoTaken,dt);
       set.group.visible=near<730;
       if(near>150){set.lightYard(0,0,false);if(!distant)clearPeople();distant=true;alarm=false;waves=0;return;}
       if(distant){people(ctx);distant=false;}
@@ -221,7 +236,9 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         ctx.state.steps.safeSeconds=Math.min(60,progress+dt);
         if(progress<60&&ctx.state.steps.safeSeconds===60){ctx.say("Léo","There. I heard it. The dial’s free.");ctx.save();}
       }
-      set.openDoors(!!f.ridgeFront,!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
+      // After cancelling inside, the gate lets Léo walk out and closes behind him.
+      if(f.paymentVisit&&!f.paymentMeeting&&ctx.player.z>=compoundGate.z)delete f.paymentVisit;
+      set.openDoors(!!(f.ridgeFront||f.paymentVisit),!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
       if(dog){
         dog.visible=!f.ransomPaid;
         mixer?.update(dt);
@@ -255,7 +272,8 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       const assault=rival||police;
       const within=Math.abs(ctx.player.x-ridge.x)<35.9&&Math.abs(ctx.player.z-ridge.z)<27.8;
       const air=!!f.airRaid&&!!ctx.raidTargets;
-      const live=(air||within&&!f.convoyRiding)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
+      const invited=f.paymentVisit&&f.paymentMeeting&&ctx.state.track==="money";
+      const live=(air||within&&!f.convoyRiding&&!invited)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
       // Rehydrate only surviving hunters when a player resumes in the orbit.
       if(air)while(waves<(ctx.state.steps.raidWaves??0)){spawnWave(ctx,waves++);lastWave=clock;}
       let raised=false;
