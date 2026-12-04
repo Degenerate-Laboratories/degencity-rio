@@ -197,7 +197,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         ctx.state.steps.safeSeconds=Math.min(60,progress+dt);
         if(progress<60&&ctx.state.steps.safeSeconds===60){ctx.say("Léo","There. I heard it. The dial’s free.");ctx.save();}
       }
-      set.openDoors(!!f.ridgeFront,!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree);
+      set.openDoors(!!f.ridgeFront,!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
       if(dog){
         dog.visible=!f.ransomPaid;
         mixer?.update(dt);

@@ -6,7 +6,8 @@ export const stationDesk: Place = { name: "Ferraz’s desk", x: -741, z: 6414.2 
 export const interview: Place = { name: "DOPA · sala de depoimento", x: policeStation.x - 2.25, z: policeStation.z - 2.75 };
 export const cell: Place = { name: "Holding cell", x: -736.2, z: 6410 };
 export const stationExit: Place = { name: "DOPA · entrance", x: -739, z: 6418.4 };
-export const muster: Place = { name: "Paineiras motor pool", x: -2358, z: 3705 };
+// The raid column forms on Rua Gustavo Sampaio in Leme, at the foot of Babilônia: 1.26 km by road to the compound gate.
+export const muster: Place = { name: "Rua Gustavo Sampaio · the raid column", x: 637, z: 5401 };
 export const policePad: Place = mark(27,-12,"Alto da Coruja helipad");
 
 // Surveyed from the local avenue centerline. The march occupies the seaside

@@ -1,7 +1,7 @@
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
-import { compoundGate, compoundObjective, terrace } from "./compound";
-import { cell, interview, firstPost, marchLength, marchStart, muster, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
+import { compoundObjective, terrace } from "./compound";
+import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
 import { createPoliceWorld } from "./police-world";
 
 export const policeMusterMinutes = 24*60 + 17*60 - (6*60+12);
@@ -31,6 +31,31 @@ export function createPoliceRoute(): MissionRoute {
   // The station's dialogue scenes: a camera cut between lines, and the room given back at the end.
   const cut=(c:CampaignContext,name:string)=>c.cue?.(done=>{world.stationShot(c,name);done();});
   const release=(c:CampaignContext,then?:()=>void)=>c.cue?.(done=>{world.stationRelease(c);then?.();done();});
+  // The ride up to Alto da Coruja in the bed of the squad pickup, behind the tank.
+  function board(c:CampaignContext){
+    c.state.flags.convoyRiding=true;
+    c.say("Pinho","Sit on the bench, keep your head under the bar. Up there they shoot at anything with a light on it.");
+    c.say("Léo","The tank goes first?");
+    c.say("Pinho","The tank always goes first. Then us. Then everybody who wants a medal.");
+  }
+  // Lines on the way up, by distance: Ferraz on the radio halfway, Pinho as the gate comes into sight.
+  function rideLines(c:CampaignContext){
+    const f=c.state.flags,m=c.state.steps.policeConvoyDistance??0,gate=world.gateAt();
+    if(m>gate*.45&&!f.convoyRadio){
+      f.convoyRadio=true;
+      c.say("Ferraz","All units, Alto da Coruja. Nobody fires before the gate is down. Tomé is mine.");
+      c.say("Léo","And Luana?");
+      c.say("Ferraz","You bring her out, Léo. That’s your job tonight.");
+    }
+    if(m>gate-140&&!f.convoyGate){f.convoyGate=true;c.say("Pinho","Gate coming up. Hold on to something.");}
+  }
+  function arrive(c:CampaignContext){
+    c.state.flags.convoyRiding=false;c.endShot?.();
+    c.state.flags.ridgeCommitted=true;c.state.flags.policeAssault=true;
+    c.travel(world.behindTank(),0);
+    c.arm?.();c.say("Pinho","Gate’s down! Léo, the terrace! I’ve got the yard.");
+    advance(c,Step.Assault);
+  }
   function action(at:Place,label:string,use:(ctx:CampaignContext)=>void,radius=3):MissionAction {
     return {at,label,use,radius};
   }
@@ -41,8 +66,8 @@ export function createPoliceRoute(): MissionRoute {
       ctx.say("Ferraz","You heard a crowd singing. I asked for evidence. Find another way up that hill.");
       closeFile(ctx);return;
     }
-    ctx.say("Ferraz","Paineiras. Seventeen hundred on day two. My convoy leaves on the minute.");
-    ctx.say("Nando","Paineiras is in Notes. Early is good. Late is alone.");
+    ctx.say("Ferraz","Rua Gustavo Sampaio, in Leme. Seventeen hundred on day two. My column leaves on the minute.");
+    ctx.say("Nando","Gustavo Sampaio is in Notes. Early is good. Late is alone.");
     logDecision(ctx.state,"police:report","Convoy invitation");advance(ctx,Step.Muster);
   }
   function objective(ctx:CampaignContext):MissionAction|undefined {
@@ -149,19 +174,14 @@ export function createPoliceRoute(): MissionRoute {
         advance(c,Step.ReportBack,5);
       },5);
       case Step.ReportBack:return action(rally,"Speak to Pinho beside the stage",handIn,6);
-      case Step.Muster:return action(muster,ctx.state.minutes<policeMusterMinutes ? "Join the convoy · wait here until 17:00 on Day 2" : "Check in with the convoy",c=>{
+      case Step.Muster:return action(world.boardAt(),ctx.state.minutes<policeMusterMinutes ? "Join the raid column · wait here until 17:00 on Day 2" : "Climb into the squad pickup",c=>{
         if(c.state.minutes>policeMusterMinutes){closeFile(c);return;}
         c.state.minutes=policeMusterMinutes;
-        c.say("Pinho","Keys in. Follow the blue stripe up Estrada Mirante. Stay close enough to see the brake lights.");
-        c.say("Léo","Tell your driver I’m coming. Luana’s up there.");
-        logDecision(c.state,"police:convoy","Joined the convoy");c.cancelCall?.("convoy-warning");advance(c,Step.Convoy);
-      },12);
-      case Step.Convoy:return action(compoundGate,"Follow the convoy to Alto da Coruja",c=>{
-        if(!world.convoyReady(c)){c.say("Pinho","Give the driver a second. Those headlights are ours.");return;}
-        c.state.flags.ridgeCommitted=true;c.state.flags.policeAssault=true;
-        c.arm?.();c.say("Pinho","Gate’s open. Léo, the terrace! I’ve got the yard.");
-        advance(c,Step.Assault);
-      },17);
+        logDecision(c.state,"police:convoy","Joined the convoy");c.cancelCall?.("convoy-warning");board(c);advance(c,Step.Convoy);
+      },8);
+      case Step.Convoy:
+        if(ctx.state.flags.convoyRiding)return; // on the way: nothing to do but listen
+        return action(world.boardAt(),"Climb into the squad pickup",c=>{board(c);c.save();},8);
       case Step.Assault:if(ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return;
         return ctx.state.flags.tomeYielded
         ?action(terrace,"Reach Luana on the terrace",startDeparture,7):compoundObjective(ctx);
@@ -223,7 +243,8 @@ export function createPoliceRoute(): MissionRoute {
     if(s===Step.ReportBack&&ctx.state.flags.policeFramed&&!ctx.state.flags.policeVoicemail){
       ctx.state.flags.policeVoicemail=true;ctx.offerCall?.("icaro-voicemail","Ícaro’s voicemail","From the rally","Pai, I kept your red cap. Vó says they'll bring you home for dinner. Should I put out a plate?");ctx.save();
     }
-    if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Paineiras","One hour until Ferraz pulls out. Decide now, Léo.");}
+    if(s===Step.Convoy&&ctx.state.flags.convoyRiding){if(world.convoyReady(ctx)){arrive(ctx);return;}rideLines(ctx);}
+    if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Gustavo Sampaio","One hour until Ferraz pulls out. Decide now, Léo.");}
   }
   return {objective,actions:alternatives,update,fired,film:world.film,blocks:world.blocks,heightAt:world.heightAt,dispose:world.dispose};
 }

@@ -16,12 +16,12 @@
     "note": "Tomé still says “Top of Estrada Mirante”. The compound is in Babilônia now; the line needs a new take."
   },
   "police:convoy": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "The muster is still at Paineiras above Santa Marta, 3.6 km from the compound, and Pinho still says Estrada Mirante. Needs a muster in Leme and a new take."
+    "date": "2026-12-04T01:00:00.000Z",
+    "note": "Rebuilt: the column forms on Rua Gustavo Sampaio in Leme. Léo rides in the bed of the squad pickup behind a tank and an armoured van, with Pinho and an officer on the benches and Ferraz on the radio. A yard camera shows the tank flattening the gate. About 110 s, Space speeds it up. The armoured van and pickup are still the game's own models; Meshy versions need the character drive."
   },
   "police:follow": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "Space waits here for the armoured car to reach the gate, a few seconds, then starts the raid."
+    "date": "2026-12-04T01:00:00.000Z",
+    "note": "Rebuilt: the column forms on Rua Gustavo Sampaio in Leme. Léo rides in the bed of the squad pickup behind a tank and an armoured van, with Pinho and an officer on the benches and Ferraz on the radio. A yard camera shows the tank flattening the gate. About 110 s, Space speeds it up. The armoured van and pickup are still the game's own models; Meshy versions need the character drive."
   },
   "police:yard": {
     "date": "2026-12-03T21:12:00.000Z",

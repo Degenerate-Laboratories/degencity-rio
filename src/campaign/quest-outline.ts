@@ -30,7 +30,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["march","Meet the march"],["police:listen1","Record the kiosk owners"],["police:listen2","Record the delegates"],
     ["police:phone","Ícaro’s folder","Copy the folder or leave his phone at the stage."],
     ["police:choice","Ferraz’s parcel","Frame Ícaro or warn him."],["police:report","Report to Pinho","Your evidence and choices determine whether the convoy accepts you."],
-    ["police:convoy","Meet the convoy","Join by 17:00 on Day 2 or lose the lead."],["police:follow","Follow the convoy"],
+    ["police:convoy","Meet the convoy","Join by 17:00 on Day 2 or lose the lead."],["police:follow","Ride up in the squad pickup"],
     ["police:raid","Open the ridge gate"],["police:yard","Clear the courtyard"],
     ["police:boss","Confront Tomé on the terrace"],["police:terrace","Reach Luana on the terrace"],
   ]},

@@ -120,10 +120,10 @@ export function makeRidgeSet() {
   const guest=leaf("Annex door",12.95,-11,2.1,2.5,0x6e4935);
   const latch=leaf("Kennel gate",21,8,4,1.28,0x4b625d);
   const states={front:false,east:false,guest:false,latch:false};
-  function openDoors(frontOpen:boolean,eastOpen:boolean,guestOpen:boolean,latchOpen:boolean){
-    Object.assign(states,{front:frontOpen,east:eastOpen,guest:guestOpen,latch:latchOpen});
-    // The front gate slides along the wall. Hinged leaves park beside the opening.
-    front.position.x=frontOpen?-24.8:-34;
+  function openDoors(frontOpen:boolean,eastOpen:boolean,guestOpen:boolean,latchOpen:boolean,frontDown=false){
+    Object.assign(states,{front:frontOpen||frontDown,east:eastOpen,guest:guestOpen,latch:latchOpen});
+    // The front gate slides along the wall. Hinged leaves park beside the opening. The police tank lays it flat in the yard.
+    front.position.x=frontOpen&&!frontDown?-24.8:-34;front.rotation.x=frontDown?-1.47:0;
     east.rotation.y=eastOpen?0:-Math.PI/2;
     guest.rotation.y=guestOpen?Math.PI/2:0;
     latch.rotation.y=latchOpen?Math.PI:-Math.PI/2;

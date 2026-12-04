@@ -3,7 +3,7 @@ import { CastPerson, type Pose } from "../client/cast-person";
 import { airframe } from "../client/chopper";
 import { VenueKit } from "../world/venue-kit";
 import { region } from "../world/regional";
-import { compoundGate, terrace } from "./coruja-set";
+import { compoundGate, mark, terrace } from "./coruja-set";
 import { cellGate, grille, serviceWindow } from "./dopa-rooms";
 import { dopaStationKit } from "./dopa-station";
 import { dressForScene } from "./police-wardrobe";
@@ -63,10 +63,36 @@ function rallyStage(){
   k.beam(0x575a5e,[0,.74,-2.25],[0,2.24,-2.25],.033);
   return k;
 }
-function vehicleSet(ctx:CampaignContext, at:{x:number;z:number},kind:"sound"|"support"|"armour"|"escort",yaw=0):Prop {
+type VehicleKind="sound"|"support"|"armour"|"escort"|"tank"|"squad";
+function vehicleSet(ctx:CampaignContext, at:{x:number;z:number},kind:VehicleKind,yaw=0):Prop {
   const art=exhibit();
-  const vehicle=art.vehicle(kind==="armour"?"blindado":kind==="escort"?"viatura":"van",
-    kind==="support"?0x4d7395:kind==="sound"?0xddc692:navy);
+  if(kind==="squad"){
+    // The squad pickup, built here so its open bed can be sat in: cab in front, benches down both sides of the bed,
+    // Pinho and an officer facing in, Léo at the tailgate end. +z is forward.
+    const glass=0x1d2a33,steel=0x1c2227;
+    art.box(navy,0,.62,0,1.9,.5,5.2);                       // chassis and sills
+    art.box(navy,0,1.45,1.35,1.86,1.15,2.1);                // cab
+    art.box(glass,0,1.62,.29,1.6,.5,.03);                   // cab rear window
+    art.box(glass,0,1.62,2.41,1.6,.5,.03);                  // windscreen
+    for(const x of [-.965,.965])art.box(0xd8dde0,x,.98,0,.02,.08,5.22); // the white stripe
+    art.box(0x536eb2,0,2.06,1.6,.75,.13,.23);               // light bar
+    art.box(0x2b2f33,0,.9,-1.25,1.8,.06,2.9);               // bed floor
+    for(const x of [-.93,.93])art.box(navy,x,1.22,-1.25,.06,.62,2.9);
+    art.box(navy,0,1.22,-2.68,1.9,.62,.06);                 // tailgate
+    for(const x of [-.66,.66])art.box(0x3a3f44,x,1.33,-1.25,.4,.07,2.6);
+    art.box(steel,0,2.15,.18,1.9,.06,.06);for(const x of [-.92,.92])art.box(steel,x,1.65,.18,.06,1,.06);
+    for(const [x,z] of [[-.9,1.55],[.9,1.55],[-.9,-1.6],[.9,-1.6]]){const w=art.cylinder(0x161616,x,.38,z,.38,.38,.28);w.rotation.z=Math.PI/2;}
+    for(const side of [-1,1]){const s=art.sign(side*.96,1.2,1.3,1.1,.22,"PATRULHA 12","#233f55","#f2f4f8");s.rotation.y=side*Math.PI/2;}
+    // Passengers, so passing traffic does not count as running them over.
+    const crew=([["police-1",-.66,-1.3,Math.PI/2],["police-2",.66,-.6,-Math.PI/2]] as const).map(([id,x,z,yaw],i)=>{
+      const p=new CastPerson(id,"passenger",art.root,31+i*7);p.face=true;
+      p.root.position.set(x,.82,z);p.root.rotation.y=yaw;p.pose="seat";p.gesture="idle";return p;
+    });
+    art.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);art.root.rotation.y=yaw;ctx.scene.add(art.root);
+    return {group:art.root,dispose(){crew.forEach(p=>p.dispose());art.dispose();}};
+  }
+  const vehicle=art.vehicle(kind==="armour"?"blindado":kind==="escort"?"viatura":kind==="tank"?"tanque":"van",
+    kind==="support"?0x4d7395:kind==="sound"?0xddc692:kind==="tank"?0x4d5a3c:navy);
   vehicle.rotation.y=Math.PI;
   if(kind==="sound"){
     for(const x of [-.67,.67]){
@@ -103,7 +129,9 @@ export function createPoliceWorld(){
   const drums=marchaDrums();
   let station:ReturnType<typeof stationSet>|undefined, locked=false;
   let parade:{root:T.Group;people:CastPerson[];boards:Set[];sets:Prop[];support:CastPerson[];truck:Prop;arrest:CastPerson[]; elapsed:number;groundAt:number} |undefined;
-  let convoy:Prop|undefined, backup:Prop|undefined, chopper:ReturnType<typeof airframe>|undefined;
+  let column:Prop[]|undefined, chopper:ReturnType<typeof airframe>|undefined;
+  // Léo's view from the squad pickup's bed, then the yard camera as the tank takes the gate. main.ts reads these each frame.
+  let ride:{from:T.Vector3;to:T.Vector3;moved:number}|undefined;
   let finalCast:CastPerson[]=[];
   let convoyPath:ReturnType<typeof motorPoolRoute>|undefined;
   let shoveIn=0;
@@ -229,33 +257,55 @@ export function createPoliceWorld(){
     ctx.endShot?.();
   }
   if(import.meta.env.DEV)Object.assign(globalThis,{__stationShot:stationShot,__stationMarks:marks}); // scripts/station-stills.mjs
-  function clearConvoy(){convoy?.dispose();backup?.dispose();convoy=backup=undefined;}
+  function clearConvoy(){column?.forEach(v=>v.dispose());column=undefined;}
+  /** Just outside the flattened gate, facing the yard. */
+  function behindTank():Place{const g=mark(-29.5,32,"Behind the tank");return g;}
+  /** Where Léo climbs into the squad pickup, the column's third vehicle. */
+  function boardAt():Place{
+    convoyPath??=motorPoolRoute();
+    const p=convoyPath.at(columnStart-squadBehind);return {x:p.x,z:p.z,name:"The squad pickup"};
+  }
+  function riding(ctx:CampaignContext,dt:number){
+    convoyPath??=motorPoolRoute();
+    const path=convoyPath;
+    let m=Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
+    m=Math.min(path.length,m+dt*(m>path.gate-45?6:12)); // slows for the last bends and the gate
+    ctx.state.steps.policeConvoyDistance=m;
+    if(m>=path.gate&&!ctx.state.flags.gateCrushed){ctx.state.flags.gateCrushed=true;ctx.state.flags.ridgeFront=true;ctx.save();}
+    if(m-(ride?.moved??-1e9)>40||m>=path.length){ // the world streams round the player: keep Léo's body with the pickup
+      const p=path.at(m-squadBehind);ctx.travel({x:p.x,z:p.z,name:"The squad pickup"},p.yaw);
+      if(ride)ride.moved=m;
+    }
+    return m;
+  }
+  function rideCamera(ctx:CampaignContext,m:number){
+    const path=convoyPath!,squad=column![2].group;
+    if(!ride){ride={from:new T.Vector3(),to:new T.Vector3(),moved:m};ctx.shot(ride.from,ride.to,1e6,undefined,true);}
+    if(m>path.gate-30&&m<path.gate+8){
+      // From inside the yard: the tank comes through the gate.
+      const gx=path.gatePoint.x,gz=path.gatePoint.z,y=ctx.ground(gx-5,gz-15);
+      ride.from.set(gx-5,y+2.6,gz-15);ride.to.set(gx+1,y+1.4,gz+2);
+    }else{
+      squad.updateMatrixWorld();squad.localToWorld(ride.from.set(-.15,2.15,-2.4));squad.localToWorld(ride.to.set(0,1.75,14));
+    }
+  }
   function update(ctx:CampaignContext,dt:number,showParade:boolean,detained:boolean,enRoute:boolean){
     locked=detained;
     if(distance(ctx.player,policeStation)<95){station??=stationSet(ctx);station.door.group.position.x=locked?cellGate.closed:cellGate.open;}
     else if(station){station.dispose();station=undefined;}
     const marchVisible=ctx.state.opening==="routes" && (showParade||ctx.state.flags.policeFramed) && distance(ctx.player,secondPost)<340;
     if(marchVisible){if(!parade)startParade(ctx);march(ctx,dt);}else clearParade();
+    // The raid column: parked on Rua Gustavo Sampaio at the muster, then driving with Léo in the squad pickup's bed.
     const marshaling=ctx.state.steps.policeStep===10;
-    if(enRoute)convoyPath??=motorPoolRoute();
-    let metres=ctx.state.steps.policeConvoyDistance??0;
-    if(!enRoute)metres=0;
-    // If Léo beats the column to the gate, stage the armoured vehicle arriving
-    // round its last bend. The gate only opens once it actually reaches the end.
-    if(enRoute&&convoyPath&&distance(ctx.player,compoundGate)<30)metres=Math.max(metres,convoyPath.length-35);
-    let nose=enRoute&&convoyPath?convoyPath.at(metres):{...muster,yaw:0};
-    const gap=distance(ctx.player,nose);
-    if(enRoute&&convoyPath&&gap<90){
-      // The lead driver eases off for a player who takes a hairpin slowly.
-      metres=Math.min(convoyPath.length,metres+dt*(gap>45?4.5:9.5));
-      ctx.state.steps.policeConvoyDistance=metres;
-      nose=convoyPath.at(metres);
-    }
-    if((marshaling||enRoute) && !ctx.state.flags.policeClosed && gap<210){
-      if(!convoy){convoy=vehicleSet(ctx,nose,"armour");backup=ctx.state.flags.policeFramed?vehicleSet(ctx,nose,"escort"):undefined;}
-      convoy.group.position.set(nose.x,ctx.ground(nose.x,nose.z),nose.z);convoy.group.rotation.y=nose.yaw;
-      if(backup){const b=convoyPath?.at(Math.max(0,metres-9))??{x:nose.x-5,z:nose.z-4,yaw:nose.yaw};backup.group.position.set(b.x,ctx.ground(b.x,b.z),b.z);backup.group.rotation.y=b.yaw;}
-    }else if(convoy)clearConvoy();
+    const aboard=enRoute&&!!ctx.state.flags.convoyRiding;
+    if(!aboard&&ride){ride=undefined;}
+    const near=(marshaling||enRoute)&&!ctx.state.flags.policeClosed&&(aboard||distance(ctx.player,boardAt())<400);
+    if(near){
+      column??=columnOrder.map(([kind])=>vehicleSet(ctx,muster,kind));
+      const m=aboard?riding(ctx,dt):Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
+      column.forEach((v,i)=>{const p=convoyPath!.at(m-columnOrder[i][1]);v.group.position.set(p.x,ctx.ground(p.x,p.z),p.z);v.group.rotation.y=p.yaw;});
+      if(aboard)rideCamera(ctx,m);
+    }else if(column)clearConvoy();
   }
   function ensureHeli(ctx:CampaignContext){
     if(!chopper){chopper=airframe();ctx.scene.add(chopper.g);}
@@ -349,10 +399,11 @@ export function createPoliceWorld(){
     for(const a of finalCast)a.dispose();finalCast=[];
     if(chopper){chopper.g.removeFromParent();chopper.g.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});chopper.parts.forEach(m=>m.dispose());chopper=undefined;}
   }
+  /** The ride is over: the gate is down and the column has pulled up behind the tank. */
   function convoyReady(ctx:CampaignContext){
-    return !!convoyPath&&(ctx.state.steps.policeConvoyDistance??0)>=convoyPath.length-12;
+    return !!convoyPath&&!!ctx.state.flags.gateCrushed&&(ctx.state.steps.policeConvoyDistance??0)>=convoyPath.length;
   }
-  return {organiser,update,convoyReady,stationShot,stationRelease,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,film,
+  return {organiser,update,convoyReady,boardAt,behindTank,gateAt:()=>(convoyPath??=motorPoolRoute()).gate,stationShot,stationRelease,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,film,
     blocks(x:number,z:number,r:number){
       if(!station)return false;
       const door=station.door.group.position;
@@ -363,9 +414,14 @@ export function createPoliceWorld(){
   };
 }
 
-// The convoy and the player's road guidance use the same city road graph.
+// The column, nose first: how far each vehicle runs behind the tank's nose. The squad pickup is third.
+const columnOrder:[VehicleKind,number][]=[["tank",0],["armour",13],["squad",25],["armour",36],["escort",47],["escort",56]];
+const squadBehind=25,columnStart=60; // parked, the column fills the first 60 m of the road
+// The convoy and the player's road guidance use the same city road graph. The last leg runs
+// straight through the front gate into the yard, where the tank stops.
 function motorPoolRoute(){
-  const points=region.route(muster,compoundGate);
+  const gatePoint=mark(-29.5,28,"gate");
+  const points=[...region.route(muster,compoundGate),[gatePoint.x,gatePoint.z+10],[gatePoint.x,gatePoint.z],[gatePoint.x,gatePoint.z-12]] as [number,number][];
   const legs:{x:number;z:number;dx:number;dz:number;start:number;length:number}[]=[];
   let total=0;
   for(let i=1;i<points.length;i++){
@@ -373,7 +429,8 @@ function motorPoolRoute(){
     if(length<.01)continue;
     legs.push({x,z,dx:dx/length,dz:dz/length,start:total,length});total+=length;
   }
-  return {length:total,at(distance:number){
+  const gate=legs.find(l=>Math.abs(l.x-gatePoint.x)<.01&&Math.abs(l.z-gatePoint.z)<.01)?.start??total-12;
+  return {length:total,gate,gatePoint,at(distance:number){
     const d=Math.max(0,Math.min(total,distance)),leg=legs.find(l=>l.start+l.length>=d);
     return leg?{x:leg.x+leg.dx*(d-leg.start),z:leg.z+leg.dz*(d-leg.start),yaw:Math.atan2(leg.dx,leg.dz)}:{...muster,yaw:0};
   }};
