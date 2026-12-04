@@ -218,7 +218,14 @@ function beginMissions(resuming=false){
     pause:on=>{controller.setActive(!on&&!map.open);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
     restart:keepClues=>{if(qaActive)rewindEntries();const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(dawn);parkBike();beginMissions();store();controller.setActive(true);},
-    cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){document.querySelector<HTMLDialogElement>(".campaign-phone[open]")?.close();subtitle(...c.call());}})),
+    cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){
+      const [pt,en]=c.call(), caption=`${c.name}: ${pt}`;
+      document.querySelector<HTMLDialogElement>(".campaign-phone[open]")?.close();
+      const spoken=subtitle(caption,en);
+      setTimeout(()=>{
+        if(el("subtitles").firstChild?.textContent===caption)subtitle("");
+      },Math.max(3800,spoken+400));
+    }})),
     openMap,openProgress:()=>{openMap();mapView(true);},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     mountedRound:(eye,dir,muzzle)=>gun?.mountedRound(eye,dir,muzzle),
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,

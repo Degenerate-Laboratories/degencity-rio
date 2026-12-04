@@ -486,3 +486,20 @@ After the restart, each of the three affected voices and one working control rec
 | Pinho | `beto/A` | 200 | 76,844 | 0.80 |
 | Coruja lookout | `caio/A` | 200 | 92,204 | 0.96 |
 | Duda (control) | `duda/A` | 200 | 107,564 | 1.12 |
+
+## After the recording pass
+
+| Playback surface | Indexed at handoff | Indexed now | Remaining |
+| --- | ---: | ---: | ---: |
+| Campaign and campaign phone | 248 | 248 | 0 |
+| Prologue | 58 | 58 | 0 |
+| Ending films | 46 | 49 | 0 |
+| City phone | 10 | 11 | 0 |
+| Street and venue dialogue | 15 | 15 | 3 |
+| **Total** | **377** | **381** | **3** |
+
+Ferraz's police-ending pickup uses `ferraz/A`. Both rival cuts share Seu Aurélio's new `gilvan/A` pickup. The takes fit the original silent windows, and the new mixes retain the original cue times and lengths. The editorial screenplay, cue sheet and full source stems were unavailable in this worktree, so the pickups were mixed over the shipped cuts using the existing ending tool's cast verification, private receipts and loudness settings. Keep those pickups when rebuilding the full editorial mixes.
+
+Dona Célia's current wanted reply now uses the established `celia/A` voice. The campaign City contacts screen now sends the full speaker-and-caption key, as the free-roam phone already did. Beto's career and city-services recordings keep their respective cast selections. The campaign run returned `248 / 248` and the prologue reused all 58 takes.
+
+The remaining three entries are the two variable Duda offers and the uncast street witness listed above. The owner can review the two ending performances and Dona Célia's new reply at `artifacts/voice-audit/index.html` in this worktree. The new takes have pitch, drift and transcription checks. A listening pass is still due, especially for the pronunciation of Valmir. The ensemble audition sheet is at `artifacts/private-authoring/voices/index.html`.
