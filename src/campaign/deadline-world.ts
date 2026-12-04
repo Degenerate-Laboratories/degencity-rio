@@ -96,7 +96,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
   function shot(scene:string,t:number,speaker?:string,mouth=0){
     who=speaker??"";opening=mouth;
     lookDown=scene==="deadline-look"||scene==="deadline-notice"||scene==="deadline-return";
-    const name=scene.slice("deadline-".length),pool=["later","party","kennel","last"].includes(name);
+    const name=scene.slice("deadline-".length),pool=["later","party","kennel","fate","last"].includes(name);
     hour=pool?23.5:name==="clock"?21:22;
     const site=pool?"pool":"kiosk";
     if(location!==site){
@@ -143,7 +143,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
 
       if(close){
         if(t<5.12)look("kiosk",[-3.6,1.66,7.7],[.2,1.32,4]);
-        else if(t<8.16)look("phone-leo",[-.53,1.63,5.65],[.2,1.52,4.25]);
+        else if(who==="Léo")look("phone-leo",[-.53,1.63,5.65],[.2,1.52,4.25]);
         else look("phone-listen",[1.55,1.54,5.78],[.18,1.37,4.3]);
       }else{
         const step=name==="arrival"?Math.max(0,1-t/1.15):0;

@@ -224,8 +224,8 @@ DegenCity Rio original instrumental score
 Generated 4 December 2026 with ElevenLabs Music v2.5 from original composition prompts under the active Creator plan. No reference recordings were supplied. The game edits use stereo Ogg Opus.
 Licence: ElevenLabs Music Terms, 9 October 2026, sections 4.1 and 4.7 and Exhibit A. Creator permits online and offline commercial synchronization in qualifying indie games. https://elevenlabs.io/music-terms
 Game files under public/music/: raid-flight.ogg, raid-relief.ogg, ending-deadline.ogg, ending-police.ogg, ending-ransom.ogg, ending-rival-kill.ogg, ending-rival-spare.ogg, last-hour.ogg, copa-day.ogg.
-The Courier · Narrator
-Recorded in English using the Manoel Lopes voice from the ElevenLabs Voice Library, 4 December 2026.
+The Courier · Léo and the Narrator
+Recorded in English with Léo’s project-selected ElevenLabs cast voice and the Narrator’s Manoel Lopes voice from the ElevenLabs Voice Library, 4 December 2026.
 Project-authorized ElevenLabs subscription output. https://elevenlabs.io/terms-of-use
 Game file: public/film/endings/audio/deadline-copa.ogg
 
