@@ -165,7 +165,7 @@ async function offline(){
   await page.addInitScript(()=>{
     if(localStorage.getItem("rio-save"))return;
     localStorage.setItem("rio-save",JSON.stringify({key:"offline-finale",cash:40,campaign:{
-      opening:"routes",track:"police",minutes:2088,clues:["C7"],flags:{nandoRang:true,policeAssault:true,ridgeFront:true,ridgeCommitted:true,gateCrushed:true,airYardClear:true},
+      opening:"routes",track:"police",minutes:2088,clues:["C7","C11"],flags:{poolPhotoTaken:true,nandoRang:true,policeAssault:true,ridgeFront:true,ridgeCommitted:true,gateCrushed:true,airYardClear:true},
       steps:{policeStep:12,raidCheckpoint:4,"ridge-bell":0,"ridge-cars":0,"ridge-yard":0,"ridge-hall":0}
     }}));
   });

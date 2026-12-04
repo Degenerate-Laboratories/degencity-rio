@@ -346,3 +346,15 @@ check-rival-cast:
 check-airframe: OUT = test-results/airframe
 check-airframe:
 	BASE="$(BASE)" node scripts/check-airframe.mjs "$(OUT)" $(ARGS)
+
+.PHONY: check-music
+check-music: PORT = 4518
+check-music:
+	node scripts/check-music.mjs "$(BASE)" $(ARGS)
+
+# Four main-path Luana and Tomé beats in Chrome, with the subtitle and evidence stills.
+.PHONY: check-luana
+check-luana: PORT = 4519
+check-luana: OUT = luana-review.local/stills
+check-luana:
+	node scripts/check-luana.mjs "$(BASE)" "$(OUT)" $(ARGS)

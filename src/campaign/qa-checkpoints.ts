@@ -5,6 +5,7 @@ import {endingNames} from "./quest-outline";
 import type {Ending} from "./types";
 import {till} from "./money-route";
 import {closingTime,collector,dispatches,originalDrops,vanStop} from "./duda-dispatch";
+import {photoNote} from "./pool-photo";
 import {suiteMarks} from "./coruja-house";
 import {mark} from "./coruja-set";
 import {dawn, deadline, freshCampaign} from "./save";
@@ -71,12 +72,15 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     for(const key of compoundGuardKeys)campaign.steps[key]=0;
     Object.assign(campaign.flags,{ridgeCommitted:true,tomeKey:true,ridgeNoiseOff:true});
   }
+  function collectedPhoto(){
+    campaign.flags.poolPhotoTaken=true;campaign.clues.push("C11");(campaign.notes??={}).C11=photoNote;
+  }
   function rivalAfterSafe(place:Place){
-    rival(place,9);clearYard();cash+=240000;
+    rival(place,9);clearYard();collectedPhoto();cash+=240000;
     Object.assign(campaign.flags,{ridgeEast:true,luanaFree:true,farofaFree:true,ridgeSafe:true,gondolaChase:true});
   }
   function policeAfterTerrace(place:Place,step:PoliceStep){
-    police(place,step);clearYard();
+    police(place,step);clearYard();collectedPhoto();
     Object.assign(campaign.flags,{ridgeFront:true,tomeYielded:true,gondolaChase:true});
   }
   switch(id){
@@ -125,17 +129,20 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       Object.assign(campaign.flags,{ridgeFront:true,gateCrushed:true,airYardClear:true});
       for(const key of compoundGuardKeys)campaign.steps[key]=0;
       campaign.steps.raidCheckpoint=id==="police:yard"?RaidStage.Landed:id==="police:boss"?RaidStage.Door:RaidStage.After;
+      if(id!=="police:yard")collectedPhoto();
       if(id==="police:terrace"){clearYard();campaign.flags.tomeYielded=true;}
       break;
     case "rival:kennel":case "rival:yard":case "rival:boss":case "rival:annex":
       rival(id==="rival:annex"||id==="rival:boss"?poolDoor:kennel,9);
       Object.assign(campaign.flags,{ridgeCommitted:true,ridgeEast:true,farofaFree:id!=="rival:kennel"});
-      if(id==="rival:boss"||id==="rival:annex")
+      if(id==="rival:boss"||id==="rival:annex"){
         for(const name of ["bell","cars","yard","hall"])campaign.steps["ridge-"+name]=0;
+        collectedPhoto();
+      }
       if(id==="rival:annex")clearYard();
       break;
     case "rival:face":case "rival:decision":
-      rival(poolDoor,9);clearYard();
+      rival(poolDoor,9);clearYard();collectedPhoto();
       Object.assign(campaign.flags,{ridgeEast:true,luanaFree:true,farofaFree:true});
       campaign.steps.rival=id==="rival:face"?9:10;break;
     case "rival:suv":rival(tunnel,5);arm();break;

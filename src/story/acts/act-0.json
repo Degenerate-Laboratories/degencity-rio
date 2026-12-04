@@ -165,7 +165,7 @@
           "kind": "line",
           "id": "0.02.12",
           "speaker": "LUANA",
-          "note": "laughing, dropping the bag on the kitchen table",
+          "note": "dropping her bag on the kitchen table, the gold chain hanging over its flap",
           "text": "She does like it. Okay. Shower. Don't touch my stuff."
         },
         {
@@ -246,6 +246,19 @@
           "id": "0.04.02",
           "speaker": "LÉO",
           "text": "I'm not looking at you. I'm looking at a year of my salary, sitting on your neck."
+        },
+        {
+          "kind": "line",
+          "id": "0.04.15",
+          "speaker": "LÉO",
+          "note": "looking at the chain",
+          "text": "Where's this from?"
+        },
+        {
+          "kind": "line",
+          "id": "0.04.16",
+          "speaker": "LUANA",
+          "text": "A gift. Don't start."
         },
         {
           "kind": "line",

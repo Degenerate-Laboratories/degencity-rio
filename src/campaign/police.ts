@@ -5,7 +5,7 @@ import {CastPerson} from "../client/cast-person";
 import {landing,poolDoor,RaidStage} from "./raid-checkpoint";
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
-import { compoundObjective, terrace, yardSecured } from "./compound";
+import { compoundObjective, photoAction, terrace, yardSecured } from "./compound";
 import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
 import { createPoliceWorld } from "./police-world";
 import { raidMusterNote } from "./place-names";
@@ -239,6 +239,7 @@ export function createPoliceRoute(): MissionRoute {
         if(ctx.state.flags.convoyRiding)return; // The door seat owns movement and input.
         return action(world.boardAt(),"Take the helicopter door seat",c=>{board(c);c.save();},8);
       case Step.Assault:if(ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return;
+        if((ctx.state.flags.tomeYielded||yardSecured(ctx.state.steps))&&!ctx.state.flags.poolPhotoTaken)return photoAction;
         if(ctx.state.steps.raidCheckpoint===RaidStage.Landed&&!ctx.state.flags.tomeYielded)
           return action(poolDoor,"Follow Pinho to Tomé’s pool door",followEscort,4);
         return ctx.state.flags.tomeYielded
@@ -311,7 +312,7 @@ export function createPoliceRoute(): MissionRoute {
     if(s===Step.Assault&&!f.tomeYielded&&yardSecured(ctx.state.steps)){
       if(ctx.state.steps.raidCheckpoint===RaidStage.Landed){
         if(!f.heardOnPad&&!escort&&!ctx.scenePending)radioOnLanding(ctx);
-      }else pool.approach(ctx);
+      }else if(f.poolPhotoTaken)pool.approach(ctx);
     }
     if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Gustavo Sampaio","One hour until Ferraz pulls out. Decide now, Léo.");}
   }

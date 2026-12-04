@@ -33,7 +33,7 @@ The four jobs cycle if Léo spends some of the proceeds. Saves with an original 
 
 ## Opening ride and early scouting
 
-The opening calls start after choosing a driver. They can ring while parked or after choosing a lead. The phone names the caller, rings until answered or missed, and keeps missed story calls in Notes. Tomé calls with Luana on the line, Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Tomé’s current mission set is Alto da Coruja on Morro da Babilônia in Leme, with its front gate on Rua Mário de Carvalho. The map can route there from dawn. The outer gate stays closed before the assault routes. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
+The opening calls start after choosing a driver. They can ring while parked or after choosing a lead. The phone names the caller, rings until answered or missed, and keeps missed story calls in Notes. The visor brings Tomé back on the line if Léo missed the ransom call. Luana calls Tomé by name and calmly backs his demand. Léo remarks on it after he hangs up. Nando leaves a voice message about the August baile after the first lead choice, with the full text in Notes. Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Tomé’s current mission set is Alto da Coruja on Morro da Babilônia in Leme, with its front gate on Rua Mário de Carvalho. The map can route there from dawn. The outer gate also opens for Léo when he rings for his payment appointment. He can walk up the west stair to the framed photo and return to the bell to pay. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
 
 ## QA console
 
@@ -197,7 +197,11 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
 
 ### 5.5 The fail ending: "The Courier"
 
-The clock hits 22:00 Day 2 with a route still open. Last image: Léo on a motorbike with a bag on Voluntários at dawn, as the courier was. **A restart keeps the clues and resets cash, weapons and the clock.** If the player is already unwinnable (the money is out of reach and no route is open), Nando rings an hour before and says so. The fail is never silent.
+The clock reaches 22:00 on Day 2 with Léo uncommitted. The film opens an hour earlier at Quiosque da Volta. This mapped concession on the Copacabana promenade is where Léo brings Luz’s lunch tins to the couriers. The sign and Léo’s bike carry the viewer from the phone call into the meeting an hour later. At ten, Tomé brings two crew and leaves Luana up the hill. The light under the bike brings back Farofa’s ball and Luana’s laugh at their Santa Marta home. The blast kills Léo. Sirens carry over the burnt motorcycle. On black, the Narrator remembers what Nando did with Léo’s key. At Alto da Coruja Luana wears the chain beside Tomé, and Farofa is still in the kennel. The last shot holds on Luana at the pool.
+
+The campaign and the isolated `?ending=deadline` preview use the same world cameras and local recordings. Space advances to the next line or scene. “The empty seat” (`ending-deadline`) starts at `deadline-later` +0.00 s over black. The local score follows pauses and Space skips and lowers under voices.
+
+**A restart keeps the clues and resets cash, weapons and the clock.** If the player is already unwinnable (the money is out of reach and no route is open), Nando rings an hour before and says so. The fail is never silent.
 
 ### Calls, map objectives and recording cues
 
@@ -243,9 +247,9 @@ Eleven physical pieces. Clues change costs, never the ending. Each is stored as 
 | C8 | Aurélio's ledger, after the rescue | "F. - dia 5", the yacht on Sundays | Ferraz and Tomé are partners |
 | C9 | Beco da Coruja in Babilônia after dark | east gate, generator box, tower view, kennel | the quiet way in |
 | C10 | Duda's first Produto parcel, Farol do Lido | owl-eye sticker | Duda works for Tomé; Tomé calls |
-| C11 | the yacht, any route | a three-month-old framed photo of Luana and Tomé | she was never only a victim |
+| C11 | Tomé’s bedroom stair at pool level, all three leads | a framed August photo of Luana and Tomé | she was never only a victim |
 
-**Chain.** C1 shows the base. C2 leads to C3 (the Ferraz and Luana truths). C2 or C3 unlocks C4 ("come back with proof": the game must say so), which opens C5. C6 gives money and the safe. C7 and C8 are the betrayal proof for Routes 1 and 2. C9 and C11 reward scouts.
+**Chain.** C1 shows the base. C2 leads to C3 (the Ferraz and Luana truths). C2 or C3 unlocks C4 ("come back with proof": the game must say so), which opens C5. C6 gives money and the safe. C7 and C8 are the betrayal proof for Routes 1 and 2. C9 rewards scouts. C11 is on the way to the confrontation or ransom payment.
 
 **Rules.** Every tell needs an innocent first reading. The ride must not hand over the conclusion (a skeptic found that C2 reading "the courier was a police corporal" talks the player out of Route 1 before it starts; keep that reveal for the cell, C7). Before handing over the kilos the game says that doing so spends them.
 
@@ -398,3 +402,9 @@ Name-check Ferraz, Pinho, Aurélio, Ícaro Salgueiro, Teo Brandão, Maré Cheia,
 5. **Where is the base?** Alto da Coruja is on Morro da Babilônia in Leme. See section 4.1.
 
 Campaign map fast travel starts after the visor. Selecting a lead unlocks its meeting place. The completed SUV encounter, police muster orders and first warning at Alto da Coruja open further stops. Travel uses the meeting drop-off with Léo’s bike and keeps the current objective. Settings → Cheat codes lists successfully entered codes for reuse on this browser across playthroughs.
+
+### Campaign score
+
+The score reads local masters from `public/music/tracks.json`. Boarding the police helicopter selects `raid-flight`. The first relief wave switches to `raid-relief`, clearing the yard brings the flight cue back for descent, and landing releases it. On the street, `last-hour` covers the final uncommitted hour and `copa-day` covers outdoor daytime in Copacabana. The Music volume slider lives in Settings. Radio lines, dialogue and calls lower the score.
+
+The five one-shot masters available to the ending scripts are `ending-deadline`, `ending-police`, `ending-ransom`, `ending-rival-kill` and `ending-rival-spare`. Read filenames and durations from the manifest when timing the final cuts. The four repeating cues are cut to their loop boundaries. Each of the two helicopter loops spans 40 bars at approximately 144 BPM.

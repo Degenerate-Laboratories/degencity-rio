@@ -1,4 +1,5 @@
 import type * as T from "three/webgpu";
+import {defaultMusicVolume} from "./music";
 import {castDetail} from "./cast-person";
 import {advancedWater,setAdvancedWater} from "./settings";
 
@@ -6,15 +7,16 @@ import {advancedWater,setAdvancedWater} from "./settings";
 // game (no pause) so each change is seen at once, with a frame-time readout. Opened from the HUD button or G.
 type Post = {setScale(s:number):void;setAO(on:boolean):void;setBloomPasses(on:boolean):void;taau:{frameWeight:{value:number}}};
 const KEY="rio-graphics";
-const defaults={pixelRatio:1.5,scale:1,taa:.06,ao:true,bloom:true,people:24,range:38,aniso:false};
+const defaults={pixelRatio:1.5,scale:1,taa:.06,ao:true,bloom:true,people:24,range:38,aniso:false,music:defaultMusicVolume};
 type Settings=typeof defaults;
 function load():Settings{try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)??"{}")};}catch{return {...defaults};}}
 
-export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void){
+export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void,setMusicVolume:(value:number)=>void){
   const s=load(),panel=document.createElement("div"),fps=document.createElement("p");
   panel.id="graphics";panel.hidden=true;
   const native=Math.max(1,devicePixelRatio);
   const rows:[keyof Settings,string,number,number,number,boolean?][]=[
+    ["music","Music volume (%)",0,100,1],
     ["pixelRatio",`Resolution (×CSS px, screen is ×${native})`,.5,Math.max(2,native),.25],
     ["scale","Internal render scale (advanced water)",.5,1,.05,!post],
     ["taa","Temporal AA response (higher = sharper, more shimmer)",.03,.4,.01,!post],
@@ -24,7 +26,7 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
   const checks:[keyof Settings,string,boolean?][]=[["ao","Ambient occlusion",!post],["bloom","Bloom",!post],["aniso","Sharp textures at angles (16× anisotropic)"]];
   panel.innerHTML=`<header><strong>Settings</strong><button type="button" data-act="reset">Defaults</button><button type="button" data-act="close">Close</button></header>`+
     `<label><input type=checkbox data-act="water" ${advancedWater?"checked":""}> Advanced water: FFT ocean, breakers, underwater, TAA post chain (reloads)</label>`+
-    rows.map(([k,label,min,max,step,off])=>`<label${off?" class=off":""}>${label} <output></output><input type=range data-k=${k} min=${min} max=${max} step=${step} ${off?"disabled":""}></label>`).join("")+
+    rows.map(([k,label,min,max,step,off])=>`<label for="settings-${k}"${off?" class=off":""}>${label} <output></output><input id="settings-${k}" type=range data-k=${k} min=${min} max=${max} step=${step} ${off?"disabled":""}></label>`).join("")+
     checks.map(([k,label,off])=>`<label${off?" class=off":""}><input type=checkbox data-k=${k} ${off?"disabled":""}> ${label}</label>`).join("")+
     `<p class=note>People models ship as baked LOD2 meshes with 512 px textures; the sliders above only choose how many get the rigged model instead of the distance figure.${post?"":" Turn on advanced water above to use the greyed-out knobs."}</p>`;
   const cheats=document.createElement("button");cheats.textContent="Cheat codes";cheats.onclick=()=>{toggle(false);openCheats();};
@@ -38,6 +40,7 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
       const t=v as T.Texture;if(t?.isTexture && t.anisotropy!==maxAniso){t.anisotropy=maxAniso;t.needsUpdate=true;}}});
   }
   function apply(){
+    setMusicVolume(s.music);
     renderer.setPixelRatio(s.pixelRatio);resize();
     post?.setScale(s.scale);if(post)post.taau.frameWeight.value=s.taa;post?.setAO(s.ao);post?.setBloomPasses(s.bloom);
     castDetail.count=s.people;castDetail.range=s.range;
@@ -49,6 +52,11 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
   }
   panel.addEventListener("input",e=>{const i=e.target as HTMLInputElement,k=i.dataset.k as keyof Settings;
     if(i.dataset.act==="water"){setAdvancedWater(i.checked);return;}
+    if(k==="music"){
+      s.music=i.valueAsNumber;i.previousElementSibling!.textContent=i.value;setMusicVolume(s.music);
+      try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
+      return;
+    }
     (s as Record<string,number|boolean>)[k]=i.type==="checkbox"?i.checked:Number(i.value);apply();});
   panel.addEventListener("click",e=>{const act=(e.target as HTMLElement).dataset.act;
     if(act==="close")toggle(false);if(act==="reset"){Object.assign(s,defaults);apply();}});

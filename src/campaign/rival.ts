@@ -7,7 +7,7 @@ import {eastApproach} from "../world/coruja-site";
 import {tableArrival} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
-import { compoundObjective, dinner, yardSecured } from "./compound";
+import { compoundObjective, photoAction, dinner, yardSecured } from "./compound";
 import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
@@ -149,7 +149,9 @@ export function createRivalRoute():MissionRoute {
         ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
         next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
       },2.8);
-      case 9:return ready(c)?pool.action:compoundObjective(c);
+      case 9:
+        if(!ready(c))return compoundObjective(c);
+        return c.state.flags.poolPhotoTaken?pool.action:photoAction;
       case 10:return pool.action;
     }
   }
@@ -198,7 +200,7 @@ export function createRivalRoute():MissionRoute {
     update(c,dt){
       const step=n(c),f=c.state.flags;
       const active=c.state.track==="rival"&&!f.rivalClosed&&!c.state.ending;
-      if(active&&(step===10||step===9&&ready(c)))pool.approach(c);
+      if(active&&(step===10||step===9&&ready(c)&&c.state.flags.poolPhotoTaken))pool.approach(c);
       if(active && step>=11){c.finish("rival-kill");return;}
       if(active && (f.gondolaChase||f.gondolaDone)){
         f.gondolaChase=false;f.gondolaDone=false;

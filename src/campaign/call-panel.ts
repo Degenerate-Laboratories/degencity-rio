@@ -11,9 +11,9 @@ export function callPanel(answer:()=>void,decline:()=>void) {
   pick.onclick=answer;dismiss.onclick=decline;buttons.className="call-actions";buttons.append(pick,dismiss);
   (document.getElementById("hud")??document.body).append(panel);
   return {
-    show(name:string,phase:"ringing"|"connected"){
+    show(name:string,phase:"ringing"|"connected",voiceMessage=false){
       panel.hidden=false;panel.dataset.phase=phase;
-      status.textContent=phase==="ringing"?"Incoming call":"On the phone";
+      status.textContent=phase==="ringing"?"Incoming call":voiceMessage?"Voice message":"On the phone";
       caller.textContent=name;buttons.hidden=phase==="connected";
     },
     hide(){panel.hidden=true;delete panel.dataset.phase;},

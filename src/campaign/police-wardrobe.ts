@@ -21,9 +21,14 @@ export function dressForScene(person:CastPerson){
   root.traverse(node=>{
     if(!(node instanceof T.Mesh))return;
     for(const mat of [node.material].flat() as T.MeshStandardMaterial[]){
-      if(!mat.map)continue;
-      mat.map.source=new T.Source(image);
-      mat.map.needsUpdate=true;
+      if(!mat.map||mat.name==="DQ_EYE")continue;
+      // A streaming world actor may have drawn its original atlas for several
+      // frames. Rebind the material so WebGPU also replaces its sampled texture.
+      const old=mat.map, map=old.clone();
+      map.source=new T.Source(image);
+      map.needsUpdate=true;
+      mat.map=map;mat.needsUpdate=true;
+      old.dispose();
     }
   });
   dressed.add(root);

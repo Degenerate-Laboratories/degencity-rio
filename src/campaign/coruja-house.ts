@@ -1,3 +1,4 @@
+import {photoTable} from "./pool-photo";
 import {poolLanding,rearLanding} from "../world/coruja-site";
 // The west house has one accessible upper level. Its lower storey is a closed
 // foundation, so the bedroom, balcony and exterior staircase share a floor query.
@@ -90,6 +91,11 @@ export function furnishCorujaHouse(k:VenueKit){
     k.beam(wood,[x,y+.95,sz],[x,.95,sz+steps*run],.053);
     k.block(x,sz+steps*run/2,.08,steps*run);
   }
+  // A side table beside the last tread keeps the foot of the staircase clear.
+  const {x:tx,z:tz,top}=photoTable;
+  k.wall(wood,tx,top-.04,tz,.93,.08,.52,"paint");
+  for(const dx of [-.38,.38])for(const dz of [-.19,.19])
+    k.box(wood,tx+dx,(top-.08)/2,tz+dz,.055,top-.08,.055,"paint");
   // A broad four-poster faces the pool. Leave a playable aisle at its foot.
   k.wall(wood,-31.85,y+.24,-22.6,4.8,.48,4.5);
   k.part("rounded","mineral",0xe6dac2,-31.85,y+.56,-22.6,4.7,.43,4.38);

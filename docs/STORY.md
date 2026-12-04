@@ -16,6 +16,12 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 **On the helipad.** Pinho cuffs Léo in front of Bastos. Ferraz collects Tomé’s envelope, with the same owl and fifth-of-the-month date as the clues. He tells Léo whose hill the column just cleared. Bastos leaves with Ícaro’s blue folder. Luana looks at the necklace Tomé gave her in August, admits she loves him and returns his kiss. Ferraz sends Léo and Farofa to the van. The holding cell and the couple dancing on the yacht close the route. The nine spoken beats use the cast recordings over live cameras. Five silent inserts carry the physical action. A live close-up shows the fastened cuffs, and Farofa walks on the lead to the van before the cut to the cell.
 
+## The Courier
+
+At 21:00 Nando calls Léo at Quiosque da Volta. At 22:00 Tomé and two Corujas walk up the promenade. Léo looks for Luana, then catches a light beneath his red bike. Three flashes of his life at home interrupt the exchange. Farofa reaches for his ball, Luana laughs on the balcony and Léo laughs back. The cut returns to the bike just before the explosion. Léo dies on the promenade.
+
+The narrator speaks once over black. Farofa spends the night in the compound run. At the pool Luana still wears Tomé’s chain. When he calls to her she answers quietly, then watches the water. Nando’s call, the face-to-face exchange and the party dialogue use the original cast recordings. Mouth openings are sampled from those performances every 40 ms.
+
 ## Play it
 
 Play opens the prologue for a new player. Returning in the same browser resumes the phone call, the apartment objective or the current scene. Each item Léo picks up stays tidied. Press F at the TV or choose **Play video game** from Tab to cut straight to Luana. The apartment prepares her full speaking rig before either action becomes available. If clutter remains, she catches him with the controller and calls him on it. Press F beside Farofa or choose **Pet Farofa** from Tab to earn **Good Boy**. The achievement banner and map show its status. Players can also earn it by throwing his ball in the Fetch ending. OpenGame receives the unlock when its achievement service is available. After scene 0.08, Dani leaves Léo beside his motorcycle on Rua Oswaldo Seabra and the save continues into the city. E mounts or dismounts, F inspects and talks, Tab opens the action wheel, P opens the phone and M opens the route map. Development links support `?freeroam` and `?story=<scene>`, including the retired Act I screenplay.

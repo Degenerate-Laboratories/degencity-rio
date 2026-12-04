@@ -117,16 +117,25 @@ try{
         column=await page.evaluate(async()=>{
           const vehicles=window.__campaign.ctx.scene.children.filter(o=>o.name.startsWith("DOPA column "));
           const start=vehicles.map(o=>o.position.clone());
-          for(let i=0;i<180;i++){
+          const yaw=vehicles.map(o=>o.rotation.y);
+          const samples=new Map();
+          for(let frame=0;frame<180&&samples.size<vehicles.length;frame++){
             await new Promise(requestAnimationFrame);
-            if(vehicles.every((o,i)=>o.position.distanceTo(start[i])>.35))break;
+            vehicles.forEach((o,i)=>{
+              if(samples.has(o))return;
+              // At a street corner the final heading and the chord across both streets differ.
+              // Measure one segment of travel for each vehicle.
+              if(o.rotation.y!==yaw[i]){
+                yaw[i]=o.rotation.y;start[i].copy(o.position);return;
+              }
+              const moved=o.position.clone().sub(start[i]);moved.y=0;
+              const distance=moved.length();
+              if(distance<=.35)return;
+              const nose=o.children[0].getWorldDirection(o.position.clone());
+              samples.set(o,{name:o.name,distance,alignment:nose.dot(moved.normalize())});
+            });
           }
-          return vehicles.map((o,i)=>{
-            // The imported models and the pickup body both have their nose along local +Z.
-            const nose=o.children[0].getWorldDirection(o.position.clone());
-            const moved=o.position.clone().sub(start[i]);moved.y=0;
-            return {name:o.name,distance:moved.length(),alignment:nose.dot(moved.normalize())};
-          });
+          return vehicles.map(o=>samples.get(o)??{name:o.name,distance:0,alignment:0});
         });
         await page.screenshot({path:out+"/column.jpg",quality:90});
         assert.equal(column.length,6);assert.ok(column.every(v=>v.distance>.3&&v.alignment>.9),JSON.stringify(column));

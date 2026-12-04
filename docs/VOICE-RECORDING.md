@@ -74,3 +74,7 @@ Scribe v2 returns the transcript and word times. The tool compares case-folded U
 ## Feed the offline chapter
 
 After listening, freeze the master and bake the Claire facial animation against those exact WAV bytes. A new edit, resample or silence trim changes the master hash and requires a new bake. The chapter packer verifies that the source hash in the facial bake matches the recording. For each accepted line, point `audio` at its `line.wav`, `face` at the corresponding Claire `face.json`, and `captions` at the reviewed cue array. Paths in the source chapter are relative to its JSON file. Store private recordings and source takes outside the game's public asset directory. Ship the chapter packer's output. [Chapter packer](../tools/dialogue/pack.py)
+
+## Ending narrator
+
+The endings share one ElevenLabs library voice, Manoel Lopes (`zoe2cQFqDDW4DteHDEWI`). Use the English model, seed and voice settings in `artifacts/private-authoring/voices/narrator.json`. Keep the speaker credit “Narrator” and place the recorded line over black between fates.

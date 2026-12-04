@@ -45,6 +45,8 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   if(s.steps.rival>=1)notes["Aurélio’s Copa errands"]=copaErrandNote;
   if(s.steps.rival>=8)notes["Van muster"]=vanMusterNote;
   if(notes.C1)notes.C1=compoundClueNote;
+  if(notes.C11==="On Maré Branca, Luana and Tomé on this same deck in September. His arm is around her.")
+    notes.C11="On Maré Branca in August, Tomé has his arm around Luana.";
   if(notes["Alto da Coruja"])notes["Alto da Coruja"]=compoundLocationNote;
   if(s.decisions?.["police:report"]==="Convoy invitation")notes["Raid muster"]=raidMusterNote;
   for(const [who,from,to] of [["Dani","The ridge","Alto da Coruja"],["Nando","Paineiras","Gustavo Sampaio"]]){
