@@ -52,7 +52,7 @@ build-public:
 	npm run build:public
 
 preview:
-	npm run preview
+	npm run preview $(if $(filter command line,$(origin PORT)),-- --port $(PORT) --strictPort)
 
 preview-review:
 	npm run preview:review
@@ -324,5 +324,6 @@ crew-review:
 	python3 scripts/check-crew-sheets.py --write-review
 
 .PHONY: check-music
+check-music: PORT = 4518
 check-music:
 	node scripts/check-music.mjs "$(BASE)" $(ARGS)

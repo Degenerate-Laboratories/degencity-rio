@@ -63,3 +63,9 @@ With the dev server on 4508, run `make check-campaign-money PORT=4508`. Chrome p
 A separate motorcycle timing on the 1.94 km turn-by-turn path took 119.5 seconds from mounting to hand-in with traffic bodies disabled. A centreline driver in live traffic stalled behind a vehicle. First-time player timings across all four jobs remain open. The installed production game also resumed an accepted parcel after an offline reload and paid R$ 25,000 at the handoff.
 
 Run `make check-rival-scenes PORT=4507 ARGS=--site` for the rival checkpoint landings, motorcycle clearances, the map and Space arrivals and the night rooms. Add `--gl` to the arguments for the WebGL 2 fallback.
+
+### Campaign score
+
+Start the dev server with `make dev PORT=4518` and run `make check-music`. Chrome decodes all nine stereo masters and exercises all four loop boundaries. The campaign path checks boarding, relief waves, a mid-raid reload, descent, landing, radio ducking, Settings mute, the last hour, daytime playback after a failed request and a call to Dani.
+
+For the offline check, serve the production build on the same port with `make preview PORT=4518` after stopping the dev server. Run `make check-music ARGS=--offline`. Chrome installs the game, disconnects, resumes in Copacabana on WebGL 2 and requests a cached byte range from every cue.
