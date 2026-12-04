@@ -535,6 +535,7 @@ function frame(time: number) {
   if (!started || document.hidden || map.open || qaOpen) return;
   if(flight){
     const pos=flight.update(dt);track(pos.x,pos.z);details.update(dt);
+    citySound.rotor(pos);   // the pilot helicopter's own rotor thrum (this branch returns early, so drive it here)
     publicWalkers.update(dt,pos.x,pos.z);forest?.update(camera,dt);lighting.follow(camera,time);
     castRenderer.update(dt,camera,false);ocean.update(dt,camera);ocean.render(dt);return;
   }
