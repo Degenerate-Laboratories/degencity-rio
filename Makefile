@@ -371,3 +371,7 @@ check-deadline:
 check-credits: PORT = 4523
 check-credits:
 	node scripts/check-credits.mjs "$(BASE)" $(ARGS)
+
+.PHONY: check-story-art
+check-story-art:
+	node scripts/check-story-art.mjs $(BASE) $(ARGS)
