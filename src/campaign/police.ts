@@ -84,9 +84,15 @@ export function createPoliceRoute(): MissionRoute {
       case Step.Report: return action(stationDesk,ctx.state.flags.goldSold?"Show Ferraz the jeweller’s evidence":"Show Ferraz the gold at Posto 6",c=>{
         logDecision(c.state,"police","Brought evidence to Ferraz");if(!c.state.flags.goldSold)c.state.flags.goldGiven=true;
         cut(c,"desk-wide");
-        c.say("Ferraz","Nando’s friend. The one with the motorcycle. You look like you slept in a ditch.");
+        c.say("Léo","Bom dia. I need to report something. Is there someone I can talk to?");
+        cut(c,"desk-ferraz");
+        c.say("Ferraz","Bom dia. It’s Sunday, so you get me. Capitão Ferraz. Sit if you want, the chairs don’t bite.");
         cut(c,"desk-leo");
-        c.say("Léo","My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.");
+        c.say("Léo","I’ll stand. Thank you.");
+        cut(c,"desk-ferraz");
+        c.say("Ferraz","Wait. I know you. Nando’s friend. The one with the motorcycle. You look like you slept in a ditch.");
+        cut(c,"desk-leo");
+        c.say("Léo","I didn’t sleep. My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.");
         cut(c,"desk-ferraz");
         c.say("Ferraz","Tomé doesn’t come to doors. Tomé sends boys.");
         cut(c,"desk-leo");
