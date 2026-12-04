@@ -1,0 +1,92 @@
+{
+  "pieces": [
+    {
+      "id": "start-copacabana",
+      "src": "art/story/start-copacabana.webp",
+      "title": "Copacabana",
+      "caption": "The first light catches the wave stones along the orla.",
+      "stage": "start",
+      "order": 10
+    },
+    {
+      "id": "start-lapa",
+      "src": "art/story/start-lapa.webp",
+      "title": "The arches",
+      "caption": "The yellow bonde crosses above Lapa.",
+      "stage": "start",
+      "order": 20
+    },
+    {
+      "id": "start-santa-marta",
+      "src": "art/story/start-santa-marta.webp",
+      "title": "Above the roofs",
+      "caption": "The bay opens up beyond Santa Marta’s terraces.",
+      "stage": "start",
+      "order": 30
+    },
+    {
+      "id": "start-farofa",
+      "src": "art/story/start-farofa.webp",
+      "title": "Good boy",
+      "caption": "Farofa leans into Léo’s hand at home.",
+      "stage": "start",
+      "order": 40
+    },
+    {
+      "id": "prologue-call",
+      "src": "art/story/prologue-call.webp",
+      "title": "The balcony call",
+      "caption": "Luana rings while Léo looks out over the bay.",
+      "stage": "prologue",
+      "order": 50
+    },
+    {
+      "id": "prologue-pendant",
+      "src": "art/story/prologue-pendant.webp",
+      "title": "In the bag",
+      "caption": "A square gold pendant catches Léo’s eye.",
+      "stage": "prologue",
+      "order": 60
+    },
+    {
+      "id": "prologue-door",
+      "src": "art/story/prologue-door.webp",
+      "title": "The door",
+      "caption": "Os Corujas come to the Santa Marta house.",
+      "stage": "prologue",
+      "order": 70
+    },
+    {
+      "id": "dawn-oswaldo",
+      "src": "art/story/dawn-oswaldo.webp",
+      "title": "Rua Oswaldo Seabra",
+      "caption": "Morning climbs the hill on Rua Oswaldo Seabra.",
+      "stage": "dawn",
+      "order": 100
+    },
+    {
+      "id": "police-counter",
+      "src": "art/story/police-counter.webp",
+      "title": "Behind the glass",
+      "caption": "Ferraz hears Léo out at Posto 6.",
+      "stage": "police",
+      "order": 130
+    },
+    {
+      "id": "police-interview",
+      "src": "art/story/police-interview.webp",
+      "title": "The statement",
+      "caption": "Pinho takes Léo’s statement across a bare table.",
+      "stage": "police",
+      "order": 140
+    },
+    {
+      "id": "police-bars",
+      "src": "art/story/police-bars.webp",
+      "title": "Through the bars",
+      "caption": "Bastos comes down to the cell to make an offer.",
+      "stage": "police",
+      "order": 150
+    }
+  ]
+}

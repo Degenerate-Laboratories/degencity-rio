@@ -245,3 +245,6 @@ Game file: public/music/ending-deadline.ogg
 The Courier · Santa Marta memories and Quiosque da Volta blast
 Original game locations and fictional cast, captured in Chrome. Image edits with Qwen-Image-Edit-2509 and motion with Sulphur-3 on the project’s Beast renderer, 4 December 2026.
 Game files: public/film/endings/clips/deadline-memory.mp4 and public/film/endings/clips/deadline-blast.mp4
+
+Story gallery (art/story/*.webp)
+Original DegenCity Rio artwork. Source photographs of the fictional cast and locations captured in the game in Chrome, then painted with Qwen-Image-Edit-2509 on the owner's Beast renderer, 4 December 2026. Some edits used the LightX2V Lightning adapter. The owner authorized capture, generation and inclusion in the game.
