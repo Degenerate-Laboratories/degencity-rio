@@ -91,5 +91,14 @@
     ],
     "length": 69.99775,
     "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "end-credits",
+    "title": "The last light on the bay",
+    "file": "end-credits.ogg",
+    "mood": "warm, nostalgic",
+    "loopPoints": null,
+    "length": 105.024,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
   }
 ]

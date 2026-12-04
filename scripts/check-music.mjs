@@ -7,7 +7,7 @@ import {chromium} from "@playwright/test";
 const [base="http://127.0.0.1:4518"]=process.argv.slice(2);
 assert.equal(new URL(base).port,"4518");
 const fixture=process.argv.includes("--fixture");
-const ids=["raid-flight","raid-relief","ending-deadline","ending-police","ending-ransom","ending-rival-kill","ending-rival-spare","last-hour","copa-day"];
+const ids=["raid-flight","raid-relief","ending-deadline","ending-police","ending-ransom","ending-rival-kill","ending-rival-spare","last-hour","copa-day","end-credits"];
 const out="test-results/music";
 await mkdir(out,{recursive:true});
 function tone(){
@@ -28,12 +28,12 @@ try{
   page.on("pageerror",e=>errors.push(e.message));
   if(fixture){
     const wav=tone();
-    await page.route("**/music/tracks.json",r=>r.fulfill({json:ids.map(id=>({id,file:id+".wav",loopPoints:id.startsWith("ending")?null:[0,2]}))}));
+    await page.route("**/music/tracks.json",r=>r.fulfill({json:ids.map(id=>({id,file:id+".wav",loopPoints:id.startsWith("end")?null:[0,2]}))}));
     await page.route("**/music/*.wav",r=>r.fulfill({contentType:"audio/wav",body:wav}));
   }else{
     const response=await page.request.get(new URL("./music/tracks.json",base).href);
     assert.ok(response.ok());const tracks=await response.json();
-    assert.deepEqual(tracks.map(track=>track.id).sort(),[...ids].sort(),"expected nine approved score masters");
+    assert.deepEqual(tracks.map(track=>track.id).sort(),[...ids].sort(),"expected release score masters");
     // Decode every release master in the target browser, including the five ending cues.
     await page.goto(new URL("./music/tracks.json",base).href);
     const decoded=await page.evaluate(async tracks=>{
@@ -78,8 +78,8 @@ try{
     },tracks);
     for(const t of tracks){
       files.set(t.id,t.file);
-      assert.ok(t.length>=60 && t.length<=90 && t.mood && t.licenceNote,t.id);
-      if(!t.id.startsWith("ending"))assert.deepEqual(t.loopPoints,[0,t.length],t.id);
+      assert.ok((t.id==="end-credits"?t.length>=90 && t.length<=120:t.length>=60 && t.length<=90) && t.mood && t.licenceNote,t.id);
+      if(!t.id.startsWith("end"))assert.deepEqual(t.loopPoints,[0,t.length],t.id);
       else assert.equal(t.loopPoints,null,t.id);
       const master=decoded.find(master=>master.id===t.id);
       assert.ok(Math.abs(master.duration-t.length)<.002,t.id+" decoded duration");
