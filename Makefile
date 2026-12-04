@@ -322,3 +322,7 @@ check-crew-sheets:
 .PHONY: crew-review
 crew-review:
 	python3 scripts/check-crew-sheets.py --write-review
+
+.PHONY: check-rival-cast
+check-rival-cast:
+	node scripts/check-rival-cast.mjs "$(BASE)/" "$(or $(OUT),artifacts/rival-cast-check)" $(ARGS)

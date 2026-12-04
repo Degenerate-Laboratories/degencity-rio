@@ -51,3 +51,9 @@ Tomé’s Meshy texture already contains upper and lower gold teeth. The Blender
 After general cast staging, run `make stage-intro-faces` with the private fixture directory in `INTRO_RIGS`. It reads `rig-towel-grill-check.json`, the checked `luana-towel/actor.vrm` and `tome/actor.vrm`, and `luana-towel-low.vrm`. It bakes idle, walk and jog on each rig. The two dialogue models retain 2048-pixel colour maps. The compact copy has 512-pixel maps. Concept art, source VRMs and rig inspection sheets stay outside the static package.
 
 The story director loads the speaking rigs and the other people staged for a scene before revealing the camera and starting dialogue. The apartment prepares Luana’s speaking rig while Léo can still walk around, so choosing the TV can cut straight to her.
+
+## Rival campaign cast · December 3
+
+Aurélio, the boteco hand, flanelinha, motoboy, Luz, Sabiá and Dona Bete each ship a street skin, a speaking skin and ten baked distance poses. The named people are staged by the campaign. The bar, tunnel rescue and ledger cameras use Aurélio’s speaking rig. The three errand keepers use theirs across their counters. Each speaking rig has five vowel shapes, both eyelids and five expressions. During these conversations the mouth follows the level of the playing recording. Muted lines use a timed mouth motion.
+
+Run `make check-rival-cast PORT=4511` against the dev server for the counter, close-up, three errands, tunnel, van muster and east stair. The check interrupts one close-up download, exercises both muster sizes, and samples the walk and expression bindings on each speaking rig.

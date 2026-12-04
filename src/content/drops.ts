@@ -30,6 +30,15 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'faces-at-the-boteco', date: '2026-12-03', status: 'draft', order: 29, topic: 'Characters',
+    title: 'The faces behind the blue ledger',
+    hook: 'Aurélio wears a striped sage polo behind the bar. His errands lead to Luz in a paprika apron, Sabiá in workshop olive and Dona Bete in a blue smock marked with printer’s ink.',
+    stack: ['Meshy', 'Blender', 'Three.js'],
+    how: ['We fitted speech and blink shapes to seven characters. In Chrome we watched Aurélio tell the story of the missing cup, then met the same crew at the vans.'],
+    broke: ['One of the motoboy’s eyes showed through the skin in the first Blender fit. We reduced the eyeball radius and checked his closed lids and three-quarter view again.'],
+    links: [], thread: [],
+  },
+  {
     id: 'boteco-on-rua-jupira', date: '2026-12-03', status: 'draft', order: 28, topic: 'World',
     title: 'Aurélio opens on Rua Jupira',
     hook: 'At the bend below Santa Marta, a light above a painted sign picks out nine steps. Climb past the plastic tables to ask Aurélio about the missing cup on his shelf.',
