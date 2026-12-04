@@ -17,7 +17,8 @@ export function muteCampaignVoice(on:boolean){muted=on;if(volume)volume.gain.val
 export function playCampaignVoice(who:string,text:string,sound:boolean) {
   const seq=++sequence;playing?.stop();playing=undefined;
   const take=clips[who+"|"+text];
-  if(!sound||(!take&&who!=="Farofa"))return 0;
+  if(!take&&who!=="Farofa")return 0;
+  muted=!sound;
   const out=cityOutput(),ctx=out.context as AudioContext;
   function start(buffer:AudioBuffer){
     if(seq!==sequence)return;
