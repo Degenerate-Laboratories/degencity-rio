@@ -156,7 +156,7 @@
       "id": "rival-kill",
       "title": "The Chair",
       "duration": 84.16,
-      "audio": "audio/rival-kill-52a55402b5996515.ogg",
+      "audio": "audio/rival-kill-38f97c9739891048.ogg",
       "lines": [
         {
           "who": "Seu Aurélio",
@@ -168,8 +168,7 @@
           "who": "Seu Aurélio",
           "text": "Valmir, slide over. He’s eating with us.",
           "start": 7.04,
-          "end": 10.39,
-          "awaitingVoice": true
+          "end": 10.39
         },
         {
           "who": "Tomé",
@@ -333,7 +332,7 @@
       "id": "rival-spare",
       "title": "Home with Farofa",
       "duration": 39.4606,
-      "audio": "audio/rival-spare-94d7d6986ae827ee.ogg",
+      "audio": "audio/rival-spare-b56688ec5eb9b432.ogg",
       "lines": [
         {
           "who": "Seu Aurélio",
@@ -345,8 +344,7 @@
           "who": "Seu Aurélio",
           "text": "Valmir, slide over. He’s eating with us.",
           "start": 7.04,
-          "end": 10.39,
-          "awaitingVoice": true
+          "end": 10.39
         },
         {
           "who": "Tomé",
@@ -434,14 +432,13 @@
       "id": "police",
       "title": "Cell and yacht",
       "duration": 38.4288,
-      "audio": "audio/police-9bc80bd77adcc736.ogg",
+      "audio": "audio/police-d7e18c5c281260b4.ogg",
       "lines": [
         {
           "who": "Ferraz",
           "text": "Put them in the same cell. You can stay with your beloved dog.",
           "start": 0.24,
-          "end": 5.99,
-          "awaitingVoice": true
+          "end": 5.99
         },
         {
           "who": "Léo",

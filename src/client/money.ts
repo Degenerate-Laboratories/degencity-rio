@@ -7,6 +7,7 @@ import { people, type CastPerson } from "./cast-person";
 import { scripted } from "./city-crowd";
 import { region } from "../world/regional";
 import { isSurfaceStreet } from "../world/street-plan";
+import { deliveryOffers, deliveryReplies } from "../content/city-dialogue";
 
 type V3 = { x: number; y: number; z: number };
 export const reais = (n: number) => "R$ " + n.toLocaleString("pt-BR");
@@ -259,16 +260,15 @@ export function createDeliveries(scene: T.Scene, hooks: {
     get current() { const at = target(); return job && at && { kind: job.kind, stage: job.stage, target: { x: at.x, z: at.z }, left: job.left, pay: job.pay }; },
     /** Asked for work at `from`: a job starts, or Duda says why not. Returns Duda's line. */
     offer(from: Spot, kind = next): [pt: string, en: string] {
-      if (job) return ["Você já tá com uma entrega. Anda!", "You've already got a delivery. Move!"];
-      if (rest > 0) return ["Calma. Daqui a pouco tem mais.", "Easy. There'll be more in a bit."];
+      if (job) return deliveryReplies.busy;
+      if (rest > 0) return deliveryReplies.rest;
       const pickup = kerb(from, 150, 600, hooks.solid), dropoff = pickup && kerb(pickup, 600, 1800, hooks.solid, region.roadName(pickup.x, pickup.z));
-      if (!pickup || !dropoff) return ["Agora não tenho nada pra você. Passa mais tarde.", "Nothing for you right now. Come back later."];
+      if (!pickup || !dropoff) return deliveryReplies.none;
       const far = Math.hypot(dropoff.x - pickup.x, dropoff.z - pickup.z), pay = (200 + Math.round(Math.min(1, (far - 600) / 1200) * 20) * 10) * (kind === "Produto" ? 3 : 1);
       job = { kind, stage: "pickup", pickup, dropoff, left: leg(from, pickup), pay, checked: false };
       next = kind === "Pacote" ? "Produto" : "Pacote";
       const [a, b] = [region.roadName(pickup.x, pickup.z), region.roadName(dropoff.x, dropoff.z)];
-      return kind === "Pacote" ? [`Pega um pacote na ${a} e leva pra ${b}. ${reais(pay)} se chegar no tempo.`, `Pick up a package on ${a} and take it to ${b}. ${reais(pay)} if it's on time.`]
-        : [`Tem um produto lacrado na ${a}. Leva pra ${b} sem abrir. Vai chamar a polícia, mas paga ${reais(pay)}.`, `There's a sealed product on ${a}. Take it to ${b} without opening it. It'll bring the police, but it pays ${reais(pay)}.`];
+      return deliveryOffers[kind](a, b, reais(pay));
     },
     /** The HUD line, or nothing. */
     line(at: Spot) {

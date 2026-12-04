@@ -8,7 +8,7 @@ import {glow,ring,sign} from "./interiors";
 import {CastPerson} from "./cast-person";
 import {reais,save,wallet} from "./money";
 import {coverPrice} from "./venues";
-import {givers,jobs,shopName,shops,type Job,type Line,type Spot} from "../content/jobs";
+import {givers,jobHandover,jobRefusal,jobs,shopName,shops,type Job,type Line,type Spot} from "../content/jobs";
 import type {WeaponId} from "../gyms/combat/weapons";
 
 type Player={mode:"foot"|"drive";x:number;z:number;speedKmh:number;heading:number};
@@ -172,12 +172,12 @@ export function createJobs(scene:T.Scene,hooks:{
       const next=offered(g.id);
       const turnIn=j&&(save.work.job!.step==="back"&&j.giver===g.id||save.work.job!.step==="task"&&"goto" in j.task&&j.task.who===g.id);
       if(turnIn&&hooks.stars())return {label:`Wanted · lose the heat before ${g.name} will talk`,use(){
-        say([[`${g.name.toUpperCase()}: Tá maluco? Vem com a polícia atrás de você? Some primeiro.`,"Are you crazy? Coming here with the cops on you? Lose them first."]]);
+        say([jobRefusal(g.name)]);
       }};
       if(next)return {label:`F  ·  Talk to ${g.name}`,use(){save.work.job={id:next.id,step:"need",bag:[]};say(next.open);hooks.toast(`Job · ${next.title}`);hooks.saved();}};
       if(j&&save.work.job!.step==="back"&&j.giver===g.id)return {label:`F  ·  Report to ${g.name}`,use:()=>finish(j)};
       if(j&&save.work.job!.step==="task"&&"goto" in j.task&&j.task.who===g.id&&(!j.task.give||save.work.job!.bag.includes(j.task.give)))
-        return {label:`F  ·  Hand over to ${g.name}`,use(){save.work.job!.bag=save.work.job!.bag.filter(b=>b!==(j.task as {give?:string}).give);say([[`${g.name.toUpperCase()}: Valeu. Fala pro ${giverOf(j).name} que tá tudo certo.`,`Thanks. Tell ${giverOf(j).name} it's all good.`]]);advance("back",`Handed over · go back to ${giverOf(j).name}`);}};
+        return {label:`F  ·  Hand over to ${g.name}`,use(){save.work.job!.bag=save.work.job!.bag.filter(b=>b!==(j.task as {give?:string}).give);say([jobHandover(g.name,giverOf(j).name)]);advance("back",`Handed over · go back to ${giverOf(j).name}`);}};
     }
     for(const st of stands){
       if(!near(s,st.counter,1.6))continue;

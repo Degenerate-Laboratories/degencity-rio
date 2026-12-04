@@ -39,6 +39,8 @@ python3 tools/voice/lines.py artifacts/private-authoring/voices/lines.json
 open artifacts/private-authoring/voices/lines.html
 ```
 
+Run `make check-voices` to check the shipped voice banks against the live campaign, prologue, city phone, street jobs, ambient barks and ending cues. The check exits with an error for a missing cast take, including an existing prologue recording whose speaker or script has changed. See [the line inventory](VOICE-AUDIT.md) for the documented caption-only lines and the witness awaiting casting.
+
 ## Generate or import the master
 
 Set the workspace, approved script path, and voice ID for this session. The following command prints the intended take path and checks the cache. Both this dry run and local WAV import work offline.

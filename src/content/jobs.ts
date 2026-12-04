@@ -36,6 +36,14 @@ export type Task =
 export type Line = [pt: string, en: string];
 export type Job = { id: string; giver: string; title: string; open: Line[]; need: Need; task: Task; close: Line[]; pay: number };
 
+export function jobRefusal(giver: string): Line {
+  return [`${giver.toUpperCase()}: Tá maluco? Vem com a polícia atrás de você? Some primeiro.`, "Are you crazy? Coming here with the cops on you? Lose them first."];
+}
+
+export function jobHandover(recipient: string, giver: string): Line {
+  return [`${recipient.toUpperCase()}: Valeu. Fala pro ${giver} que tá tudo certo.`, `Thanks. Tell ${giver} it's all good.`];
+}
+
 export const jobs: Job[] = [
   {
     id: "nando-1", giver: "nando", title: "Errand",
