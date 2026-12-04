@@ -67,6 +67,8 @@ try{
   await page.waitForTimeout(1200);
   await page.screenshot({path:out+"/00-player-gate.jpg"});
   const cut=await (await page.request.get(base+"/film/endings/timeline.json")).json().then(t=>t.cuts.find(c=>c.id==="ransom"));
+  const mix=await page.request.head(base+"/film/endings/"+cut.audio);
+  assert.ok(mix.ok() && mix.headers()["content-type"]?.includes("ogg"),"The packaged Fetch mix must be served as Ogg audio");
   const clipScenes=cut.scenes.filter(s=>s.clip).map(s=>s.id);
   assert.deepEqual(clipScenes,["ransom-handover","ransom-release","ransom-embrace"],"All action inserts have packaged cues");
   const gate=cut.lines.filter(l=>l.start>=cut.scenes.find(s=>s.id==="ransom-offer").start && l.end<=cut.scenes.find(s=>s.id==="ransom-goodbye").end);
@@ -75,8 +77,17 @@ try{
     ["Léo","He took you."],["Luana","He didn't take me. I opened the door."],
     ["Luana","He makes me laugh, Léo. And nobody here is afraid."],["Luana","Take Farofa home."],
   ]);
-  assert.equal(cut.lines.at(-1).who,"Narrator");
-  assert.ok(cut.lines.at(-1).start>cut.scenes.at(-1).start && cut.lines.at(-1).end<cut.duration-1);
+  const narration=cut.lines.filter(line=>line.who==="Narrator");
+  assert.deepEqual(narration.map(line=>line.text),[
+    "Down on the street, you could still hear the music.",
+    "He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill.",
+  ]);
+  const narratorScenes=["ransom-later","ransom-home"];
+  for(const [index,line] of narration.entries()){
+    const scene=cut.scenes.find(s=>s.id===narratorScenes[index]);
+    assert.ok(scene.start<line.start && line.end<scene.end,"Narration fits inside "+scene.id);
+  }
+  assert.ok(cut.duration-narration.at(-1).end>1,"Hold the balcony after the final words");
   for(const s of cut.scenes.filter(s=>s.clip)){
     assert.equal(s.clip.length,10);
     assert.ok(Math.abs(s.end-s.start-10)<.001);
@@ -142,7 +153,10 @@ try{
       const expected=s.id==="ransom-kitchen"?"Santa Marta · that night":"Later that night…";
       assert.equal(await film.locator(".ef-card:visible").innerText(),expected);
     }
-    if(s.id==="ransom-home")assert.equal(await film.locator(".ef-caption:visible span").innerText(),cut.lines.at(-1).text);
+    if(narratorScenes.includes(s.id)){
+      assert.equal(await film.locator(".ef-caption:visible b").innerText(),"Narrator");
+      assert.equal(await film.locator(".ef-caption:visible span").innerText(),narration[narratorScenes.indexOf(s.id)].text);
+    }
     await page.screenshot({path:out+"/"+String(i+1).padStart(2,"0")+"-"+s.id+".jpg"});
     console.log(s.id,medium);
     await film.locator('[data-control="play"]').evaluate(b=>b.click());

@@ -77,4 +77,4 @@ After listening, freeze the master and bake the Claire facial animation against 
 
 ## Ending narrator
 
-The endings share one ElevenLabs library voice, Manoel Lopes (`zoe2cQFqDDW4DteHDEWI`). Use the English model, seed and voice settings in `artifacts/private-authoring/voices/narrator.json`. Keep the speaker credit “Narrator” and place the recorded line over black between fates.
+The owner selected ElevenLabs premade George for ending narration. Use the English model and voice settings in `artifacts/private-authoring/voices/narrator.json`. Keep the speaker credit “Narrator” and follow the placement in the ending script. In Fetch, George reads over the first title card and the closing balcony shot.

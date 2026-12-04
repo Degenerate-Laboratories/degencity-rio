@@ -204,8 +204,8 @@
       "id": "ransom",
       "title": "The money changes hands",
       "pictureLocked": true,
-      "duration": 85.77156,
-      "audio": "audio/ransom-e08d77fd43e6d63b.ogg",
+      "duration": 85.38071,
+      "audio": "audio/ransom-40b48696595c7234.ogg",
       "lines": [
         {
           "who": "Léo",
@@ -274,27 +274,27 @@
           "who": "Narrator",
           "text": "Down on the street, you could still hear the music.",
           "start": 60.18,
-          "end": 62.82708
+          "end": 62.91996
         },
         {
           "who": "Tomé",
           "text": "Lu! You know this one?",
-          "start": 65.95708,
-          "end": 68.03708,
+          "start": 66.04996,
+          "end": 68.12996,
           "mouth": "0157eefffdc73100000000013958dfd5dd645cfff43100000000"
         },
         {
           "who": "Luana",
           "text": "I know your part, too. You come in late!",
-          "start": 68.53708,
-          "end": 71.97708,
+          "start": 68.62996,
+          "end": 72.06996,
           "mouth": "1338bbd8b8368eff779f8411ffe7202338778ac75400010002449f907af98f9668ffbf7632112210000000"
         },
         {
           "who": "Narrator",
           "text": "He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill.",
-          "start": 76.97708,
-          "end": 83.57156
+          "start": 77.06996,
+          "end": 83.18071
         }
       ],
       "scenes": [
@@ -406,7 +406,7 @@
         {
           "id": "ransom-later",
           "start": 59.78,
-          "end": 63.37708,
+          "end": 63.46996,
           "action": "Black. Music carries down the hill.",
           "black": true,
           "cards": [
@@ -418,28 +418,28 @@
         },
         {
           "id": "ransom-party",
-          "start": 63.37708,
-          "end": 65.77708,
+          "start": 63.46996,
+          "end": 65.86996,
           "action": "Across the pool at Alto da Coruja, Luana catches Tomé’s eye.",
           "fadeIn": 0.55
         },
         {
           "id": "ransom-party-call",
-          "start": 65.77708,
-          "end": 68.33708,
+          "start": 65.86996,
+          "end": 68.42996,
           "action": "Tomé calls over the water."
         },
         {
           "id": "ransom-party-reply",
-          "start": 68.33708,
-          "end": 72.87708,
+          "start": 68.42996,
+          "end": 72.96996,
           "action": "Luana laughs and catches him coming in late.",
           "fadeOut": 0.65
         },
         {
           "id": "ransom-kitchen",
-          "start": 72.87708,
-          "end": 75.97708,
+          "start": 72.96996,
+          "end": 76.06996,
           "action": "Black. Santa Marta that night.",
           "black": true,
           "cards": [
@@ -451,8 +451,8 @@
         },
         {
           "id": "ransom-home",
-          "start": 75.97708,
-          "end": 85.77156,
+          "start": 76.06996,
+          "end": 85.38071,
           "action": "On his Santa Marta balcony Léo crouches beside Farofa. Hold on the two of them.",
           "fadeIn": 0.55,
           "fadeOut": 0.65
@@ -463,7 +463,7 @@
         "src": "music/ending-ransom.ogg",
         "scene": "ransom-kitchen",
         "at": 0,
-        "offset": 59.12952
+        "offset": 59.61325
       }
     },
     {
