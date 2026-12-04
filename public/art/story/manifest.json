@@ -81,6 +81,14 @@
       "order": 100
     },
     {
+      "id": "dawn-visor",
+      "src": "art/story/dawn-visor.webp",
+      "title": "The first bend",
+      "caption": "A cracked visor lies beside the kerb.",
+      "stage": "dawn",
+      "order": 110
+    },
+    {
       "id": "dawn-friends",
       "src": "art/story/dawn-friends.webp",
       "title": "First call of the morning",
@@ -129,6 +137,14 @@
       "order": 170
     },
     {
+      "id": "police-door-gun",
+      "src": "art/story/police-door-gun.webp",
+      "title": "The open door",
+      "caption": "Léo looks down from the helicopter door.",
+      "stage": "police",
+      "order": 180
+    },
+    {
       "id": "police-yard",
       "src": "art/story/police-yard.webp",
       "title": "In the yard",
@@ -169,6 +185,22 @@
       "order": 230
     },
     {
+      "id": "rival-radios",
+      "src": "art/story/rival-radios.webp",
+      "title": "Rádios Sabiá",
+      "caption": "Sabiá puts a match radio on the bench.",
+      "stage": "rival",
+      "order": 240
+    },
+    {
+      "id": "rival-press",
+      "src": "art/story/rival-press.webp",
+      "title": "The raffle",
+      "caption": "Bete’s first raffle tickets come off the press.",
+      "stage": "rival",
+      "order": 250
+    },
+    {
       "id": "rival-loading",
       "src": "art/story/rival-loading.webp",
       "title": "The loading door",
@@ -183,6 +215,14 @@
       "caption": "Duda has work for Léo on the Lido beachfront.",
       "stage": "money",
       "order": 270
+    },
+    {
+      "id": "money-bell",
+      "src": "art/story/money-bell.webp",
+      "title": "Closing bell",
+      "caption": "The costume shop needs its bells before curtain-up.",
+      "stage": "money",
+      "order": 280
     },
     {
       "id": "money-drum",
@@ -209,12 +249,36 @@
       "order": 310
     },
     {
+      "id": "compound-photo",
+      "src": "art/story/compound-photo.webp",
+      "title": "August",
+      "caption": "Léo finds a photograph on the pool stair.",
+      "stage": "compound",
+      "order": 320
+    },
+    {
+      "id": "compound-pool",
+      "src": "art/story/compound-pool.webp",
+      "title": "The pool gallery",
+      "caption": "Luana waits at the water’s edge.",
+      "stage": "compound",
+      "order": 330
+    },
+    {
       "id": "compound-chair",
       "src": "art/story/compound-chair.webp",
       "title": "Tomé’s chair",
       "caption": "Tomé watches the house from his chair.",
       "stage": "compound",
       "order": 340
+    },
+    {
+      "id": "ending-deadline-kiosk",
+      "src": "art/story/ending-deadline-kiosk.webp",
+      "title": "Last call at the kiosk",
+      "caption": "Tomé arrives at Quiosque da Volta after dark.",
+      "stage": "ending-deadline",
+      "order": 350
     },
     {
       "id": "ending-ransom-run",
