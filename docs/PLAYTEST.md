@@ -30,7 +30,7 @@ All five endings were reached from the balcony with Space, with no page errors. 
 | Dawn, visor, leads | Works. Mission lines share one queue with phone calls, so a ringing phone holds every line behind it. |
 | Duda, the money | Four identical parcel runs originally made the R$ 100,000. The revised jobs are detailed below. Tomé’s call directs Léo to the front gate on Rua Mário de Carvalho. |
 | Ferraz, the police | The DOPA station holds up. The march is a crowd to walk through with three "press F" stops. The column forms on Rua Gustavo Sampaio in Leme, 1.26 km by road from the compound. |
-| Aurélio, the rival crew | Walk in from Rua Jupira to meet Aurélio, deliver the radio at the kerb and return to the accounts room after rescuing him in Túnel Velho. |
+| Aurélio, the rival crew | Walk in from Rua Jupira to meet Aurélio, deliver the match radio at the Farol do Lido kerb and return to the accounts room after rescuing him in Túnel Velho. |
 | Alto da Coruja | Moved to Morro da Babilônia in Leme on 3 December. The front gate is on Rua Mário de Carvalho. The updated captions need new voice takes. Gate and stair lamps light both approaches. The east arrival and C9 share the mapped lane at the wicket stair. The table arrival stands clear of the chair. |
 | Combat | Every gunman is a fixed post that fires on a timer with a dice roll. Nobody moves, takes cover or flinches. Tomé is 600 health on a rail. Allies and police are not in the fight. |
 | Endings | On 3 December all five were films in a second renderer on stand-in sets, started by a menu. They replay what the player just did, then cut to a results menu. The police ending has since moved into the world (below); the cable-car clip, the only Beast clip in the game, went with it. |
@@ -39,11 +39,11 @@ All five endings were reached from the balcony with Space, with no page errors. 
 
 ## Aurélio follow-up, 3 December
 
-The front door on Rua Jupira in Santa Marta now leads to a tiled bar and a separate office. Walk to the counter to meet Aurélio. After the rescue, walk past the stools to read the blue ledger at his desk. Luz needs lunches passed down her queue, Sabiá needs the football station tuned before the radio can travel, and Dona Bete needs the right raffle proof stamped.
+The front door on Rua Jupira in Santa Marta now leads to a tiled bar and a separate office. Walk to the counter to meet Aurélio. After the rescue, walk past the stools to read the blue ledger at his desk. The replay point `rival:envelope` faces Farol do Lido. Walk to Luz at the kitchen pass, then cross Atlântica to the courier under the Quiosque da Volta canopy. At `rival:radio`, walk into Rádios Sabiá on Nossa Senhora and tune the set. At `rival:return`, mount the bike beside the Farol kerb before delivering it. At `rival:tickets`, enter the red Gráfica da Bete storefront on Aires Saldanha and check the ochre and blue proofs. Return after the ledger for `rival:vans` at the adjoining dispatch door.
 
 The old SUV pin was outside Túnel Velho. Moving the encounter into the bore exposed a hillside building footprint blocking shots underground. The Chrome walk now checks that the two Coruja riders leave their posts, fire from the roadway and duck behind dividers. It shoots both through the city gun system, collects a dropped carbine and opens the driver’s door.
 
-Run `make check-rival-scenes PORT=4507` against the running dev server for gang1 through gang4, including the desk reload and the missed rescue. Stills from the player and dialogue cameras go to `artifacts/rival-check/after`. Add `ARGS=--whole-route` to continue from the vans to the decision at the pool. Against an installed production build, use `ARGS=--offline-ledger` to disconnect Chrome, reload at the desk and verify the ledger read awards C8. The new dialogue is ready for recording.
+Run `make check-rival-scenes PORT=4507` against the running dev server for gang1 through gang4, including the desk reload and the missed rescue. Stills from the player and dialogue cameras go to `artifacts/rival-check/after`. Add `ARGS=--whole-route` to continue from the vans to the decision at the pool. Against an installed production build, use `ARGS=--offline-ledger` to disconnect Chrome, reload at the desk and verify the ledger read awards C8. Use `ARGS=--offline-errands` to load Bete’s shop through the map, disconnect, reload inside and stamp the proof. The revised errand dialogue is captioned and ready for recording.
 
 ## Order of work
 

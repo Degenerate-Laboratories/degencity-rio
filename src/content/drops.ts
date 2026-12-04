@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'copacabana-lunch-run', date: '2026-12-03', status: 'draft', order: 29, topic: 'World',
+    title: 'A lunch run across Avenida Atlântica',
+    hook: 'Luz stacks the tins at the kitchen pass in Farol do Lido. Across the avenue, a helmeted courier waits in the shade at Quiosque da Volta.',
+    image: { file: 'copa-raffle-proofs.jpg', alt: 'Inside Bete’s shop, two raffle proofs lie beside the press and fresh sheets hang behind the counter.' },
+    stack: ['Three.js', 'OpenStreetMap'],
+    how: ['The kiosk uses a mapped concession on the promenade. Sabiá repairs radios on Nossa Senhora de Copacabana, and Bete prints the kitchen raffle on Aires Saldanha. We walked through both shop doors in Chrome. After dark the crew meets Léo at Bete’s dispatch door.'],
+    broke: ['The first set of proofs disappeared into the back wall. Hanging the sheets from a rail brought them into view above Bete’s flat files.'],
+    links: [], thread: [],
+  },
+  {
     id: 'boteco-on-rua-jupira', date: '2026-12-03', status: 'draft', order: 28, topic: 'World',
     title: 'Aurélio opens on Rua Jupira',
     hook: 'At the bend below Santa Marta, a light above a painted sign picks out nine steps. Climb past the plastic tables to ask Aurélio about the missing cup on his shelf.',

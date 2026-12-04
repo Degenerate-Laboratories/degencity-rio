@@ -1,3 +1,4 @@
+import {copaErrandNote,vanMusterNote} from "../world/copa-workplaces";
 import {barCounter,barParking} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
 import {isEndingCut} from "./ending-cuts";
@@ -37,6 +38,8 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   const notes=s.notes!;
   if(notes["Three leads"])notes["Three leads"]=notes["Three leads"].replace("Aurélio on the Tabajaras road","Aurélio on Rua Jupira in Santa Marta");
   if(notes.Lead==="Find Seu Aurélio at his bar on the Tabajaras road.")notes.Lead="Find Seu Aurélio at his bar on Rua Jupira in Santa Marta.";
+  if(s.steps.rival>=1)notes["Aurélio’s Copa errands"]=copaErrandNote;
+  if(s.steps.rival>=8)notes["Van muster"]=vanMusterNote;
   if(notes.C1)notes.C1=compoundClueNote;
   if(notes["Alto da Coruja"])notes["Alto da Coruja"]=compoundLocationNote;
   if(s.decisions?.["police:report"]==="Convoy invitation")notes["Raid muster"]=raidMusterNote;

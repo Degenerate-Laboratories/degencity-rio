@@ -35,10 +35,10 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["police:boss","Confront Tomé on the terrace"],["police:terrace","Reach Luana on the terrace"],
   ]},
   {name:"Aurélio · Rival crew",rows:[
-    ["rival","Meet Aurélio on Rua Jupira"],["rival:envelope","Deliver Luz’s envelope"],["rival:radio","Collect the radio"],
-    ["rival:return","Return the radio on wheels"],["rival:tickets","Collect the raffle tickets"],["rival:suv","Find the stalled SUV"],
+    ["rival","Meet Aurélio on Rua Jupira"],["rival:envelope","Carry Luz’s lunches from the Farol to the calçadão"],["rival:radio","Tune the radio on Nossa Senhora"],
+    ["rival:return","Ride the radio back to Farol do Lido"],["rival:tickets","Check Bete’s proof on Aires Saldanha"],["rival:suv","Find the stalled SUV"],
     ["rival:rescue","Rescue Aurélio","Save him before the riders finish the ambush or lose his lead."],["rival:ledger","Read the ledger at the Santa Marta bar"],
-    ["rival:vans","Meet the vans","Bring five allies or trade Dani’s packages for a sixth. The vans leave at 20:00 on Day 2."],
+    ["rival:vans","Meet the vans at Bete’s loading bay","Bring five allies or trade Dani’s packages for a sixth. The vans leave at 20:00 on Day 2."],
     ["assault","Open the east gate"],["rival:kennel","Free Farofa"],["rival:yard","Clear the courtyard"],["rival:boss","Face Tomé on the terrace"],
     ["rival:annex","Unlock Luana’s door"],
     ["rival:face","Confront Tomé"],["rival:decision","Luana steps between you","Spare Tomé and take Farofa home, or fire and take the chair."],

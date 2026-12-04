@@ -9,18 +9,18 @@ import { compoundObjective, dinner } from "./compound";
 import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
-import {aurelioBar,barMark,barCounter,ledgerDesk,barKerb} from "./rival-places";
+import {aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
 import {buildBoteco} from "./rival-boteco";
 import {exhibit} from "./evidence-art";
 import {rivalScenes} from "./rival-scenes";
-import {courier,radio,printer,lunchQueue,shopKit,shopPeople} from "./rival-shops";
+import {beteSite,copaErrandNote,kitchen,lidoKerb,lunchQueue,printer,radio,vanMusterNote,vans,workplaceMark} from "../world/copa-workplaces";
 import {seatLift,boreYaw,besideLining,tunnelMark,driverDoor,driverSeat,riderPosts,stalledSUV,tunnel} from "./rival-ambush";
 
-export {aurelioBar,barKerb,courier,radio,printer,tunnel};
-export const vans={x:-1447.6,z:3426.8,name:"Rua Oswaldo Seabra · crew vans"};
+export {aurelioBar,tunnel};
 // Campaign starts Day 1 at 06:12.
 export const rivalMusterMinutes=24*60+20*60-(6*60+12);
 export const rivalArrival=eastApproach;
+const vansFrame={...vans,yaw:beteSite.yaw};
 const gap=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 const n=(ctx:CampaignContext)=>ctx.state.steps.rival??0;
 const leader="Seu Aurélio";
@@ -46,45 +46,40 @@ function closeRoute(c:CampaignContext,why:string){
   if(c.state.track==="rival"){c.state.track=undefined;delete c.state.steps.trackedClue;}
   c.save();
 }
-function propKit(c:CampaignContext,place:Place,kind:"bar"|"cart"|"radio"|"print"|"suv"|"vans"){
+function propKit(c:CampaignContext,place:Place,kind:"bar"|"suv"|"vans"){
   const ground=c.ground(place.x,place.z);
   if(kind==="bar")return buildBoteco(ground);
   if(kind==="suv")return stalledSUV(ground);
   const k=new VenueKit();
-  if(kind==="vans"){
-    const art=exhibit();
-    for(const [x,paint] of [[.8,0x49655d],[-5.2,0x876b54]]){
-      const van=art.vehicle("van",paint),z=1.7;
-      const height=(dx:number,dz:number)=>c.ground(place.x+x+dx,place.z+z+dz);
-      const front=height(-1.38,0),rear=height(1.38,0),left=height(0,.8),right=height(0,-.8);
-      van.position.set(x,(front+rear+left+right)/4-ground,z);
-      van.rotation.set(Math.atan2(rear-front,2.76),-Math.PI/2,Math.atan2(left-right,1.6),"YXZ");
-      k.block(x,z,4.8,1.88);
-    }
-    // A battery work light on its stand marks the crew’s night muster.
-    for(let i=0;i<3;i++){
-      const a=i*Math.PI*2/3;
-      k.beam(0x645745,[-1.7,.55,-1],[-1.7+.42*Math.cos(a),.02,-1+.42*Math.sin(a)],.027);
-    }
-    k.beam(0x877d6b,[-1.7,.12,-1],[-1.7,2.42,-1],.032);
-    k.box(0xa97832,-1.7,2.4,-1,.48,.34,.15);
-    k.box(0xffe6b5,-1.7,2.4,-1.084,.39,.25,.015,"light");
-    const lamp=new PointLight(0xffe3bd,68,15,2);lamp.position.set(-1.7,2.36,-1.16);k.group.add(lamp);
-    const set=k.finish({...place,y:ground,yaw:0});set.group.add(art.root);
-    return {...set,dispose(){art.dispose();set.dispose();}};
+  const art=exhibit();
+  // One van backed into the dispatch bay, one parallel to the kerb. All dimensions are in Bete’s frame.
+  for(const [dx,dz,yaw,paint] of [[3.05,-1,0,0x49655d],[-4.7,7.75,-Math.PI/2,0x876b54]]){
+    const at=workplaceMark(vansFrame,dx,dz,"Van"),van=art.vehicle("van",paint);
+    van.position.set(dx,c.ground(at.x,at.z)-ground,dz);van.rotation.y=yaw;
+    k.block(dx,dz,yaw?4.8:1.88,yaw?1.88:4.8);
   }
-  shopKit(k,kind);
-  const set=k.finish({x:place.x,y:ground,z:place.z,yaw:kind==="cart"?courier.yaw:kind==="radio"?radio.yaw:printer.yaw});set.group.name=place.name;return set;
+  // A battery work light on its stand marks the crew’s night muster.
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3;
+    k.beam(0x645745,[-1.7,.55,-1],[-1.7+.42*Math.cos(a),.02,-1+.42*Math.sin(a)],.027);
+  }
+  k.beam(0x877d6b,[-1.7,.12,-1],[-1.7,2.42,-1],.032);
+  k.box(0xa97832,-1.7,2.4,-1,.48,.34,.15);
+  k.box(0xffe6b5,-1.7,2.4,-1.084,.39,.25,.015,"light");
+  const lamp=new PointLight(0xffe3bd,68,15,2);lamp.position.set(-1.7,2.36,-1.16);k.group.add(lamp);
+  const set=k.finish({...place,y:ground,yaw:beteSite.yaw});set.group.add(art.root);
+  return {...set,dispose(){art.dispose();set.dispose();}};
 }
 export function createRivalRoute():MissionRoute {
   const venues=new Map<Place,ReturnType<typeof propKit>>(),riders:ReturnType<typeof makeGuard>[]=[];
   let aurelio:CastPerson|undefined,leaderHere:Place|undefined,leaderSeat=false;
-  const scenes=rivalScenes(),shops=shopPeople();
+  const scenes=rivalScenes();
   let lastStage=-1;
   const allies:CastPerson[]=[];
   const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
   const leadLook="local-arpoador-uncle";
+  const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
   function answerLuana(c:CampaignContext){
@@ -98,18 +93,18 @@ export function createRivalRoute():MissionRoute {
     const step=n(c);
     switch(step){
       case 0:return at(step,barCounter,"Ask Aurélio about Tomé",c=>{
-        c.arm?.();scenes.meeting(c);c.state.steps.rival=1;
+        c.arm?.();(c.state.notes??={})["Aurélio’s Copa errands"]=copaErrandNote;scenes.meeting(c);c.state.steps.rival=1;
       },1.2);
       case 1:
-        if(!c.state.flags.luzEnvelope)return at(step,courier,"Give Luz the envelope and take the lunch tins",c=>{
+        if(!c.state.flags.luzEnvelope)return at(step,kitchen,"Give Luz the envelope at the Farol kitchen pass",c=>{
           c.state.flags.luzEnvelope=true;
-          c.say("Luz","Beans for a week. Here, take these tins down the line. The riders get six minutes for lunch.");
+          c.say("Luz","Beans for a week. Here, take these tins across Atlântica to Quiosque da Volta. The riders get six minutes for lunch.");
         },2);
-        return at(step,lunchQueue,"Pass the lunch tins down the queue",c=>{
-          c.say("Luz","That’s everybody fed. Your pay is in the envelope flap. Fetch our radio from Sabiá before the match starts.");
+        return at(step,lunchQueue,"Give the couriers their tins at Quiosque da Volta",c=>{
+          c.say("Courier","That’s everybody fed. Luz tucked your pay in the flap. Sabiá on Nossa Senhora has the match radio ready.");
           c.state.steps.rival=2;c.earn(1500);
         },1.35);
-      case 2:return at(step,radio,"Test the repaired radio",c=>{
+      case 2:return at(step,radio,"Test the match radio at Rádios Sabiá",c=>{
         c.choose("Test Sabiá’s dial",[
           {label:"Tune to 92",pick(){
             c.say("Sabiá","Hear that whistle? Luz serves twice as fast at half time. Take it back on wheels or I’ll be soldering it again.");
@@ -118,11 +113,11 @@ export function createRivalRoute():MissionRoute {
           {label:"Tune to 108",pick(){c.say("Sabiá","Weather report. The football frequency is pinned above my bench. Try again.");}},
         ],"Luz wants the match. The dial slips unless someone holds it on the station.");
       },2.3);
-      case 3:return at(step,barKerb,"Bring the radio back on wheels",ctx=>{
-        if(ctx.player.mode!=="drive"){ctx.say(leader,"Bring your ride up to the bar. That battery weighs more than my nephew.");return;}
-        next(ctx,4,leader,"Two thousand for the ride. Last thing. The printer has my raffle tickets. Mine is number thirteen. Always is.",2000);
+      case 3:return at(step,lidoKerb,"Ride the radio back to Farol do Lido",ctx=>{
+        if(ctx.player.mode!=="drive"){ctx.say("Gil do Farol","Bring your ride up to the Farol. That battery weighs more than my nephew.");return;}
+        next(ctx,4,"Gil do Farol","Luz left two thousand for the ride. Bete on Aires Saldanha has the proofs for our raffle. Aurélio always takes thirteen.",2000);
       },8);
-      case 4:return at(step,printer,"Check the raffle proof",c=>{
+      case 4:return at(step,printer,"Check the raffle proof at Gráfica da Bete",c=>{
         c.choose("Stamp Aurélio’s ticket",[
           {label:"Stamp the ochre 13",pick(){
             c.say("Dona Bete","Thirteen for him, the rest for Luz’s kitchen. Your pay’s under the pad. Wait. I know that horn.");
@@ -148,15 +143,15 @@ export function createRivalRoute():MissionRoute {
       }
       case 7:return at(step,ledgerDesk,"Read the blue ledger",c=>{
         c.clue("C8","Aurélio’s ledger lists F. on the fifth every month. His Sunday entries put Ferraz on Tomé’s yacht.");
-        scenes.ledger(c);c.state.steps.rival=8;
+        (c.state.notes??={})["Van muster"]=vanMusterNote;scenes.ledger(c);c.state.steps.rival=8;
       },1.2);
-      case 8:return at(step,vans,c.state.minutes<rivalMusterMinutes?"Meet the vans · wait until 20:00 Day 2":"Join Aurélio’s vans",ctx=>{
+      case 8:return at(step,vans,c.state.minutes<rivalMusterMinutes?"Meet the vans at Bete’s loading bay · wait until 20:00 Day 2":"Join Aurélio at Bete’s loading bay",ctx=>{
         if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
         logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
         ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalAssault=true;ctx.arm?.();
         ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
         next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
-      },8);
+      },2.8);
       case 9:
         if(!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
         return at(step,tableArrival,"Confront Tomé",ctx=>{
@@ -184,6 +179,7 @@ export function createRivalRoute():MissionRoute {
       let x=place.x,z=place.z;
       if(place===tunnel){x=driverSeat.x;z=driverSeat.z;}
       else if(place===aurelioBar){x+=1;z+=4.57;}
+      else if(place===vans){({x,z}=workplaceMark(vansFrame,.53,-1.65,"Aurélio"));}
       else if(place===dinner){x-=1.3;z-=.6;}
       aurelio.root.position.set(x,c.ground(x,z)+(place===tunnel?seatLift:0),z);
       aurelio.root.rotation.y=place===tunnel?Math.PI+boreYaw:place===dinner?1.4:0;
@@ -217,7 +213,7 @@ export function createRivalRoute():MissionRoute {
         c.state.lastPlace={...tableArrival,yaw};c.save();
       }
       if(!c.state.ending&&!f.rivalClosed&&!f.rivalAssault&&c.state.minutes>rivalMusterMinutes){
-        closeRoute(c,"The vans left Oswaldo Seabra at eight.");
+        closeRoute(c,"The vans left Bete’s loading bay on Aires Saldanha at eight.");
       }
       if(active&&step===6&&!f.lastRiderWarning&&c.state.minutes>(c.state.steps.rescueUntil??Infinity)-30){
         f.lastRiderWarning=true;c.say(leader,"There's one more coming. Léo! Get this door open!");c.save();
@@ -226,16 +222,13 @@ export function createRivalRoute():MissionRoute {
         closeRoute(c,"I heard from the bar. Aurélio didn't make it out.");
       }
       addSet(c,aurelioBar,"bar",true);
-      for(const [site,kind] of [[courier,"cart"],[radio,"radio"],[printer,"print"]] as const){
-        addSet(c,site,kind,true);shops.update(c,site,active);
-      }
       addSet(c,tunnel,"suv",!f.rivalClosed&&(step===5||step===6||scenes.rescuing));addSet(c,vans,"vans",!f.rivalClosed&&(step===8||step===9));
       const crewHere=active&&step===8&&gap(c.player,vans)<70;
       if(!crewHere){for(const ally of allies.splice(0))ally.dispose();}
       else if(!allies.length){
         for(let i=0;i<(f.rivalSix?6:5);i++){
           const ally=new CastPerson(crewSkins[i],"rival ally",c.scene,32+i);
-          const x=vans.x-6+(i%3)*1.5,z=vans.z-2+Math.floor(i/3)*1.5;
+          const {x,z}=workplaceMark(vansFrame,.48+(i%3)*1.27,2.18+Math.floor(i/3)*1.36,"Crew");
           ally.root.position.set(x,c.ground(x,z),z);ally.root.rotation.y=Math.PI/2+i*.19;allies.push(ally);
         }
       }
@@ -262,6 +255,8 @@ export function createRivalRoute():MissionRoute {
       }
     },
     roadUsers(out){
+      const bay=venues.get(vans);
+      if(bay?.group.visible)for(const at of parkedVanStops)out.push({x:at.x,y:bay.group.position.y,z:at.z});
       const set=venues.get(tunnel);
       if(!set?.group.visible)return;
       for(const s of trafficStops)out.push({x:s.x,y:set.group.position.y,z:s.z});
@@ -269,7 +264,7 @@ export function createRivalRoute():MissionRoute {
     },
     blocks(x,z,r){for(const v of venues.values())if(v.group.visible&&v.blocks(x,z,r))return true;return false;},
     heightAt(x,z){for(const set of venues.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}},
-    dispose(){shops.dispose();scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
+    dispose(){scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
       for(const set of venues.values()){set.group.removeFromParent();set.dispose();}venues.clear();
     },
   };
