@@ -43,6 +43,8 @@ export const dimensions:Record<BodyType,Body>={
   bike:{length:2.1,width:.77,radius:.33,axles:1.45,height:1.1,mass:90},
   ...wild,
 };
+/** Roof height in metres above the road for any traffic or race vehicle id. */
+export const vehicleHeight=(id:string)=>dimensions[id as BodyType]?.height??(id==="trovao"?1.16:1.3);
 /** Bodies that come from tools/cars rather than the city's own traffic models. */
 export const prepared=(type:BodyType)=>type in wild&&!dimensions[type].model;
 /** Never part of ordinary traffic. Police, fire and military turn out only when a system dispatches them. */
