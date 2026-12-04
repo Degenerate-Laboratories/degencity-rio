@@ -56,7 +56,7 @@ One growing gallery (`public/art/story/manifest.json`) of original painted illus
 open-world crime saga's loading screens (no real game's logos, fonts or artwork). Each piece unlocks at a story stage.
 The loading screen always plays the pieces the player has unlocked, so it fills up as they progress; ending art shows
 only after that ending has been seen. Watched endings belong to the local soft account and survive New Game, a restart
-at dawn and loading an older slot. Other stages follow the current campaign. Returning to an already watched ending
+at dawn and loading an older slot. The apartment paintings unlock at “Tomorrow,” after the night at home. Dawn opens when the player takes the motorcycle. Other stages follow the current campaign. Returning to an already watched ending
 opens its results screen; Replay ending also replays its credits.
 
 The credits card holds for 8.5 seconds. The gallery plays each unlocked illustration in story order, with the current

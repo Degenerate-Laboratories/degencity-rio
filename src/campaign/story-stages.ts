@@ -21,9 +21,10 @@ export function seenEndings(save: GallerySave): Ending[] {
 export function unlockedStages(save: GallerySave): StoryStage[] {
   const stages: StoryStage[] = ["start"];
   const state = save.campaign;
-  if (state?.opening || /^0\.0[1-8]$/.test(save.prologue?.scene ?? "")) stages.push("prologue");
+  // "Tomorrow" opens after the apartment story, before the player takes the motorcycle.
+  if (save.prologue?.scene==="0.08" && !state?.opening) stages.push("prologue");
   if (state?.opening && ["bike","crash","briefing","routes"].includes(state.opening)) {
-    stages.push("dawn");
+    stages.push("prologue","dawn");
     const f = state.flags ?? {}, steps = state.steps ?? {};
     // Ending-preview checkpoints and early saves can omit the route and gate flags.
     const outcome=savedEnding(state.ending);

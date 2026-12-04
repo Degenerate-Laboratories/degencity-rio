@@ -21,23 +21,44 @@ try {
     await page.locator("#entry").waitFor({state:"hidden"});
     assert.equal(await page.locator("#entry-gallery figure").count(),0,"entry gallery disposed");
   };
+  if(process.argv.includes("--routes")){
+    await open("");await play();
+    await page.keyboard.press("Slash");await page.keyboard.press("x");
+    const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
+    await field.fill("ride3");
+    await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
+    await play();
+    const seen=[];
+    for(const ending of ["deadline","ransom","police","rival-kill","rival-spare"]){
+      await page.waitForFunction(()=>window.__campaign && !window.__campaign.ctx.state.ending);
+      await page.evaluate(id=>window.__campaign.ctx.finish(id),ending);
+      const film=page.locator("dialog.ending-film");
+      await page.waitForFunction(()=>document.querySelector(".ending-film")?.dataset.state==="playing");
+      const medium=await film.getAttribute("data-medium");
+      assert.equal(medium,ending==="ransom"?"engine":"world");
+      await film.locator("[data-control=leave]").click();
+      await page.getByRole("dialog",{name:"End credits"}).waitFor();
+      await page.keyboard.press("Space");
+      await page.getByRole("button",{name:"Start again at dawn"}).click();
+      seen.push(ending);
+      assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem("rio-qa-save")).seenEndings),seen);
+      console.log(ending+" ("+medium+") reached credits, returned to results and survived restart.");
+    }
+    assert.deepEqual(errors,[]);await browser.close();process.exit(0);
+  }
   const manifest=await (await page.request.get(url("art/story/manifest.json"))).json();
   const lateSave={key:"gallery-qa",cash:400,campaign:{opening:"routes",track:"police",steps:{},flags:{travelPolice:true,compoundReached:true},minutes:80,clues:[]},seenEndings:["ransom"]};
   const current=page.locator("#entry-gallery figure.current");
-  const staged=manifest.pieces.some(p=>p.stage!=="start");
-  if(!staged && !offline){
-    // Exercise the contracted manifest with already-shipped images until the painter's batch arrives.
-    const sources=[...manifest.pieces];
-    manifest.pieces.push(...["police","compound","ending-ransom","ending-police"].map((stage,i)=>({
-      ...sources[i%sources.length],id:"test-"+stage,stage,order:100+i
-    })));
-    await page.route("**/art/story/manifest.json",r=>r.fulfill({json:manifest}));
-  }
+  const startPieces=manifest.pieces.filter(p=>p.stage==="start");
+  const requested=new Set();
+  page.on("request",r=>{if(r.resourceType()==="image")requested.add(r.url());});
   if(!offline){
     await open("music/tracks.json");
     const cases=[
       [{},["start"]],
-      [{prologue:{scene:"0.03"}},["start","prologue"]],
+      [{prologue:{scene:"0.01"}},["start"]],
+      [{prologue:{scene:"0.03"}},["start"]],
+      [{prologue:{scene:"0.08"}},["start","prologue"]],
       [{campaign:{opening:"bike"}},["start","prologue","dawn"]],
       [{campaign:{opening:"routes",track:"rival",flags:{travelPolice:true,travelMoney:true}}},["start","prologue","dawn","police","money","rival"]],
       [{campaign:{opening:"routes",track:"police",steps:{raidCheckpoint:1},flags:{ridgeCommitted:true}}},["start","prologue","dawn","police"]],
@@ -70,9 +91,12 @@ try {
   assert.deepEqual(await current.evaluate(figure=>[figure,figure.querySelector("img")].map(el=>getComputedStyle(el).animationName)),["none","none"]);
   await page.emulateMedia({reducedMotion:"no-preference"});
   const startId=await current.getAttribute("data-piece");
-  if(!offline && manifest.pieces.filter(p=>p.stage==="start").length>1){
+  if(!offline && startPieces.length>1){
     await page.waitForFunction(id=>document.querySelector("#entry-gallery .current")?.dataset.piece!==id,startId);
     assert.equal(await current.getAttribute("data-stage"),"start");
+  }
+  for(const piece of manifest.pieces){
+    if(piece.stage!=="start")assert.equal(requested.has(url(piece.src)),false,"fresh profile fetched "+piece.id);
   }
   release();
   await play();
@@ -102,10 +126,13 @@ try {
   const newest=lateStages.filter(stage=>manifest.pieces.some(p=>p.stage===stage)).at(-1);
   await current.waitFor();assert.equal(await current.getAttribute("data-stage"),newest);
   await page.waitForTimeout(1100);
-  await still(offline?"offline-reload":staged?"later-entry":"later-entry-fixture");
-  console.log("Later save loaded "+newest+(staged?" from the painted manifest":offline?" from the entry manifest":" from the browser-only fixture")+".");
+  await still(offline?"offline-reload":"later-entry");
+  const available=manifest.pieces.filter(p=>lateStages.includes(p.stage));
+  assert.ok(available.length>startPieces.length,"the later save grows the gallery");
+  console.log("Fresh save: "+startPieces.length+" pieces. Later save: "+available.length+" pieces, newest stage "+newest+".");
   await play();
   await page.waitForFunction(()=>window.__campaign?.ctx.state.track==="police");
+  await still(offline?"offline-play":"later-play");
   if(offline){
     const cue=await page.evaluate(async()=>{
       const r=await fetch("./music/end-credits.ogg",{headers:{Range:"bytes=0-127"}});
@@ -157,14 +184,21 @@ try {
     while(await slides.count()){
       assert.ok(Date.now()<until,"slideshow did not return to the end screen");
       const id=await shown.getAttribute("data-piece",{timeout:700}).catch(()=>null);
-      if(id&&slidesSeen.at(-1)!==id)slidesSeen.push(id);
+      if(id&&slidesSeen.at(-1)!==id){
+        slidesSeen.push(id);
+        if(manifest.pieces.some(p=>p.id===id && p.stage==="ending-police")){
+          await page.waitForTimeout(900);await still("ending-police-art");
+        }
+      }
       await page.waitForTimeout(250);
     }
     const expected=manifest.pieces.filter(p=>["start","prologue","dawn","police","compound","ending-police"].includes(p.stage))
       .sort((a,b)=>Number(a.stage==="ending-police")-Number(b.stage==="ending-police")||a.order-b.order).map(p=>p.id);
     assert.deepEqual(slidesSeen,expected);
     await page.getByRole("button",{name:"Replay ending"}).waitFor();await still("end-screen");
-    console.log("World ending → credits → "+slidesSeen.length+" pieces → results. Sound played.");
+    const watched=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("rio-location-visit")));
+    assert.ok(watched.seenEndings.includes("police"));
+    console.log("World ending → credits → "+slidesSeen.length+" pieces → results. Sound played and ending saved.");
     // A standalone film shares the same post-roll. Exercise both skip keys.
     await open("?ending=ransom");
     for(const key of ["Space","Escape"]){
