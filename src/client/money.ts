@@ -42,7 +42,7 @@ export const save = {
   campaign: undefined as CampaignState | undefined, key: "", kit: [] as Kit, stars: 0, look: "", work: { done: [] } as Work,
   prologue: undefined as PrologueCheckpoint | undefined,
   /** Read the save (or another tab's newer one, as `raw`). Anything malformed is dropped, not trusted. */
-  load(raw = visitSave?JSON.stringify(visitSave):readSaveSlot(qaActive ? QA_SAVE : SAVE, qaActive)) {
+  load(raw = visitSave?JSON.stringify(visitSave()):readSaveSlot(qaActive ? QA_SAVE : SAVE, qaActive)) {
     let s: { campaign?:unknown; prologue?:unknown; key?: unknown; cash?: unknown; kit?: unknown; stars?: unknown; look?: unknown; work?: { done?: unknown; job?: { id?: unknown; step?: unknown; bag?: unknown } } } = {};
     try { s = JSON.parse(raw ?? "{}") ?? {}; } catch { /* a broken save starts again */ }
     this.key = typeof s.key === "string" ? s.key : this.key || Math.random().toString(36).slice(2, 10);

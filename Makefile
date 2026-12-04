@@ -264,3 +264,9 @@ check-campaign:
 .PHONY: check-geography
 check-geography:
 	node scripts/geography-check.mjs "$(BASE)" $(if $(filter command line,$(origin OUT)),"$(OUT)")
+
+# Upper cableway ride, landmark cost and player-camera stills. Run against a dev server.
+.PHONY: check-bondinho
+check-bondinho: OUT = artifacts/bondinho/after
+check-bondinho:
+	node scripts/check-bondinho.mjs $(BASE) $(OUT) $(RENDERER)
