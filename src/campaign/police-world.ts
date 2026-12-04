@@ -154,7 +154,7 @@ export function createPoliceWorld(){
     const ready=waitForDog(async()=>{
       const gltf=await fetchDog();
       if(take!==dogTake)return false;
-      farofa=clone(gltf.scene);farofa.position.set(pos.x,pos.y,pos.z);farofa.rotation.y=.85;
+      farofa=clone(gltf.scene);farofa.name="Farofa";farofa.position.set(pos.x,pos.y,pos.z);farofa.rotation.y=.85;
       ctx.scene.add(farofa);
       mixer=new T.AnimationMixer(farofa);dogWalk=gltf.animations.find(a=>a.name==="walk");
       const clip=gltf.animations.find(a=>a.name.includes(roaming?"playing":"breathing"));
@@ -400,6 +400,9 @@ export function createPoliceWorld(){
   function film(ctx:CampaignContext){
     let padScene:ReturnType<typeof helipadScene>|undefined,padVan:Prop|undefined;
     const deckExtras:CastPerson[]=[];
+    const cellEye=new T.Vector3(),cellAim=new T.Vector3();
+    const cellLight=new T.PointLight(0xffebce,16,5,2);
+    let hour:number|undefined;
     let scene="",shotY=NaN,dog:ShotAsset|undefined;
     const ease=(t:number,from:number,to:number)=>{const a=Math.max(0,Math.min(1,(t-from)/(to-from)));return a*a*(3-2*a);};
     function look(from:[number,number,number],to:[number,number,number],y:number,cut:boolean){
@@ -410,6 +413,8 @@ export function createPoliceWorld(){
     function shot(id:string,t:number,_speaker?:string,mouth=0){
       const cut=id!==scene;
       if(cut){scene=id;for(const a of finalCast)a.root.visible=false;}
+      // Keep the outgoing location behind the intertitle until the next camera is ready.
+      if(id==="police-night"||id==="police-sunday"||id==="police-leo-fate"||id==="police-luana-fate")return true;
       const pad=policePad;
       if(onHelipad(id)){
         if(!padScene){
@@ -424,18 +429,28 @@ export function createPoliceWorld(){
         h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;h.beacons.forEach((m,i)=>m.visible=Math.floor(t*4+i)%2===0);
         if(id==="police-van"&&dogWalk&&mixer&&!mixer.existingAction(dogWalk)?.isRunning()){mixer.stopAllAction();mixer.clipAction(dogWalk).play();}
         padScene.shot(id.slice(7),cut,mouth,t,dog,farofa);
-      }else if(id==="police-arrest"||id==="police-cell"){
+      }else if(id==="police-arrest"||id==="police-cell"||id==="police-bars"){
+        hour=21;
         if(padScene){padScene.dispose();padScene=undefined;padVan?.dispose();padVan=undefined;}
         if(cut&&distance(ctx.player,cell)>40)ctx.travel(cell,0);
         station??=stationSet(ctx);
         for(const person of station.staff)person.root.visible=false; // Ferraz is on the yacht
         const o=station.built.group.position,y=o.y+.08,at=(x:number,z:number)=>[o.x+x,o.z+z] as const;
-        const inCell=id==="police-cell",[lx,lz]=inCell?at(1.36,-3.1):at(2.25,-2.45),[dx,dz]=inCell?at(2.05,-2.85):at(2.45,-1.25); // in the cell Léo is on the bunk's edge
+        const inCell=id!=="police-arrest",[lx,lz]=inCell?at(1.36,-3.1):at(2.25,-2.45),[dx,dz]=inCell?at(2.05,-2.85):at(2.45,-1.25); // in the cell Léo is on the bunk's edge
         station.door.group.position.x=cellGate.open+(cellGate.closed-cellGate.open)*(inCell?1:ease(t,2.4,3.6));
         if(cut){
-          dog=bringFarofa(ctx,{x:dx,y,z:dz},false);
-          if(inCell)look([o.x+2.9,1.25,o.z-1.4],[o.x+1.45,.75,o.z-3.05],y,true);
-          else look([o.x+2.7,1.55,o.z+.95],[o.x+2.35,.8,o.z-1.9],y,true);
+          if(!cellLight.parent)station.built.group.add(cellLight);
+          cellLight.position.set(2.5,2.35,-1.75);
+          if(!dog||!inCell||!farofa)dog=bringFarofa(ctx,{x:dx,y,z:dz},false);
+          if(!inCell)look([o.x+2.7,1.55,o.z+.95],[o.x+2.35,.8,o.z-1.9],y,true);
+        }
+        if(id==="police-bars"&&cut){
+          look([o.x+2.20,1.10,o.z-.17],[o.x+2.20,1.13,o.z-2.4],y,true);
+        }else if(id==="police-cell"){
+          const push=ease(t,0,5);
+          cellEye.set(o.x+2.30+.33*push,y+1.38-.20*push,o.z+.35-1.83*push);
+          cellAim.set(o.x+1.73,y+.74,o.z-3);
+          if(cut)ctx.shot(cellEye,cellAim,60,dog);
         }
         positionCast(ctx,"leo",lx,y,lz,inCell?.5*Math.PI:Math.atan2(dx-lx,dz-lz),inCell?"sit":"idle");
         if(!inCell){
@@ -443,13 +458,20 @@ export function createPoliceWorld(){
           positionCast(ctx,"police-2",px,y,pz,-2.2);positionCast(ctx,"police-1",qx,y,qz,2.6);
         }
         if(farofa){farofa.position.set(dx,y,dz);farofa.rotation.y=Math.atan2(lx-dx,lz-dz);}
-      }else{
+      }else if(id==="police-rail"||id==="police-yacht"||id==="police-last"){
+        hour=15;
         // Berth metres: the aft deck is around z -17, the quay is behind the camera.
-        const stern=yachtShot(),h=ensureHeli(ctx),above=atBerth(-9,-17),mid=atBerth(-.12,-14.65),eye=atBerth(.20,-11.95);
+        const stern=yachtShot(),h=ensureHeli(ctx),above=atBerth(-9,-17),mid=atBerth(-.12,-14.65);
         if(cut){
-          ctx.travel(yachtQuay);
+          if(distance(ctx.player,yachtQuay)>40)ctx.travel(yachtQuay);
           ++dogTake;farofa?.removeFromParent();farofa=undefined;mixer?.stopAllAction();mixer=undefined;dog=undefined;
-          look([eye.x,1.65,eye.z],[mid.x,1.22,mid.z],stern.y,true);
+          if(id==="police-rail"){
+            const eye=atBerth(1.82,-13.18),aim=atBerth(1.82,-10.05);
+            look([eye.x,1.04,eye.z],[aim.x,1.17,aim.z],stern.y,true);
+          }else{
+            const close=id==="police-last",eye=close?atBerth(.08,-13.42):atBerth(.20,-11.95);
+            look([eye.x,close?1.48:1.65,eye.z],[mid.x,close?1.30:1.22,mid.z],stern.y,true);
+          }
         }
         // Keep ambient doubles and passers-by out of the couple’s two-shot.
         for(const p of people)if(p.kind==="district"&&!p.hideBody&&Math.hypot(p.position.x-mid.x,p.position.z-mid.z)<6){
@@ -459,7 +481,8 @@ export function createPoliceWorld(){
           ["police-2",1.9,-15.2],["police-1",-.4,-18.8]] as const){
           const p=atBerth(x,z);
           const target=who==="luana"?atBerth(-.48,-14.12):who==="tome"?atBerth(.25,-14.18):mid;
-          positionCast(ctx,who,p.x,stern.y,p.z,Math.atan2(target.x-p.x,target.z-p.z),"dance");
+          const pose=id==="police-last"&&(who==="luana"||who==="tome")?"idle":"dance";
+          positionCast(ctx,who,p.x,stern.y,p.z,Math.atan2(target.x-p.x,target.z-p.z),pose);
         }
         h.g.rotation.y=-.47;h.g.position.set(above.x,stern.y+5.5+.15*Math.sin(t*1.6),above.z);
         h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;
@@ -468,7 +491,7 @@ export function createPoliceWorld(){
       mixer?.setTime(t);
       return true;
     }
-    return {shot,dispose(){for(const p of deckExtras)p.hideBody=false;padScene?.dispose();padVan?.dispose();clearEnding();station?.staff.forEach((person,i)=>person.root.visible=i!==2);}};
+    return {get hour(){return hour;},shot,dispose(){cellLight.removeFromParent();cellLight.dispose();for(const p of deckExtras)p.hideBody=false;padScene?.dispose();padVan?.dispose();clearEnding();station?.staff.forEach((person,i)=>person.root.visible=i!==2);}};
   }
   function clearEnding(){
     ++dogTake;farofa?.removeFromParent();mixer?.stopAllAction();farofa=undefined;mixer=undefined;

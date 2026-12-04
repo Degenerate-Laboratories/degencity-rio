@@ -555,8 +555,8 @@
     {
       "id": "police",
       "title": "Cell and yacht",
-      "duration": 112.3359,
-      "audio": "audio/police-15a9d1d48de01a98.ogg",
+      "duration": 138.1435,
+      "audio": "audio/police-posto6.ogg",
       "lines": [
         {
           "who": "Léo",
@@ -622,34 +622,46 @@
           "mouth": "1111117f774affffffec7768addc77656eef8653211111111111115b76ffeb66ffffbefdaffb9cffffc4bd9514ffd942111111011111111111111111111111111111111111111111"
         },
         {
+          "who": "Narrator",
+          "text": "Ferraz called the raid a success. Léo’s name didn’t make the report.",
+          "start": 93.3643,
+          "end": 98.3334
+        },
+        {
           "who": "Léo",
           "text": "Farofa. Here, boy.",
-          "start": 93.1843,
-          "end": 95.378
+          "start": 99.1234,
+          "end": 101.3171
         },
         {
           "who": "Léo",
           "text": "Easy. It’s just the keys. I heard them too.",
-          "start": 97.108,
-          "end": 100.7051
+          "start": 103.0471,
+          "end": 106.6442
         },
         {
           "who": "Luana",
           "text": "Come on, Captain. Watch my feet.",
-          "start": 102.435,
-          "end": 105.155
+          "start": 114.6241,
+          "end": 117.3441
         },
         {
           "who": "Tomé",
           "text": "Give him a little room!",
-          "start": 105.395,
-          "end": 106.9258
+          "start": 117.5841,
+          "end": 119.1149
         },
         {
           "who": "Ferraz",
           "text": "To Maré Branca. Another Sunday in paradise!",
-          "start": 107.1658,
-          "end": 110.8458
+          "start": 119.3549,
+          "end": 123.0349
+        },
+        {
+          "who": "Narrator",
+          "text": "On the fifth, the envelope came just like always.",
+          "start": 129.5249,
+          "end": 132.5435
         }
       ],
       "scenes": [
@@ -772,27 +784,114 @@
           "id": "police-van",
           "start": 90.4943,
           "end": 92.9443,
-          "action": "Farofa walks to the open van. Pinho brings Léo behind him."
+          "action": "Farofa walks to the open van. Pinho brings Léo behind him.",
+          "fadeOut": 0.85
+        },
+        {
+          "id": "police-night",
+          "start": 92.9443,
+          "end": 98.8834,
+          "action": "On black, the Narrator speaks.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "DOPA POSTO 6 · THAT NIGHT",
+              "length": 5.9391
+            }
+          ]
         },
         {
           "id": "police-arrest",
-          "start": 92.9443,
-          "end": 96.868,
-          "action": "At DOPA Posto 6 an officer holds the cell gate while his partner waits. Farofa hesitates at the sill. Léo calls to him and the gate slides shut."
+          "start": 98.8834,
+          "end": 102.8071,
+          "action": "At DOPA Posto 6 an officer holds the cell gate while his partner waits. Farofa hesitates at the sill. Léo calls to him and the gate slides shut.",
+          "fadeIn": 0.65
         },
         {
           "id": "police-cell",
-          "start": 96.868,
-          "end": 102.195,
+          "start": 102.8071,
+          "end": 108.1341,
           "action": "Léo sits against the painted wall of the holding cell. Farofa presses in beside him. Keys pass in the corridor."
         },
         {
+          "id": "police-bars",
+          "start": 108.1341,
+          "end": 109.5341,
+          "action": "From the corridor, the crosspiece fills the frame."
+        },
+        {
+          "id": "police-rail",
+          "start": 109.5341,
+          "end": 111.5341,
+          "action": "The steel crossbar cuts to the rail of Maré Branca, with the water beyond.",
+          "fadeOut": 0.45
+        },
+        {
+          "id": "police-sunday",
+          "start": 111.5341,
+          "end": 114.3841,
+          "action": "Sunday at the marina.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "MARINA DA GLÓRIA · SUNDAY",
+              "length": 2.85
+            }
+          ]
+        },
+        {
           "id": "police-yacht",
-          "start": 102.195,
-          "end": 112.3359,
-          "action": "On Maré Branca at Marina da Glória the helicopter settles over the stern. Tomé’s crew dance with Luana and Ferraz joins them."
+          "start": 114.3841,
+          "end": 124.5249,
+          "action": "On Maré Branca at Marina da Glória the helicopter settles over the stern. Tomé’s crew dance with Luana and Ferraz joins them.",
+          "fadeIn": 0.55,
+          "fadeOut": 0.7
+        },
+        {
+          "id": "police-leo-fate",
+          "start": 124.5249,
+          "end": 128.8249,
+          "action": "Léo stays in custody with Farofa.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "LÉO · Held at Posto 6 with Farofa. Nobody came for him.",
+              "length": 4.3
+            }
+          ]
+        },
+        {
+          "id": "police-luana-fate",
+          "start": 128.8249,
+          "end": 133.3435,
+          "action": "On black, the Narrator speaks.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "LUANA · On the hill with Tomé, and the money.",
+              "length": 4.5186
+            }
+          ]
+        },
+        {
+          "id": "police-last",
+          "start": 133.3435,
+          "end": 138.1435,
+          "action": "Luana stays close to Tomé on the aft deck.",
+          "fadeIn": 0.5,
+          "fadeOut": 0.85
         }
-      ]
+      ],
+      "music": {
+        "id": "ending-police",
+        "src": "music/ending-police.ogg",
+        "scene": "police-night",
+        "at": 0
+      }
     }
   ]
 }
