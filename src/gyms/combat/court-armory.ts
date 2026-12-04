@@ -34,7 +34,9 @@ export function loadCourtArmory() {
 }
 
 export function packedWeapon(id: WeaponId) {
-  if (id !== "minigun" && !Object.hasOwn(regions, id)) return undefined;
+  // The door mount builds its procedural fallback before the armory starts loading.
+  if (id === "minigun") return cached?.get(id)?.clone();
+  if (!Object.hasOwn(regions, id)) return undefined;
   if (!cached) {
     const bytes = gunzipSync(compressedBytes());
     cached = decodeArmory(new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength));

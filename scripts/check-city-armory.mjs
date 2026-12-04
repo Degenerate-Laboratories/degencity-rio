@@ -221,13 +221,11 @@ try {
     url.searchParams.set("campaign","1");
     await page.goto(url.href,{waitUntil:"domcontentloaded"});
     await play();
-    await page.keyboard.press("Slash");await page.keyboard.press("x");
-    const code=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
-    await code.fill("cop6");
-    await Promise.all([page.waitForEvent("domcontentloaded"),code.press("Enter")]);
+    await page.locator("#map-button").click();
+    await page.locator("#load-game").click();
+    await Promise.all([page.waitForEvent("domcontentloaded"),
+      page.getByRole("button",{name:"Police · courtyard on foot"}).click()]);
     await play();
-    await page.waitForFunction(()=>window.__campaign?.ctx.state.flags.convoyRiding);
-    await page.evaluate(async()=>{(await import("/src/client/qa-console.ts")).startAt("police:yard");});
     await page.waitForFunction(()=>window.__campaign?.ctx.state.flags.policeAssault && !window.__campaign.ctx.state.flags.convoyRiding && window.__guards?.size>5);
     await page.evaluate(()=>{
       const ctx=window.__campaign.ctx;

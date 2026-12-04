@@ -21,7 +21,7 @@ function closeFile(ctx: CampaignContext) {
   if(ctx.state.track==="police") ctx.state.track=undefined;
   ctx.save();
 }
-/** Ferraz asks Léo to spy on an invented march over beach-kiosk licence renewals. */
+/** Bastos asks Léo to spy on an invented march over beach-kiosk licence renewals. */
 export function createPoliceRoute(): MissionRoute {
   const world=createPoliceWorld();
   function startDeparture(ctx:CampaignContext) {

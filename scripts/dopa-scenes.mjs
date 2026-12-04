@@ -25,7 +25,7 @@ try{
       await page.keyboard.press("f");
       const take=page.getByRole("button",{name:got});
       await take.waitFor();
-      assert.ok(await page.getByRole("button",{name:/Refuse the deal/}).isVisible());
+      assert.ok(await page.getByRole("button",{name:/Refuse the chief’s deal/}).isVisible());
       await page.screenshot({path:out+"-choice.jpg"});
       await take.click();
     }else await page.evaluate(()=>{const c=window.__campaign;c.objective().use(c.ctx);});
@@ -37,7 +37,7 @@ try{
         clip:document.querySelector("dialog.campaign-clip")?(document.querySelector("dialog.campaign-clip p:not([hidden])")?.textContent||"video"):"",talking:window.__campaign.talking}));
       const key=s.sub+"|"+s.clip;
       if(key!==last){last=key;if(s.sub)lines.push(s.sub);await page.waitForTimeout(400);await page.screenshot({path:`${out}-${String(++n).padStart(2,"0")}.jpg`,type:"jpeg",quality:60});console.log(n,s.cin?"CIN":"   ",s.clip,s.sub.slice(0,90));}
-      if(!s.cin&&!s.clip&&!s.sub&&!s.talking&&Date.now()-t0>3000)break;
+      if(!s.cin&&!s.clip&&!s.talking&&Date.now()-t0>3000)break;
       await page.waitForTimeout(300);
     }
     if(label==="Go to the bars"){

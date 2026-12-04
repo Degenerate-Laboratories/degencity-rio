@@ -36,7 +36,19 @@ try{
   await page.waitForFunction(()=>document.querySelector("#subtitles").textContent.includes("Forty grams"));
   await code("cop5");await page.waitForFunction(()=>window.__campaign?.objective()?.label.includes("helicopter"));
   await page.waitForTimeout(1200);await shot("muster");
-  await page.evaluate(()=>window.__gun.grant("minigun"));await page.waitForTimeout(350);await shot("hand");
+  await page.evaluate(()=>window.__gun.grant("minigun"));
+  await page.waitForFunction(()=>{
+    const receiver=window.__camera.getObjectByName("receiver");
+    return receiver && receiver.parent.getObjectByName("rotor") && window.__gun.weapons()[window.__gun.held].id==="minigun";
+  });
+  await shot("hand");
+  const rounds=await page.evaluate(()=>{
+    const g=window.__gun,eye=window.__camera.position,before=g.ammo;
+    g.shoot({x:eye.x,y:eye.y+100,z:eye.z});
+    return [before,g.ammo];
+  });
+  assert.equal(rounds[1],rounds[0]-1,"the carried Batuque fired a round");
+  console.log("Carried Batuque loaded and fired",rounds.join(" → "));
   await page.keyboard.press("f");
   await page.waitForFunction(()=>window.__campaign?.ctx.state.flags.convoyRiding);
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.policeConvoyDistance>115);
