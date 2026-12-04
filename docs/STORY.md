@@ -58,3 +58,33 @@ The staging check in `scripts/check-story-places.mjs` builds every route, measur
 - Outside the prologue, lines are timed captions. The prologue is voiced and its on-screen speakers' faces move; Act 1's do not yet.
 - The player's car is the physics race car, not the green hatchback, and rides use a separate hatchback.
 - The race is timed, not run.
+
+## Luana and Tomé: what the player must see (owner note, 2026-12-04)
+
+The owner played to the pool and could not tell why Luana goes to Tomé: "Look at me, I'm right here" was the only line.
+Her turn must be planted on the main path and said plainly at the end, not left to optional clues.
+
+**What happened.** Three months ago, while Léo worked nights, Luana met Tomé at a baile on Babilônia. He paid for the new
+roof tiles and had the "L." necklace made at the jeweller (C3). She broke it off for Léo, then didn't. The night his crew
+came she opened the door herself; Farofa was never part of her plan. She wants Alto da Coruja: a house that doesn't
+leak, and not being afraid. She still cares for Léo, which is why she steps between them.
+
+**Planted on the main path (every route):**
+1. Prologue: the heavy gold chain in the bag. Léo: "Where's this from?" Luana: "A gift. Don't start."
+2. Tomé's ransom call: Tomé says "Tell him, Lu." Luana, calm, not scared: "Just do what he says, Léo." After the call
+   Léo says to Nando: "She called him by his name."
+3. A message from Nando after the first lead is chosen: "People on the morro say Luana was at Tomé's baile in August.
+   I'm sorry, irmão."
+4. On the way to the pool on every route that reaches Alto da Coruja, a framed photo of Luana and Tomé (C11) where Léo
+   can't miss it; Léo picks it up: "August."
+
+**Said at the end (pool and helipad):**
+- Léo: "Lu. Come here. We're going home."
+- Luana: "Home? A roof that leaks?"
+- Léo: "He took you."
+- Luana: "He didn't take me, Léo. I opened the door. The tiles, the chain: he paid for all of it."
+- Léo: "And Farofa?"
+- Luana: "Farofa was never part of it. Take him."
+- Then, only if Léo raises the gun: "NO! Look at me. I'm right here."
+On the ransom route she says she's staying ("He makes me laugh, Léo. And nobody here is afraid."); on the police route
+the helipad has the same exchange before the kiss.
