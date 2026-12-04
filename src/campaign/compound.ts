@@ -7,7 +7,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import dogUrl from "../client/assets/home/dog.glb?url";
 import { CastPerson } from "../client/cast-person";
 import { ridge, mark, makeRidgeSet, compoundGate,eastGate,terrace,kennel,annex,vault,gen,dinner } from "./coruja-set";
-import { makeGuard, clearGuards, type GuardPost } from "./coruja-crew";
+import { airDefender, makeGuard, clearGuards, type GuardPost } from "./coruja-crew";
 import type {CampaignContext,MissionAction,MissionRoute,Place,ShotAsset} from "./types";
 
 export { compoundGate,eastGate,terrace,dinner } from "./coruja-set";
@@ -156,6 +156,14 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       guest.root.rotation.set(0,spot.yaw,.018*wave);
     });
   }
+  function spawnWave(ctx:CampaignContext,index:number){
+    const gate=index%2===0,skins=["coruja-rider","coruja-young","coruja-big","coruja-rider"];
+    for(let i=0;i<4;i++){
+      const [x,z,yaw]=gate?[-36+i*2,25,Math.PI]:[38,7+i*1.6,-Math.PI/2];
+      const role={...post("relief-"+(index*4+i+1),skins[i],x,z,yaw),hunt:true};
+      if(ctx.state.steps[role.key]!==0)guards.push(makeGuard(ctx,role));
+    }
+  }
   function clearPeople(){for(const b of bathers)b.dispose();bathers.length=0;clearGuards(guards);luana?.dispose();luana=undefined;}
   return {
     dogStatus:loadHound,
@@ -227,7 +235,10 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       const rival=f.rivalAssault&&ctx.state.track==="rival",police=f.policeAssault&&ctx.state.track==="police";
       const assault=rival||police;
       const within=Math.abs(ctx.player.x-ridge.x)<35.9&&Math.abs(ctx.player.z-ridge.z)<27.8;
-      const live=within&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
+      const air=!!f.airRaid&&!!ctx.raidTargets;
+      const live=(air||within&&!f.convoyRiding)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
+      // Rehydrate only surviving hunters when a player resumes in the orbit.
+      if(air)while(waves<(ctx.state.steps.raidWaves??0)){spawnWave(ctx,waves++);lastWave=clock;}
       let raised=false;
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];
@@ -243,33 +254,44 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
           continue;
         }
         if(g.post.boss && !yardSecured(ctx.state.steps) && g.p.health<600)g.p.health=600;
-        const shooting=live && !(import.meta.env.DEV && f.castVisit) && (!g.post.boss || yardSecured(ctx.state.steps));
+        const shooting=live && (!air||airDefender(g.post)&&!f.airYardClear) && !(import.meta.env.DEV && f.castVisit) && (!g.post.boss || yardSecured(ctx.state.steps));
         const guardTakingHit=g.p.health<(ctx.state.steps[g.post.key]??(g.post.boss?600:100));
-        const engaged=g.update(ctx,dt,shooting,alarm&&!f.ridgeNoiseOff,compoundBlocks);
+        const engaged=g.update(ctx,dt,shooting,air||alarm&&!f.ridgeNoiseOff,compoundBlocks);
         if(engaged)raised=true;
         if(assault && (guardTakingHit||engaged)&&!f.ridgeCommitted){f.ridgeCommitted=true;ctx.save();}
-        if(g.post.boss&&assault&&yardSecured(ctx.state.steps)&&g.p.health<=120){
+        if(!f.convoyRiding&&g.post.boss&&assault&&yardSecured(ctx.state.steps)&&g.p.health<=120){
           f.tomeKey=true;
           if(police){g.p.health=Math.max(1,g.p.health);f.tomeYielded=true;ctx.say("Tomé","All right. Call your captain. Ask him what time our boat leaves.");}
           else ctx.say("Léo","He dropped his key and ran! Luana first. Then we go after him.");
           ctx.save();
         }
       }
-      if(raised&&!alarm){
+      if(air && !f.airYardClear){
+        if(!f.raidCasualty && guards.some(g=>airDefender(g.post)&&!g.p.health)){
+          f.raidCasualty=true;ctx.say("Coruja lookout","Yard crew’s hit. Tomé?","CORUJAS");
+        }
+        if((ctx.state.steps.raidWaves??0)===4 && !guards.some(g=>airDefender(g.post)&&g.p.health>0)){
+          f.airYardClear=true;ctx.say("Pilot","Yard’s clear. I’m putting you on the pad.","POLICE");ctx.save();
+        }
+      }
+      if((raised||air)&&!alarm){
         alarm=true;
+        if(air && !waves)lastWave=clock-6;
         if(!assault&&!f.luanaMoved){
           f.luanaMoved=true;ctx.say("Tomé","You rang my bell without an invitation. Luana’s on her way to the marina. Come back when you have something to offer.");ctx.save();
-        }else ctx.say("Coruja lookout",f.ridgeNoiseOff?"I see somebody in the yard!":"Alarme! Movement in the yard!");
+        }else if(!air)ctx.say("Coruja lookout",f.ridgeNoiseOff?"I see somebody in the yard!":"Alarme! Movement in the yard!");
       }
-      // The alarm brings the relief: four waves of hunters, from the gate road and the east lane, 18 s apart.
-      if(alarm&&!f.ridgeNoiseOff&&live&&waves<4&&(clock-lastWave>18||!waves)){
-        const gate=waves%2===0,skins=["coruja-rider","coruja-young","coruja-big","coruja-rider"];
-        for(let i=0;i<4;i++){
-          const [x,z,yaw]=gate?[-36+i*2,25,Math.PI]:[38,7+i*1.6,-Math.PI/2];
-          guards.push(makeGuard(ctx,{...post("relief-"+(waves*4+i+1),skins[i],x,z,yaw),hunt:true}));
-        }
-        waves++;lastWave=clock;
-        if(waves>1)ctx.say("Coruja lookout",gate?"More of ours on the road! Box him in!":"Boys on the lane! Push him to the pool!");
+      // The alarm brings the relief: four waves of hunters, from the gate road and the east lane, at 12 s intervals during the orbit and 18 s on foot.
+      if(alarm&&(air||!f.ridgeNoiseOff)&&live&&waves<4&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
+        spawnWave(ctx,waves++);lastWave=clock;
+        if(air){
+          ctx.state.steps.raidWaves=waves;
+          if(waves===1)ctx.say("Tomé","Four to the bell. Where’s my lookout?","CORUJAS");
+          if(waves===2)ctx.say("Pinho","More coming out of the east lane. I count four.","POLICE");
+          if(waves===3)ctx.say("Coruja lookout","Another four off the road. Nobody answers from the bell.","CORUJAS");
+          if(waves===4)ctx.say("Tomé","Last crew, you’re all I’ve got. Somebody answer me.","CORUJAS");
+          ctx.save();
+        }else if(waves>1)ctx.say("Coruja lookout",waves%2?"More of ours on the road! Box him in!":"Boys on the lane! Push him to the pool!");
       }
     },
     dispose(){clearPeople();mixer?.stopAllAction();mixer=undefined;dog=undefined;dogTried=false;

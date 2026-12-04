@@ -196,7 +196,7 @@ function beginMissions(resuming=false){
       return ()=>world.removeCollider(collider,false);
     },
     ground:(x,z)=>groundHeightAt(x,z),cash:()=>wallet.cash,earn:n=>wallet.earn(n),spend:n=>wallet.spend(n),write:store,
-    notice:text=>hudView.toast(text),caption:(who,text)=>{el("subtitles").textContent=text?who.toUpperCase()+" · "+text:"";return playCampaignVoice(who,text,ambience.enabled);},
+    notice:text=>hudView.toast(text),caption:(who,text,channel)=>{el("subtitles").textContent=text?(channel?"["+channel+"] ":"")+who.toUpperCase()+" · "+text:"";return playCampaignVoice(who,text,ambience.enabled);},
     bike:()=>fleet?.bike?{x:fleet.bike.x,z:fleet.bike.z,name:"Léo’s motorcycle"}:undefined,
     dropOff(at){
       const road=region.nearbyRoad(at.x,at.z,true),seg=road.s;
@@ -215,6 +215,7 @@ function beginMissions(resuming=false){
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(dawn);parkBike();beginMissions();store();controller.setActive(true);},
     cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){document.querySelector<HTMLDialogElement>(".campaign-phone[open]")?.close();subtitle(...c.call());}})),
     openMap,openProgress:()=>{openMap();mapView(true);},travel:relocate,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
+    mountedRound:(eye,dir,muzzle)=>gun?.mountedRound(eye,dir,muzzle),
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
     shotWaiting:()=>!!missionShot?.waiting,
@@ -559,7 +560,7 @@ function frame(time: number) {
     }
   }
   story?.update(dt);
-  if(!missionShot)shotRush=false;
+  if(!missionShot||save.campaign?.flags.airRaid)shotRush=false;
   const shotDt=shotRush?dt*10:dt;
   if(!missionShot?.waiting)missions?.update(shotDt,missionShot?0:elapsed*hudView.slow);
   if(missions&&save.campaign)lighting.setHour(save.campaign.flags.courierRide?6.2:(6.2+save.campaign.minutes/60)%24);
@@ -597,7 +598,7 @@ function frame(time: number) {
   citySound.muted=!ambience.enabled||map.open;
   citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
   citySound.party(venues?.party()??raceVenues?.nearVenue?.());
-  citySound.sirens(heat?.unitList??[]);citySound.rotor(chopper?.position);
+  citySound.sirens(heat?.unitList??[]);citySound.rotor(save.campaign?.flags.convoyRiding?camera.position:chopper?.position);
   trafficSound?.update(dt,traffic.near(camera.position.x,camera.position.z,150),{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0])},!ambience.enabled||map.open);
   if(time-lastHud>150 || lastHud<0) {hud(time);lastHud=time;}
   worldTime+=dt;aqueduct.update(worldTime);harbour.update(worldTime,x,z);
@@ -761,7 +762,9 @@ window.addEventListener("keydown",event=>{
   if(!missions)return;
   if(missionShot){
     // A campaign cutscene: cut the line, stop waiting on the cast, and run the rest of it at ten times speed.
-    take();missions.skipLine(false);shotRush=true;missionShot.audioOnly=true;missionShot.waiting=false;
+    take();const skipped=missions.skipLine(false);
+    if(!skipped&&save.campaign?.flags.airRaid)missions.assist();
+    shotRush=true;missionShot.audioOnly=true;missionShot.waiting=false;
     return;
   }
   if(missions.skipLine()){take();return;}

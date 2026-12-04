@@ -1,0 +1,133 @@
+// The mission pilot flies. Léo owns the sight inside the open starboard door.
+import * as T from "three/webgpu";
+import { cityOutput } from "../client/audio-context";
+import { airframe } from "../client/chopper";
+import { batuqueModel } from "../gyms/combat/batuque-art";
+import { createWeaponArt } from "../gyms/combat/weapon-art";
+import type { CampaignContext } from "./types";
+
+const clamp = T.MathUtils.clamp;
+const fallbackModel=createWeaponArt("minigun");
+export function raidHelicopter(ctx: CampaignContext) {
+  const frame = airframe(true), body = frame.g, cradle = new T.Group();
+  body.name = "DOPA raid helicopter";
+  ctx.scene.add(body, cradle);
+  const fallback = fallbackModel.clone();
+  fallback.scale.setScalar(1.8);fallback.position.y=-.135;
+  cradle.add(fallback);
+  let rotor = fallback.getObjectByName("rotor"), disposed = false;
+  void batuqueModel(true).then(model => {
+    if (disposed) return;
+    fallback.visible = false;
+    cradle.add(model);
+    rotor = model.getObjectByName("rotor");
+  }).catch(() => {});
+  const mount = new T.Mesh(new T.CylinderGeometry(.065,.10,.62,12),frame.parts[2]);
+  mount.position.set(1.24,-.38,-.09);body.add(mount);
+  const flash = new T.Mesh(new T.OctahedronGeometry(.13), new T.MeshBasicMaterial({color:0xffd59b,toneMapped:false}));
+  flash.position.z=-1.34;cradle.add(flash);flash.visible=false;
+  const brassMat=new T.MeshStandardMaterial({color:0xd5a740,metalness:.7,roughness:.35});
+  const shellGeo=new T.CylinderGeometry(.012,.012,.065,8);
+  const brass=Array.from({length:12},()=> {
+    const mesh=new T.Mesh(shellGeo,brassMat);ctx.scene.add(mesh);mesh.visible=false;
+    return {mesh,v:new T.Vector3(),life:0};
+  });
+  const from=new T.Vector3(),to=new T.Vector3(),dir=new T.Vector3(),muzzle=new T.Vector3(),right=new T.Vector3();
+  const canvas=document.querySelector<HTMLCanvasElement>("#view")!;
+  const panel=document.createElement("div");panel.className="raid-sight";panel.hidden=true;
+  const reticle=document.createElement("i"),readout=document.createElement("output"),meter=document.createElement("meter");
+  meter.min=0;meter.max=1;meter.setAttribute("aria-label","Barrel heat");
+  readout.append(meter);panel.append(reticle,readout);document.body.append(panel);
+  const status=document.createTextNode("");readout.prepend(status);
+  const events=new AbortController(),opts={signal:events.signal};
+  let seat=false,trigger=false,az=0,elevation=0,spin=0,heat=0,hot=false,cooldown=0,kick=0,time=0,shell=0;
+  let motor:OscillatorNode|undefined,level:GainNode|undefined;
+  function stopMotor(){
+    motor?.stop();motor?.disconnect();level?.disconnect();motor=undefined;level=undefined;
+  }
+  const release=()=>{trigger=false;};
+  const suspend=()=>{release();stopMotor();};
+  const canAim=()=>seat&&!document.hidden&&!document.querySelector("dialog[open]");
+  canvas.addEventListener("mousedown",e=>{
+    if(e.button!==0||!canAim())return;
+    trigger=true;
+    if(!document.pointerLockElement)canvas.requestPointerLock?.()?.catch(()=>{});
+  },opts);
+  document.addEventListener("mousemove",e=>{
+    if(!canAim() || (!document.pointerLockElement && e.target!==canvas))return;
+    az=clamp(az-e.movementX*.002,-1.05,1.05);
+    elevation=clamp(elevation-e.movementY*.002,-.84,.84);
+  },opts);
+  window.addEventListener("mouseup",release,opts);
+  window.addEventListener("blur",suspend,opts);
+  canvas.addEventListener("blur",suspend,opts);
+  document.addEventListener("visibilitychange",suspend,opts);
+  document.addEventListener("pointerlockchange",()=>{if(!document.pointerLockElement)release();},opts);
+  function update(c:CampaignContext,dt:number,position:T.Vector3,focus:T.Vector3,aboard:boolean){
+    const dx=focus.x-position.x,dz=focus.z-position.z;
+    const facing=Math.atan2(-dz,dx);
+    body.position.copy(position);body.rotation.y=facing;
+    time+=dt;frame.rotor.rotation.y+=dt*35;frame.tail.rotation.x+=dt*47;
+    frame.beacons.forEach((b,i)=>{b.visible=Math.floor(time*4+i)%2===0;});
+    body.updateMatrixWorld();
+    body.localToWorld(from.set(.94,.62,.17));
+    const basePitch=Math.atan2(focus.y-from.y,Math.hypot(dx,dz));
+    const yaw=facing+(aboard?az:0),pitch=clamp(aboard?basePitch+elevation:-.12,-1.43,.28);
+    dir.set(Math.cos(pitch)*Math.cos(yaw),Math.sin(pitch),-Math.cos(pitch)*Math.sin(yaw));
+    right.set(-dir.z,0,dir.x).normalize();
+    body.localToWorld(cradle.position.set(1.24,-.08,-.09));
+    // The sight converges on the centre dot. Pivot the gun on the pedestal under the door.
+    to.copy(from).addScaledVector(dir,48);
+    cradle.rotation.set(pitch,yaw-Math.PI/2,0,"YXZ");
+    if(!aboard)return;
+    if(!seat){seat=true;panel.hidden=false;c.shot(from,to,1e6,undefined,true);}
+    c.carryPassenger?.(from,yaw);
+    const fighting=c.state.flags.airRaid&&!c.state.flags.airYardClear;
+    const held=trigger&&fighting&&canAim()&&!hot;
+    spin=T.MathUtils.damp(spin,held?1:0,held?5:3,dt);
+    if(spin>.04 && c.soundEnabled?.() && canAim()){
+      if(!motor){
+        const output=cityOutput();
+        motor=output.context.createOscillator();motor.type="triangle";
+        level=output.context.createGain();level.gain.value=0;
+        motor.connect(level).connect(output);motor.start();
+      }
+      const now=motor.context.currentTime;
+      motor.frequency.setTargetAtTime(38+spin*178,now,.04);
+      level!.gain.setTargetAtTime(.075*spin,now,.04);
+    }else if(motor)stopMotor();
+    if(rotor)rotor.rotation.z+=dt*(spin*75);
+    kick=Math.max(0,kick-dt*3);
+    cooldown-=dt;flash.visible=false;
+    if(held&&spin>.82){
+      // Limit catch-up work on slow frames. Input and heat follow the game clock.
+      cooldown=Math.max(cooldown,-.08);
+      cradle.localToWorld(muzzle.set(0,0,-1.32));
+      while(cooldown<=0 && !hot){
+        cooldown+=.043;
+        c.mountedRound?.(from,dir,muzzle);
+        const e=brass[shell++%brass.length];e.life=.56;e.mesh.visible=true;
+        e.mesh.position.copy(cradle.position);e.v.copy(right).multiplyScalar(1.3+Math.random()).addScaledVector(dir,.2);e.v.y=.65;
+        flash.visible=true;heat=Math.min(1,heat+.012);hot=heat>=1;kick=Math.max(.32,kick);
+      }
+    }else{
+      cooldown=0;heat=Math.max(0,heat-dt*(hot ? .25 : .18));
+      if(heat<.18)hot=false;
+    }
+    for(const e of brass)if(e.life>0){
+      e.life-=dt;e.v.y-=dt*9;e.mesh.position.addScaledVector(e.v,dt);e.mesh.rotation.z+=dt*18;e.mesh.visible=e.life>0;
+    }
+    if(kick)to.y+=Math.sin(time*95)*kick*.7;
+    meter.value=heat;
+    const line=c.state.flags.airYardClear?"Yard clear · landing":!fighting?"Observe the column":hot?"Overheated · cooling":held&&spin<.82?"Spinning up":held?"Firing":"Mouse aim · hold to fire";
+    status.data=line+"  "; panel.dataset.state=hot?"hot":fighting?"live":"observe";
+  }
+  return {update,eye:from,hit(){kick=1;},dispose(){
+    disposed=true;stopMotor();events.abort();panel.remove();
+    if(seat&&document.pointerLockElement===canvas)document.exitPointerLock();
+    for(const e of brass)e.mesh.removeFromParent();shellGeo.dispose();brassMat.dispose();
+    flash.geometry.dispose();flash.material.dispose();
+    cradle.removeFromParent();body.removeFromParent();
+    body.traverse(n=>(n as T.Mesh).geometry?.dispose());frame.parts.forEach(m=>m.dispose());
+  }};
+}

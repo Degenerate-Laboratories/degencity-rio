@@ -10,6 +10,7 @@ import {dawn, deadline, logDecision, posto} from "./save";
 import {campaignMenu, type MenuItem} from "./menu";
 import {incoming, type Ring} from "./dialogue";
 import {createCompound} from "./compound";
+import type {RadioChannel} from "./types";
 import {dropGuards} from "./coruja-crew";
 import {gondolaActive,gondolaFinale} from "./gondola";
 import {stationExit,muster} from "./police-places";
@@ -24,7 +25,7 @@ const routes:Record<Track,{name:string;about:string}>={
   money:{name:"Work for yourself",about:"Earn R$ 100,000 and buy Luana and Farofa back."},
 };
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save"> & {
-  current():CampaignState; write():void; caption(who:string,text:string):number;
+  current():CampaignState; write():void; caption(who:string,text:string,channel?:RadioChannel):number;
   dropOff(at:Place):void; bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
   openMap():void; openProgress?():void; cityContacts():MenuItem[]; quiet():boolean; shotWaiting?():boolean;
 };
@@ -32,7 +33,7 @@ const dist=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function startCampaign(h:Hooks) {
   const routesById:Record<Track,MissionRoute>={police:createPoliceRoute(),rival:createRivalRoute(),money:createMoneyRoute()};
   const warning=ridgeWarning(),clues=createClues(),compound=createCompound(),gondola=gondolaFinale(), systems=[clues,compound,...Object.values(routesById)];
-  type Line={who:string;text:string;run?:undefined}|{run:(done:()=>void)=>void};
+  type Line={who:string;text:string;channel?:RadioChannel;run?:undefined}|{run:(done:()=>void)=>void};
   const queued:Line[]=[],phoneLines:Line[]=[];
   let holding=false,closeClip:(()=>void)|undefined; // a cue in progress, and the clip on screen
   let recordingCall=false,waitingReply=false;
@@ -43,12 +44,14 @@ export function startCampaign(h:Hooks) {
   let pendingHold:{action:MissionAction;left:number}|undefined;
   const menu=campaignMenu(()=>{h.pause(!!closeFilm||menu.open);if(!menu.open)waitingReply=false;});
   const state=()=>h.current();
-  function say(who:string,text:string){
+  function say(who:string,text:string,channel?:RadioChannel){
     if(!text)return;
-    (recordingCall?phoneLines:queued).push({who,text});
+    (recordingCall?phoneLines:queued).push({who,text,channel});
   }
-  function speak(who:string,text:string){
-    talking=Math.max(2.5,h.caption(who,text),.35*text.split(/\s+/).length+.8);
+  function speak(who:string,text:string,channel?:RadioChannel){
+    const words=text.split(/\s+/).length;
+    const captionSeconds=channel?Math.max(2,words*.29+.45):Math.max(2.5,words*.35+.8);
+    talking=Math.max(h.caption(who,text,channel),captionSeconds);
   }
   const note=(id:string,text:string)=>{(state().notes??={})[id]=text;};
   const ctx:CampaignContext={
@@ -288,7 +291,7 @@ export function startCampaign(h:Hooks) {
       }
       if(talking<=0&&!calls.ringing&&!holding){
         const line=lines[0];
-        if(line&&!line.run){lines.shift();speak(line.who,line.text);}
+        if(line&&!line.run){lines.shift();speak(line.who,line.text,line.channel);}
         else if(calls.connected&&!waitingReply)calls.finish();
       }
     }
@@ -337,6 +340,7 @@ export function startCampaign(h:Hooks) {
   function assist(){
     const s=state();
     if(s.ending||menu.open||closeFilm)return false;
+    if(s.flags.airRaid && !s.flags.airYardClear)return dropGuards(h.player.x,h.player.z,true);
     if(s.opening==="bike"){chooseDriver();return true;}
     const action=objective();
     if(!action)return false;
@@ -374,6 +378,6 @@ export function startCampaign(h:Hooks) {
       const deck=gondola.heightAt(x,z);if(deck!==undefined)return deck;
       for(const s of systems){const y=s.heightAt?.(x,z,from);if(y!==undefined)return y;}
     },
-    dispose(){closeFilm?.();closeFilm=undefined;closeClip?.();gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
+    dispose(){closeFilm?.();closeFilm=undefined;closeClip?.();h.caption("","");gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
   };
 }

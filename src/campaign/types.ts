@@ -3,6 +3,8 @@ import type { Scene } from "three/webgpu";
 export type Place = { x: number; z: number; name: string };
 export type {EndingCutId as Ending} from "./ending-film";
 import type {EndingCutId as Ending} from "./ending-film";
+export type RadioChannel = "POLICE" | "CORUJAS";
+export type Point3 = {x:number;y:number;z:number};
 export type Track = "police" | "rival" | "money";
 export type ShotAsset = () => "ready" | "loading" | "failed";
 export interface CampaignState {
@@ -29,7 +31,7 @@ export interface CampaignContext {
   earn(amount:number):void;
   spend(amount:number):boolean;
   notice(text:string):void;
-  say(speaker:string,text:string):void;
+  say(speaker:string,text:string,channel?:RadioChannel):void;
   sayNow?(speaker:string,text:string):void;
   offerCall?(id:string,who:string,subject:string,...lines:string[]):void;
   cancelCall?(id:string):void;
@@ -44,6 +46,8 @@ export interface CampaignContext {
   wanted?(stars:number):void;
   arm?():void;
   soundEnabled?():boolean;
+  raidTargets?:{eye:Point3;van:Point3;hit():void};
+  mountedRound?(eye:Point3,direction:Point3,muzzle:Point3):void;
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
   endShot?():void;
   compoundDog?:ShotAsset;

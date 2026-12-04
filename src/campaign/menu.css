@@ -11,3 +11,12 @@
 .campaign-call small,.campaign-call strong{display:block}.campaign-call small{color:#e7d5a7;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.campaign-call strong{font-size:1.05rem}
 .campaign-call .call-actions{grid-column:1/-1;display:flex;gap:.4rem}.call-actions button{pointer-events:auto;padding:.35rem .6rem;font-size:.8rem}.call-actions button:first-child{background:#e5c277;color:#172923}
 .campaign-call[data-phase=connected]{border-color:#95cba0}.campaign-call[data-phase=connected] .call-icon{color:#b6e5ba}
+
+.raid-sight{position:fixed;inset:0;pointer-events:none;color:#fff4d5;text-shadow:0 1px 3px #151a17}
+.raid-sight i{position:absolute;top:50%;left:50%;width:12px;height:12px;transform:translate(-50%,-50%);border:1px solid #fff4d5;border-radius:50%;box-shadow:0 0 0 1px #17231fb0}
+.raid-sight i::after{content:"";position:absolute;inset:5px;background:white}
+.raid-sight output{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;padding:.45rem .8rem;background:#16231ee8;border-radius:.2rem;font:600 .88rem system-ui}
+.raid-sight meter{width:5rem;accent-color:#eed17e}
+.raid-sight[data-state=observe] i,.raid-sight[data-state=observe] meter{display:none}
+.raid-sight[data-state=hot] output{color:#ffb383}
+body:has(dialog[open]) .raid-sight{visibility:hidden}

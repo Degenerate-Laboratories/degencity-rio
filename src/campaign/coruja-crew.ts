@@ -1,15 +1,21 @@
 // Combatants use the same cast, hit zones and injury system as street actors.
 // All timers and damage here are game tuning for the fictional compound.
+import * as T from "three/webgpu";
 import { CastPerson } from "../client/cast-person";
 import { createWeaponArt } from "../gyms/combat/weapon-art";
 import type { CampaignContext, Place } from "./types";
 
 export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean };
+// The marked outdoor posts cover the yard. The house and Tomé stay for the terrace assault.
+const exposed=new Set(["bell","cars","yard","hall","tower","approach-left","approach-right","roof-lookout"].map(n=>"ridge-"+n));
+export const airDefender=(post:GuardPost)=>!!post.hunt||exposed.has(post.key);
+const markerShape=new T.ConeGeometry(.36,.62,4).rotateZ(Math.PI);
+const markerInk=new T.MeshBasicMaterial({color:0xffcf71,toneMapped:false});
 const standing=new Set<{p:CastPerson;post:GuardPost}>();
 if(import.meta.env.DEV)Object.assign(globalThis,{__guards:standing}); // read by scripts/combat-check.mjs
 /** Playtest: put down the gunmen near the player. The boss is left until his crew has gone, then brought to yielding. */
-export function dropGuards(x:number,z:number){
-  const near=[...standing].filter(g=>g.p.health>0&&Math.hypot(g.post.x-x,g.post.z-z)<120);
+export function dropGuards(x:number,z:number,airOnly=false){
+  const near=[...standing].filter(g=>g.p.health>0&&(!airOnly||airDefender(g.post))&&Math.hypot(g.post.x-x,g.post.z-z)<120);
   const crew=near.filter(g=>!g.post.boss);
   for(const g of crew.length?crew:near)g.p.health=g.post.boss?100:0;
   return near.length>0;
@@ -18,6 +24,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
   const p=new CastPerson(post.skin,"coruja",ctx.scene,post.x*.31);
   p.root.position.set(post.x,ctx.ground(post.x,post.z)+(post.height??0),post.z);
   p.root.rotation.y=post.yaw;p.gesture="rifleAim";
+  const marker=new T.Mesh(markerShape,markerInk);marker.name="raid-marker";marker.position.y=2.7;marker.visible=false;p.root.add(marker);
   const max=post.boss?600:100;
   p.health=Math.max(0,Math.min(max,ctx.state.steps[post.key]??max));
   if(!p.health)p.pose="ko";
@@ -29,6 +36,8 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
   const mobile=!post.height; // a man on a roof holds his perch
   let goal:{x:number;z:number}|undefined, down=0, stagger=0, lost=0, recoil=0;
   function update(ctx:CampaignContext,dt:number,active:boolean,alert:boolean,blocked:(x:number,z:number,r:number)=>boolean) {
+    const air=ctx.raidTargets;
+    marker.visible=!!air && active && p.health>0;
     const at=p.root.position;
     const hit=p.health<lastHealth;
     if(p.health!==lastHealth){
@@ -63,10 +72,10 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
       }
     }
     const dayHour=((ctx.state.minutes+372)/60)%24;
-    const range=alert?70:post.height?70:dayHour<6||dayHour>=19?20:40;
+    const range=air?105:alert?70:post.height?70:dayHour<6||dayHour>=19?20:40;
     const cone=Math.cos(p.root.rotation.y)*dz+Math.sin(p.root.rotation.y)*dx;
     let sees=r<range&&(alert||cone>r*.5||hit);
-    const playerY=ctx.ground(ctx.player.x,ctx.player.z)+1.25;
+    const playerY=air?.eye.y??ctx.ground(ctx.player.x,ctx.player.z)+1.25;
     if(sees){
       for(let d=1.25;d<r-.4;d+=1.3){
         if(at.y+1.35+(playerY-at.y-1.35)*d/r>ctx.ground(at.x+dx*d/r,at.z+dz*d/r)+3.3)continue;
@@ -92,9 +101,14 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
     if(wait<=0){
       wait=(post.boss?1.1:1.7)+(post.x%1)*.3;
       const aim=(!ctx.state.flags.rivalAssault||Math.random()>(ctx.state.flags.rivalSix ? .65 : .53))&&Math.random()<Math.max(.14,.72-r*.012);
-      const to={x:ctx.player.x+(aim?0:2.7),y:playerY+(aim?0:.8),z:ctx.player.z+(aim?0:1.4)};
+      let to={x:ctx.player.x+(aim?0:2.7),y:playerY+(aim?0:.8),z:ctx.player.z+(aim?0:1.4)};
+      if(air && !ctx.state.flags.raidVanHit){
+        to=air.van;ctx.state.flags.raidVanHit=true;
+        ctx.say("Pinho","Fire from the yard! Down in the back!","POLICE");
+        ctx.say("Van driver","My windscreen! We’re still here, Coronel.","POLICE");
+      }else if(air && aim)air.hit();
       ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},to);
-      if(aim)ctx.hurt?.(post.boss?12:5);
+      if(aim&&!air)ctx.hurt?.(post.boss?12:5);
       p.pose="fire";p.gesture="rifleFire";
       recoil=.3;
     }

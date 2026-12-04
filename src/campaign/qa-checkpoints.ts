@@ -12,7 +12,7 @@ import {policeMusterMinutes, Step as PoliceStep} from "./police";
 import {yachtQuay} from "./police-world";
 import type {Place,Track} from "./types";
 import {dudaStand, openingKerb, jeweller, leadPlaces} from "./clues";
-import {cell, firstPost, secondPost, rally, interview, marchStart, muster, stationExit, supportVan} from "./police-places";
+import {cell, firstPost, secondPost, rally, interview, marchStart, helicopterDoor, stationExit, supportVan} from "./police-places";
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
 export const qaScenes=["0.01","0.02","0.03","0.04","0.05","0.06","0.07","0.08"] as const;
@@ -86,13 +86,14 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "police:listen2":police(secondPost,PoliceStep.ListenTwo);campaign.steps.policeTrust=1;break;
     case "police:phone":police(rally,PoliceStep.Phone);campaign.steps.policeTrust=2;break;
     case "police:report":police(rally,PoliceStep.ReportBack);campaign.steps.policeTrust=5;campaign.flags.policeWarned=true;break;
-    case "police:follow":police(muster,PoliceStep.Convoy);break;
+    case "police:follow":police({...helicopterDoor,z:helicopterDoor.z+3},PoliceStep.Convoy);break;
     case "police:cell":police(cell,PoliceStep.Cell);campaign.flags.policeDetained=true;break;
     case "march":police(marchStart,PoliceStep.Truck);break;
     case "police:choice":police(supportVan,PoliceStep.Choice);campaign.steps.policeTrust=5;break;
-    case "police:convoy":police(muster,PoliceStep.Muster);break;
+    case "police:convoy":police({...helicopterDoor,z:helicopterDoor.z+3},PoliceStep.Muster);break;
     case "police:raid":
-      police(compoundGate,PoliceStep.Assault);break;
+      police(compoundGate,PoliceStep.Convoy);
+      Object.assign(campaign.flags,{convoyRiding:true,raidGateStart:true,ridgeCommitted:true,raidScanner:true,convoyRadio:true,convoyGate:true});break;
     case "ending:yacht":
       policeAfterTerrace(yachtQuay,PoliceStep.Party);
       Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});break;
