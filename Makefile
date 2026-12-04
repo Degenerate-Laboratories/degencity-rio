@@ -366,3 +366,7 @@ check-police-ending:
 
 check-deadline:
 	DEADLINE_PORT=$(PORT) node scripts/deadline-check.mjs $(ARGS)
+
+.PHONY: check-ending-narrator
+check-ending-narrator:
+	node scripts/check-ending-narrator.mjs $(ARGS)
