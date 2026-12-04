@@ -165,7 +165,8 @@
           "cards": [
             {
               "at": 0,
-              "text": "Later that night…"
+              "text": "Later that night…",
+              "length": 6.655
             }
           ]
         },
