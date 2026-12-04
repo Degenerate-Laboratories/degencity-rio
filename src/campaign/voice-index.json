@@ -7,13 +7,33 @@
   "4ed261423d78c15d.ogg",
   2.25
  ],
+ "Coruja lookout|Another four off the road. Nobody answers from the bell.": [
+  "636dd6eb2e9c8d79.ogg",
+  3.21
+ ],
  "Coruja lookout|Back down the road. The gate stays shut. Hands up if you're staying.": [
   "bb5e49891476e02e.ogg",
   3.91
  ],
+ "Coruja lookout|Boys on the lane! Push him to the pool!": [
+  "1ff185cc6e73ecf1.ogg",
+  2.09
+ ],
  "Coruja lookout|I see somebody in the yard!": [
   "ef9803e6da5f5b02.ogg",
   1.77
+ ],
+ "Coruja lookout|More of ours on the road! Box him in!": [
+  "216385b5191902aa.ogg",
+  2.57
+ ],
+ "Coruja lookout|Tomé, that blue pickup just turned off Gustavo Sampaio. There’s a bird over it.": [
+  "e29cd062d7f8d0ee.ogg",
+  4.01
+ ],
+ "Coruja lookout|Yard crew’s hit. Tomé?": [
+  "2b82fc7cf858efef.ogg",
+  1.93
  ],
  "Dani|He brought back someone's flip-flop. Then the other one. Poor guy had to follow him all the way up.": [
   "cc2f30a8a16a5cb8.ogg",
@@ -103,13 +123,13 @@
   "e37cea550198602c.ogg",
   4.41
  ],
- "Duda|Signed and paid. Another box is waiting at the Farol, or phone me for a different job.": [
-  "aaf8c2588ee7d3fc.ogg",
-  6.11
+ "Duda|That siren's in your key, maestro. Lose the stars before you knock on Duvivier.": [
+  "045d5beb3078661b.ogg",
+  5.21
  ],
- "Duda|That’s the hundred. Your money, your decision. Call Tomé from the phone when you’re ready.": [
-  "fde502cf459bd1b8.ogg",
-  5.01
+ "Duda|That's them! Sidearm in the drawer. Hold them off or grab your wheels. Bring the till home.": [
+  "2cf300c0e6d12519.ogg",
+  6.61
  ],
  "Duda|The armoured pickup stops on Atlântica at ten and at three. The payout is under police watch.": [
   "88c550effdc643b8.ogg",
@@ -139,13 +159,49 @@
   "80221904ce4a9f74.ogg",
   5.01
  ],
+ "Ferraz|Bom dia. It’s Sunday, so you get me. Capitão Ferraz. Sit if you want, the chairs don’t bite.": [
+  "5bae5c83d7e4d248.ogg",
+  6.41
+ ],
  "Ferraz|Capitão Ferraz. Who else has seen that chain?": [
   "9dd4772a6291bea2.ogg",
   3.21
  ],
+ "Ferraz|Heavy. Who gives a girl from the morro a chain like this?": [
+  "b3278e71e10dab66.ogg",
+  4.21
+ ],
+ "Ferraz|I watched you walk in. Pinho, put him in the cell. Let him think about what he carries.": [
+  "e57a99b3411fae49.ogg",
+  5.61
+ ],
+ "Ferraz|I’ve got the window seat in the first van. Save me the walk up those stairs.": [
+  "1021eff84f3f42eb.ogg",
+  5.01
+ ],
  "Ferraz|Loyalty. Good. Stick with that answer when someone else asks.": [
   "30b5111654b2b546.ogg",
   5.01
+ ],
+ "Ferraz|Rua Gustavo Sampaio, in Leme. Seventeen hundred on day two. Bastos leaves on the minute.": [
+  "c331c2f3cc0cff69.ogg",
+  5.81
+ ],
+ "Ferraz|Tomé doesn’t come to doors. Tomé sends boys.": [
+  "4d32427efe00604c.ogg",
+  4.01
+ ],
+ "Ferraz|Trafficking. In my station. On a Sunday.": [
+  "1e575820fd5cff4e.ogg",
+  3.71
+ ],
+ "Ferraz|Wait. I know you. Nando’s friend. The one with the motorcycle. You look like you slept in a ditch.": [
+  "97cb504ed289758e.ogg",
+  7.61
+ ],
+ "Ferraz|We’ll ask. First a statement, so it’s on paper. Pinho, take him in the back. Get him some water.": [
+  "356e940883519846.ogg",
+  7.21
  ],
  "Ferraz|You heard a crowd singing. I asked for evidence. Find another way up that hill.": [
   "0581055cafb93646.ogg",
@@ -171,10 +227,6 @@
   "afa28917a32ff48b.ogg",
   8.81
  ],
- "Léo|And Luana?": [
-  "3ac8c8ed54dd6994.ogg",
-  0.97
- ],
  "Léo|And if I pay? Who's paying me a hundred grand by tomorrow?": [
   "7183c39dff8bed23.ogg",
   3.91
@@ -182,6 +234,10 @@
  "Léo|And if I say no?": [
   "0a6a05c5800cd3da.ogg",
   1.69
+ ],
+ "Léo|Bom dia. I need to report something. Is there someone I can talk to?": [
+  "17df987db6268321.ogg",
+  4.71
  ],
  "Léo|Cabo Jair. Evidence 7714. Signed out by Ferraz. There's nothing on the hook.": [
   "d4b4f6ea1d3205cd.ogg",
@@ -227,6 +283,10 @@
   "1dd7de0023752ffb.ogg",
   2.25
  ],
+ "Léo|I didn’t sleep. My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.": [
+  "b38d05f2c6c9f911.ogg",
+  8.11
+ ],
  "Léo|I keep thinking I could just ride in and bring them home.": [
   "3f589ca484f86404.ogg",
   3.31
@@ -254,6 +314,10 @@
  "Léo|I've got it. Half the entries say F. A boat at the marina. Ferraz wants his own accounts back.": [
   "9469e06d82973da3.ogg",
   7.01
+ ],
+ "Léo|I’ll stand. Thank you.": [
+  "c85df88eb4d81b37.ogg",
+  1.93
  ],
  "Léo|I’m leaving him his phone. There’s a kid watching.": [
   "392e877bbe7454ef.ogg",
@@ -295,10 +359,6 @@
   "84eaf6e638cf40dc.ogg",
   3.21
  ],
- "Léo|My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.": [
-  "c8a5e1326bda3afe.ogg",
-  6.81
- ],
  "Léo|Mãe. You're on speaker.": [
   "2959eab9e3d5ed76.ogg",
   2.01
@@ -306,6 +366,10 @@
  "Léo|Nando, give me Aurélio's name again. I want to hear what he asks for.": [
   "34cac1bcaab71ea4.ogg",
   4.51
+ ],
+ "Léo|Nando’s scanner fits the march recorder. Hear that second voice? That’s their channel.": [
+  "5843711715696fad.ogg",
+  5.11
  ],
  "Léo|No code. This old dial’s got to catch eventually. Stay close.": [
   "f4d8e048c05dd7b7.ogg",
@@ -343,6 +407,10 @@
   "d2211eca01def84b.ogg",
   2.97
  ],
+ "Léo|Ten. Beto! I can see the other two under your arm!": [
+  "757b7fc9e9d7d58d.ogg",
+  4.01
+ ],
  "Léo|That's my hand. All right. I'll make the calls.": [
   "0b10a8a368b2eee8.ogg",
   3.31
@@ -366,10 +434,6 @@
  "Léo|The safe opens from inside the office.": [
   "a35928d0fb5f75a8.ogg",
   2.81
- ],
- "Léo|The tank goes first?": [
-  "58a8ec29dc5c0b0a.ogg",
-  1.69
  ],
  "Léo|The whole avenue heard that alarm.": [
   "1a6b60d44b2a70e3.ogg",
@@ -479,6 +543,10 @@
   "6d2e3534d679349c.ogg",
   6.01
  ],
+ "Nando|Four jobs, vinte e cinco mil each. Twenty for the collector. The pickup comes at ten and three. See? Even their secrets keep office hours.": [
+  "b5030a0141397555.ogg",
+  9.41
+ ],
  "Nando|Fuel gauge still lying to you?": [
   "00ce17f14453db8f.ogg",
   1.93
@@ -486,14 +554,6 @@
  "Nando|Gustavo Sampaio is in Notes. Early is good. Late is alone.": [
   "60cab6fa2abf6c23.ogg",
   5.21
- ],
- "Nando|Half this street knows your name. The other half knows how much you owe.": [
-  "8816ad2ce2888bdc.ogg",
-  4.31
- ],
- "Nando|Hear that? Somebody’s late for rehearsal. So are you, if Duda’s asking.": [
-  "b11a565f63269a19.ogg",
-  5.11
  ],
  "Nando|Hey, did he really pick thirteen? Every raffle, same number. That's not luck. That's a subscription.": [
   "efb8b1110484eb1d.ogg",
@@ -519,14 +579,6 @@
   "43e6109fcaa7705b.ogg",
   7.21
  ],
- "Nando|I used to carry costumes down here. Six sequins in the morning, four by the time you hit the beach.": [
-  "e03b77ca4ba9679e.ogg",
-  5.71
- ],
- "Nando|If this was my bike the left mirror would already be singing along. How’s your box?": [
-  "18d9ece28fc49ccd.ogg",
-  5.31
- ],
  "Nando|If we go to Ferraz, keep hold of the chain till he gives you a case number. I can introduce you to Aurélio instead. He grew up with half that hill.": [
   "26c6a98541825ebb.ogg",
   8.71
@@ -546,10 +598,6 @@
  "Nando|Morning, dona. I'm the one who hung them up. You can blame me.": [
   "6344692224212e82.ogg",
   4.01
- ],
- "Nando|My mãe sewed costumes one January. We found glitter in the feijão until June.": [
-  "5839e2af8ee265e5.ogg",
-  5.91
  ],
  "Nando|Now you sound like yourself again.": [
   "5bab707b6d287509.ogg",
@@ -571,10 +619,6 @@
   "80786fe607de8ddc.ogg",
   6.01
  ],
- "Nando|Six addresses, vinte e cinco mil each. Twenty for the collector. The pickup comes at ten and three. See? Even their secrets keep office hours.": [
-  "81b0a427f0d1fbd6.ogg",
-  10.01
- ],
  "Nando|Tabajaras. The bar with the plastic chairs. He used to carry my avó's shopping up the hill.": [
   "80e75f6bf16d0a69.ogg",
   6.41
@@ -590,10 +634,6 @@
  "Nando|That gate squeaks louder than my aunt’s TV. Easy, irmão.": [
   "e640c4e2a97c1a73.ogg",
   4.31
- ],
- "Nando|That last corner smells like coffee even in the rain. Keep your eyes on the number.": [
-  "64d5375d21b0c402.ogg",
-  5.11
  ],
  "Nando|The vans left Oswaldo Seabra at eight.": [
   "91c5e9452af6055d.ogg",
@@ -627,6 +667,10 @@
   "0c9d540b1308accf.ogg",
   2.57
  ],
+ "Pinho|Boots down. I’ve got Farofa’s side. Go find Luana.": [
+  "7e5386f03b7de58b.ogg",
+  3.91
+ ],
  "Pinho|Chief wants to talk. Come to the bars.": [
   "42fa6d360307e7f5.ogg",
   2.57
@@ -635,21 +679,53 @@
   "891214ca129f78ff.ogg",
   5.01
  ],
+ "Pinho|Fire from the yard! Down in the back!": [
+  "0be55f26af923119.ogg",
+  2.25
+ ],
  "Pinho|First stop, coconut cart. Keep the recorder running.": [
   "7a16b989580dd631.ogg",
+  3.11
+ ],
+ "Pinho|Funny place to keep forty grams, irmão. Your back pocket.": [
+  "edafd74cf267157a.ogg",
   3.11
  ],
  "Pinho|Gate’s open. Ferraz wants Tomé on his feet.": [
   "93d4ea84425fa82b.ogg",
   2.89
  ],
+ "Pinho|I can see your shoes from the pickup, Léo. Tie that left one.": [
+  "e06aff861eb2aef0.ogg",
+  3.41
+ ],
+ "Pinho|More coming out of the east lane. I count four.": [
+  "ec2d3875e9cf56c9.ogg",
+  3.61
+ ],
+ "Pinho|Name, address, what they took. Slowly. I type with two fingers.": [
+  "95894fce7f2e91cf.ogg",
+  5.81
+ ],
+ "Pinho|Stand up. Arms out. Everybody gets searched. It’s not personal.": [
+  "8f26393827fa6dd3.ogg",
+  4.41
+ ],
  "Pinho|The convoy left. You had the time and the place.": [
   "d2c125c8bfd2b67d.ogg",
   2.73
  ],
+ "Pinho|The dog goes in the statement? Fine. The dog goes in the statement.": [
+  "7b3dfbafe095284b.ogg",
+  4.21
+ ],
  "Pinho|Then take our parcel to the blue van.": [
   "b9cd21658f9f8945.ogg",
   1.77
+ ],
+ "Pinho|This way, irmão.": [
+  "6750f1cae28fe06c.ogg",
+  0.97
  ],
  "Pinho|Three hours later and still a comedian. Out.": [
   "9c0ac9b8389074cc.ogg",
@@ -670,6 +746,10 @@
  "Rider|Here. The bell does work. He just likes to make you wait.": [
   "643cddf1363c9329.ogg",
   3.41
+ ],
+ "Rider|No fare. Boss covered it. Watch the sea till we turn uphill. Then it’s houses to the gate.": [
+  "b9d7d7eeb162937b.ogg",
+  4.71
  ],
  "Rider|Park that and get in. I’m paid for one fare.": [
   "7880cbce56c9f816.ogg",
@@ -783,9 +863,21 @@
   "6efd329bd682b13b.ogg",
   3.61
  ],
+ "Tomé|Four to the bell. Where’s my lookout?": [
+  "c74bf1529b39b96a.ogg",
+  2.65
+ ],
+ "Tomé|Get away from the gate. You’ll hear me better from the yard.": [
+  "391883adb47613c9.ogg",
+  3.41
+ ],
  "Tomé|He doesn't like me much. She asked for water for him before she'd take a glass herself. We'll take good care of her. I promise.": [
   "48110ff6f96b9d5f.ogg",
   8.41
+ ],
+ "Tomé|Last crew, you’re all I’ve got. Somebody answer me.": [
+  "bf6d9539e62269f6.ogg",
+  4.21
  ],
  "Tomé|Leave your motor outside. Come to the bell.": [
   "772dbc5af3af6ed3.ogg",
