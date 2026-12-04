@@ -104,7 +104,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     if (shot !== s) {
       shot = s; overlay.dataset.scene = s.id; action.textContent = s.action;
       currentVideo = s.clip?.src ?? ""; video.pause();
-      clipStarted=false;clipLastTime=0;clipProgressAt=performance.now();
+      clipStarted=false;clipLastTime=0;clipProgressAt=0;
       visibleClip(false);
       if (currentVideo && !rejectedClips.has(currentVideo)) {
         video.src = base + currentVideo; video.load();
@@ -118,7 +118,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     const finishing = fade>0 && clipStarted && !video.ended;
     if (clip && !rejectedClips.has(clip.src) && local >= clip.at && (local < clipEnd || finishing)) {
       const target=local-clip.at;
-      if(video.currentTime!==clipLastTime){
+      if(!clipProgressAt || video.currentTime!==clipLastTime){
         clipLastTime=video.currentTime;clipProgressAt=performance.now();
       }
       if(running && video.readyState>=2 && video.paused && !video.ended){
@@ -175,7 +175,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       }
     }
     if (closed || running) return;
-    started = performance.now(); running = true; overlay.dataset.state = "playing";
+    started = performance.now(); clipProgressAt=0; running = true; overlay.dataset.state = "playing";
     showStatus(""); play.textContent = "Pause"; tick();
   }
   function visibility() { if (document.hidden) pause(); }
@@ -185,7 +185,9 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     const t = time(), after = (start: number) => start > t + .05;
     const to = Math.min(cut.lines.find(l => after(l.start))?.start ?? endTime, cut.scenes.find(s => after(s.start))?.start ?? endTime);
     if (to >= endTime) { done(); return; }
-    if (silent) { elapsed = to; started = performance.now(); } else audio.currentTime = to;
+    // Media clocks may round a seek just below the requested scene boundary.
+    const inside = Math.min(to + .001, endTime);
+    if (silent) { elapsed = inside; started = performance.now(); } else audio.currentTime = inside;
     paint();
   }
   function keys(e: KeyboardEvent) {
