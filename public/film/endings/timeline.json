@@ -281,7 +281,7 @@
       "id": "rival-kill",
       "title": "The Chair",
       "duration": 147.3642,
-      "audio": "audio/rival-kill-b8288833a6fa0fca.ogg",
+      "audio": "audio/rival-kill-aaa1cf89e05de4e6.ogg",
       "lines": [
         {
           "who": "Seu Aurélio",
@@ -295,7 +295,7 @@
           "text": "The hill never belonged to Tomé. It belonged to whoever sat in that chair.",
           "start": 17.34,
           "end": 22.3555,
-          "mouth": "005a87aaa9989869974a6357567754203200452444211000000000000002742699987877622975889999426610046621432333100014533211000000"
+          "mouth": "00ce99ffecaaee7d63cadfdcc9348259ea9cccb97400000000000000009f82fedffdda57a5cffea6a543ac964a988520276fb9854330000000000000000000"
         },
         {
           "who": "Léo",
@@ -316,7 +316,7 @@
           "text": "Luana waited for the last man to step back. Then she went to the chair.",
           "start": 33.8255,
           "end": 38.9804,
-          "mouth": "059a998788788975baaba585210032645788861002555555104200007710018642100000000000000000289888424998888512a567100078643211000000"
+          "mouth": "03cfbffeddca4bffe659323a4adcffcca7444ddca77566532ea3006fc96530100000000000000000000028fdace87dfafc72597d9374ec7555420000000000000"
         },
         {
           "who": "Luana",
@@ -337,7 +337,7 @@
           "text": "For six months the two crews brought their money to the same desk.",
           "start": 52.6004,
           "end": 56.5478,
-          "mouth": "004ba313a83213a989741100128312a9311599974325a98315975578777610331320018666631585310000000000000"
+          "mouth": "004c966f73668ffc952233000004749cffb554edca87306fd8206a97adbbb8736948743c997757bb8444441000000000000"
         },
         {
           "who": "Luana",
@@ -365,7 +365,7 @@
           "text": "Three places set. By morning there was nobody left to clear the table.",
           "start": 86.8277,
           "end": 91.5182,
-          "mouth": "0008aaba534aab8621661000552100000000000000001676569a997a75487755215679584a868864100210017652121001344211100000000"
+          "mouth": "0287ffbc23dfec549c5444f9740010000000000000000000001ffdacffffebb97ebbd8ffddaa7ca9cca620574a3ede747267fcd586442000000000"
         },
         {
           "who": "Léo",
@@ -407,7 +407,7 @@
           "text": "The following summer you could see half of Rio from Léo’s chair. Nobody came up to visit.",
           "start": 115.2771,
           "end": 121.175,
-          "mouth": "0037129987978767411887568775556300540001556547883116325789898782005435889988831000187521000000000000257866888841187536721027339831110000000000"
+          "mouth": "008c58fddea887555ecdc971003ec7f755dfc96afdc72a946cfedca88522deecdba96656058bb9964540000000000000005bfff9f9ed656fdde8106b99fc665321000000000000000000"
         },
         {
           "who": "Luana",
@@ -482,7 +482,8 @@
           "cards": [
             {
               "at": 0,
-              "text": "SIX MONTHS LATER"
+              "text": "SIX MONTHS LATER",
+              "length": 5.6473
             }
           ],
           "black": true,
@@ -549,7 +550,8 @@
           "cards": [
             {
               "at": 0,
-              "text": "THE FOLLOWING SUMMER"
+              "text": "THE FOLLOWING SUMMER",
+              "length": 7.4979
             }
           ],
           "black": true,
@@ -596,7 +598,7 @@
       "id": "rival-spare",
       "title": "Home with Farofa",
       "duration": 42.9162,
-      "audio": "audio/rival-spare-35b1e5331756c671.ogg",
+      "audio": "audio/rival-spare-aa3530eb32e28aed.ogg",
       "lines": [
         {
           "who": "Luana",
@@ -610,7 +612,7 @@
           "text": "Léo took Farofa back down the hill. He left the light on in Santa Marta.",
           "start": 13.76,
           "end": 18.3576,
-          "mouth": "04abbaa832196111298999412532576211264443453566322100000000689a8211688999a8776544553001554124345440001110000000"
+          "mouth": "0fffecad854c2228edffc72a831fc7202ecb986554fcb644200000000000000001fffe930acacdbc54b88767444d984557aaa93464331000000"
         },
         {
           "who": "Léo",
