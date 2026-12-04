@@ -41,6 +41,10 @@ body:has(.story-objective:not(:empty)) #toasts{top:162px}
 .story-film:empty{display:none}
 .story-film{position:absolute;inset:0;background:#000;display:grid;place-items:center}
 .story-film video,.story-film img{width:100%;height:100%;object-fit:cover}
+@media (prefers-reduced-motion:no-preference){
+  .story-film video{animation:story-film-in .35s ease-out}
+}
+@keyframes story-film-in{from{opacity:0}to{opacity:1}}
 .story-film .shot{max-width:min(80%,40em);padding-bottom:18vh;font:italic 400 clamp(1rem,1.8vw,1.4rem)/1.5 Georgia,serif;color:#cfc8b4;text-align:center}
 
 .story-loading { position:absolute; inset:0; background:#100f0d; }

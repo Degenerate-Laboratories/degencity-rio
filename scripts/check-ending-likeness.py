@@ -35,7 +35,8 @@ def sheet(path):
     frames.update(round(t * count / seconds) for t in range(1, int(seconds) + 1)
                   if round(t * count / seconds) < count)
     frames = sorted(frames)
-    width = 320
+    compare_early = args.references and path.stem in early
+    width = 640 if compare_early else 320
     height = round(width * stream["height"] / stream["width"])
     rows = (len(frames) + 3) // 4
     image = Image.new("RGB", (width * 4, 28 + rows * (height + 24)), "#18202a")
@@ -56,7 +57,7 @@ def sheet(path):
         image.paste(frame, (x, y))
         draw.text((x + 6, y + height + 2), f"{seconds*n/count:.2f} s   frame {n}", font=font)
     image.save(out / (path.stem + ".jpg"), quality=94)
-    if args.references and path.stem in early:
+    if compare_early:
         # The empty doorway in p04 is a framing reference as well as its last beat.
         samples = (0, count // 2, count - 1)
         compare = Image.new("RGB", (3 * width, 2 * (height + 24)), "#18202a")

@@ -142,7 +142,11 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
           timer = setTimeout(fallback, 8000);
         };
         stopFilm = finish;
-        video.onended = finish;
+        video.onended = () => {
+          if (matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+          const fade = video.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" });
+          fade.onfinish = () => { if (activeVideo === video) finish(); };
+        };
         video.onerror = fallback;
         video.ontimeupdate = watchdog;
         video.src = at(`cutscenes/${id}.mp4`);
