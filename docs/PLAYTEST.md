@@ -25,7 +25,7 @@ All five endings were reached from the balcony with Space, with no page errors. 
 | --- | --- |
 | Prologue 0.01 to 0.08 | The finished part of the game: voiced, faces move, cameras cut, in the real house. It is the bar for the rest. |
 | Dawn, visor, leads | Works. Mission lines share one queue with phone calls, so a ringing phone holds every line behind it. |
-| Duda, the money | Four identical parcel runs make the R$ 100,000. Tomé’s call directs Léo to the front gate on Rua Mário de Carvalho. |
+| Duda, the money | Four identical parcel runs originally made the R$ 100,000. The revised jobs are detailed below. Tomé’s call directs Léo to the front gate on Rua Mário de Carvalho. |
 | Ferraz, the police | The DOPA station holds up. The march is a crowd to walk through with three "press F" stops. The column forms on Rua Gustavo Sampaio in Leme, 1.26 km by road from the compound. |
 | Aurélio, the rival crew | Four errands between kerbside props. The bar is a counter on a verge. The ambush is a box for an SUV and two riders who stand still. |
 | Alto da Coruja | Moved to Morro da Babilônia in Leme on 3 December. The front gate is on Rua Mário de Carvalho. The updated captions need new voice takes. Gate and stair lamps light both approaches. The east arrival and C9 share the mapped lane at the wicket stair. The table arrival stands clear of the chair. |
@@ -41,3 +41,12 @@ All five endings were reached from the balcony with Space, with no page errors. 
 3. **Combat.** **First pass built 3 December** (`coruja-crew.ts`, checked by `scripts/combat-check.mjs`): a gunman fires, then ducks or runs to a new angle within 9 m of his post; a hit staggers him and moves him; he comes looking when he loses sight of Léo; men on roofs hold their perch; Tomé moves the same way. **Second pass, same day:** they fire every 1.7 s, chase out to 14 m from their post and go looking after 1.5 s out of sight; the alarm brings four waves of four hunters, from the gate road and the east lane, who keep closing on Léo. Anyone armed who goes down drops his carbine: walking over it gives the gun, or two magazines if Léo has it. Still to do: cover points per post, Tomé as a fight with phases, allies and police who shoot.
 4. **The middle.** The compound and raid names are aligned in captions, Notes, HUD and docs. Re-record the changed lines. The bar, the ambush and the parcel runs brought up to the station's level.
 5. **Beast clips.** Action beats only, from frames of the real scenes once step 2 has them.
+
+
+## Duda’s four dispatches
+
+Start with `pay1` at the Farol. Beat the curtain on Bolívar, catch Beto for the missing rolls, lose the police before the Duvivier handoff, then bring home the ticket till. Tomé’s collectors can be fought or outrun. Each hand-in pays R$ 25,000. `pay2` starts the fourth job with R$ 75,040. `pay3` starts with R$ 100,040 for the call to Tomé.
+
+With the dev server on 4508, run `make check-campaign-money PORT=4508`. Chrome plays the three codes at 1280 × 720 and writes player-camera stills to `artifacts/duda/after`. Use `OUT=artifacts/duda/webgl2 RENDERER=webgl2` for the fallback renderer. The check skips long road legs, expires one delivery clock, reloads the chase and the getaway, and checks the police search, offline hand-in, hunter injuries and gun drops, hospital recovery and ransom debit. The routed distances from dispatch through settlement are approximately 1.95, 2.28, 3.72 and 3.06 km. Return travel between jobs is additional.
+
+A separate motorcycle timing on the 1.94 km turn-by-turn path took 119.5 seconds from mounting to hand-in with traffic bodies disabled. A centreline driver in live traffic stalled behind a vehicle. First-time player timings across all four jobs remain open. The installed production game also resumed an accepted parcel after an offline reload and paid R$ 25,000 at the handoff.

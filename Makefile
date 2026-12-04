@@ -291,3 +291,8 @@ check-geography:
 check-bondinho: OUT = artifacts/bondinho/after
 check-bondinho:
 	node scripts/check-bondinho.mjs $(BASE) $(OUT) $(RENDERER)
+
+.PHONY: check-campaign-money
+check-campaign-money: OUT = artifacts/duda/after
+check-campaign-money:
+	node scripts/check-campaign-money.mjs "$(BASE)" "$(OUT)" $(RENDERER)
