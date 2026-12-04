@@ -30,7 +30,8 @@ export function poolScene(c:CampaignContext){
     if(!p){p=new CastPerson(id,"finale",c.scene);p.face=p.forced=true;cast.set(id,p);}
     p.root.position.set(ridge.x+x,floor,ridge.z+z-4);p.root.rotation.y=yaw;p.gesture=gesture;return p;
   }
-  let released=false,gun:T.Object3D|undefined;
+  let released=false,gun:T.Object3D|undefined,leoGun:T.Object3D|undefined;
+  let leoArmed:CastPerson["actor"];
   const metal=new T.MeshStandardMaterial({color:0xa2abb2,metalness:.7,roughness:.32});
   const ring=new T.TorusGeometry(.044,.009,8,18);
   const cuffs=["leftHand","rightHand"].map(hand=>{
@@ -41,7 +42,8 @@ export function poolScene(c:CampaignContext){
     if(name==="release")released=true;
     const tome=put("tome",-3.1,-17.4,-.5,name==="custody"?"idle":name==="down"?"lie":name==="cuffs"?"handsUp":standsClear?"idle":"rifleAim");
     put("luana",standsClear?-4.45:-3.48,standsClear?-15.75:-16.93,standsClear?2.7:-.42,"idle");
-    put("leo",-3.9,-13.7,2.94,name==="fall"?"rifleAim":"idle");
+    const raised=c.state.track==="rival"&&(name==="fall"||name==="choice"||name==="lower");
+    const leo=put("leo",-3.9,-13.7,2.94,raised?"rifleAim":"idle");
     if(name==="cuffs"||name==="custody")put("police-1",name==="custody"?-2.6:-1.65,name==="custody"?-17.7:-15.25,-1.05,"idle");
     const officer=cast.get("police-1");if(officer)officer.root.visible=name==="cuffs"||name==="custody";
     const speaker=name==="leo"||name==="arrival"||name==="lower"||name==="fall"?"Léo":name==="luana"||name==="choice"?"Luana":"Tomé";
@@ -61,7 +63,8 @@ export function poolScene(c:CampaignContext){
       leave:[-7.2,1.57,-12.9,-3.95,.97,-15.45],
       fall:[-6.95,1.52,-14.75,-3.58,1.12,-15.95],
     };
-    const [x,y,z,tx,ty,tz]=cams[name];
+    const [x,y,z,tx,ty,tz]=name==="luana"&&c.state.steps.poolOutcome===1?[-5.38,1.56,-14.57,-4.45,1.5,-15.75]:cams[name];
+    if(name==="leave"||name==="down"||name==="lower"||name==="fall")released=true;
     c.shot(at(x,y,z),at(tx,ty,tz),Infinity,()=>{
       mixer?.setTime((performance.now()-began)/1000);
       const status=dogStatus();
@@ -69,6 +72,10 @@ export function poolScene(c:CampaignContext){
         armed=tome.actor;const grip=new T.Group();gun=createWeaponArt("sidearm");grip.add(gun);armed.hold(grip);
       }
       if(gun)gun.visible=!standsClear;
+      if(raised&&leo.actor&&leoArmed!==leo.actor){
+        leoArmed=leo.actor;const grip=new T.Group();leoGun=createWeaponArt("sidearm");grip.add(leoGun);leoArmed.hold(grip);
+      }
+      if(leoGun)leoGun.visible=raised;
       for(const {hand,mesh} of cuffs){
         const joint=tome.actor?.bone(hand);mesh.visible=!!joint&&name==="custody";
         if(mesh.visible&&joint){joint.getWorldPosition(mesh.position);joint.getWorldQuaternion(mesh.quaternion);}
@@ -98,11 +105,14 @@ export function standoffDirector(){
       ],"Farofa waits at Léo’s side.",true);
     }
     function outcome(fire:boolean){
-      c.state.steps.poolOutcome=fire?2:1;c.save();
+      c.state.steps.rival=10;c.state.steps.poolOutcome=fire?2:1;c.save();
       cut(fire?"fall":"lower");
       if(fire)c.say("Léo","Luana. Move.");
       else c.say("Léo","Okay. He lives. Come on, Farofa.");
       c.clip?.(fire?"pool-fall.mp4":"pool-lower.mp4",fire?"Tomé falls beside the pool.":"Léo lowers his hand. Farofa follows him.");
+      if(!fire){
+        cut("luana");c.say("Luana","I’m staying here with Tomé, Léo.");
+      }
       cut(fire?"down":"leave");c.holdShot?.(1.8);
       c.cue?.(done=>{end();done();c.finish(fire?"rival-kill":"rival-spare");});
     }
@@ -127,9 +137,22 @@ export function standoffDirector(){
         c.state.steps.raidCheckpoint=RaidStage.After;end();c.save();done();
       });
     }else{
-      cut("leo");c.say("Léo","I’m going to kill you, Tomé.");
-      cut("choice");c.say("Luana","Look at me. I’m right here.");
-      c.cue?.(done=>{done();decide();});
+      cut("leo");c.say("Léo","Lu. Come here. We’re going home.");
+      cut("luana");c.say("Luana","Home? A roof that leaks?");
+      cut("leo");c.say("Léo","He took you.");
+      cut("luana");c.say("Luana","He didn’t take me, Léo. I opened the door. The tiles, the chain: he paid for all of it.");
+      cut("leo");c.say("Léo","And Farofa?");
+      cut("luana");c.say("Luana","Farofa was never part of it. Take him.");
+      c.cue?.(done=>{
+        done();c.choose("At the pool",[
+          {label:"Go home with Farofa",pick(){outcome(false);}},
+          {label:"Raise the gun",pick(){
+            cut("fall");c.say("Léo","I’m going to kill you, Tomé.");
+            cut("choice");c.say("Luana","NO! Look at me. I’m right here.");
+            c.cue?.(next=>{next();decide();});
+          }},
+        ],"Tomé waits by the water.",true);
+      });
     }
   }
   const near=(c:CampaignContext)=>Math.hypot(c.player.x-poolDoor.x,c.player.z-poolDoor.z)<=4;
