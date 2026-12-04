@@ -153,19 +153,30 @@ export function rivalEpilogue(c:CampaignContext,openBar:()=>void,bar:Place){
       place(bar,0,Math.PI);openBar();
       y=c.ground(bar.x-3.34,bar.z-1.12);group!.position.y=y;
       light(3.05,2.38,2.6,18);
+      const spilled=id==="rival-takeover";
+      if(spilled && props){props.group.removeFromParent();props.dispose();props=undefined;}
       if(!props){
         const k=new VenueKit();
         for(const [x,z] of [[3.09,1.13],[3.59,1.08],[3.36,1.39]]){
-          k.part("column","glass",0xb39c72,x,.846,z,.065,.125,.065);
-          k.part("column","paint",0xbd854e,x,.895,z,.060,.008,.060);
+          if(spilled){
+            const turn=-.8+(x-3.34)*2;
+            const rimX=x-.063*Math.cos(turn),rimZ=z+.063*Math.sin(turn);
+            k.part("column","glass",0xb39c72,x,.816,z,.065,.125,.065,0,turn,Math.PI/2);
+            k.part("column","glass",0x5c5045,rimX,.816,rimZ,.055,.002,.055,0,turn,Math.PI/2);
+            k.part("ball","glass",0xb98b4c,rimX,.785,rimZ,.163,.004,.115);
+          }else{
+            k.part("column","glass",0xb39c72,x,.846,z,.065,.125,.065);
+            k.part("column","paint",0xbd854e,x,.895,z,.060,.008,.060);
+          }
         }
         install(k);
       }
-      const leo=actor("leo",3.33,2.32,Math.PI,id==="rival-takeover"?"phone":"idle","Léo");
+      const drawn=id==="rival-betrayal";
+      const leo=actor("leo",drawn?2.65:3.33,drawn?2.48:2.32,drawn?2.75:Math.PI,spilled?"phone":"idle","Léo");
       if(id!=="rival-takeover"){
         seat(actor(aurelio,2.57,1.25,1.3,"sit","Seu Aurélio"),2.57,1.25,.58,true);
         seat(actor(valmir,4.11,1.25,-1.3,"sit"),4.11,1.25,.58,true);
-        if(id==="rival-betrayal"){leo.gesture="rifleAim";armed(leo);}
+        if(drawn){leo.gesture="rifleAim";armed(leo);}
       }
     }else if(id==="rival-spare-home"||id==="rival-balcony"){
       const balcony=id==="rival-balcony";
@@ -272,7 +283,8 @@ export function rivalEpilogue(c:CampaignContext,openBar:()=>void,bar:Place){
         case "rival-shoulder":camera(-.86,1.55,2.40,-1.33,1.22,.45);break;
         case "rival-money":camera(.24,1.35,1.98,-.79,1.12,.20);break;
         case "rival-decision":camera(-.90,1.25,1.71,-1.69,1.14,.46);break;
-        case "rival-supper":case "rival-betrayal":camera(3.84,1.67,4.40,3.32,1.08,1.45);break;
+        case "rival-supper":camera(3.84,1.67,4.40,3.32,1.08,1.45);break;
+        case "rival-betrayal":camera(4.80,1.55,3.76,3.22,1.09,1.67);break;
         case "rival-takeover":camera(3.60,1.57,-.39,3.35,.91,1.57);break;
         case "rival-takeover-call":camera(2.71,1.66,1.56,3.33,1.52,2.32);break;
         case "rival-mirror":camera(1.55,1.63,.93,1.06,1.48,-.55);break;
