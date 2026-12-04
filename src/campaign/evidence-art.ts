@@ -58,7 +58,7 @@ export function exhibit() {
     return group;
   }
   function dispose(){disposed=true;for(const p of actors)p.dispose();root.removeFromParent();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();for(const t of textures)t.dispose();}
-  return {root,box,cylinder,oval,panel,picture,sign,actor,vehicle,dispose};
+  return {root,mesh,box,cylinder,oval,panel,picture,sign,actor,vehicle,dispose};
 }
 
 export type ExhibitSlot = {

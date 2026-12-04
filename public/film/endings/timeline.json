@@ -233,7 +233,11 @@
           "start": 50.33708,
           "end": 52.99469,
           "action": "Black. The other side of town.",
-          "black": true
+          "black": true,
+          "music": {
+            "id": "ending-ransom",
+            "at": 0
+          }
         },
         {
           "id": "ransom-home",

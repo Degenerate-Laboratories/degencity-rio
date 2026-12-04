@@ -23,6 +23,7 @@ export interface CampaignState {
 }
 export interface CampaignContext {
   state: CampaignState;
+  readonly filmHour?:number;
   player: { x:number; z:number; mode:"foot"|"drive"; heading:number; speedKmh:number };
   scene: Scene;
   ground(x:number,z:number):number;
@@ -72,7 +73,7 @@ export interface MissionRoute {
   fired?(ctx:CampaignContext,from:{x:number;y:number;z:number}):void;
   update?(ctx:CampaignContext,dt:number):void;
   /** This route's ending, played in the world. */
-  film?(ctx:CampaignContext):{shot(scene:string,seconds:number):boolean;dispose():void};
+  film?(ctx:CampaignContext):import("./ending-film").WorldStage;
   roadUsers?(out:{x:number;y:number;z:number}[]):void;
   blocks?(x:number,z:number,r:number):boolean;
   heightAt?(x:number,z:number,from?:number):number|undefined;

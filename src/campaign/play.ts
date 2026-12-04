@@ -4,7 +4,7 @@ import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRout
 import {ridgeWarning} from "./ridge-warning";
 import {nandoChat,openingRide,rideCall} from "./opening-ride";
 import {compoundGate} from "./coruja-set";
-import {playEndingFilm} from "./ending-film";
+import {playEndingFilm,type WorldStage} from "./ending-film";
 import {playClip} from "./clip";
 import {campaignCalls,type PhoneCall} from "./calls";
 import {dawn, deadline, logDecision, posto} from "./save";
@@ -41,7 +41,7 @@ export function startCampaign(h:Hooks) {
   let recordingCall=false,waitingReply=false;
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
     locked:()=>menu.open||h.quiet(),notice:h.notice,clearVoice(){phoneLines.length=0;waitingReply=false;talking=0;h.caption("","");}});
-  let closeFilm:(()=>void)|undefined,worldFilm=false;
+  let closeFilm:(()=>void)|undefined,worldFilm:WorldStage|undefined;
   let talking=0,saveAt=0,ringIn=65+Math.random()*50;
   let pendingHold:{action:MissionAction;left:number}|undefined;
   const menu=campaignMenu(()=>{h.pause(!!closeFilm||menu.open);if(!menu.open)waitingReply=false;});
@@ -57,7 +57,7 @@ export function startCampaign(h:Hooks) {
   }
   const note=(id:string,text:string)=>{(state().notes??={})[id]=text;};
   const ctx:CampaignContext={
-    ...h,get player(){return h.player;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
+    ...h,get filmHour(){return worldFilm?.hour;},get player(){return h.player;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
     offerCall(id,who,subject,...lines){
       const key="mission:"+id;
       (state().messages??={})[key]={who,subject,lines};calls.schedule(key);
@@ -101,11 +101,15 @@ export function startCampaign(h:Hooks) {
     }
     function watch(){
       h.pause(true);
-      const set=ending==="police"?routesById.police.film?.(ctx):undefined;
-      worldFilm=!!set;
-      const world=set&&{shot:(scene:string,t:number)=>set.shot(scene,t)&&!h.shotWaiting?.(),
-        dispose(){set.dispose();worldFilm=false;h.endShot?.();}};
-      closeFilm=playEndingFilm(ending!,{world,volume:h.soundEnabled?.()===false?0:1,onDone(){
+      const set=ending==="police"?routesById.police.film?.(ctx):ending==="ransom"?routesById.money.film?.(ctx):undefined;
+      worldFilm=set;
+      const world:WorldStage|undefined=set&&{
+        shot:(scene,t,voice)=>set.shot(scene,t,voice)&&!h.shotWaiting?.(),
+        dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}
+      };
+      const query=import.meta.env.DEV?new URLSearchParams(location.search):undefined;
+      const previewScene=query?.get("ending")===ending?query?.get("shot")??undefined:undefined;
+      closeFilm=playEndingFilm(ending!,{world,previewScene,volume:h.soundEnabled?.()===false?0:1,onDone(){
         closeFilm=undefined;state().flags.endingWatched=true;h.write();results();
       }});
     }
@@ -363,7 +367,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||(talking<=0&&!queued.length&&!phoneLines.length))return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filming(){return worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;

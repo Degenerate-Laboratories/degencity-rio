@@ -233,6 +233,8 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Nando | Hey. When Lu calls again, tell her about the plates. That's the kind of thing I'd want to hear from home. | Indexed |  |
 | Nando | Now you sound like yourself again. | Indexed |  |
 | Nando | Léo, it’s me. I found the courier’s visor on Voluntários. I left it by the first bend on your street. Come downstairs. I’ve got my helmet. | Indexed |  |
+| Narrator | Down on the street, you could still hear the music. | Indexed in mix | ransom |
+| Narrator | The kitchen light was still on. | Indexed in mix | ransom |
 | Nando | One hour, Léo. Check the money. If we go now we can still make the gate. | Indexed |  |
 | Nando | Hop on behind me, irmão. See the bend on our right? That's as far as we're going. | Indexed |  |
 | Nando | Take the bars. It’s just to the bend on this street. I’ll show you where I left the visor. | Indexed |  |
@@ -406,7 +408,7 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Luana | Come on, Captain. Watch my feet. | Indexed in mix | police |
 | Léo | I counted it three times, Nando. | Indexed in mix | deadline |
 | Léo | Let me talk to Luana. One minute. | Indexed in mix | deadline |
-| Léo | A hundred thousand. There you are. | Indexed in mix | ransom |
+| Léo | Ten bundles. Ten thousand in each. | Indexed in mix | ransom |
 | Léo | It’s all there. Let him off that chain. | Indexed in mix | ransom |
 | Léo | Come on, Lu. I parked down the hill. | Indexed in mix | ransom |
 | Léo | I’m going to kill you, Tomé. | Indexed in mix | rival-kill |

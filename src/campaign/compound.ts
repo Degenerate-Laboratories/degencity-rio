@@ -198,14 +198,14 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       loadHound();
       const occupied=!alarm&&!f.policeAssault&&!f.rivalAssault;
       poolGuests(ctx,dt,occupied);set.updateWater(dt,occupied);clock+=dt;
-      const h=((ctx.state.minutes+372)/60)%24;
+      const h=ctx.filmHour??((ctx.state.minutes+372)/60)%24;
       set.lightYard(ctx.player.x-ridge.x,ctx.player.z-ridge.z,near<72&&(h>=17||h<7));
       const progress=ctx.state.steps.safeSeconds;
       if(progress!==undefined && progress<60 && f.rivalAssault && !f.ridgeSafe && bySafe(ctx)){
         ctx.state.steps.safeSeconds=Math.min(60,progress+dt);
         if(progress<60&&ctx.state.steps.safeSeconds===60){ctx.say("Léo","There. I heard it. The dial’s free.");ctx.save();}
       }
-      set.openDoors(!!f.ridgeFront,!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
+      set.openDoors(!!f.ridgeFront||ctx.state.ending==="ransom",!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
       if(dog){
         dog.visible=!f.ransomPaid;
         mixer?.update(dt);
@@ -227,7 +227,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       if(dog)dog.position.y=parcelHeight(dog.position.x,dog.position.z);
       const together=inSuite(ctx);
       if(luana){
-        luana.root.visible=(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
+        luana.root.visible=ctx.state.ending!=="ransom"&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
         if(together)atSuite(luana,"luana");
         else if(!f.luanaFree){luana.gesture=undefined;luana.pose="cower";luana.root.position.set(annex.x,ctx.ground(annex.x,annex.z),annex.z-4.4);}
         if(f.luanaFree){luana.gesture=undefined;luana.pose="idle";luana.root.position.set(dinner.x+1,ctx.ground(dinner.x,dinner.z),dinner.z-.9);}
@@ -242,6 +242,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       let raised=false;
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];
+        if(g.post.boss&&ctx.state.ending==="ransom"){g.p.root.visible=false;continue;}
         if(g.post.boss&&together){atSuite(g.p,"tome");continue;}
         if(!g.p.health && g.post.boss && !f.tomeKey && !yardSecured(ctx.state.steps)){
           // A distant hit before the arena opens should not leave a fallen boss frozen on reload.

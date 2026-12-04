@@ -4,9 +4,10 @@ import { playtest } from "../client/qa-console";
 import { isEndingCut, type EndingCutId } from "./ending-cuts";
 export { isEndingCut, type EndingCutId };
 
-type Line = { awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
+type Line = { mouth?: string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
 type Scene = {
   id: string; start: number; end: number; action: string;
+  black?: boolean; fadeIn?: number; fadeOut?: number;
   cards?: { at: number; text: string }[];
   clip?: { src: string; at: number; length: number };
 };
@@ -15,7 +16,8 @@ type Stage = Awaited<ReturnType<typeof import("./ending-stage").createEndingStag
 const base = import.meta.env.BASE_URL + "film/endings/";
 
 /** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
-export type WorldStage = { shot(scene: string, seconds: number): boolean; dispose(): void };
+export type FilmVoice = {who:string; opening:number};
+export type WorldStage = { readonly hour?: number; shot(scene: string, seconds: number, voice?:FilmVoice): boolean; dispose(): void };
 
 export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string; world?: WorldStage }) {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -25,7 +27,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   overlay.dataset.state = "loading";
   overlay.setAttribute("aria-label", "Campaign ending");
   overlay.innerHTML = `<canvas aria-hidden="true"></canvas><video muted playsinline hidden></video>
-    <div class="ef-card" hidden></div><div class="ef-action" hidden></div>
+    <div class="ef-black" hidden></div><div class="ef-card" hidden></div><div class="ef-action" hidden></div>
     <div class="ef-status" role="status">Preparing ending…</div>
     <div class="ef-caption" hidden><b></b><span></span></div>
     <footer><button type="button" data-control="play" disabled>Play ending</button>
@@ -34,6 +36,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   const el = <T extends HTMLElement>(selector: string) => overlay.querySelector<T>(selector)!;
   const canvas = el<HTMLCanvasElement>("canvas"), video = el<HTMLVideoElement>("video");
   const status = el(".ef-status"), card = el(".ef-card"), action = el(".ef-action"), caption = el(".ef-caption");
+  const black = el(".ef-black");
+  const advanceLines = playtest || id === "ransom";
   const speaker = el(".ef-caption b"), words = el(".ef-caption span");
   const play = el<HTMLButtonElement>('[data-control="play"]');
   const cc = el<HTMLButtonElement>('[data-control="captions"]');
@@ -52,8 +56,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   document.body.append(overlay);
   if (document.pointerLockElement) document.exitPointerLock();
   overlay.showModal();
-  // Space would press a focused Skip; in a playtest it steps through the film instead.
-  if (playtest) { overlay.tabIndex = -1; overlay.focus(); } else leave.focus();
+  // Keep Space on the next line when a cut supports stepping.
+  if (advanceLines) { overlay.tabIndex = -1; overlay.focus(); } else leave.focus();
 
   function dispose() {
     if (closed) return;
@@ -93,26 +97,39 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     overlay.dataset.medium = active ? "clip" : options.world ? "world" : stage ? "engine" : "screenplay";
     action.hidden = active || !!stage || !!options.world;
   }
+  let clipRequestedAt=0, clipPlaying=false, waitingAt=0;
+  video.onplaying=()=>{clipPlaying=true;};
+  video.onwaiting=()=>{clipPlaying=false;clipRequestedAt=performance.now();};
   function paint() {
     if (!cut || closed) return;
-    const t = time();
+    let t = time();
+    if(id==="ransom" && shot && t>=shot.end && shot.end<endTime){
+      // Streaming a distant location can occupy a whole frame. Park the mix
+      // before moving the cast so the following line or insert starts in view.
+      hold(true);
+      t=shot.end+.0001;
+      if(silent)elapsed=t;else audio.currentTime=t;
+    }
     if (t >= endTime) { done(); return; }
     const s = cut.scenes.find(s => t < s.end) ?? cut.scenes.at(-1)!;
     const local = Math.max(0, t - s.start);
     if (shot !== s) {
       shot = s; overlay.dataset.scene = s.id; action.textContent = s.action;
-      currentVideo = s.clip?.src ?? ""; video.pause();
+      if(waitingAt)showStatus("");
+      currentVideo = s.clip?.src ?? ""; video.pause();clipPlaying=false;waitingAt=0;
       visibleClip(false);
       if (currentVideo && !rejectedClips.has(currentVideo)) {
-        video.src = base + currentVideo; video.load();
+        clipRequestedAt=performance.now(); video.src = base + currentVideo; video.load();
       }
     }
     const clip = s.clip;
-    if (clip && !rejectedClips.has(clip.src) && local >= clip.at && local < clip.at + clip.length && video.readyState >= 2) {
+    if (clip && !clipPlaying && performance.now()-clipRequestedAt>12000 && running) rejectedClips.add(clip.src);
+    const inClip = clip && !rejectedClips.has(clip.src) && local >= clip.at && local < clip.at + clip.length;
+    if (inClip && video.readyState >= 2) {
       const target = local - clip.at;
-      if (Math.abs(video.currentTime - target) > .20 && !video.seeking) video.currentTime = target;
-      if (running && video.paused && !video.ended) void video.play().catch(() => { rejectedClips.add(clip.src); });
-      visibleClip(!video.seeking && !video.ended);
+      if (clipPlaying && Math.abs(video.currentTime - target) > .55 && !video.seeking) video.currentTime = target;
+      if (running && video.paused && !video.ended) void video.play().catch(error => { if(error.name!=="AbortError")rejectedClips.add(clip.src); });
+      visibleClip(clipPlaying && !video.ended);
     } else {
       if (!video.paused) video.pause();
       if (clipVisible) visibleClip(false);
@@ -122,11 +139,24 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     caption.hidden = !(line && (captions || line.awaitingVoice));
     const title = s.cards?.find(c => local >= c.at && local < c.at + 3)?.text ?? "";
     if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
-    if (options.world) hold(!options.world.shot(s.id, local));
+    const shade = s.black ? 1 : Math.max(s.fadeIn ? 1-local/s.fadeIn : 0, s.fadeOut ? 1-(s.end-t)/s.fadeOut : 0);
+    if (options.world) {
+      const sample = line?.mouth?.[Math.floor((t-line.start)*25)];
+      const ready = options.world.shot(s.id, local, line && {who:line.who,opening:sample?parseInt(sample,16)/15:0});
+      // The insert can run while the next live cast loads behind it. A missing
+      // clip falls back to the same game camera. Space still advances on a hold.
+      hold(inClip ? !clipPlaying && !video.ended : !s.black && !ready);
+      if(held && !waitingAt)waitingAt=performance.now();
+      if(!held && waitingAt){showStatus("");waitingAt=0;}
+      if(held && performance.now()-waitingAt>1200)showStatus(advanceLines?"Preparing shot…  Space to advance":"Preparing shot…");
+
+    }
     else if (!clipVisible && stage) {
       try { stage.shot(s.id, local, s.end - s.start, line?.who); }
       catch (error) { console.error("Ending picture unavailable", error); stage.dispose(); stage = undefined; visibleClip(false); }
     }
+    black.hidden = !held && shade<=0;
+    if(!black.hidden)black.style.opacity=held?"1":String(Math.min(1,shade));
   }
   function tick() { paint(); if (running && !closed) frame = requestAnimationFrame(tick); }
   async function start() {
@@ -147,7 +177,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     showStatus(""); play.textContent = "Pause"; tick();
   }
   function visibility() { if (document.hidden) pause(); }
-  /** Playtest Space: on to the next line or scene, whichever starts first. */
+  /** Advance to the next line or shot, including silent action beats. */
   function skipAhead() {
     if (!cut) return;
     const t = time(), after = (start: number) => start > t + .05;
@@ -158,9 +188,10 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   }
   function keys(e: KeyboardEvent) {
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (running) pause(); else done(); }
-    else if (e.code === "Space" && (playtest || e.target !== cc && e.target !== leave)) {
+    else if (e.code === "Space" && (advanceLines || e.target !== cc && e.target !== leave)) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (playtest && running) skipAhead(); else if (running) pause(); else void start();
+      if(e.repeat && advanceLines)return;
+      if (advanceLines && running) skipAhead(); else if (running) pause(); else void start();
     }
   }
   play.onclick = () => { if (running) pause(); else void start(); };

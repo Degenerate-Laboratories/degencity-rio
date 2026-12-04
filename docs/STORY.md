@@ -58,3 +58,12 @@ The staging check in `scripts/check-story-places.mjs` builds every route, measur
 - Outside the prologue, lines are timed captions. The prologue is voiced and its on-screen speakers' faces move; Act 1's do not yet.
 - The player's car is the physics race car, not the green hatchback, and rides use a separate hatchback.
 - The race is timed, not run.
+
+
+## Fetch
+
+Léo works for the full R$100,000. At the Farol do Lido kerb, he checks ten banded packets on his motorcycle before he takes the bag to Alto da Coruja. Tomé accepts it at the gate and releases Farofa. The dog runs to Léo.
+
+Léo offers Luana the ride down. She looks over at Tomé when she says he makes her laugh, then turns back to tell Léo to go home. Later that night she answers Tomé across his pool. Across town, the kitchen light spills onto the Santa Marta balcony. Hold on Léo and Farofa together.
+
+The Narrator speaks only over the two cuts to black. Space advances one line or silent shot. The results screen offers a replay and a fresh start at dawn.

@@ -1,3 +1,4 @@
+import {ransomWorld} from "./ransom-world";
 import {logDecision} from "./save";
 // Duda pays for finished runs. Local progress belongs to the soft account, including a parcel already on the bike.
 import {dudaStand,jeweller,place} from "./clues";
@@ -165,7 +166,7 @@ export function createMoneyRoute():MissionRoute{
    {at:ticketWindow,show:c=>!!c.state.steps.parcelPhase&&(parcelAt(c,ticketWindow)||carryingTill(c.state)),build:()=>counter("BILHETERIA"),yaw:-1},
  ]);
  let escortTime=0;
- return {objective:c=>moneyObjective(c,dispatch),actions(ctx){
+ return {film:ransomWorld,objective:c=>moneyObjective(c,dispatch),actions(ctx){
    if(!available(ctx)||!ctx.state.flags.paymentMeeting||ctx.state.flags.escortRiding)return [];
    const options=[gateAction()];if(!ctx.state.flags.escortArrived)options.push(escortAction(ctx));return options;
  },update(ctx,dt){
