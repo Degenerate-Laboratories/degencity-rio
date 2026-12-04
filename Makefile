@@ -332,3 +332,8 @@ crew-review:
 check-bastos: OUT = test-results/bastos
 check-bastos:
 	node scripts/check-bastos.mjs "$(BASE)" "$(OUT)"
+
+.PHONY: check-betrayal
+check-betrayal: OUT = test-results/betrayal
+check-betrayal:
+	node scripts/check-betrayal.mjs "$(BASE)" "$(OUT)" $(ARGS)

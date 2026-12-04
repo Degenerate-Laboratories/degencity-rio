@@ -13,13 +13,28 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
   page.setDefaultTimeout(120000);
   page.on("pageerror",e=>errors.push(e.message));
   if(brokenClip)await page.route(/\/film\/cutscenes\/(pool|raid)-[^/]+\.mp4$/,route=>route.abort());
+  if(!brokenClip)await page.addInitScript(()=>{
+    window.addEventListener("keydown",e=>{
+      const v=document.querySelector(".campaign-clip video");
+      if(e.code==="Space"&&v&&v.currentTime<.08){e.preventDefault();e.stopImmediatePropagation();}
+    },true);
+  });
   const tag=start.replace(":","-")+"-"+(reload?"reload":ending);
   const still=name=>page.screenshot({path:out+"/"+tag+"-"+name+".jpg",quality:82});
   const play=async()=>{
     await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();
     await page.waitForFunction(()=>window.__campaign);
     await page.evaluate(()=>{
-      window.finaleLines=[];window.finaleClips=[];
+      window.finaleLines=[];window.finaleClips=[];window.finaleShots=[];window.finalePlayed=[];
+      document.addEventListener("playing",e=>{
+        if(e.target.matches?.(".campaign-clip video"))window.finalePlayed.push(e.target.currentSrc.split("/").pop());
+      },true);
+      new MutationObserver(records=>{
+        for(const r of records){
+          const id=r.target.dataset.scene;
+          if(id&&r.target.matches(".ending-film")&&id!==window.finaleShots.at(-1))window.finaleShots.push(id);
+        }
+      }).observe(document.body,{subtree:true,attributes:true,attributeFilter:["data-scene"]});
       new MutationObserver(records=>{
         for(const r of records)for(const node of r.addedNodes){
           if(node.nodeType===1&&node.matches("dialog.campaign-clip")){
@@ -96,7 +111,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
           }
           await page.keyboard.press("Space");await page.waitForTimeout(250);
         }
-        assert.deepEqual([...scenes],ending==="rival-spare"?["rival-spare-home","rival-spare-party"]:["rival-inherits","rival-takeover","rival-chair"]);
+        assert.deepEqual(await page.evaluate(()=>window.finaleShots),ending==="rival-spare"?["rival-spare-home","rival-spare-party"]:["rival-inherits","rival-takeover","rival-chair"]);
       }
       break;
     }
@@ -137,7 +152,9 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
   }
   opened.push(...await page.evaluate(()=>window.finaleClips));
   if(!reload&&start!=="police:terrace")assert.deepEqual(opened,ending==="police"?[...(start==="police:convoy"?["raid-gate.mp4","raid-yard.mp4"]:[]),"pool-release.mp4","pool-cuffs.mp4"]:[ending==="rival-kill"?"pool-fall.mp4":"pool-lower.mp4"]);
-  writeFileSync(out+"/"+tag+".json",JSON.stringify({stages,resumed,died,lines,clips:opened,ending},null,2));
+  const played=await page.evaluate(()=>window.finalePlayed);
+  if(!brokenClip&&!reload)assert.deepEqual([...new Set(played)],opened);
+  writeFileSync(out+"/"+tag+".json",JSON.stringify({stages,resumed,died,lines,clips:opened,played,ending},null,2));
   console.log("PASS",tag,{stages,resumed,died,clips:opened,ending});await page.context().close();
 }
 async function offline(){
