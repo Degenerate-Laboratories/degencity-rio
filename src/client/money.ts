@@ -29,6 +29,8 @@ export const wallet = {
 import {questStage} from "../campaign/quest-outline";
 import {recordChoices,rememberQuest} from "./quest-replay";
 import {replayEnabled,travelAssist} from "./qa-console";
+import {seenEndings} from "../campaign/story-stages";
+import type {Ending} from "../campaign/types";
 import {readCampaign} from "../campaign/save";
 import type {CampaignState} from "../campaign/types";
 import {QA_SAVE,qaActive,visitSave} from "./qa-console";
@@ -41,10 +43,11 @@ export type Work = { done: string[]; job?: { id: string; step: "need" | "task" |
 const strings = (a: unknown) => Array.isArray(a) ? a.filter((v): v is string => typeof v === "string") : [];
 export const save = {
   campaign: undefined as CampaignState | undefined, key: "", kit: [] as Kit, stars: 0, look: "", work: { done: [] } as Work,
+  seenEndings: [] as Ending[],
   prologue: undefined as PrologueCheckpoint | undefined,
   /** Read the save (or another tab's newer one, as `raw`). Anything malformed is dropped, not trusted. */
   load(raw = visitSave?JSON.stringify(visitSave()):readSaveSlot(qaActive ? QA_SAVE : SAVE, qaActive)) {
-    let s: { campaign?:unknown; prologue?:unknown; key?: unknown; cash?: unknown; kit?: unknown; stars?: unknown; look?: unknown; work?: { done?: unknown; job?: { id?: unknown; step?: unknown; bag?: unknown } } } = {};
+    let s: { seenEndings?:unknown; campaign?:unknown; prologue?:unknown; key?: unknown; cash?: unknown; kit?: unknown; stars?: unknown; look?: unknown; work?: { done?: unknown; job?: { id?: unknown; step?: unknown; bag?: unknown } } } = {};
     try { s = JSON.parse(raw ?? "{}") ?? {}; } catch { /* a broken save starts again */ }
     this.key = typeof s.key === "string" ? s.key : this.key || Math.random().toString(36).slice(2, 10);
     wallet.cash = typeof s.cash === "number" && Number.isFinite(s.cash) ? Math.max(0, Math.round(s.cash)) : 100;
@@ -52,12 +55,14 @@ export const save = {
     this.stars = typeof s.stars === "number" ? Math.max(0, Math.min(5, Math.round(s.stars))) || 0 : 0;
     this.look = typeof s.look === "string" ? s.look : "";
     this.campaign=readCampaign(s.campaign);
+    this.seenEndings=[...new Set([...this.seenEndings,...seenEndings({seenEndings:s.seenEndings,campaign:this.campaign})])];
     this.prologue=this.campaign ? undefined : readPrologue(s.prologue);
     const w = s.work && typeof s.work === "object" ? s.work : {}, j = w.job;
     this.work = { done: strings(w.done), job: j && typeof j.id === "string" && (j.step === "need" || j.step === "task" || j.step === "back") ? { id: j.id, step: j.step, bag: strings(j.bag) } : undefined };
   },
   snapshot(){
-    return {key:this.key,cash:wallet.cash,campaign:this.campaign,prologue:this.prologue,kit:this.kit,stars:this.stars,look:this.look,work:this.work};
+    this.seenEndings=seenEndings(this);
+    return {key:this.key,seenEndings:this.seenEndings,cash:wallet.cash,campaign:this.campaign,prologue:this.prologue,kit:this.kit,stars:this.stars,look:this.look,work:this.work};
   },
   /** `stars`: the police on the player's tail as the page goes, so a reload is no escape from them. */
   write(kit: Kit, stars = 0) {

@@ -220,6 +220,9 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
     },
     update(ctx,dt){
       const f=ctx.state.flags,near=dist(ctx.player,ridge);
+      if(!ctx.state.ending && !f.compoundReached && (dist(ctx.player,compoundGate)<12 || dist(ctx.player,eastGate)<12 || near<25)){
+        f.compoundReached=true;ctx.save();
+      }
       if(!set && near<620)build(ctx);
       if(!set)return;
       set.photo.update(!!f.poolPhotoTaken,dt);
