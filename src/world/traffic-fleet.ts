@@ -1,9 +1,12 @@
+import {proceduralModels} from "../gyms/driving/car-geometry";
 export type BodyType="hatch"|"sedan"|"van"|"bus"|"bike"|WildType;
 export interface TrafficPose {
   x:number; y:number; z:number; yaw:number; pitch:number; roll:number; steer:number; wheelAngle:number;
   type:BodyType; taxi:boolean; paint:number; braking:boolean; signal:number; badge:number;
   /** Roof lights of a responding vehicle: 0 dark, 1 and 2 the two sides in turn. */
   flash?:number; driverTaken?:boolean;
+  /** The player-driven car is backing up: lights the white reverse lamps. AI traffic never sets it. */
+  reversing?:boolean;
 }
 interface Body {
   length:number; width:number; radius:number; axles:number;
@@ -23,6 +26,9 @@ const wild={
   formula:{length:4.4,width:2.14,radius:.33,axles:2.884,track:1.737,height:.97,mass:260},
   vibora:{length:4.46,width:2.06,radius:.355,axles:2.607,track:1.553,height:1.22,mass:400},
   onca:{length:4.69,width:2.12,radius:.353,axles:2.711,track:1.706,height:1.36,mass:460},
+  // Modelled in code, not from a GLB (src/gyms/driving/car-geometry.ts). prepared() excludes it so the traffic
+  // renderer builds it procedurally instead of reaching for a wild/jaguar.glb that does not exist.
+  jaguar:{length:4.64,width:1.95,radius:.345,axles:2.76,track:1.64,height:1.295,mass:460},
   brasa:{length:4.76,width:1.87,radius:.343,axles:2.669,track:1.49,height:1.33,mass:440},
   mare:{length:5.0,width:2.28,radius:.379,axles:2.983,track:1.844,height:1.48,mass:480},
   cavalo:{length:6.0,width:2.92,radius:.55,axles:3.6,height:3.85,mass:7500},
@@ -51,8 +57,8 @@ export function driverSeat(id:string){
   const roof=vehicleHeight(id);
   return {x:id==="formula"?0:-.32,y:Math.min(roof-.14,1.32)-1.72,z:.1};
 }
-/** Bodies that come from tools/cars rather than the city's own traffic models. */
-export const prepared=(type:BodyType)=>type in wild&&!dimensions[type].model;
+/** Bodies that come from tools/cars rather than the city's own traffic models. A code-modelled body is neither. */
+export const prepared=(type:BodyType)=>type in wild&&!dimensions[type].model&&!proceduralModels.has(type);
 /** Never part of ordinary traffic. Police, fire and military turn out only when a system dispatches them. */
 export const responders:readonly BodyType[]=["viatura","blindado","bombeiro","tanque"];
 /** The wild share of ordinary traffic and how often each turns up. Lorries keep to through roads. */

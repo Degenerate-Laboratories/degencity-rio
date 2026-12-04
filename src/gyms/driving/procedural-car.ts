@@ -1,0 +1,93 @@
+// The race-view (CarView) adapter for a code-modelled car: it wraps the framework-free arrays from car-geometry.ts in
+// three/webgpu geometry and returns a CarKit, so CarView treats the Jaguar exactly like a car loaded from a GLB —
+// recolouring `paint_*` to the driver's colour, darkening `glass_*`, and adding the lamps, under-glow and exhaust.
+import * as THREE from "three/webgpu";
+import type { CarSpec } from "../../drive/cars";
+import type { CarKit } from "./carview";
+import { JAGUAR, bodyMesh, bodyParts, detailMounts, glassMesh, lampMounts, proceduralModels, type MeshData, type PartBox } from "./car-geometry";
+
+export { proceduralModels };
+
+function geometry(data: MeshData): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(data.positions, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(data.normals, 3));
+  geo.setIndex(new THREE.BufferAttribute(data.index, 1));
+  return geo;
+}
+
+/** One wheel: a dark tyre with a steel rim and five spokes, centred on the origin and rolling about X. */
+function buildWheel(spec: CarSpec): THREE.Object3D {
+  const r = spec.wheelR, w = 0.235, wheel = new THREE.Group();
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.92, metalness: 0.0 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0ab, roughness: 0.3, metalness: 0.85 });
+  wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24).rotateZ(Math.PI / 2), rubber));
+  const face = w / 2 + 0.001;
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.66, r * 0.66, 0.03, 20).rotateZ(Math.PI / 2), steel);
+  dish.position.x = face; wheel.add(dish);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, 0.06, 12).rotateZ(Math.PI / 2), steel);
+  hub.position.x = face + 0.01; wheel.add(hub);
+  for (let i = 0; i < 5; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.02, r, 0.055), steel);
+    spoke.rotation.x = i * Math.PI * 2 / 5; spoke.position.x = face; wheel.add(spoke);
+  }
+  return wheel;
+}
+
+/** Build the painted shell, the glazing and one wheel for a code-modelled car (the Jaguar today). */
+export function buildProceduralCar(spec: CarSpec): CarKit {
+  const design = JAGUAR, chassis = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({ name: "paint_body", color: 0x1c2026, roughness: 0.35, metalness: 0.6 });
+  const glass = new THREE.MeshStandardMaterial({ name: "glass_cabin", color: 0x0c0f16, roughness: 0.05, metalness: 0.9 });
+  const trim = new THREE.MeshStandardMaterial({ name: "trim", color: 0x0d0e11, roughness: 0.5, metalness: 0.4 });
+  const plateMat = new THREE.MeshStandardMaterial({ name: "plate", color: 0xdfe3e8, roughness: 0.6, metalness: 0.1 });
+  const chromeMat = new THREE.MeshStandardMaterial({ name: "pipe", color: 0xc9ccd2, roughness: 0.25, metalness: 0.95 });
+  chassis.add(new THREE.Mesh(geometry(bodyMesh(design)), paint));
+  chassis.add(new THREE.Mesh(geometry(glassMesh(design)), glass));
+  // The exterior parts catalogue, each group on its own material. `body` takes the driver's paint; the rest are trim,
+  // chrome and the light number plates. A part is present only if the design turned its flag on.
+  const addBox = (b: PartBox, mat: THREE.Material) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b[0], b[1], b[2]), mat); m.position.set(b[3], b[4], b[5]); chassis.add(m);
+  };
+  const parts = bodyParts(design);
+  for (const b of parts.dark) addBox(b, trim);
+  for (const b of parts.chrome) addBox(b, chromeMat);
+  for (const b of parts.plate) addBox(b, plateMat);
+  for (const b of parts.body) addBox(b, paint);
+  // Recessed lamps the car carries itself: a dark housing with a lit lens. CarView adds the glow flares over them.
+  const headLens = new THREE.MeshStandardMaterial({ name: "lamp-head", color: 0xfff1d6, emissive: 0xfff1d6, emissiveIntensity: 1.1, roughness: 0.25 });
+  // Base is a dark resting tail (dim red); CarView drives emissiveIntensity up under braking so the bar visibly glows.
+  const tailLens = new THREE.MeshStandardMaterial({ name: "lamp-tail", color: 0x5a0d06, emissive: 0xff2410, emissiveIntensity: 0.18, roughness: 0.3 });
+  const mounts = lampMounts(design);
+  for (const m of mounts.head) {
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.06), trim); housing.position.set(m.x, m.y, m.z); chassis.add(housing);
+    const lens = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.03), headLens); lens.position.set(m.x, m.y, m.z - 0.05); chassis.add(lens);
+  }
+  // A continuous tail light-bar across the rear, like the skill's reference car.
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(spec.width * 0.74, 0.09, 0.04), tailLens);
+  bar.position.set(0, mounts.tail[0].y, mounts.tail[0].z + 0.04); chassis.add(bar);
+  for (const m of mounts.tail) {
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.05), trim); housing.position.set(m.x, m.y, m.z); chassis.add(housing);
+  }
+  // White reverse lamps inboard under the tail bar; CarView lights them only in reverse (named for that drive).
+  const reverseLens = new THREE.MeshStandardMaterial({ name: "lamp-reverse", color: 0xf4f6ff, emissive: 0xf4f6ff, emissiveIntensity: 0, roughness: 0.3 });
+  for (const s of [-1, 1]) {
+    const rl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.035), reverseLens);
+    rl.position.set(s * spec.width * 0.2, mounts.tail[0].y - 0.11, mounts.tail[0].z + 0.04); chassis.add(rl);
+  }
+  // Detail trim: a painted roof over the glass (windows + roof, not a bubble), door mirrors, and exhaust tips —
+  // each present only if the design's flag is on (detailMounts returns empty / undefined when it is off).
+  const dm = detailMounts(design);
+  if (dm.roof) {
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(dm.roof.w, 0.06, dm.roof.d), paint); roof.position.set(0, dm.roof.y, dm.roof.z); chassis.add(roof);
+  }
+  for (const m of dm.mirror) {
+    const stalk = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, 0.08), trim); stalk.position.set(m.x + m.side * 0.05, m.y, m.z); chassis.add(stalk);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.14), trim); head.position.set(m.x + m.side * 0.11, m.y + 0.03, m.z); chassis.add(head);
+  }
+  for (const m of dm.exhaust) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 12).rotateX(Math.PI / 2), chromeMat);
+    pipe.position.set(m.x, m.y, m.z + 0.04); chassis.add(pipe);
+  }
+  return { chassis, wheel: buildWheel(spec) };
+}

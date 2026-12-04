@@ -46,6 +46,12 @@ export const cars: CarSpec[] = [
     length: 5.0, width: 2.1, wheelR: 0.379, wheelTrack: 1.844, wheelbase: 2.983, mass: 1900, topSpeed: 80, torque: 1000, brakeForce: 20500, weightFrontBias: 0.54,
     gripFront: 1.24, gripRear: 1.4, steerLock: 0.56, driftAngle: 0.14, stability: 1.58, driftDamp: 2.7, redline: 7600, downforce: 1.05,
     colors: [0x39e6ff, 0x111318, 0xf2f4f8, 0xff2d78, 0xffb020, 0x8c1622] },
+  // Modelled in code, not from a GLB (model "jaguar" → src/gyms/driving/procedural-car.ts). A lower, longer-nosed
+  // fastback in the Onça's grand-tourer class; handling tuned a touch sharper for the lighter, lower body.
+  { ...base, id: "jaguar", name: "Jaguar", cls: "A · Grand tourer", model: "jaguar",
+    length: 4.64, width: 1.95, wheelR: 0.345, wheelTrack: 1.64, wheelbase: 2.76, mass: 1660, topSpeed: 91, torque: 1120, brakeForce: 21500, weightFrontBias: 0.51,
+    gripFront: 1.38, gripRear: 1.5, steerLock: 0.56, driftAngle: 0.126, stability: 1.78, driftDamp: 3.0, redline: 7300, downforce: 1.6,
+    colors: [0x0f5c3a, 0x101318, 0xf2f4f8, 0xd8c04a, 0xb02a1a, 0x39e6ff] },
 ];
 
 /**
