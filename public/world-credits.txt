@@ -194,3 +194,9 @@ The house itself, its furniture, fittings and surfaces are built and painted in 
 shirt, towel and shower curtain are project originals modelled in Blender.
 
 Campaign dialogue uses the original Rio ensemble voices rendered with Pioneer and ElevenLabs. The marchers use the project’s existing cast and four locally painted red-shirt variations. The compound, sets, campaign vehicles used in cinematics and evidence props use original game geometry and the credited Rio assets.
+
+Batuque Minigun (door mount and carried model)
+Sources: owner-supplied minign.blend and Minigun.rar (Minigun.obj with Minigun.mtl).
+Licence: owner-supplied, licence to be confirmed.
+Game files: src/client/assets/batuque-door.glb and src/client/assets/batuque-hand.glb.
+Adapted in Blender and compressed with meshoptimizer gltfpack.

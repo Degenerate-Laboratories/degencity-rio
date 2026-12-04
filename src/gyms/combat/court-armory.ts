@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { batuqueModel } from "./batuque-art";
 import packed from "./court-armory.rio64?raw";
 import { weapons, type WeaponId } from "./weapons";
 
@@ -64,5 +65,13 @@ export async function loadCourtArmory() {
     models.set(id, model);
   }
   if (cursor !== data.byteLength) throw new Error("Unexpected court armory data");
+  try {
+    const batuque = await batuqueModel(false);
+    const muzzle = new THREE.Object3D();
+    muzzle.name = "court-muzzle";
+    muzzle.position.set(0, .075, -.705);
+    batuque.add(muzzle);
+    models.set("minigun", batuque);
+  } catch { /* The embedded court minigun covers an interrupted model load. */ }
   return models;
 }

@@ -15,7 +15,7 @@ const presets = {
   pump: { ...base, label: "Maré Pump", magazine: 6, interval: 0.69, reload: 2.1, reloadEmpty: 2.45, damage: 14, reach: 32, spread: 4.2, recoil: 2.2, pellets: 7, tone: 0.66, length: 0.68, width: 0.072, tint: 0x63574d },
   marksman: { ...base, label: "Serra Marksman", magazine: 8, interval: 0.63, damage: 76, spread: 0.43, recoil: 1.7, tone: 0.73, length: 0.76, width: 0.067, tint: 0x5f614f },
   support: { ...base, label: "Bonde Support", magazine: 45, interval: 0.14, reload: 2.6, reloadEmpty: 2.8, damage: 29, spread: 1.47, recoil: 1.18, automatic: true, tone: 0.83, length: 0.72, width: 0.098, tint: 0x4c555c },
-  minigun: { ...base, label: "Batuque Minigun", chamber: 0, magazine: 96, interval: 0.05, reload: 2.6, reloadEmpty: 2.9, damage: 13, reach: 75, spread: 1.9, recoil: 0.5, automatic: true, tone: 0.77, length: 0.74, width: 0.14, tint: 0x507575 },
+  minigun: { ...base, label: "Batuque Minigun", chamber: 0, magazine: 96, interval: 0.0375, reload: 2.6, reloadEmpty: 2.9, damage: 150, reach: 145, spread: 1.1, recoil: 0.5, automatic: true, tone: 0.77, length: 0.74, width: 0.14, tint: 0x507575 },
   launcher: { ...base, label: "Farol Impact Launcher", chamber: 0, magazine: 1, interval: 0.9, reload: 1.9, reloadEmpty: 2.15, damage: 0, reach: 44, spread: 0.7, recoil: 1.8, blast: 1, tone: 0.56, length: 0.61, width: 0.13, tint: 0x6b654d },
   knife: { ...base, label: "Court Knife", magazine: 0, interval: 0.29, damage: 36, reach: 1.45, spread: 0, recoil: 0, blade: true, length: 0.29, width: 0.026, tint: 0xacc9cf },
   cleaver: { ...base, label: "Workshop Cleaver", magazine: 0, interval: 0.59, damage: 61, reach: 1.28, spread: 0, recoil: 0, blade: true, length: 0.37, width: 0.072, tint: 0xc4c9bf },
