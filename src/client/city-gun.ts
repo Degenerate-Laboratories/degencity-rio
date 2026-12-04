@@ -28,8 +28,9 @@ export interface GunWorld {
   wreck(car: TrafficCar): RAPIER.RigidBody;
   /** Buildings and walls. */
   solid(x: number, z: number, radius: number): boolean;
-  /** Walls too thin for `solid`'s samples: how far along a line, as a share of it, it first meets one. */
-  cut?(ax: number, az: number, bx: number, bz: number): number | undefined;
+  /** Entry and exit of the first venue wall, as fractions of a shot segment. */
+  wallSpan?(ax:number, az:number, bx:number, bz:number): {enter:number;exit:number} | undefined;
+  magnify(value:number): void;
   ground(x: number, z: number, from: number): number;
   /** A blast: how many people (not officers) it killed. */
   boom(at: V3): number | void;
@@ -98,11 +99,40 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   const direction = new T.Vector3();
   const o = new T.Vector3(), d = new T.Vector3(), muzzle = new T.Vector3(), up = new T.Vector3();
 
+  const scope = document.getElementById("rifle-scope")!;
+  const powerLabel = scope.querySelector("b")!;
+  let power = 8, breath = 0, steady = 1, boltLeft = 0;
+  const shiftKeys = new Set<string>();
+  const rifle = () => arms[held].weapon === "marksman";
+  function lowerScope() {
+    aiming = false;
+    aim = 0;
+    shiftKeys.clear();
+    scope.hidden = true;
+    world.magnify(1);
+  }
+  const loseInput = () => { queued = trigger = false; lowerScope(); };
+  const lockChanged = () => { if (!locked()) loseInput(); };
   const locked = () => document.pointerLockElement === canvas;
   const press = (event: MouseEvent) => { if (!armed || !locked()) return; if (event.button === 0) {trigger = true; queued=true;} if (event.button === 2 && held) aiming = true; audio.resume(); };
   const release = (event: MouseEvent) => { if (event.button === 0) trigger = false; if (event.button === 2) aiming = false; };
   const move = (event: MouseEvent) => { if (locked()) { lookX += event.movementX; lookY += event.movementY; } };
-  const key = (event: KeyboardEvent) => { if (event.code === "KeyR" && armed && !event.repeat) startReload(); };
+  const key = (event: KeyboardEvent) => {
+    if (event.code === "KeyR" && armed && !event.repeat) startReload();
+    if (locked() && armed && (event.code === "ShiftLeft" || event.code === "ShiftRight")) shiftKeys.add(event.code);
+  };
+  const keyUp = (event: KeyboardEvent) => { shiftKeys.delete(event.code); };
+  const zoom = (event: WheelEvent) => {
+    if (!armed || !aiming || !rifle() || !locked() || !event.deltaY) return;
+    event.stopPropagation();
+    event.preventDefault();
+    power = event.deltaY < 0 ? 16 : 8;
+    powerLabel.textContent = power + "×";
+  };
+  canvas.addEventListener("wheel",zoom,{passive:false});
+  window.addEventListener("keyup",keyUp);
+  window.addEventListener("blur",loseInput);
+  document.addEventListener("pointerlockchange",lockChanged);
   const menu = (event: Event) => event.preventDefault();
   canvas.addEventListener("mousedown", press); window.addEventListener("mouseup", release); document.addEventListener("mousemove", move);
   window.addEventListener("keydown", key); canvas.addEventListener("contextmenu", menu);
@@ -147,8 +177,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       }
     }
     // 2. Indoor walls, which the samples of 5. would step over.
-    const wall=mounted?undefined:world.cut?.(o.x,o.z,o.x+d.x*best,o.z+d.z*best);
-    if(wall!==undefined){best*=wall;surface="plaster";normal={x:-d.x,y:0,z:-d.z};act=undefined;}
+    const wall=mounted?undefined:world.wallSpan?.(o.x,o.z,o.x+d.x*best,o.z+d.z*best);
+    const wallEntry=wall && best*wall.enter, wallExit=wall && best*wall.exit;
+    if(wallEntry!==undefined){best=wallEntry;surface="plaster";normal={x:-d.x,y:0,z:-d.z};act=undefined;}
     const castHit=world.injuries.trace(o,d,best,mounted);
     if(castHit){
       best=castHit.distance;surface="body";normal={x:-d.x,y:-d.y,z:-d.z};
@@ -193,7 +224,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       normal = p.y <= ground ? { x: 0, y: 1, z: 0 } : { x: -d.x, y: 0, z: -d.z };
       break;
     }
-    return { point: at(best), normal, surface, act, struck: best < reach, metres: best };
+    const exit = wall && wallExit !== undefined && wallEntry === best && surface === "plaster" &&
+      wall.exit < 1 && wallExit - best <= .45 ? wallExit : undefined;
+    return { point: at(best), normal, surface, act, struck: best < reach, metres: best, exit };
   }
 
   /** One round along the view, or straight at `target` for a scripted check. */
@@ -203,17 +236,26 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     const w=weapons[id];
     audio.volume=world.muted()?0:.8;
     if (!w.blade && ammo===0) { audio.dry(); trigger=false; startReload(); return; }
+    if (id === "marksman" && boltLeft > 0) return;
     if (!w.blade) ammo--;
     sinceShot=0;
     camera.getWorldPosition(o); camera.getWorldDirection(direction);
     if (target) direction.set(target.x-o.x,target.y-o.y,target.z-o.z).normalize();
     view.muzzleWorld(muzzle);
     if(w.blade) {view.swing();audio.swing();}
-    else {view.fire(ammo===0,aim);audio.playerShot(w.tone);fx.flash(0,muzzle,18);}
+    else {
+      view.fire(ammo===0,aim);
+      if (id === "marksman") {
+        audio.rifleShot();
+        boltLeft = w.interval;
+        jolt[0].v += aim > .88 ? .35 : 1.25;
+      } else audio.playerShot(w.tone);
+      fx.flash(0,muzzle,18);
+    }
     let result="nothing";
     for(let i=0;i<w.pellets;i++) {
       d.copy(direction);
-      const spread=target?0:.012*w.spread*(1-.7*aim);
+      const spread=target || id==="marksman" && aim>=.88?0:.012*w.spread*(1-.7*aim);
       if(spread) d.set(d.x+(Math.random()-.5)*spread,d.y+(Math.random()-.5)*spread,d.z+(Math.random()-.5)*spread).normalize();
       const shot=trace(w.reach,w.damage,w.blade,false,id==="minigun");
       if(!w.blade)fx.tracer(muzzle,shot.point,false);
@@ -221,6 +263,18 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         fx.impact(shot.point,shot.normal,shot.surface);
         if(i===0)audio.impact(shot.surface,shot.point);
         result=shot.surface+" at "+shot.metres.toFixed(1)+" m";shot.act?.();
+      }
+      // The venue system knows both faces of a partition. Continue once from just beyond it.
+      if(id==="marksman" && shot.exit!==undefined) {
+        const start=shot.exit+.055;
+        o.addScaledVector(d,start);
+        const beyond=trace(w.reach-start,w.damage,false);
+        if(beyond.struck){
+          fx.impact(beyond.point,beyond.normal,beyond.surface);
+          beyond.act?.();
+          result+=" → "+beyond.surface+" at "+(start+beyond.metres).toFixed(1)+" m";
+        }
+        o.addScaledVector(d,-start);
       }
       if(w.blast) {const killed=world.boom(shot.point);if(killed)world.mayhem(14*killed);audio.blast(shot.point);}
     }
@@ -247,6 +301,8 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
 
   function equip(i:number) {
     if(!arms[i] || i===held || !owned.has(i))return;
+    lowerScope();
+    power=8;powerLabel.textContent="8×";
     rounds[held]=ammo;held=i;ammo=rounds[i];cooldown=reload=aim=0;queued=trigger=aiming=false;landing=-1;fists.cancel();
     const id=arms[i].weapon;
     if(id)view.equip(id);else view.bare();
@@ -261,6 +317,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     get firearm() { const id=arms[held].weapon; return !!id && !weapons[id].blade; },
     /** Aiming down the sights. */
     get aiming() { return aiming; },
+    get scoped() { return !scope.hidden; },
     /** Take an owned weapon from the wheel. Its magazine is as it was left. */
     equip,
     /** A weapon bought: a full magazine and two more spare, in hand. */
@@ -282,7 +339,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         rounds[i]=Math.max(0,Math.min(arms[i].magazine+weapons[arms[i].weapon!].chamber,Math.round(+k.ammo||0)));reserve[i]=Math.max(0,Math.round(+k.reserve||0));}
     },
     /** A restart in place: the same weapons and rounds, with nothing half done. */
-    reset() { queued=trigger=aiming=false;reload=cooldown=aim=0;landing=-1;fists.cancel(); },
+    reset() { loseInput();boltLeft=0;reload=cooldown=aim=0;landing=-1;fists.cancel(); },
     /** Someone else's round: its report from where it was fired and its streak to where it went. */
     incoming(from: V3, to: V3) {
       audio.volume = world.muted() ? 0 : 0.8;
@@ -318,18 +375,33 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     update(dt: number, onFoot: boolean) {
       // A phone in the hand (fp-phone.ts) shows the arms where the fists are put away, in a story scene.
       const ready = onFoot || !!fists.pose;
-      if (armed !== ready) { armed = ready; queued = trigger = aiming = false; landing = -1; fists.cancel(); camera.near = ready ? 0.03 : near; camera.updateProjectionMatrix(); }
-      view.root.visible = armed;
-      aim += ((aiming && reload <= 0 ? 1 : 0) - aim) * Math.min(1, dt / tuning.adsTime * 2);
+      if (armed !== ready) { armed = ready; loseInput(); landing = -1; fists.cancel(); camera.near = ready ? 0.03 : near; camera.updateProjectionMatrix(); }
+      if(!locked() || fists.pose) { queued=trigger=aiming=false; }
+      const id=arms[held].weapon, hunting=id==="marksman";
+      const previousBolt=boltLeft;
+      boltLeft=Math.max(0,boltLeft-dt);
+      const boltTravel=weapons.marksman.interval;
+      if(hunting && armed && previousBolt>boltTravel*.72 && boltLeft<=boltTravel*.72)audio.bolt();
+      const cycling=boltLeft>boltTravel*.12 && boltLeft<boltTravel*.82;
+      const wantsAim=armed && aiming && reload<=0 && !(hunting && cycling);
+      if(hunting) {
+        aim=T.MathUtils.clamp(aim+(wantsAim ? dt/.17 : -dt/.085),0,1);
+        const scale=1/(1-aim*(1-1/power));
+        world.magnify(scale);
+        scope.hidden=aim<.88;
+        breath+=dt;
+        steady=T.MathUtils.damp(steady,shiftKeys.size ? .055 : 1,9,dt);
+        camera.rotateX(Math.sin(breath*1.63)*.0022*aim*steady);
+        camera.rotateY(Math.sin(breath*.82)*.0015*aim*steady);
+      } else aim+=((wantsAim?1:0)-aim)*Math.min(1,dt/tuning.adsTime*2);
+      view.root.visible = armed && !!scope.hidden;
       sinceShot+=dt;thrown.ago+=dt;
       if(view.rotor)view.rotor.rotation.z+=dt*30*Math.exp(-7*sinceShot);
-      const id=arms[held].weapon;
-      if(!locked()||fists.pose){queued=trigger=aiming=false;}
       if(id) {
         const w=weapons[id];
         if(reload>0 && (reload-=dt)<=0){const take=Math.min(w.magazine+(reloadEmpty?0:w.chamber)-ammo,reserve[held]);ammo+=take;reserve[held]-=take;}
         cooldown-=dt;
-        while(armed && (queued || trigger && w.automatic) && cooldown<=0 && reload<=0) {
+        while(armed && (queued || trigger && w.automatic) && cooldown<=0 && reload<=0 && (!hunting || boltLeft<=0)) {
           fire();queued=false;cooldown+=w.interval;
         }
         cooldown=Math.max(0,cooldown);
@@ -343,6 +415,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         if(landing>=0 && (landing-=dt)<0){landing=-1;punch();}
       }
       view.update({
+        boltProgress: boltLeft ? 1-boltLeft/boltTravel : 0,
         dt, fov: camera.fov, aim, sprint: 0, reduce: 1, bobX: 0, bobY: 0, bobRoll: 0, lookX, lookY,
         reloading: reload > 0, reloadProgress: reloadSpan ? 1 - reload / reloadSpan : 0, reloadEmpty, empty: ammo === 0,
       });
@@ -357,7 +430,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     dispose() {
       canvas.removeEventListener("mousedown", press); window.removeEventListener("mouseup", release); document.removeEventListener("mousemove", move);
       window.removeEventListener("keydown", key); canvas.removeEventListener("contextmenu", menu);
-      view.root.removeFromParent();
+      canvas.removeEventListener("wheel",zoom); window.removeEventListener("keyup",keyUp);
+      window.removeEventListener("blur",loseInput); document.removeEventListener("pointerlockchange",lockChanged);
+      lowerScope(); view.root.removeFromParent();
     },
   };
 }

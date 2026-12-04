@@ -295,3 +295,8 @@ check-geography:
 check-bondinho: OUT = artifacts/bondinho/after
 check-bondinho:
 	node scripts/check-bondinho.mjs $(BASE) $(OUT) $(RENDERER)
+
+# Capture every loadout in the city and check the hunting rifle through player input.
+.PHONY: check-city-armory
+check-city-armory:
+	node scripts/check-city-armory.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT)) $(ARGS)

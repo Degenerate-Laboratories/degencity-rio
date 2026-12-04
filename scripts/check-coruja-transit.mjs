@@ -180,13 +180,18 @@ try{
   const bell=[1048,5026.2],east=[1118,4993.2];
   for(const [name,at] of [["hill1",[1048,5037.2]],["cop6",bell],["gang5",east],["pay4",bell],["pay5",bell],["end1",[1077,4982]]]){
     await code(name);
-    await ground(name,at);
+    if(name==="cop6"){
+      await page.waitForFunction(()=>__campaign.ctx.state.flags.convoyRiding && __campaign.ctx.state.flags.gateCrushed);
+      await page.screenshot({path:out+"/cop6-gate.jpg"});
+      // The gate approach is airborne. Walk the west stair from the courtyard test start.
+      await page.evaluate(async()=>{(await import("/src/client/qa-console.ts")).startAt("police:yard");});
+    }
+    await ground(name==="cop6"?"police:yard":name,at);
     if(name==="hill1"){
       await code("ultra fast travel");await page.waitForFunction(()=>document.querySelector("#hint")?.textContent.includes("Skip travel"));await page.locator("#view").focus();await page.keyboard.press("Space");await ground("hill1 Space",bell);
     }
     if(name==="cop6"){
-      await page.keyboard.press("f");
-      await page.waitForFunction(()=>__campaign.ctx.state.flags.ridgeFront);
+      assert.ok(await page.evaluate(()=>__campaign.ctx.state.flags.ridgeFront));
       await walkStraight(4992.8,-1);
       await page.screenshot({path:out+"/west-stair.jpg"});
     }

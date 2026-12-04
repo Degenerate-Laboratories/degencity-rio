@@ -196,7 +196,7 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
       mixer.update(0);
     },
     update(dt: number) { mixer.update(dt); },
-    dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); dispose(); },
+    dispose() { held?.removeFromParent(); mixer.stopAllAction(); mixer.uncacheRoot(root); dispose(); },
   };
 }
 
