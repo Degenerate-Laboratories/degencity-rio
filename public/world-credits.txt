@@ -245,3 +245,12 @@ Game file: public/music/ending-deadline.ogg
 The Courier · Santa Marta memories and Quiosque da Volta blast
 Original game locations and fictional cast, captured in Chrome. Image edits with Qwen-Image-Edit-2509 and motion with Sulphur-3 on the project’s Beast renderer, 4 December 2026.
 Game files: public/film/endings/clips/deadline-memory.mp4 and public/film/endings/clips/deadline-blast.mp4
+
+Rival endings — dialogue and Farofa’s whimper
+The Léo, Luana and Nando performances use the project’s selected ElevenLabs cast. Seu Aurélio uses his selected Pioneer voice. Narration uses the approved Manoel Lopes library voice.
+“Whining Dog.flac” by qubodup is a field recording of a dog in Berlin, recorded with a Zoom H2. An excerpt plays in public/film/endings/audio/rival-kill-b8288833a6fa0fca.ogg after Léo invites Farofa up.
+Source: https://freesound.org/people/qubodup/sounds/184808/
+Licence: Creative Commons CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+The two rival pool inserts use Sulphur-3 motion from the game’s pool deck and cast. Files: public/film/cutscenes/pool-fall.mp4 and pool-lower.mp4. Tomé’s breath was synthesized by DegenCity Rio for the spare take.
+The shot heard at the pool uses p226_world.ogg from The Free Firearm Sound Library by buddingmonkey, CC0. Source: https://github.com/buddingmonkey/FreeFirearmsSFXLibrary
+The Bar do Aurélio insert uses the same Beast process, game cast, patio and licensed sidearm sound. File: public/film/endings/clips/rival-supper.mp4.

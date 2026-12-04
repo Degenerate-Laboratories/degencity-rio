@@ -39,3 +39,7 @@ dialog.campaign-clip.out, .campaign-clip.out::backdrop { opacity: 0; transition:
   inset: 43% 6% auto; margin: 0 auto; max-width: 36em; text-align: center; text-wrap: balance;
   font-family: Georgia, serif; background: transparent;
 }
+
+.ending-film[data-ending^="rival-"][data-black]::before { content:""; position:absolute; inset:0; z-index:1; background:#000; }
+.ending-film[data-ending^="rival-"][data-black] :is(.ef-card,.ef-caption,footer,.ef-status) { z-index:2; }
+.ending-film[data-ending^="rival-"][data-black] .ef-card { inset:43% 8% auto; text-align:center; background:transparent; }

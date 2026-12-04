@@ -92,12 +92,12 @@ export function startCampaign(h:Hooks) {
       if(state().ending)return;
       logDecision(state(),"film:"+ending,"Reached in play");state().ending=ending;pendingHold=undefined;calls.interrupt();queued.length=0;phoneLines.length=0;talking=0;
       h.caption("","");h.endShot?.();
-      h.write();showEnding();
+      h.write();showEnding(!!state().steps.poolOutcome);
     },
   };
   const close=()=>menu.close();
   function show(title:string,items:MenuItem[],about?:string,required=false){h.pause(true);menu.show(title,items,about,required);}
-  function showEnding(){
+  function showEnding(playedPool=false){
     const ending=state().ending;
     if(!ending||closeFilm)return;
     const query=new URLSearchParams(location.search);
@@ -114,18 +114,19 @@ export function startCampaign(h:Hooks) {
         {label:"Start again at dawn",pick(){close();h.restart(ending==="deadline");}},
       ]);
     }
-    function watch(){
+    function watch(afterPool=false){
       h.pause(true);
       const rival=ending==="rival-kill"||ending==="rival-spare";
       const set=ending==="deadline"?deadlineWorld(ctx):ending==="police"?routesById.police.film?.(ctx):rival?routesById.rival.film?.(ctx):undefined;
       worldFilm=set;
       const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}};
-      closeFilm=playEndingFilm(ending!,{world,previewScene,afterLine:rival?(ending==="rival-kill"?"Luana. Move.":"Okay. He lives. Come on, Farofa."):undefined,volume:h.soundEnabled?.()===false?0:1,onDone(){
+      const startScene=afterPool&&rival?(ending==="rival-kill"?"rival-yard":"rival-black-home"):undefined;
+      closeFilm=playEndingFilm(ending!,{world,previewScene,startScene,volume:h.soundEnabled?.()===false?0:1,onDone(){
         closeFilm=undefined;state().flags.endingWatched=true;h.write();results();
       }});
     }
-    if(state().flags.endingWatched)results();else watch();
+    if(state().flags.endingWatched)results();else watch(playedPool);
   }
   const routeLocked=()=>!!(gondolaActive(ctx)||state().flags.ridgeCommitted||state().flags.ransomPaid||state().flags.policeDetained||state().flags.policeCinematic);
   function mapLeads(){

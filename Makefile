@@ -370,3 +370,8 @@ check-deadline:
 .PHONY: check-ending-narrator
 check-ending-narrator:
 	node scripts/check-ending-narrator.mjs $(ARGS)
+
+.PHONY: check-rival-endings
+check-rival-endings: OUT = test-results/rival/after
+check-rival-endings:
+	node scripts/check-rival-endings.mjs "$(OUT)" $(ARGS)
