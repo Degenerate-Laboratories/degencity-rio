@@ -1,6 +1,6 @@
 import {
-  Box3, BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Matrix3, Matrix4, Mesh,
-  MeshStandardMaterial, Vector3, type Material,
+  Box3, BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix3, Matrix4, Mesh,
+  MeshStandardMaterial, Shape, Vector3, type Material,
 } from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
@@ -108,10 +108,20 @@ function tint(g:BufferGeometry,r:number,gr:number,b:number):BufferGeometry {
 /** One wheel centred on the origin and rolling about X: a dark tyre with a steel rim, dished faces and spokes. */
 function proceduralWheel(radius:number):BufferGeometry {
   const w=.235,pieces:BufferGeometry[]=[tint(new CylinderGeometry(radius,radius,w,22).rotateZ(Math.PI/2),.07,.07,.08)];
-  for(const s of [-1,1]){const disc=new CylinderGeometry(radius*.66,radius*.66,.02,20).rotateZ(Math.PI/2);disc.translate(s*w/2,0,0);pieces.push(tint(disc,.42,.45,.5));}
+  // Five-point star spokes: points reach the rim lip, a dark recess behind, a hub cap with lugs and a lip bolt ring.
+  const star=new Shape(),outer=radius*.82,inner=radius*.3;
+  for(let i=0;i<10;i++){const ang=i*Math.PI/5-Math.PI/2,rad=i%2===0?outer:inner;const x=Math.cos(ang)*rad,y=Math.sin(ang)*rad;i===0?star.moveTo(x,y):star.lineTo(x,y);}
+  star.closePath();
   pieces.push(tint(new CylinderGeometry(radius*.2,radius*.2,w*1.02,12).rotateZ(Math.PI/2),.5,.53,.58));
-  for(let i=0;i<5;i++)pieces.push(tint(new BoxGeometry(w*.9,radius*1.1,.05).rotateX(i*Math.PI*2/5),.42,.45,.5));
-  return mergeGeometries(pieces)!;
+  for(const s of [-1,1]){
+    const back=new CylinderGeometry(radius*.9,radius*.9,.02,28).rotateZ(Math.PI/2);back.translate(s*(w/2-.01),0,0);pieces.push(tint(back,.09,.1,.12));
+    const st=new ExtrudeGeometry(star,{depth:.05,bevelEnabled:false}).rotateY(s*Math.PI/2);st.translate(s*(w/2-.02),0,0);pieces.push(tint(st,.5,.53,.58));
+    const cap=new CylinderGeometry(radius*.2,radius*.2,.03,16).rotateZ(Math.PI/2);cap.translate(s*(w/2+.05),0,0);pieces.push(tint(cap,.55,.58,.63));
+    for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const lug=new CylinderGeometry(.016,.016,.03,6).rotateZ(Math.PI/2);lug.translate(s*(w/2+.04),Math.cos(a)*radius*.24,Math.sin(a)*radius*.24);pieces.push(tint(lug,.62,.65,.7));}
+    for(let i=0;i<18;i++){const a=i*Math.PI*2/18;const bolt=new CylinderGeometry(.012,.012,.045,6).rotateZ(Math.PI/2);bolt.translate(s*(w/2+.005),Math.cos(a)*radius*.9,Math.sin(a)*radius*.9);pieces.push(tint(bolt,.08,.08,.1));}
+  }
+  // ExtrudeGeometry (the star) is non-indexed while the cylinders are indexed; normalise so mergeGeometries succeeds.
+  return mergeGeometries(pieces.map(g=>g.index?g.toNonIndexed():g))!;
 }
 /** A merged box cluster (dark housings or a lit lens) as one part, turned to face +Z like the body. */
 function lampPart(boxes:[number,number,number,number,number,number][],material:MeshStandardMaterial,turn:Matrix4,role:string):ModelPart {

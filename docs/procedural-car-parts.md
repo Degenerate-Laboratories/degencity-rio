@@ -86,6 +86,23 @@ A new model only needs its numbers + a `parts` subset. Two axes stay open as **f
 | Brake disc/caliper/pads/shield | ⬜ | hidden behind the rim at this scale |
 | Spare · tread · lettering · nuts · valve stem · pressure sensor | ⬜ | micro-detail / none |
 
+## Backlog — customization shop (adam, 2026-12-04, idea; not built)
+
+> "thinking on customizing our ride, can we have a wheel catalog for class of cars? also accessories, so we could go
+> to a shop and custom our muffler/wheels/accessories, change lights?"
+
+Today accessories are **compile-time** `PartFlags` on the `JAGUAR` constant, wheels are one fixed style, lights are
+baked; only paint is per-driver at runtime. A shop would make these runtime + persisted. What it touches:
+- A **per-car customization config** (chosen flags, wheel style, light colour), kept in the soft account
+  (localStorage, no server — per AGENTS), layered over the car's base `CarDesign`.
+- A **wheel-style registry**: `buildWheel`/`proceduralWheel` keyed by style id (star, mesh, dish…), offered by car class.
+- **Muffler/exhaust + accessory toggles** = already flags; expose them. **Lights** = tail/DRL colour + a light kit.
+- A **shop venue** (like the existing garage/venues) to preview and apply; apply path into CarView + traffic.
+
+**Open (for review):** per-car-class catalog vs universal fit? persist per owned car or one loadout? does traffic show
+the player's custom car (it already renders the spawned one) or only CarView? cost/economy or free? how many wheel
+styles at launch? Keep it inside the OpenGame single-player, offline, no-payment rules.
+
 ## Making a second car
 1. Copy `JAGUAR` to a new `CarDesign` (new `length`/`width`/`axles`/`body` table/`cabin`).
 2. Set `parts` to the subset that model has — leave a flag **off** and that part is not drawn.

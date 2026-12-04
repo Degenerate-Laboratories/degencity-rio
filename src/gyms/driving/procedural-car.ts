@@ -21,15 +21,35 @@ function buildWheel(spec: CarSpec): THREE.Object3D {
   const r = spec.wheelR, w = 0.235, wheel = new THREE.Group();
   const rubber = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.92, metalness: 0.0 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0ab, roughness: 0.3, metalness: 0.85 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.6, metalness: 0.4 });
   wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24).rotateZ(Math.PI / 2), rubber));
   const face = w / 2 + 0.001;
-  const dish = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.66, r * 0.66, 0.03, 20).rotateZ(Math.PI / 2), steel);
-  dish.position.x = face; wheel.add(dish);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.17, r * 0.17, 0.06, 12).rotateZ(Math.PI / 2), steel);
-  hub.position.x = face + 0.01; wheel.add(hub);
+  // A dark recessed face behind the star spokes.
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.02, 28).rotateZ(Math.PI / 2), dark);
+  back.position.x = face - 0.015; wheel.add(back);
+  // Five-point star spokes, points reaching the rim lip.
+  const star = new THREE.Shape(), outer = r * 0.82, inner = r * 0.3;
+  for (let i = 0; i < 10; i++) {
+    const ang = i * Math.PI / 5 - Math.PI / 2, rad = i % 2 === 0 ? outer : inner;
+    const x = Math.cos(ang) * rad, y = Math.sin(ang) * rad;
+    i === 0 ? star.moveTo(x, y) : star.lineTo(x, y);
+  }
+  star.closePath();
+  const starMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.05, bevelEnabled: false }).rotateY(Math.PI / 2), steel);
+  starMesh.position.x = face - 0.02; wheel.add(starMesh);
+  // Centre cap with five lug screws.
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.03, 16).rotateZ(Math.PI / 2), steel);
+  cap.position.x = face + 0.05; wheel.add(cap);
   for (let i = 0; i < 5; i++) {
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.02, r, 0.055), steel);
-    spoke.rotation.x = i * Math.PI * 2 / 5; spoke.position.x = face; wheel.add(spoke);
+    const a = i * Math.PI * 2 / 5;
+    const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 6).rotateZ(Math.PI / 2), steel);
+    lug.position.set(face + 0.04, Math.cos(a) * r * 0.24, Math.sin(a) * r * 0.24); wheel.add(lug);
+  }
+  // Bolt-hole ring on the rim lip.
+  for (let i = 0; i < 18; i++) {
+    const a = i * Math.PI * 2 / 18;
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.045, 6).rotateZ(Math.PI / 2), dark);
+    bolt.position.set(face + 0.005, Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); wheel.add(bolt);
   }
   return wheel;
 }
