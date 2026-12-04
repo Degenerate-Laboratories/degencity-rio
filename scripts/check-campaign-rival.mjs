@@ -15,7 +15,7 @@ async function run(){
   page.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();};
   await page.routeWebSocket(url=>url.host===new URL(base).host,()=>{});
-  const url=new URL(base);url.searchParams.set("profile","1");await page.goto(url.href);await play();
+  const url=new URL(base);url.searchParams.set("profile","1");if(process.argv.includes("--gl"))url.searchParams.set("renderer","webgl2");await page.goto(url.href);await play();
   async function code(name,step){
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
@@ -23,6 +23,8 @@ async function run(){
     if(name==="gang1"){await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();}
     else await field.press("Enter");
     await page.waitForFunction(n=>window.__campaign?.ctx.state.steps.rival===n,step);
+    await field.waitFor({state:"hidden"});
+    await page.locator("#view").focus();
     console.log(name,"step",step);
   }
   async function still(name){
@@ -83,7 +85,47 @@ async function run(){
     assert.deepEqual(errors,[]);console.log("Installed build reloaded at the desk and awarded C8 offline · 0 page errors");
     return;
   }
+  if(process.argv.includes("--site")){
+    await code("gang1",0);
+    await arrive(-11,-14.9,2.48);await still("bar-frontage");
+    const renderer=await page.locator("#view").getAttribute("data-renderer");
+    assert.equal(renderer,process.argv.includes("--gl")?"WebGL 2":"WebGPU");
+    const invalid=[];
+    for(const id of ["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:kennel","rival:yard","rival:boss","rival:annex","rival:face","rival:decision"]){
+      await page.evaluate(async id=>{
+        const module=performance.getEntriesByType("resource").find(e=>new URL(e.name).pathname==="/src/client/qa-console.ts");
+        (await import(module.name)).startAt(id);
+      },id);
+      await page.waitForTimeout(250);
+      const sample=await page.evaluate(()=>{
+        const c=window.__campaign.ctx,p=c.player,b=window.__fleet.bike;
+        const blocked=(at,r)=>window.__carBlocked(at.x,at.z,r,c.ground(at.x,at.z)+.85);
+        return {blocked:blocked(p,.28),bikeBlocked:blocked(b,.28),distance:Math.hypot(p.x-b.x,p.z-b.z),x:p.x,z:p.z,bx:b.x,bz:b.z};
+      });
+      console.log(id,"bike",sample.distance.toFixed(1)+" m away",sample.blocked||sample.bikeBlocked?JSON.stringify(sample):"both clear");
+      if(sample.blocked||sample.bikeBlocked||sample.distance>100||sample.distance<(id==="rival:return"?1.5:2.5))invalid.push(id);
+    }
+    assert.deepEqual(invalid,[],"walkable checkpoint and clear parked bike");
+    await code("gang3",7);
+    const returned=await page.evaluate(async()=>{
+      const {aurelioBar,barParking}=await import("/src/campaign/rival-places.ts");
+      const m=window.__campaign,ok=m.fastTravel(aurelioBar),b=window.__fleet.bike;
+      return ok&&Math.hypot(b.x-barParking.x,b.z-barParking.z)<.01;
+    });
+    assert.ok(returned,"map return parks at Rua Jupira");
+    await code("ultra fast travel",7);
+    await page.waitForFunction(()=>document.getElementById("hint").textContent.includes("Skip travel"));
+    await page.keyboard.press("Space");
+    await page.waitForFunction(()=>{const m=window.__campaign,d=m.objective().at;return Math.hypot(m.ctx.player.x-d.x,m.ctx.player.z-d.z)<1;});
+    assert.ok(await page.evaluate(()=>{const m=window.__campaign,b=window.__fleet.bike;return Math.hypot(b.x-m.ctx.player.x,b.z-m.ctx.player.z)>8;}));
+    await page.evaluate(()=>{window.__campaign.ctx.state.minutes=17*60;});
+    await arrive(5,-10);await still("night-lane");
+    await arrive(0,-.5);await still("night-office");
+    console.log("Checkpoint feet and motorcycle clearance, map return, Space arrival and night rooms passed",await page.locator("#view").getAttribute("data-renderer"));
+    assert.deepEqual(errors,[]);return;
+  }
   await code("gang1",0);
+  await arrive(-11,-14.9,2.48);await still("bar-frontage");
   await arrive(0,-9);await still("bar-street");
   await walk("KeyW","z",await page.evaluate(()=>window.__campaign.objective().at.z-.75),true);
   await still("bar-counter");

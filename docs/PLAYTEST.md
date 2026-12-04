@@ -30,7 +30,7 @@ All five endings were reached from the balcony with Space, with no page errors. 
 | Dawn, visor, leads | Works. Mission lines share one queue with phone calls, so a ringing phone holds every line behind it. |
 | Duda, the money | Four identical parcel runs originally made the R$ 100,000. The revised jobs are detailed below. Tomé’s call directs Léo to the front gate on Rua Mário de Carvalho. |
 | Ferraz, the police | The DOPA station holds up. The march is a crowd to walk through with three "press F" stops. The column forms on Rua Gustavo Sampaio in Leme, 1.26 km by road from the compound. |
-| Aurélio, the rival crew | Four errands between kerbside props. The bar is a counter on a verge. The ambush is a box for an SUV and two riders who stand still. |
+| Aurélio, the rival crew | Walk in from Rua Jupira to meet Aurélio, deliver the radio at the kerb and return to the accounts room after rescuing him in Túnel Velho. |
 | Alto da Coruja | Moved to Morro da Babilônia in Leme on 3 December. The front gate is on Rua Mário de Carvalho. The updated captions need new voice takes. Gate and stair lamps light both approaches. The east arrival and C9 share the mapped lane at the wicket stair. The table arrival stands clear of the chair. |
 | Combat | Every gunman is a fixed post that fires on a timer with a dice roll. Nobody moves, takes cover or flinches. Tomé is 600 health on a rail. Allies and police are not in the fight. |
 | Endings | On 3 December all five were films in a second renderer on stand-in sets, started by a menu. They replay what the player just did, then cut to a results menu. The police ending has since moved into the world (below); the cable-car clip, the only Beast clip in the game, went with it. |
@@ -39,7 +39,7 @@ All five endings were reached from the balcony with Space, with no page errors. 
 
 ## Aurélio follow-up, 3 December
 
-The front door on Ladeira dos Tabajaras now leads to a tiled bar and a separate office. Walk to the counter to meet Aurélio. After the rescue, walk past the stools to read the blue ledger at his desk. Luz needs lunches passed down her queue, Sabiá needs the football station tuned before the radio can travel, and Dona Bete needs the right raffle proof stamped.
+The front door on Rua Jupira in Santa Marta now leads to a tiled bar and a separate office. Walk to the counter to meet Aurélio. After the rescue, walk past the stools to read the blue ledger at his desk. Luz needs lunches passed down her queue, Sabiá needs the football station tuned before the radio can travel, and Dona Bete needs the right raffle proof stamped.
 
 The old SUV pin was outside Túnel Velho. Moving the encounter into the bore exposed a hillside building footprint blocking shots underground. The Chrome walk now checks that the two Coruja riders leave their posts, fire from the roadway and duck behind dividers. It shoots both through the city gun system, collects a dropped carbine and opens the driver’s door.
 
@@ -61,3 +61,5 @@ Start with `pay1` at the Farol. Beat the curtain on Bolívar, catch Beto for the
 With the dev server on 4508, run `make check-campaign-money PORT=4508`. Chrome plays the three codes at 1280 × 720 and writes player-camera stills to `artifacts/duda/after`. Use `OUT=artifacts/duda/webgl2 RENDERER=webgl2` for the fallback renderer. The check skips long road legs, expires one delivery clock, reloads the chase and the getaway, and checks the police search, offline hand-in, hunter injuries and gun drops, hospital recovery and ransom debit. The routed distances from dispatch through settlement are approximately 1.95, 2.28, 3.72 and 3.06 km. Return travel between jobs is additional.
 
 A separate motorcycle timing on the 1.94 km turn-by-turn path took 119.5 seconds from mounting to hand-in with traffic bodies disabled. A centreline driver in live traffic stalled behind a vehicle. First-time player timings across all four jobs remain open. The installed production game also resumed an accepted parcel after an offline reload and paid R$ 25,000 at the handoff.
+
+Run `make check-rival-scenes PORT=4507 ARGS=--site` for the rival checkpoint landings, motorcycle clearances, the map and Space arrivals and the night rooms. Add `--gl` to the arguments for the WebGL 2 fallback.

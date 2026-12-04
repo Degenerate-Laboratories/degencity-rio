@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'boteco-on-rua-jupira', date: '2026-12-03', status: 'draft', order: 28, topic: 'World',
+    title: 'Aurélio opens on Rua Jupira',
+    hook: 'At the bend below Santa Marta, a light above a painted sign picks out nine steps. Climb past the plastic tables to ask Aurélio about the missing cup on his shelf.',
+    image: { file: 'aurelio-rua-jupira.jpg', alt: 'Two terraces with café tables flank the stair under the Bar do Aurélio sign.' },
+    stack: ['Three.js', 'OpenStreetMap'],
+    how: ['The street follows the mapped bend. We built the upstairs home, shutter, bar and accounts room for the story. In Chrome we walked in from the kerb and returned after the tunnel rescue to read the blue ledger.'],
+    broke: ['The pavement swallowed the feet of the uphill chairs on our first visit. We split the terrace at the entry stair. In the office a tree grew through the ledger, so the forest now leaves the shop floor clear.'],
+    links: [], thread: [],
+  },
+  {
     id: 'long-rifle-glass', date: '2026-12-03', status: 'draft', order: 27, topic: 'Combat',
     title: 'The Long Rifle looks down the Lapa stairs',
     hook: 'Hold aim on the Long Rifle and the tiled steps come into view through the glass. The wheel switches between 8× and 16×. Holding Shift settles the breathing sway.',
