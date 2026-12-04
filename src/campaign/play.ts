@@ -56,7 +56,9 @@ export function startCampaign(h:Hooks) {
     talking=Math.max(h.caption(who,text,channel),captionSeconds);
   }
   const note=(id:string,text:string)=>{(state().notes??={})[id]=text;};
+  const scenePending=()=>holding||talking>0||queued.length>0||phoneLines.length>0;
   const ctx:CampaignContext={
+    get scenePending(){return scenePending();},
     ...h,get player(){return h.player;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
     offerCall(id,who,subject,...lines){
       const key="mission:"+id;
@@ -272,6 +274,7 @@ export function startCampaign(h:Hooks) {
   }
   function useAction(a:MissionAction){if(a.holdSeconds){pendingHold={action:a,left:a.holdSeconds};h.notice("Hold F · "+a.label);return;}a.use(ctx);h.write();}
   function interact(){
+    if(holding||state().flags.ridgeCommitted&&scenePending())return true;
     const items=nearby();
     if(!items.length){if(calls.ringing){calls.answer();return true;}return false;}
     if(items.length===1)useAction(items[0]);
@@ -286,12 +289,12 @@ export function startCampaign(h:Hooks) {
       const lines=calls.connected?phoneLines:queued;
       if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0&&!lines.length)h.caption("","");}
       // Cues between lines run in order; one that has not called done yet holds the lines behind it.
-      while(talking<=0&&!holding&&lines[0]?.run){
+      while(talking<=0&&!holding&&!menu.open&&!h.shotWaiting?.()&&lines[0]?.run){
         const {run}=lines.shift() as {run:(done:()=>void)=>void};
         let finished=false;holding=true;
         run(()=>{if(!finished){finished=true;holding=false;}});
       }
-      if(talking<=0&&!calls.ringing&&!holding){
+      if(talking<=0&&!menu.open&&!h.shotWaiting?.()&&!calls.ringing&&!holding){
         const line=lines[0];
         if(line&&!line.run){lines.shift();speak(line.who,line.text,line.channel);}
         else if(calls.connected&&!waitingReply)calls.finish();
@@ -341,8 +344,8 @@ export function startCampaign(h:Hooks) {
   /** Playtest: do the marked step without the walk, the hold or the fight. False when there is nothing to do yet. */
   function assist(){
     const s=state();
-    if(s.ending||menu.open||closeFilm)return false;
-    if(s.flags.airRaid && !s.flags.airYardClear)return dropGuards(h.player.x,h.player.z,true);
+    if(s.ending||menu.open||closeFilm||scenePending())return false;
+    if(s.flags.airRaid && !s.flags.airYardClear)return !!s.flags.raidVanHit&&dropGuards(h.player.x,h.player.z,true);
     if(s.opening==="bike"){chooseDriver();return true;}
     const action=objective();
     if(!action)return false;
@@ -360,10 +363,10 @@ export function startCampaign(h:Hooks) {
   /** Playtest Space: answer a ringing phone (not during a cutscene, where the call would stall it), else cut the line. */
   function skipLine(answer=true){
     if(answer&&calls.ringing){calls.answer();return true;}
-    if(menu.open||(talking<=0&&!queued.length&&!phoneLines.length))return false;
+    if(menu.open||!scenePending())return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filming(){return worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {ctx,update,phone,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filming(){return worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;

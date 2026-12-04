@@ -269,12 +269,12 @@ export function createPoliceRoute(): MissionRoute {
       ctx.state.flags.policeVoicemail=true;ctx.offerCall?.("icaro-voicemail","Ícaro’s voicemail","From the rally","Pai, I kept your red cap. Vó says they'll bring you home for dinner. Should I put out a plate?");ctx.save();
     }
     if(s===Step.Convoy&&ctx.state.flags.convoyRiding){rideLines(ctx);
-      if(world.convoyReady(ctx)&&!f.airRaid){
+      if(world.convoyReady(ctx)&&!f.airRaid&&!ctx.scenePending){
         f.airRaid=true;f.policeAssault=true;f.ridgeCommitted=true;
         ctx.say("Coronel Bastos","Gate’s open. Léo, cover Pinho.","POLICE");
         ctx.say("Pilot","I’ll circle. Keep the yard in the door.","POLICE");ctx.save();
       }
-      if(f.airYardClear&&(ctx.state.steps.raidDescent??0)>=6)arrive(ctx);}
+      if(f.airYardClear&&!ctx.scenePending&&(ctx.state.steps.raidDescent??0)>=6)arrive(ctx);}
     if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Gustavo Sampaio","One hour until Ferraz pulls out. Decide now, Léo.");}
   }
   return {objective,actions:alternatives,update,fired,film:world.film,blocks:world.blocks,heightAt:world.heightAt,dispose:world.dispose};

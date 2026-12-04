@@ -39,6 +39,7 @@ export interface CampaignContext {
   clue(id:string,note:string):void;
   finish(ending:Ending):void;
   choose(title:string,items:{label:string;pick():void}[],about:string):void;
+  readonly scenePending?:boolean;
   save():void;
   travel(at:Place,yaw?:number):void;
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;

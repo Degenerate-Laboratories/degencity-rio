@@ -286,7 +286,7 @@ export function createPoliceWorld(){
     const gateView=T.MathUtils.smoothstep(m,path.gate-40,path.length);
     const angle=(s.raidOrbit??0)*.10+.97;
     if(f.airRaid&&!f.airYardClear)s.raidOrbit=(s.raidOrbit??0)+dt;
-    const landing=f.airYardClear?Math.min(1,(s.raidDescent=(s.raidDescent??0)+dt)/6):0;
+    const landing=f.airYardClear?Math.min(1,(s.raidDescent=(s.raidDescent??0)+(ctx.scenePending?0:dt))/6):0;
     const descent=T.MathUtils.smoothstep(landing,0,1);
     airPos.set(T.MathUtils.lerp(muster.x,behind.x+2*Math.cos(behind.yaw),lift),0,T.MathUtils.lerp(muster.z,behind.z-2*Math.sin(behind.yaw),lift));
     airPos.y=ctx.ground(airPos.x,airPos.z)+1.36+lift*32;
@@ -322,7 +322,7 @@ export function createPoliceWorld(){
     if(near){
       convoyPath??=motorPoolRoute();
       column??=columnOrder.map(([kind],i)=>vehicleSet(ctx,muster,kind,0,i===1?"ferraz":undefined));
-      const m=aboard?riding(ctx,dt):Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
+      const m=aboard?riding(ctx,ctx.scenePending?0:dt):Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
       column.forEach((v,i)=>{const p=convoyPath!.at(m-columnOrder[i][1]);v.group.position.set(p.x,ctx.ground(p.x,p.z),p.z);v.group.rotation.y=p.yaw;});
       fly(ctx,m,dt,aboard);
     }else if(column)clearConvoy();

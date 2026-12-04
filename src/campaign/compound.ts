@@ -254,7 +254,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
           continue;
         }
         if(g.post.boss && !yardSecured(ctx.state.steps) && g.p.health<600)g.p.health=600;
-        const shooting=live && (!air||airDefender(g.post)&&!f.airYardClear) && !(import.meta.env.DEV && f.castVisit) && (!g.post.boss || yardSecured(ctx.state.steps));
+        const shooting=live && (!air||!ctx.scenePending) && (!air||airDefender(g.post)&&!f.airYardClear) && !(import.meta.env.DEV && f.castVisit) && (!g.post.boss || yardSecured(ctx.state.steps));
         const guardTakingHit=g.p.health<(ctx.state.steps[g.post.key]??(g.post.boss?600:100));
         const engaged=g.update(ctx,dt,shooting,air||alarm&&!f.ridgeNoiseOff,compoundBlocks);
         if(engaged)raised=true;
@@ -282,7 +282,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         }else if(!air)ctx.say("Coruja lookout",f.ridgeNoiseOff?"I see somebody in the yard!":"Alarme! Movement in the yard!");
       }
       // The alarm brings the relief: four waves of hunters, from the gate road and the east lane, at 12 s intervals during the orbit and 18 s on foot.
-      if(alarm&&(air||!f.ridgeNoiseOff)&&live&&waves<4&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
+      if(alarm&&(air||!f.ridgeNoiseOff)&&live&&(!air||!ctx.scenePending)&&waves<4&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
         spawnWave(ctx,waves++);lastWave=clock;
         if(air){
           ctx.state.steps.raidWaves=waves;

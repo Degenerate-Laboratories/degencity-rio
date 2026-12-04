@@ -795,16 +795,16 @@ window.addEventListener("keydown",event=>{
   if(story?.quiet){if(story.advance())take();return;}
   // The ending film takes its own Space. A menu or the phone wheel waits for a pick.
   if(missions?.busy||hudView.busy||venues?.busy||(heat?.health??100)<=0)return;
-  if(encounters.skip()){take();return;}
+  
   if(!missions)return;
   if(missionShot){
     // A campaign cutscene: cut the line, stop waiting on the cast, and run the rest of it at ten times speed.
-    take();const skipped=missions.skipLine(false);
-    if(!skipped&&save.campaign?.flags.airRaid)missions.assist();
+    take();if(missions.skipLine(false)&&!missionShot.waiting)return;
+    if(save.campaign?.flags.airRaid)missions.assist();
     shotRush=true;missionShot.audioOnly=true;missionShot.waiting=false;
     return;
   }
-  if(missions.skipLine()){take();return;}
+  if(missions.skipLine()||encounters.skip()){take();return;}
   if(travelTarget())return;
   take();
   if(missions.objective()?.at===stageDoor&&heat?.stars)heat.wipe();
@@ -813,7 +813,7 @@ window.addEventListener("keydown",event=>{
 },true);
 window.addEventListener("keydown",event=>{
   if(event.code!=="Space"||!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
-     missions?.busy||missionShot||hudView.busy||venues?.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
+     missions?.busy||missions?.talking||missionShot||hudView.busy||venues?.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
      (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
   const target=travelTarget();
   if(!target)return;

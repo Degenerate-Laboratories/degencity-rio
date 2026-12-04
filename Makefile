@@ -309,3 +309,7 @@ check-city-armory:
 check-campaign-money: OUT = artifacts/duda/after
 check-campaign-money:
 	node scripts/check-campaign-money.mjs "$(BASE)" "$(OUT)" $(RENDERER)
+
+.PHONY: check-finale
+check-finale:
+	node scripts/check-finale.mjs "$(BASE)" "$(OUT)" $(ARGS)
