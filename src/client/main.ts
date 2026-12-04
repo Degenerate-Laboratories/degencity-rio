@@ -16,6 +16,7 @@ import {atStationEntrance,baseStationHeight,mountainStationName} from "../world/
 import {compoundLocation,raidMusterStreet} from "../campaign/place-names";
 import {muster} from "../campaign/police-places";
 import {region} from "../world/regional";
+import {BORE} from "../world/road-grade";
 import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
 import {rewindEntries,resetQuestHistory} from "./quest-replay";
@@ -582,7 +583,7 @@ function frame(time: number) {
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
   details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
-  roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);
+  roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);missions?.roadUsers(roadUsers);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
     if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,!onFoot&&!!fleet?.current.personal,groundHeightAt);
@@ -946,7 +947,12 @@ async function boot() {
   // What stops a race car or a shot outright: buildings, walls, venue structures and the waterfront. Lamps, street
   // furniture and traffic are left to the physics world, so they can be hit.
   // A planted island is a kerb the car hops onto (its ground stands 0.18 m up); only its tree is solid.
-  const carBlocked=(x:number,z:number,r:number)=>baseStationHeight(x,z)!==undefined||compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
+  // A footprint on the hillside above the tunnel must not stop a walker or a round inside its lining.
+  const insideBore=(x:number,y:number,z:number,r:number)=>{
+    const floor=region.grade.bore(x,z,-r);
+    return floor!==undefined&&y>=floor&&y<floor+BORE;
+  };
+  const carBlocked=(x:number,z:number,r:number,y?:number)=>baseStationHeight(x,z)!==undefined||compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false)||y!==undefined&&insideBore(x,y,z,r))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
   // Which rule stops a car at a point, for review in the console.
   const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)||venues?.blocks(x,z,r)?"venue":"";
   deliveries=createDeliveries(scene,{ground:(x,z)=>groundHeightAt(x,z),solid:carBlocked,heat:n=>heat?.report(n,"police")??false,toast:(text,kind)=>hudView.toast(text,kind),paid:()=>citySound.cash()});
@@ -1052,7 +1058,7 @@ async function boot() {
     // Nor through a terrace's tables.
     groundHeight,carBlocked:(x,z,r)=>carBlocked(x,z,r)||!!venues?.blocks(x,z,r,true)||!!venues?.rooms.inside(x,z),
     canMove:(x,z,r,drive=false)=>missions?.ridingCableLine?(!drive&&!!missions.gondolaWalk(x,z,r)):
-      !compoundBlocks(x,z,r)&&!missions?.blocks(x,z,r)&&((harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive)))&&
+      !compoundBlocks(x,z,r)&&!missions?.blocks(x,z,r)&&((harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive)||!drive&&insideBore(x,camera.position.y,z,r)))&&
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region,__scene:scene,__terrain:(x:number,z:number)=>details.surface.groundHeight(x,z)});

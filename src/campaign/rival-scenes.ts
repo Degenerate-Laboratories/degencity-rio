@@ -1,5 +1,6 @@
 import {CastPerson} from "../client/cast-person";
 import {barCounter,barMark,ledgerDesk} from "./rival-boteco";
+import {seatLift,boreYaw,driverSeat,tunnel,tunnelMark} from "./rival-ambush";
 import type {CampaignContext,Place} from "./types";
 
 type Point=[number,number,number];
@@ -14,6 +15,7 @@ const barAngles={
 } satisfies Record<string,[Point,Point]>;
 
 export function rivalScenes(){
+  let rescuing=false;
   let actors:{leo:CastPerson;boss:CastPerson}|undefined;
   function place(c:CampaignContext,leo:Place,boss:Place){
     actors??={leo:new CastPerson("leo","campaign",c.scene,5),boss:new CastPerson("local-arpoador-uncle","rival ally",c.scene,33)};
@@ -39,7 +41,7 @@ export function rivalScenes(){
       shot(c,point(from),point(to),name==="reader"||name==="leo"||name==="book"?"leo":"boss");done();
     });
   }
-  function dispose(){actors?.leo.dispose();actors?.boss.dispose();actors=undefined;}
+  function dispose(){rescuing=false;actors?.leo.dispose();actors?.boss.dispose();actors=undefined;}
   function release(c:CampaignContext){c.cue?.(done=>{dispose();c.endShot?.();done();});}
   function meeting(c:CampaignContext){
     cut(c,"wide");c.say(leader,"Pull up a stool. The short one only wobbles when you owe me money.");
@@ -59,5 +61,25 @@ export function rivalScenes(){
     cut(c,"accounts");c.say(leader,"Agreed. Rua Oswaldo Seabra, eight on the second night. My vans have better manners than my stools. They leave on time.");
     release(c);
   }
-  return {meeting,ledger,dispose,get playing(){return !!actors;}};
+  function rescue(c:CampaignContext,openDoor:()=>void){
+    rescuing=true;
+    function atDoor(out:boolean){
+      c.cue?.(done=>{
+        const pair=place(c,tunnelMark(-1.42,.68,"Léo"),out?tunnelMark(-.51,1.83,"Aurélio"):driverSeat);
+        if(out)openDoor();
+        else{pair.boss.pose="seat";pair.boss.root.rotation.y=Math.PI+boreYaw;pair.boss.root.position.y+=seatLift;}
+        if(out)pair.boss.pose="idle";
+        const y=c.ground(tunnel.x,tunnel.z);
+        const point=(x:number,h:number,z:number):Point=>{const at=tunnelMark(x,z,"");return [at.x,y+h,at.z];};
+        shot(c,out?point(-1.88,1.59,1.53):point(-1.69,1.50,2.04),
+          out?point(-.51,1.45,1.83):point(1.24,1.55,1.46),out?"boss":"leo");
+        done();
+      });
+    }
+    atDoor(false);c.say("Léo","Give me your hand, Seu Aurélio. Leave the keys.");
+    atDoor(true);c.say(leader,"You came back. All my life I’ve been telling boys to keep the change. First one ever kept his word.");
+    c.say(leader,"In my back room there’s a blue book. Come read the Sundays with me.");
+    release(c);
+  }
+  return {meeting,ledger,rescue,dispose,get playing(){return !!actors;},get rescuing(){return rescuing;}};
 }

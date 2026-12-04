@@ -8,12 +8,13 @@ import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
 import {aurelioBar,barMark,barCounter,ledgerDesk,buildBoteco} from "./rival-boteco";
+import {exhibit} from "./evidence-art";
 import {rivalScenes} from "./rival-scenes";
-export {aurelioBar};
-export const barKerb={x:-1174.8,z:5186.25,name:"Ladeira dos Tabajaras · loading bay"};
 import {courier,radio,printer,lunchQueue,shopKit,shopPeople} from "./rival-shops";
-export {courier,radio,printer};
-export const tunnel={x:-1199.76,z:5058.47,name:"Rua Real Grandeza · Aurélio’s SUV"};
+import {seatLift,boreYaw,besideLining,tunnelMark,driverDoor,driverSeat,riderPosts,stalledSUV,tunnel} from "./rival-ambush";
+
+export {aurelioBar,courier,radio,printer,tunnel};
+export const barKerb={x:-1174.8,z:5186.25,name:"Ladeira dos Tabajaras · loading bay"};
 export const vans={x:-1447.6,z:3426.8,name:"Rua Oswaldo Seabra · crew vans"};
 // Campaign starts Day 1 at 06:12.
 export const rivalMusterMinutes=24*60+20*60-(6*60+12);
@@ -45,20 +46,19 @@ function closeRoute(c:CampaignContext,why:string){
 }
 function propKit(ground:number,place:Place,kind:"bar"|"cart"|"radio"|"print"|"suv"|"vans"){
   if(kind==="bar")return buildBoteco(ground);
+  if(kind==="suv")return stalledSUV(ground);
   const k=new VenueKit();
-  const van=(x:number,z:number,paint:number)=>{
-    k.wall(paint,x,.78,z,1.92,.98,4.4,"paint");k.part("rounded","glass",0x475657,x,1.54,z-.13,1.72,1,2.65);
-    for(const sx of [-.97,.97])for(const sz of [-1.45,1.45])k.part("column","paint",0x262a2a,x+sx,.38,z+sz,.67,.19,.67,0,0,Math.PI/2);
-    for(const sx of [-.7,.7])k.box(0xfcddb2,x+sx,.87,z-2.23,.34,.22,.025);
-  };
-  if(kind==="suv"||kind==="vans"){
-    van(1.6,.8,0x405853);if(kind==="vans")van(-3.4,3,0x826c50);
-    else for(const [x,z] of [[-2.3,5.2],[1.6,-5.5]]){
-      for(const off of [-.63,.63])k.part("column","paint",0x272929,x,.32,z+off,.6,.14,.6,0,0,Math.PI/2);
-      k.part("rounded","paint",0x84574b,x,.63,z,.46,.57,1.09);k.box(0x34302c,x,.91,z+.2,.37,.09,.7);
+  if(kind==="vans"){
+    const art=exhibit();
+    for(const [x,paint] of [[.8,0x49655d],[-5.2,0x876b54]]){
+      const van=art.vehicle("van",paint);van.position.set(x,0,2.28);van.rotation.y=-Math.PI/2;
+      k.block(x,2.28,4.8,1.88);
     }
-  }else shopKit(k,kind);
-  const set=k.finish({x:place.x,y:ground,z:place.z,yaw:kind==="cart"?courier.yaw:kind==="radio"?radio.yaw:kind==="print"?printer.yaw:0});set.group.name=place.name;return set;
+    const set=k.finish({...place,y:ground,yaw:0});set.group.add(art.root);
+    return {...set,dispose(){art.dispose();set.dispose();}};
+  }
+  shopKit(k,kind);
+  const set=k.finish({x:place.x,y:ground,z:place.z,yaw:kind==="cart"?courier.yaw:kind==="radio"?radio.yaw:printer.yaw});set.group.name=place.name;return set;
 }
 export function createRivalRoute():MissionRoute {
   const venues=new Map<Place,ReturnType<typeof propKit>>(),riders:ReturnType<typeof makeGuard>[]=[];
@@ -69,6 +69,8 @@ export function createRivalRoute():MissionRoute {
   const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
   const barMarkForLedger=barMark(4.45,-3.9,"Back office");
   const leadLook="local-arpoador-uncle";
+  const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
+    tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
   function answerLuana(c:CampaignContext){
     c.choose("Luana steps between you",[
       {label:"Don’t kill Tomé · go home with Farofa",pick:()=>c.finish("rival-spare")},
@@ -120,11 +122,13 @@ export function createRivalRoute():MissionRoute {
       },16);
       case 6:{
         const down=["ambush-left","ambush-right"].every(key=>c.state.steps[key]===0);
-        return at(step,tunnel,down?"Help Aurélio out of the SUV":"Protect Aurélio from the two riders",ctx=>{
+        return at(step,down?driverDoor:tunnel,down?"Help Aurélio out of the SUV":"Protect Aurélio from the two riders",ctx=>{
           if(!down){ctx.say(leader,"The two Corujas are still here! I can't get the door open.");return;}
           if(ctx.player.mode!=="foot"){ctx.say("Léo","I need to get out and reach his door.");return;}
-          logDecision(ctx.state,"rival:rescue","Rescued Aurélio");next(ctx,7,leader,"My boy. You could've left the old man. There's a blue book at the bar under my till. Read the Sundays.");
-        },down?4:14);
+          logDecision(ctx.state,"rival:rescue","Rescued Aurélio");
+          scenes.rescue(ctx,()=>{const door=venues.get(tunnel)?.group.getObjectByName("driver door");if(door)door.rotation.y=-1.05;});
+          ctx.state.steps.rival=7;
+        },down?1.8:14);
       }
       case 7:return at(step,ledgerDesk,"Read the blue ledger",c=>{
         c.clue("C8","Aurélio’s ledger lists F. on the fifth every month. His Sunday entries put Ferraz on Tomé’s yacht.");
@@ -161,12 +165,15 @@ export function createRivalRoute():MissionRoute {
     }
     if(!aurelio&&near){
       aurelio=new CastPerson(leadLook,"rival ally",c.scene,33);
-      const dx=place===dinner?-1.3:place===tunnel?1.1:place===aurelioBar?1:-.45,dz=place===aurelioBar?4.57:place===dinner?-.6:-.72;
-      aurelio.root.position.set(place.x+dx,c.ground(place.x+dx,place.z+dz),place.z+dz);
-      aurelio.root.rotation.y=place===dinner?1.4:0;
-      aurelio.pose=seat?"sit":place===tunnel?"cower":"idle";leaderHere=place;leaderSeat=seat;
+      let x=place.x,z=place.z;
+      if(place===tunnel){x=driverSeat.x;z=driverSeat.z;}
+      else if(place===aurelioBar){x+=1;z+=4.57;}
+      else if(place===dinner){x-=1.3;z-=.6;}
+      aurelio.root.position.set(x,c.ground(x,z)+(place===tunnel?seatLift:0),z);
+      aurelio.root.rotation.y=place===tunnel?Math.PI+boreYaw:place===dinner?1.4:0;
+      aurelio.pose=place===tunnel?"seat":seat?"sit":"idle";leaderHere=place;leaderSeat=seat;
     }
-    if(aurelio&&!seat)aurelio.root.rotation.y=Math.atan2(c.player.x-aurelio.root.position.x,c.player.z-aurelio.root.position.z);
+    if(aurelio&&!seat&&place!==tunnel)aurelio.root.rotation.y=Math.atan2(c.player.x-aurelio.root.position.x,c.player.z-aurelio.root.position.z);
   }
   return {
     objective,
@@ -204,7 +211,7 @@ export function createRivalRoute():MissionRoute {
       for(const [site,kind] of [[courier,"cart"],[radio,"radio"],[printer,"print"]] as const){
         addSet(c,site,kind,true);shops.update(c,site,active);
       }
-      addSet(c,tunnel,"suv",!f.rivalClosed&&(step===5||step===6));addSet(c,vans,"vans",!f.rivalClosed&&(step===8||step===9));
+      addSet(c,tunnel,"suv",!f.rivalClosed&&(step===5||step===6||scenes.rescuing));addSet(c,vans,"vans",!f.rivalClosed&&(step===8||step===9));
       const crewHere=active&&step===8&&gap(c.player,vans)<70;
       if(!crewHere){for(const ally of allies.splice(0))ally.dispose();}
       else if(!allies.length){
@@ -214,16 +221,19 @@ export function createRivalRoute():MissionRoute {
           ally.root.position.set(x,c.ground(x,z),z);ally.root.rotation.y=Math.PI/2+i*.19;allies.push(ally);
         }
       }
-      const destination=step===5||step===6?tunnel:step===8&&gap(c.player,vans)<70?vans:step>=9?dinner:step===7?barMarkForLedger:aurelioBar;
+      const destination=step===5||step===6||scenes.rescuing?tunnel:step===8&&gap(c.player,vans)<70?vans:step>=9?dinner:step===7?barMarkForLedger:aurelioBar;
       if(scenes.playing||f.rivalClosed||c.state.ending){aurelio?.dispose();aurelio=undefined;leaderHere=undefined;}else stageLeader(c,destination,step>=9);
       if(active&&step===6&&gap(c.player,tunnel)<100){
         if(!riders.length){
-          for(const [id,dx,dz] of [["left",-2.3,5.2],["right",1.6,-5.5]] as const){
-            const x=tunnel.x+dx,z=tunnel.z+dz;
-            riders.push(makeGuard(c,{x,z,name:"Coruja rider",skin:"coruja-rider",key:"ambush-"+id,yaw:0}));
+          for(const p of riderPosts){
+            if(c.state.steps[p.key]===0)continue;
+            const {x,z}=tunnelMark(p.x,p.z,"Rider");
+            riders.push(makeGuard(c,{x,z,name:"Coruja rider",skin:"coruja-rider",key:p.key,yaw:0,hunt:true,
+              cover:tunnelMark(p.coverX,p.z,"Barrier")}));
           }
         }
-        for(const r of riders)r.update(c,dt,true,true,()=>false);
+        const set=venues.get(tunnel)!;
+        for(const r of riders)r.update(c,dt,true,true,(x,z,radius)=>set.blocks(x,z,radius)||besideLining(x,z,radius));
       }else if(riders.length)clearGuards(riders);
       if(active&&c.player.mode==="drive"&&step!==lastStage){
         lastStage=step;
@@ -232,6 +242,12 @@ export function createRivalRoute():MissionRoute {
         if(step===7)c.say("Nando","Hey, did he really pick thirteen? Every raffle, same number. That's not luck. That's a subscription.");
         if(step===9)c.say(leader,"Park at the end, rapaz. From here we walk. That dog knows you by the sound of your shoes.");
       }
+    },
+    roadUsers(out){
+      const set=venues.get(tunnel);
+      if(!set?.group.visible)return;
+      for(const s of trafficStops)out.push({x:s.x,y:set.group.position.y,z:s.z});
+      for(const r of riders)if(r.p.health>0)out.push(r.p.root.position);
     },
     blocks(x,z,r){for(const v of venues.values())if(v.group.visible&&v.blocks(x,z,r))return true;return false;},
     heightAt(x,z){for(const set of venues.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}},

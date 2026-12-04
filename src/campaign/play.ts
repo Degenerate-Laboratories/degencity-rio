@@ -280,7 +280,7 @@ export function startCampaign(h:Hooks) {
     if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
-      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0&&!lines.length)h.caption("","");}
+      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0)h.caption("","");}
       // Cues between lines run in order; one that has not called done yet holds the lines behind it.
       while(talking<=0&&!holding&&lines[0]?.run){
         const {run}=lines.shift() as {run:(done:()=>void)=>void};
@@ -370,6 +370,7 @@ export function startCampaign(h:Hooks) {
     get ridingCableLine(){return gondolaActive(ctx);},
     get sightseeing(){return gondola.sightseeing;},
     gondolaWalk:gondola.canWalk,
+    roadUsers(out:{x:number;y:number;z:number}[]){for(const s of systems)s.roadUsers?.(out);},
     blocks:(x:number,z:number,r:number)=>systems.some(s=>s.blocks?.(x,z,r)),
     heightAt(x:number,z:number,from?:number){
       const deck=gondola.heightAt(x,z);if(deck!==undefined)return deck;
