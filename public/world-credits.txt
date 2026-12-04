@@ -220,11 +220,11 @@ Models and humanoid rigs created with Meshy 7.1 under its paid customer ownershi
 Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity Rio. Locomotion uses the credited Mixamo clips above.
 Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.
 
-Fetch ending dialogue, film/endings/audio/ransom-e4b8468226e1eb6e.ogg. Léo, Luana and Tomé use the project’s selected ElevenLabs cast. Narration uses Manoel Lopes from the ElevenLabs shared voice library. The pool ambience reuses the game’s ElevenLabs baile crowd effect. Performances commissioned under the owner’s ElevenLabs account for use in the game. https://elevenlabs.io/terms-of-use
+Fetch ending dialogue, film/endings/audio/ransom-e08d77fd43e6d63b.ogg. Léo, Luana and Tomé use the project’s selected ElevenLabs cast. Narration uses Manoel Lopes from the ElevenLabs shared voice library. The pool ambience reuses the game’s ElevenLabs baile crowd effect. Performances commissioned under the owner’s ElevenLabs account for use in the game. https://elevenlabs.io/terms-of-use
 
 “Two bowls” (public/music/ending-ransom.ogg), original DegenCity Rio instrumental. Generated December 4, 2026 with ElevenLabs Music v2.5 under the Creator plan for commercial indie-game synchronization. https://elevenlabs.io/music-terms
 
-Fetch action inserts (film/endings/clips/ransom-handover.mp4, ransom-release.mp4 and ransom-embrace.mp4). Original Alto da Coruja game-camera frames with the fictional campaign cast. Edited with Qwen-Image-Edit-2509 (Apache 2.0) and animated on the owner’s Beast with Sulphur-3. Generated for this game on December 4, 2026. https://huggingface.co/Qwen/Qwen-Image-Edit-2509
+Fetch action inserts (film/endings/clips/ransom-handover.mp4, ransom-release.mp4 and ransom-embrace.mp4). Original Alto da Coruja game-camera frames with the fictional campaign cast. The handover and embrace use keyframes edited with Qwen-Image-Edit-2509 (Apache 2.0). The release uses two game-camera frames at the gate. All three takes were animated on the owner’s Beast with Sulphur-3. Generated for this game on December 4, 2026. https://huggingface.co/Qwen/Qwen-Image-Edit-2509
 
 DegenCity Rio original instrumental score
 Generated 4 December 2026 with ElevenLabs Music v2.5 from original composition prompts under the active Creator plan. No reference recordings were supplied. The game edits use stereo Ogg Opus.
