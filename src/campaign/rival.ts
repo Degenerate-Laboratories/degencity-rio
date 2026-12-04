@@ -1,3 +1,4 @@
+import {eastKerb} from "./motorcycle-parking";
 import {PointLight} from "three/webgpu";
 import {logDecision} from "./save";
 import {eastApproach} from "../world/coruja-site";
@@ -153,7 +154,7 @@ export function createRivalRoute():MissionRoute {
         if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
         logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
         ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalAssault=true;ctx.arm?.();
-        ctx.travel(rivalArrival,rivalArrival.yaw);
+        ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
         next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
       },8);
       case 9:

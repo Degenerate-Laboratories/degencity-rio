@@ -1,3 +1,4 @@
+import {rivalParking} from "./motorcycle-parking";
 import {endingNames} from "./quest-outline";
 import type {Ending} from "./types";
 import {till} from "./money-route";
@@ -41,8 +42,9 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   }
   function rival(place:Place,step:number){
     route(place,"rival");campaign.steps.rival=step;
-    if(place===tunnel){at.yaw=-2.79;campaign.bikePlace={x:at.x+4.3,z:at.z-9,yaw:.35};}
-    if(place===aurelioBar){at.yaw=Math.PI;campaign.bikePlace={...barKerb,yaw:0};}
+    campaign.bikePlace=rivalParking(place,step);
+    if(place===tunnel)at.yaw=-2.79;
+    if(place===aurelioBar){at.x+=1;at.z-=3.6;at.yaw=Math.PI;}
     if(step>=7){
       cash=5040;campaign.steps["ambush-left"]=campaign.steps["ambush-right"]=0;
     }

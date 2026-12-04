@@ -40,7 +40,7 @@ export interface CampaignContext {
   finish(ending:Ending):void;
   choose(title:string,items:{label:string;pick():void}[],about:string):void;
   save():void;
-  travel(at:Place,yaw?:number):void;
+  travel(at:Place,yaw?:number,parkedBike?:CampaignState["bikePlace"]):void;
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;
   hurt?(amount:number):void;
   wanted?(stars:number):void;

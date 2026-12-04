@@ -1,4 +1,5 @@
 import {aurelioBar,nearBoteco} from "../campaign/rival-places";
+import {kerbParking,rivalParking} from "../campaign/motorcycle-parking";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
 import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
@@ -177,9 +178,8 @@ function updateShotCover(){
 function parkBike(at=save.campaign?.bikePlace??{x:-1443.25,z:3426.82,yaw:1.515}){
   fleet?.parkBike({...at,y:groundHeightAt(at.x,at.z)});
 }
-function relocate(at:Place,yaw=dawn.yaw){
+function relocate(at:Place,yaw=dawn.yaw,bike=fleet?.bike??save.campaign?.bikePlace){
   const foot={...at,yaw},car={x:at.x+22,z:at.z+18,yaw};
-  const bike=fleet?.bike??save.campaign?.bikePlace;
   storyWorld().moveTo(foot,car);parkBike(bike);
 }
 function beginMissions(resuming=false){
@@ -191,7 +191,7 @@ function beginMissions(resuming=false){
     wallet.cash=40;showCash(0);store();
   }
   const state=save.campaign;
-  if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw);if(save.stars)heat?.restore(save.stars);}
+  if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw,state.bikePlace);if(save.stars)heat?.restore(save.stars);}
   pillion??=openingPassenger(scene,region);
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
@@ -206,15 +206,10 @@ function beginMissions(resuming=false){
     notice:text=>hudView.toast(text),caption:(who,text,channel)=>{el("subtitles").textContent=text?(channel?"["+channel+"] ":"")+who.toUpperCase()+" · "+text:"";return playCampaignVoice(who,text,ambience.enabled);},
     bike:()=>fleet?.bike?{x:fleet.bike.x,z:fleet.bike.z,name:"Léo’s motorcycle"}:undefined,
     dropOff(at){
-      const road=region.nearbyRoad(at.x,at.z,true),seg=road.s;
-      if(!seg)return;
-      const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],yaw=Math.atan2(dx,-dz);
-      const x=seg.a[0]+dx*road.t,z=seg.a[1]+dz*road.t;
-      // Leave the bike on the approached side so the player can mount it after the meeting.
-      const side=((at.x-x)*dz-(at.z-z)*dx>=0?1:-1)*Math.max(0,seg.road.width/2-1.1)/seg.length;
-      const parked={x:x+dz*side,z:z-dx*side,yaw};
-      if(Math.hypot(parked.x-at.x,parked.z-at.z)<2.5){parked.x-=3.4*dx/seg.length;parked.z-=3.4*dz/seg.length;}
-      relocate(at,yaw);parkBike(parked);state.lastPlace={...at,yaw};store();
+      const parked=state.track==="rival"||nearBoteco(at.x,at.z)?rivalParking(at,state.steps.rival??0):kerbParking(at);
+      if(!parked)return;
+      const yaw=nearBoteco(at.x,at.z)?Math.PI:parked.yaw;
+      relocate(at,yaw,parked);state.lastPlace={...at,yaw};store();
     },
     ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
     pause:on=>{controller.setActive(!on&&!map.open);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
@@ -820,6 +815,9 @@ window.addEventListener("keydown",event=>{
   relocate(target.at);
   if(target.wheels){
     parkBike({...target.at,yaw:controller.state.heading});if(fleet?.mountPersonal())controller.ride();
+  }else if(s.track==="rival"){
+    const parked=rivalParking(target.at,s.steps.rival??0);
+    if(parked)parkBike(parked);
   }else if(s.opening!=="bike")parkBike({x:target.at.x+2.2,z:target.at.z+1.6,yaw:controller.state.heading});
   store();hudView.toast("Arrived · "+target.at.name);
 },true);
