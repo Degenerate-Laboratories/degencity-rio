@@ -1,3 +1,4 @@
+import {rivalFace} from "./rival-face";
 import {CastPerson} from "../client/cast-person";
 import {VenueKit} from "../world/venue-kit";
 import type {CampaignContext,Place} from "./types";
@@ -67,13 +68,14 @@ export function shopPeople(){
     const cast:CastPerson[]=[];
     function person(skin:string,dx:number,dz:number,yaw:number){
       const p=new CastPerson(skin,"campaign",c.scene,dx*5+13),{x,z}=local(site,dx,dz);
-      p.root.position.set(x,c.ground(x,z),z);p.root.rotation.y=yaw+site.yaw;cast.push(p);
+      p.root.position.set(x,c.ground(x,z),z);p.root.rotation.y=yaw+site.yaw;cast.push(p);return p;
     }
-    person(site===courier?"beach-grandma":site===radio?"city-boteco":"bia",site===radio?.63:0,-2.17,0);
+    const keeper=person(site===courier?"luz":site===radio?"sabia":"dona-bete",site===radio?.63:0,-2.17,0);
+    rivalFace(keeper,site===courier?"Luz":site===radio?"Sabiá":"Dona Bete");
     if(site===courier){
-      person("city-motoboy",2.6,.37,-2.5);
+      person("crew-motoboy",2.6,.37,-2.5);
       person("city-student",3.2,2.48,-2.8);
-      person("local-flanelinha",3.76,3.54,-2.8);
+      person("crew-flanelinha",3.76,3.54,-2.8);
     }
     crowd.set(site,cast);
   }

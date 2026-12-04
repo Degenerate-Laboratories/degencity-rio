@@ -82,9 +82,9 @@ export function createRivalRoute():MissionRoute {
   const scenes=rivalScenes(),shops=shopPeople();
   let lastStage=-1;
   const allies:CastPerson[]=[];
-  const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
+  const crewSkins=["crew-boteco","crew-motoboy","crew-flanelinha","sabia","luz","dona-bete"];
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
-  const leadLook="local-arpoador-uncle";
+  const leadLook="aurelio";
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
   function answerLuana(c:CampaignContext){

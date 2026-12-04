@@ -84,6 +84,10 @@ export function stalledSUV(ground:number){
     k.box(0xc0ae68,post.coverX,.72,post.barrierZ,2.28,.15,.44,"paint");
     for(let j=-1;j<=1;j++)k.box(trim,post.coverX+j*.65,.72,post.barrierZ,.28,.152,.45);
   }
+  // Aurélio’s people shelter beside the SUV. The two riders stay on the Corujas’ side.
+  for(const [skin,x,z,yaw] of [["crew-boteco",1.75,4.24,2.9],["crew-flanelinha",.62,3.83,2.6]] as const){
+    const ally=art.actor(skin,x,z,yaw);ally.pose="duck";ally.face=false;
+  }
   const doorKit=new VenueKit();
   doorKit.part("rounded","paint",paint,0,.85,.7,.13,.45,1.39);
   doorKit.box(trim,0,1.10,.7,.14,.075,1.39);
