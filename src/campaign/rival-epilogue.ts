@@ -16,7 +16,7 @@ import {installStudyFurniture} from "./ending-backdrops";
 import {dressForScene} from "./police-wardrobe";
 import type {CampaignContext,Place,ShotAsset} from "./types";
 
-const aurelio="local-arpoador-uncle",valmir="city-motoboy";
+const aurelio="aurelio",valmir="crew-motoboy";
 type Actor=NonNullable<CastPerson["actor"]>;
 type Helpers=typeof import("./ending-stage");
 const smooth=T.MathUtils.smoothstep;
