@@ -1,3 +1,4 @@
+import {photoAction} from "./compound";
 import {logDecision} from "./save";
 // Duda pays for finished runs. Local progress belongs to the soft account, including a parcel already on the bike.
 import {dudaStand,jeweller,place} from "./clues";
@@ -41,7 +42,7 @@ function claim(ctx:CampaignContext,key:string,amount:number,line:string){
 function book(ctx:CampaignContext){
   if(!available(ctx)||ctx.state.flags.paymentMeeting)return;
   if(ctx.cash()<price)return;
-  choicesClear(ctx);delete ctx.state.steps.trackedClue;ctx.state.flags.paymentMeeting=true;ctx.state.track="money";
+  choicesClear(ctx);delete ctx.state.steps.trackedClue;ctx.state.flags.paymentMeeting=true;ctx.state.flags.paymentVisit=false;ctx.state.track="money";
   ctx.state.steps.escortCorner=nearestPickup(ctx);ctx.state.flags.escortArrived=false;ctx.state.flags.meetEscort=false;
   const arrange=()=>ctx.say("Tomé","Rua Mário de Carvalho, in Leme. Ring the gate bell. I count. My driver can take you, or you bring yourself.");
   if(ctx.makeCall)ctx.makeCall("Tomé",arrange);else arrange();
@@ -102,10 +103,17 @@ function escortAction(ctx:CampaignContext):MissionAction{
     c.state.flags.escortRiding=true;c.say("Rider","No fare. Boss covered it. Watch the sea till we turn uphill. Then it’s houses to the gate.");c.save();
   }};
 }
-function gateAction():MissionAction{
-  return {at:compoundGate,radius:5,label:"Pay Tomé · R$ 100,000",use:c=>{
+function gateAction(ctx:CampaignContext):MissionAction{
+  if(ctx.state.flags.paymentVisit&&!ctx.state.flags.poolPhotoTaken)return photoAction;
+  const label=ctx.state.flags.poolPhotoTaken?"Pay Tomé · R$ 100,000":"Ring the bell · enter the pool courtyard";
+  return {at:compoundGate,radius:5,label,use:c=>{
     if(!available(c)||!c.state.flags.paymentMeeting)return;
     if(c.player.mode!=="foot"){c.say("Tomé","Leave your motor outside. Come to the bell.");return;}
+    if(!c.state.flags.poolPhotoTaken&&c.cash()>=price){
+      c.state.flags.paymentVisit=true;
+      c.say("Rider","You can look from the pool stair before you pay. The money changes hands here at the bell.");
+      c.save();return;
+    }
     if(!c.spend(price)){
       c.state.flags.paymentMeeting=false;choicesClear(c);
       c.say("Tomé","Count it again. Ring me when you have the whole price.");c.save();return;
@@ -119,7 +127,7 @@ function moneyObjective(ctx:CampaignContext,dispatch:ReturnType<typeof createDis
   if(ctx.state.flags.ridgeCommitted)return;
   if(ctx.state.flags.paymentMeeting){
     if(ctx.state.flags.escortRiding)return;
-    return ctx.state.flags.meetEscort&&!ctx.state.flags.escortArrived?escortAction(ctx):gateAction();
+    return ctx.state.flags.meetEscort&&!ctx.state.flags.escortArrived?escortAction(ctx):gateAction(ctx);
   }
   if(ctx.cash()>=price)
     return {at:{...ctx.player,name:"Léo’s phone"},label:"Call Tomé · R$ 100,000 ready",use:book};
@@ -167,7 +175,7 @@ export function createMoneyRoute():MissionRoute{
  let escortTime=0;
  return {objective:c=>moneyObjective(c,dispatch),actions(ctx){
    if(!available(ctx)||!ctx.state.flags.paymentMeeting||ctx.state.flags.escortRiding)return [];
-   const options=[gateAction()];if(!ctx.state.flags.escortArrived)options.push(escortAction(ctx));return options;
+   const options=[gateAction(ctx)];if(!ctx.state.flags.escortArrived)options.push(escortAction(ctx));return options;
  },update(ctx,dt){
    if(ctx.state.opening!=="routes"||ctx.state.ending)return;
    props.update(ctx,dt);

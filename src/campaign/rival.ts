@@ -5,7 +5,7 @@ import {eastApproach} from "../world/coruja-site";
 import {tableArrival} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
-import { compoundObjective, dinner } from "./compound";
+import { compoundObjective, photoAction, dinner } from "./compound";
 import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
@@ -153,6 +153,7 @@ export function createRivalRoute():MissionRoute {
       },2.8);
       case 9:
         if(!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
+        if(!c.state.flags.poolPhotoTaken)return photoAction;
         return at(step,tableArrival,"Confront Tomé",ctx=>{
           ctx.choose("Face Tomé",[{label:"Kill Tomé",pick(){
             ctx.state.steps.rival=10;ctx.save();answerLuana(ctx);

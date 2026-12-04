@@ -87,6 +87,7 @@ try {
     ctx.state.flags.airYardClear=true;occupy(7);
     check(!ctx.state.flags.convoyRiding&&ctx.state.steps.policeStep===Step.Assault,"Landing returns control on foot");
     ctx.state.flags.tomeYielded=true;take();
+    check(ctx.state.clues.includes("C11"),"Found the framed photo before the terrace");take();
     check(ctx.state.ending==="police","Reaching Luana starts the police ending");
     start();ctx.state=qaCheckpoint("police:raid").campaign;
     check(ctx.state.minutes===2088&&ctx.state.steps.policeTrust>=5&&ctx.state.flags.raidGateStart,"Raid jump approaches the gate from the air");

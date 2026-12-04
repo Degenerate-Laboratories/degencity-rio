@@ -33,7 +33,7 @@ The four jobs cycle if Léo spends some of the proceeds. Saves with an original 
 
 ## Opening ride and early scouting
 
-The opening calls start after choosing a driver. They can ring while parked or after choosing a lead. The phone names the caller, rings until answered or missed, and keeps missed story calls in Notes. Tomé calls with Luana on the line, Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Tomé’s current mission set is Alto da Coruja on Morro da Babilônia in Leme, with its front gate on Rua Mário de Carvalho. The map can route there from dawn. The outer gate stays closed before the assault routes. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
+The opening calls start after choosing a driver. They can ring while parked or after choosing a lead. The phone names the caller, rings until answered or missed, and keeps missed story calls in Notes. The visor brings Tomé back on the line if Léo missed the ransom call. Luana calls Tomé by name and calmly backs his demand. Léo remarks on it after he hangs up. Nando leaves a voice message about the August baile after the first lead choice, with the full text in Notes. Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Tomé’s current mission set is Alto da Coruja on Morro da Babilônia in Leme, with its front gate on Rua Mário de Carvalho. The map can route there from dawn. The outer gate also opens for Léo when he rings for his payment appointment. He can walk up the west stair to the framed photo and return to the bell to pay. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
 
 ## QA console
 
@@ -243,9 +243,9 @@ Eleven physical pieces. Clues change costs, never the ending. Each is stored as 
 | C8 | Aurélio's ledger, after the rescue | "F. - dia 5", the yacht on Sundays | Ferraz and Tomé are partners |
 | C9 | Beco da Coruja in Babilônia after dark | east gate, generator box, tower view, kennel | the quiet way in |
 | C10 | Duda's first Produto parcel, Farol do Lido | owl-eye sticker | Duda works for Tomé; Tomé calls |
-| C11 | the yacht, any route | a three-month-old framed photo of Luana and Tomé | she was never only a victim |
+| C11 | Tomé’s bedroom stair at pool level, all three leads | a framed August photo of Luana and Tomé | she was never only a victim |
 
-**Chain.** C1 shows the base. C2 leads to C3 (the Ferraz and Luana truths). C2 or C3 unlocks C4 ("come back with proof": the game must say so), which opens C5. C6 gives money and the safe. C7 and C8 are the betrayal proof for Routes 1 and 2. C9 and C11 reward scouts.
+**Chain.** C1 shows the base. C2 leads to C3 (the Ferraz and Luana truths). C2 or C3 unlocks C4 ("come back with proof": the game must say so), which opens C5. C6 gives money and the safe. C7 and C8 are the betrayal proof for Routes 1 and 2. C9 rewards scouts. C11 is on the way to the confrontation or ransom payment.
 
 **Rules.** Every tell needs an innocent first reading. The ride must not hand over the conclusion (a skeptic found that C2 reading "the courier was a police corporal" talks the player out of Route 1 before it starts; keep that reveal for the cell, C7). Before handing over the kilos the game says that doing so spends them.
 

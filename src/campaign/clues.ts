@@ -2,9 +2,8 @@ import {eastApproach} from "../world/coruja-site";
 import {compoundClueNote} from "./place-names";
 import {openingStop} from "./ride-stop";
 import { casa, casaProps } from "../client/casa";
-import { berthPoint, charterBerth } from "../world/marina-shore";
-import { region } from "../world/regional";
-import snapshotURL from "./assets/yacht-snapshot.jpg?url";
+import {photoNote,photoPlace} from "./pool-photo";
+import {photoAction} from "./compound";
 import { exhibit, exhibitStreet } from "./evidence-art";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
@@ -22,10 +21,6 @@ const balcony = inHouse("Léo’s balcony landing",5.75,5.1);
 const dani = place("Dani · Rua Duvivier 64",125.1,5573.1);
 const tank = place("Dani’s roof tank",dani.x+3.1,dani.z+.3);
 const beco=eastApproach;
-const salonLocal=berthPoint(1.7,-24.9),marina=region.offset("marina");
-const salon=place("Maré Branca · salon",marina.x+salonLocal.x,marina.z+salonLocal.z);
-// The bottom of the frame sits on the stone counter in yacht.ts.
-const photoBase=marina.y+1.35+1.04+.095/2-.04;
 const has=(ctx:CampaignContext,id:string)=>ctx.state.clues.includes(id);
 const night=(ctx:CampaignContext)=>{const hour=(6.2+ctx.state.minutes/60)%24;return hour>=18||hour<6;};
 export const evidenceNotes:Record<string,string>={
@@ -39,7 +34,7 @@ export const evidenceNotes:Record<string,string>={
  C8:"Aurélio’s ledger records F.’s regular payment and Sundays on the yacht.",
  C9:"The kennel light and generator can be seen from the east footway after dark.",
  C10:"Two owl eyes on Duda’s dispatch stamp. The man paying to move these parcels is Tomé.",
- C11:"On Maré Branca, Luana and Tomé on this same deck in September. His arm is around her."
+ C11:photoNote
 };
 export function inspectCrash(ctx:CampaignContext){
   if(has(ctx,"C2"))return;
@@ -92,12 +87,6 @@ function ledger(){
   e.box(0x685a41,0,1.12,.03,.44,.06,.33);e.box(0xf3d49c,0,1.163,.03,.405,.028,.303);
   e.sign(0,.83,.201,.72,.17,"RIACHUELO","#364d4c","#f5d6a5");return e;
 }
-function photo(){
-  const e=exhibit(); e.box(0x573f30,0,.25,0,.48,.42,.048);
-  e.picture(0,.267,.026,.419,.31,snapshotURL);
-  e.sign(0,.072,.027,.41,.052,"06 SET · MARÉ BRANCA","#ebd5a5","#594330");
-  return e;
-}
 function clueActions(ctx:CampaignContext):MissionAction[]{
     if(ctx.state.ending || ctx.state.opening!=="routes")return [];
     const out:MissionAction[]=[];
@@ -117,11 +106,7 @@ function clueActions(ctx:CampaignContext):MissionAction[]{
     if(has(ctx,"C4"))offer("C5",tank,"Open Dani’s blue tank",c=>store(c,"C5","Léo","Two sealed packages. Fifty thousand against Tomé’s price, if I give them up. I only get to spend these once."),1.15);
     offer("C6",hardware,"Open the ledger drawer with Nando’s pick",c=>store(c,"C6","Léo","Four, one, seven, with a zero in front. The gate changes watch at nine. Even the Sunday column has a name."),2.6);
     if(night(ctx))offer("C9",beco,"Watch the lights from the Beco",c=>store(c,"C9","Léo","One lamp by the kennel, two at the gate. Farofa! Easy, garoto. I heard you."),5);
-    offer("C11",salon,"Turn over the photo in the yacht salon",c=>{
-      const yaw=charterBerth.yaw-Math.PI/2;
-      c.shot({x:salon.x+.57*Math.sin(yaw),y:photoBase+.32,z:salon.z+.57*Math.cos(yaw)},{...salon,y:photoBase+.245},4.3);
-      store(c,"C11","Léo","‘Domingo com Lu.’ September. Three months before she picked up that bag. That’s his hand on her shoulder.");
-    },2.4);
+    if(!ctx.state.flags.poolPhotoTaken)out.push(photoAction);
     return out;
   }
 
@@ -134,7 +119,6 @@ export function createClues():MissionRoute{
     {at:dani,build:()=>{const e=exhibit();e.actor("dani",0,0,-1.3);return e;}},
     {at:tank,build:roofSet,height:ctx=>roofBase??ctx.ground(dani.x,dani.z)},
     {at:hardware,build:ledger},
-    {at:salon,build:photo,height:()=>photoBase,yaw:charterBerth.yaw-Math.PI/2},
   ]);
   return {objective:()=>undefined,actions:clueActions, update(ctx,dt){
     if(roofBase===undefined&&Math.hypot(ctx.player.x-tank.x,ctx.player.z-tank.z)<90)roofBase=ctx.ground(dani.x,dani.z);
@@ -158,7 +142,7 @@ export const leadPlaces:[number,string,Place][]=[
   [5,"Search Dani’s roof tank",tank],
   [6,"Read the ledger at Ferragem Riachuelo",hardware],
   [9,"Scout the east approach after dark",beco],
-  [11,"Visit the yacht at Marina da Glória",salon],
+  [11,"Pick up the framed photo at Tomé’s pool stair",photoPlace],
 ];
 export function clueLeads(ctx:CampaignContext){
   return leadPlaces.filter(([n])=>!has(ctx,"C"+n) && (n!==3||has(ctx,"C2")||ctx.state.flags.daniLead) &&
