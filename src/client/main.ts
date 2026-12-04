@@ -927,7 +927,7 @@ function begin() {
       const outcome=new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined;
       gun?.equip(0);
       story=createStory(storyWorld(),{
-        start:storyStart||undefined,outcome,resume:storyStart?undefined:save.prologue,
+        gallerySave:()=>save,start:storyStart||undefined,outcome,resume:storyStart?undefined:save.prologue,
         onCheckpoint:storyStart?undefined:checkpoint=>{
           if(save.campaign)return;
           save.prologue=checkpoint;store();

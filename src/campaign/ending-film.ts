@@ -1,4 +1,4 @@
-import {entryGallerySave} from "../client/story-gallery";
+import {entryGallerySave,playGallery} from "../client/story-gallery";
 import {playEndingCredits} from "./ending-credits";
 import type {GallerySave} from "./story-stages";
 import "./ending-film.css";
@@ -39,6 +39,10 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     <button type="button" data-control="leave">Skip ending</button></footer>`;
   const el = <T extends HTMLElement>(selector: string) => overlay.querySelector<T>(selector)!;
   const canvas = el<HTMLCanvasElement>("canvas"), video = el<HTMLVideoElement>("video");
+  const preparing=document.createElement("div");
+  preparing.className="ef-preparing story-gallery";
+  overlay.insertBefore(preparing,el(".ef-status"));
+  const stopPreparing=playGallery(preparing,options.gallerySave?.()??entryGallerySave());
   const fade = el(".ef-fade");
   const status = el(".ef-status"), card = el(".ef-card"), action = el(".ef-action"), caption = el(".ef-caption");
   const speaker = el(".ef-caption b"), words = el(".ef-caption span");
@@ -74,7 +78,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
   function dispose() {
     if (closed) return;
     closed = true;
-    abort.abort();
+    stopPreparing();abort.abort();
     cancelAnimationFrame(frame);
     window.removeEventListener("keydown", keys, true);
     document.removeEventListener("visibilitychange", visibility);
@@ -296,6 +300,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
         console.error("Ending stage unavailable", error); stage?.dispose(); stage = undefined;
       }
       if (closed) return;
+      stopPreparing();preparing.remove();
       ready = true; play.disabled = false;
       overlay.dataset.state = "ready"; showStatus(cut.title); paint(); await start();
     } catch (error) {

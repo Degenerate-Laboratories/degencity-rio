@@ -57,3 +57,5 @@ dialog.ending-credits {
 @keyframes credits-card { 0%,5%,100%{opacity:0} 18%,88%{opacity:1} }
 @media(prefers-reduced-motion:reduce){ .credits-card { animation:none; } .ending-credits.closing .story-gallery { transition:none; } }
 @media(max-width:600px){ .ending-credits figcaption { padding:3rem 1.2rem 4.2rem; } }
+
+.ending-film .ef-preparing { position:absolute; inset:0; }

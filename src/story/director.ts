@@ -1,3 +1,4 @@
+import type {GallerySave} from "../campaign/story-stages";
 // The director plays the compiled screenplay: it opens each scene where its staging says, plays the rows in order
 // and hands the player the controls in the scenes that are played. Each scene is an async function the frame loop
 // drives: its waits count scene time in `update`, so a paused game pauses the story.
@@ -23,9 +24,9 @@ const HOLD = 2.5;
 
 export function createStory(world: StoryWorld, options: {
   start?: string; outcome?: "win" | "lose";
-  resume?: PrologueCheckpoint; onCheckpoint?: (checkpoint: PrologueCheckpoint) => void;
+  gallerySave?:()=>GallerySave; resume?: PrologueCheckpoint; onCheckpoint?: (checkpoint: PrologueCheckpoint) => void;
 } = {}): Story {
-  const ui = createStoryUi(), rig = createCameraRig(world.camera, world.ground);
+  const ui = createStoryUi(options.gallerySave), rig = createCameraRig(world.camera, world.ground);
   const flags: Record<string, string> = {};
   let resume = options.resume;
   if (resume?.homeArrival) flags.homeArrival = resume.homeArrival;
@@ -55,6 +56,7 @@ export function createStory(world: StoryWorld, options: {
   const until = (test: () => boolean, loading = false) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ test, done, loading }));
   async function castReady(includePrepared = false) {
     if (!missingCast(includePrepared).length) return;
+    ui.loading(true);
     const start = performance.now();
     let message = "";
     await until(() => {
@@ -66,6 +68,7 @@ export function createStory(world: StoryWorld, options: {
       }
       return false;
     }, true);
+    ui.loading(false);
     if (message) ui.hint();
   }
   // For what the frame loop does not drive, a fade or the city loading. A story disposed of meanwhile stops here
@@ -130,7 +133,11 @@ export function createStory(world: StoryWorld, options: {
     const riding = next.mode === "RIDE" && course.length > 1;
     if (riding) world.stream(course[0].x, course[0].z);
     // Give the surrounding city up to ten seconds. The staged cast has a separate readiness check.
-    if (!matchCut) await Promise.race([real(world.settle()), wait(10)]);
+    if (!matchCut) {
+      ui.loading(true);
+      try {await Promise.race([real(world.settle()),wait(10)]);}
+      finally {ui.loading(false);}
+    }
     if(next.id==="0.08")world.parkMotorcycle();
     world.disarm();
 

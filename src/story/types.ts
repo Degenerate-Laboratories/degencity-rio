@@ -170,6 +170,7 @@ export interface SceneStage {
 
 /** The story's own screen layer: captions, objective, cards. It sits outside the game HUD so the HUD can hide. */
 export interface StoryUi {
+  loading(on:boolean):void;
   /** Show a line. `channel` styles a phone, radio, tape or off-screen voice. */
   caption(speaker: string, text: string, channel?: LineRow["channel"], note?: string): void;
   clearCaption(): void;

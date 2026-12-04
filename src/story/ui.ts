@@ -1,9 +1,11 @@
+import {entryGallerySave,playGallery} from "../client/story-gallery";
+import type {GallerySave} from "../campaign/story-stages";
 // The story's screen layer: captions, the objective, mission titles, choices, cards and the fade to black. Plain
 // DOM on <body>, outside the game's #hud, so it still shows while the HUD is hidden for a watched scene.
 import "./story.css";
 import type { StoryUi } from "./types";
 
-export function createStoryUi(): StoryUi {
+export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): StoryUi {
   const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name = "", text = "") => {
     const el = document.createElement(tag);
     el.className = name; el.textContent = text; parent.append(el);
@@ -11,6 +13,9 @@ export function createStoryUi(): StoryUi {
   };
   const layer = add(document.body, "div", "story-ui");
   const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
+  const loading=document.createElement("div");
+  loading.className="story-loading story-gallery";loading.hidden=true;black.after(loading);
+  let stopLoading:(()=>void)|undefined;
   // Films sit beside the page, wherever the build is served from.
   let activeVideo: HTMLVideoElement | undefined;
   let stopFilm: (() => void) | undefined;
@@ -49,6 +54,16 @@ export function createStoryUi(): StoryUi {
   }
 
   return {
+    loading(on){
+      stopLoading?.();stopLoading=undefined;loading.hidden=true;
+      if(on){
+        // Preserve a clean cut between locations already in memory.
+        const timer=window.setTimeout(()=>{
+          loading.hidden=false;stopLoading=playGallery(loading,gallerySave());
+        },1000);
+        stopLoading=()=>clearTimeout(timer);
+      }
+    },
     caption(speaker, text, channel, note) {
       caption.replaceChildren();
       // The screenplay tells a character's ages and the extras apart with a number, "LÉO-8": the name is enough here.
@@ -139,6 +154,6 @@ export function createStoryUi(): StoryUi {
     muteFilm(muted) { if (activeVideo && activeVideo.muted !== muted) activeVideo.muted = muted; },
     hint(text = "") { hint.textContent = text; },
     choose(prompt) { return ask(prompt, true); },
-    dispose() { stopFilm?.(); layer.remove(); },
+    dispose() { stopLoading?.();stopFilm?.(); layer.remove(); },
   };
 }

@@ -10,7 +10,7 @@ await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 try {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
-  page.setDefaultTimeout(120000);
+  page.setDefaultTimeout(offline?300000:120000);
   const errors=[];
   page.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});
   const still=name=>page.screenshot({path:out+"/"+name+".jpg",type:"jpeg",quality:85});
@@ -55,6 +55,7 @@ try {
     },cases.map(([save])=>save));
     assert.deepEqual(actual,cases.map(([,stages])=>stages));
     console.log("Stage mapping passed for "+cases.length+" saves.");
+    if(process.argv.includes("--stages")){await browser.close();process.exit(0);}
   }
   // Hold the world module on the first dev visit to check a slow connection deterministically.
   let release;
@@ -65,6 +66,9 @@ try {
   assert.equal(await current.getAttribute("data-stage"),"start");
   await page.waitForTimeout(1000);
   await still("fresh-entry");
+  await page.emulateMedia({reducedMotion:"reduce"});
+  assert.deepEqual(await current.evaluate(figure=>[figure,figure.querySelector("img")].map(el=>getComputedStyle(el).animationName)),["none","none"]);
+  await page.emulateMedia({reducedMotion:"no-preference"});
   const startId=await current.getAttribute("data-piece");
   if(!offline && manifest.pieces.filter(p=>p.stage==="start").length>1){
     await page.waitForFunction(id=>document.querySelector("#entry-gallery .current")?.dataset.piece!==id,startId);
@@ -73,7 +77,17 @@ try {
   release();
   await play();
   if(offline){
-    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    // Let installation finish while the world is paused, just as it can in the player's map.
+    await page.keyboard.press("m");
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{polling:500}).catch(async error=>{
+      console.log("Offline install",await page.evaluate(async()=>({
+        status:document.querySelector("#offline").textContent,
+        registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>[r.installing?.state,r.waiting?.state,r.active?.state]),
+        caches:await Promise.all((await caches.keys()).map(async name=>[name,(await(await caches.open(name)).keys()).length]))
+      })));
+      throw error;
+    });
+    console.log("Offline edition installed.");
   }
   // Seed the later soft account off the game page so pagehide finishes saving the fresh one first.
   await open("music/tracks.json");
@@ -139,7 +153,9 @@ try {
     await page.waitForFunction(()=>window.creditAudio?.some(a=>!a.paused&&a.currentTime>.15));
     await page.waitForTimeout(800);await still("ending-gallery");
     const slidesSeen=[];
+    const until=Date.now()+180000;
     while(await slides.count()){
+      assert.ok(Date.now()<until,"slideshow did not return to the end screen");
       const id=await shown.getAttribute("data-piece",{timeout:700}).catch(()=>null);
       if(id&&slidesSeen.at(-1)!==id)slidesSeen.push(id);
       await page.waitForTimeout(250);
