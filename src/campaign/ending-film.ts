@@ -41,10 +41,46 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   const audio = new Audio();
   audio.preload = "auto";
   audio.volume = Math.min(1, Math.max(0, options.volume ?? 1));
-  video.volume=audio.volume;
+  video.preload = "auto";
+  video.volume = audio.volume;
   video.muted=audio.volume===0||!id.startsWith("rival-");
   const abort = new AbortController();
   const rejectedClips = new Set<string>();
+  let clipFetch: AbortController | undefined;
+  let clipUrl = "";
+  function clearTake() {
+    clipFetch?.abort();
+    clipFetch = undefined;
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    if (clipUrl) {
+      URL.revokeObjectURL(clipUrl);
+      clipUrl = "";
+    }
+  }
+  async function loadTake(src: string) {
+    if (!id.startsWith("rival-")) {
+      video.src = base + src;
+      video.load();
+      return;
+    }
+    // The whole short insert fits in memory. A local URL lets the decoder seek and
+    // resume without reopening an HTTP range across the offline worker's activation.
+    const request = new AbortController();
+    clipFetch = request;
+    try {
+      const response = await fetch(base + src, { signal: request.signal });
+      if (!response.ok) throw Error("Clip unavailable");
+      const blob = await response.blob();
+      if (closed || request.signal.aborted) return;
+      clipUrl = URL.createObjectURL(blob);
+      video.src = clipUrl;
+      video.load();
+    } catch {
+      if (!request.signal.aborted) rejectedClips.add(src);
+    }
+  }
   let cut: Cut | undefined, stage: Stage | undefined, shot: Scene | undefined;
   let firstTime=0, endTime=0;
   let lastPicture=0,lastPaint=0;
@@ -70,7 +106,10 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     cancelAnimationFrame(frame);
     window.removeEventListener("keydown", keys, true);
     document.removeEventListener("visibilitychange", visibility);
-    for (const media of [audio, video]) { media.pause(); media.removeAttribute("src"); media.load(); }
+    clearTake();
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
     stage?.dispose();
     options.world?.dispose();
     overlay.close();
@@ -116,11 +155,13 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     if (shot !== s) {
       if(options.world&&running)hold(true);
       shot = s; overlay.dataset.scene = s.id; overlay.toggleAttribute("data-black",!!s.black); action.textContent = s.action;
-      currentVideo = s.clip?.src ?? ""; video.pause();
+      if (currentVideo) clearTake();
+      currentVideo = s.clip?.src ?? "";
+      video.dataset.clip = currentVideo.split("/").pop() ?? "";
       clipStarted=false;clipLastTime=0;clipProgressAt=performance.now();
       visibleClip(false);
       if (currentVideo && !rejectedClips.has(currentVideo)) {
-        video.src = base + currentVideo; video.load();
+        void loadTake(currentVideo);
       }
     }
     const line=cut.lines.find(l=>t>=l.start&&t<l.end);
@@ -227,7 +268,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     if (wasRunning) void start();
   };
   video.onplaying=()=>{clipStarted=true;clipProgressAt=performance.now();};
-  video.onerror = () => { if (!closed && currentVideo) { rejectedClips.add(currentVideo); visibleClip(false); } };
+  video.onerror = () => { if (!closed && currentVideo && video.error) { rejectedClips.add(currentVideo); visibleClip(false); } };
   void (async () => {
     try {
       const response = await fetch(base + "timeline.json", { signal: abort.signal });

@@ -48,7 +48,7 @@ async function run(id){
     const targets={
       "pool-fall.mp4":[["fires",2.08],["hit",3.9],["falling",5.17],["down",7.45]],
       "pool-lower.mp4":[["aim",.6],["Luana-watches",3],["lowering",5.8],["gun-down",7.55]],
-      "rival-supper.mp4":[["table",1],["betrayal",3.3],["cost",7.5]]
+      "rival-supper.mp4":[["table",1],["fires",5.27],["Valmir",6.52],["Aurelio",7.74]]
     };
     const watch=()=>{
       const film=document.querySelector(".ending-film");
@@ -62,7 +62,7 @@ async function run(id){
     watch();
     document.addEventListener("playing",e=>{
       const video=e.target;if(!(video instanceof HTMLVideoElement))return;
-      const src=video.currentSrc,name=src.split("/").pop();
+      const src=video.currentSrc,name=video.dataset.clip||src.split("/").pop();
       const record=window.presented[name]??={frames:0,seconds:0};
       function count(_now,info){
         if(!video.isConnected||video.currentSrc!==src)return;
@@ -99,7 +99,7 @@ async function run(id){
       const pool=document.querySelector(".campaign-clip"),film=document.querySelector(".ending-film"),v=(pool??film)?.querySelector("video"),ctx=window.__campaign.ctx;
       return {pool:!!pool,medium:film?.dataset.medium,scene:film?.dataset.scene,state:film?.dataset.state,
         black:film?.hasAttribute("data-black"),loading:!document.querySelector("#shot-loading").hidden,
-        clip:v?.currentSrc?.split("/").pop(),videoShown:!!v&&!v.hidden&&(!film||film.dataset.medium==="clip"),frames:v?.getVideoPlaybackQuality().totalVideoFrames??0,seconds:v?.currentTime??0,
+        clip:v?.dataset.clip||v?.currentSrc?.split("/").pop(),videoShown:!!v&&!v.hidden&&(!film||film.dataset.medium==="clip"),frames:v?.getVideoPlaybackQuality().totalVideoFrames??0,seconds:v?.currentTime??0,
         card:pool?.querySelector("p:not([hidden])")?.textContent??film?.querySelector(".ef-card:not([hidden])")?.textContent,
         action:film?.querySelector(".ef-action:not([hidden])")?.textContent,line:film?.querySelector(".ef-caption:not([hidden]) span")?.textContent??document.querySelector("#subtitles").textContent,
         mixTime:window.endingMix?.currentTime??0,ending:ctx.state.ending,watched:ctx.state.flags.endingWatched};
