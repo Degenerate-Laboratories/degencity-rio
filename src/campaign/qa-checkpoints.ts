@@ -37,6 +37,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   }
   function rival(place:Place,step:number){
     route(place,"rival");campaign.steps.rival=step;
+    if(place===aurelioBar){at.yaw=Math.PI;campaign.bikePlace={...barKerb,yaw:0};}
     if(step>=7){
       cash=5040;campaign.steps["ambush-left"]=campaign.steps["ambush-right"]=0;
     }

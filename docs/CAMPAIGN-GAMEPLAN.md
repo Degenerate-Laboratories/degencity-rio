@@ -118,7 +118,7 @@ Coordinates are world metres from the game map. Léo’s house in Santa Marta an
 | **DOPA · Posto 6** | (−739, 6412), Copacabana | Glazed reception, Pinho’s interview room and two furnished holding cells. The arrest, evidence clue and release play in this building as three dialogue scenes with camera cuts (`stationShot` marks in `police-world.ts`): the story at the counter, the statement and search in the interview room with the planting clip and Ferraz at the door, then a card and the deal through the bars | Separate evidence cage remains a design proposal |
 | Joalheria Atlântica | Av. Atlântica (-922, 6800) | nothing | walk-in Room (counter, back room); Seu Moacir |
 | Parade route | Posto 4 (-848.7, 6609.5) to the stage at (-1038, 7022), about 454 m, six minutes | Av. Atlântica | marchers, marshals, a drum truck, a stage |
-| Bar do Aurélio | Ladeira dos Tabajaras (-1171, 5190) | Tabajaras road | bar Room or set |
+| Bar do Aurélio | Ladeira dos Tabajaras (-1171, 5190) | Tabajaras road | walk-in boteco, street-facing counter and separate accounts room |
 | Ambush | Rua Real Grandeza at the tunnel mouth (-1199.76, 5058.47) | road | scripted ambush on road only |
 | Dani | Rua Duvivier 64 (123.1, 5574.2) | street | kerb scene; roof tank with the kilos |
 | Farol do Lido | (513.5, 5513.7) | built Room | owl-eye sticker on Duda's parcel |
@@ -171,7 +171,7 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
 
 1. **Bar do Aurélio.** "You find me a door, I give you men." Pay is small, about R$ 5,000 in total, never near R$ 100,000. Three errands (existing `jobs.ts` tasks `give`, `boost`, `goto`) and a pistol.
 2. **The ambush** at the Rua Real Grandeza tunnel mouth: two Coruja riders hit his SUV; Léo shoots both and drags Aurélio to cover before a third closes. **If Aurélio dies** the route closes with a plain on-screen reason and a call from Nando listing what is left; no silent lock.
-3. **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
+3. In the boteco’s back office, Léo reads **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
 4. **Assault window 20:00 Day 2.** The vans leave Rua Oswaldo Seabra. The game takes Léo to the foot of Beco da Coruja in Babilônia to walk up to the east gate. Allies are a **friendly flag that draws fire**, not real AI. Léo frees Farofa first, clears the yard and house, wins the terrace fight and recovers Tomé’s key.
 5. **The safe**, R$ 240,000. The code is in the Riachuelo ledger (C6); without it the lock takes a minute under fire.
 6. **The choice.** Léo confronts Tomé at Alto da Coruja. Luana steps between them. Sparing Tomé sends Léo home with Farofa. Firing leads to The Chair.
