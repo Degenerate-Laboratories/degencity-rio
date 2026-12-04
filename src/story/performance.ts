@@ -181,3 +181,13 @@ export function speak(line: LineRow, staged: LineStage | undefined, clock: () =>
     if (gesture && person.gesture === gesture) person.gesture = before;
   };
 }
+
+/** Campaign close-ups use the envelope of their own recorded line and the story cast’s gaze. */
+export function campaignPerformance(cast:CastPerson[],talker:CastPerson,listener:CastPerson,level:()=>number){
+  speaker=talker;addressee=listener;
+  for(const p of cast){
+    p.perform??=performer(p);
+    p.actor?.vrm?.expressionManager?.setValue("aa",0);
+  }
+  mouth=actor=>actor.vrm?.expressionManager?.setValue("aa",level());
+}

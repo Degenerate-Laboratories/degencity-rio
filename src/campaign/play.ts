@@ -103,11 +103,12 @@ export function startCampaign(h:Hooks) {
     }
     function watch(){
       h.pause(true);
-      const set=ending==="police"?routesById.police.film?.(ctx):undefined;
+      const rival=ending==="rival-kill"||ending==="rival-spare";
+      const set=ending==="police"?routesById.police.film?.(ctx):rival?routesById.rival.film?.(ctx):undefined;
       worldFilm=!!set;
-      const world=set&&{shot:(scene:string,t:number)=>set.shot(scene,t)&&!h.shotWaiting?.(),
+      const world=set&&{shot:(scene:string,t:number,speaker?:string)=>set.shot(scene,t,speaker)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=false;h.endShot?.();}};
-      closeFilm=playEndingFilm(ending!,{world,volume:h.soundEnabled?.()===false?0:1,onDone(){
+      closeFilm=playEndingFilm(ending!,{world,afterLine:rival?(ending==="rival-kill"?"Luana. Move.":"Okay. He lives. Come on, Farofa."):undefined,volume:h.soundEnabled?.()===false?0:1,onDone(){
         closeFilm=undefined;state().flags.endingWatched=true;h.write();results();
       }});
     }
@@ -287,7 +288,7 @@ export function startCampaign(h:Hooks) {
     if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
-      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0&&!lines.length)h.caption("","");}
+      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0)h.caption("","");}
       // Cues between lines run in order; one that has not called done yet holds the lines behind it.
       while(talking<=0&&!holding&&!menu.open&&!h.shotWaiting?.()&&lines[0]?.run){
         const {run}=lines.shift() as {run:(done:()=>void)=>void};
@@ -352,7 +353,7 @@ export function startCampaign(h:Hooks) {
     pendingHold=undefined;
     const before=JSON.stringify(s),lines=queued.length;
     action.use(ctx);h.write();
-    if(JSON.stringify(s)!==before||menu.open||closeFilm)return true;
+    if(JSON.stringify(s)!==before||holding||menu.open||closeFilm)return true;
     queued.length=lines; // the refusal the action just queued
     if(s.steps.safeSeconds!==undefined&&s.steps.safeSeconds<60){s.steps.safeSeconds=60;h.write();return true;}
     // Only a fight is won this way: a wait, such as the convoy reaching the gate, is left to arrive.

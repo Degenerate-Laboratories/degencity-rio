@@ -15,9 +15,9 @@ type Stage = Awaited<ReturnType<typeof import("./ending-stage").createEndingStag
 const base = import.meta.env.BASE_URL + "film/endings/";
 
 /** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
-export type WorldStage = { shot(scene: string, seconds: number): boolean; dispose(): void };
+export type WorldStage = { shot(scene: string, seconds: number, speaker?:string): boolean; dispose(): void };
 
-export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string; world?: WorldStage }) {
+export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string; afterLine?:string; world?: WorldStage }) {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement("dialog");
   overlay.className = "ending-film";
@@ -95,7 +95,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   }
   function paint() {
     if (!cut || closed) return;
-    const t = time();
+    const t = Math.max(firstTime,time());
     if (t >= endTime) { done(); return; }
     const s = cut.scenes.find(s => t < s.end) ?? cut.scenes.at(-1)!;
     const local = Math.max(0, t - s.start);
@@ -122,7 +122,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     caption.hidden = !(line && (captions || line.awaitingVoice));
     const title = s.cards?.find(c => local >= c.at && local < c.at + 3)?.text ?? "";
     if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
-    if (options.world) hold(!options.world.shot(s.id, local));
+    if (options.world) hold(!options.world.shot(s.id, local,line?.who));
     else if (!clipVisible && stage) {
       try { stage.shot(s.id, local, s.end - s.start, line?.who); }
       catch (error) { console.error("Ending picture unavailable", error); stage.dispose(); stage = undefined; visibleClip(false); }
@@ -190,7 +190,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       const single=options.previewScene ? cut.scenes.find(scene=>scene.id===options.previewScene) : undefined;
       if(options.previewScene && !single)throw Error("Unknown scene in ending");
       if(single)cut={...cut,scenes:[single]};
-      firstTime=single?.start ?? 0;
+      firstTime=single?.start ?? cut.lines.find(l=>l.text===options.afterLine)?.end ?? 0;
       endTime=single?.end ?? cut.duration;
       elapsed=firstTime;
       audio.src = base + cut.audio;

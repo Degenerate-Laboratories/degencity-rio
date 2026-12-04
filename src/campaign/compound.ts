@@ -1,4 +1,3 @@
-import {RaidStage} from "./raid-checkpoint";
 import {swimmerSpots,waterline} from "./courtyard-water";
 import {parcelHeight,poolLanding,rearLanding} from "../world/coruja-site";
 import {suiteMarks,suiteLevel} from "./coruja-house";
@@ -86,7 +85,7 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
   if(police&&!f.ridgeFront)return openFront;
   if(rival&&!f.farofaFree)return freeDog;
   if(!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
-  if(!f.tomeKey)return act(terrace,police?"Bring Tomé to his knees":"Face Tomé on the pool terrace",c=>c.say("Tomé","You climbed my hill. Now look me in the eye."),7);
+
   if(rival&&!f.luanaFree)return freeGirl;
   if(rival&&!f.ridgeSafe){
     const elapsed=ctx.state.steps.safeSeconds;
@@ -115,7 +114,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
   function people(ctx:CampaignContext) {
     const f=ctx.state.flags;
     for(const row of posts)guards.push(makeGuard(ctx,post(...row)));
-    if(!f.tomeKey||(!f.rivalAssault&&!f.gondolaChase&&!f.gondolaDone)){
+    if(!f.policeAssault&&!f.rivalAssault&&!f.tomeKey){
       guards.push(makeGuard(ctx,{...post("tome","tome",-1,-16.1,0),boss:true}));
     }
     if(!f.luanaMoved || f.rivalAssault || f.policeAssault){
@@ -208,7 +207,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       }
       set.openDoors(!!f.ridgeFront,!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
       if(dog){
-        dog.visible=!f.ransomPaid;
+        dog.visible=!f.ransomPaid&&!f.poolScene;
         mixer?.update(dt);
         if(f.farofaFree){
           if(f.dogLeftChair && !dog.userData.departing){
@@ -228,7 +227,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       if(dog)dog.position.y=parcelHeight(dog.position.x,dog.position.z);
       const together=inSuite(ctx);
       if(luana){
-        luana.root.visible=(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
+        luana.root.visible=!f.poolScene&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
         if(together)atSuite(luana,"luana");
         else if(!f.luanaFree){luana.gesture=undefined;luana.pose="cower";luana.root.position.set(annex.x,ctx.ground(annex.x,annex.z),annex.z-4.4);}
         if(f.luanaFree){luana.gesture=undefined;luana.pose="idle";luana.root.position.set(dinner.x+1,ctx.ground(dinner.x,dinner.z),dinner.z-.9);}
@@ -237,12 +236,14 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       const assault=rival||police;
       const within=Math.abs(ctx.player.x-ridge.x)<35.9&&Math.abs(ctx.player.z-ridge.z)<27.8;
       const air=!!f.airRaid&&!!ctx.raidTargets;
-      const live=(air||within&&!f.convoyRiding)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
+      const secured=assault&&yardSecured(ctx.state.steps);
+      const live=!f.poolScene&&(!secured||air)&&(air||within&&!f.convoyRiding)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
       // Rehydrate only surviving hunters when a player resumes in the orbit.
       if(air)while(waves<(ctx.state.steps.raidWaves??0)){spawnWave(ctx,waves++);lastWave=clock;}
       let raised=false;
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];
+        if(g.post.boss&&assault){g.dispose();guards.splice(i,1);continue;}
         if(g.post.boss&&together){atSuite(g.p,"tome");continue;}
         if(!g.p.health && g.post.boss && !f.tomeKey && !yardSecured(ctx.state.steps)){
           // A distant hit before the arena opens should not leave a fallen boss frozen on reload.
@@ -260,12 +261,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         const engaged=g.update(ctx,dt,shooting,air||alarm&&!f.ridgeNoiseOff,compoundBlocks);
         if(engaged)raised=true;
         if(assault && (guardTakingHit||engaged)&&!f.ridgeCommitted){f.ridgeCommitted=true;ctx.save();}
-        if(!f.convoyRiding&&g.post.boss&&assault&&yardSecured(ctx.state.steps)&&g.p.health<=120){
-          f.tomeKey=true;
-          if(police){g.p.health=Math.max(1,g.p.health);f.tomeYielded=true;ctx.state.steps.raidCheckpoint=RaidStage.After;ctx.say("Tomé","All right. Call your captain. Ask him what time our boat leaves.");}
-          else ctx.say("Léo","He dropped his key and ran! Luana first. Then we go after him.");
-          ctx.save();
-        }
+
       }
       if(air && !f.airYardClear){
         if(!f.raidCasualty && guards.some(g=>airDefender(g.post)&&!g.p.health)){

@@ -13,11 +13,10 @@ const markerShape=new T.ConeGeometry(.36,.62,4).rotateZ(Math.PI);
 const markerInk=new T.MeshBasicMaterial({color:0xffcf71,toneMapped:false});
 const standing=new Set<{p:CastPerson;post:GuardPost}>();
 if(import.meta.env.DEV)Object.assign(globalThis,{__guards:standing}); // read by scripts/combat-check.mjs
-/** Playtest: put down the gunmen near the player. The boss is left until his crew has gone, then brought to yielding. */
+/** Playtest only resolves the active crew fight. Scene cast never participate. */
 export function dropGuards(x:number,z:number,airOnly=false){
-  const near=[...standing].filter(g=>g.p.health>0&&(!airOnly||airDefender(g.post))&&Math.hypot(g.post.x-x,g.post.z-z)<120);
-  const crew=near.filter(g=>!g.post.boss);
-  for(const g of crew.length?crew:near)g.p.health=g.post.boss?100:0;
+  const near=[...standing].filter(g=>!g.post.boss&&g.p.health>0&&(!airOnly||airDefender(g.post))&&Math.hypot(g.post.x-x,g.post.z-z)<120);
+  for(const g of near)g.p.health=0;
   return near.length>0;
 }
 export function makeGuard(ctx:CampaignContext,post:GuardPost) {

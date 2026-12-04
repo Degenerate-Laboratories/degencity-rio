@@ -216,7 +216,7 @@ function beginMissions(resuming=false){
       relocate(at,yaw);parkBike(parked);state.lastPlace={...at,yaw};store();
     },
     ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
-    pause:on=>{controller.setActive(!on&&!map.open);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
+    pause:on=>{controller.setActive(!on&&!map.open&&!missionShot);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
     restart:keepClues=>{if(qaActive)rewindEntries();const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(dawn);parkBike();beginMissions();store();controller.setActive(true);},
     cityContacts:()=>contacts.slice(0,2).map(c=>({label:c.name,note:c.note,pick(){
@@ -233,7 +233,7 @@ function beginMissions(resuming=false){
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
     shotWaiting:()=>!!missionShot?.waiting,
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
-    shot:(from,to,seconds,asset,sceneryOnly)=>{missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:!sceneryOnly&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
+    shot:(from,to,seconds,asset,sceneryOnly)=>{missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:(!!asset||!sceneryOnly)&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
   });
   Object.assign(globalThis,{__campaign:missions});
   if(travelAssist||replayEnabled)store();
@@ -782,6 +782,9 @@ function playtestNote(text:string){
   document.body.append(note);setTimeout(()=>note.remove(),1800);
 }
 window.addEventListener("keydown",event=>{
+  if(!playtest&&started&&missionShot&&save.campaign?.flags.poolScene&&!document.querySelector("dialog[open]")&&event.code==="Space"){
+    event.preventDefault();event.stopImmediatePropagation();if(!event.repeat&&!missionShot.waiting)missions?.skipLine(false);return;
+  }
   if(!playtest||!started||event.repeat||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||map.open||document.querySelector("dialog[open]")||
      (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
   const take=()=>{event.preventDefault();event.stopImmediatePropagation();};
@@ -800,7 +803,12 @@ window.addEventListener("keydown",event=>{
   if(!missions)return;
   if(missionShot){
     // A campaign cutscene: cut the line, stop waiting on the cast, and run the rest of it at ten times speed.
-    take();if(missions.skipLine(false)&&!missionShot.waiting)return;
+    take();
+    if(save.campaign?.flags.poolScene){
+      if(!missionShot.waiting)missions.skipLine(false);
+      return;
+    }
+    if(missions.skipLine(false)&&!missionShot.waiting)return;
     if(save.campaign?.flags.airRaid)missions.assist();
     shotRush=true;missionShot.audioOnly=true;missionShot.waiting=false;
     return;
