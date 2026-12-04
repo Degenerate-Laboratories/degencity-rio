@@ -2,7 +2,7 @@
 import type { Scene } from "three/webgpu";
 export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
 export type {EndingCutId as Ending} from "./ending-film";
-import type {EndingCutId as Ending} from "./ending-film";
+import type {WorldStage,EndingCutId as Ending} from "./ending-film";
 export type RadioChannel = "POLICE" | "CORUJAS";
 export type Point3 = {x:number;y:number;z:number};
 export type Track = "police" | "rival" | "money";
@@ -75,7 +75,7 @@ export interface MissionRoute {
   fired?(ctx:CampaignContext,from:{x:number;y:number;z:number}):void;
   update?(ctx:CampaignContext,dt:number):void;
   /** This route's ending, played in the world. */
-  film?(ctx:CampaignContext):{shot(scene:string,seconds:number,speaker?:string,mouth?:number):boolean;dispose():void};
+  film?(ctx:CampaignContext):WorldStage;
   roadUsers?(out:{x:number;y:number;z:number}[]):void;
   blocks?(x:number,z:number,r:number):boolean;
   heightAt?(x:number,z:number,from?:number):number|undefined;

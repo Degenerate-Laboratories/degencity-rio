@@ -208,17 +208,43 @@ Licence: owner-supplied, licence to be confirmed.
 Game files: src/client/assets/batuque-door.glb and src/client/assets/batuque-hand.glb.
 Adapted in Blender and compressed with meshoptimizer gltfpack.
 
+Rival campaign cast — Seu Aurélio, the boteco hand, flanelinha and motoboy, Luz, Sabiá and Dona Bete.
+Original fictional character sheets generated with Qwen-Image-2512 on the owner's hardware and approved for DegenCity Rio.
+Meshy 7.1 generated each textured model from its approved front view on a paid API plan. Private output owned by the customer, for commercial game use subject to input rights.
+Blender facial rigs and the project's baked humanoid motion are included in src/client/assets/crowd/{aurelio,crew-boteco,crew-flanelinha,crew-motoboy,luz,sabia,dona-bete}.rioped and the matching .face.rioped files.
+https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
+
 Coronel Bastos, DOPA Posto 6 and raid uniforms
 DegenCity Rio. Owner-supplied dress and tactical reference sheets, December 3, 2026.
 Models and humanoid rigs created with Meshy 7.1 under its paid customer ownership terms for private assets, including commercial use. https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
 Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity Rio. Locomotion uses the credited Mixamo clips above.
 Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.
 
-Police raid and helipad action inserts
+Police raid, pool and helipad action inserts
 DegenCity Rio commissioned these silent shots from frames of its own city, cast and vehicles.
-Qwen-Image Edit on Beast supplied the edited stills. Sulphur-3 animated one take per action.
-Game files: public/film/cutscenes/raid-{gate,yard}.mp4 and public/film/endings/clips/police-{cuffs,payment,boarding,kiss,away}.mp4.
-The helipad dialogue uses the existing Pioneer and ElevenLabs cast. The original Ferraz dog line and the cell and yacht recordings are retained in public/film/endings/audio/police-0b8d2f72b9f7d182.ogg.
+Source images are in-game Chrome captures. Selected shots use Qwen-Image Edit stills made from those captures. Beast Sulphur-3 generated the motion in ten-second takes.
+Game files: public/film/cutscenes/raid-{gate,yard}.mp4, public/film/cutscenes/pool-{release,cuffs}.mp4 and public/film/endings/clips/police-{cuffs,payment,boarding,kiss,away}.mp4.
+The helipad dialogue uses the existing Pioneer and ElevenLabs cast. The original Ferraz dog line and the cell and yacht recordings are retained in public/film/endings/audio/police-posto6.ogg.
+The Narrator in this mix uses Manoel Lopes from the ElevenLabs Voice Library. Recorded 4 December 2026 under the project-authorized ElevenLabs subscription. https://elevenlabs.io/terms-of-use
+
+DegenCity Rio original instrumental score
+Generated 4 December 2026 with ElevenLabs Music v2.5 from original composition prompts under the active Creator plan. No reference recordings were supplied. The game edits use stereo Ogg Opus.
+Licence: ElevenLabs Music Terms, 9 October 2026, sections 4.1 and 4.7 and Exhibit A. Creator permits online and offline commercial synchronization in qualifying indie games. https://elevenlabs.io/music-terms
+Game files under public/music/: raid-flight.ogg, raid-relief.ogg, ending-deadline.ogg, ending-police.ogg, ending-ransom.ogg, ending-rival-kill.ogg, ending-rival-spare.ogg, last-hour.ogg, copa-day.ogg.
+The Courier · Léo and the Narrator
+Recorded in English with Léo’s project-selected ElevenLabs cast voice and the Narrator’s Manoel Lopes voice from the ElevenLabs Voice Library, 4 December 2026.
+Project-authorized ElevenLabs subscription output. https://elevenlabs.io/terms-of-use
+The balcony wind and distant surf in this mix use Félix Blume’s palm recording (https://freesound.org/s/384550/) and chris_dagorne’s coastal recording (https://freesound.org/s/426074/), both CC0 1.0. Project source files are public/sound/coast/palms.ogg and public/sound/coast/surf_far.ogg.
+Game file: public/film/endings/audio/deadline-copa.ogg
+
+The empty seat · The Courier
+Original instrumental score generated 4 December 2026 with ElevenLabs Music v2.5 on the Creator plan.
+Licensed under the ElevenLabs Music Terms for qualifying commercial indie games. https://elevenlabs.io/music-terms
+Game file: public/music/ending-deadline.ogg
+
+The Courier · Santa Marta memories and Quiosque da Volta blast
+Original game locations and fictional cast, captured in Chrome. Image edits with Qwen-Image-Edit-2509 and motion with Sulphur-3 on the project’s Beast renderer, 4 December 2026.
+Game files: public/film/endings/clips/deadline-memory.mp4 and public/film/endings/clips/deadline-blast.mp4
 
 Rival endings — dialogue and Farofa’s whimper
 The Léo, Luana and Nando performances use the project’s selected ElevenLabs cast. Seu Aurélio uses his selected Pioneer voice. Narration uses the approved Manoel Lopes library voice.

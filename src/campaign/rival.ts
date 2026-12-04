@@ -7,11 +7,11 @@ import {eastApproach} from "../world/coruja-site";
 import {tableArrival} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
-import { compoundObjective, dinner, yardSecured } from "./compound";
+import { compoundObjective, photoAction, dinner, yardSecured } from "./compound";
 import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
-import {aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
+import {crewAtVans,aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
 import {buildBoteco} from "./rival-boteco";
 import {exhibit} from "./evidence-art";
 import {rivalScenes} from "./rival-scenes";
@@ -78,9 +78,8 @@ export function createRivalRoute():MissionRoute {
   const scenes=rivalScenes();
   let lastStage=-1;
   const allies:CastPerson[]=[];
-  const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
-  const leadLook="local-arpoador-uncle";
+  const leadLook="aurelio";
   const pool=standoffDirector();
   const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&(yardSecured(c.state.steps)||c.state.flags.tomeKey));
   const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
@@ -150,7 +149,9 @@ export function createRivalRoute():MissionRoute {
         ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
         next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
       },2.8);
-      case 9:return ready(c)?pool.action:compoundObjective(c);
+      case 9:
+        if(!ready(c))return compoundObjective(c);
+        return c.state.flags.poolPhotoTaken?pool.action:photoAction;
       case 10:return pool.action;
     }
   }
@@ -199,7 +200,7 @@ export function createRivalRoute():MissionRoute {
     update(c,dt){
       const step=n(c),f=c.state.flags;
       const active=c.state.track==="rival"&&!f.rivalClosed&&!c.state.ending;
-      if(active&&(step===10||step===9&&ready(c)))pool.approach(c);
+      if(active&&(step===10||step===9&&ready(c)&&c.state.flags.poolPhotoTaken))pool.approach(c);
       if(active && step>=11){c.finish("rival-kill");return;}
       if(active && (f.gondolaChase||f.gondolaDone)){
         f.gondolaChase=false;f.gondolaDone=false;
@@ -217,10 +218,11 @@ export function createRivalRoute():MissionRoute {
       }
       addSet(c,aurelioBar,"bar",true);
       addSet(c,tunnel,"suv",!f.rivalClosed&&(step===5||step===6||scenes.rescuing));addSet(c,vans,"vans",!f.rivalClosed&&(step===8||step===9));
-      const crewHere=active&&step===8&&gap(c.player,vans)<70;
-      if(!crewHere){for(const ally of allies.splice(0))ally.dispose();}
-      else if(!allies.length){
-        for(let i=0;i<(f.rivalSix?6:5);i++){
+      const crewSkins=crewAtVans(c.state);
+      const crewHere=crewSkins.length>0&&gap(c.player,vans)<70;
+      if(!crewHere||allies.length!==crewSkins.length){for(const ally of allies.splice(0))ally.dispose();}
+      if(crewHere&&!allies.length){
+        for(let i=0;i<crewSkins.length;i++){
           const ally=new CastPerson(crewSkins[i],"rival ally",c.scene,32+i);
           const {x,z}=workplaceMark(vansFrame,.48+(i%3)*1.27,2.18+Math.floor(i/3)*1.36,"Crew");
           ally.root.position.set(x,c.ground(x,z),z);ally.root.rotation.y=Math.PI/2+i*.19;allies.push(ally);

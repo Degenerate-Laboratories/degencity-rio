@@ -278,10 +278,13 @@ async function run(){
     await arrive();await use();await page.waitForFunction(()=>window.__campaign.ctx.state.flags.farofaFree);
     await arrive();await still("courtyard");
     await page.waitForFunction(()=>[...window.__guards].some(g=>g.post.key==="ridge-yard"));
-    for(let i=0;i<12&&await page.evaluate(()=>window.__campaign.objective()?.label.includes("out of the yard"));i++){
-      await page.evaluate(()=>window.__campaign.assist());await page.waitForTimeout(350);
-    }
-    await page.waitForFunction(()=>window.__campaign.ctx.state.flags.tomeKey&&!window.__campaign.ctx.scenePending);
+    await page.waitForFunction(()=>{
+      const c=window.__campaign;
+      if(c.ctx.scenePending){c.skipLine(false);return false;}
+      if(c.objective()?.label.includes("out of the yard")){c.assist();return false;}
+      return c.ctx.state.flags.tomeKey&&c.objective()?.label.includes("framed photo");
+    },null,{polling:250});
+    await arrive();await use();await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
     // C6 is the optional safe code from the other lead. Exercise the safe with the same clue as the old route fixture.
     const safe=await page.evaluate(async()=>{
       const {vault}=await import("/src/campaign/coruja-set.ts"),c=window.__campaign.ctx;

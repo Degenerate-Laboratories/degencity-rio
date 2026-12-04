@@ -1,3 +1,4 @@
+import {framedPhoto} from "./pool-photo";
 import {furnishCorujaHouse} from "./coruja-house";
 import {buildCourtyard} from "./coruja-courtyard";
 import * as T from "three/webgpu";
@@ -135,6 +136,8 @@ export function makeRidgeSet() {
   }
   const set=k.finish({...ridge,y:deckY,yaw:0});
   set.group.name="Alto da Coruja";
+  const photo=framedPhoto();
+  set.group.add(photo.root);
   flag.position.set(tx-.9,14.6+parcelHeight(tx,tz),tz+2.1);flag.name="Bandeira da Coruja";set.group.add(flag);
   const lights=[new T.PointLight(0xffdda6,0,28,1.5),new T.PointLight(0xffcf91,0,27,1.5)];
   for(const light of lights){light.visible=false;set.group.add(light);}
@@ -173,11 +176,11 @@ export function makeRidgeSet() {
       ||(states.guest ? Math.abs(lx-12.95)<r+.08&&Math.abs(lz+12.05)<=1.05+r : Math.abs(lx-14)<=1.05+r&&Math.abs(lz+11)<r+.08)
       ||(states.latch ? Math.abs(lz-8)<r+.08&&Math.abs(lx-19)<=2+r : Math.abs(lx-21)<r+.08&&Math.abs(lz-10)<=2+r);
   }
-  return {...set,updateWater,blocks,openDoors,deckY,lightYard,dispose(){
+  return {...set,photo,updateWater,blocks,openDoors,deckY,lightYard,dispose(){
     for(const holder of [front,east,guest,latch])holder.traverse(obj=>{
       if(obj instanceof T.Mesh){obj.geometry.dispose();(obj.material as T.Material).dispose();}
     });
-    panel.geometry.dispose();(panel.material as T.Material).dispose();disc.dispose();gold.dispose();ink.dispose();
+    photo.dispose();panel.geometry.dispose();(panel.material as T.Material).dispose();disc.dispose();gold.dispose();ink.dispose();
     lights.forEach(light=>light.dispose());set.dispose();
   }};
 }

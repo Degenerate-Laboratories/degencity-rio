@@ -13,10 +13,10 @@ export function playClip(src:string,text:string,options:{muted:boolean;onDone:()
   let closed=false,timer=0,showingCard=false;
   function done(){
     if(closed)return;closed=true;
-    window.clearTimeout(timer);window.removeEventListener("keydown",keys,true);
+    window.clearTimeout(timer);
     // Fade back through black to the game rather than a hard cut.
     video.pause();dialog.classList.add("out");
-    window.setTimeout(()=>{video.removeAttribute("src");video.load();dialog.close();dialog.remove();options.onDone();},350);
+    window.setTimeout(()=>{window.removeEventListener("keydown",keys,true);video.removeAttribute("src");video.load();dialog.close();dialog.remove();options.onDone();},350);
   }
   function showCard(seconds:number){
     if(closed||showingCard)return;

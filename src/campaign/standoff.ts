@@ -100,7 +100,7 @@ export function standoffDirector(){
     function decide(){
       c.state.steps.rival=10;c.save();
       c.choose("Luana steps between you",[
-        {label:"Don’t kill Tomé · go home with Farofa",pick(){outcome(false);}},
+        {label:"Spare Tomé · go home with Farofa",pick(){outcome(false);}},
         {label:"Shove Luana and fire",pick(){outcome(true);}},
       ],"Farofa waits at Léo’s side.",true);
     }

@@ -20,9 +20,16 @@ def package(partial):
     inserts = load(INSERTS) if INSERTS.exists() else {}
     if (GAME / "clips/police-crossing.mp4").is_file():
         inserts["police-crossing"] = {"at": 0}
+    # A finished world cut has its own timed performance and soundtrack. Keep
+    # its picture edit when rebuilding the other routes from editorial reads.
+    released = GAME / "timeline.json"
+    locked = {c["id"]: c for c in load(released)["cuts"] if c.get("pictureLocked")} if released.exists() else {}
     cuts = []
     (GAME / "audio").mkdir(parents=True, exist_ok=True)
     for mix in load(REVIEW / "ending-audio.json")["cuts"]:
+        if mix["id"] in locked:
+            cuts.append(locked[mix["id"]])
+            continue
         route = catalog[mix["route"]]
         branch = {"rival-kill": "Tomé dies", "rival-spare": "Tomé lives"}.get(mix["id"])
         scenes = [s for s in route["scenes"] if s.get("branch") in (None, branch)]

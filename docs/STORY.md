@@ -14,7 +14,13 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 **At the pool.** The police and rival standoffs use the gallery at Alto da Coruja. Léo, Tomé and Luana have separate camera marks. Their face rigs follow their bundled recordings and the listeners turn toward the speaker. Pinho’s radio call at the helipad leads into the police approach. The release, cuffs and two rival outcomes are silent action inserts sourced from these pool cameras. Pinho takes Tomé to the helipad. The rival decision leads directly into the selected aftermath.
 
-**On the helipad.** Pinho cuffs Léo in front of Bastos. Ferraz collects Tomé’s envelope, with the same owl and fifth-of-the-month date as the clues. He tells Léo whose hill the column just cleared. Bastos leaves with Ícaro’s blue folder. Luana looks at the necklace Tomé gave her before she met Léo, admits she loves him and returns his kiss. Ferraz sends Léo and Farofa to the van. The holding cell and the couple dancing on the yacht close the route. The nine spoken beats use the cast recordings over live cameras. Five silent inserts carry the physical action. A live close-up shows the fastened cuffs, and Farofa walks on the lead to the van before the cut to the cell.
+**On the helipad.** Pinho cuffs Léo in front of Bastos. Ferraz collects Tomé’s envelope, with the same owl and fifth-of-the-month date as the clues. He tells Léo whose hill the column just cleared. Bastos leaves with Ícaro’s blue folder. Luana looks at the necklace Tomé gave her in August, admits she loves him and returns his kiss. Ferraz sends Léo and Farofa to the van. The holding cell and the couple dancing on the yacht close the route. The nine spoken beats use the cast recordings over live cameras. Five silent inserts carry the physical action. A live close-up shows the fastened cuffs, and Farofa walks on the lead to the van before the cut to the cell.
+
+## The Courier
+
+At 21:00 Nando calls Léo at Quiosque da Volta. At 22:00 Tomé and two Corujas walk up the promenade. Léo looks for Luana, then catches a light beneath his red bike. Three flashes of his life at home interrupt the exchange. Farofa reaches for his ball, Luana laughs on the balcony and Léo laughs back. The cut returns to the bike just before the explosion. Léo dies on the promenade.
+
+The narrator speaks once over black. Farofa spends the night in the compound run. At the pool Luana still wears Tomé’s chain. When he calls to her she answers quietly, then watches the water. Nando’s call, the face-to-face exchange and the party dialogue use the original cast recordings. Mouth openings are sampled from those performances every 40 ms.
 
 ## Play it
 
@@ -62,3 +68,33 @@ The staging check in `scripts/check-story-places.mjs` builds every route, measur
 - Outside the prologue, lines are timed captions. The prologue is voiced and its on-screen speakers' faces move; Act 1's do not yet.
 - The player's car is the physics race car, not the green hatchback, and rides use a separate hatchback.
 - The race is timed, not run.
+
+## Luana and Tomé: what the player must see (owner note, 2026-12-04)
+
+The owner played to the pool and could not tell why Luana goes to Tomé: "Look at me, I'm right here" was the only line.
+Her turn must be planted on the main path and said plainly at the end, not left to optional clues.
+
+**What happened.** Three months ago, while Léo worked nights, Luana met Tomé at a baile on Babilônia. He paid for the new
+roof tiles and had the "L." necklace made at the jeweller (C3). She broke it off for Léo, then didn't. The night his crew
+came she opened the door herself; Farofa was never part of her plan. She wants Alto da Coruja: a house that doesn't
+leak, and not being afraid. She still cares for Léo, which is why she steps between them.
+
+**Planted on the main path (every route):**
+1. Prologue: the heavy gold chain in the bag. Léo: "Where's this from?" Luana: "A gift. Don't start."
+2. Tomé's ransom call: Tomé says "Tell him, Lu." Luana, calm, not scared: "Just do what he says, Léo." After the call
+   Léo says to Nando: "She called him by his name."
+3. A message from Nando after the first lead is chosen: "People on the morro say Luana was at Tomé's baile in August.
+   I'm sorry, irmão."
+4. On the way to the pool on every route that reaches Alto da Coruja, a framed photo of Luana and Tomé (C11) where Léo
+   can't miss it; Léo picks it up: "August."
+
+**Said at the end (pool and helipad):**
+- Léo: "Lu. Come here. We're going home."
+- Luana: "Home? A roof that leaks?"
+- Léo: "He took you."
+- Luana: "He didn't take me, Léo. I opened the door. The tiles, the chain: he paid for all of it."
+- Léo: "And Farofa?"
+- Luana: "Farofa was never part of it. Take him."
+- Then, only if Léo raises the gun: "NO! Look at me. I'm right here."
+On the ransom route she says she's staying ("He makes me laugh, Léo. And nobody here is afraid."); on the police route
+the helipad has the same exchange before the kiss.

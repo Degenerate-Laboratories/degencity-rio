@@ -13,6 +13,8 @@ export default defineConfig(({ mode, command }) => ({
     find: "./combat-asset-files", replacement: resolve(import.meta.dirname,"src/gyms/combat/city-asset-files.ts"),
   }]:[]},
   base: "./",
+  // Agent worktrees and their builds live under .claude/: their writes must not reload the open game tab.
+  server: { watch: { ignored: ["**/.claude/**", "**/dist/**", "**/test-results/**"] } },
   build: { assetsInlineLimit: 0 },
   plugins: [devRooms(), {
     name: "rio-offline-world", apply: "build",

@@ -1,0 +1,83 @@
+import {cityOutput, unlockAudio} from "./audio-context";
+
+// Loop masters are cut to the loop boundaries before encoding. Native media looping
+// then uses the entire file without timer-driven seeks or a decoded minute of PCM.
+interface Track {id:string; file:string; loopPoints:[number,number]|null}
+interface Deck {audio:HTMLAudioElement; source:MediaElementAudioSourceNode; gain:GainNode}
+const fadeSeconds=.8;
+export const defaultMusicVolume=45;
+
+export function createMusicBus(){
+  const base=new URL("./music/",document.baseURI);
+  let tracks:Promise<Track[]>|undefined, output:GainNode|undefined;
+  let current:Deck|undefined, incoming:Deck|undefined, outgoing:Deck|undefined;
+  let retireTimer=0, wanted:string|undefined, revision=0, retryAt=0;
+  let volume=defaultMusicVolume, ducked=false, muted=false, lastGain=-1;
+
+  function release(deck?:Deck){
+    if(!deck)return;
+    deck.audio.onerror=null;
+    deck.audio.pause();deck.audio.removeAttribute("src");deck.audio.load();
+    deck.source.disconnect();deck.gain.disconnect();
+  }
+  function fadeOut(){
+    if(!current)return;
+    clearTimeout(retireTimer);release(outgoing);
+    outgoing=current;current=undefined;
+    const now=outgoing.gain.context.currentTime, param=outgoing.gain.gain;
+    param.cancelAndHoldAtTime(now);param.linearRampToValueAtTime(0,now+fadeSeconds);
+    retireTimer=window.setTimeout(()=>{release(outgoing);outgoing=undefined;},fadeSeconds*1000);
+  }
+  function mix(){
+    if(!output)return;
+    const gain=muted?0:volume/100*(ducked ? .24 : 1);
+    if(gain===lastGain)return;
+    output.gain.setTargetAtTime(gain,output.context.currentTime,gain < lastGain ? .025 : .18);
+    lastGain=gain;
+  }
+  function select(id?:string){
+    if(id===wanted && (!retryAt||performance.now()<retryAt))return;
+    wanted=id;retryAt=0;
+    const ticket=++revision;
+    release(incoming);incoming=undefined;
+    if(!id){fadeOut();return;}
+    async function start(){
+      tracks??=fetch(new URL("tracks.json",base)).then(async response=>{
+        if(!response.ok)throw Error("Music manifest "+response.status);
+        return await response.json() as Track[];
+      }).catch(error=>{tracks=undefined;throw error;});
+      const track=(await tracks).find(track=>track.id===id);
+      if(ticket!==revision)return;
+      if(!track){fadeOut();return;}
+      const ctx=unlockAudio();
+      if(!output){output=ctx.createGain();output.gain.value=0;output.connect(cityOutput());mix();}
+      const audio=new Audio(new URL(track.file,base).href);
+      audio.loop=!!track.loopPoints;
+      const gain=ctx.createGain(), source=ctx.createMediaElementSource(audio);
+      gain.gain.value=0;source.connect(gain).connect(output);
+      const deck={audio,source,gain};incoming=deck;
+      audio.onerror=()=>{
+        if(ticket!==revision)return;
+        if(current===deck){release(current);current=undefined;}
+        if(incoming===deck){release(incoming);incoming=undefined;}
+        retryAt=performance.now()+10000;
+      };
+      await audio.play();
+      if(ticket!==revision||incoming!==deck)return;
+      fadeOut();current=deck;incoming=undefined;
+      gain.gain.setValueAtTime(0,ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(1,ctx.currentTime+fadeSeconds);
+    }
+    void start().catch(()=>{
+      if(ticket!==revision)return;
+      release(incoming);incoming=undefined;fadeOut();
+      retryAt=performance.now()+10000;
+    });
+  }
+  return {select,
+    setVolume(value:number){volume=Number.isFinite(value)?Math.max(0,Math.min(100,value)):defaultMusicVolume;mix();},
+    mute(active:boolean){muted=active;mix();},
+    duck(active:boolean){ducked=active;mix();},
+    dispose(){++revision;clearTimeout(retireTimer);release(incoming);release(current);release(outgoing);output?.disconnect();}
+  };
+}

@@ -1,0 +1,95 @@
+[
+  {
+    "id": "raid-flight",
+    "title": "Under the skids",
+    "file": "raid-flight.ogg",
+    "mood": "driving, alert",
+    "loopPoints": [
+      0,
+      66.6775
+    ],
+    "length": 66.6775,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "raid-relief",
+    "title": "Over the ridge",
+    "file": "raid-relief.ogg",
+    "mood": "urgent, closing in",
+    "loopPoints": [
+      0,
+      66.66816666666666
+    ],
+    "length": 66.66816666666666,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "ending-deadline",
+    "title": "The empty seat",
+    "file": "ending-deadline.ogg",
+    "mood": "grief, stillness",
+    "loopPoints": null,
+    "length": 76.032,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "ending-police",
+    "title": "Wake behind the boat",
+    "file": "ending-police.ogg",
+    "mood": "suspicion turning bitter",
+    "loopPoints": null,
+    "length": 78.024,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "ending-ransom",
+    "title": "Two bowls",
+    "file": "ending-ransom.ogg",
+    "mood": "tender, bittersweet",
+    "loopPoints": null,
+    "length": 72.024,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "ending-rival-kill",
+    "title": "The chair",
+    "file": "ending-rival-kill.ogg",
+    "mood": "dark, gathering power",
+    "loopPoints": null,
+    "length": 80.04,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "ending-rival-spare",
+    "title": "Home again",
+    "file": "ending-rival-spare.ogg",
+    "mood": "quiet relief",
+    "loopPoints": null,
+    "length": 68.04,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "last-hour",
+    "title": "Nine o’clock",
+    "file": "last-hour.ogg",
+    "mood": "held tension",
+    "loopPoints": [
+      0,
+      70.00491666666667
+    ],
+    "length": 70.00491666666667,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "copa-day",
+    "title": "Morning pavement",
+    "file": "copa-day.ogg",
+    "mood": "calm, sunlit",
+    "loopPoints": [
+      0,
+      69.99775
+    ],
+    "length": 69.99775,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  }
+]
