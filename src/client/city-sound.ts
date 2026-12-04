@@ -4,41 +4,9 @@
 // browser's speech synthesis. Until a line is recorded, that shout is silent.
 // ponytail: synthesised sirens. Swap in recorded loops once some are licensed.
 import { cityOutput, unlockAudio } from "./audio-context";
-import type { Bark } from "../drive/street";
+import type { Shout, ShoutGroup } from "../content/city-dialogue";
 
 type Spot = { x: number; z: number };
-export type Shout = "near" | "hit" | "gun" | "cop" | Bark;
-/** Who is shouting: someone on the sand, anyone else on the street, or an officer. */
-export type ShoutGroup = "beach" | "street" | "police";
-/** The lines to record (E9), by shout. */
-export const lines: Record<Shout, string[]> = {
-  near: ["Ei!", "Cuidado!", "Tá maluco?", "Olha o carro!", "Devagar!", "Opa!"],
-  hit: ["Ai!", "Socorro!", "Me ajuda!", "Ai, minha perna!"],
-  gun: ["Ele tá armado!", "Corre!", "Socorro!", "Abaixa!", "Sai daí!"],
-  cop: ["Parado!", "Mão na cabeça!", "Larga a arma!", "Polícia! Parado!"],
-  run: ["Corre, corre!", "Sai da frente!", "Vai, vai!", "Tão atirando!"],
-  hide: ["Abaixa atrás do carro!", "Se esconde!", "Aqui, atrás!"],
-  cower: ["Meu Deus…", "Não, não, não…", "Pelo amor de Deus!"],
-  beg: ["Calma, calma!", "Não atira!", "Tô com as mãos pra cima!", "Não fiz nada!"],
-  film: ["Tá gravando?", "Filma, filma!", "Olha isso!", "Vai viralizar…"],
-  body: ["Chama a ambulância!", "Tem gente caída!", "Ele não tá respirando!"],
-};
-/** Lines a group says in place of the street's own. */
-export const groupLines: Record<ShoutGroup, Partial<Record<Shout, string[]>>> = {
-  street: {},
-  beach: {
-    run: ["Sai da areia!", "Corre pro calçadão!", "Larga a cadeira e corre!"],
-    hide: ["Atrás do quiosque!", "Abaixa na areia!"],
-    cower: ["Ai, meu Deus, meu Deus…", "Socorro, gente!"],
-    beg: ["Calma, moço!", "Tô só tomando sol!", "Não atira!"],
-    film: ["Filma daqui!", "Gente, olha isso!"],
-    body: ["Salva-vidas! Alguém!", "Tem um cara caído na areia!"],
-  },
-  police: {
-    body: ["Civil ferido!", "Manda o resgate!"],
-    run: ["Cerca ele!", "Vai pela esquerda!"],
-  },
-};
 /** Siren characters: base pitch, sweep and sweep rate for a patrol car's wail, the armoured unit's yelp and the fire engine's two-tone. */
 const sirenVoice: Record<string, [number, number, number, OscillatorType]> = {
   viatura: [960, 380, 0.32, "sine"], blindado: [900, 320, 3.2, "sine"], bombeiro: [640, 110, 0.85, "square"], tanque: [0, 0, 0, "sine"],

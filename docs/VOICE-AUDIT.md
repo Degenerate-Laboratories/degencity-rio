@@ -9,59 +9,63 @@ Baseline at commit `cbd15e3` on 2026-12-03. Counts are distinct runtime lookup k
 | Ending films | 49 | 46 | 3 |
 | City phone | 11 | 10 | 1 |
 | Street and venue dialogue | 18 | 15 | 3 |
-| **Total** | **384** | **377** | **7** |
+| Ambient barks | 54 | 0 | 54 |
+| **Total** | **438** | **377** | **61** |
 
-The 248 campaign lookup keys include the ride calls, scheduled mission calls, phone conversations and their reply branches from `tools/voice/campaign-lines.mjs`. The city services use the caption-indexed Portuguese bank. At baseline the campaign City contacts screen passes bare Portuguese to this bank, so Beto's three clips and Dona Célia's clean response are silent through that entry point despite being indexed. The dedicated packed street encounter list in `public/campaign/index.json` is empty. The street section covers the live jobs, Duda's venue and the witness call.
+The 248 campaign lookup keys include the ride calls, scheduled mission calls, phone conversations and their reply branches from `tools/voice/campaign-lines.mjs`. The city services use the caption-indexed Portuguese bank. At baseline the campaign City contacts screen passes bare Portuguese to this bank, so Beto's three clips and Dona Célia's clean response are silent through that entry point despite being indexed. The dedicated packed street encounter list in `public/campaign/index.json` is empty. The street sections cover the live jobs, Duda's venue, the witness call and the ambient bark catalog. The drag-off insert's embedded soundtrack had no recognized words in a transcription check.
 
 ## Missing at baseline
 
 - **Service failure.** The earlier partial run shipped 210 of 236 campaign keys during the Pioneer 502 incident. Ferraz, Pinho and the Coruja lookout were affected. Commit `5333824` restored the ensemble with 233 of 248 keys. Commit `cbd15e3` brought the campaign to 248 of 248.
-- **Speaker not cast.** The generic street witness has no production voice. Coronel Bastos, Pilot, Tank driver, Van driver and Beto were already cast at handoff.
+- **Speaker not cast.** The street witness, street crowd, beach crowd and patrol officers have no production voices. The ambient manifest in `public/sound/voice/manifest.json` is empty. Coronel Bastos, Pilot, Tank driver, Van driver and Beto were already cast at handoff.
 - **Text changed since the take.** Dona Célia's wanted reply replaced the old lawyer responses, whose takes are still packaged. The current wanted reply has no exact take. Every prologue line matches the archived speaker and text.
 - **Outside the campaign extractor.** Two distinct ending pickups were still marked `awaitingVoice` across three cues. Exploratory private previews exist. The productions use the film timeline and the complete audio mix.
 - **Generated caption.** Duda's two legacy delivery offers include the assigned streets and exact payment. The Portuguese quest voice workflow intentionally leaves those captions unvoiced.
 
-## Baseline counts per speaker
+## Counts per speaker
 
-| Speaker | Indexed | Missing |
-| --- | ---: | ---: |
-| Beatriz Rocha | 1 | 0 |
-| Beto | 4 | 0 |
-| Cacá | 2 | 0 |
-| Collector | 1 | 0 |
-| Coronel Bastos | 8 | 0 |
-| Coruja lookout | 8 | 0 |
-| Dani | 13 | 0 |
-| Davi Vale | 1 | 0 |
-| Disque-Bagunça | 1 | 0 |
-| Dona Bete | 4 | 0 |
-| Dona Célia | 1 | 1 |
-| Duda | 16 | 0 |
-| Ferraz | 15 | 1 |
-| Gerente Duda | 3 | 2 |
-| Kiosk owner | 1 | 0 |
-| Lia Nascimento | 1 | 0 |
-| Luana | 36 | 0 |
-| Luz | 1 | 0 |
-| Léo | 108 | 0 |
-| Marcher | 1 | 0 |
-| Mãe | 4 | 0 |
-| Nando | 55 | 0 |
-| Nando Lima | 1 | 0 |
-| Pilot | 3 | 0 |
-| Pinho | 20 | 0 |
-| Rider | 3 | 0 |
-| Sabiá | 1 | 0 |
-| Seu Aurélio | 20 | 2 |
-| Seu Moacir | 2 | 0 |
-| Street witness | 0 | 1 |
-| Tank driver | 1 | 0 |
-| Teo | 3 | 0 |
-| Tomé | 32 | 0 |
-| Táxi Mar Azul | 1 | 0 |
-| Van driver | 2 | 0 |
-| Ícaro | 2 | 0 |
-| Ícaro’s voicemail | 1 | 0 |
+| Speaker | Indexed at handoff | Missing at handoff | Indexed now | Missing now |
+| --- | ---: | ---: | ---: | ---: |
+| Beach crowd | 0 | 14 | 0 | 14 |
+| Beatriz Rocha | 1 | 0 | 1 | 0 |
+| Beto | 4 | 0 | 4 | 0 |
+| Cacá | 2 | 0 | 2 | 0 |
+| Collector | 1 | 0 | 1 | 0 |
+| Coronel Bastos | 8 | 0 | 8 | 0 |
+| Coruja lookout | 8 | 0 | 8 | 0 |
+| Dani | 13 | 0 | 13 | 0 |
+| Davi Vale | 1 | 0 | 1 | 0 |
+| Disque-Bagunça | 1 | 0 | 1 | 0 |
+| Dona Bete | 4 | 0 | 4 | 0 |
+| Dona Célia | 1 | 1 | 2 | 0 |
+| Duda | 16 | 0 | 16 | 0 |
+| Ferraz | 15 | 1 | 16 | 0 |
+| Gerente Duda | 3 | 2 | 3 | 2 |
+| Kiosk owner | 1 | 0 | 1 | 0 |
+| Lia Nascimento | 1 | 0 | 1 | 0 |
+| Luana | 36 | 0 | 36 | 0 |
+| Luz | 1 | 0 | 1 | 0 |
+| Léo | 108 | 0 | 108 | 0 |
+| Marcher | 1 | 0 | 1 | 0 |
+| Mãe | 4 | 0 | 4 | 0 |
+| Nando | 55 | 0 | 55 | 0 |
+| Nando Lima | 1 | 0 | 1 | 0 |
+| Patrol officer | 0 | 4 | 0 | 4 |
+| Pilot | 3 | 0 | 3 | 0 |
+| Pinho | 20 | 0 | 20 | 0 |
+| Rider | 3 | 0 | 3 | 0 |
+| Sabiá | 1 | 0 | 1 | 0 |
+| Seu Aurélio | 20 | 2 | 22 | 0 |
+| Seu Moacir | 2 | 0 | 2 | 0 |
+| Street crowd | 0 | 36 | 0 | 36 |
+| Street witness | 0 | 1 | 0 | 1 |
+| Tank driver | 1 | 0 | 1 | 0 |
+| Teo | 3 | 0 | 3 | 0 |
+| Tomé | 32 | 0 | 32 | 0 |
+| Táxi Mar Azul | 1 | 0 | 1 | 0 |
+| Van driver | 2 | 0 | 2 | 0 |
+| Ícaro | 2 | 0 | 2 | 0 |
+| Ícaro’s voicemail | 1 | 0 | 1 | 0 |
 
 ## Exact lines
 
@@ -474,6 +478,74 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Nando | Tá maluco? Vem com a polícia atrás de você? Some primeiro. | Indexed | Job response |
 | Street witness | Alô, polícia? Tem um maluco aqui! | Missing · speaker not cast | Witness call |
 
+### Ambient barks
+
+| Speaker | Words | Baseline | Trigger |
+| --- | --- | --- | --- |
+| Street crowd | Ei! | Missing · speaker not cast | near |
+| Street crowd | Cuidado! | Missing · speaker not cast | near |
+| Street crowd | Tá maluco? | Missing · speaker not cast | near |
+| Street crowd | Olha o carro! | Missing · speaker not cast | near |
+| Street crowd | Devagar! | Missing · speaker not cast | near |
+| Street crowd | Opa! | Missing · speaker not cast | near |
+| Street crowd | Ai! | Missing · speaker not cast | hit |
+| Street crowd | Socorro! | Missing · speaker not cast | hit |
+| Street crowd | Me ajuda! | Missing · speaker not cast | hit |
+| Street crowd | Ai, minha perna! | Missing · speaker not cast | hit |
+| Street crowd | Ele tá armado! | Missing · speaker not cast | gun |
+| Street crowd | Corre! | Missing · speaker not cast | gun |
+| Street crowd | Socorro! | Missing · speaker not cast | gun |
+| Street crowd | Abaixa! | Missing · speaker not cast | gun |
+| Street crowd | Sai daí! | Missing · speaker not cast | gun |
+| Street crowd | Corre, corre! | Missing · speaker not cast | run |
+| Street crowd | Sai da frente! | Missing · speaker not cast | run |
+| Street crowd | Vai, vai! | Missing · speaker not cast | run |
+| Street crowd | Tão atirando! | Missing · speaker not cast | run |
+| Street crowd | Abaixa atrás do carro! | Missing · speaker not cast | hide |
+| Street crowd | Se esconde! | Missing · speaker not cast | hide |
+| Street crowd | Aqui, atrás! | Missing · speaker not cast | hide |
+| Street crowd | Meu Deus… | Missing · speaker not cast | cower |
+| Street crowd | Não, não, não… | Missing · speaker not cast | cower |
+| Street crowd | Pelo amor de Deus! | Missing · speaker not cast | cower |
+| Street crowd | Calma, calma! | Missing · speaker not cast | beg |
+| Street crowd | Não atira! | Missing · speaker not cast | beg |
+| Street crowd | Tô com as mãos pra cima! | Missing · speaker not cast | beg |
+| Street crowd | Não fiz nada! | Missing · speaker not cast | beg |
+| Street crowd | Tá gravando? | Missing · speaker not cast | film |
+| Street crowd | Filma, filma! | Missing · speaker not cast | film |
+| Street crowd | Olha isso! | Missing · speaker not cast | film |
+| Street crowd | Vai viralizar… | Missing · speaker not cast | film |
+| Street crowd | Chama a ambulância! | Missing · speaker not cast | body |
+| Street crowd | Tem gente caída! | Missing · speaker not cast | body |
+| Street crowd | Ele não tá respirando! | Missing · speaker not cast | body |
+| Beach crowd | Sai da areia! | Missing · speaker not cast | run |
+| Beach crowd | Corre pro calçadão! | Missing · speaker not cast | run |
+| Beach crowd | Larga a cadeira e corre! | Missing · speaker not cast | run |
+| Beach crowd | Atrás do quiosque! | Missing · speaker not cast | hide |
+| Beach crowd | Abaixa na areia! | Missing · speaker not cast | hide |
+| Beach crowd | Ai, meu Deus, meu Deus… | Missing · speaker not cast | cower |
+| Beach crowd | Socorro, gente! | Missing · speaker not cast | cower |
+| Beach crowd | Calma, moço! | Missing · speaker not cast | beg |
+| Beach crowd | Tô só tomando sol! | Missing · speaker not cast | beg |
+| Beach crowd | Não atira! | Missing · speaker not cast | beg |
+| Beach crowd | Filma daqui! | Missing · speaker not cast | film |
+| Beach crowd | Gente, olha isso! | Missing · speaker not cast | film |
+| Beach crowd | Salva-vidas! Alguém! | Missing · speaker not cast | body |
+| Beach crowd | Tem um cara caído na areia! | Missing · speaker not cast | body |
+| Patrol officer | Parado! | Missing · speaker not cast | cop |
+| Patrol officer | Mão na cabeça! | Missing · speaker not cast | cop |
+| Patrol officer | Larga a arma! | Missing · speaker not cast | cop |
+| Patrol officer | Polícia! Parado! | Missing · speaker not cast | cop |
+
+Four additional police variants are defined for triggers that currently route to civilians or beachgoers. They are outside the playable total.
+
+| Patrol trigger | Words |
+| --- | --- |
+| body | Civil ferido! |
+| body | Manda o resgate! |
+| run | Cerca ele! |
+| run | Vai pela esquerda! |
+
 ## Pioneer incident
 
 Pioneer's Speech and Face API describes HTTP 502 as a speech or face backend that could not complete the request. It uses HTTP 400 for unknown voice IDs and bad input. The accessible service checkout did not contain the speech handler or logs for the incident. The 502s stopped after the owner's restart. The gateway status and recovery point to an upstream availability failure. The exact worker fault is unverified.
@@ -496,10 +568,13 @@ After the restart, each of the three affected voices and one working control rec
 | Ending films | 46 | 49 | 0 |
 | City phone | 10 | 11 | 0 |
 | Street and venue dialogue | 15 | 15 | 3 |
-| **Total** | **377** | **381** | **3** |
+| Ambient barks | 0 | 0 | 54 |
+| **Total** | **377** | **381** | **57** |
 
-Ferraz's police-ending pickup uses `ferraz/A`. Both rival cuts share Seu Aurélio's new `gilvan/A` pickup. The takes fit the original silent windows, and the new mixes retain the original cue times and lengths. The editorial screenplay, cue sheet and full source stems were unavailable in this worktree, so the pickups were mixed over the shipped cuts using the existing ending tool's cast verification, private receipts and loudness settings. Keep those pickups when rebuilding the full editorial mixes.
+Ferraz's police-ending pickup uses `ferraz/A`. Both rival cuts share Seu Aurélio's new `gilvan/A` pickup. The takes fit the original silent windows, and the new mixes retain the original cue times and lengths. The editorial screenplay, cue sheet and full source stems were unavailable in this worktree, so the pickups were mixed over the shipped cuts using the existing ending tool's cast verification, private receipts and loudness settings. Keep those pickups when rebuilding the full editorial mixes. The master receipts are in the private `voices/ending-review/masters/` bank.
 
-Dona Célia's current wanted reply now uses the established `celia/A` voice. The campaign City contacts screen now sends the full speaker-and-caption key, as the free-roam phone already did. Beto's career and city-services recordings keep their respective cast selections. The campaign run returned `248 / 248` and the prologue reused all 58 takes.
+Dona Célia's current wanted reply now uses the established `celia/A` voice. The campaign City contacts screen now sends the full speaker-and-caption key, as the free-roam phone already did. Beto's career and city-services recordings keep their respective cast selections. The campaign run returned `248 / 248` and the prologue reused all 58 takes. The wanted reply receipt is in the private `voices/street-pickups/` folder. Add that cue to the private line sheet before rebuilding the full Portuguese bank.
 
-The remaining three entries are the two variable Duda offers and the uncast street witness listed above. The owner can review the two ending performances and Dona Célia's new reply at `artifacts/voice-audit/index.html` in this worktree. The new takes have pitch, drift and transcription checks. A listening pass is still due, especially for the pronunciation of Valmir. The ensemble audition sheet is at `artifacts/private-authoring/voices/index.html`.
+The remaining 57 entries are the 54 uncast ambient barks, the uncast street witness, and two variable Duda offers. The owner can review the two ending performances and Dona Célia's new reply at `artifacts/voice-audit/index.html` in this worktree. The new takes have pitch, drift and transcription checks. A listening pass is still due, especially for the pronunciation of Valmir. The ensemble audition sheet is at `artifacts/private-authoring/voices/index.html`.
+
+Run `make check-voices` for the current per-speaker counts. It checks the exact caption keys and media headers, compares the prologue manifest's speaker and words to the compiled scenes, and checks for gaps in each film. The check reported 380 of 438 with a nonzero exit when Ferraz's counter clip was temporarily removed, then passed at 381 of 438 after it was restored.

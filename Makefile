@@ -96,6 +96,10 @@ story:
 story-voices:
 	python3 tools/voice/story.py
 
+.PHONY: check-voices
+check-voices:
+	node tools/voice/check.mjs
+
 # Story faces: packs the solved mouth curves of every on-screen line (tools/voice/faces.py) into
 # public/sound/story/faces.u8 and faces.json. No network. See tools/voice/pack_faces.py.
 .PHONY: story-faces

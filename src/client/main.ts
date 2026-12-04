@@ -65,6 +65,7 @@ import { Ambience } from "./ambience";
 import {createSoundscape} from "./soundscape";
 import {drawRegionMap,hitMapPin,hitStop,stopPose} from "./map";
 import {createHud,type Contact} from "./hud";
+import {deliveryReplies,garageReplies,hotlineReply,lawyerReplies,taxiReply,voicemailNames,voicemailReply,witnessReply} from "../content/city-dialogue";
 import {createCitySound} from "./city-sound";
 import {createDialogueVoice} from "./dialogue-voice";
 import {createTrafficSound} from "./traffic-sound";
@@ -93,12 +94,11 @@ function bringCar() {
 function subtitle(pt:string,en?:string){const s=el("subtitles");s.textContent=pt;if(en){const e=document.createElement("small");e.textContent=en;s.append(e);}return dialogueVoice.say(pt);}
 // Phone contacts. Fictional people and services; the cast's own numbers go to voicemail until the writer gives them lines.
 const contacts:Contact[]=[
-  {name:"Beto",note:"Garage · brings your car",call:()=>controller.state.mode==="drive"?["Você já tá no carro, parceiro.","You're already in the car, pal."]:bringCar()?["Teu carro tá aí do lado. Cuida dele.","Your car's right next to you. Take care of it."]:["Não consigo chegar aí. Vai pra rua que eu levo.","I can't get there. Get to a street and I'll bring it."]},
-  {name:"Dona Célia",note:"Lawyer",call:()=>!heat?.stars?["Tá tudo limpo, querido. Me liga quando precisar.","You're clean, dear. Call me when you need me."]
-    :["Com a polícia em cima de você agora? Não posso fazer nada, querido. Some primeiro.","With the police on you right now? I can't do a thing, dear. Lose them first."]},
-  {name:"Táxi Mar Azul",note:"A quick ride across the map",call:()=>{setTimeout(openMap,900);return ["Pra onde, chefe? Escolhe no mapa.","Where to, boss? Pick it on the map."];}},
-  {name:"Disque-Bagunça",note:"Calls the police",call:()=>{heat?.add(14);return ["Quer barulho? Já liguei pra eles.","Want trouble? I've already called them."];}},
-  ...["Lia Nascimento","Davi Vale","Beatriz Rocha","Nando Lima"].map(name=>({name,note:"Voicemail",call:()=>[`Caixa postal de ${name}. Deixe seu recado após o sinal.`,`${name}'s voicemail. Leave a message after the tone.`] as [string,string]})),
+  {name:"Beto",note:"Garage · brings your car",call:()=>controller.state.mode==="drive"?garageReplies.driving:bringCar()?garageReplies.delivered:garageReplies.blocked},
+  {name:"Dona Célia",note:"Lawyer",call:()=>heat?.stars?lawyerReplies.wanted:lawyerReplies.clean},
+  {name:"Táxi Mar Azul",note:"A quick ride across the map",call:()=>{setTimeout(openMap,900);return taxiReply;}},
+  {name:"Disque-Bagunça",note:"Calls the police",call:()=>{heat?.add(14);return hotlineReply;}},
+  ...voicemailNames.map(name=>({name,note:"Voicemail",call:()=>voicemailReply(name)})),
 ];
 const hudView=createHud({
   weapons:()=>gun?.weapons()??[{id:"unarmed",name:"Unarmed"}],
@@ -934,7 +934,7 @@ async function boot() {
   waterfront=createWaterfront();publicWalkers=createPublicWalkers();beachPeople=createBeachPeople();scene.add(waterfront.group,publicWalkers.group,beachPeople.group);
   raceVenues=createRaceVenues();scene.add(raceVenues.group);
   venues=createVenues({quiet:()=>!!story?.quiet,ground:(x,z)=>groundHeightAt(x,z),gun:()=>gun,heat:()=>heat,toast:(text,kind)=>hudView.toast(text,kind),
-    caption:subtitle,spray:at=>citySound.spray(at),night:()=>lighting.clock.night,job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):["Agora não tenho nada pra você. Passa mais tarde.","Nothing for you right now. Come back later."],
+    caption:subtitle,spray:at=>citySound.spray(at),night:()=>lighting.clock.night,job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):deliveryReplies.none,
     // A taken car is drawn by the traffic renderer from its paint. The player's own car carries a clearcoat only on
     // its paint, or on the whole livery where the model bakes it into one texture, which the colour then tints.
     repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
@@ -1011,8 +1011,8 @@ async function boot() {
       adopt:(x,z,r)=>drive.life.crowd.adopt(x,z,r),
       // A witness on the phone: six seconds to stop the call (aim at them, knock them down or get 40 m away). Not over a
       // story scene or another line, and its caption clears only if still its own.
-      call:()=>{const s=el("subtitles"),line="Alô, polícia? Tem um maluco aqui!";if(story?.quiet||s.textContent)return;
-        const said=subtitle(line,"Hello, police? There's a maniac here!")||0;setTimeout(()=>{if(s.textContent?.startsWith(line))subtitle("");},Math.max(3500,said+400));},
+      call:()=>{const s=el("subtitles"),line=witnessReply[0];if(story?.quiet||s.textContent)return;
+        const said=subtitle(...witnessReply)||0;setTimeout(()=>{if(s.textContent?.startsWith(line))subtitle("");},Math.max(3500,said+400));},
       wounded(amount,remaining,from,kind){
         if(!player || !injuries || !player.visible)return;
         playerHit.set(0,1.22,0).applyMatrix4(player.worldMatrix);
