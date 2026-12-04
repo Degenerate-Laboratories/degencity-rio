@@ -358,3 +358,11 @@ check-luana: PORT = 4519
 check-luana: OUT = luana-review.local/stills
 check-luana:
 	node scripts/check-luana.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
+.PHONY: check-police-ending check-deadline
+check-police-ending: OUT = test-results/police-ending
+check-police-ending:
+	node scripts/check-police-ending.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
+check-deadline:
+	DEADLINE_PORT=$(PORT) node scripts/deadline-check.mjs $(ARGS)
