@@ -60,7 +60,7 @@ function boundHead(actor: Actor, head: T.Object3D) {
 
 /** One person's frame work, on their rig once its clip is posed: mouth, blink, head and eyes, then the face applied. */
 export function performer(person: CastPerson,
-  partner = () => person === speaker ? addressee : speaker,
+  partner: () => CastPerson | T.Object3D | undefined = () => person === speaker ? addressee : speaker,
   animateMouth = (actor: Actor, dt: number) => { if (person === speaker) mouth?.(actor, dt); },
 ) {
   let blink = untilBlink(), yaw: number | undefined, pitch = 0, on: Actor | undefined, unbound = new T.Quaternion();
@@ -93,9 +93,12 @@ export function performer(person: CastPerson,
       let toYaw = Math.atan2(faces.x, faces.z), toPitch = Math.asin(clamp(faces.y, 1));
       // The speaker looks at who the line is for, everyone else at the speaker; with nobody to look at, where the clip looks.
       const who = partner();
-      if (who && who !== person && people.has(who)) {
-        const theirs = who.actor?.bone("head");
-        if (theirs) theirs.getWorldPosition(aim); else aim.copy(who.position).setY(who.position.y + 1.5);
+      if (who && (who instanceof T.Object3D || (who !== person && people.has(who)))) {
+        if (who instanceof T.Object3D) who.getWorldPosition(aim);
+        else {
+          const theirs = who.actor?.bone("head");
+          if (theirs) theirs.getWorldPosition(aim); else aim.copy(who.position).setY(who.position.y + 1.5);
+        }
         dir.copy(aim).sub(head.getWorldPosition(from)).applyQuaternion(q.copy(body).invert());
         const round = Math.atan2(dir.x, dir.z);
         if (Math.abs(round) < BEHIND) { toYaw = clamp(round, CLAMP_YAW); toPitch = clamp(Math.atan2(dir.y, Math.hypot(dir.x, dir.z)), CLAMP_PITCH); looking = true; }

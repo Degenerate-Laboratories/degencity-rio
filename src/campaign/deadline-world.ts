@@ -73,7 +73,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
       p=set.actor(id,x,z,yaw);
       const speaker=({leo:"Léo",tome:"Tomé","luana-towel":"Luana"} as Record<string,string>)[id];
       p.perform=performer(p,()=>{
-        if(id==="leo"&&lookDown)return;
+        if(id==="leo"&&lookDown)return indicator;
         const partner=id==="leo"?"tome":location==="pool"?"luana-towel":"leo";
         const other=cast.get(partner);
         return other?.root.visible?other:undefined;
@@ -153,7 +153,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
         if(name==="arrival"&&t<1.15)look("arrive-wide",[-2.45,1.65,5.65],[1.94,1.09,6.28]);
         else if(name==="arrival"&&t<4.19)look("ask-lu",[1.36,1.61,5.4],[.2,1.49,4.25]);
         else if(name==="arrival")look("answer",[.89,1.65,5.15],[2.25,1.45,6.25]);
-        else if(name==="look")look("look-down",[-.97,1.18,4.94],[.19,1.56,4.26]);
+        else if(name==="look")look("look-down",[-.82,1.67,5.34],[.19,1.47,4.26]);
         else if(name==="notice"||name==="return"||name==="memory")look("signal",[-1.65,.49,5.45],[-.65,.45,4.66]);
         else look("blast-wide",[-3.35,1.48,7.1],[.1,.99,4.7]);
       }
