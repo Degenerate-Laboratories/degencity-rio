@@ -1,6 +1,8 @@
 import type {Point} from "./geography";
 import {pedestrianRoads} from "./geography";
 import type {Region} from "./regional";
+import {gateBell,gateRoadNode,siteDistance} from "./coruja-site";
+import {stationKerb,stationPath,stationLanding,stationBoarding,stationPathId} from "./praia-vermelha";
 import {aqueductBlocks} from "./lapa-aqueduct";
 
 type P={x:number;z:number};
@@ -18,6 +20,7 @@ function build(region:Region){
   };
   for(const r of region.roads){
     // Footpaths and steps are for walking guidance only; walking needs no clearance check, a car does.
+    if(r.id===stationPathId)continue; // the drawn stair follows the connections below
     const footOnly=pedestrianRoads.has(r.kind);
     let previous=index(r.points[0]);
     for(let i=1;i<r.points.length;i++){
@@ -37,10 +40,23 @@ function build(region:Region){
         if(r.oneway!==-1){a.neighbors.push([next,weight]);drive.push([previous,next,weight]);}
         if(r.oneway!==1){b.neighbors.push([previous,weight]);drive.push([next,previous,weight]);}
       }
-      if(weight>0){a.walk.push([next,weight]);b.walk.push([previous,weight]);walk.push([previous,next,weight],[next,previous,weight]);}
+      // The fictional compound replaces the public paths on its parcel.
+      const inYard=footOnly && (siteDistance(...a.point)<0 || siteDistance(...b.point)<0);
+      if(weight>0&&!inYard){a.walk.push([next,weight]);b.walk.push([previous,weight]);walk.push([previous,next,weight],[next,previous,weight]);}
       previous=next;
     }
   }
+  function approach(from:Point,to:Point,cars:boolean){
+    const u=index(from),v=index(to),d=Math.hypot(to[0]-from[0],to[1]-from[1]);
+    for(const [a,b] of [[u,v],[v,u]]){
+      out[a].walk.push([b,d]);walk.push([a,b,d]);
+      if(cars){out[a].neighbors.push([b,d]);drive.push([a,b,d]);}
+    }
+  }
+  approach(gateRoadNode,gateBell,true);
+  approach(stationKerb,stationPath,false);
+  approach(stationPath,stationLanding,false);
+  approach(stationLanding,stationBoarding,false);
   graphs.set(region,out);edges.set(out,{drive,walk});return out;
 }
 // A binary min-heap keeps map routing practical even for trips across the full city.
@@ -59,6 +75,9 @@ class Queue {
   }
 }
 function nearest(points:Node[],target:P){
+  // A driver asking for the boarding floor arrives at the public drop-off.
+  if(Math.hypot(target.x-stationBoarding[0],target.z-stationBoarding[1])<15)
+    target={x:stationKerb[0],z:stationKerb[1]};
   let best=Infinity,hit=0;
   for(let i=0;i<points.length;i++){if(!points[i].neighbors.length)continue;const p=points[i].point,d=(p[0]-target.x)**2+(p[1]-target.z)**2;if(d<best){hit=i;best=d;}}
   return hit;

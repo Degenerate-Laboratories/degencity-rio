@@ -5,7 +5,7 @@ const [base,out]=process.argv.slice(2);
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 try{
   const page=await (await browser.newContext({viewport:{width:1280,height:720}})).newPage();page.setDefaultTimeout(120000);
-  page.on("pageerror",e=>console.log("PAGE ERROR",e.message));
+  page.on("pageerror",e=>console.log("PAGE ERROR",e.message));page.on("framenavigated",f=>{if(f===page.mainFrame())console.log("NAVIGATED",f.url());});page.on("console",m=>{if(m.type()==="error")console.log("console.error",m.text().slice(0,200));});
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();};
   await page.goto(base);await play();
   await page.keyboard.press("Slash");await page.keyboard.press("x");
@@ -13,7 +13,7 @@ try{
   await field.fill("cop1");await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();
   await page.waitForFunction(()=>window.__campaign?.objective());
   let n=0;
-  for(const label of ["Show Ferraz","Give your statement","Read the evidence","Go to the bars","Take Ferraz"]){
+  for(const label of ["Show Ferraz","Give your statement","Read the evidence","Go to the bars","Take the chief"]){
     await page.evaluate(()=>{const c=window.__campaign,o=c.objective();c.ctx.travel({...o.at,name:"x"},0);});
     await page.waitForTimeout(2500);
     const got=await page.evaluate(()=>{const c=window.__campaign,o=c.objective();o.use(c.ctx);return o.label;});

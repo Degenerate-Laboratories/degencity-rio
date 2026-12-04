@@ -1,5 +1,4 @@
 import * as T from "three/webgpu";
-import { roster } from "../client/street-roster";
 import { CastPerson, type Pose } from "../client/cast-person";
 import { raidHelicopter } from "./raid-helicopter";
 import { airframe } from "../client/chopper";
@@ -45,13 +44,13 @@ function stationSet(ctx:CampaignContext){
   const w=serviceWindow;
   const removePane=ctx.staticBox?.({x:policeStation.x+w.x,y:built.group.position.y+w.y,z:policeStation.z+w.z},
     {x:w.width,y:w.height,z:w.depth});
-  const staff=[actor(built.group,"ferraz",-2.15,.08,-.1,0),actor(built.group,"police-1",-2.73,.08,-3.98,.50)];
-  const bastos=actor(built.group,roster.some(p=>p.id==="chief-tactical")?"chief-tactical":"police-2",2.85,.08,.30,Math.PI);
-  bastos.root.visible=false;
+  // ponytail: the chief (Coronel Bastos) stands in on the police-2 skin until his Meshy model lands; he shows only in his shots.
+  const staff=[actor(built.group,"ferraz",-2.15,.08,-.1,0),actor(built.group,"police-1",-2.73,.08,-3.98,.50),actor(built.group,"police-2",1.85,.08,.25,Math.PI,"idle",3)];
+  staff[2].root.visible=false;
   // Léo's stand-in for the station's scenes; the player's own body is hidden in first person.
   const leo=actor(built.group,"leo",0,.08,0,0);leo.root.visible=false;leo.forced=true;
-  function dispose(){removePane?.();staff.forEach(p=>p.dispose());bastos.dispose();leo.dispose();door.dispose();built.dispose();}
-  return {built,door,staff,leo,bastos,dispose};
+  function dispose(){removePane?.();staff.forEach(p=>p.dispose());leo.dispose();door.dispose();built.dispose();}
+  return {built,door,staff,leo,dispose};
 }
 
 function rallyStage(){
@@ -219,7 +218,7 @@ export function createPoliceWorld(){
     }
   }
   /** The station's dialogue scenes: who stands where, and the camera, in the station's own metres. */
-  const marks:Record<string,{leo?:[number,number,number,Pose?];ferraz?:[number,number,number,Pose?];pinho?:[number,number,number,Pose?];
+  const marks:Record<string,{leo?:[number,number,number,Pose?];ferraz?:[number,number,number,Pose?];pinho?:[number,number,number,Pose?];chief?:[number,number,number,Pose?];
     from:[number,number,number];to:[number,number,number]}>={
     // At the counter: Léo in front of the glass, Ferraz behind it.
     "desk-wide":{leo:[-2,1.9,Math.PI],ferraz:[-2.15,-.1,0],from:[.4,2.15,3.4],to:[-2.1,1.25,.9]},
@@ -233,33 +232,30 @@ export function createPoliceWorld(){
     "room-caught":{leo:[-2.95,-2.45,Math.PI/2],pinho:[-2.35,-2.45,-Math.PI/2],from:[-2.6,1.5,-4.25],to:[-2.65,1.25,-2.45]},
     "room-door":{leo:[-2.95,-2.45,Math.PI/2],pinho:[-2.35,-2.6,-Math.PI/2],ferraz:[-1.25,-2.85,-Math.PI/2],from:[-3.45,1.6,-3.45],to:[-1.6,1.45,-2.7]},
     // The deal through the bars of cell 01.
-    "cell-bastos":{ferraz:[1.55,.25,Math.PI],from:[2.64,1.55,-1.22],to:[2.85,1.52,.30]},
-    "cell-ferraz":{leo:[2.15,-1.45,0],ferraz:[1.85,.25,Math.PI],from:[1.2,1.6,-2.25],to:[1.85,1.55,.25]},
-    "cell-leo":{leo:[1.85,-1.45,0],ferraz:[1.55,.25,Math.PI],from:[2.6,1.62,1.1],to:[1.85,1.5,-1.45]},
+    "cell-chief":{leo:[2.15,-1.45,0],chief:[1.85,.25,Math.PI],from:[1.2,1.6,-2.25],to:[1.85,1.55,.25]},
+    "cell-leo":{leo:[1.85,-1.45,0],chief:[1.55,.25,Math.PI],from:[2.6,1.62,1.1],to:[1.85,1.5,-1.45]},
   };
-  const home:[number,number,number][]=[[-2.15,-.1,0],[-2.73,-3.98,.5]];
+  const home:[number,number,number][]=[[-2.15,-.1,0],[-2.73,-3.98,.5],[1.85,.25,Math.PI]];
   function stationShot(ctx:CampaignContext,name:string){
     station??=stationSet(ctx);
-    const m=marks[name],o=station.built.group.position,[ferraz,pinho]=station.staff,leo=station.leo;
+    const m=marks[name],o=station.built.group.position,[ferraz,pinho,chief]=station.staff,leo=station.leo;
     const put=(p:CastPerson,at:[number,number,number,Pose?]|undefined,i:number)=>{
       const [x,z,yaw,pose]=at??[...home[i],undefined];
       p.root.position.set(x,.08,z);p.root.rotation.y=yaw;p.pose=pose??"idle";p.face=true;
       // The one the camera is on talks; the others listen. A held pose (hands up) plays as itself.
       p.gesture=pose&&pose!=="seat"?undefined:name.endsWith(talker(p))?"talk":"idle";
     };
-    const talker=(p:CastPerson)=>p===leo?"-leo":p===ferraz?"-ferraz":"-pinho";
-    put(ferraz,m.ferraz,0);put(pinho,m.pinho,1);
+    const talker=(p:CastPerson)=>p===leo?"-leo":p===ferraz?"-ferraz":p===chief?"-chief":"-pinho";
+    put(ferraz,m.ferraz,0);put(pinho,m.pinho,1);put(chief,m.chief,2);chief.root.visible=!!m.chief;
     leo.root.visible=!!m.leo;if(m.leo)put(leo,m.leo,0);
-    station.bastos.root.visible=name.startsWith("cell-");
-    station.bastos.gesture=name==="cell-bastos"?"talk":"idle";
-    const cast=[leo,ferraz,pinho,station.bastos];
+    const cast=[leo,ferraz,pinho,chief];
     ctx.shot({x:o.x+m.from[0],y:o.y+m.from[1],z:o.z+m.from[2]},{x:o.x+m.to[0],y:o.y+m.to[1],z:o.z+m.to[2]},90,
       ()=>cast.every(p=>!p.root.visible||p.actor)?"ready":cast.some(p=>p.failedLoads)?"failed":"loading");
   }
   /** Ends a station scene: the staff back at their posts, the stand-in gone, the player's camera back. */
   function stationRelease(ctx:CampaignContext){
     if(station){
-      station.bastos.root.visible=false;station.leo.root.visible=false;
+      station.leo.root.visible=false;station.staff[2].root.visible=false;
       station.staff.forEach((p,i)=>{const [x,z,yaw]=home[i];p.root.position.set(x,.08,z);p.root.rotation.y=yaw;p.pose="idle";p.gesture=undefined;});
     }
     ctx.endShot?.();
@@ -364,15 +360,16 @@ export function createPoliceWorld(){
         const y=ctx.ground(pad.x,pad.z),h=ensureHeli(ctx);
         h.g.position.set(pad.x,y+1.4,pad.z);h.g.rotation.y=-.45;
         h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;h.beacons.forEach((m,i)=>m.visible=Math.floor(t*4+i)%2===0);
-        if(cut&&id==="police-crossing")dog=bringFarofa(ctx,{x:pad.x-2.9,y,z:pad.z+3.1},false);
+        if(cut&&id==="police-crossing")dog=bringFarofa(ctx,{x:pad.x-4.8,y,z:pad.z+1.1},false);
         if(id==="police-crossing"){
-          for(const [who,dx,dz] of [["ferraz",-3.7,1.6],["luana",-2.5,.9],["tome",-2.0,2.6]] as const)
+          // The pad drops to the lower gallery 1.45 m south of its centre.
+          for(const [who,dx,dz] of [["ferraz",-4,-1.4],["luana",-3.2,-.25],["tome",-2.8,1.1]] as const)
             positionCast(ctx,who,pad.x+dx,y,pad.z+dz,Math.atan2(-dx,-dz));
-          positionCast(ctx,"police-2",pad.x+3.4,y,pad.z+7.2,-2.6);
-          look([pad.x+6.5,2.7,pad.z+9],[pad.x-1.8,1.25,pad.z+1.2],y,cut);
+          positionCast(ctx,"police-2",pad.x+3.4,y,pad.z+1.1,-2.6);
+          look([pad.x-8.5,2.7,pad.z+7],[pad.x-1.8,1.25,pad.z],y,cut);
         }else{
           // Léo's eye line. Luana goes to Tomé as she says his name.
-          const x=pad.x-5.7,z=pad.z+1.8,k=ease(t,5.6,7.2);
+          const x=pad.x-5.7,z=pad.z+.8,k=ease(t,5.6,7.2);
           const lu=positionCast(ctx,"luana",x-.58+.48*k,y+.09*k,z,.5*Math.PI);
           const tome=positionCast(ctx,"tome",x+.58-.48*k,y,z,-.5*Math.PI);
           lu.root.rotation.x=.09*k;tome.root.rotation.x=-.12*k;
@@ -416,7 +413,7 @@ export function createPoliceWorld(){
       mixer?.setTime(t);
       return true;
     }
-    return {shot,dispose(){clearEnding();station?.staff.forEach(person=>person.root.visible=true);}};
+    return {shot,dispose(){clearEnding();station?.staff.forEach((person,i)=>person.root.visible=i!==2);}};
   }
   function clearEnding(){
     ++dogTake;farofa?.removeFromParent();mixer?.stopAllAction();farofa=undefined;mixer=undefined;
@@ -445,7 +442,7 @@ const columnStart=83; // Leave the helicopter boarding point clear behind the la
 // straight through the front gate into the yard, where the tank stops.
 function motorPoolRoute(){
   const gatePoint=mark(-29.5,28,"gate");
-  const points=[...region.route(muster,compoundGate),[gatePoint.x,gatePoint.z+10],[gatePoint.x,gatePoint.z],[gatePoint.x,gatePoint.z-12]] as [number,number][];
+  const points=[...region.route(muster,compoundGate),[gatePoint.x,gatePoint.z],[gatePoint.x,gatePoint.z-12]] as [number,number][];
   const legs:{x:number;z:number;dx:number;dz:number;start:number;length:number}[]=[];
   let total=0;
   for(let i=1;i<points.length;i++){

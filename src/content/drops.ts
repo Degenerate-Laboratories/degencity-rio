@@ -30,13 +30,23 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
-    id: 'batuque-at-the-door', date: '2026-12-03', status: 'draft', order: 25, topic: 'Campaign',
+    id: 'batuque-at-the-door', date: '2026-12-03', status: 'draft', order: 26, topic: 'Campaign',
     title: 'The gate from the helicopter door',
     hook: 'Pinho rides in the pickup. From the open helicopter door Léo can see the tank reach the gate and hear the Corujas call for help.',
     image: { file: 'batuque-at-the-gate.jpg', alt: 'The mounted Batuque in the foreground as the tank flattens the compound gate below.' },
     stack: ['Three.js', 'Blender', 'Campaign radio'],
     how: ['Coronel Bastos gives the order to open fire. In Chrome the door gun cleared four waves of four hunters. The pilot landed at the helipad and Léo went on foot to meet Ferraz and Luana.'],
     broke: ['Our first approach put the helicopter directly above the tank. The gun hid the breach. Moving the door camera to one side of the gate let us watch the tracks cross it.'],
+    links: [], thread: [],
+  },
+  {
+    id: 'riding-the-bondinho', date: '2026-12-03', status: 'draft', order: 25, topic: 'World',
+    title: 'Across to Pão de Açúcar',
+    hook: 'From the boarding island on Morro da Urca you can see through the cabin to the summit. Two rows of wheels carry it up the ropes while the timber floor stays level.',
+    image: { file: 'bondinho-platform.jpg', alt: 'A glazed red and ivory cable car at Morro da Urca, with the upper line rising to Sugarloaf.' },
+    stack: ['Three.js', 'OpenStreetMap', 'IPP terrain survey'],
+    how: ['The hillside between the two mapped lines has separate arrival and departure platforms. Each sits on a stone abutment with a railed entrance ramp. We walked the ramps at both ends of the upper crossing and rode back.'],
+    broke: ['The first passenger check put the camera down among the trees. The walking controller was reading the hill under the cabin. It now reads the moving floor, keeping the standing eye 1.65 metres above it throughout the crossing.'],
     links: [], thread: [],
   },
   {

@@ -5,11 +5,10 @@ import {suiteMarks} from "./coruja-house";
 import {mark} from "./coruja-set";
 import {dawn, deadline, freshCampaign} from "./save";
 import {aurelioBar, courier, radio, barKerb, printer, rivalArrival, rivalMusterMinutes, tunnel, vans} from "./rival";
-import {compoundGate, dinner, terrace, vault, kennel, annex} from "./coruja-set";
+import {compoundGate, tableArrival, terrace, vault, kennel, annex} from "./coruja-set";
 import {compoundGuardKeys} from "./compound";
 import {fetchCorner} from "./fetch";
 import {policeMusterMinutes, Step as PoliceStep} from "./police";
-import {yachtQuay} from "./police-world";
 import type {Place,Track} from "./types";
 import {dudaStand, openingKerb, jeweller, leadPlaces} from "./clues";
 import {cell, firstPost, secondPost, rally, interview, marchStart, helicopterDoor, stationExit, supportVan} from "./police-places";
@@ -95,7 +94,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       police(compoundGate,PoliceStep.Convoy);
       Object.assign(campaign.flags,{convoyRiding:true,raidGateStart:true,ridgeCommitted:true,raidScanner:true,convoyRadio:true,convoyGate:true});break;
     case "ending:yacht":
-      policeAfterTerrace(yachtQuay,PoliceStep.Party);
+      policeAfterTerrace(terrace,PoliceStep.Party);
       Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});break;
     case "rival":rival(aurelioBar,0);break;
     case "rival:envelope":rival(courier,1);arm();break;
@@ -116,7 +115,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       if(id==="rival:annex")clearYard();
       break;
     case "rival:face":case "rival:decision":
-      rival(dinner,9);clearYard();
+      rival(tableArrival,9);clearYard();
       Object.assign(campaign.flags,{ridgeEast:true,luanaFree:true,farofaFree:true});
       campaign.steps.rival=id==="rival:face"?9:10;break;
     case "rival:suv":rival(tunnel,5);arm();break;
@@ -125,7 +124,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "assault":
       rival(rivalArrival,9);at.yaw=rivalArrival.yaw;break;
     case "ending:chair":
-      rivalAfterSafe(dinner);at.yaw=Math.atan2(-1.3,.6);campaign.flags.gondolaDone=true;break;
+      rivalAfterSafe(tableArrival);at.yaw=Math.atan2(-1.3,.6);campaign.flags.gondolaDone=true;break;
     case "dispatch":route(dudaStand,"money");break;
     case "money:delivery":route(drops[0][0],"money");campaign.steps.moneyJob=1;campaign.clues.push("C10");break;
     case "money:collector":route(collector,"money");campaign.steps.moneyJob=2;break;

@@ -1,4 +1,5 @@
-import {mark} from "./coruja-set";
+import {eastApproach} from "../world/coruja-site";
+import {compoundClueNote} from "./place-names";
 import {openingStop} from "./ride-stop";
 import { casa, casaProps } from "../client/casa";
 import { berthPoint, charterBerth } from "../world/marina-shore";
@@ -20,7 +21,7 @@ export const dudaStand = place("Farol do Lido · Duda",520.8,5530.4);
 const balcony = inHouse("Léo’s balcony landing",5.75,5.1);
 const dani = place("Dani · Rua Duvivier 64",125.1,5573.1);
 const tank = place("Dani’s roof tank",dani.x+3.1,dani.z+.3);
-const beco = mark(59,14,"Beco da Coruja · east approach");
+const beco=eastApproach;
 const salonLocal=berthPoint(1.7,-24.9),marina=region.offset("marina");
 const salon=place("Maré Branca · salon",marina.x+salonLocal.x,marina.z+salonLocal.z);
 // The bottom of the frame sits on the stone counter in yacht.ts.
@@ -28,7 +29,7 @@ const photoBase=marina.y+1.35+1.04+.095/2-.04;
 const has=(ctx:CampaignContext,id:string)=>ctx.state.clues.includes(id);
 const night=(ctx:CampaignContext)=>{const hour=(6.2+ctx.state.minutes/60)%24;return hour>=18||hour<6;};
 export const evidenceNotes:Record<string,string>={
- C1:"The owl banner marks Alto da Coruja on the ridge.",
+ C1:compoundClueNote,
  C2:"The courier’s cracked J.A. visor and the empty Joalheria Atlântica box came from Voluntários. Ask the jeweller on the orla.",
  C3:"Slip 7714 names Ferraz. An owl-stamped envelope paid for an L pendant months before Luana found the bag.",
  C4:"Dani brought the crew to the house after they threatened Bia. She hid their two kilos in her roof tank on Duvivier.",
@@ -104,7 +105,7 @@ function clueActions(ctx:CampaignContext):MissionAction[]{
       if(!has(ctx,id))out.push({at,label,radius,use:c=>{if(c.player.mode!=="foot"){c.say("Léo","Let me get a closer look on foot.");return;}use(c);}});
     }
     offer("C1",balcony,"Remember the owl banner",c=>{
-      store(c,"C1","Léo","White wall. Owl on the water tower. I used to watch that flag from our balcony.");
+      store(c,"C1","Léo","White wall. Owl flag on the roof. I remember seeing it up in Babilônia.");
 
     },3);
     offer("C2",crashSite,"Inspect the visor and blue velvet box",inspectCrash);
@@ -134,7 +135,6 @@ export function createClues():MissionRoute{
     {at:tank,build:roofSet,height:ctx=>roofBase??ctx.ground(dani.x,dani.z)},
     {at:hardware,build:ledger},
     {at:salon,build:photo,height:()=>photoBase,yaw:charterBerth.yaw-Math.PI/2},
-    {at:beco,build:()=>{const e=exhibit();e.box(0x765e43,0,.94,0,.1,1.88,.1);e.sign(0,1.58,.08,.8,.23,"BECO DA CORUJA","#304b45","#e8d5ad");return e;}},
   ]);
   return {objective:()=>undefined,actions:clueActions, update(ctx,dt){
     if(roofBase===undefined&&Math.hypot(ctx.player.x-tank.x,ctx.player.z-tank.z)<90)roofBase=ctx.ground(dani.x,dani.z);

@@ -1,3 +1,4 @@
+import {compoundLocation} from "./place-names";
 import {questStage,endingNames as endingTitles} from "./quest-outline";
 import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRoute, Place, Track } from "./types";
 import {ridgeWarning} from "./ridge-warning";
@@ -116,7 +117,7 @@ export function startCampaign(h:Hooks) {
     return [
       ...(active?[{label:active.label,at:active.at,select:()=>{}}]:[]),
       ...(!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&!s.ending?[{
-        label:s.flags.corujasPinned?"Resume the main objective":"Babilônia, Leme · Alto da Coruja",
+        label:s.flags.corujasPinned?"Resume the main objective":compoundLocation,
         at:s.flags.corujasPinned?(objective(true)?.at??posto):compoundGate,
         select(){s.flags.corujasPinned=!s.flags.corujasPinned;h.write();}
       }]:[]),
@@ -157,7 +158,7 @@ export function startCampaign(h:Hooks) {
         s.flags[keys[t]]=true;logDecision(s,"leads",routes[t].name);s.track=t;delete state().steps.trackedClue;note("Lead",routes[t].about);h.write();close();
         if(!state().flags.firstMeetingOffered && dist(h.player,openingKerb)<35){state().flags.firstMeetingOffered=true;h.write();meetingRide(t);}
         say("Léo",t==="police"?"The chain has a receipt somewhere. Let's see what the police say.":t==="rival"?"Nando, give me Aurélio's name again. I want to hear what he asks for.":"My bike, my money. Duda first.");}
-    })), "Follow a different lead from this phone until you commit on the ridge.");
+    })), "Follow a different lead from this phone until you commit at Alto da Coruja.");
   }
   function scriptedCall(id:string):PhoneCall|undefined {
     let scene:{who:string;listen():void}|undefined,subject:string;
@@ -170,7 +171,7 @@ export function startCampaign(h:Hooks) {
       subject="One hour left";scene={who:"Nando",listen(){say("Nando","One hour, Léo. Check the money. If we go now we can still make the gate.");}};
     }else{
       const beat=Number(id.slice(4));if(!id.startsWith("ride")||![0,1,2].includes(beat))return;
-      subject=["The ransom","From home","The ridge"][beat];
+      subject=["The ransom","From home","Alto da Coruja"][beat];
       const bike=h.bike(),atClue=state().opening==="briefing"||state().opening==="routes";
       const withNando=!!bike&&(atClue?dist(bike,openingKerb)<25&&dist(h.player,openingKerb)<15:h.ridingBike()||dist(h.player,bike)<12);
       scene=rideCall(ctx,beat,withNando);

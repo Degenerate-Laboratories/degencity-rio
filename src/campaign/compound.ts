@@ -29,7 +29,7 @@ export function compoundRoof(x:number,z:number){
   if(lx>-20&&lx<20&&lz>-33&&lz<-25)return activeSet.deckY+rearLanding+9.5;
 }
 export function compoundHeight(x:number,z:number) {
-  return Math.abs(x-ridge.x)<67&&Math.abs(z-ridge.z)<34?activeSet?.heightAt(x,z):undefined;
+  return Math.abs(x-ridge.x)<67&&Math.abs(z-ridge.z)<40?activeSet?.heightAt(x,z):undefined;
 }
 export function compoundBlocks(x:number,z:number,r:number) {
   return Math.abs(x-ridge.x)<115+r&&Math.abs(z-ridge.z)<150+r&&!!activeSet?.blocks(x,z,r);
@@ -70,7 +70,7 @@ const openSafe=act(vault,"Open the office safe",ctx=>{
 const openEast=act(eastGate,"Unhook the east wicket",ctx=>{
   ctx.state.flags.ridgeEast=true;ctx.say("Nando","That gate squeaks louder than my aunt’s TV. Easy, irmão.");ctx.save();
 },4);
-const openFront=act(compoundGate,"Open the ridge gate",ctx=>{
+const openFront=act(compoundGate,"Open the Alto da Coruja gate",ctx=>{
   ctx.state.flags.ridgeFront=true;ctx.say("Pinho","Gate’s open. Ferraz wants Tomé on his feet.");ctx.save();
 },6);
 export function yardSecured(steps:Record<string,number>){

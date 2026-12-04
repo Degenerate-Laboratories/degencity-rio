@@ -1,4 +1,4 @@
-import {siteDistance} from "./coruja-site";
+import {gateOpening,siteDistance} from "./coruja-site";
 import * as T from "three/webgpu";
 import {pathSurface,pathVertex,type HillsideGrade,type HillsideSection} from "./hillside-grade";
 import {type District,hash} from "./geography";
@@ -58,7 +58,8 @@ export function createHillsideLanes(kit:VenueKit,d:Pick<District,"hillside">){
       const joints=Math.max(1,Math.ceil(s.length/1.60));
       for(let q=0;q<joints;q++){
         const from=q*s.length/joints,to=(q+1)*s.length/joints;
-        if(hill.hasEntrance(s,(from+to)/2,sign))continue;
+        const [x,z]=pathVertex(s,(from+to)/2,outer);
+        if(gateOpening(x,z)||hill.hasEntrance(s,(from+to)/2,sign))continue;
         const h0=pathSurface(s,from,false),h1=pathSurface(s,to,false);
         const ao=vertex(s,from,outer,0),bo=vertex(s,to,outer,0);
         const aTerrain=hill.natural(ao[0]+s.uz*sign*.92,ao[2]-s.ux*sign*.92);

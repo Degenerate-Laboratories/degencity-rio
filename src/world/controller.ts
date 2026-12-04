@@ -292,6 +292,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
 
   return {
     state,
+    get footHeight(){return footLevel();},
     update(dt: number, driver?: Parameters<RaceCar["drive"]>[0]) {
       if (!active || !Number.isFinite(dt) || dt <= 0) return;
       const elapsed = Math.min(0.12, dt);

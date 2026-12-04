@@ -1,4 +1,4 @@
-import {corujaSite,siteDistance,parcelHeight} from "./coruja-site";
+import {corujaSite,eastStair,siteDistance,parcelHeight} from "./coruja-site";
 import {HillsideGrade,pathSurface} from "./hillside-grade";
 import {inBabilonia,babiloniaRoadWidths} from "./babilonia";
 import {babiloniaGround} from "./babilonia-relief";
@@ -9,6 +9,7 @@ import {mountainHeight} from "./regional-landscape-height";
 import {plazaGround} from "./regional-landmark-ground";
 import {beachElevation,seaFloor} from "./beach-ground";
 import data from "./data/regional.json";
+import bairros from "./data/bairros.json";
 import sandy from "./data/shore-sand.json";
 import waterfront from "./data/waterfront.json";
 import {districtNames, getDistrict, insideShape, pedestrianRoads, type DistrictId, type Point, type Pose, type Road} from "./geography";
@@ -104,6 +105,7 @@ class AreaIndex {
   }
 }
 const wet=new AreaIndex(src.water);
+const neighbourhoods=bairros.map(({name,polygons})=>({name,area:new AreaIndex(polygons as Point[][][])}));
 // Distance to the mapped waterline, out to 40 m. The bank, the beaches and the first metres of sea bed are shaped from it.
 const SHORE=40,shoreCells=new Map<number,number[][]>();
 for(const line of src.coast)for(let i=1;i<line.length;i++){
@@ -196,7 +198,7 @@ export class Region {
     }
     this.grade=new RoadGrade(this.roads.filter(r=>!pedestrianRoads.has(r.kind)),(x,z)=>this.terrainHeight(x,z,false),(x,z)=>this.authored(x,z));
     const lanes=this.roads.filter(r=>babiloniaRoadWidths[r.id] || pedestrianRoads.has(r.kind)&&!r.bridge&&!r.tunnel&&r.points.every(p=>inBabilonia(...p)));
-    this.babiloniaLanes=new HillsideGrade(lanes,[],(x,z)=>this.terrainHeight(x,z,false),babiloniaRoadWidths);
+    this.babiloniaLanes=new HillsideGrade(lanes,[],(x,z)=>this.vitorinoJunction(x,z,this.terrainHeight(x,z,false),.44),babiloniaRoadWidths);
     for(const r of lanes)this.babiloniaWays.add(r.id);
     const gate=this.babiloniaLanes.project(corujaSite.x-30,corujaSite.z+32);
     this.corujaGrade=gate?pathSurface(gate.section,gate.station):this.baseHeight(corujaSite.x-30,corujaSite.z+32);
@@ -251,6 +253,16 @@ export class Region {
     const base=(g.values[p]*(1-t)+g.values[p+1]*t)*(1-u)+(g.values[p+g.width]*(1-t)+g.values[p+g.width+1]*t)*u;
     return babiloniaGround(x,z,mountainHeight(x,z,base));
   }
+  // The small lanes meet the solved grade of the through street. Use its
+  // cross-section for both the asphalt ribbon and the underlying cut.
+  private vitorinoJunction(x:number,z:number,h:number,lift=0){
+    if(x<980||x>1064||z<4970||z>5051)return h;
+    const road=this.nearbyRoad(x,z,true),s=road.s;
+    if(s?.road.id!=="way/233926521/0")return h;
+    const y=this.grade.height(s.road,s.along+road.t*s.length)+lift;
+    const blend=(1-smooth((road.distance-s.road.width/2-1)/2))*smooth(Math.min(x-980,1064-x,z-4970,5051-z)/8);
+    return h+(y-h)*blend;
+  }
   /** Ground height. Pass graded=false for the land as surveyed, before any road was cut into it. */
   terrainHeight(x:number,z:number,graded=true){
     let h=this.baseHeight(x,z),free=1;
@@ -289,6 +301,19 @@ export class Region {
         h+=(terrace-h)*blend;
       }
     }
+    // Cut the bank under the east flight and its turning landing. The street
+    // retains its own transverse grade right up to the head of the stairs.
+    if(graded && this.corujaGrade!==undefined){
+      const lx=x-corujaSite.x,lz=z-corujaSite.z;
+      if(lx>=34 && lx<eastStair.x+4 && lz>eastStair.streetZ-3 && lz<9){
+        const lane=this.babiloniaLanes.project(corujaSite.x+eastStair.x,corujaSite.z+eastStair.streetZ)!;
+        const t=clamp((eastStair.landingZ-eastStair.width/2-lz)/(eastStair.landingZ-eastStair.width/2-eastStair.streetZ-2.45));
+        const low=this.corujaGrade+parcelHeight(36,6),cut=low+(pathSurface(lane.section,lane.station)-low)*t;
+        const side=lz>=eastStair.landingZ-eastStair.width/2?Math.max(0,lx-eastStair.x):Math.abs(lx-eastStair.x);
+        h+=(Math.min(h,cut-.47)-h)*(1-smooth((side-eastStair.width/2-.8)/1.6));
+      }
+    }
+    if(graded&&this.grade)h=this.vitorinoJunction(x,z,h);
     const shore=shoreDistance(x,z),sand=shore<SHORE?shoreSand(x,z):0,beach=.12+.055*shore;
     if(this.isOcean(x,z)){
       const floor=seaFloor(x,z);if(floor!==undefined)return floor;
@@ -331,7 +356,7 @@ export class Region {
    * than a step above that height, or the lowest surface there is. */
   groundHeight(x:number,z:number,from?:number){
     const lane=inBabilonia(x,z)?this.babiloniaLanes.project(x,z):undefined;
-    if(siteDistance(x,z)>1&&lane&&lane.distance<=lane.section.half)return pathSurface(lane.section,lane.station);
+    if(siteDistance(x,z)>1&&lane&&lane.distance<=lane.section.half)return this.streetHeight(x,z)??pathSurface(lane.section,lane.station);
     let near=Infinity,pick:number|undefined,strip=false;const built:number[]=[];
     for(const s of this.segmentsAt(x,z)){
       if(!this.grade.has(s.road))continue;
@@ -355,9 +380,10 @@ export class Region {
     for(const y of built){if(y<=from+1 && y>under)under=y;if(y<lowest)lowest=y;}
     return under>-Infinity?under:lowest;
   }
-  roadName(x:number,z:number){
-    const near=this.nearbyRoad(x,z);
-    return near.s && near.distance<18 && near.s.road.name ? near.s.road.name : districtNames[this.nearestDistrict(x,z)];
+  bairro(x:number,z:number){return neighbourhoods.find(b=>b.area.contains(x,z))?.name;}
+  roadName(x:number,z:number,fallback=this.bairro(x,z)??districtNames[this.nearestDistrict(x,z)],driving=false){
+    const near=this.nearbyRoad(x,z,driving);
+    return near.s && near.distance<18 && near.s.road.name ? near.s.road.name.replace(/ \(NR\)$| NR$/,"") : fallback;
   }
   private roofs=new WeakMap<Point[][],number>();
   setRoof(lot:Point[][],y:number){this.roofs.set(lot,y);}
