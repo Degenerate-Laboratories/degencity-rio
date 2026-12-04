@@ -234,7 +234,7 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Nando | Now you sound like yourself again. | Indexed |  |
 | Nando | Léo, it’s me. I found the courier’s visor on Voluntários. I left it by the first bend on your street. Come downstairs. I’ve got my helmet. | Indexed |  |
 | Narrator | Down on the street, you could still hear the music. | Indexed in mix | ransom |
-| Narrator | The kitchen light was still on. | Indexed in mix | ransom |
+| Narrator | He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill. | Indexed in mix | ransom |
 | Nando | One hour, Léo. Check the money. If we go now we can still make the gate. | Indexed |  |
 | Nando | Hop on behind me, irmão. See the bend on our right? That's as far as we're going. | Indexed |  |
 | Nando | Take the bars. It’s just to the bend on this street. I’ll show you where I left the visor. | Indexed |  |
@@ -395,7 +395,10 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Ferraz | You were right about me, Léo. Just a little late. | Indexed in mix | police |
 | Ferraz | To Maré Branca. Another Sunday in paradise! | Indexed in mix | police |
 | Luana | I know it. | Indexed in mix | deadline |
-| Luana | Tomé’s not so bad, Léo. He’s got money, he makes me laugh, and I think he’s cute. I like it here. I’m staying. You go home. | Indexed in mix | ransom |
+| Luana | I'm not coming, Léo. | Indexed in mix | ransom |
+| Luana | He didn't take me. I opened the door. | Indexed in mix | ransom |
+| Luana | He makes me laugh, Léo. And nobody here is afraid. | Indexed in mix | ransom |
+| Luana | Take Farofa home. | Indexed in mix | ransom |
 | Luana | I know your part, too. You come in late! | Indexed in mix | ransom |
 | Luana | NO! | Indexed in mix | rival-kill |
 | Luana | Look at me. I’m right here. | Indexed in mix | rival-kill |
@@ -411,6 +414,7 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Léo | Ten bundles. Ten thousand in each. | Indexed in mix | ransom |
 | Léo | It’s all there. Let him off that chain. | Indexed in mix | ransom |
 | Léo | Come on, Lu. I parked down the hill. | Indexed in mix | ransom |
+| Léo | He took you. | Indexed in mix | ransom |
 | Léo | I’m going to kill you, Tomé. | Indexed in mix | rival-kill |
 | Léo | Luana. Move. | Indexed in mix | rival-kill |
 | Léo | You used to bring him the keys. Bring them to me. | Indexed in mix | rival-kill |

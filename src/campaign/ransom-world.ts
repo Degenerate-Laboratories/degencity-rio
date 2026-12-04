@@ -18,6 +18,7 @@ type Mark=[number,number,number];
 const pool=mark(-4.1,-13.7,"Alto da Coruja · pool coping");
 const home=inHouse("Santa Marta · balcony",-.7,5.65);
 const street=lidoKerb;
+const gateDialogue=new Set(["ransom-offer","ransom-refusal","ransom-took","ransom-door","ransom-speech","ransom-goodbye"]);
 
 function cashBag(){
   const bag=exhibit(),canvas=0x474537,leather=0x4a2e22;
@@ -78,7 +79,7 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
   for(const [name,p] of Object.entries(cast)){
     p.root.visible=false;p.forced=true;
     p.perform=performer(p,()=>{
-      if(name==="leo" && beat==="ransom-home" && dog){
+      if(dog && (name==="leo" && beat==="ransom-home" || name==="luana" && beat==="ransom-goodbye")){
         dogEyes.set(0,.51,.18);return dog.localToWorld(dogEyes);
       }
       const partner=cast[name==="luana"?gaze:name==="leo"||beat.startsWith("ransom-party")?"luana":"leo"];
@@ -140,10 +141,15 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
       else if(id==="ransom-handover")camera([-.19,1.56,4.05],[.18,.94,.43],true);
       else if(id==="ransom-release")camera([.75,1.06,4.42],[.17,.73,.40],true);
       else if(id==="ransom-embrace")camera([-1.15,.88,2.92],[-.92,.72,1.29],true);
-      else if(id==="ransom-offer")camera([-.02,1.62,1.48],[-1.13,1.48,1.02],true);
-      else {
-        place("luana",1.90,.87,-1.50);cast.luana.mood={happy:.12};
-        camera([.96,1.52,1.24],[1.90,1.46,.87],true);
+      else if(gateDialogue.has(id)){
+        place("luana",1.90,.87,-1.50);
+        cast.luana.mood={happy:.12};
+        if(id==="ransom-offer")camera([-.02,1.62,1.48],[-1.13,1.48,1.02],true);
+        else if(id==="ransom-took")camera([-.15,1.53,1.28],[-1.13,1.50,1.02],true);
+        else if(id==="ransom-refusal")camera([.56,1.54,1.46],[1.90,1.46,.87],true);
+        else if(id==="ransom-door")camera([.93,1.54,1.07],[1.90,1.49,.87],true);
+        else if(id==="ransom-goodbye")camera([.51,1.43,1.16],[1.90,1.42,.87],true);
+        else camera([.96,1.52,1.24],[1.90,1.46,.87],true);
       }
     }
   }
@@ -157,8 +163,8 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
       speaking=speaker==="Léo"?"leo":speaker==="Luana"?"luana":speaker==="Tomé"?"tome":"";
       opening=mouth??0;
       if(id==="ransom-speech"){
-        const glance=t>2.5&&t<5.75;gaze=glance?"tome":"leo";
-        const turn=T.MathUtils.smoothstep(t,2.5,3.1)-T.MathUtils.smoothstep(t,5.4,5.98);
+        const glance=t>.30&&t<2.05;gaze=glance?"tome":"leo";
+        const turn=T.MathUtils.smoothstep(t,.3,.85)-T.MathUtils.smoothstep(t,1.55,2.1);
         cast.luana.root.rotation.y=-1.50-.84*turn;
         if(cast.luana.mood)cast.luana.mood.happy=.12+.53*turn;
       }else if(!id.startsWith("ransom-party"))gaze="leo";
@@ -168,10 +174,10 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
         if(hand){hand.getWorldPosition(bag.root.position);scene.root.worldToLocal(bag.root.position);bag.root.position.y-=.30;}
       }
       if(dog){
-        dog.visible=id==="ransom-home"||["ransom-pay","ransom-tome","ransom-handover","ransom-release","ransom-embrace","ransom-offer","ransom-speech"].includes(id);
+        dog.visible=id==="ransom-home"||gateDialogue.has(id)||["ransom-pay","ransom-tome","ransom-handover","ransom-release","ransom-embrace"].includes(id);
         if(id==="ransom-home"){dog.position.set(.11,0,.21);dog.rotation.y=-1.52;}
         else{
-          const reunion=id==="ransom-release"?Math.min(1,Math.max(0,(t-1)/1.65)):Number(id==="ransom-embrace"||id==="ransom-offer"||id==="ransom-speech");
+          const reunion=id==="ransom-release"?Math.min(1,Math.max(0,(t-1)/1.65)):Number(id==="ransom-embrace"||gateDialogue.has(id));
           dog.position.set(.78-1.45*reunion,0,.90+.68*reunion);dog.rotation.y=id==="ransom-embrace"?-2.45:-.9;
         }
         mixer?.setTime(t);

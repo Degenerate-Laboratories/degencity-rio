@@ -33,4 +33,4 @@ dialog.campaign-clip.out, .campaign-clip.out::backdrop { opacity: 0; transition:
 .campaign-clip p { font: 500 clamp(18px, 2.6vw, 30px)/1.4 system-ui, sans-serif; letter-spacing: .06em; max-width: 46rem; text-align: center; }
 
 .ef-fade { position:absolute; inset:0; pointer-events:none; background:#000; opacity:0; }
-.ending-film[data-ending="deadline"] .ef-card { inset:43% 0 auto; text-align:center; background:transparent; font-family:Georgia,serif; }
+.ending-film:is([data-ending="deadline"],[data-ending="ransom"]) .ef-card { inset:43% 0 auto; text-align:center; background:transparent; font-family:Georgia,serif; }

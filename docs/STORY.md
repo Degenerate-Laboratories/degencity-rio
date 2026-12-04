@@ -70,9 +70,18 @@ The staging check in `scripts/check-story-places.mjs` builds every route, measur
 
 Léo works for the full R$100,000. At the Farol do Lido kerb, he checks ten banded packets on his motorcycle before he takes the bag to Alto da Coruja. Tomé accepts it at the gate and releases Farofa. The dog runs to Léo.
 
-Léo offers Luana the ride down. She looks over at Tomé when she says he makes her laugh, then turns back to tell Léo to go home. The sound of the baile starts under the first black. Later that night she answers Tomé across his pool. Across town, the kitchen light spills onto the Santa Marta balcony. Hold on Léo and Farofa together.
+The exchange at the gate
 
-The Narrator speaks only over the two cuts to black. Space advances one line or silent shot. The results screen offers a replay and a fresh start at dawn.
+- Léo — “Come on, Lu. I parked down the hill.”
+- Luana — “I'm not coming, Léo.”
+- Léo — “He took you.”
+- Luana — “He didn't take me. I opened the door.”
+- Luana — “He makes me laugh, Léo. And nobody here is afraid.”
+- Luana — “Take Farofa home.”
+
+Luana glances at Tomé when she says he makes her laugh. The sound of the baile starts under the first black. Later that night she answers Tomé across his pool. Across town, the kitchen light spills onto the Santa Marta balcony. Hold on Léo and Farofa together.
+
+The first black holds “Later that night…”. After the pool comes “Santa Marta · that night”. The Narrator closes over Léo and Farofa on the balcony. “He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill.” Space advances one line or silent shot. The results screen offers a replay and a fresh start at dawn.
 
 ## Luana and Tomé: what the player must see (owner note, 2026-12-04)
 

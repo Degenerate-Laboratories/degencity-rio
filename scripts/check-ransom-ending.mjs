@@ -58,6 +58,14 @@ try{
   const cut=await (await page.request.get(base+"/film/endings/timeline.json")).json().then(t=>t.cuts.find(c=>c.id==="ransom"));
   const clipScenes=cut.scenes.filter(s=>s.clip).map(s=>s.id);
   assert.deepEqual(clipScenes,["ransom-handover","ransom-release","ransom-embrace"],"All action inserts have packaged cues");
+  const gate=cut.lines.filter(l=>l.start>=cut.scenes.find(s=>s.id==="ransom-offer").start && l.end<=cut.scenes.find(s=>s.id==="ransom-goodbye").end);
+  assert.deepEqual(gate.map(l=>[l.who,l.text]),[
+    ["Léo","Come on, Lu. I parked down the hill."],["Luana","I'm not coming, Léo."],
+    ["Léo","He took you."],["Luana","He didn't take me. I opened the door."],
+    ["Luana","He makes me laugh, Léo. And nobody here is afraid."],["Luana","Take Farofa home."],
+  ]);
+  assert.equal(cut.lines.at(-1).who,"Narrator");
+  assert.ok(cut.lines.at(-1).start>cut.scenes.at(-1).start && cut.lines.at(-1).end<cut.duration-1);
   if(offline){
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:180000});
     await page.context().setOffline(true);
@@ -73,7 +81,7 @@ try{
       if(d?.dataset.state!=="playing" || d.dataset.scene!==s.id)return;
       const audio=window.filmAudio.find(a=>a.currentSrc.includes("/endings/audio/ransom"));
       const line=cut.lines.find(l=>l.start>=s.start && l.start<s.end);
-      const stillAt={"ransom-speech":3.7,"ransom-handover":2.5,"ransom-release":3.2};
+      const stillAt={"ransom-speech":1.35,"ransom-handover":2.5,"ransom-release":3.2};
       const at=s.id in stillAt?s.start+stillAt[s.id]:line?line.start+.5:s.start+.8;
       if(audio?.paused!==false || audio.currentTime<at)return;
       if(!s.black&&Number(d.querySelector(".ef-fade").style.opacity)>0)return;
@@ -112,6 +120,11 @@ try{
     assert.equal(medium,s.clip&&!blockClips?"clip":"world");
     if(s.black)assert.equal(await film.locator(".ef-fade").evaluate(el=>getComputedStyle(el).opacity),"1");
     else assert.equal(await film.locator(".ef-fade").evaluate(el=>Number(getComputedStyle(el).opacity)),0);
+    if(s.cards){
+      const expected=s.id==="ransom-kitchen"?"Santa Marta · that night":"Later that night…";
+      assert.equal(await film.locator(".ef-card:visible").innerText(),expected);
+    }
+    if(s.id==="ransom-home")assert.equal(await film.locator(".ef-caption:visible span").innerText(),cut.lines.at(-1).text);
     await page.screenshot({path:out+"/"+String(i+1).padStart(2,"0")+"-"+s.id+".jpg"});
     console.log(s.id,medium);
     await film.locator('[data-control="play"]').evaluate(b=>b.click());
@@ -121,7 +134,7 @@ try{
   const videos=await page.evaluate(()=>window.videoCues);
   const score=await page.evaluate(()=>window.scoreProof);
   assert.ok(score.some(e=>e.event==="playing"&&e.scene==="ransom-kitchen"),"Score enters on the second black");
-  assert.ok(score.some(e=>e.scene==="ransom-home"&&e.time>65&&e.volume>0),"The score carries onto the balcony");
+  assert.ok(score.some(e=>e.scene==="ransom-home"&&e.time>cut.music.offset+3&&e.volume>0),"The score carries onto the balcony");
   if(blockClips)assert.equal(videos.length,0,"Missing media must fall back to the matching world shot");
   else for(const s of cut.scenes.filter(s=>s.clip)){
     assert.ok(videos.some(c=>c.scene===s.id&&c.muted&&c.time>0&&c.frames>=2&&Math.abs(c.duration-s.clip.length)<.01));

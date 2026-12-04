@@ -35,7 +35,7 @@ export const drops: Drop[] = [
     hook: 'Léo counts ten bundles on his motorcycle seat. By nightfall Luana is at Tomé’s pool and the dog is back on the Santa Marta balcony.',
     image: { file: 'farofa-balcony.jpg', alt: 'Léo kneels beside Farofa on the balcony at night, with the roofs of Santa Marta beyond the railing.' },
     stack: ['Three.js', 'Qwen-Image-Edit', 'Sulphur-3', 'ElevenLabs'],
-    how: ['The actors speak from the Farol kerb, the compound gate and the pool deck. Luana looks over at Tomé halfway through her answer. We followed her turn in Chrome and watched the score carry the last narrator line onto the balcony.'],
+    how: ['The actors speak from the Farol kerb, the compound gate and the pool deck. Luana tells Léo who opened the door. In Chrome we followed their exchange from his offer of a ride to her last request. The Santa Marta card clears before the Narrator speaks over the balcony.'],
     broke: ['The first reunion take ended just as Farofa reached Léo. We set a second camera on the pavement so we could hold on the embrace.'],
     links: [], thread: [],
   },
