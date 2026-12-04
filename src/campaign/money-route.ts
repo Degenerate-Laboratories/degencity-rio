@@ -1,23 +1,15 @@
 import {logDecision} from "./save";
 // Duda pays for finished runs. Local progress belongs to the soft account, including a parcel already on the bike.
-import {dudaStand,evidenceNotes,jeweller,place} from "./clues";
+import {dudaStand,jeweller,place} from "./clues";
 import {compoundGate} from "./coruja-set";
 import {exhibit,exhibitStreet} from "./evidence-art";
 import type {CampaignContext,MissionAction,MissionRoute,Place} from "./types";
 
-const price=100_000, payout=25_000;
-export const collector=place("Lido · the collector",274.3,5360.8);
-export const vanStop=place("Av. Atlântica · armoured pickup",-848.7,6609.5);
+import {blueCrate,carryingTill,collector,costumes,createDispatch,drumPickup,originalDrops,stageDoor,ticketWindow,upholstery,vanStop} from "./duda-dispatch";
+
+const price=100_000;
 export const till=place("Farol do Lido · cashier",dudaStand.x-2.6,dudaStand.z+.9);
-export const drops=[
-  [place("Rua Fernando Mendes · blue parcel crate",-92.2,5848),"Blue crate. The porter finishes his coffee before he signs, even when the building is on fire."],
-  [place("Figueiredo · upholstery shop",-738.7,6046.9),"Upholstery on Figueiredo. Ask for Celina. Her twins take turns pretending they’re the boss."],
-  [place("Rua Duvivier · stage door",114.2,5572.4),"Duvivier. The percussionist counts everything in fours. Make him count all four corners of the receipt."],
-  [place("Rua Bolívar · costume repair",-920.4,6738.9),"Costume repair on Bolívar. One by one, Léo. Those little bells cost more than your motorbike."],
-  [place("Hilário de Gouveia · ticket window",-431.6,5978.9),"Ticket window on Hilário. If the samba starts, the window closes. You know how it is."],
-  [place("Belfort Roxo · sign painter",274.3,5360.8),"Belfort Roxo. The sign painter will have blue hands. The one with green hands is his brother."],
-] as const;
-const pickupCorners=[dudaStand,...drops.map(([at])=>at),collector,jeweller];
+const pickupCorners=[dudaStand,...originalDrops,collector,jeweller];
 function nearestPickup(c:CampaignContext){
   let best=0;
   for(let i=1;i<pickupCorners.length;i++){
@@ -38,11 +30,8 @@ function stopped(ctx:CampaignContext){
   }return true;
 }
 function choicesClear(ctx:CampaignContext){ctx.state.flags.payConfirmed=false;ctx.state.flags.offerPackages=false;}
-function parcel(ctx:CampaignContext){
-  return drops[step(ctx,"runsDone")%drops.length];
-}
 function setJob(ctx:CampaignContext,id:number,text:string){
-  ctx.state.steps.moneyJob=id;ctx.state.flags.runChatter=false;ctx.say("Duda",text);ctx.save();
+  ctx.state.steps.moneyJob=id;ctx.say("Duda",text);ctx.save();
 }
 function claim(ctx:CampaignContext,key:string,amount:number,line:string){
   if(ctx.state.flags[key])return;
@@ -81,23 +70,10 @@ export function moneyPhoneActions(ctx:CampaignContext):{label:string;use(ctx:Cam
     if(!f.vanPaid)actions.push({label:"Duda · armoured pickup · R$ 25,000",use:c=>setJob(c,4,"The armoured pickup stops on Atlântica at ten and at three. The payout is under police watch.")});
     if(!f.goldSold&&!f.goldGiven)actions.push({label:"Moacir · appraise the gold",use:c=>setJob(c,5,"Joalheria Atlântica. Carry the small piece you kept. Leave the necklace out of it.")});
   }
-  if(has(ctx,"C6"))actions.push({label:"Nando · read the ledger’s dispatch column",use:c=>c.say("Nando","Six addresses, vinte e cinco mil each. Twenty for the collector. The pickup comes at ten and three. See? Even their secrets keep office hours.")});
+  if(has(ctx,"C6"))actions.push({label:"Nando · read the ledger’s dispatch column",use:c=>c.say("Nando","Four jobs, vinte e cinco mil each. Twenty for the collector. The pickup comes at ten and three. See? Even their secrets keep office hours.")});
   return actions;
 }
 
-function dispatch(ctx:CampaignContext):MissionAction{
-  const loaded=step(ctx,"moneyJob")===1,[at,call]=parcel(ctx);
-  if(!loaded)return {at:dudaStand,radius:4,label:"Collect Duda’s parcel · R$ 25,000",use:c=>{
-    if(!stopped(c)||step(c,"moneyJob")===1)return;
-    if(!has(c,"C10")){c.clue("C10",evidenceNotes.C10);c.offerCall?.("owl-stamp","Tomé","The owl stamp","Two owl eyes on the stamp. You’re working for me already. Don’t crush the corners.");}
-    setJob(c,1,call);
-  }};
-  return {at,radius:4,label:"Deliver the stamped parcel · "+at.name,use:c=>{
-    if(!stopped(c)||step(c,"moneyJob")!==1)return;
-    c.state.steps.moneyJob=0;c.state.steps.runsDone=step(c,"runsDone")+1;c.earn(payout);
-    c.say("Duda",c.cash()>=price?"That’s the hundred. Your money, your decision. Call Tomé from the phone when you’re ready.":"Signed and paid. Another box is waiting at the Farol, or phone me for a different job.");c.save();
-  }};
-}
 function vanOpen(ctx:CampaignContext){
   const now=(372+ctx.state.minutes)%1440;return now>=600&&now<660||now>=900&&now<960;
 }
@@ -138,7 +114,7 @@ function gateAction():MissionAction{
     c.finish("ransom");
   }};
 }
-function moneyObjective(ctx:CampaignContext):MissionAction|undefined{
+function moneyObjective(ctx:CampaignContext,dispatch:ReturnType<typeof createDispatch>):MissionAction|undefined{
   if(!onTrack(ctx)||ctx.state.flags.ransomPaid)return;
   if(ctx.state.flags.ridgeCommitted)return;
   if(ctx.state.flags.paymentMeeting){
@@ -158,19 +134,21 @@ function moneyObjective(ctx:CampaignContext):MissionAction|undefined{
     case 4:if(!ctx.state.flags.vanPaid)return vanAction(ctx);break;
     case 5:if(!ctx.state.flags.goldSold&&!ctx.state.flags.goldGiven)return goldAction(ctx);break;
   }
-  return dispatch(ctx);
+  return dispatch.objective(ctx);
 }
-function counter(){
+function counter(sign="EXPEDIÇÃO"){
  const e=exhibit();e.box(0x8c5a38,0,.51,0,1.38,1.02,.66);e.box(0x28544a,0,1.05,0,1.46,.07,.76);
  e.box(0xa97c51,.1,1.22,.04,.53,.28,.34);e.box(0xd7c191,.1,1.369,.04,.08,.01,.34);
- e.sign(0,.68,.338,1.17,.23,"EXPEDIÇÃO","#154c47","#f7e2b7");e.actor("city-office",0,-.72,0);return e;
+ e.sign(0,.68,.338,1.17,.23,sign,"#154c47","#f7e2b7");e.actor("city-office",0,-.72,0);return e;
 }
-function crate(){
+function crate(sign="ENTREGAS"){
  const e=exhibit();e.box(0x496175,0,.36,0,.76,.72,.62);
  for(const y of [.13,.38,.65]) e.box(0x314556,0,y,.32,.73,.039,.04);
- e.sign(0,.51,.315,.55,.16,"ENTREGAS","#dcd5a9","#234c4c");return e;
+ e.sign(0,.51,.315,.55,.16,sign,"#dcd5a9","#234c4c");return e;
 }
 export function createMoneyRoute():MissionRoute{
+ const dispatch=createDispatch();
+ const parcelAt=(c:CampaignContext,at:Place)=>onTrack(c)&&c.state.steps.moneyJob===1&&dispatch.objective(c).at===at;
  const props=exhibitStreet([
    {at:dudaStand,build:counter,yaw:.43},
    {at:collector,show:c=>onTrack(c)&&step(c,"moneyJob")===2,build:()=>{const e=exhibit();e.actor("city-office",0,0,.6);return e;}},
@@ -178,10 +156,16 @@ export function createMoneyRoute():MissionRoute{
    ...pickupCorners.map((at,i)=>({at,show:(c:CampaignContext)=>!!c.state.flags.paymentMeeting&&!c.state.flags.escortArrived&&step(c,"escortCorner")===i,build:()=>{
      const e=exhibit();const car=e.vehicle("sedan",0x895441);car.position.set(.8,0,-1.7);e.actor("city-motoboy",-.65,-1.55,.5);return e;
    }})),
-   ...drops.map(([at],i)=>({at,show:(c:CampaignContext)=>step(c,"moneyJob")===1&&step(c,"runsDone")%drops.length===i,build:crate})),
+   ...originalDrops.map(at=>({at,show:(c:CampaignContext)=>!c.state.steps.parcelPhase&&parcelAt(c,at),build:crate})),
+   ...([[blueCrate,"TECIDOS"],[upholstery,"CELINA"],[costumes,"FIGURINO"],[stageDoor,"PERCUSSÃO"]] as const)
+     .map(([at,sign])=>({at,show:(c:CampaignContext)=>!!c.state.steps.parcelPhase&&parcelAt(c,at),build:()=>crate(sign)})),
+   {at:drumPickup,show:c=>parcelAt(c,drumPickup),yaw:-2.1,build:()=>{
+     const e=crate("SOM"),van=e.vehicle("van",0x42655d);van.position.set(2.6,0,-1);return e;
+   }},
+   {at:ticketWindow,show:c=>!!c.state.steps.parcelPhase&&(parcelAt(c,ticketWindow)||carryingTill(c.state)),build:()=>counter("BILHETERIA"),yaw:-1},
  ]);
- let chatter=0,escortTime=0;
- return {objective:moneyObjective,actions(ctx){
+ let escortTime=0;
+ return {objective:c=>moneyObjective(c,dispatch),actions(ctx){
    if(!available(ctx)||!ctx.state.flags.paymentMeeting||ctx.state.flags.escortRiding)return [];
    const options=[gateAction()];if(!ctx.state.flags.escortArrived)options.push(escortAction(ctx));return options;
  },update(ctx,dt){
@@ -199,16 +183,6 @@ export function createMoneyRoute():MissionRoute{
      ctx.say("Rider","Here. The bell does work. He just likes to make you wait.");ctx.save();
    }
    if(ctx.state.flags.ransomPaid){ctx.finish("ransom");return;}
-   if(onTrack(ctx)&&step(ctx,"moneyJob")===1&&ctx.player.mode==="drive"&&Math.abs(ctx.player.speedKmh)>9&&!ctx.state.flags.runChatter){
-     chatter+=dt;
-     if(chatter>=8){chatter=0;ctx.state.flags.runChatter=true;ctx.say("Nando",[
-       "If this was my bike the left mirror would already be singing along. How’s your box?",
-       "I used to carry costumes down here. Six sequins in the morning, four by the time you hit the beach.",
-       "Hear that? Somebody’s late for rehearsal. So are you, if Duda’s asking.",
-       "My mãe sewed costumes one January. We found glitter in the feijão until June.",
-       "Half this street knows your name. The other half knows how much you owe.",
-       "That last corner smells like coffee even in the rain. Keep your eyes on the number.",
-     ][step(ctx,"runsDone")%6]);ctx.save();}
-   }else chatter=0;
- },dispose(){props.dispose();}};
+   dispatch.update(ctx,dt);
+ },dispose(){dispatch.dispose();props.dispose();}};
 }

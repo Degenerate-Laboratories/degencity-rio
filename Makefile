@@ -300,3 +300,8 @@ check-bondinho:
 .PHONY: check-city-armory
 check-city-armory:
 	node scripts/check-city-armory.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT)) $(ARGS)
+
+.PHONY: check-campaign-money
+check-campaign-money: OUT = artifacts/duda/after
+check-campaign-money:
+	node scripts/check-campaign-money.mjs "$(BASE)" "$(OUT)" $(RENDERER)

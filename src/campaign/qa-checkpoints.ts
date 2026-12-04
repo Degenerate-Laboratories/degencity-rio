@@ -1,6 +1,7 @@
 import {endingNames} from "./quest-outline";
 import type {Ending} from "./types";
-import {collector,drops,till,vanStop} from "./money-route";
+import {till} from "./money-route";
+import {closingTime,collector,dispatches,originalDrops,vanStop} from "./duda-dispatch";
 import {suiteMarks} from "./coruja-house";
 import {mark} from "./coruja-set";
 import {dawn, deadline, freshCampaign} from "./save";
@@ -21,7 +22,10 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   function route(place:Place,track?:Track){
     campaign.opening="routes";campaign.track=track;campaign.flags.nandoRang=true;
     campaign.clues=["C2"];at={...place,yaw:0};
-    if(place!==fetchCorner)campaign.bikePlace={x:place.x-1.5,z:place.z+1.6,yaw:0};
+    if(place===dudaStand){
+      at={...place,x:place.x+1.2,z:place.z+2.4,yaw:-.45};
+      campaign.bikePlace={x:516,z:5532.3,yaw:-2.0};
+    }else if(place!==fetchCorner)campaign.bikePlace={x:place.x-1.5,z:place.z+1.6,yaw:0};
   }
   function police(place:Place,step:PoliceStep){
     route(place,"police");campaign.steps.policeStep=step;
@@ -126,7 +130,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "ending:chair":
       rivalAfterSafe(tableArrival);at.yaw=Math.atan2(-1.3,.6);campaign.flags.gondolaDone=true;break;
     case "dispatch":route(dudaStand,"money");break;
-    case "money:delivery":route(drops[0][0],"money");campaign.steps.moneyJob=1;campaign.clues.push("C10");break;
+    case "money:delivery":route(dispatches[0].start,"money");Object.assign(campaign.steps,{moneyJob:1,parcelPhase:1,bellCloses:closingTime});campaign.clues.push("C10");break;
     case "money:collector":route(collector,"money");campaign.steps.moneyJob=2;break;
     case "money:envelope":route(till,"money");campaign.steps.moneyJob=3;campaign.flags.collectorEnvelope=true;break;
     case "money:pickup":route(vanStop,"money");campaign.steps.moneyJob=4;campaign.minutes=228;break;
@@ -144,7 +148,8 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       const parcel=/^(dispatch|delivery):([2-6])$/.exec(id);
       if(parcel){
         const index=Number(parcel[2])-1,loaded=parcel[1]==="delivery";
-        route(loaded?drops[index][0]:dudaStand,"money");
+        route(loaded?(dispatches[index]?.start??originalDrops[index]):dudaStand,"money");
+        if(loaded&&index<dispatches.length)campaign.steps.parcelPhase=1;
         campaign.steps.runsDone=index;campaign.steps.moneyJob=loaded?1:0;campaign.clues.push("C10");
         cash=40+25000*Math.min(index,3);break;
       }

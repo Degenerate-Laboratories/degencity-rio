@@ -17,6 +17,7 @@ import {gondolaActive,gondolaFinale} from "./gondola";
 import {stationExit,muster} from "./police-places";
 import {aurelioBar,tunnel,createRivalRoute} from "./rival";
 import {createPoliceRoute} from "./police";
+import {carryingTill} from "./duda-dispatch";
 import {createMoneyRoute, moneyPhoneActions} from "./money-route";
 import {createClues, crashSite, openingKerb, dudaStand, inspectCrash, clueLeads, trackedEvidence} from "./clues";
 
@@ -128,7 +129,7 @@ export function startCampaign(h:Hooks) {
   const firstContacts={police:stationExit,rival:aurelioBar,money:{...dudaStand,x:dudaStand.x+.75,z:dudaStand.z+1.7}};
   function travelStops():Place[]{
     const s=state(),f=s.flags;
-    if(s.opening!=="routes"||s.ending||routeLocked()||f.courierRide||f.escortRiding)return [];
+    if(s.opening!=="routes"||s.ending||routeLocked()||carryingTill(s)||f.courierRide||f.escortRiding)return [];
     const stops:Place[]=[crashSite];
     if(f.travelPolice||s.track==="police"||s.steps.policeStep)stops.push(stationExit);
     if(f.travelRival||s.track==="rival"||s.steps.rival)stops.push(aurelioBar);

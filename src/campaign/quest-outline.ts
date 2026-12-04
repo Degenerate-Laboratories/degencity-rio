@@ -1,6 +1,6 @@
 // Stable mission IDs are shared by the map, the test save history and checkpoint starts.
 import type {CampaignState,Ending} from "./types";
-import {drops} from "./money-route";
+import {dispatches,runNumber} from "./duda-dispatch";
 import {deadline} from "./save";
 import {leadPlaces} from "./clues";
 import {Step} from "./police";
@@ -44,9 +44,9 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["rival:face","Confront Tomé"],["rival:decision","Luana steps between you","Spare Tomé and take Farofa home, or fire and take the chair."],
   ]},
   {name:"Duda · Independent",rows:[
-    ["dispatch","Collect a parcel"],["money:delivery","Deliver the parcel","R$ 25,000 per delivery. Return to Duda for the next address."],
-    ...drops.slice(1).flatMap(([at],i):Row[]=>[
-      ["dispatch:"+String(i+2),"Collect parcel "+String(i+2)],["delivery:"+String(i+2),"Deliver to "+at.name],
+    ...dispatches.flatMap((job,i):Row[]=>[
+      [i?"dispatch:"+(i+1):"dispatch","Duda · "+job.name],
+      [i?"delivery:"+(i+1):"money:delivery",["Beat the closing bell","Catch Beto and complete the order","Lose the stars before the drop","Bring the till home"][i]],
     ]),
     ["money:collector","Meet the collector"],["money:envelope","Return the collector’s envelope"],["money:pickup","Armoured pickup"],
     ["money:gold","Appraise the gold","Confirm a sale or keep the evidence."],["buyback","Call Tomé with R$ 100,000"],
@@ -92,7 +92,7 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
   if(s.track==="money"){
     if(s.flags.paymentMeeting||s.flags.ransomPaid)return "money:meeting";
     if(cash>=100000)return "buyback";
-    const job=s.steps.moneyJob??0,parcel=(s.steps.runsDone??0)%drops.length+1;
+    const job=s.steps.moneyJob??0,parcel=runNumber(s)%dispatches.length+1;
     if(parcel>1&&(job===0||job===1))return (job===1?"delivery:":"dispatch:")+parcel;
     return moneyStages[job]??"dispatch";
   }

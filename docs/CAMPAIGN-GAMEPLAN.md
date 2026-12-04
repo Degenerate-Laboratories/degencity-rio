@@ -19,7 +19,16 @@ Press **E** at Léo’s motorcycle on Rua Oswaldo Seabra and choose who drives. 
 
 The phone keeps the three leads, clues, work dispatches and conversations together. Calls arrive during quiet stretches between objectives. Answer for two replies, or find the missed call in Notes. Ferraz, Aurélio and Duda have calls for their respective tracks. The campaign clock and wallet survive a reload. Missing the Day 2 deadline plays The Courier and offers a dawn restart with collected clues.
 
-The police track reaches The Yacht, the Tabajaras track reaches The Chair, and the independent track reaches Fetch. Duda pays R$25,000 per completed dispatch. The six jobs repeat. Four dispatches cover the ransom on their own. Once the money is ready, call Tomé, then ride up or meet his driver at the assigned pickup for a twenty-game-minute transfer. The design estimates below predate the timed bike check.
+The police track reaches The Yacht, the Tabajaras track reaches The Chair, and the independent track reaches Fetch. Duda pays R$25,000 per completed dispatch. Four dispatches cover the ransom on their own. Duda calls at acceptance and settlement. Each starts at her counter on the Farol pavement.
+
+| Dispatch | What Léo does |
+| --- | --- |
+| Closing bell | Carry costume bells across Copacabana to Bolívar in 3:30. A missed curtain sends Léo back to Duda for the next show. |
+| Short count | Count ten rolls at the blue crate, catch Beto on foot for the missing two, then deliver all twelve to Celina. Beto stops at the next corner if Léo falls behind. |
+| Stage door | Pick up the drum case on Constante Ramos. The pickup draws two stars. The receiver on Duvivier waits until every star clears. |
+| Last takings | Collect the ticket till on foot. Two Coruja hunters close in. Fight with the supplied sidearm or make a getaway, then return the till to Duda. A knockdown during the ambush sends the till back to the window. |
+
+The four jobs cycle if Léo spends some of the proceeds. Saves with an original stamped parcel still pay at the original address. Once the money is ready, call Tomé, then ride up or meet his driver at the assigned pickup for a twenty-game-minute transfer. The design estimates below predate the timed bike check.
 
 
 ## Opening ride and early scouting
@@ -38,7 +47,7 @@ The two quest testing codes are under Test utilities in the private guide. Eithe
 
 **December 3 map revision.** Alto da Coruja moved to Morro da Babilônia in Leme. The neighborhood follows the street map and municipal building survey. Ferraz’s column forms on Rua Gustavo Sampaio and drives to the front gate on Rua Mário de Carvalho.
 
-Four stock dispatches and their return legs covered 9.1 km in two timed driving and walking sessions. Movement took about 20 minutes including a five-minute delay at a kerb. That leaves about 19 minutes for the opening, conversations, rendezvous and finale. The payout is calibrated against this run. A first-time player’s uninterrupted dawn-to-Fetch time is still unmeasured.
+Before the four-job revision, four stock dispatches and their return legs covered 9.1 km in two timed driving and walking sessions. Movement took about 20 minutes including a five-minute delay at a kerb. That leaves about 19 minutes for the opening, conversations, rendezvous and finale. The payout is calibrated against this run. A first-time player’s uninterrupted dawn-to-Fetch time is still unmeasured.
 
 The Chrome route checks reached The Yacht, The Chair, Fetch and The Courier. The police and rival checks use checkpoint travel and controlled damage for portions of their sequences. A disconnected static build went through the towel scene, the motorcycle handoff, a conversation choice and decoding recorded audio. At 1080 × 650 on the test Mac, courtyard and terrace frame intervals both measured 33.4 ms at p95. Renderer calls ranged from 516 to 538 in the last run. The 16.7 ms target remains open.
 
