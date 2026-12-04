@@ -411,7 +411,7 @@ export function createPoliceWorld(){
         const stern=yachtShot(),h=ensureHeli(ctx),above=atBerth(-9,-17),mid=atBerth(0,-17),eye=atBerth(4.6,-12.2);
         if(cut){
           ctx.travel(yachtQuay);
-          dog=bringFarofa(ctx,{...atBerth(.7,-15.1),y:stern.y},true);
+          // Farofa stays in the cell with Léo: no dog on the yacht (owner, 2026-12-04).
           look([eye.x,2.1,eye.z],[mid.x,1.15,mid.z],stern.y,true);
         }
         for(const [who,x,z] of [["luana-towel",.3,-16.6],["tome",-1.2,-16.2],["ferraz",1.3,-17.3],["protester-drummer",-1.9,-18.2],
