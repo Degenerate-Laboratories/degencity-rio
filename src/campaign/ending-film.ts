@@ -123,10 +123,11 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       void score.play().catch(error=>{if(error.name!=="AbortError")scoreFailed=true;}).finally(()=>{scoreStarting=false;});
     }
   }
-  function paint() {
+  let paintedAt=0;
+  function paint(seekTime?:number) {
     if (!cut || closed) return;
-    let t = time();
-    if (id==="ransom" && shot && t>=shot.end && shot.end<endTime) {
+    let t = seekTime ?? time();
+    if (seekTime===undefined && id==="ransom" && shot && t>=shot.end && shot.end<endTime) {
       // Give a newly streamed location its first frame before its dialogue starts.
       hold(true);
       t=shot.end+.0001;
@@ -134,6 +135,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     }
     if (t >= endTime) { done(); return; }
     const s = cut.scenes.find(s => t < s.end) ?? cut.scenes.at(-1)!;
+    paintedAt=t;
     const local = Math.max(0, t - s.start);
     if (shot !== s) {
       shot = s; overlay.dataset.scene = s.id; action.textContent = s.action;
@@ -220,11 +222,14 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   /** Playtest Space: on to the next line or scene, whichever starts first. */
   function skipAhead() {
     if (!cut) return;
-    const t = time(), after = (start: number) => start > t + .05;
+    // A busy renderer can leave the soundtrack ahead of the last visible cue.
+    // Step from the picture the player saw, including a line just after a cut.
+    const after = (start:number) => start > paintedAt + .0001;
     const to = Math.min(cut.lines.find(l => after(l.start))?.start ?? endTime, cut.scenes.find(s => after(s.start))?.start ?? endTime);
     if (to >= endTime) { done(); return; }
-    if (silent) { elapsed = to; started = performance.now(); } else audio.currentTime = to;
-    paint();
+    const target=to+.001;
+    if (silent) { elapsed = target; started = performance.now(); } else audio.currentTime = target;
+    paint(target);
   }
   function keys(e: KeyboardEvent) {
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (running) pause(); else done(); }

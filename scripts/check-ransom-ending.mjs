@@ -27,11 +27,22 @@ try{
       }
     };
     window.videoCues=[];
+    window.visibleSeconds={};
     document.addEventListener("playing",({target})=>{
       if(!(target instanceof HTMLVideoElement)||!target.closest(".ending-film"))return;
       const cue={scene:target.closest("dialog").dataset.scene,src:target.currentSrc,muted:target.muted,duration:target.duration,frames:0};
       window.videoCues.push(cue);
-      target.requestVideoFrameCallback(()=>target.requestVideoFrameCallback((_,frame)=>{cue.frames=frame.presentedFrames;cue.time=frame.mediaTime;}));
+      const sample=(_,frame)=>{
+        if(target.currentSrc!==cue.src || !target.isConnected || target.paused)return;
+        cue.frames=frame.presentedFrames;
+        cue.time=frame.mediaTime;
+        if(!target.hidden && target.closest("dialog").dataset.scene===cue.scene){
+          const seen = window.visibleSeconds[cue.scene] ??= [];
+          seen[Math.floor(frame.mediaTime)]=true;
+        }
+        target.requestVideoFrameCallback(sample);
+      };
+      target.requestVideoFrameCallback(sample);
     },true);
   });
   const url=new URL(base);if(renderer==="webgl2")url.searchParams.set("renderer",renderer);
@@ -66,6 +77,11 @@ try{
   ]);
   assert.equal(cut.lines.at(-1).who,"Narrator");
   assert.ok(cut.lines.at(-1).start>cut.scenes.at(-1).start && cut.lines.at(-1).end<cut.duration-1);
+  for(const s of cut.scenes.filter(s=>s.clip)){
+    assert.equal(s.clip.length,10);
+    assert.ok(Math.abs(s.end-s.start-10)<.001);
+    assert.ok(s.fadeIn>0 && s.fadeOut>0);
+  }
   if(offline){
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:180000});
     await page.context().setOffline(true);
@@ -81,7 +97,7 @@ try{
       if(d?.dataset.state!=="playing" || d.dataset.scene!==s.id)return;
       const audio=window.filmAudio.find(a=>a.currentSrc.includes("/endings/audio/ransom"));
       const line=cut.lines.find(l=>l.start>=s.start && l.start<s.end);
-      const stillAt={"ransom-speech":1.35,"ransom-handover":2.5,"ransom-release":3.2};
+      const stillAt={"ransom-speech":1.35,"ransom-handover":8.45,"ransom-release":7.65,"ransom-embrace":7.4};
       const at=s.id in stillAt?s.start+stillAt[s.id]:line?line.start+.5:s.start+.8;
       if(audio?.paused!==false || audio.currentTime<at)return;
       if(s.cards && d.querySelector(".ef-card").hidden)return;
@@ -135,10 +151,13 @@ try{
   await results.waitFor();
   const videos=await page.evaluate(()=>window.videoCues);
   const score=await page.evaluate(()=>window.scoreProof);
+  const visibleSeconds=await page.evaluate(()=>window.visibleSeconds);
   assert.ok(score.some(e=>e.event==="playing"&&e.scene==="ransom-kitchen"),"Score enters on the second black");
   assert.ok(score.some(e=>e.scene==="ransom-home"&&e.time>cut.music.offset+3&&e.volume>0),"The score carries onto the balcony");
   if(blockClips)assert.equal(videos.length,0,"Missing media must fall back to the matching world shot");
   else for(const s of cut.scenes.filter(s=>s.clip)){
+    assert.ok(visibleSeconds[s.id]?.[9],s.id+" presented the last second");
+    assert.ok(visibleSeconds[s.id].filter(Boolean).length>=8,s.id+" presented action across the take");
     assert.ok(videos.some(c=>c.scene===s.id&&c.muted&&c.time>0&&c.frames>=2&&Math.abs(c.duration-s.clip.length)<.01));
   }
   if(renderer==="webgl2")assert.equal(await page.locator("#view").getAttribute("data-renderer"),"WebGL 2");
@@ -146,13 +165,24 @@ try{
   await results.click();await film.waitFor();
   await page.waitForFunction(()=>document.querySelector(".ending-film")?.dataset.state==="playing");
   // From the beginning, Space visits each line or shot in order even when pressed during a loading hold.
-  const observed=new Set(),spoken=new Set();
-  for(let i=0;i<cut.lines.length+cut.scenes.length+3 && await film.count();i++){
-    const {scene,line}=await film.evaluate(d=>({scene:d.dataset.scene,line:d.querySelector(".ef-caption:not([hidden]) span")?.textContent}));
-    observed.add(scene);if(line)spoken.add(line);await page.keyboard.press("Space");
-  }
-  assert.deepEqual([...observed],cut.scenes.map(s=>s.id));
-  assert.deepEqual([...spoken],cut.lines.map(line=>line.text));
+  // Observe the rendered cues in the page. A line can appear between a
+  // Playwright DOM read and the keypress on a busy WebGL renderer.
+  await film.evaluate(d=>{
+    const scenes=new Set(),lines=new Set();
+    const sample=()=>{
+      scenes.add(d.dataset.scene);
+      const words=d.querySelector(".ef-caption:not([hidden]) span")?.textContent;
+      if(words)lines.add(words);
+    };
+    const observer=new MutationObserver(sample);
+    observer.observe(d,{subtree:true,childList:true,attributes:true,characterData:true});
+    sample();
+    window.replayCues=()=>{observer.disconnect();return {scenes:[...scenes],lines:[...lines]};};
+  });
+  for(let i=0;i<cut.lines.length+cut.scenes.length+3 && await film.count();i++)await page.keyboard.press("Space");
+  const replay=await page.evaluate(()=>window.replayCues());
+  assert.deepEqual(replay.scenes,cut.scenes.map(s=>s.id));
+  assert.deepEqual(replay.lines,cut.lines.map(l=>l.text));
   await results.waitFor();
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),cash);
   await page.getByRole("button",{name:"Start again at dawn"}).click();
@@ -171,7 +201,7 @@ try{
     checkpoints.push(code);
   }
   assert.deepEqual(errors,[]);
-  const report={renderer:await page.locator("#view").getAttribute("data-renderer"),shots:cut.scenes.length,lines:spoken.size,checkpoints,videos,score,cash,offline,blockClips,errors};
+  const report={renderer:await page.locator("#view").getAttribute("data-renderer"),shots:cut.scenes.length,lines:replay.lines.length,checkpoints,videos,visibleSeconds,score,cash,offline,blockClips,errors};
   await writeFile(out+"/playback.json",JSON.stringify(report,null,2));
   console.log(JSON.stringify({...report,score:score.filter(e=>e.event==="playing").map(e=>e.scene)}));
 }finally{await browser.close();}
