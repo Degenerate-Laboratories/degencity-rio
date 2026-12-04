@@ -119,13 +119,17 @@
   "9dc90cef956c43ee.ogg",
   3.11
  ],
+ "Dona Bete|That was my trial print. Read me his lucky number again.": [
+  "7f7c7742c1910abc.ogg",
+  3.21
+ ],
+ "Dona Bete|Thirteen for him, the rest for Luz’s kitchen. Your pay’s under the pad. Wait. I know that horn.": [
+  "5af71a7d22c80116.ogg",
+  6.01
+ ],
  "Dona Bete|You on that noisy red bike again? I can hear you from my kitchen.": [
   "5d74e489d1cf83be.ogg",
   3.61
- ],
- "Dona Bete|Your other fifteen hundred is under the tickets. Wait. That's Aurélio calling. Why can I hear his horn?": [
-  "c3750ff452e96594.ogg",
-  5.81
  ],
  "Duda|Back door of the Farol. I have a box and an address for you.": [
   "ed18523827bc1155.ogg",
@@ -259,9 +263,13 @@
   "8540ae153c6a3e58.ogg",
   5.81
  ],
- "Luz|Recebido, meu filho. That covers a hundred lunches. Aurélio owes you fifteen hundred. My radio’s with Sabiá upstairs.": [
-  "afa28917a32ff48b.ogg",
-  8.81
+ "Luz|Beans for a week. Here, take these tins down the line. The riders get six minutes for lunch.": [
+  "a866ccc45b0a3365.ogg",
+  6.81
+ ],
+ "Luz|That’s everybody fed. Your pay is in the envelope flap. Fetch our radio from Sabiá before the match starts.": [
+  "f32dfb9c5847426b.ogg",
+  8.51
  ],
  "Léo|And if I pay? Who's paying me a hundred grand by tomorrow?": [
   "7183c39dff8bed23.ogg",
@@ -270,6 +278,10 @@
  "Léo|And if I say no?": [
   "0a6a05c5800cd3da.ogg",
   1.69
+ ],
+ "Léo|Blue cover. F., on the fifth. Every month. Is that a debt?": [
+  "fa90cff35b5e18df.ogg",
+  5.61
  ],
  "Léo|Bom dia. I need to report something. Is there someone I can talk to?": [
   "17df987db6268321.ogg",
@@ -287,6 +299,10 @@
   "9fff184df1f45e1f.ogg",
   4.31
  ],
+ "Léo|Ferraz signed for them. He sits at Tomé’s table.": [
+  "f2ab31d15a469a93.ogg",
+  3.51
+ ],
  "Léo|Four, one, seven, with a zero in front. The gate changes watch at nine. Even the Sunday column has a name.": [
   "610c178b3f69ee3e.ogg",
   8.01
@@ -298,6 +314,10 @@
  "Léo|Give me the shirt. You can have it back when I’m done. I want my family.": [
   "1e83daa973c4048a.ogg",
   4.81
+ ],
+ "Léo|Give me your hand, Seu Aurélio. Leave the keys.": [
+  "68f5bcc84fc9da69.ogg",
+  2.89
  ],
  "Léo|He came to mine. Then this was in her bag.": [
   "785d351c6ed1a091.ogg",
@@ -322,6 +342,10 @@
  "Léo|I didn’t sleep. My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.": [
   "b38d05f2c6c9f911.ogg",
   8.11
+ ],
+ "Léo|I get Luana and Farofa out first.": [
+  "823b2e0395288ee5.ogg",
+  2.65
  ],
  "Léo|I keep thinking I could just ride in and bring them home.": [
   "3f589ca484f86404.ogg",
@@ -487,6 +511,10 @@
   "5c89fa557e0820b9.ogg",
   2.81
  ],
+ "Léo|Tomé took Luana. He even took our dog. Nando said you knew him.": [
+  "028fe95430763509.ogg",
+  4.81
+ ],
  "Léo|Two hundred and forty thousand. And there’s the rest of Moacir’s gold.": [
   "30a2addb9d335e86.ogg",
   4.71
@@ -498,6 +526,10 @@
  "Léo|Two sealed packages. Fifty thousand against Tomé’s price, if I give them up. I only get to spend these once.": [
   "1af7169f26a842c1.ogg",
   7.51
+ ],
+ "Léo|What happened to your brother?": [
+  "cec149457ef0310c.ogg",
+  1.61
  ],
  "Léo|White wall. Owl flag on the roof. I remember seeing it up in Babilônia.": [
   "25e185c9d7c6a939.ogg",
@@ -655,10 +687,6 @@
   "80786fe607de8ddc.ogg",
   6.01
  ],
- "Nando|The bar with the plastic chairs. He used to carry my avó's shopping up the hill.": [
-  "80e75f6bf16d0a69-jupira.ogg",
-  5.07
- ],
  "Nando|Take the bars. It’s just to the bend on this street. I’ll show you where I left the visor.": [
   "6021ec4dfa02eb6c.ogg",
   5.01
@@ -670,6 +698,10 @@
  "Nando|That gate squeaks louder than my aunt’s TV. Easy, irmão.": [
   "e640c4e2a97c1a73.ogg",
   4.31
+ ],
+ "Nando|The bar with the plastic chairs. He used to carry my avó's shopping up the hill.": [
+  "1227811e9e5cc2b5.ogg",
+  5.11
  ],
  "Nando|The vans left Oswaldo Seabra at eight.": [
   "91c5e9452af6055d.ogg",
@@ -803,9 +835,21 @@
   "7880cbce56c9f816.ogg",
   3.41
  ],
- "Sabiá|Put it in the boot or strap it to your bike. If the game goes to penalties, everybody wants to hear.": [
-  "38d30edc9b8d9e64.ogg",
-  6.41
+ "Sabiá|Hear that whistle? Luz serves twice as fast at half time. Take it back on wheels or I’ll be soldering it again.": [
+  "01c37f22d7b915a2.ogg",
+  6.81
+ ],
+ "Sabiá|Weather report. The football frequency is pinned above my bench. Try again.": [
+  "c710cdaa1a3e8f57.ogg",
+  4.71
+ ],
+ "Seu Aurélio|Agreed. Rua Oswaldo Seabra, eight on the second night. My vans have better manners than my stools. They leave on time.": [
+  "50c96bf7adc57b2f.ogg",
+  7.11
+ ],
+ "Seu Aurélio|And never tips. Find me a way in and I’ll give you five people who know how to keep a promise.": [
+  "c3048e3ae1fbc1c6.ogg",
+  5.01
  ],
  "Seu Aurélio|Bring your ride up to the bar. That battery weighs more than my nephew.": [
   "cdfdd9f6369d2346.ogg",
@@ -819,10 +863,6 @@
   "96a9a8727f7924c5.ogg",
   4.41
  ],
- "Seu Aurélio|Ferraz on the fifth. Maré Branca on Sundays. You find me a door, I give you five good people. The vans leave Oswaldo Seabra at eight tomorrow night.": [
-  "1d07c14c46f7bc2b.ogg",
-  7.91
- ],
  "Seu Aurélio|Five of us. The east gate. You go for that dog first, ouviram?": [
   "7340acf7bb2d14f3.ogg",
   4.01
@@ -830,6 +870,10 @@
  "Seu Aurélio|From a distance that's one house. Up close it's a dozen people who've each got a reason to stay. Remember that.": [
   "404a4a2bbc217d46.ogg",
   6.61
+ ],
+ "Seu Aurélio|He went to ask for a receipt. Luz has been setting one plate too many ever since.": [
+  "4cb60be52e53b84f.ogg",
+  4.81
  ],
  "Seu Aurélio|I opened after the last bus once. Forty people came in hungry. I've been late closing ever since.": [
   "2287f1e1ed1d7e80.ogg",
@@ -839,6 +883,10 @@
   "9bbe944ba60cb88f.ogg",
   7.91
  ],
+ "Seu Aurélio|In my back room there’s a blue book. Come read the Sundays with me.": [
+  "502b24f51df01241.ogg",
+  4.71
+ ],
  "Seu Aurélio|Léo! At the tunnel! They're on both sides of the car—": [
   "a45516e4c19dcd64.ogg",
   4.51
@@ -847,13 +895,17 @@
   "7645e4afb3c7f629.ogg",
   3.91
  ],
- "Seu Aurélio|My boy. You could've left the old man. There's a blue book at the bar under my till. Read the Sundays.": [
-  "b978f27fe729dcec.ogg",
-  6.61
- ],
  "Seu Aurélio|Park at the end, rapaz. From here we walk. That dog knows you by the sound of your shoes.": [
   "3a3afde6a26b433e.ogg",
   5.01
+ ],
+ "Seu Aurélio|Pull up a stool. The short one only wobbles when you owe me money.": [
+  "6474207e13553213.ogg",
+  3.71
+ ],
+ "Seu Aurélio|See the gap on that shelf? My brother kept his cup there. Tomé charged him rent on a kitchen we already owned.": [
+  "2c84833314b446e5.ogg",
+  6.61
  ],
  "Seu Aurélio|Six of us. The beco, on foot. I promised you'd be first through the gate.": [
   "62e2799e798fc80c.ogg",
@@ -871,13 +923,21 @@
   "dc0e27449b5d92bb.ogg",
   3.21
  ],
+ "Seu Aurélio|Turn the page. I paid for six chairs to go out to Maré Branca every Sunday. Six came back smelling of cigars.": [
+  "054c98d5a47dc336.ogg",
+  7.11
+ ],
  "Seu Aurélio|Two thousand for the ride. Last thing. The printer has my raffle tickets. Mine is number thirteen. Always is.": [
   "5e0c97af879fd7e1.ogg",
   7.21
  ],
- "Seu Aurélio|You can buy my lunch. You can't buy my people. First, take this envelope to Luz. She feeds everybody after the last bus.": [
-  "7188951c925e2799.ogg",
-  8.21
+ "Seu Aurélio|You came back. All my life I’ve been telling boys to keep the change. First one ever kept his word.": [
+  "9c31cc90c307ae30.ogg",
+  6.81
+ ],
+ "Seu Aurélio|You want my people up that hill? Keep the kitchen open while they’re gone. Take this envelope to Luz.": [
+  "756d01eb49f9cf86.ogg",
+  5.61
  ],
  "Seu Moacir|Número 7714. Ferraz paid in an owl envelope. The big fellow ordered the L pendant in September. I keep every slip.": [
   "5d35a5cf78238cd1.ogg",
