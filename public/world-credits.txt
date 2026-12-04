@@ -222,7 +222,7 @@ The helipad dialogue uses the existing Pioneer and ElevenLabs cast. The original
 
 Rival endings — dialogue and Farofa’s whimper
 The Léo, Luana and Nando performances use the project’s selected ElevenLabs cast. Seu Aurélio uses his selected Pioneer voice. Narration uses the approved Manoel Lopes library voice.
-“Whining Dog.flac” by qubodup is a field recording of a dog in Berlin, recorded with a Zoom H2. An excerpt plays in public/film/endings/audio/rival-kill-18c0edc7c4f84bc4.ogg after Léo invites Farofa up.
+“Whining Dog.flac” by qubodup is a field recording of a dog in Berlin, recorded with a Zoom H2. An excerpt plays in public/film/endings/audio/rival-kill-b8288833a6fa0fca.ogg after Léo invites Farofa up.
 Source: https://freesound.org/people/qubodup/sounds/184808/
 Licence: Creative Commons CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
 The two rival pool inserts use Sulphur-3 motion from the game’s pool deck and cast. Files: public/film/cutscenes/pool-fall.mp4 and pool-lower.mp4.
