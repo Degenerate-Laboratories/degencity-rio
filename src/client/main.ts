@@ -587,7 +587,7 @@ function frame(time: number) {
     if(!story?.quiet)streetReactions(dt,x,z,inCar,speed);
     cashDrops?.update(dt,chest,story?.quiet||down?0:inCar?2.8:1.3);
     weaponDrops?.update(dt,chest,story?.quiet||down||inCar||missionShot?0:1.4);
-    if(!story?.quiet){deliveries?.update(dt,controller.state);jobs?.update(dt,controller.state);}
+    if(!story?.quiet){deliveries?.update(dt,controller.state);jobs?.update(dt,controller.state,!gun?.scoped);}
   }
   fauna.update(dt,x,z);encounters.update(dt);
   lighting.tick(dt,camera);
@@ -943,7 +943,7 @@ async function boot() {
   if(drive)chopper=createChopper(scene,{ground:groundHeight,solid:carBlocked,roofed:(x,z)=>!!venues?.rooms.roofed(x,z),shot:(from,to)=>gun?.incoming(from,to),hurt:n=>heat?.hurt(n),
     boom:at=>{injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);},downed:()=>{heat?.add(30);hudView.toast("Helicopter down");}});
   performance.mark("boot:before-gun");
-  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{const killed=injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);return killed;},solid:carBlocked,cut:(ax,az,bx,bz)=>venues?.rooms.cut(ax,az,bx,bz),ground:groundHeight,mayhem:(n,who)=>heat?.report(n,who),muted:()=>!ambience.enabled,
+  if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{const killed=injuries?.blast(at);drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);return killed;},solid:carBlocked,wallSpan:(ax,az,bx,bz)=>venues?.rooms.wallSpan(ax,az,bx,bz),magnify:value=>controller?.magnify(value),ground:groundHeight,mayhem:(n,who)=>heat?.report(n,who),muted:()=>!ambience.enabled,
     air:chopper,fired:at=>{
       missions?.fired(at);
       roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");heat?.gunfire(at);},

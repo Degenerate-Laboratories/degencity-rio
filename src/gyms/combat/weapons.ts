@@ -24,6 +24,7 @@ const presets = {
 // The OBJ supplies silhouettes. These are playtest values for the court's 100-point health scale.
 export const weapons = {
   ...presets,
+  marksman: { ...presets.marksman, damage: 220, reach: 500, interval: 1.15, recoil: 2.6, tone: 0.66 },
   vss: { ...presets.marksman, label: "VSS", damage: 58, interval: 0.38, magazine: 10, length: 0.76 },
   barrett: { ...presets.marksman, label: "Barrett", damage: 88, interval: 0.95, magazine: 5, length: 0.96 },
   m60: { ...presets.support, label: "M60", damage: 32, interval: 0.16, magazine: 48, length: 0.86 },

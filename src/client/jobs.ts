@@ -221,7 +221,7 @@ export function createJobs(scene:T.Scene,hooks:{
     drop(){if(save.work.job){save.work.job=undefined;hooks.saved();}},
     /** New game. */
     clear(){save.work={done:[]};hooks.saved();},
-    update(dt:number,s:Player){
+    update(dt:number,s:Player,showPointer=true){
       time+=dt;
       for(const g of givers){
         const p=people.get(g.id);if(!p)continue;
@@ -287,7 +287,7 @@ export function createJobs(scene:T.Scene,hooks:{
           need-=len;
         }
       }
-      aimPointer(s,aim,t.color);
+      if(showPointer)aimPointer(s,aim,t.color);else pointer.visible=false;
       if(route.length<2||at.seg<0)return;
       // Chevrons from the player's spot on the route, 6 m apart, pointing along it.
       let i=at.seg,left=at.along+8,n=0;

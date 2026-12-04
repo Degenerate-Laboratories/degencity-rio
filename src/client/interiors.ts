@@ -608,6 +608,25 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
   /** A tipped dancer turns to the player for a few seconds, then back to the room. */
   const turned=new Map<CastPerson,{left:number;yaw:number}>();
   let time=0;
+  function wallSpan(ax:number,az:number,bx:number,bz:number){
+    let first:{enter:number;exit:number}|undefined;
+    // Where the segment enters a rectangle in the room's frame, as a share of the way (0 when it starts inside).
+    const enter=(x0:number,z0:number,dx:number,dz:number,q:Rect)=>{
+      let t0=0,t1=1;
+      for(const [o,v,c,e] of [[x0,dx,q.x,q.w/2],[z0,dz,q.z,q.d/2]]){
+        if(!v){if(Math.abs(o-c)>e)return;continue;}
+        const a=(c-e-o)/v,b=(c+e-o)/v;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));
+        if(t0>t1)return;
+      }
+      return {enter:t0,exit:t1};
+    };
+    for(const p of placed){
+      const [x0,z0]=p.local(ax,az),[x1,z1]=p.local(bx,bz),dx=x1-x0,dz=z1-z0;
+      if(enter(x0,z0,dx,dz,{x:0,z:0,w:p.room.w,d:p.room.d})===undefined)continue;
+      for(const q of p.walls){const t=enter(x0,z0,dx,dz,q);if(t!==undefined&&(first===undefined||t.enter<first.enter))first=t;}
+    }
+    return first;
+  }
   return {
     group,spots,
     /** Radar dots, one per room. */
@@ -653,29 +672,8 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
         if(from!==to)return pass(p,a,p.room.door,p.room.d/2,p.room.wide,to);
       }
     },
-    /**
-     * How far from a to b, as a share of the way, a line of sight or a round first meets a room's walls, outer or
-     * inner; a doorway lets it through. Thin walls slip between the city's 2D samples, so sight and shots ask this as well.
-     */
-    cut(ax:number,az:number,bx:number,bz:number){
-      let first:number|undefined;
-      // Where the segment enters a rectangle in the room's frame, as a share of the way (0 when it starts inside).
-      const enter=(x0:number,z0:number,dx:number,dz:number,q:Rect)=>{
-        let t0=0,t1=1;
-        for(const [o,v,c,e] of [[x0,dx,q.x,q.w/2],[z0,dz,q.z,q.d/2]]){
-          if(!v){if(Math.abs(o-c)>e)return;continue;}
-          const a=(c-e-o)/v,b=(c+e-o)/v;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));
-          if(t0>t1)return;
-        }
-        return t0;
-      };
-      for(const p of placed){
-        const [x0,z0]=p.local(ax,az),[x1,z1]=p.local(bx,bz),dx=x1-x0,dz=z1-z0;
-        if(enter(x0,z0,dx,dz,{x:0,z:0,w:p.room.w,d:p.room.d})===undefined)continue;
-        for(const q of p.walls){const t=enter(x0,z0,dx,dz,q);if(t!==undefined&&(first===undefined||t<first))first=t;}
-      }
-      return first;
-    },
+    wallSpan,
+    cut:(ax:number,az:number,bx:number,bz:number)=>wallSpan(ax,az,bx,bz)?.enter,
     update(dt:number,s:Spot,quiet:boolean,view:Spot=s){
       time+=dt;
       let best:typeof placed[number]|undefined,bestD=120;
