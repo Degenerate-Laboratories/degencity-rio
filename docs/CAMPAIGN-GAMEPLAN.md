@@ -2,7 +2,7 @@
 
 ## Proposed final cuts for editorial review
 
-The December 2 editorial board follows each ending from its last condition through its final image. The deadline, ransom and police routes have one continuous screenplay each. The rival route has two complete cuts that share the confrontation. Each includes a timed video prompt and directions for performance, sound and the next cut. Each completed read has a downloadable Fountain screenplay and a clean dialogue WAV. The compound at Alto da Coruja in Babilônia is the first location in picture production. Work backward from each final image. Capture each beat with the game cast and the playable architecture, then use those frames for private Beast image edits and motion takes. Keep the timed campaign voices under playback. The playable version is documented below. [Review board guide](REVIEW.md)
+The December 2 editorial board follows each ending from its last condition through its final image. The deadline, ransom and police routes have one continuous screenplay each. The rival route has two complete cuts that share the confrontation. Each includes a timed video prompt and directions for performance, sound and the next cut. Each completed read has a downloadable Fountain screenplay and a clean dialogue WAV. Alto da Coruja on Morro da Babilônia in Leme is the first location in picture production. Work backward from each final image. Capture each beat with the game cast and the playable architecture, then use those frames for private Beast image edits and motion takes. Keep the timed campaign voices under playback. The playable version is documented below. [Review board guide](REVIEW.md)
 
 | Route | Proposed cut |
 | --- | --- |
@@ -24,7 +24,7 @@ The police track reaches The Yacht, the Tabajaras track reaches The Chair, and t
 
 ## Opening ride and early scouting
 
-The opening calls start after choosing a driver. They can ring while parked or after choosing a lead. The phone names the caller, rings until answered or missed, and keeps missed story calls in Notes. Tomé calls with Luana on the line, Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Tomé’s current mission set is Alto da Coruja on the Dona Marta ridge. The map can route there from dawn. The outer gate stays closed before the assault routes. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
+The opening calls start after choosing a driver. They can ring while parked or after choosing a lead. The phone names the caller, rings until answered or missed, and keeps missed story calls in Notes. Tomé calls with Luana on the line, Farofa barks and whimpers, Léo’s mother calls about his laundry, and Dani and Nando explain the lead and its alternatives. Tomé’s current mission set is Alto da Coruja on Morro da Babilônia in Leme, with its front gate on Rua Mário de Carvalho. The map can route there from dawn. The outer gate stays closed before the assault routes. A warning gives Léo time to leave. Surrender or remain near the gate to see Tomé’s warning, an implied injury and release with a bandaged hand.
 
 ## QA console
 
@@ -36,7 +36,7 @@ The `playtest` code restarts the game at the balcony with both testing codes on.
 
 The two quest testing codes are under Test utilities in the private guide. Either copies the current save into this tab’s QA slot. The travel code makes **Space** move Léo to the marked stop, including motorcycle arrival for Aurélio’s radio. Use the normal interaction, combat and dialogue controls on arrival. The replay code makes each mission and ending in the outline clickable. A visited entry restores the first save taken at that mission in this test run, including the clock, wallet, equipment and earlier choices. An unvisited entry supplies a prepared start. Rewinding replaces later progress in the test run. Previously tested choices remain visible until exiting the test session or starting a new game. After an ending, the results menu opens the same outline. The exit code returns to the regular save.
 
-**December 2 map revision.** Morro da Babilônia follows the street map and municipal building survey. The experimental plaza and climbing road were removed. The existing finale plays at its earlier ridge set while interior selection is pending.
+**December 3 map revision.** Alto da Coruja moved to Morro da Babilônia in Leme. The neighborhood follows the street map and municipal building survey. Ferraz’s column forms on Rua Gustavo Sampaio and drives to the front gate on Rua Mário de Carvalho.
 
 Four stock dispatches and their return legs covered 9.1 km in two timed driving and walking sessions. Movement took about 20 minutes including a five-minute delay at a kerb. That leaves about 19 minutes for the opening, conversations, rendezvous and finale. The payout is calibrated against this run. A first-time player’s uninterrupted dawn-to-Fetch time is still unmeasured.
 
@@ -70,11 +70,11 @@ Also decided by the owner: **Play is the campaign and the only play mode** (live
 
 ## 2. The game in one page
 
-At dawn on Rua Oswaldo Seabra, Léo finds his own motorcycle at the kerb. Nando has heard from Dani and joins him. Léo drives, with Nando on the back, to the crash on Voluntários and down Rua Real Grandeza. At Posto 6, Léo can follow three leads from his phone:
+At dawn on Rua Oswaldo Seabra, Léo finds his motorcycle at the kerb. Nando has heard from Dani and joins him. They ride to the first bend, where Nando left the visor and box from the Voluntários wreck. Léo inspects them and can follow three leads from his phone.
 
 1. **The police** (Route 1). The station is corrupt. Léo is searched, "caught" with drugs and locked up, then offered a deal: spy on a red-shirt protest on Copacabana. The "turn bad" is a choice during that job: plant drugs on a protest leader and have him arrested. If he does enough shady work the police lead a raid on Tomé's compound, Léo goes in with them, wins the terrace fight and reaches Luana at the helipad. There Ferraz reveals his alliance. Léo and Farofa are locked in the DOPA holding cell while Luana, Tomé and Ferraz party aboard the yacht. **Ending: The Yacht.**
-2. **The other favela** (Route 2). Seu Aurélio pays small money for errands that can never reach R$ 100,000. One job saves his life; he allies. Together they take Tomé's ridge. Léo frees Farofa and takes the safe. He follows Tomé’s gondola, confronts him at the upper station and uses Aurélio’s one-shot launcher in the scripted helicopter escape. Luana, manipulated, turns him on the man who put him there, and the last cutscene is Léo betraying Aurélio. **Ending: The Chair.**
-3. **The money** (Route 3). Earn R$ 100,000 in the open city and pay at the gate. Farofa comes back to Léo. Luana speaks to him before running for the first cabin. Léo follows and hears her goodbye at the upper station. **Fetch** ends with Léo and Farofa playing ball at home.
+2. **The other favela** (Route 2). Seu Aurélio pays small money for errands that can never reach R$ 100,000. One job saves his life; he allies. Together they attack Alto da Coruja on Morro da Babilônia. Léo frees Farofa, takes the safe and faces Tomé at the compound. Luana steps between them. Léo can spare Tomé and go home with Farofa, or fire and take the chair. **Ending: The Chair.**
+3. **The money** (Route 3). Earn R$ 100,000 in the open city and pay at the gate on Rua Mário de Carvalho. Farofa comes back to Léo, and Luana tells him she’s staying with Tomé. The playable ransom route begins the **Fetch** film at the handoff.
 4. **The deadline** passes with a route still open. **Ending: The Courier.**
 
 Clues found in the world do not change which ending is reachable. They change what a route costs, give a sharp player the quiet way in, and let them see the betrayal coming.
@@ -105,11 +105,11 @@ Face files cost about 2 MB gzip each and the package is already far over target.
 
 ## 4. Places
 
-All coordinates are world metres from the existing map data (house-frame coordinates, `casa.x -1580.06, casa.z 3400.59, yaw 1.141`, are used inside the casa and the base). Re-read heights in the engine before building: the survey values below are raw.
+Coordinates are world metres from the game map. Léo’s house in Santa Marta and the compound in Leme use separate local frames.
 
 | Place | Where | Exists today | To build |
 |---|---|---|---|
-| Léo's house (the casa) | (-1580, 3400), y 188 | built, voiced, staged | a clue view WNW from the balcony (C1); the Fetch ending |
+| Léo's house (the casa) | (-1580, 3400), y 188 | built, voiced, staged | the balcony interaction (C1) recalls the owl banner in Leme |
 | The lane | (-1570, 3410) | pedestrian lanes below the casa | walk back to the balcony |
 | Rua Oswaldo Seabra end | (-1447.6, 3426.8) | driven in the city physics harness | dawn handoff; Léo’s motorcycle and Nando |
 | Voluntários crash site | (-1320, 4301) | street | prop set: skid marks, visor, jeweller's box |
@@ -119,46 +119,32 @@ All coordinates are world metres from the existing map data (house-frame coordin
 | Joalheria Atlântica | Av. Atlântica (-922, 6800) | nothing | walk-in Room (counter, back room); Seu Moacir |
 | Parade route | Posto 4 (-848.7, 6609.5) to the stage at (-1038, 7022), about 454 m, six minutes | Av. Atlântica | marchers, marshals, a drum truck, a stage |
 | Bar do Aurélio | Ladeira dos Tabajaras (-1171, 5190) | Tabajaras road | bar Room or set |
-| Ambush | tunnel mouth, ridge road (-1199, 5069) | road | scripted ambush on road only |
+| Ambush | Rua Real Grandeza at the tunnel mouth (-1199.76, 5058.47) | road | scripted ambush on road only |
 | Dani | Rua Duvivier 64 (123.1, 5574.2) | street | kerb scene; roof tank with the kilos |
 | Farol do Lido | (513.5, 5513.7) | built Room | owl-eye sticker on Duda's parcel |
 | Ferragem Riachuelo | Lapa (-302, -146) | street | shutter and ledger (needs Nando's picklock) |
 | Marina da Glória, yacht "Maré Branca" | (745.1, 493.2) | yacht, berth, salon anchors | a helideck or a pad box on the stern |
-| **Alto da Coruja** | centre (-1830, 3335), ground about 315-320 m | nothing; 258 m WNW of Léo's door and about 130 m above it | the whole base (below) |
-| Estrada Mirante Dona Marta | ends at (-1865.7, 3371.3), 14 m from the gate | in road data; **never driven in game** | drive and fix |
-| Donasanta lane | Léo's back door to the district edge (-1768, about 3345) | Santa Marta lanes | **Beco da Coruja**, 40 m footway to the east gate |
+| **Alto da Coruja** | Morro da Babilônia, Leme, centre (1078, 4996) | playable fictional compound with a pool, terrace and upper house | see section 4.1 |
+| Compound front gate | Rua Mário de Carvalho (1048, 5026.2) | gate bell, police arrival and ransom handoff | — |
+| Approach to the east gate | Beco da Coruja, up from Rua Doutor Nelson | footway to the compound | — |
+| Police muster | Rua Gustavo Sampaio in Leme (637, 5401) | raid column forms at 17:00 Day 2 | — |
+| Bondinho | Praia Vermelha, Morro da Urca, Pão de Açúcar | both mapped cable spans, with the upper leg rideable in the development sightseeing visit | — |
 
-Rule: **no combat inside a real favela.** Donasanta is silent; shooting starts only past x -1768. Route 2's ambush is on the ridge road, not in the lanes.
+Compound combat is staged inside the fictional Alto da Coruja set and on its approaches. Route 2’s separate ambush is at the Rua Real Grandeza tunnel mouth.
 
 ### 4.1 Alto da Coruja
 
 Before the confrontation, Tomé and Luana can appear together upstairs, with the pool visible beyond the timber gallery. During the assault their mission positions are the terrace and annex.
 
 
-A fictional walled compound on forest ground west of the district edge. Local frame: origin (-1830, 3335), +x east, +z south. Wall 72 x 56 m (x -36..36, z -28..28), three-metre blocks, north edge a retaining wall over the drop.
-
-```
-z-28 +----------------------------------------------+  north: drop to the ridge
-     |  TERRACE + POOL (x-14..10, z-27..-17)         |
-     |  Tomé's stand (0,-24)         [ANNEX x10..18] |
-     |  +---------------------------+  Luana's room  | [HELIPAD 14m slab]
-     |  | CASA 22x14 at (-2,-2)     |  (14,-14)      |  at (+27,-12)
-     |  | hall/sala | office+SAFE   |                |
-     |  | kitchen   | (+8.5,-6)     |                |
- z+0 |  +------[door +z]-----------+                 |
-     | TOWER(-32,+10)   FORECOURT        DOG RUN     |
-     |  hut(-28,+22)   3 cars          (+26,+10)  E-GATE(+34,+6)
-z+28 +--GATE(-30,+24)-----------------------------+
-      road end (-1865.7, 3371.3)           lane from Léo's house -->
-```
-
+The fictional compound occupies a residential block on Morro da Babilônia. Its local origin is (1078, 4996), with +x east and +z south. The front gate opens onto Rua Mário de Carvalho. The western stairs climb 12.6 metres from the gate to the pool. The east gate connects to the fictional Beco da Coruja. [World layout](WORLD.md#alto-da-coruja)
 - **Garrison (11 gunmen plus Tomé):** gate and hut 2; tower 1 (`coruja-young`, 70 m view down the road); forecourt 2 patrolling; hall 1; office 1 with a shotgun; annex door 1 (`coruja-big`, the enforcer); east gate 1; two `coruja-rider` arrive on bikes when the alarm sounds; Tomé on the terrace.
 - **Tomé** (boss): 600 health, slow, shotgun and heavy melee, uses the pool as cover. The same arena and the same man in Routes 1 and 2.
 - **Luana** is in the annex, locked from outside, in new clothes with champagne on the dresser (innocent reading: a gift, a comfort). The key is on Tomé. **Farofa** is in the dog run. The **safe** (office, local (+7,-6)) holds R$ 240,000 and the Joalheria gold.
-- **Approaches:** the road to the front gate (police convoy; the Route 3 payment point); the lane to the east gate (Aurélio's crew, silent; the stealth way in); the fictional cable station for the getaway.
+- **Approaches.** Rua Mário de Carvalho serves the front gate for the police convoy and the payment. Beco da Coruja serves the east gate for Aurélio’s crew.
 - **Guards notice** the player for 0.45 s inside a 60° cone (40 m by day, 20 m at night), then raise an alarm and fire; the tower alarm sends everyone to alert.
 - **Solo rush.** A player who goes at the base at 06:15 cannot win: if the alarm sounds before a route has unlocked the assault, the riders move Luana to the yacht, Tomé phones to say so, and the base stays reachable. It is a setback, not a fifth ending. A knockdown costs 25 game minutes and the hospital's cut.
-- **Hidden until found:** the base is not on radar or map until clue C1 or C9 adds the "Casa branca" pin.
+- **Map.** Select Alto da Coruja to pin the front gate. C1 identifies the owl banner, and C9 covers the east approach.
 
 ## 5. The flow, beat by beat
 
@@ -184,19 +170,18 @@ z+28 +--GATE(-30,+24)-----------------------------+
 ### 5.3 Route 2: the other favela ("The Chair")
 
 1. **Bar do Aurélio.** "You find me a door, I give you men." Pay is small, about R$ 5,000 in total, never near R$ 100,000. Three errands (existing `jobs.ts` tasks `give`, `boost`, `goto`) and a pistol.
-2. **The ambush** at the tunnel mouth on the ridge road: two Coruja riders hit his SUV; Léo shoots both and drags Aurélio to cover before a third closes. **If Aurélio dies** the route closes with a plain on-screen reason and a call from Nando listing what is left; no silent lock.
+2. **The ambush** at the Rua Real Grandeza tunnel mouth: two Coruja riders hit his SUV; Léo shoots both and drags Aurélio to cover before a third closes. **If Aurélio dies** the route closes with a plain on-screen reason and a call from Nando listing what is left; no silent lock.
 3. **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
-4. **Assault window 20:00 Day 2.** Vans at Oswaldo Seabra, then a silent walk down Donasanta and the Beco da Coruja. Allies are a **friendly flag that draws fire**, not real AI. Léo frees Farofa first, clears the yard and house, wins the terrace fight and recovers Tomé’s key.
+4. **Assault window 20:00 Day 2.** The vans leave Rua Oswaldo Seabra. The game takes Léo to the foot of Beco da Coruja in Babilônia to walk up to the east gate. Allies are a **friendly flag that draws fire**, not real AI. Léo frees Farofa first, clears the yard and house, wins the terrace fight and recovers Tomé’s key.
 5. **The safe**, R$ 240,000. The code is in the Riachuelo ledger (C6); without it the lock takes a minute under fire.
-6. **The pursuit.** Tomé escapes in a gondola. Léo follows in the next cabin and confronts him at the upper station. Aurélio gives Léo a one-shot story launcher to destroy the getaway helicopter.
-7. **The Chair.** The story returns to dinner on the terrace. Luana whispers that Aurélio will take the ridge. Léo hands Aurélio to his own men. Farofa walks out of the room.
+6. **The choice.** Léo confronts Tomé at Alto da Coruja. Luana steps between them. Sparing Tomé sends Léo home with Farofa. Firing leads to The Chair.
 
 ### 5.4 Route 3: brute force ("Fetch")
 
-1. Earn R$ 100,000 (section 8) with no clue needed and phone Tomé's number. Tomé names the road end.
-2. Léo confirms the payment at the gate. Tomé releases Farofa. The dog returns to Léo. At the cable station Léo talks to Luana before she runs for the departing cabin.
-3. Léo follows her in the next gondola. After their goodbye at the upper station, the story returns Léo to Farofa’s corner at home. Throw the ball to finish **Fetch**.
-4. Paying is possible from inside Routes 1 and 2 until the first shot is fired on the ridge.
+1. Earn R$ 100,000 (section 8) with no clue needed and phone Tomé's number. Tomé directs Léo to the bell on Rua Mário de Carvalho in Leme.
+2. Léo confirms the payment at the gate. Tomé releases Farofa and Luana chooses to stay.
+3. The payment starts the **Fetch** ending.
+4. Paying is possible from inside Routes 1 and 2 until Léo commits to the assault at Alto da Coruja.
 
 ### 5.5 The fail ending: "The Courier"
 
@@ -208,11 +193,11 @@ The phone carries the player from scene to scene. Each answered call leaves a sh
 
 | Trigger and voice direction | Player-facing objective and map | What advances play |
 | --- | --- | --- |
-| **Dawn, incoming from Nando.** Bright and out of breath. Nando has heard from Dani. He asks Léo to drive and tell him about the bag. | **Get on Léo’s motorcycle.** Pin the actual bike beside him at dawn. | Approach Léo’s parked bike and press E. He waits if Léo stops to look back at the ridge (C1). |
+| **Dawn, incoming from Nando.** Bright and out of breath. Nando has heard from Dani. He asks Léo to drive and tell him about the bag. | **Get on Léo’s motorcycle.** Pin the actual bike beside him at dawn. | Approach Léo’s parked bike and press E. The motorcycle waits on Rua Oswaldo Seabra. |
 | **On the bike.** Léo recounts what Luana told him. At the crash Nando lets the silence sit before asking whose initials are on the visor. | **Look at the crash site.** The ride stops at the bend on Oswaldo Seabra. Notes lists the station, Aurélio’s bar and the money lead. | Inspect the visor and box (C2). Nando names the three choices on the ride. The jeweller can identify the box (C3). |
 | **Dani returns Léo’s call.** She wants to talk in person. “On the kerb. Don’t ring the house.” | **Meet Dani on Rua Duvivier.** Pin number 64. If she asks for proof, Notes keeps the open lead to the jeweller. | C2 or C3 opens her confession (C4). Only then does the roof tank become a search objective (C5). Confirm before spending the one-use kilos. |
-| **Police.** Ferraz speaks gently at the desk. Pinho gives the parade assignment over the phone after the cell deal. | **Bring the gold to DOPA at Posto 6.** Then **meet the march at Posto 4**. The two listening posts appear in sequence. | Inspect tag 7714 (C7), hear both conversations, take the folder lead and decide how to handle Ícaro. At trust 5, Ferraz calls with the Paineiras muster at 17:00 Day 2. Follow the convoy to the Yacht ending. |
-| **Aurélio.** Three terse jobs from the bar. After the last errand, his interrupted call gives Léo a reason to hurry back. | **Visit Bar do Aurélio**, then follow the active errand pin. The distress call pins the tunnel mouth on the ridge road. | Reach his SUV and save him to read his ledger (C8). He calls in the vans at Oswaldo Seabra for 20:00 Day 2. Free Farofa, find Luana and open the safe on the way to the Chair ending. If the rescue fails, Nando calls with the doors still open. |
+| **Police.** Ferraz speaks gently at the desk. Pinho gives the parade assignment over the phone after the cell deal. | **Bring the gold to DOPA at Posto 6.** Then **meet the march at Posto 4**. The two listening posts appear in sequence. | Inspect tag 7714 (C7), hear both conversations, take the folder lead and decide how to handle Ícaro. At trust 5, Ferraz calls with the Rua Gustavo Sampaio muster in Leme at 17:00 Day 2. Follow the convoy to the Yacht ending. |
+| **Aurélio.** Three terse jobs from the bar. After the last errand, his interrupted call gives Léo a reason to hurry back. | **Visit Bar do Aurélio**, then follow the active errand pin. The distress call pins the tunnel mouth on Rua Real Grandeza. | Reach his SUV and save him to read his ledger (C8). He stages the vans on Rua Oswaldo Seabra for 20:00 Day 2 and takes Léo to Babilônia. Free Farofa, find Luana and open the safe on the way to the Chair ending. If the rescue fails, Nando calls with the doors still open. |
 | **Money.** Nando names the paying jobs. Duda gives the pickup and drop over the phone. Tomé calls when Léo first handles a parcel with the owl sticker (C10). | **Raise R$ 100,000.** Highlight only the selected paying job. Track the amount Léo still needs after each hand-in. | Léo can follow the Riachuelo ledger (C6), pursue the gold or keep working. When he has the money he calls Tomé. Only that call pins the meeting point for Fetch. |
 | **Closing time.** Each missed muster gets one call explaining who left. Nando’s last warning names an option the player can still take, or says time is running out. | Keep the current debt and **22:00 Day 2** visible. Remove expired muster pins. | An accepted ending clears the other calls. If the deadline expires first, play The Courier and offer the documented restart. |
 
@@ -220,13 +205,13 @@ Record the incoming call, Léo’s answer and the destination instruction as sep
 
 ## 6. Luana's arc and the three prologue threads
 
-One want explains Luana in all three routes: **she wants the ridge and her own safety**. She was never only a victim: three months ago she and Tomé were together. Every tell has an innocent first reading (the necklace is a gift, the champagne a comfort, the new roof tiles a favour).
+One want explains Luana in all three routes: **she wants Alto da Coruja and her own safety**. She was never only a victim: three months ago she and Tomé were together. Every tell has an innocent first reading (the necklace is a gift, the champagne a comfort, the new roof tiles a favour).
 
 | Route | Luana | Dani's kilos | "You, I need working" | The jeweller's gold |
 |---|---|---|---|---|
 | 1 | a guest in a new dress, then the kiss | Dani is the evidence in the cell corridor, then the leverage Ferraz uses | Tomé yields: "You worked. Good." | the piece Léo puts on the counter is the bribe that books him |
 | 2 | manipulates Léo against Aurélio | six men instead of five; Dani is the one who points out the ledger | Léo is now the one who makes Tomé work (he is killed, Léo takes the chair) | in the safe, Léo's now |
-| 3 | leaves in the first cabin and says goodbye at the top | the kilos are R$ 50,000 toward the price | "You worked. Good." at the gate | sold at the jeweller for R$ 4,000 (10,000 with the slip) |
+| 3 | stays with Tomé after the handoff | the kilos are R$ 50,000 toward the price | "You worked. Good." at the gate | sold at the jeweller for R$ 4,000 (10,000 with the slip) |
 
 Dani's secret is told three different ways (doorstep, cell corridor, a short note in the safe) so a second route does not feel copied.
 
@@ -236,7 +221,7 @@ Eleven physical pieces. Clues change costs, never the ending. Each is stored as 
 
 | id | where | what you find | what it tells you |
 |---|---|---|---|
-| C1 | Léo’s balcony | a memory of the owl banner above Leme; free | the base; adds the "Casa branca" pin |
+| C1 | Léo’s balcony | a memory of the owl banner on Morro da Babilônia | identifies Alto da Coruja |
 | C2 | Oswaldo Seabra bend, or the original wreck on Voluntários | visor "J.A.", the jeweller's box | the courier carried jewellery; leads to C3 |
 | C3 | Joalheria, Seu Moacir | slip 7714: sold to Capitão Ferraz, paid in an owl-stamped envelope; a necklace engraved "L." ordered by an owl-shirt man | Ferraz is paid by Tomé; Luana knew Tomé before |
 | C4 | Dani on the kerb, Duvivier 64 | she will not talk; with C2 or C3 she confesses | she led them to the door under threat to Bia and hid the kilos |
@@ -244,7 +229,7 @@ Eleven physical pieces. Clues change costs, never the ending. Each is stored as 
 | C6 | Ferragem Riachuelo shutter, Lapa (needs Nando's picklock) | ledger: pontos, guard shifts (change 21:00), safe code | Route 3 payouts, Route 2 safe |
 | C7 | the cell hook; Ícaro's folder | tag 7714 signed out by Ferraz; copy of his payoff ledger | proof of the betrayer; Léo hands it to him |
 | C8 | Aurélio's ledger, after the rescue | "F. - dia 5", the yacht on Sundays | Ferraz and Tomé are partners |
-| C9 | Donasanta and the Beco after dark | east gate, generator box, tower view, kennel | the quiet way in |
+| C9 | Beco da Coruja in Babilônia after dark | east gate, generator box, tower view, kennel | the quiet way in |
 | C10 | Duda's first Produto parcel, Farol do Lido | owl-eye sticker | Duda works for Tomé; Tomé calls |
 | C11 | the yacht, any route | a three-month-old framed photo of Luana and Tomé | she was never only a victim |
 
@@ -314,7 +299,7 @@ Each entry: what exists, what is new, where it lives, how it is accepted. Sizes 
 
 ### S8. The raid and the assault (medium)
 
-- Route 1: a convoy ride up Estrada Mirante (verify the road first), a ram beat (one generated clip or an in-engine ram), police tracers. Route 2: vans and a silent walk, allies as a flag.
+- In Route 1 the convoy rides from Rua Gustavo Sampaio to the gate on Rua Mário de Carvalho, where the tank rams it in-engine. In Route 2 the vans depart Rua Oswaldo Seabra and the crew approaches on foot via Beco da Coruja. Allies are represented by a flag.
 
 ### S9. The endings (medium; two short generated clips at most)
 
@@ -336,10 +321,9 @@ Each entry: what exists, what is new, where it lives, how it is accepted. Sizes 
 
 Every gate is something the owner can play. Verify with `make check`, `make check-story`, `make check-frame` (CPU 8 ms, GPU 10 ms p95), `make check-chaos`, `make check-collide` as relevant, record in `DEVLOG.md`, commit and push per gate.
 
-**Gate 1: Alto da Coruja** (the owner's next item). The base alone, reviewable at `/?at=mirante` and `/?pos=-1860,3359,1.9` on the dev server.
-- Step 0, before building: read terrain height at (-1830, 3335), the road end (-1865.7, 3371.3) and the east gate (-1796, 3341) with `cityscan/probe.mjs`; check a possible draw bug at `src/world/city.ts` 283-285 (the hillside branch may ignore `opened`); drive Estrada Mirante and Oswaldo Seabra in the engine; test the Donasanta extension past x -1768. Do not trust the survey figures.
-- Build: (1) `venue-coruja.ts` as a `VenueKit`: wall, steel gate (-30,+24), guard hut, tower (-32,+10), forecourt with three parked cars as cover, terrace and pool 24 x 10 m at (-2,-22), helipad slab 14 m at (+27,-12), dog run 10 x 8 at (+26,+10) with the east gate (+34,+6); push `region.pads {x,z,r:48,y}` and a forest clearing; add `heightAt` and `blocks` to `groundHeight` and `carBlocked` in `main.ts`. (2) The house as a bare Room 22 x 14 at local (-2,-2), door in the +z wall, hall, sala, kitchen, Tomé's office NE with the safe; a guest annex 8 x 6 at (+14,-14) with a locked door (the gate rectangle, as `casa.ts setDoor`) and Luana in pose `cower`; the key on Tomé. (3) The Beco da Coruja footway in the hillside data. (4) `crew.ts`, guards only, 8 at first from the roster ids plus tinted extras; the faction look code and its four edits. (5) Tomé as a 600-health stand-in; Farofa in the dog run using the casa dog; Luana in the annex. (6) `mirante` in `venueStops` behind a debug flag, `venues.dots` filtered by `discovered`. (7) A `check-frame` scenario `coruja` at the gate and on the terrace, and `check-collide` on the compound, wired into the Makefile.
-- Owner can: stand on the balcony and see the white wall; walk up Donasanta in the dark and creep to the east gate; drive Estrada Mirante to the front gate; get shot at by guards that notice and alarm; free Farofa; open the annex with Tomé's key; reach Luana; shoot Tomé; take the safe.
+**Gate 1: Alto da Coruja.** Visit the front gate on Rua Mário de Carvalho at `/?visit=portao` or the pool at `/?visit=corujas` on the dev server.
+- The compound uses the local frame and approaches in section 4.1. The set is built in `coruja-set.ts` and its terrain in `coruja-site.ts`.
+- Walk up Beco da Coruja to the east gate or take Rua Mário de Carvalho to the front gate. Inside, test guard alerts, free Farofa, unlock Luana’s annex with Tomé’s key and reach the safe.
 - Stubbed or out: story, clues, clock, Nando, voices, station, helicopter, allies, other routes, boss special moves, guard cover movement. The helipad is a slab. Report draws and p95; defer the Act I asset cut's measurement to gate 2 but start it.
 
 **Gate 2: call and ride.** Director changes first (S2), proven with `check-story` 0.01-0.08; then the saved clock and campaign state (S1), Nando's face and voice (about 24 lines), the ride and its three stops (S4), the three doors, the debt line and Notes (S10); the Act I asset cut. Docs pass (section 11) lands with it.
@@ -375,7 +359,7 @@ Minimum honest ship: the base, the opening, Route 3, then Route 1 as a scripted 
 | The director cannot host the game (one-shot, quiet, yes/no) | S2, first in gate 2, guarded by `check-story` |
 | The motorbike ride cannot be built as written (empty cabins, no pillion) | S4 fallback committed now |
 | Nothing stores a clock or campaign state | S1 |
-| The base geography is unverified (never driven, raw heights) | Gate 1 step 0 |
+| Compound approaches | Check the gate and east footway in the development visits |
 | Budget is already blown (188 MB vs 60 MB, 15.8 s vs 10 s) | S12: every addition pays; cap faces |
 | R$ 100,000 unreachable without a clue / zero slack | one payout curve, 21% slack, timed playtest, payouts not clock (section 8) |
 | The kilos dominate or vanish | D9: R$ 50,000, once, warned |
@@ -384,7 +368,7 @@ Minimum honest ship: the base, the opening, Route 3, then Route 1 as a scripted 
 | Route 1 had no final boss, and its spy quest was unconnected to the plot | Tomé is fought in Route 1; the protest folder holds Ferraz's ledger, so the stolen information is what Ferraz needs |
 | The deadline never bites in scripted routes | the raid and assault are real windows that leave without the player |
 | Canon: R$ 40 vs R$ 100; the necklace is on Luana but "in the bag"; the gold "is here" but also in the safe | **Check screenplay 0.03-0.08 before writing C3**; R$ 40 wins; Léo carries only the piece he keeps |
-| Real-favela combat | Donasanta silent, shooting past x -1768, the ambush on the ridge road |
+| Combat locations | Fictional Alto da Coruja set and its approaches, and the separate ambush at the Rua Real Grandeza tunnel mouth |
 | Night lighting is shelved and the light limit is three | day windows where possible; guard cone shorter at night; check-frame at the base |
 | The turn bad and parade content | invented movement, colours, cause, slogan and names; a chosen wrong with visible cost; name check before shipping |
 | Two characters named Caio; Jair vs Aurélio | rename the barber; one name per person (Aurélio, Cabo Jair is only the tag name) |
@@ -399,6 +383,6 @@ Name-check Ferraz, Pinho, Aurélio, Ícaro Salgueiro, Teo Brandão, Maré Cheia,
 2. **Is the 39.8-minute running clock right?** Recommended yes. Alternative: a staged deadline that only moves at story beats; cheaper, but the money route stops mattering.
 3. **Is Act I retired and frozen?** Recommended yes. Alternative: keep it as an optional Day 1 money tutorial, at a cost in build size and doc consistency.
 4. **If time runs short, which route is staged cheapest?** Recommended: Route 2 (allies as a flag, a scripted Tomé kill); Routes 3 and 1 get full builds.
-5. **Where is the base?** The working ridge set is described in section 4.1.
+5. **Where is the base?** Alto da Coruja is on Morro da Babilônia in Leme. See section 4.1.
 
-Campaign map fast travel starts after the visor. Selecting a lead unlocks its meeting place. The completed SUV encounter, police muster orders and first ridge warning open further stops. Travel uses the meeting drop-off with Léo’s bike and keeps the current objective. Settings → Cheat codes lists successfully entered codes for reuse on this browser across playthroughs.
+Campaign map fast travel starts after the visor. Selecting a lead unlocks its meeting place. The completed SUV encounter, police muster orders and first warning at Alto da Coruja open further stops. Travel uses the meeting drop-off with Léo’s bike and keeps the current objective. Settings → Cheat codes lists successfully entered codes for reuse on this browser across playthroughs.

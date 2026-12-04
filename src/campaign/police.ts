@@ -3,6 +3,7 @@ import type { CampaignContext, MissionAction, MissionRoute, Place } from "./type
 import { compoundObjective, terrace } from "./compound";
 import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
 import { createPoliceWorld } from "./police-world";
+import { raidMusterNote } from "./place-names";
 
 export const policeMusterMinutes = 24*60 + 17*60 - (6*60+12);
 export const enum Step { Report, Search, Cell, Deal, Truck, ListenOne, ListenTwo, Phone, Choice, ReportBack, Muster, Convoy, Assault, Flight, Party, Betrayal }
@@ -68,6 +69,7 @@ export function createPoliceRoute(): MissionRoute {
     }
     ctx.say("Ferraz","Rua Gustavo Sampaio, in Leme. Seventeen hundred on day two. My column leaves on the minute.");
     ctx.say("Nando","Gustavo Sampaio is in Notes. Early is good. Late is alone.");
+    (ctx.state.notes??={})["Raid muster"]=raidMusterNote;
     logDecision(ctx.state,"police:report","Convoy invitation");advance(ctx,Step.Muster);
   }
   function objective(ctx:CampaignContext):MissionAction|undefined {

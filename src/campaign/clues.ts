@@ -1,3 +1,4 @@
+import {compoundClueNote} from "./place-names";
 import {mark} from "./coruja-set";
 import {openingStop} from "./ride-stop";
 import { casa, casaProps } from "../client/casa";
@@ -28,7 +29,7 @@ const photoBase=marina.y+1.35+1.04+.095/2-.04;
 const has=(ctx:CampaignContext,id:string)=>ctx.state.clues.includes(id);
 const night=(ctx:CampaignContext)=>{const hour=(6.2+ctx.state.minutes/60)%24;return hour>=18||hour<6;};
 export const evidenceNotes:Record<string,string>={
- C1:"The owl banner marks Alto da Coruja on the ridge.",
+ C1:compoundClueNote,
  C2:"The courier’s cracked J.A. visor and the empty Joalheria Atlântica box came from Voluntários. Ask the jeweller on the orla.",
  C3:"Slip 7714 names Ferraz. An owl-stamped envelope paid for an L pendant months before Luana found the bag.",
  C4:"Dani brought the crew to the house after they threatened Bia. She hid their two kilos in her roof tank on Duvivier.",
@@ -104,7 +105,7 @@ function clueActions(ctx:CampaignContext):MissionAction[]{
       if(!has(ctx,id))out.push({at,label,radius,use:c=>{if(c.player.mode!=="foot"){c.say("Léo","Let me get a closer look on foot.");return;}use(c);}});
     }
     offer("C1",balcony,"Remember the owl banner",c=>{
-      store(c,"C1","Léo","White wall. Owl on the water tower. I used to watch that flag from our balcony.");
+      store(c,"C1","Léo","White wall. Owl flag on the roof. I remember seeing it up in Babilônia.");
 
     },3);
     offer("C2",crashSite,"Inspect the visor and blue velvet box",inspectCrash);
