@@ -332,3 +332,8 @@ crew-review:
 check-bastos: OUT = test-results/bastos
 check-bastos:
 	node scripts/check-bastos.mjs "$(BASE)" "$(OUT)"
+
+.PHONY: check-rival-endings
+check-rival-endings: OUT = test-results/rival/after
+check-rival-endings:
+	node scripts/check-rival-endings.mjs "$(OUT)" $(ARGS)
