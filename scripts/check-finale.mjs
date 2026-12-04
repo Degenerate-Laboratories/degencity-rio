@@ -155,6 +155,11 @@ async function offline(){
   await page.context().setOffline(true);await page.reload();
   await page.locator('#view[data-ready="true"]').waitFor({timeout:120000});await page.locator("#play").click();
   await page.waitForFunction(()=>window.__campaign?.ctx.state.flags.poolScene);
+  await page.evaluate(()=>{const sound=document.querySelector("#sound");if(sound.getAttribute("aria-pressed")==="true")sound.click();});
+  await page.waitForFunction(()=>{
+    const actor=[...window.__castPeople].find(p=>p.kind==="finale"&&p.id==="tome");
+    return document.querySelector("#subtitles").textContent.includes("You climbed")&&actor?.actor?.vrm?.expressionManager?.getValue("aa")>.1;
+  });
   const until=Date.now()+120000,clips=[];
   while(await page.evaluate(()=>window.__campaign.ctx.state.steps.raidCheckpoint===4)){
     assert.ok(Date.now()<until,"offline police scene finished");
@@ -180,7 +185,7 @@ async function offline(){
     }
     return info;
   });
-  assert.ok(decoded.every(v=>v.width===960&&v.duration>1&&v.duration<5));console.log("PASS offline reload and normal controls",decoded);
+  assert.ok(decoded.every(v=>v.width===960&&v.duration>1&&v.duration<5));console.log("PASS offline reload, muted mouth playback and normal controls",decoded);
   await page.context().close();
 }
 try{
