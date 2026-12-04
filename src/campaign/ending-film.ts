@@ -7,7 +7,7 @@ export { isEndingCut, type EndingCutId };
 type Line = { mouth?: string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
 type Scene = {
   id: string; start: number; end: number; action: string;
-  music?: { id:string; at:number; file:string; offset:number };
+  music?: { id:string; at:number; file?:string; offset?:number };
   black?: boolean; fadeIn?: number; fadeOut?: number;
   cards?: { at: number; text: string }[];
   clip?: { src: string; at: number; length: number };
@@ -145,7 +145,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       const target = local - clip.at;
       if (clipPlaying && Math.abs(video.currentTime - target) > .55 && !video.seeking) video.currentTime = target;
       if (running && video.paused && !video.ended) void video.play().catch(error => { if(error.name!=="AbortError")rejectedClips.add(clip.src); });
-      visibleClip(clipPlaying && !video.ended);
+      // Keep the last presented frame on screen until the edit point.
+      visibleClip(clipPlaying);
     } else {
       if (!video.paused) video.pause();
       if (clipVisible) visibleClip(false);
@@ -242,10 +243,10 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       cut = data.cuts.find(c => c.id === id);
       if (!cut?.scenes.length) throw Error("Ending has no scenes");
       if (closed) return;
-      const scoredScene=cut.scenes.find(s=>s.music);
-      if(scoredScene?.music){
+      const scoredScene=cut.scenes.find(s=>s.music?.file);
+      if(scoredScene?.music?.file){
         const cue=scoredScene.music;
-        scoreAt=scoredScene.start+cue.at;scoreOffset=cue.offset;
+        scoreAt=scoredScene.start+cue.at;scoreOffset=cue.offset??0;
         try{
           const level=JSON.parse(localStorage.getItem("rio-graphics")??"{}").music;
           if(Number.isFinite(level))scoreLevel=Math.max(0,Math.min(100,level))/100;

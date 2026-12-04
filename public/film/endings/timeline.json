@@ -168,7 +168,12 @@
           "id": "ransom-handover",
           "start": 9.66,
           "end": 14.66,
-          "action": "Léo passes the open bag across the gate apron. Tomé checks the last band."
+          "action": "Léo passes the open bag across the gate apron. Tomé checks the last band.",
+          "clip": {
+            "src": "clips/ransom-handover.mp4",
+            "at": 0,
+            "length": 5.0
+          }
         },
         {
           "id": "ransom-tome",
@@ -179,8 +184,19 @@
         {
           "id": "ransom-release",
           "start": 17.02,
+          "end": 21.02,
+          "action": "Tomé unclips the leash and Farofa runs to Léo.",
+          "clip": {
+            "src": "clips/ransom-release.mp4",
+            "at": 0,
+            "length": 4.0
+          }
+        },
+        {
+          "id": "ransom-embrace",
+          "start": 21.02,
           "end": 23.02,
-          "action": "Tomé unhooks the leash. Farofa runs to Léo and leans into his arms."
+          "action": "Léo closes both arms around Farofa at the gate."
         },
         {
           "id": "ransom-offer",

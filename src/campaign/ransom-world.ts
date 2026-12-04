@@ -133,12 +133,13 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
       else {cast.luana.gesture="happy";camera([-1.12,1.55,.21],[.1,1.49,-.15]);}
     }else{
       place("leo",-1.13,1.02,2.0);place("tome",1.02,-.10,-.96);place("luana",2.15,-.98,-1.12);
-      if(id==="ransom-release")cast.leo.gesture="kneel";
+      if(id==="ransom-release"||id==="ransom-embrace")cast.leo.gesture="kneel";
       bag.root.position.set(-.88,.54,.92);
       if(id==="ransom-pay")camera([-.09,1.57,.62],[-1.13,1.47,1.02],true);
       else if(id==="ransom-tome")camera([-.12,1.61,1.08],[1.02,1.43,-.10],true);
       else if(id==="ransom-handover")camera([-.19,1.56,4.05],[.18,.94,.43],true);
       else if(id==="ransom-release")camera([.75,1.06,4.42],[.17,.73,.40],true);
+      else if(id==="ransom-embrace")camera([-1.15,.88,2.92],[-.92,.72,1.29],true);
       else if(id==="ransom-offer")camera([-.02,1.62,1.48],[-1.13,1.48,1.02],true);
       else {
         place("luana",1.90,.87,-1.50);cast.luana.mood={happy:.12};
@@ -167,11 +168,11 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
         if(hand){hand.getWorldPosition(bag.root.position);scene.root.worldToLocal(bag.root.position);bag.root.position.y-=.30;}
       }
       if(dog){
-        dog.visible=id==="ransom-home"||["ransom-pay","ransom-tome","ransom-handover","ransom-release","ransom-offer","ransom-speech"].includes(id);
+        dog.visible=id==="ransom-home"||["ransom-pay","ransom-tome","ransom-handover","ransom-release","ransom-embrace","ransom-offer","ransom-speech"].includes(id);
         if(id==="ransom-home"){dog.position.set(.11,0,.21);dog.rotation.y=-1.52;}
         else{
-          const reunion=id==="ransom-release"?Math.min(1,Math.max(0,(t-1)/1.65)):Number(id==="ransom-offer"||id==="ransom-speech");
-          dog.position.set(.78-1.45*reunion,0,.90+.68*reunion);dog.rotation.y=-.9;
+          const reunion=id==="ransom-release"?Math.min(1,Math.max(0,(t-1)/1.65)):Number(id==="ransom-embrace"||id==="ransom-offer"||id==="ransom-speech");
+          dog.position.set(.78-1.45*reunion,0,.90+.68*reunion);dog.rotation.y=id==="ransom-embrace"?-2.45:-.9;
         }
         mixer?.setTime(t);
       }
