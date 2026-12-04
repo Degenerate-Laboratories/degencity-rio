@@ -8,6 +8,7 @@ export type Point3 = {x:number;y:number;z:number};
 export type Track = "police" | "rival" | "money";
 export type ShotAsset = () => "ready" | "loading" | "failed";
 export interface CampaignState {
+  raidRadio?:{who:string;text:string;channel:RadioChannel}[];
   opening: "bike" | "crash" | "briefing" | "routes";
   track?: Track;
   flags: Record<string, boolean>;
@@ -40,6 +41,7 @@ export interface CampaignContext {
   finish(ending:Ending):void;
   choose(title:string,items:{label:string;pick():void}[],about:string):void;
   readonly scenePending?:boolean;
+  holdShot?(seconds:number):void;
   save():void;
   travel(at:Place,yaw?:number):void;
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;

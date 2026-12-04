@@ -11,7 +11,7 @@ import {syllable} from "./voice";
 import {poolDoor,RaidStage} from "./raid-checkpoint";
 import type {CampaignContext,MissionAction} from "./types";
 
-export type PoolShot="arrival"|"tome"|"leo"|"luana"|"release"|"cuffs"|"choice"|"lower"|"fall";
+export type PoolShot="arrival"|"tome"|"leo"|"luana"|"release"|"cuffs"|"choice"|"lower"|"fall"|"custody"|"down"|"leave";
 export function poolScene(c:CampaignContext){
   const cast=new Map<string,CastPerson>();
   const floor=region.corujaGrade+.19+poolLanding+.08;
@@ -30,13 +30,20 @@ export function poolScene(c:CampaignContext){
     if(!p){p=new CastPerson(id,"finale",c.scene);p.face=p.forced=true;cast.set(id,p);}
     p.root.position.set(ridge.x+x,floor,ridge.z+z-4);p.root.rotation.y=yaw;p.gesture=gesture;return p;
   }
+  let released=false,gun:T.Object3D|undefined;
+  const metal=new T.MeshStandardMaterial({color:0xa2abb2,metalness:.7,roughness:.32});
+  const ring=new T.TorusGeometry(.044,.009,8,18);
+  const cuffs=["leftHand","rightHand"].map(hand=>{
+    const mesh=new T.Mesh(ring,metal);mesh.visible=false;c.scene.add(mesh);return {hand,mesh};
+  });
   function shot(name:PoolShot){
-    const released=["cuffs","choice","lower","fall"].includes(name);
-    const tome=put("tome",-3.1,-17.4,-.5,name==="cuffs"?"handsUp":"rifleAim");
-    put("luana",released?-4.45:-3.48,released?-15.75:-16.93,released?2.7:-.42,"idle");
+    const standsClear=released||["cuffs","choice","lower","fall","custody","down","leave"].includes(name);
+    if(name==="release")released=true;
+    const tome=put("tome",-3.1,-17.4,-.5,name==="custody"?"idle":name==="down"?"lie":name==="cuffs"?"handsUp":standsClear?"idle":"rifleAim");
+    put("luana",standsClear?-4.45:-3.48,standsClear?-15.75:-16.93,standsClear?2.7:-.42,"idle");
     put("leo",-3.9,-13.7,2.94,name==="fall"?"rifleAim":"idle");
-    if(name==="cuffs")put("police-1",-1.65,-15.25,-2.47,"idle");
-    const officer=cast.get("police-1");if(officer)officer.root.visible=name==="cuffs";
+    if(name==="cuffs"||name==="custody")put("police-1",name==="custody"?-2.6:-1.65,name==="custody"?-17.7:-15.25,-1.05,"idle");
+    const officer=cast.get("police-1");if(officer)officer.root.visible=name==="cuffs"||name==="custody";
     const speaker=name==="leo"||name==="arrival"||name==="lower"||name==="fall"?"Léo":name==="luana"||name==="choice"?"Luana":"Tomé";
     const actor=cast.get(speaker==="Léo"?"leo":speaker==="Luana"?"luana":"tome")!;
     campaignPerformance([...cast.values()],actor,cast.get(actor.id==="leo"?"tome":"leo")!,()=>syllable(speaker));
@@ -49,18 +56,29 @@ export function poolScene(c:CampaignContext){
       cuffs:[-6.45,1.56,-15.45,-2.72,1.04,-16.5],
       choice:[-6.95,1.52,-14.75,-3.58,1.3,-15.95],
       lower:[-6.45,1.4,-14.7,-3.8,1.02,-15.2],
+      custody:[-4.55,1.58,-15.20,-2.92,1.19,-17.45],
+      down:[-7.8,1.84,-15.62,-3.3,.62,-16.65],
+      leave:[-7.2,1.57,-12.9,-3.95,.97,-15.45],
       fall:[-6.95,1.52,-14.75,-3.58,1.12,-15.95],
     };
     const [x,y,z,tx,ty,tz]=cams[name];
     c.shot(at(x,y,z),at(tx,ty,tz),Infinity,()=>{
       mixer?.setTime((performance.now()-began)/1000);
       const status=dogStatus();
-      if(tome.actor&&armed!==tome.actor){armed=tome.actor;armed.hold(createWeaponArt("sidearm"));}
+      if(tome.actor&&armed!==tome.actor){
+        armed=tome.actor;const grip=new T.Group();gun=createWeaponArt("sidearm");grip.add(gun);armed.hold(grip);
+      }
+      if(gun)gun.visible=!standsClear;
+      for(const {hand,mesh} of cuffs){
+        const joint=tome.actor?.bone(hand);mesh.visible=!!joint&&name==="custody";
+        if(mesh.visible&&joint){joint.getWorldPosition(mesh.position);joint.getWorldQuaternion(mesh.quaternion);}
+      }
+      if(dog&&name==="leave"){dog.position.set(ridge.x-4.2,floor,ridge.z-18.5);dog.rotation.y=.65;}
       return [...cast.values()].every(p=>!p.root.visible||p.actor?.root.visible)&&status==="ready"?"ready":
         [...cast.values()].some(p=>p.failedLoads)||status==="failed"?"failed":"loading";
     },true);
   }
-  return {shot,dispose(){alive=false;mixer?.stopAllAction();dog?.removeFromParent();for(const p of cast.values())p.dispose();cast.clear();}};
+  return {shot,dispose(){alive=false;for(const {mesh} of cuffs)mesh.removeFromParent();metal.dispose();ring.dispose();mixer?.stopAllAction();dog?.removeFromParent();for(const p of cast.values())p.dispose();cast.clear();}};
 }
 
 export function standoffDirector(){
@@ -85,6 +103,7 @@ export function standoffDirector(){
       if(fire)c.say("Léo","Luana. Move.");
       else c.say("Léo","Okay. He lives. Come on, Farofa.");
       c.clip?.(fire?"pool-fall.mp4":"pool-lower.mp4",fire?"Tomé falls beside the pool.":"Léo lowers his hand. Farofa follows him.");
+      cut(fire?"down":"leave");c.holdShot?.(1.8);
       c.cue?.(done=>{end();done();c.finish(fire?"rival-kill":"rival-spare");});
     }
     if(police)c.state.steps.raidCheckpoint=RaidStage.Door;
@@ -102,6 +121,7 @@ export function standoffDirector(){
       cut("release");c.clip?.("pool-release.mp4","Luana pulls free and steps toward Farofa.");
       cut("tome");c.say("Tomé","All right. Call your captain. Ask him what time our boat leaves.");
       cut("cuffs");c.clip?.("pool-cuffs.mp4","Pinho takes Tomé into custody on the pool deck.");
+      cut("custody");c.holdShot?.(1.8);
       c.cue?.(done=>{
         Object.assign(c.state.flags,{tomeYielded:true,tomeKey:true,luanaFree:true,farofaFree:true,poolScene:false});
         c.state.steps.raidCheckpoint=RaidStage.After;end();c.save();done();

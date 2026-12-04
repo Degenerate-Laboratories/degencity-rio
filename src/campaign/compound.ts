@@ -183,8 +183,8 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       }
       if(!f.ridgeEast&&!f.ridgeCommitted&&inside)actions.push(openEast);
       if(inside && !f.ridgeNoiseOff)actions.push(act(gen,"Switch off the yard alarm",c=>{c.state.flags.ridgeNoiseOff=true;c.say("Léo","The yard’s gone quiet. Farofa can hear me now.");c.save();}));
-      if(inside && !f.farofaFree)actions.push(freeDog);
-      if(inside && f.tomeKey && !f.luanaFree)actions.push(freeGirl);
+      if(f.rivalAssault && !f.farofaFree)actions.push(freeDog);
+
       if(f.rivalAssault && f.tomeKey && !f.ridgeSafe)actions.push(openSafe);
       return actions;
     },
@@ -237,6 +237,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       const within=Math.abs(ctx.player.x-ridge.x)<35.9&&Math.abs(ctx.player.z-ridge.z)<27.8;
       const air=!!f.airRaid&&!!ctx.raidTargets;
       const secured=assault&&yardSecured(ctx.state.steps);
+      if(rival&&secured&&!f.tomeKey){f.tomeKey=true;ctx.save();}
       const live=!f.poolScene&&(!secured||air)&&(air||within&&!f.convoyRiding)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
       // Rehydrate only surviving hunters when a player resumes in the orbit.
       if(air)while(waves<(ctx.state.steps.raidWaves??0)){spawnWave(ctx,waves++);lastWave=clock;}
@@ -267,26 +268,23 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         if(!f.raidCasualty && guards.some(g=>airDefender(g.post)&&!g.p.health)){
           f.raidCasualty=true;ctx.say("Coruja lookout","Yard crew’s hit. Tomé?","CORUJAS");
         }
-        if((ctx.state.steps.raidWaves??0)===4 && !guards.some(g=>airDefender(g.post)&&g.p.health>0)){
+        if((ctx.state.steps.raidWaves??0)>=1 && !guards.some(g=>airDefender(g.post)&&g.p.health>0)){
           f.airYardClear=true;ctx.say("Pilot","Yard’s clear. I’m putting you on the pad.","POLICE");ctx.save();
         }
       }
       if((raised||air)&&!alarm){
         alarm=true;
-        if(air && !waves)lastWave=clock-6;
+        if(air && !waves)lastWave=clock-10;
         if(!assault&&!f.luanaMoved){
           f.luanaMoved=true;ctx.say("Tomé","You rang my bell without an invitation. Luana’s on her way to the marina. Come back when you have something to offer.");ctx.save();
         }else if(!air)ctx.say("Coruja lookout",f.ridgeNoiseOff?"I see somebody in the yard!":"Alarme! Movement in the yard!");
       }
-      // The alarm brings the relief: four waves of hunters, from the gate road and the east lane, at 12 s intervals during the orbit and 18 s on foot.
-      if(alarm&&(air||!f.ridgeNoiseOff)&&live&&(!air||!ctx.scenePending)&&waves<4&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
+      // One four-person relief van in the police orbit. Existing saves can already have further waves in the yard.
+      if(alarm&&(air||!f.ridgeNoiseOff)&&live&&(!air||!ctx.scenePending)&&waves<(air?1:4)&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
         spawnWave(ctx,waves++);lastWave=clock;
         if(air){
           ctx.state.steps.raidWaves=waves;
           if(waves===1)ctx.say("Tomé","Four to the bell. Where’s my lookout?","CORUJAS");
-          if(waves===2)ctx.say("Pinho","More coming out of the east lane. I count four.","POLICE");
-          if(waves===3)ctx.say("Coruja lookout","Another four off the road. Nobody answers from the bell.","CORUJAS");
-          if(waves===4)ctx.say("Tomé","Last crew, you’re all I’ve got. Somebody answer me.","CORUJAS");
           ctx.save();
         }else if(waves>1)ctx.say("Coruja lookout",waves%2?"More of ours on the road! Box him in!":"Boys on the lane! Push him to the pool!");
       }

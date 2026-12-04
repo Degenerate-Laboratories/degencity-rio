@@ -82,7 +82,7 @@ export function raidHelicopter(ctx: CampaignContext) {
     if(!aboard)return;
     if(!seat){seat=true;panel.hidden=false;c.shot(from,to,1e6,undefined,true);}
     c.carryPassenger?.(from,yaw);
-    const fighting=c.state.flags.airRaid&&!c.state.flags.airYardClear;
+    const fighting=c.state.flags.airRaid&&c.state.flags.raidVanHit&&!c.state.flags.airYardClear;
     const held=trigger&&fighting&&canAim()&&!hot;
     spin=T.MathUtils.damp(spin,held?1:0,held?5:3,dt);
     if(spin>.04 && c.soundEnabled?.() && canAim()){

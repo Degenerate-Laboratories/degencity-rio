@@ -425,7 +425,7 @@ export function createPoliceWorld(){
   function convoyReady(ctx:CampaignContext){
     return !!convoyPath&&!!ctx.state.flags.gateCrushed&&(ctx.state.steps.policeConvoyDistance??0)>=convoyPath.length;
   }
-  return {organiser,update,convoyReady,boardAt,gateAt:()=>(convoyPath??=motorPoolRoute()).gate,stationShot,stationRelease,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,film,
+  return {organiser,update,disembark:clearConvoy,convoyReady,boardAt,gateAt:()=>(convoyPath??=motorPoolRoute()).gate,stationShot,stationRelease,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,film,
     blocks(x:number,z:number,r:number){
       if(!station)return false;
       const door=station.door.group.position;

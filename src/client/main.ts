@@ -1,4 +1,4 @@
-import {raidRecovery} from "../campaign/raid-checkpoint";
+import {raidRecovery,RaidStage} from "../campaign/raid-checkpoint";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
 import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
@@ -582,7 +582,7 @@ function frame(time: number) {
   }
   story?.update(dt);
   if(!missionShot||save.campaign?.flags.airRaid)shotRush=false;
-  const shotDt=shotRush?dt*10:dt;
+  const shotDt=shotRush&&!(save.campaign?.flags.convoyRiding&&missions?.talking)?dt*10:dt;
   if(!missionShot?.waiting)missions?.update(shotDt,missionShot?0:elapsed*hudView.slow);
   if(missions&&save.campaign)lighting.setHour(save.campaign.flags.courierRide?6.2:(6.2+save.campaign.minutes/60)%24);
   if(missionShot){
@@ -782,7 +782,9 @@ function playtestNote(text:string){
   document.body.append(note);setTimeout(()=>note.remove(),1800);
 }
 window.addEventListener("keydown",event=>{
-  if(!playtest&&started&&missionShot&&save.campaign?.flags.poolScene&&!document.querySelector("dialog[open]")&&event.code==="Space"){
+  const campaign=save.campaign,stage=campaign?.steps.raidCheckpoint;
+  const stagedRaid=campaign?.flags.poolScene||stage===RaidStage.Landed||stage===RaidStage.Door;
+  if(!playtest&&started&&missionShot&&(stagedRaid||campaign?.flags.convoyRiding&&missions?.talking)&&!document.querySelector("dialog[open]")&&event.code==="Space"){
     event.preventDefault();event.stopImmediatePropagation();if(!event.repeat&&!missionShot.waiting)missions?.skipLine(false);return;
   }
   if(!playtest||!started||event.repeat||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||map.open||document.querySelector("dialog[open]")||
@@ -804,7 +806,7 @@ window.addEventListener("keydown",event=>{
   if(missionShot){
     // A campaign cutscene: cut the line, stop waiting on the cast, and run the rest of it at ten times speed.
     take();
-    if(save.campaign?.flags.poolScene){
+    if(stagedRaid){
       if(!missionShot.waiting)missions.skipLine(false);
       return;
     }

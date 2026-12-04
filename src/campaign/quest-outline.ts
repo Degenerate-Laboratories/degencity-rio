@@ -31,8 +31,8 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["police:phone","Ícaro’s folder","Copy the folder or leave his phone at the stage."],
     ["police:choice","Ferraz’s parcel","Frame Ícaro or warn him."],["police:report","Report to Pinho","Your evidence and choices determine whether the convoy accepts you."],
     ["police:convoy","Board the raid helicopter","Join on Rua Gustavo Sampaio in Leme by 17:00 on Day 2 or lose the lead."],["police:follow","Watch the column from the door"],
-    ["police:raid","Cover the yard with the Batuque","Hold the trigger to spin up. Release to cool between bursts."],["police:yard","Clear the courtyard on foot"],
-    ["police:boss","Confront Tomé on the terrace"],["police:terrace","Reach Luana on the terrace"],
+    ["police:raid","Cover the yard with the Batuque","Hold the trigger to spin up. Release to cool between bursts."],["police:yard","Land with Pinho"],
+    ["police:boss","Confront Tomé on the terrace"],["police:terrace","Follow Luana to the helipad"],
   ]},
   {name:"Aurélio · Rival crew",rows:[
     ["rival","Meet Aurélio"],["rival:envelope","Deliver Luz’s envelope"],["rival:radio","Collect the radio"],
@@ -40,8 +40,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["rival:rescue","Rescue Aurélio","Save him before the riders finish the ambush or lose his lead."],["rival:ledger","Read the blue ledger"],
     ["rival:vans","Meet the vans","Bring five allies or trade Dani’s packages for a sixth. The vans leave at 20:00 on Day 2."],
     ["assault","Open the east gate"],["rival:kennel","Free Farofa"],["rival:yard","Clear the courtyard"],["rival:boss","Face Tomé on the terrace"],
-    ["rival:annex","Unlock Luana’s door"],
-    ["rival:face","Confront Tomé"],["rival:decision","Luana steps between you","Spare Tomé and take Farofa home, or fire and take the chair."],
+["rival:decision","Luana steps between you","Spare Tomé and take Farofa home, or fire and take the chair."],
   ]},
   {name:"Duda · Independent",rows:[
     ...dispatches.flatMap((job,i):Row[]=>[
@@ -74,17 +73,18 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
     if(step===Step.Convoy&&s.flags.airRaid)return "police:raid";
     if(step===Step.Assault&&s.flags.ridgeFront){
       if(s.flags.tomeYielded)return "police:terrace";
+      if(s.steps.raidCheckpoint===3)return "police:yard";
       return yardSecured(s.steps)?"police:boss":"police:yard";
     }
     return policeStages[step]??"police";
   }
   if(s.track==="rival"){
     if(s.steps.rival===9){
-      if(s.flags.luanaFree&&s.flags.farofaFree)return "rival:face";
+      if(s.flags.luanaFree&&s.flags.farofaFree)return "rival:boss";
       if(s.flags.ridgeEast){
         if(!s.flags.farofaFree)return "rival:kennel";
         if(!yardSecured(s.steps))return "rival:yard";
-        return s.flags.tomeKey?"rival:annex":"rival:boss";
+        return "rival:boss";
       }
     }
     return rivalStages[s.steps.rival??0]??"rival:decision";

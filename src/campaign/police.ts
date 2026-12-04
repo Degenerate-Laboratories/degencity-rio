@@ -1,5 +1,8 @@
 import {standoffDirector} from "./standoff";
-import {landing,RaidStage} from "./raid-checkpoint";
+import {campaignPerformance} from "../story/performance";
+import {syllable} from "./voice";
+import {CastPerson} from "../client/cast-person";
+import {landing,poolDoor,RaidStage} from "./raid-checkpoint";
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 import { compoundObjective, terrace, yardSecured } from "./compound";
@@ -26,6 +29,31 @@ function closeFile(ctx: CampaignContext) {
 /** Bastos asks Léo to spy on an invented march over beach-kiosk licence renewals. */
 export function createPoliceRoute(): MissionRoute {
   const world=createPoliceWorld(),pool=standoffDirector();
+  let escort:CastPerson|undefined;
+  function dismissEscort(){escort?.dispose();escort=undefined;}
+  function escortShot(c:CampaignContext,at:Place,door:boolean){
+    dismissEscort();
+    const speaker=door?"Léo":"Pinho";
+    escort=new CastPerson(door?"leo":"police-1","finale",c.scene);
+    const x=at.x+(door?1.4:-1.55),z=at.z+.45,y=c.ground(x,z);
+    escort.face=escort.forced=true;escort.gesture=door?"look":"idle";
+    escort.root.position.set(x,y,z);escort.root.rotation.y=door?-.7:1.4;
+    campaignPerformance([escort],escort,escort,()=>syllable(speaker));
+    c.shot({x:x+(door?-2.2:1.8),y:y+1.58,z:z+1.35},{x,y:y+1.35,z},Infinity,
+      ()=>escort?.actor?.root.visible?"ready":escort?.failedLoads?"failed":"loading",true);
+  }
+  function radioOnLanding(c:CampaignContext){
+    escortShot(c,landing,false);
+    c.say("Pinho","Boots down. I’ve got Farofa’s side. Go find Luana.","POLICE");
+    c.cue?.(done=>{c.state.flags.heardOnPad=true;c.endShot?.();c.save();done();});
+  }
+  function followEscort(c:CampaignContext){
+    c.travel(poolDoor,Math.PI);
+    c.state.steps.raidCheckpoint=RaidStage.Door;c.save();
+    escortShot(c,poolDoor,true);
+    c.say("Léo","Let me get a closer look on foot.");
+    c.cue?.(done=>{dismissEscort();c.endShot?.();done();pool.approach(c);});
+  }
   function startDeparture(ctx:CampaignContext) {
     // ponytail: the flag keeps its old name; it now only marks that the finale has begun.
     ctx.state.flags.gondolaChase=true;
@@ -60,11 +88,11 @@ export function createPoliceRoute(): MissionRoute {
     }
   }
   function arrive(c:CampaignContext){
-    const f=c.state.flags;f.convoyRiding=false;f.airRaid=false;c.raidTargets=undefined;c.endShot?.();
+    const f=c.state.flags;f.convoyRiding=false;f.airRaid=false;c.raidTargets=undefined;world.disembark();c.endShot?.();
     c.state.steps.raidCheckpoint=RaidStage.Landed;
     c.travel(landing,landing.yaw);c.arm?.();
-    c.say("Pinho","Boots down. I’ve got Farofa’s side. Go find Luana.","POLICE");
     advance(c,Step.Assault);
+    radioOnLanding(c);
   }
   function action(at:Place,label:string,use:(ctx:CampaignContext)=>void,radius=3):MissionAction {
     return {at,label,use,radius};
@@ -211,6 +239,8 @@ export function createPoliceRoute(): MissionRoute {
         if(ctx.state.flags.convoyRiding)return; // The door seat owns movement and input.
         return action(world.boardAt(),"Take the helicopter door seat",c=>{board(c);c.save();},8);
       case Step.Assault:if(ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return;
+        if(ctx.state.steps.raidCheckpoint===RaidStage.Landed&&!ctx.state.flags.tomeYielded)
+          return action(landing,"Follow Pinho to Tomé’s pool door",followEscort,4);
         return ctx.state.flags.tomeYielded
         ?action(terrace,"Reach Luana on the terrace",startDeparture,7):yardSecured(ctx.state.steps)?pool.action:compoundObjective(ctx);
       case Step.Betrayal:case Step.Flight:case Step.Party:return;
@@ -278,8 +308,12 @@ export function createPoliceRoute(): MissionRoute {
         ctx.say("Pilot","I’ll circle. Keep the yard in the door.","POLICE");ctx.save();
       }
       if(f.airYardClear&&!ctx.scenePending&&(ctx.state.steps.raidDescent??0)>=6)arrive(ctx);}
-    if(s===Step.Assault&&!f.tomeYielded&&yardSecured(ctx.state.steps))pool.approach(ctx);
+    if(s===Step.Assault&&!f.tomeYielded&&yardSecured(ctx.state.steps)){
+      if(ctx.state.steps.raidCheckpoint===RaidStage.Landed){
+        if(!f.heardOnPad&&!escort&&!ctx.scenePending)radioOnLanding(ctx);
+      }else pool.approach(ctx);
+    }
     if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Gustavo Sampaio","One hour until Ferraz pulls out. Decide now, Léo.");}
   }
-  return {objective,actions:alternatives,update,fired,film:world.film,blocks:world.blocks,heightAt:world.heightAt,dispose(){pool.dispose();world.dispose();}};
+  return {objective,actions:alternatives,update,fired,film:world.film,blocks:world.blocks,heightAt:world.heightAt,dispose(){dismissEscort();pool.dispose();world.dispose();}};
 }

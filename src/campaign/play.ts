@@ -36,7 +36,8 @@ export function startCampaign(h:Hooks) {
   const routesById:Record<Track,MissionRoute>={police:createPoliceRoute(),rival:createRivalRoute(),money:createMoneyRoute()};
   const warning=ridgeWarning(),clues=createClues(),compound=createCompound(),gondola=gondolaFinale(), systems=[clues,compound,...Object.values(routesById)];
   type Line={who:string;text:string;channel?:RadioChannel;run?:undefined}|{run:(done:()=>void)=>void};
-  const queued:Line[]=[],phoneLines:Line[]=[];
+  const queued:Line[]=[...(h.current().raidRadio??[])],phoneLines:Line[]=[];
+  let spoken:Line|undefined;
   let holding=false,closeClip:(()=>void)|undefined; // a cue in progress, and the clip on screen
   let recordingCall=false,waitingReply=false;
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
@@ -48,7 +49,10 @@ export function startCampaign(h:Hooks) {
   const state=()=>h.current();
   function say(who:string,text:string,channel?:RadioChannel){
     if(!text)return;
-    (recordingCall?phoneLines:queued).push({who,text,channel});
+    if(!recordingCall&&channel&&state().flags.convoyRiding){
+      const transmission={who,text,channel};
+      (state().raidRadio??=[]).push(transmission);queued.push(transmission);
+    }else (recordingCall?phoneLines:queued).push({who,text,channel});
   }
   function speak(who:string,text:string,channel?:RadioChannel){
     const words=text.split(/\s+/).length;
@@ -70,6 +74,7 @@ export function startCampaign(h:Hooks) {
     },
     shot(from,to,seconds,asset,sceneryOnly){calls.interrupt();h.shot(from,to,seconds,asset,sceneryOnly);},
     cue(run){queued.push({run});},
+    holdShot(seconds){queued.push({run(done){talking=seconds;done();}});},
     clip(src,text){queued.push({run(done){
       h.pause(true);
       closeClip=playClip(src,text,{muted:h.soundEnabled?.()===false,onDone(){closeClip=undefined;h.pause(false);done();}});
@@ -288,7 +293,14 @@ export function startCampaign(h:Hooks) {
     if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
-      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0)h.caption("","");}
+      if(talking>0){
+        talking-=calls.connected?Math.max(dt,elapsed):dt;
+        if(talking<=0){
+          h.caption("","");
+          if(spoken&&s.raidRadio?.[0]===spoken){s.raidRadio.shift();h.write();}
+          spoken=undefined;
+        }
+      }
       // Cues between lines run in order; one that has not called done yet holds the lines behind it.
       while(talking<=0&&!holding&&!menu.open&&!h.shotWaiting?.()&&lines[0]?.run){
         const {run}=lines.shift() as {run:(done:()=>void)=>void};
@@ -297,7 +309,7 @@ export function startCampaign(h:Hooks) {
       }
       if(talking<=0&&!menu.open&&!h.shotWaiting?.()&&!calls.ringing&&!holding){
         const line=lines[0];
-        if(line&&!line.run){lines.shift();speak(line.who,line.text,line.channel);}
+        if(line&&!line.run){lines.shift();spoken=line;speak(line.who,line.text,line.channel);}
         else if(calls.connected&&!waitingReply)calls.finish();
       }
     }

@@ -22,6 +22,10 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   const entries=(n:unknown)=>Object.entries(n&&typeof n==="object"?n:{});
   for(const [k,b] of entries(v.flags))if(typeof b==="boolean")s.flags[k]=b;
   for(const [k,b] of entries(v.steps))if(typeof b==="number"&&Number.isFinite(b))s.steps[k]=b;
+  if(s.track==="police"&&s.flags.convoyRiding&&Array.isArray(v.raidRadio)){
+    s.raidRadio=v.raidRadio.filter(line=>line&&typeof line.who==="string"&&typeof line.text==="string"&&
+      (line.channel==="POLICE"||line.channel==="CORUJAS"));
+  }
   s.clues=Array.isArray(v.clues)?v.clues.filter(n=>typeof n==="string"):[];
   for(const [k,n] of entries(v.notes))if(typeof n==="string")s.notes![k]=n;
   for(const [id,label] of entries(v.decisions))if(typeof label==="string"){

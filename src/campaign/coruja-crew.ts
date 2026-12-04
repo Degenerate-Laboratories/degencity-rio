@@ -7,7 +7,7 @@ import type { CampaignContext, Place } from "./types";
 
 export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean };
 // The marked outdoor posts cover the yard. The house and Tomé stay for the terrace assault.
-const exposed=new Set(["bell","cars","yard","hall","tower","approach-left","approach-right","roof-lookout"].map(n=>"ridge-"+n));
+const exposed=new Set(["bell","cars","yard","hall"].map(n=>"ridge-"+n));
 export const airDefender=(post:GuardPost)=>!!post.hunt||exposed.has(post.key);
 const markerShape=new T.ConeGeometry(.36,.62,4).rotateZ(Math.PI);
 const markerInk=new T.MeshBasicMaterial({color:0xffcf71,toneMapped:false});

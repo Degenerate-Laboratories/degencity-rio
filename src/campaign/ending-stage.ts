@@ -90,7 +90,7 @@ function block(id:string,p:number,speaker:string,time=0):Shot{
   }
 }
 
-function disposeObject(root:T.Object3D) {
+export function disposeObject(root:T.Object3D) {
   const maps=new Set<T.Texture>(), mats=new Set<T.Material>(), geos=new Set<T.BufferGeometry>();
   root.traverse(n=>{if(n instanceof T.Mesh){geos.add(n.geometry);for(const mat of [n.material].flat())mats.add(mat);}});
   for(const mat of mats){for(const x of Object.values(mat))if(x instanceof T.Texture)maps.add(x);mat.dispose();}
@@ -98,7 +98,7 @@ function disposeObject(root:T.Object3D) {
 }
 
 const gltf=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-async function dogActor(){
+export async function dogActor(){
   const asset=await gltf.loadAsync(dogUrl),root=new T.Group();root.add(asset.scene);
   const mixer=new T.AnimationMixer(asset.scene);
   const idle=mixer.clipAction(asset.animations.find(c=>c.name==="idle-breathing")!);
@@ -136,6 +136,20 @@ async function dogActor(){
   },dispose(){mixer.stopAllAction();disposeObject(root);}};
 }
 
+export async function prepareDogBed(bed:T.Group,disposed:()=>boolean){
+  const [a,b]=await Promise.all([gltf.loadAsync(bedUrl),gltf.loadAsync(bowlsUrl)]);
+  if(disposed()){disposeObject(a.scene);disposeObject(b.scene);return;}
+  a.scene.scale.setScalar(1.86);a.scene.position.set(2.12,0,1.44);a.scene.rotation.y=-.27;
+  b.scene.position.set(.48,0,2.20);bed.add(a.scene,b.scene);
+  const dish=new T.Mesh(new T.SphereGeometry(.092,16,8),new T.MeshStandardMaterial({color:0x936749,roughness:.97}));
+  // Sit an uneven mound in the nearer of the two enamel bowls.
+  b.scene.updateWorldMatrix(true,true);let shell:T.Object3D|undefined;
+  b.scene.traverse(o=>{if(!shell&&o instanceof T.Mesh&&/food.*(steel|interior)/i.test(o.name))shell=o;});
+  shell??=b.scene.getObjectByProperty("isMesh",true);
+  if(shell){const box=new T.Box3().setFromObject(shell);box.getCenter(dish.position);dish.position.y=box.max.y-.014;bed.worldToLocal(dish.position);}
+  else dish.position.set(.37,.077,2.2);
+  dish.scale.set(1,.32,1);bed.add(dish);
+}
 function handProps(){
   const group=new T.Group(), cash=new T.Group(),keys=new T.Group(),phone=new T.Group(),glass=new T.Group();
   const metal=new T.MeshStandardMaterial({color:0xd7ae5c,metalness:.64,roughness:.26});
@@ -223,27 +237,13 @@ export async function createEndingStage(canvas:HTMLCanvasElement) {
       built.group.visible=false;scene.add(built.group);world.set(kind,built);
     })().catch(e=>{setJobs.delete(kind);throw e;});setJobs.set(kind,job);return job;
   }
-  async function prepareBed(){
-    const [a,b]=await Promise.all([gltf.loadAsync(bedUrl),gltf.loadAsync(bowlsUrl)]);
-    if(disposed){disposeObject(a.scene);disposeObject(b.scene);return;}
-    a.scene.scale.setScalar(1.86);a.scene.position.set(2.12,0,1.44);a.scene.rotation.y=-.27;
-    b.scene.position.set(.48,0,2.20);bed.add(a.scene,b.scene);
-    const dish=new T.Mesh(new T.SphereGeometry(.092,16,8),new T.MeshStandardMaterial({color:0x936749,roughness:.97}));
-    // Sit an uneven mound in the nearer of the two enamel bowls.
-    b.scene.updateWorldMatrix(true,true);let shell:T.Object3D|undefined;
-    b.scene.traverse(o=>{if(!shell&&o instanceof T.Mesh&&/food.*(steel|interior)/i.test(o.name))shell=o;});
-    shell??=b.scene.getObjectByProperty("isMesh",true);
-    if(shell){const box=new T.Box3().setFromObject(shell);box.getCenter(dish.position);dish.position.y=box.max.y-.014;}
-    else dish.position.set(.37,.077,2.2);
-    dish.scale.set(1,.32,1);bed.add(dish);
-  }
   async function prepare(ids:string[]){
     if(disposed)throw Error("Ending stage was disposed.");
     const sets=new Set<SetName>(),models=new Set<string>();let needsDog=false;
     for(const id of ids){const b=trackSets(id);for(const s of b.sets)sets.add(s);for(const a of b.cast)models.add(a);needsDog||=b.dog;}
     const jobs=[...sets].map(prepareWorld);
     if(needsDog){dogReady??=dogActor().then(h=>{if(disposed){h.dispose();return;}hound=h;h.root.visible=false;scene.add(h.root);}).catch(e=>{dogReady=undefined;throw e;});jobs.push(dogReady);}
-    if(ids.includes("rival-chair")){bedReady??=prepareBed().catch(e=>{bedReady=undefined;throw e;});jobs.push(bedReady);}
+    if(ids.includes("rival-chair")){bedReady??=prepareDogBed(bed,()=>disposed).catch(e=>{bedReady=undefined;throw e;});jobs.push(bedReady);}
     const pending=[...models];const worker=async()=>{while(pending.length)await prepareActor(pending.pop()!);};
     await Promise.all([...jobs,...Array.from({length:Math.min(3,pending.length)},worker)]);
     if(disposed)throw Error("Ending stage was disposed.");

@@ -62,7 +62,7 @@ export function restartPlaytest(){
 export const testStarts:[string,string][]=[
   ["dawn","Dawn · Nando at the motorcycle"],["crash","The visor at the first bend"],["leads","Choose a lead"],["ridge","Scout Alto da Coruja"],
   ["police","Police · Ferraz at DOPA Posto 6"],["police:cell","Police · the holding cell"],["march","Police · the march"],
-  ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · helicopter muster"],["police:raid","Police · door gun at the gate"],["police:yard","Police · courtyard on foot"],
+  ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · helicopter muster"],["police:raid","Police · door gun at the gate"],["police:yard","Police · helipad landing"],
   ["rival","Rival · Aurélio’s bar"],["rival:suv","Rival · the stalled SUV"],["rival:ledger","Rival · the blue ledger"],
   ["rival:vans","Rival · the crew vans"],["assault","Rival · the east gate"],
   ["dispatch","Money · Duda’s first parcel"],["money:last-run","Money · the fourth run"],["buyback","Money · call Tomé"],
