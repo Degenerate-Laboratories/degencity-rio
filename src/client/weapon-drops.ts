@@ -15,21 +15,26 @@ export function createWeaponDrops(scene:T.Scene,take:(weapon:WeaponId)=>void){
   const ringShape=new T.RingGeometry(.22,.5,28).rotateX(-Math.PI/2);
   const at=new T.Vector3();
   function remove(i:number){const d=drops[i];d.root.removeFromParent();d.ring.removeFromParent();drops.splice(i,1);}
-  function drop(person:CastPerson,weapon:WeaponId){
+  function place(weapon:WeaponId,ground:{x:number;y:number;z:number},angle:number){
     if(drops.length>=MAX)remove(0);
-    person.root.getWorldPosition(at);
-    const a=Math.random()*Math.PI*2,x=at.x+Math.cos(a)*.6,z=at.z+Math.sin(a)*.6;
-    const root=new T.Group();root.add(createWeaponArt(weapon));root.position.set(x,at.y+.12,z);root.rotation.set(0,a,Math.PI/2);
-    const ring=new T.Mesh(ringShape,glow);ring.position.set(x,at.y+.03,z);
+    const {x,y,z}=ground;
+    const root=new T.Group();root.add(createWeaponArt(weapon));root.position.set(x,y+.12,z);root.rotation.set(0,angle,Math.PI/2);
+    const ring=new T.Mesh(ringShape,glow);ring.position.set(x,y+.03,z);
     scene.add(root,ring);drops.push({weapon,root,ring,age:0,spin:Math.random()*6});
   }
   return {
+    place,
     /** Each frame: new bodies drop their guns; Léo takes one within `reach` of `player` (0 for none). */
     update(dt:number,player:{x:number;y:number;z:number},reach:number){
       for(const p of people){
         const weapon=armed[p.kind];
         if(!weapon||seen.has(p))continue;
-        if(p.health<=0||p.ped?.state==="down"){seen.add(p);if(p.root.visible)drop(p,weapon);}
+        if(p.health<=0||p.ped?.state==="down"){seen.add(p);if(p.root.visible){
+          p.root.getWorldPosition(at);
+          const angle=Math.random()*Math.PI*2;
+          at.x+=Math.cos(angle)*.6;at.z+=Math.sin(angle)*.6;
+          place(weapon,at,angle);
+        }}
       }
       for(let i=drops.length;i--;){
         const d=drops[i];d.age+=dt;

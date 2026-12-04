@@ -260,3 +260,8 @@ check-campaign:
 	node scripts/check-campaign-money.mjs $(BASE)
 	node scripts/check-campaign-police.mjs $(BASE)
 	node scripts/check-campaign-rival.mjs $(BASE)
+
+# Capture every loadout in the city and check the hunting rifle through player input.
+.PHONY: check-city-armory
+check-city-armory:
+	node scripts/check-city-armory.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT)) $(ARGS)
