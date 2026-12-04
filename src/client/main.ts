@@ -17,7 +17,7 @@ import {gateBell,siteDistance} from "../world/coruja-site";
 import {stationAddress,stationKerb} from "../world/praia-vermelha";
 import {atStationEntrance,baseStationHeight,mountainStationName} from "../world/bondinho";
 import {compoundLocation,raidMusterStreet} from "../campaign/place-names";
-import {muster} from "../campaign/police-places";
+import {aircraftStandOccupied,muster} from "../campaign/police-places";
 import {region} from "../world/regional";
 import {BORE} from "../world/road-grade";
 import {bootDone} from "../world/booted";
@@ -468,7 +468,7 @@ async function flyReview(){
   hidden.forEach(o=>o.visible=false);
   const hudHidden=el("hud").hidden;
   el("hud").hidden=true;
-  flight=reviewHelicopter(scene,camera,model.scene,controller.state,
+  flight=reviewHelicopter(scene,camera,model,controller.state,
     (x,z)=>Math.max(groundHeightAt(x,z),region.flightFloor(x,z),compoundRoof(x,z)??-Infinity),(x,z,yaw)=>{
     if(story?.watching||missionShot||missions?.busy||controller.state.mode==="drive")return false;
     if(region.isOcean(x,z)||!details.surface.canMove(x,z,.7,false)||compoundBlocks(x,z,.7)||missions?.blocks(x,z,.7))return false;
@@ -945,7 +945,7 @@ async function boot() {
     gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&(!!fleet?.current.skin&&!fleet.current.personal),health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.hide()??false,saved:keep,look:()=>save.look||"leo",camera});
   jobs.armaria=venues.spots.gun;jobs.paint=venues.spots.paint;jobs.dress();
   const start=region.spawn("lapa");details.stream(start.x,start.z);
-  traffic=createTraffic(region,details.surface,start,region.car("lapa"));scene.add(traffic.group);
+  traffic=createTraffic(region,{groundHeight:details.surface.groundHeight,canMove:(x,z,r,d)=>!aircraftStandOccupied(save.campaign,x,z)&&details.surface.canMove(x,z,r,d)},start,region.car("lapa"));scene.add(traffic.group);
   // The city car is one of the driving gym's race cars on real physics: /?car=<id> picks which, /?car=hatch keeps
   // the original hatchback with no physics world, street life, gun or heat.
   const wanted=new URLSearchParams(location.search).get("car")??"trovao",raceId=wanted==="hatch"?(campaign?"trovao":null):wanted;
