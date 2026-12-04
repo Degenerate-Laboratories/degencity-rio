@@ -42,6 +42,10 @@ try {
         return gun.weapons()[gun.held].id;
       },id);
       assert.equal(selected,id==="sidearm"?"pistol":id);
+      await page.waitForFunction(()=>{
+        const g=window.__gun;
+        return document.querySelector("#weapon small")?.textContent.endsWith(g.weapons()[g.held].name);
+      });
       await frames(4);
       if(!baseline) await page.evaluate(id=>{
         const muzzle=window.__camera.getObjectsByProperty("name","court-muzzle").find(n=>n.parent.visible);
