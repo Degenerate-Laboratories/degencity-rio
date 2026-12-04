@@ -191,7 +191,7 @@ function workshop(print:boolean):Room{
   const door=print?-3:0,wide=2.15,accent=print?0x863f3a:0x376457;
   const name=print?"GRÁFICA DA BETE":"RÁDIOS SABIÁ",paper=print?"#71362f":"#234f48";
   return {...site,name,zone:"copa",y:print?7.61:4.39,door,wide,shell:(print?48.8:41.5)-5.05,seed:hash(site.way),dot:paper,spots:{},
-    guests:[{id:print?"bia":"city-boteco",kind:"staff",role:print?"bete":"sabia",x:door+.45,z:-1.78,yaw:0,seed:print?27:45}],
+    guests:[{id:print?"dona-bete":"sabia",kind:"staff",speaker:print?"Dona Bete":"Sabiá",role:print?"bete":"sabia",x:door+.45,z:-1.78,yaw:0,seed:print?27:45}],
     lights:[[door,2.95,-.25,0xffe7c6,28,7],[door,3.05,-3.5,0xffdaab,18,6],[print?5:3,3.15,f-1,0xffefd3,24,8]],
     build(k){
       k.box(cream,0,-.58,0,w,1.16,d);k.floor(0,0,w,d,0);tile(k,w,d);
@@ -248,7 +248,7 @@ function workshop(print:boolean):Room{
 
 // The same mapped concession and parasol setting as the waterfront instances. An open serving aisle replaces its solid core.
 const kiosk:Room={...lunchKiosk,name:"Quiosque da Volta",bare:true,w:5.4,d:5.1,y:3.77,door:.65,wide:1.8,shell:0,seed:1108187508,dot:"#45827d",spots:{},
-  guests:[{id:"city-motoboy",kind:"staff",x:1.66,z:-.45,yaw:-1.16,seed:16,role:"courier"},{id:"local-mate-vendor",kind:"staff",x:-.9,z:-1.62,yaw:.35,seed:6}],
+  guests:[{id:"crew-motoboy",kind:"staff",speaker:"Courier",x:1.66,z:-.45,yaw:-1.16,seed:16,role:"courier"},{id:"local-mate-vendor",kind:"staff",x:-.9,z:-1.62,yaw:.35,seed:6}],
   lights:[[0,2.6,-.5,0xffe8c4,14,5]],build(k){
     k.box(0xb7afa0,0,-.16,0,5.4,.32,5.1);k.floor(0,0,5.4,5.1,0);tile(k,5.4,5.1);
     const roof=k.custom(new T.ConeGeometry(3.97,1.06,8,1,true),new T.MeshStandardMaterial({color:0x538f86,flatShading:true,roughness:.78,side:T.DoubleSide}),0,3.38,0);roof.rotation.y=Math.PI/8;

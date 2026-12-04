@@ -25,5 +25,9 @@ dialog.ending-film {
 dialog.campaign-clip { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
   background: #000; color: #fff8ea; display: grid; place-items: center; outline: none; }
 .campaign-clip::backdrop { background: #000; }
+/* In and out through black, so a clip reads as a cut in the film and not a glitch. */
+dialog.campaign-clip, .campaign-clip::backdrop { animation: clip-in .35s ease-out; }
+dialog.campaign-clip.out, .campaign-clip.out::backdrop { opacity: 0; transition: opacity .35s ease-in; }
+@keyframes clip-in { from { opacity: 0; } }
 .campaign-clip video { width: 100%; height: 100%; object-fit: contain; }
 .campaign-clip p { font: 500 clamp(18px, 2.6vw, 30px)/1.4 system-ui, sans-serif; letter-spacing: .06em; max-width: 46rem; text-align: center; }

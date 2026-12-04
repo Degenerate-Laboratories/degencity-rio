@@ -9,6 +9,7 @@ import {facadeMaterial} from "../world/city-materials";
 import {Faces} from "../world/regional-city";
 import {region} from "../world/regional";
 import {getDistrict,type DistrictId} from "../world/geography";
+import {rivalFace} from "../campaign/rival-face";
 import {CastPerson,type Pose} from "./cast-person";
 import {flags} from "../content/flags";
 import {copaWorkrooms} from "./copa-workrooms";
@@ -18,7 +19,7 @@ export {casa,casaProps} from "./casa";
 
 type Spot={x:number;z:number};
 type Rect={x:number;z:number;w:number;d:number};
-type Guest={id:string;kind:string;x:number;z:number;yaw:number;seed:number;role?:string;night?:boolean;pose?:Pose};
+type Guest={id:string;kind:string;x:number;z:number;yaw:number;seed:number;role?:string;speaker?:string;night?:boolean;pose?:Pose};
 /**
  * A room in its own frame: footprint `w` × `d` round the origin, roofed, with the doorway in its +z wall at x =
  * `door`, `wide` across; `y` its floor in the world; `shell` the height of the plain storeys over the ground floor;
@@ -111,9 +112,9 @@ const farol:Room={name:"Farol do Lido",...lidoSite,y:3.8,w:25,d:17,door:0,wide:3
   lights:[[-5,2.9,-.8,0xffc07a,18,7],[4.5,2.9,0,0xfff0d8,19,7.5],[0,1.9,10.6,0xffb066,18,14]],
   spots:{duda:[2.6,-3.1],meal:[-6.9,1.6]},
   guests:[
-    {id:"beach-grandma",kind:"staff",role:"luz",x:6.6,z:-5.99,yaw:0,seed:19},
+    {id:"luz",kind:"staff",role:"luz",speaker:"Luz",x:6.6,z:-5.99,yaw:0,seed:19},
     {id:"city-boteco",kind:"staff",x:2.6,z:-4.3,yaw:0,seed:5,role:"duda"},
-    {id:"city-motoboy",kind:"staff",role:"farolRunner",x:-4.85,z:12.42,yaw:-.28,seed:29},
+    {id:"crew-boteco",kind:"staff",role:"farolRunner",speaker:"Gil do Farol",x:-4.85,z:12.42,yaw:-.28,seed:29},
     {id:"city-busdriver",kind:"staff",x:-10.4,z:-.6,yaw:Math.PI/2,seed:10},
     {id:"city-office",kind:"plaza",x:-7.2,z:-3.1,yaw:-Math.PI/2,seed:3},
     {id:"local-arpoador-uncle",kind:"plaza",x:-7.2,z:-1.7,yaw:-Math.PI/2-.3,seed:21},
@@ -575,7 +576,7 @@ const closed=(r:Room)=>!flags.clubs&&(r===venus||r===orion);
 // Under a room put up where the ground ran uneven, the ground is levelled to the street (regional.ts pads).
 for(const r of rooms)if(r.level)region.pads.push({x:r.x,z:r.z,...r.level,level:true});
 
-export function createInteriors(hooks:{ground(x:number,z:number):number;night():number}){
+export function createInteriors(hooks:{ground(x:number,z:number):number;night():number;awayAtMuster():readonly string[]}){
   const group=new T.Group();group.name="Indoor venues";
   // A fixed pool of shadowless lights, always in the scene and moved to the nearest room: the light count never
   // changes, so no material recompiles. Unlit rooms keep them at zero.
@@ -617,13 +618,15 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
   /** The room whose footprint holds this point. */
   const inside=(x:number,z:number)=>placed.find(p=>near(p,x,z,0)&&p.within(p.local(x,z)));
 
+  let away:readonly string[]=[];
   function gather(p:typeof placed[number]){
     const night=hooks.night()>.5;p.dark=night;
-    p.people=p.room.guests.filter(g=>!closed(p.room)&&(!g.night||night)).map(g=>{
+    p.people=p.room.guests.filter(g=>!closed(p.room)&&!away.includes(g.id)&&(!g.night||night)).map(g=>{
       const person=new CastPerson(g.id,g.kind,p.fit.group,g.seed),at=p.world(g.x,g.z);
       person.root.position.set(g.x,(p.fit.heightAt(at.x,at.z)??hooks.ground(at.x,at.z))-p.room.y,g.z);person.root.rotation.y=g.yaw;
       if(g.role)person.root.userData.role=g.role;
       if(g.pose)person.pose=g.pose;
+      if(g.speaker)rivalFace(person,g.speaker);
       return person;
     });
   }
@@ -700,6 +703,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
     cut:(ax:number,az:number,bx:number,bz:number)=>wallSpan(ax,az,bx,bz)?.enter,
     update(dt:number,s:Spot,quiet:boolean,view:Spot=s){
       time+=dt;
+      const previousAway=away;away=hooks.awayAtMuster();
       let best:typeof placed[number]|undefined,bestD=120;
       for(const p of placed){
         const d=Math.hypot(s.x-p.room.x,s.z-p.room.z);
@@ -711,6 +715,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
         // Its furnishings only from as near as its people are about, past which walls, blinds and glass hide them.
         p.inner.visible=d<120;
         if(d<120)p.room.tick?.(dt,s);
+        if(p.people&&away!==previousAway&&p.room.guests.some(g=>away.includes(g.id)!==previousAway.includes(g.id)))scatter(p);
         if(!quiet&&!p.people&&d<120)gather(p);
         else if(p.people&&(quiet||d>160||(hooks.night()>.5)!==p.dark&&d>60))scatter(p);
         if(d<bestD){best=p;bestD=d;}

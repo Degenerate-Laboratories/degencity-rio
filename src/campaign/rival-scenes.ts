@@ -1,3 +1,4 @@
+import {rivalFace} from "./rival-face";
 import {CastPerson} from "../client/cast-person";
 import {barCounter,barMark,ledgerDesk} from "./rival-places";
 import {seatLift,boreYaw,driverSeat,tunnel,tunnelMark} from "./rival-ambush";
@@ -18,9 +19,12 @@ export function rivalScenes(){
   let rescuing=false;
   let actors:{leo:CastPerson;boss:CastPerson}|undefined;
   function place(c:CampaignContext,leo:Place,boss:Place){
-    actors??={leo:new CastPerson("leo","campaign",c.scene,5),boss:new CastPerson("local-arpoador-uncle","rival ally",c.scene,33)};
+    if(!actors){
+      actors={leo:new CastPerson("leo","campaign",c.scene,5),boss:new CastPerson("aurelio","rival ally",c.scene,33)};
+      rivalFace(actors.boss,leader);rivalFace(actors.leo,"Léo");
+    }
     for(const [p,at,other] of [[actors.leo,leo,boss],[actors.boss,boss,leo]] as const){
-      p.face=true;p.root.position.set(at.x,c.ground(at.x,at.z),at.z);
+      p.root.position.set(at.x,c.ground(at.x,at.z),at.z);
       p.root.rotation.y=Math.atan2(other.x-at.x,other.z-at.z);
     }
     return actors;

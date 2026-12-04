@@ -20,7 +20,7 @@ import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { fetchDog, waitForDog } from "./fetch";
 import { berthPoint, yachtDeckHeight } from "../world/marina-shore";
 import type { CampaignContext, Place, ShotAsset } from "./types";
-import { cell, firstPost, helicopterDoor, marchLength, marchPosition, marchStart, muster, policePad, policeStation, rally, secondPost, supportVan } from "./police-places";
+import { cell, firstPost, helicopterDoor, marchLength, marchPosition, marchStart, muster, policePad, policeTouchdown, policeStation, rally, secondPost, supportVan } from "./police-places";
 
 type Set = ReturnType<VenueKit["finish"]>;
 type Prop = Pick<Set,"group"|"dispose">;
@@ -343,7 +343,8 @@ export function createPoliceWorld(){
       airFocus.z=T.MathUtils.lerp(airFocus.z,lead.z,follow);
     }
     if(descent){
-      airPos.lerp(new T.Vector3(policePad.x,ctx.ground(policePad.x,policePad.z)+1.36,policePad.z),descent);
+      airFocus.lerp(new T.Vector3(policeTouchdown.x,airFocus.y,policeTouchdown.z+20),descent);
+      airPos.lerp(new T.Vector3(policeTouchdown.x,ctx.ground(policeTouchdown.x,policeTouchdown.z)+1.36,policeTouchdown.z),descent);
     }
     aircraft??=raidHelicopter(ctx);aircraft.update(ctx,dt,airPos,airFocus,aboard);
     if(f.airRaid){
@@ -385,7 +386,7 @@ export function createPoliceWorld(){
     }else if(!aboard&&squad){squad.dispose();squad=undefined;}
   }
   function ensureHeli(ctx:CampaignContext){
-    if(!chopper){chopper=airframe(true);ctx.scene.add(chopper.g);}
+    if(!chopper){chopper=airframe(true);chopper.rotorBlur(1);ctx.scene.add(chopper.g);}
     return chopper;
   }
   function positionCast(ctx:CampaignContext,id:string,x:number,y:number,z:number,yaw:number,pose:Pose="idle"){
@@ -418,9 +419,9 @@ export function createPoliceWorld(){
           dog=bringFarofa(ctx,{x:pad.x-6.25,y:ctx.ground(pad.x,pad.z),z:pad.z+.5},false);
           padVan=vehicleSet(ctx,{x:pad.x-6.4,z:pad.z-5.1},"armour",Math.PI);
         }
-        const y=ctx.ground(pad.x,pad.z),h=ensureHeli(ctx);
-        h.g.position.set(pad.x,y+1.4,pad.z);h.g.rotation.y=-.45;
-        h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;
+        const h=ensureHeli(ctx);
+        h.g.position.set(policeTouchdown.x,ctx.ground(policeTouchdown.x,policeTouchdown.z)+1.36,policeTouchdown.z);h.g.rotation.y=-Math.PI/2;
+        h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;h.beacons.forEach((m,i)=>m.visible=Math.floor(t*4+i)%2===0);
         if(id==="police-van"&&dogWalk&&mixer&&!mixer.existingAction(dogWalk)?.isRunning()){mixer.stopAllAction();mixer.clipAction(dogWalk).play();}
         padScene.shot(id.slice(7),cut,mouth,t,dog,farofa);
       }else if(id==="police-arrest"||id==="police-cell"){
@@ -472,14 +473,15 @@ export function createPoliceWorld(){
   function clearEnding(){
     ++dogTake;farofa?.removeFromParent();mixer?.stopAllAction();farofa=undefined;mixer=undefined;
     for(const a of finalCast)a.dispose();finalCast=[];
-    if(chopper){chopper.g.removeFromParent();chopper.g.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});chopper.parts.forEach(m=>m.dispose());chopper=undefined;}
+    if(chopper){chopper.dispose();chopper=undefined;}
   }
   /** The ride is over: the gate is down and the column has pulled up behind the tank. */
   function convoyReady(ctx:CampaignContext){
     return !!convoyPath&&!!ctx.state.flags.gateCrushed&&(ctx.state.steps.policeConvoyDistance??0)>=convoyPath.length;
   }
-  return {organiser,update,disembark:clearConvoy,convoyReady,boardAt,gateAt:()=>(convoyPath??=motorPoolRoute()).gate,stationShot,stationRelease,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,film,
+  return {roadUsers:(out:Pick<T.Vector3,"x"|"y"|"z">[])=>aircraft?.roadUsers(out),organiser,update,disembark:clearConvoy,convoyReady,boardAt,gateAt:()=>(convoyPath??=motorPoolRoute()).gate,stationShot,stationRelease,hurtStaff:()=>station?.staff.some(person=>person.health<100)??false,film,
     blocks(x:number,z:number,r:number){
+      if(aircraft?.blocks(x,z,r))return true;
       if(!station)return false;
       const door=station.door.group.position;
       return station.built.blocks(x,z,r) || (Math.abs(x-policeStation.x-door.x)<cellGate.width/2+r && Math.abs(z-policeStation.z-door.z)<.04+r);
@@ -491,7 +493,7 @@ export function createPoliceWorld(){
 
 // The column, nose first: how far each vehicle runs behind the tank's nose. The squad pickup is third.
 const columnOrder:[VehicleKind,number][]=[["tank",0],["armour",13],["squad",25],["armour",36],["escort",47],["escort",56]];
-const columnStart=83; // Leave the helicopter boarding point clear behind the last patrol car.
+const columnStart=103; // Leave the helicopter boarding point clear behind the last patrol car.
 // The convoy and the player's road guidance use the same city road graph. The last leg runs
 // straight through the front gate into the yard, where the tank stops.
 function motorPoolRoute(){

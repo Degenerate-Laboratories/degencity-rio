@@ -315,5 +315,5 @@ export function createPoliceRoute(): MissionRoute {
     }
     if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Gustavo Sampaio","One hour until Ferraz pulls out. Decide now, Léo.");}
   }
-  return {objective,actions:alternatives,update,fired,film:world.film,blocks:world.blocks,heightAt:world.heightAt,dispose(){dismissEscort();pool.dispose();world.dispose();}};
+  return {objective,actions:alternatives,update,fired,film:world.film,roadUsers:world.roadUsers,blocks:world.blocks,heightAt:world.heightAt,dispose(){dismissEscort();pool.dispose();world.dispose();}};
 }

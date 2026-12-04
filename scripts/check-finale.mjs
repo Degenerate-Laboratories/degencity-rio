@@ -13,10 +13,11 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
   page.setDefaultTimeout(120000);
   page.on("pageerror",e=>errors.push(e.message));
   if(brokenClip)await page.route(/\/film\/cutscenes\/(pool|raid)-[^/]+\.mp4$/,route=>route.abort());
-  if(!brokenClip)await page.addInitScript(()=>{
+  await page.addInitScript(()=>{
     window.addEventListener("keydown",e=>{
-      const v=document.querySelector(".campaign-clip video");
-      if(e.code==="Space"&&v&&v.currentTime<.08){e.preventDefault();e.stopImmediatePropagation();}
+      const clip=document.querySelector(".campaign-clip");
+      // Prevent a queued travel key from dismissing the next insert before it is sampled.
+      if(e.isTrusted&&e.code==="Space"&&clip&&!clip.dataset.observed){e.preventDefault();e.stopImmediatePropagation();}
     },true);
   });
   const tag=start.replace(":","-")+"-"+(reload?"reload":ending);
@@ -61,7 +62,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
         point:[c.ctx.player.x,c.ctx.player.z],guards:[...window.__guards].filter(g=>g.post.boss).length,
         clip:video?.getAttribute("src")?.split("/").pop(),card:clip?.querySelector("p:not([hidden])")?.textContent,videoReady:video?.readyState,
         film:film?.dataset.scene,medium:film?.dataset.medium,waiting:!document.getElementById("shot-loading").hidden,
-        decision:!!document.querySelector("dialog[open] button")&&!!document.querySelector("dialog[open]")?.textContent.includes("Don’t kill Tomé")};
+        decision:!!document.querySelector("dialog[open] button")&&!!document.querySelector("dialog[open]")?.textContent.includes("Spare Tomé")};
     });
     const summary=JSON.stringify([s.stage,s.step,s.line,s.clip,s.decision,s.ending]);
     if(summary!==last){console.log(tag,summary);last=summary;}
@@ -89,12 +90,13 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
       });
       assert.ok(held,"holding Space must leave the clip and checkpoint in place");
       await still(s.clip);
+      await page.evaluate(()=>{const clip=document.querySelector(".campaign-clip");if(clip)clip.dataset.observed="true";});
     }
     if(s.decision){
       await page.keyboard.press("Space");await page.keyboard.press("Escape");
-      assert.ok(await page.getByRole("button",{name:/Don’t kill Tomé/}).isVisible(),"the two outcomes await an explicit choice");
+      assert.ok(await page.getByRole("button",{name:/Spare Tomé/}).isVisible(),"the two outcomes await an explicit choice");
       await still("choice");
-      await page.getByRole("button",{name:ending==="rival-kill"?/Shove Luana/:/Don’t kill Tomé/}).click();continue;
+      await page.getByRole("button",{name:ending==="rival-kill"?/Shove Luana/:/Spare Tomé/}).click();continue;
     }
     if(s.ending){
       assert.equal(s.ending,ending);
