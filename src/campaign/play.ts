@@ -65,7 +65,7 @@ export function startCampaign(h:Hooks) {
   const scenePending=()=>holding||talking>0||queued.length>0||phoneLines.length>0;
   const ctx:CampaignContext={
     get scenePending(){return scenePending();},
-    ...h,get player(){return h.player;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
+    ...h,get filmHour(){return worldFilm?.hour;},get player(){return h.player;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
     offerCall(id,who,subject,...lines){
       const key="mission:"+id;
       (state().messages??={})[key]={who,subject,lines};calls.schedule(key);
@@ -103,7 +103,7 @@ export function startCampaign(h:Hooks) {
     if(!ending||closeFilm)return;
     const query=new URLSearchParams(location.search);
     const preview=query.get("ending")===ending;
-    const previewScene=preview&&(ending==="deadline"||import.meta.env.DEV)?query.get("shot")??undefined:undefined;
+    const previewScene=preview&&(ending==="deadline"||ending==="ransom"||import.meta.env.DEV)?query.get("shot")??undefined:undefined;
     function results(){
       show(endingTitles[ending!],[
         {label:"Replay ending",pick(){close();watch();}},
@@ -118,7 +118,7 @@ export function startCampaign(h:Hooks) {
     function watch(afterPool=false){
       h.pause(true);
       const rival=ending==="rival-kill"||ending==="rival-spare";
-      const set=ending==="deadline"?deadlineWorld(ctx):ending==="police"?routesById.police.film?.(ctx):rival?routesById.rival.film?.(ctx):undefined;
+      const set=ending==="deadline"?deadlineWorld(ctx):ending==="ransom"?routesById.money.film?.(ctx):ending==="police"?routesById.police.film?.(ctx):rival?routesById.rival.film?.(ctx):undefined;
       worldFilm=set;
       const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}};

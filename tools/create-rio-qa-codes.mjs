@@ -6,7 +6,7 @@ const sections=[
   ["Play the endings", "Jump into the last playable beat of each ending.", [
     ["end1","ending:yacht","The Yacht · Watch the betrayal, helicopter departure and yacht."],
     ["end2","ending:chair","The Chair · Sit with Aurélio and Luana, then follow the table prompts."],
-    ["end3","ending:fetch","Fetch · Back home with Farofa. Press F to throw the ball."],
+    ["end3","ending:fetch","Fetch · Play the paid ransom ending through the last shot at home."],
     ["end4","ending:courier","The Courier · Watch the deadline ending immediately."],
   ]],
   ["Police route · The Yacht", "Follow Ferraz from the station to the ridge.", [
@@ -29,7 +29,7 @@ const sections=[
     ["pay2","money:last-run","Start the fourth dispatch with R$75,040 already in hand."],
     ["pay3","buyback","Call Tomé from the phone with the full ransom available."],
     ["pay4","money:meeting","Meet Tomé at the gate and confirm payment."],
-    ["pay5","money:departure","See the ridge handoff after paying Tomé, then talk to Luana."],
+    ["pay5","money:departure","Watch the gate handoff and Luana’s answer after payment."],
   ]],
   ["Opening ride and ridge", "Use these to test who drives, inspect the clue or choose a lead.", [
     ["ride1","dawn","Meet Nando at Léo’s motorcycle and choose the driver."],

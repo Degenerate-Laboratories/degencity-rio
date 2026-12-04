@@ -24,6 +24,7 @@ export interface CampaignState {
 }
 export interface CampaignContext {
   state: CampaignState;
+  readonly filmHour?:number;
   player: { x:number; z:number; mode:"foot"|"drive"; heading:number; speedKmh:number };
   scene: Scene;
   ground(x:number,z:number):number;

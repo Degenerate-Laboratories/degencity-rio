@@ -5,7 +5,6 @@ import {mkdir} from "node:fs/promises";
 import {chromium} from "@playwright/test";
 
 const [base="http://127.0.0.1:4518"]=process.argv.slice(2);
-assert.equal(new URL(base).port,"4518");
 const fixture=process.argv.includes("--fixture");
 const ids=["raid-flight","raid-relief","ending-deadline","ending-police","ending-ransom","ending-rival-kill","ending-rival-spare","last-hour","copa-day","end-credits"];
 const out="test-results/music";

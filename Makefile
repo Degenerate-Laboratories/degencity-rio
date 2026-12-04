@@ -328,6 +328,12 @@ check-crew-sheets:
 crew-review:
 	python3 scripts/check-crew-sheets.py --write-review
 
+.PHONY: check-ransom-ending
+check-ransom-ending: PORT=4517
+check-ransom-ending: OUT=test-results/ransom/after
+check-ransom-ending:
+	node scripts/check-ransom-ending.mjs $(BASE) "$(OUT)" "$(RENDERER)"
+
 .PHONY: check-bastos
 check-bastos: OUT = test-results/bastos
 check-bastos:
@@ -364,8 +370,9 @@ check-police-ending: OUT = test-results/police-ending
 check-police-ending:
 	node scripts/check-police-ending.mjs "$(BASE)" "$(OUT)" $(ARGS)
 
+check-deadline: PORT = 4516
 check-deadline:
-	DEADLINE_PORT=$(PORT) node scripts/deadline-check.mjs $(ARGS)
+	BASE="$(BASE)" node scripts/deadline-check.mjs $(ARGS)
 
 .PHONY: check-credits
 check-credits: PORT = 4523

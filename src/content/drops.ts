@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'farofa-comes-home', date: '2026-12-04', status: 'draft', order: 33, topic: 'Campaign',
+    title: 'Farofa comes home',
+    hook: 'Léo counts ten bundles on his motorcycle seat. By nightfall Luana is at Tomé’s pool and the dog is back on the Santa Marta balcony.',
+    image: { file: 'farofa-balcony.jpg', alt: 'Léo kneels beside Farofa on the balcony at night, with the roofs of Santa Marta beyond the railing.' },
+    stack: ['Three.js', 'Qwen-Image-Edit', 'Sulphur-3', 'ElevenLabs'],
+    how: ['The actors speak from the Farol kerb, the compound gate and the pool deck. Luana tells Léo who opened the door. In Chrome we followed their exchange from his offer of a ride to her last request. The Santa Marta card clears before the Narrator speaks over the balcony.'],
+    broke: ['One release take followed Tomé and lost Farofa before he reached Léo. We set the opening and closing frames on the same apron camera. The new take follows the loose leash through to Farofa running into Léo’s knees.'],
+    links: [], thread: [],
+  },
+  {
     id: 'the-pistol-by-his-side', date: '2026-12-04', status: 'draft', order: 32, topic: 'Story',
     title: 'The pistol by his side',
     hook: 'At the pool, Luana waits until the pistol reaches Léo’s thigh before she turns back to Tomé. He lets out his breath.',

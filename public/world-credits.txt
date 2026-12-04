@@ -220,6 +220,12 @@ Models and humanoid rigs created with Meshy 7.1 under its paid customer ownershi
 Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity Rio. Locomotion uses the credited Mixamo clips above.
 Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.
 
+Fetch ending dialogue, film/endings/audio/ransom-40b48696595c7234.ogg. Léo, Luana and Tomé use the project’s selected ElevenLabs cast. Narration uses the ElevenLabs premade voice George. The pool ambience reuses the game’s ElevenLabs baile crowd effect. Performances commissioned under the owner’s ElevenLabs account for use in the game. https://elevenlabs.io/terms-of-use
+
+“Two bowls” (public/music/ending-ransom.ogg), original DegenCity Rio instrumental. Generated December 4, 2026 with ElevenLabs Music v2.5 under the Creator plan for commercial indie-game synchronization. https://elevenlabs.io/music-terms
+
+Fetch action inserts (film/endings/clips/ransom-handover.mp4, ransom-release.mp4 and ransom-embrace.mp4). Original Alto da Coruja game-camera frames with the fictional campaign cast. The handover uses a keyframe edited with Qwen-Image-Edit-2509 (Apache 2.0). The release uses two game-camera frames at the gate. The embrace uses the release’s final in-engine reference frame at both ends of a new ten-second take. All three takes were animated on the owner’s Beast with Sulphur-3. Generated for this game on December 4, 2026. https://huggingface.co/Qwen/Qwen-Image-Edit-2509
+
 Police raid, pool and helipad action inserts
 DegenCity Rio commissioned these silent shots from frames of its own city, cast and vehicles.
 Source images are in-game Chrome captures. Selected shots use Qwen-Image Edit stills made from those captures. Beast Sulphur-3 generated the motion in ten-second takes.

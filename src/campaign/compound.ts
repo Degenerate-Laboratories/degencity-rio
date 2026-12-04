@@ -233,7 +233,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       loadHound();
       const occupied=!alarm&&!f.policeAssault&&!f.rivalAssault;
       poolGuests(ctx,dt,occupied);set.updateWater(dt,occupied);clock+=dt;
-      const h=((ctx.state.minutes+372)/60)%24;
+      const h=ctx.filmHour??((ctx.state.minutes+372)/60)%24;
       set.lightYard(ctx.player.x-ridge.x,ctx.player.z-ridge.z,near<72&&(h>=17||h<7));
       const progress=ctx.state.steps.safeSeconds;
       if(progress!==undefined && progress<60 && f.rivalAssault && !f.ridgeSafe && bySafe(ctx)){
@@ -242,7 +242,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       }
       // After cancelling inside, the gate lets Léo walk out and closes behind him.
       if(f.paymentVisit&&!f.paymentMeeting&&ctx.player.z>=compoundGate.z)delete f.paymentVisit;
-      set.openDoors(!!(f.ridgeFront||f.paymentVisit),!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
+      set.openDoors(!!(f.ridgeFront||f.paymentVisit||ctx.state.ending==="ransom"),!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
       if(dog){
         dog.visible=!f.ransomPaid&&!f.poolScene;
         if(ctx.state.ending==="deadline" && !untieFarofa && mixer)untieFarofa=tieFarofa(dog,mixer);
@@ -267,9 +267,10 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       // The deadline film places these two by the pool. Their ordinary
       // terrace and annex marks are both visible from across the water.
       const deadlineParty=ctx.state.ending==="deadline";
+      const filmCast=deadlineParty||ctx.state.ending==="ransom";
       const together=inSuite(ctx);
       if(luana){
-        luana.root.visible=!f.poolScene&&!deadlineParty&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
+        luana.root.visible=!f.poolScene&&!filmCast&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
         if(together)atSuite(luana,"luana");
         else if(!f.luanaFree){luana.gesture=undefined;luana.pose="cower";luana.root.position.set(annex.x,ctx.ground(annex.x,annex.z),annex.z-4.4);}
         if(f.luanaFree){luana.gesture=undefined;luana.pose="idle";luana.root.position.set(dinner.x+1,ctx.ground(dinner.x,dinner.z),dinner.z-.9);}
@@ -288,7 +289,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];
         if(g.post.boss&&assault){g.dispose();guards.splice(i,1);continue;}
-        if(g.post.boss&&deadlineParty){g.p.root.visible=false;continue;}
+        if(g.post.boss&&filmCast){g.p.root.visible=false;continue;}
         if(g.post.boss&&together){atSuite(g.p,"tome");continue;}
         if(!g.p.health && g.post.boss && !f.tomeKey && !yardSecured(ctx.state.steps)){
           // A distant hit before the arena opens should not leave a fallen boss frozen on reload.

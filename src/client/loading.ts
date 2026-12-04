@@ -1,39 +1,6 @@
 import {entryGallerySave,playGallery} from "./story-gallery";
 import {og} from "@opengamehq/sdk";
-const params = new URLSearchParams(location.search);
-const preview = params.get("ending");
-const scenePreview = import.meta.env.DEV ? params.get("shot") ?? undefined : undefined;
-if (preview && !["deadline","police","rival-kill","rival-spare"].includes(preview)) {
-  void import("../campaign/ending-film").then(({ isEndingCut, playEndingFilm }) => {
-    if (!isEndingCut(preview)) { loadCampaign(); return; }
-    const cut = preview;
-    const entry = document.getElementById("entry")!;
-    entry.hidden = true;
-    function replay() {
-      playEndingFilm(cut, { previewScene: scenePreview, onDone() {
-        const result = document.createElement("dialog");
-        result.className = "ending-preview-complete";
-        result.setAttribute("aria-label", "End of preview");
-        const again = document.createElement("button"), back = document.createElement("button");
-        again.textContent = "Replay ending"; back.textContent = "Back to game";
-        function close() { result.close(); result.remove(); }
-        again.onclick = () => { close(); replay(); };
-        back.onclick = () => {
-          const url = new URL(location.href);
-          url.searchParams.delete("ending");
-          url.searchParams.delete("shot");
-          location.replace(url.href);
-        };
-        result.addEventListener("cancel", event => event.preventDefault());
-        result.append(again, back); document.body.append(result);
-        result.showModal(); again.focus();
-      } });
-    }
-    replay();
-  }).catch(loadCampaign);
-} else {
-  loadCampaign();
-}
+loadCampaign();
 
 function loadCampaign() {
   // The OpenGame handshake starts first, before the world loads; off OpenGame it resolves at once and does nothing.

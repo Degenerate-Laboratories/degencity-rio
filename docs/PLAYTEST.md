@@ -64,6 +64,12 @@ A separate motorcycle timing on the 1.94 km turn-by-turn path took 119.5 seconds
 
 Run `make check-rival-scenes PORT=4507 ARGS=--site` for the rival checkpoint landings, motorcycle clearances, the map and Space arrivals and the night rooms. Add `--gl` to the arguments for the WebGL 2 fallback.
 
+### Fetch at the gate
+
+On port 4517, press Play and enter `pay3` in the QA console. Call Tomé, ring the gate bell on foot, pick up the photograph at the pool stair, and return to the bell to pay him. For a film-only preview, open `/?ending=ransom` and press Play. The preview starts with its own temporary campaign. Space advances through the lines and action shots. The results menu can replay the cut or restart at dawn.
+
+With the game served on that port, `make check-ransom-ending` checks the debit, checks all three 10-second inserts through their final second, captures the shots, steps through the replay and restarts. Set `RENDERER=webgl2` to check the fallback renderer. `BLOCK_CLIPS=1` exercises a missing insert. With `make preview PORT=4517` serving the production build, `OFFLINE=1` waits for installation and disconnects before payment.
+
 ### Campaign score
 
 Start the dev server with `make dev PORT=4518` and run `make check-music`. Chrome decodes all nine stereo masters and exercises all four loop boundaries. The campaign path checks boarding, relief waves, a mid-raid reload, descent, landing, radio ducking, Settings mute, the last hour, daytime playback after a failed request and a call to Dani.

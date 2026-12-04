@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import {mkdir, writeFile} from "node:fs/promises";
 import {chromium} from "@playwright/test";
 
-const port=Number(process.env.DEADLINE_PORT??4516);
-const base=`http://127.0.0.1:${port}/`;
+const base=new URL(process.env.BASE ?? `http://127.0.0.1:${process.env.DEADLINE_PORT??4516}/`).href;
+const port=Number(new URL(base).port);
 const output=process.env.DEADLINE_STILLS ?? "/tmp/rio-deadline-check";
 await mkdir(output,{recursive:true});
 const offline=process.argv.includes("--offline");
