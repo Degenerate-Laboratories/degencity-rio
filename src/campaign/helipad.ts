@@ -33,9 +33,9 @@ export function helipadScene(c:CampaignContext){
   envelope.box(0xb38351,0,0,0,.31,.17,.022);
   for(let i=0;i<4;i++)envelope.box(i%2?0x87ac88:0xc9d2a1,-.012+i*.007,.078+i*.009,-.005,.25,.07,.005);
   envelope.panel(0,0,.012,.30,.16,(g,w,h)=>{
-    g.fillStyle="#d5aa74";g.fillRect(0,0,w,h);g.fillStyle="#573a2f";
-    for(const x of [.14,.29]){g.beginPath();g.arc(w*x,h*.46,h*.18,0,7);g.fill();g.fillStyle="#f6d897";g.beginPath();g.arc(w*x,h*.46,h*.074,0,7);g.fill();g.fillStyle="#573a2f";}
-    g.font="bold 52px sans-serif";g.fillText("DIA 5",w*.40,h*.67);
+    // A plain manila envelope in pen, as in Aurélio's ledger (owner: the owl eyes read as cartoon eyes on film).
+    g.fillStyle="#d5aa74";g.fillRect(0,0,w,h);g.fillStyle="#2b2f4a";
+    g.font="italic 44px serif";g.fillText("F. – dia 5",w*.30,h*.62);
   });
   folder.box(0x214e92,0,0,0,.31,.38,.034);folder.box(0xeae3c9,.003,0,.019,.28,.354,.012);
   folder.box(0x336bb4,0,-.005,.029,.31,.38,.012);
