@@ -64,6 +64,6 @@ The staging check in `scripts/check-story-places.mjs` builds every route, measur
 
 Léo works for the full R$100,000. At the Farol do Lido kerb, he checks ten banded packets on his motorcycle before he takes the bag to Alto da Coruja. Tomé accepts it at the gate and releases Farofa. The dog runs to Léo.
 
-Léo offers Luana the ride down. She looks over at Tomé when she says he makes her laugh, then turns back to tell Léo to go home. Later that night she answers Tomé across his pool. Across town, the kitchen light spills onto the Santa Marta balcony. Hold on Léo and Farofa together.
+Léo offers Luana the ride down. She looks over at Tomé when she says he makes her laugh, then turns back to tell Léo to go home. The sound of the baile starts under the first black. Later that night she answers Tomé across his pool. Across town, the kitchen light spills onto the Santa Marta balcony. Hold on Léo and Farofa together.
 
 The Narrator speaks only over the two cuts to black. Space advances one line or silent shot. The results screen offers a replay and a fresh start at dawn.
