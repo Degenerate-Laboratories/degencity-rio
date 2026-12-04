@@ -81,7 +81,11 @@ Tomé’s fictional home occupies a block within the built-up part of Babilônia
 
 The mountain-to-mountain sightseeing crossing follows the game's mapped upper cableway, OpenStreetMap way 29189293. The preceding leg starts at Praia Vermelha. The operator gives summit heights of 220 m for Morro da Urca and 396 m for Pão de Açúcar. The boarding stations sit below the summits. The game uses IPP's 2019 bare-earth LiDAR around the two stations and shares one cable curve between the regional landmark, both counter-running cabins and the passenger. [Parque Bondinho route](https://blog.bondinho.com.br/como-comprar-ingresso-para-o-parque-bondinho-pao-de-acucar/) · [IPP survey](https://www.arcgis.com/home/item.html?id=4dd8af31ff8f4486802613a8d1a22f33)
 
-In the finale review build the 733 m mapped span takes 24 seconds. The player can walk on the receiving platform before continuing. Scenic views use the real geography. Cuts take the story to the separate, fictional Travessa do Sol and Mirante do Sol sets.
+The development sightseeing visit starts on Morro da Urca’s boarding concourse (`?visit=bondinho&start=1`). F starts the 733 m upper crossing, which takes 33 seconds each way. The cabin floor supplies the passenger’s height in transit. At the summit the sliding leaf opens onto the island, with a railed ramp behind the machinery gallery.
+
+The cabin bodies, station plans and finishes are original game designs. Praia Vermelha has a monitor roof, Morro da Urca has two barrel-vaulted terminals at the mapped ends of the two lines, and the summit has a folded roof. Each apron sits on a retaining wall fitted to the terrain. The two track ropes straddle each carriage and the haul rope runs below its axle. For the local browser check, run `make check-bondinho PORT=4501 OUT=artifacts/bondinho/after` against the development server.
+
+In the separate finale review build the 733 m mapped span takes 24 seconds. The player can walk on the receiving platform before continuing. Scenic views use the real geography. Cuts take the story to the separate, fictional Travessa do Sol and Mirante do Sol sets.
 
 ### DOPA at Posto 6
 

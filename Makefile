@@ -260,3 +260,9 @@ check-campaign:
 	node scripts/check-campaign-money.mjs $(BASE)
 	node scripts/check-campaign-police.mjs $(BASE)
 	node scripts/check-campaign-rival.mjs $(BASE)
+
+# Upper cableway ride, landmark cost and player-camera stills. Run against a dev server.
+.PHONY: check-bondinho
+check-bondinho: OUT = artifacts/bondinho/after
+check-bondinho:
+	node scripts/check-bondinho.mjs $(BASE) $(OUT) $(RENDERER)
