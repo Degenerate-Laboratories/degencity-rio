@@ -7,7 +7,7 @@ export { isEndingCut, type EndingCutId };
 type Line = { mouth?: string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
 type Scene = {
   id: string; start: number; end: number; action: string;
-  cards?: { at: number; text: string }[];
+  cards?: { at: number; text: string; length?: number }[];
   black?: boolean; fadeIn?: number; fadeOut?: number;
   clip?: { src: string; at: number; length: number };
 };
@@ -174,7 +174,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     const line = cut.lines.find(l => t >= l.start && t < l.end);
     if (line !== lastLine) { lastLine = line; speaker.textContent = line?.who ?? ""; words.textContent = line?.text ?? ""; }
     caption.hidden = !(line && (captions || line.awaitingVoice));
-    const title = s.cards?.find(c => local >= c.at && local < c.at + 3)?.text ?? "";
+    const title = s.cards?.find(c => local >= c.at && local < c.at + (c.length ?? 3))?.text ?? "";
     if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
     const shade=Math.max(clipShade,s.black?1:0,s.fadeIn?1-local/s.fadeIn:0,s.fadeOut?1-(s.end-t)/s.fadeOut:0);
     fade.style.opacity=String(Math.min(1,shade));

@@ -25,6 +25,8 @@ disagrees with this page, the scene changes. Luana's backstory and exact lines a
 | **Rival · spare** | Lowers the gun, goes home with Farofa. | Stays with Tomé. | Goes home with Léo. | Léo's ride home / the balcony; Luana at the party. |
 | **Rival · kill** | Kills Tomé, takes the chair: both crews work for him. Six months later he turns on Aurélio and Valmir for the money. The following summer he is alone at the top. | Puts her hand on Léo's shoulder at the chair: she stays with whoever holds the hill. Wants more money. | Up at the house; won't jump up to the chair (whimpers, sits back down). | Léo alone in the chair. |
 
+The police van fades to black. The Narrator reads the outcome of Ferraz’s report as the police score begins over “DOPA POSTO 6 · THAT NIGHT.” The cell camera moves toward Léo and Farofa through the corridor, and the grille cuts to Maré Branca’s stern rail. “MARINA DA GLÓRIA · SUNDAY” introduces Ferraz’s toast. After the two fate cards and the Narrator’s last line, the camera holds on Luana and Tomé.
+
 ## How every ending is told
 
 - **At real places in the world** (no invented sets): DOPA Posto 6, Alto da Coruja (gate, yard, pool, helipad, the
