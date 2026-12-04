@@ -8,7 +8,7 @@
 
 Enter on Rua Joaquim Silva facing Lapa’s red stairway. The white Arcos da Lapa and its passing yellow bonde are a short walk north. Walk the first tiled flights toward Santa Teresa, explore Santa Marta’s mapped pedestrian lanes, or take a compact hatchback along Copacabana. Marina da Glória, a fictional hillside party estate and the public Santos Dumont forecourt give a writer distinct places to stage later scenes.
 
-**Ending sequences in editorial review.** Four route tabs cover the deadline, open-world ransom, rival and police outcomes. Sparing Tomé returns Léo and Farofa home, then cuts to Luana at the pool party. Killing Tomé begins a montage spanning months as Léo takes both crews. He sits in the mansion chair, Luana enjoys her gifts in the hot tub, and Farofa sits by his bowl beside an oversized bed. The campaign row below describes the playable version. [Final cut drafts](docs/CAMPAIGN-GAMEPLAN.md#proposed-final-cuts-for-editorial-review)
+**Ending sequences in editorial review.** Four route tabs cover the deadline, open-world ransom, rival and police outcomes. Sparing Tomé takes Léo and Farofa home to Santa Marta. Luana stays at the party with Tomé. If Léo fires, Aurélio pledges both crews to him. Six months later Léo takes his friends’ share. By the following summer Luana dresses at the mirror and Farofa whimpers beside the empty chair cushion. The campaign row below describes the playable version. [Final cut drafts](docs/CAMPAIGN-GAMEPLAN.md#proposed-final-cuts-for-editorial-review)
 
 | Decision | Current direction |
 | --- | --- |

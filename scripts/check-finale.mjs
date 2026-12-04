@@ -1,6 +1,6 @@
 // make check-finale PORT=4510 OUT=test-results/finale
 import assert from "node:assert/strict";
-import {mkdirSync,writeFileSync} from "node:fs";
+import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {chromium} from "@playwright/test";
 
 const [base="http://127.0.0.1:4510",out="test-results/finale",mode="all"]=process.argv.slice(2);
@@ -92,6 +92,9 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
       await still(s.clip);
       await page.evaluate(()=>{const clip=document.querySelector(".campaign-clip");if(clip)clip.dataset.observed="true";});
     }
+    if(await page.getByRole("button",{name:"Raise the gun",exact:true}).isVisible()){
+      await page.getByRole("button",{name:ending==="rival-kill"?"Raise the gun":"Go home with Farofa",exact:true}).click();continue;
+    }
     if(s.decision){
       await page.keyboard.press("Space");await page.keyboard.press("Escape");
       assert.ok(await page.getByRole("button",{name:/Spare Tomé/}).isVisible(),"the two outcomes await an explicit choice");
@@ -113,7 +116,8 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
           }
           await page.keyboard.press("Space");await page.waitForTimeout(250);
         }
-        assert.deepEqual(await page.evaluate(()=>window.finaleShots),ending==="rival-spare"?["rival-spare-home","rival-spare-party"]:["rival-inherits","rival-takeover","rival-chair"]);
+        const cut=JSON.parse(readFileSync("public/film/endings/timeline.json","utf8")).cuts.find(c=>c.id===ending);
+        assert.deepEqual([...scenes],cut.scenes.filter(s=>!s.id.startsWith("rival-pool-")).map(s=>s.id));
       }
       break;
     }

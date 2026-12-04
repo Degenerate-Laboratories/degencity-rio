@@ -132,12 +132,15 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
     /** Whether its hands close: a skin with no finger joints at all only opens them, and so does not box. */
     clenches: fingers.length > 0,
     /** Seated: hands on a wheel or handlebars, or (table) forearms resting on a table in front. */
-    seat(table = false) {
+    seat(table: boolean | "armchair" = false) {
       for(const side of ["left","right"]) {
         const out = side==="left" ? 1 : -1;
         point(side+"UpperLeg",side+"LowerLeg",0,-.2,1);
         point(side+"LowerLeg",side+"Foot",0,-1,-.3);
-        if (table) {
+        if (table === "armchair") {
+          point(side+"UpperArm",side+"LowerArm",out*.52,-.84,.16);
+          point(side+"LowerArm",side+"Hand",-out*.2,-.14,1);
+        } else if (table) {
           point(side+"UpperArm",side+"LowerArm",out*.1,-.9,.38);
           point(side+"LowerArm",side+"Hand",-out*.28,-.08,1);
         } else {

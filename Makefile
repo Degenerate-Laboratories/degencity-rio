@@ -372,6 +372,16 @@ check-credits: PORT = 4523
 check-credits:
 	node scripts/check-credits.mjs "$(BASE)" $(ARGS)
 
+.PHONY: check-ending-narrator
+check-ending-narrator:
+	node scripts/check-ending-narrator.mjs $(ARGS)
+
+.PHONY: check-rival-endings
+check-rival-endings: PORT = 4520
+check-rival-endings: OUT = test-results/rival/after
+check-rival-endings:
+	BASE="$(BASE)" node scripts/check-rival-endings.mjs "$(OUT)" $(ARGS)
+
 .PHONY: check-story-art
 check-story-art:
 	node scripts/check-story-art.mjs $(BASE) $(ARGS)

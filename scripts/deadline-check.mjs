@@ -91,6 +91,8 @@ try {
   const film=page.locator(".ending-film[open]");
   await film.waitFor();
   const result=page.getByRole("button",{name:"Replay ending"});
+  const skipCredits=page.getByRole("button",{name:"Skip credits",exact:true});
+  await skipCredits.click();
   await result.waitFor();
   const playback=await page.evaluate(()=>window.presentations);
   console.log(offline?"Offline completion":"Natural expiry and completion",JSON.stringify(playback));
@@ -124,7 +126,7 @@ try {
     ["clock",1,"kiosk"],["clock",5.8,"leo-on-phone"],["clock",9.6,"nando-waits"],["ten",.6,"ten"],
     ["arrival",.55,"crew"],["arrival",2,"ask"],["arrival",4.85,"answer"],["look",.4,"recognition"],["notice",.4,"signal"],
     ["memory",2.0,"ball"],["memory",6.6,"balcony"],["memory",9.25,"laugh"],["return",.4,"back-to-bike"],
-    ["flash",.06,"blast-fade-in"],["flash",1.35,"blast"],["flash",2.45,"airborne"],["flash",3.70,"landing"],["flash",8.6,"smoke"],["flash",9.94,"blast-fade-out"],["later",1.35,"later"],["party",1.2,"pool-tome"],
+    ["flash",.06,"blast-fade-in"],["flash",1.35,"blast"],["flash",2.45,"airborne"],["flash",3.70,"landing"],["flash",8.6,"smoke"],["flash",9.94,"blast-fade-out"],["later",4.5,"later"],["party",1.2,"pool-tome"],
     ["party",3.12,"pool-luana"],["kennel",1,"farofa"],["fate",1,"luana-fate"],["last",2,"last"],
   ];
   const stills=[];
@@ -155,6 +157,7 @@ try {
       still:label+".jpg",scene:element.dataset.scene,medium:element.dataset.medium,
       audioTime:window.soundtrack.currentTime,videoTime:element.dataset.medium==="clip"?element.querySelector("video").currentTime:null,
       shade:Number(getComputedStyle(element.querySelector(".ef-fade")).opacity),
+      card:element.querySelector(".ef-card:not([hidden])")?.textContent,
       speaker:element.querySelector(".ef-caption b").textContent,caption:element.querySelector(".ef-caption span").textContent,
     }),label));
     if(scene.clip)assert.equal(stills.at(-1).medium,fallback?"world":"clip",label+" used the wrong picture");
@@ -172,9 +175,12 @@ try {
       assert.ok(stills.find(s=>s.still===label).shade>.7,label+" must pass through black");
     }
     assert.equal(stills.find(s=>s.still==="leo-on-phone.jpg").caption,"It's not enough, Nando. I counted it three times.");
-    assert.equal(stills.find(s=>s.still==="later.jpg").caption,"After they buried Léo, Nando hung his key by the door. It’s still there.");
+    const later=stills.find(s=>s.still==="later.jpg");
+    assert.equal(later.caption,"After they buried Léo, Nando hung his key by the door. It’s still there.");
+    assert.equal(later.card,"Later that night…");
+    assert.equal(later.shade,1);
   }
-  await page.keyboard.press("Space");await result.waitFor();await result.click();
+  await page.keyboard.press("Space");await skipCredits.click();await result.click();
   await page.waitForFunction(()=>document.querySelector(".ending-film")?.dataset.state==="playing");
   await film.waitFor();
   const ordered=[],turns=[];
@@ -187,6 +193,7 @@ try {
   assert.deepEqual([...new Set(ordered)],timeline.scenes.map(s=>s.id));
   for(const line of timeline.lines)assert.ok(turns.some(t=>Math.abs(t-line.start)<.05),"Space missed "+line.text);
   await page.evaluate(()=>{window.holdSoundtrack=false;});
+  await skipCredits.click();
   await page.getByRole("button",{name:"Start again at dawn"}).click();
   await page.waitForFunction(()=>window.__campaign.ctx.state.opening==="bike"&&!window.__campaign.ctx.state.ending);
   assert.deepEqual(await page.evaluate(()=>window.__campaign.ctx.state.clues),clues);

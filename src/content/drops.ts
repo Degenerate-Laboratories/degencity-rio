@@ -30,6 +30,15 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'the-pistol-by-his-side', date: '2026-12-04', status: 'draft', order: 32, topic: 'Story',
+    title: 'The pistol by his side',
+    hook: 'At the pool, Luana waits until the pistol reaches Léo’s thigh before she turns back to Tomé. He lets out his breath.',
+    stack: ['Three.js', 'Sulphur-3', 'FFmpeg'],
+    how: ['We posed the cast beside the pool and at Aurélio’s table on Rua Jupira. Two supper takes supplied the flashes, the men falling back in their red chairs and the glasses tipping over.'],
+    broke: ['In the earlier pool cut Léo held his arm out the whole time. Checking the frames half a second apart made it easy to see where the new take reached his thigh.'],
+    links: [], thread: [],
+  },
+  {
     id: 'august-at-the-pool-stair', date: '2026-12-04', status: 'draft', order: 31, topic: 'Story',
     title: 'August at the pool stair',
     hook: 'At home, Léo asks where Luana got the heavy gold chain. The next morning, he hears how she speaks to Tomé on the phone.',
@@ -63,7 +72,7 @@ export const drops: Drop[] = [
     hook: 'An hour before the deadline, Nando asks Léo where he is. The light under the kiosk roof catches the red paint on his bike.',
     image: {file:'deadline-quiosque.jpg',alt:'Léo and his motorcycle outside the lit promenade kiosk, with Tomé and two of his crew on the wave paving.'},
     stack: ['Three.js', 'Qwen-Image', 'Sulphur-3'],
-    how: ['We shot the call on the same stretch of promenade where Léo brings lunch to the couriers. The counter stays in view an hour later when Tomé walks up. Léo tells Nando the money is short. The ten-second kiosk shot holds through his fall until smoke rises from the bike. After Farofa’s kennel, the narrator speaks over black before we return to Luana at the pool.'],
+    how: ['We shot the call on the same stretch of promenade where Léo brings lunch to the couriers. The counter stays in view an hour later when Tomé walks up. Léo tells Nando the money is short. The ten-second kiosk shot holds through his fall until smoke rises from the bike. After Farofa’s kennel, the narrator speaks over black before we return to Luana at the pool.', 'We recorded two reads of each closing line with George for the kiosk and police endings. We checked the words in the finished mixes and kept the scene cuts on their original beats.'],
     broke: ['The ending used to cut away from Léo without showing what happened to his bike. For his last memory we took the camera back to his house. A kitchen chair hid Farofa on the first take, so we moved to the other side of his ball.'],
     links: [], thread: [],
   },

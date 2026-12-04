@@ -225,14 +225,14 @@ DegenCity Rio commissioned these silent shots from frames of its own city, cast 
 Source images are in-game Chrome captures. Selected shots use Qwen-Image Edit stills made from those captures. Beast Sulphur-3 generated the motion in ten-second takes.
 Game files: public/film/cutscenes/raid-{gate,yard}.mp4, public/film/cutscenes/pool-{release,cuffs}.mp4 and public/film/endings/clips/police-{cuffs,payment,boarding,kiss,away}.mp4.
 The helipad dialogue uses the existing Pioneer and ElevenLabs cast. The original Ferraz dog line and the cell and yacht recordings are retained in public/film/endings/audio/police-posto6.ogg.
-The Narrator in this mix uses Manoel Lopes from the ElevenLabs Voice Library. Recorded 4 December 2026 under the project-authorized ElevenLabs subscription. https://elevenlabs.io/terms-of-use
+George, an ElevenLabs premade voice, performs the Narrator in this mix. Recorded 4 December 2026 under the project-authorized ElevenLabs subscription. https://elevenlabs.io/terms-of-use
 
 DegenCity Rio original instrumental score
 Generated 4 December 2026 with ElevenLabs Music v2.5 from original composition prompts under the active Creator plan. No reference recordings were supplied. The game edits use stereo Ogg Opus.
 Licence: ElevenLabs Music Terms, 9 October 2026, sections 4.1 and 4.7 and Exhibit A. Creator permits online and offline commercial synchronization in qualifying indie games. https://elevenlabs.io/music-terms
 Game files under public/music/: raid-flight.ogg, raid-relief.ogg, ending-deadline.ogg, ending-police.ogg, ending-ransom.ogg, ending-rival-kill.ogg, ending-rival-spare.ogg, last-hour.ogg, copa-day.ogg.
 The Courier · Léo and the Narrator
-Recorded in English with Léo’s project-selected ElevenLabs cast voice and the Narrator’s Manoel Lopes voice from the ElevenLabs Voice Library, 4 December 2026.
+Recorded in English with Léo’s project-selected ElevenLabs cast voice and George, the ElevenLabs premade voice for the Narrator, 4 December 2026.
 Project-authorized ElevenLabs subscription output. https://elevenlabs.io/terms-of-use
 The balcony wind and distant surf in this mix use Félix Blume’s palm recording (https://freesound.org/s/384550/) and chris_dagorne’s coastal recording (https://freesound.org/s/426074/), both CC0 1.0. Project source files are public/sound/coast/palms.ogg and public/sound/coast/surf_far.ogg.
 Game file: public/film/endings/audio/deadline-copa.ogg
@@ -249,6 +249,15 @@ Game files: public/film/endings/clips/deadline-memory.mp4 and public/film/ending
 End credits · “The last light on the bay” · music/end-credits.ogg
 Original instrumental generated with ElevenLabs Music v2.5, Creator plan, 4 December 2026. Stereo Ogg Opus game master.
 Licensed for qualifying indie-game synchronization under https://elevenlabs.io/music-terms
+
+Rival endings — dialogue and Farofa’s whimper
+The Léo, Luana and Nando performances use the project’s selected ElevenLabs cast. Seu Aurélio uses his selected Pioneer voice. Narration uses the approved Manoel Lopes library voice.
+“Whining Dog.flac” by qubodup is a field recording of a dog in Berlin, recorded with a Zoom H2. An excerpt plays in public/film/endings/audio/rival-kill-b8288833a6fa0fca.ogg after Léo invites Farofa up.
+Source: https://freesound.org/people/qubodup/sounds/184808/
+Licence: Creative Commons CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
+The two rival pool inserts use Sulphur-3 motion from the game’s pool deck and cast. Files: public/film/cutscenes/pool-fall.mp4 and pool-lower.mp4. Tomé’s breath was synthesized by DegenCity Rio for the spare take.
+The shot heard at the pool uses p226_world.ogg from The Free Firearm Sound Library by buddingmonkey, CC0. Source: https://github.com/buddingmonkey/FreeFirearmsSFXLibrary
+The Bar do Aurélio insert uses the same Beast process, game cast, patio and licensed sidearm sound. File: public/film/endings/clips/rival-supper.mp4.
 
 Story gallery (art/story/*.webp)
 Original DegenCity Rio artwork. Stills of the fictional cast and locations captured in-game in Chrome, then painted with Qwen-Image-Edit-2509 on the owner's Beast renderer, 4 December 2026. Some edits used the LightX2V Lightning adapter. The owner authorized capture, generation and inclusion in the game.

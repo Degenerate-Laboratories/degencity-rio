@@ -16,7 +16,7 @@ type SetName=RoomKind|"compound"|"chair"|"pool"|"yacht"|"crossing";
 type V=[number,number,number];
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
 type Mark={id:string;x:number;z:number;angle:number;clip:string;y:number};
-type Shot={set:SetName;area?:CompoundFrame;cast:Mark[];eye:V;aim:V;dog?:{x:number;z:number;angle:number;sit?:boolean;walk?:boolean};focus?:number;night?:boolean};
+type Shot={set:SetName;area?:CompoundFrame;cast:Mark[];eye:V;aim:V;dog?:{x:number;z:number;angle:number;sit?:boolean|number;walk?:boolean};focus?:number;night?:boolean};
 type StageSet={group:T.Group;update(time:number,progress:number,area?:CompoundFrame):void;dispose():void;camera?(t:number,p:number):{eye:V;aim:V}};
 const m=(id:string,x:number,z:number,angle=0,clip="idle",y=0):Mark=>({id,x,z,angle,clip,y});
 const skyNight=0x334955;
@@ -105,12 +105,13 @@ export async function dogActor(){
   const walk=mixer.clipAction(asset.animations.find(c=>c.name==="walk")!);idle.play();walk.play();
   const bone=(n:string)=>asset.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName("DEF-"+n)) as T.Bone|undefined;
   const q=new T.Quaternion(),from=new T.Vector3(),to=new T.Vector3(),v=new T.Vector3(),inv=new T.Quaternion();
+  const basis=new T.Quaternion();
   const posed=new Map<T.Object3D,{p:T.Vector3;q:T.Quaternion}>();
   function turn(name:string,end:string,direction:V){
     const a=bone(name),b=bone(end);if(!a||!b)return;
     if(!posed.has(a))posed.set(a,{p:a.position.clone(),q:a.quaternion.clone()});
     from.subVectors(b.getWorldPosition(v),a.getWorldPosition(to)).normalize();
-    q.setFromUnitVectors(from,to.set(...direction).normalize()).multiply(a.getWorldQuaternion(inv));
+    q.setFromUnitVectors(from,to.set(...direction).applyQuaternion(basis).normalize()).multiply(a.getWorldQuaternion(inv));
     a.quaternion.copy(a.parent!.getWorldQuaternion(inv).invert().multiply(q));a.updateWorldMatrix(false,true);
   }
   return {root,at(mark:NonNullable<Shot["dog"]>,time:number){
@@ -120,7 +121,8 @@ export async function dogActor(){
     if(mark.sit){
       const hips=bone("spine.004"),head=bone("spine.011");
       if(hips&&head){
-        const sign=Math.sign(head.getWorldPosition(v).z-hips.getWorldPosition(from).z)||1;
+        root.getWorldQuaternion(basis);
+        const sign=Math.sign(root.worldToLocal(head.getWorldPosition(v)).z-root.worldToLocal(hips.getWorldPosition(from)).z)||1;
         posed.set(hips,{p:hips.position.clone(),q:hips.quaternion.clone()});
         hips.getWorldPosition(v);v.y-=.26;hips.position.copy(hips.parent!.worldToLocal(v));hips.updateWorldMatrix(false,true);
         turn("spine.006","spine.007",[0,.60,.80*sign]);
@@ -130,6 +132,11 @@ export async function dogActor(){
           turn("front_shin."+side,"front_foot."+side,[x,-.93,sign*.18]);
         }
         turn("spine.010","spine.011",[0,-.31,sign*.95]);
+      }
+    }
+    if(typeof mark.sit==="number"&&mark.sit<1){
+      for(const [bone,base] of posed){
+        bone.position.lerp(base.p,1-mark.sit);bone.quaternion.slerp(base.q,1-mark.sit);
       }
     }
     root.position.set(mark.x,0,mark.z);root.rotation.y=mark.angle;

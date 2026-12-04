@@ -77,4 +77,4 @@ After listening, freeze the master and bake the Claire facial animation against 
 
 ## Ending narrator
 
-The endings share one ElevenLabs library voice, Manoel Lopes (`zoe2cQFqDDW4DteHDEWI`). Use the English model, seed and voice settings in `artifacts/private-authoring/voices/narrator.json`. Keep the speaker credit “Narrator” and place the recorded line over black between fates.
+George, the ElevenLabs premade voice, performs the ending Narrator in English. Use the model and voice settings in `artifacts/private-authoring/voices/narrator.json`. Record alternate seeds and keep the selected seed and request ID with each take. Keep the speaker credit “Narrator” and place the recorded line over black between fates.

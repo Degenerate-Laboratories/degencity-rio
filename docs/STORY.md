@@ -20,7 +20,7 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 At 21:00 Nando calls Léo at Quiosque da Volta. At 22:00 Tomé and two Corujas walk up the promenade. Léo looks for Luana, then catches a light beneath his red bike. Three flashes of his life at home interrupt the exchange. Farofa reaches for his ball, Luana laughs on the balcony and Léo laughs back. The cut returns to the bike just before the explosion. Léo dies on the promenade.
 
-The narrator speaks once over black. Farofa spends the night in the compound run. At the pool Luana still wears Tomé’s chain. When he calls to her she answers quietly, then watches the water. Nando’s call, the face-to-face exchange and the party dialogue use the original cast recordings. Mouth openings are sampled from those performances every 40 ms.
+Over black, George narrates what Nando did with Léo’s key. He returns after the kennel shot for the line about Luana. Farofa spends the night in the compound run. At the pool Luana still wears Tomé’s chain. When he calls to her she answers quietly, then watches the water. Nando’s call, the face-to-face exchange and the party dialogue use the original cast recordings. Mouth openings are sampled from those performances every 40 ms.
 
 ## Play it
 
