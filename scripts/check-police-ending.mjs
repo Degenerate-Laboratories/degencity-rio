@@ -112,6 +112,8 @@ try {
   assert.ok(Math.hypot(...delta)>1,"camera must move over a metre toward the cell");
   assert.ok(frames.night.musicVolume<frames.last.musicVolume,"score must duck under narration");
   const replay=page.getByRole("button",{name:"Replay ending"});
+  const skipCredits=page.getByRole("button",{name:"Skip credits",exact:true});
+  await skipCredits.click();
   await replay.waitFor();
   const qa=await page.evaluate(()=>window.policeQA);
   assert.equal(qa.cues[0]?.scene,"police-night");assert.equal(qa.cues[0].shade,1);
@@ -119,6 +121,7 @@ try {
   assert.ok(qa.deckFrames>20);assert.equal(qa.dogOnDeck,false);
   await replay.click();await film.waitFor();
   await film.getByRole("button",{name:"Skip ending"}).click();
+  await skipCredits.click();
   await page.getByRole("button",{name:"Start again at dawn"}).click();
   await page.waitForFunction(()=>window.__campaign.ctx.state.opening==="bike"&&!window.__campaign.ctx.state.ending);
   assert.deepEqual(errors,[]);

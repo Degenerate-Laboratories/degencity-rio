@@ -10,6 +10,8 @@ import {join} from "node:path";
 const approved = new Map([
   ["After they buried Léo, Nando hung his key by the door. It’s still there.", "b8dc10314c8a03c29dc197cf37f245f9ff8374a6544cadc2a517c123326411fb"],
   ["Luana stayed on the hill. She never asked what happened at the kiosk.", "bfb5442764934d26332e5f0d7200fb9374a2f7cc40cd76ff431f76ab43e1d157"],
+  ["Down on the street, you could still hear the music.", "8f734db1cde9baf09a8023e89e8fb8577ea0502e9b9f12ebf0e92a26a1f2b048"],
+  ["He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill.", "2b59fad0d2b0a86a58f3196ba64774f60c9096844253483e636ddfd65f03dccb"],
   ["Ferraz called the raid a success. Léo’s name didn’t make the report.", "760b34594ca4c7af727802ef742c61cb7071a8ad6dda7baed0af835c76a40bf2"],
   ["On the fifth, the envelope came just like always.", "fb2becf0c680113c53a7970029829fd57f06c3f00132702c14a6164b367f12a6"],
   ["The hill never belonged to Tomé. It belonged to whoever sat in that chair.", "29dd05e0cf36d1c999c5bb02c3c18dde08dd0d71ef5c3aca4f12a0adbc9eadea"],
@@ -21,7 +23,7 @@ const approved = new Map([
 ]);
 const root = join(process.argv[2] ?? "public", "film/endings");
 const {cuts} = JSON.parse(readFileSync(join(root, "timeline.json"), "utf8"));
-for (const [id, count] of Object.entries({deadline: 2, police: 2, "rival-kill": 5, "rival-spare": 1})) {
+for (const [id, count] of Object.entries({deadline: 2, ransom: 2, police: 2, "rival-kill": 5, "rival-spare": 1})) {
   const cut = cuts.find(item => item.id === id);
   assert.ok(cut, id);
   const rows = cut.lines.filter(line => line.who === "Narrator");
@@ -32,7 +34,12 @@ for (const [id, count] of Object.entries({deadline: 2, police: 2, "rival-kill": 
   ], {encoding: "utf8", maxBuffer: 8 * 1024 * 1024}));
   for (const line of rows) {
     const scene = cut.scenes.find(s => s.start <= line.start && line.end <= s.end);
-    assert.ok(scene?.black, `Narration must play entirely over black at ${id} ${line.start}`);
+    assert.ok(scene, `Narration crosses a scene boundary at ${id} ${line.start}`);
+    const balcony = id === "ransom" && line === rows.at(-1);
+    if (balcony) {
+      assert.equal(scene.id, "ransom-home");
+      assert.ok(!scene.black && scene === cut.scenes.at(-1));
+    } else assert.ok(scene.black, `Narration must play entirely over black at ${id} ${line.start}`);
     if (scene.id === "rival-black-months") assert.equal(scene.cards?.[0]?.text, "SIX MONTHS LATER");
     if (scene.id === "rival-black-summer") assert.equal(scene.cards?.[0]?.text, "THE FOLLOWING SUMMER");
     if (scene.cards?.length) {
@@ -47,7 +54,7 @@ for (const [id, count] of Object.entries({deadline: 2, police: 2, "rival-kill": 
     }
     assert.equal(digest.digest("hex"), approved.get(line.text), scene.id + " differs from the selected George recording");
     approved.delete(line.text);
-    console.log(`PASS ${scene.id} · George at ${line.start}–${line.end} s over black`);
+    console.log(`PASS ${scene.id} · George at ${line.start}–${line.end} s over ${balcony ? "the balcony" : "black"}`);
   }
 }
 assert.equal(approved.size, 0, "Missing approved narration");

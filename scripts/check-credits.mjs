@@ -43,7 +43,7 @@ try {
       const film=page.locator("dialog.ending-film");
       await page.waitForFunction(()=>document.querySelector(".ending-film")?.dataset.state==="playing");
       const medium=await film.getAttribute("data-medium");
-      assert.equal(medium,ending==="ransom"?"engine":"world");
+      assert.equal(medium,"world");
       await film.locator("[data-control=leave]").click();
       const credits=page.getByRole("dialog",{name:"End credits"});
       await credits.waitFor();
@@ -248,8 +248,8 @@ try {
     const watched=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("rio-location-visit")));
     assert.ok(watched.seenEndings.includes("police"));
     console.log("World ending → credits → "+slidesSeen.length+" pieces → results. Sound played and ending saved.");
-    // A standalone film shares the same post-roll. Exercise both skip keys.
-    await open("?ending=ransom");
+    // Enter the ransom preview through Play, then exercise replay and both skip keys.
+    await open("?ending=ransom");await play();
     for(const key of ["Space","Escape"]){
       await page.locator(".ending-film [data-control=leave]").click();
       await page.getByRole("dialog",{name:"End credits"}).waitFor();
@@ -257,7 +257,7 @@ try {
       const replay=page.getByRole("button",{name:"Replay ending"});await replay.waitFor();
       if(key==="Space")await replay.click();
     }
-    console.log("Standalone film preview, replay, Space and Escape passed.");
+    console.log("World ransom preview, replay, Space and Escape passed.");
   }
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}

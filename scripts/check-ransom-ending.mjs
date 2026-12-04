@@ -5,7 +5,6 @@ import {chromium} from "@playwright/test";
 
 const [base,out,renderer]=process.argv.slice(2);
 const blockClips=process.env.BLOCK_CLIPS==="1",offline=process.env.OFFLINE==="1";
-assert.equal(new URL(base).port,"4517");
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-unsafe-webgpu","--enable-gpu","--ignore-gpu-blocklist","--mute-audio"]});
 try{
@@ -162,6 +161,8 @@ try{
     await film.locator('[data-control="play"]').evaluate(b=>b.click());
   }
   const results=page.getByRole("button",{name:"Replay ending"});
+  await page.getByRole("dialog",{name:"End credits"}).waitFor();
+  await page.getByRole("dialog",{name:"Story artwork"}).getByRole("button",{name:"Skip slideshow"}).click();
   await results.waitFor();
   const videos=await page.evaluate(()=>window.videoCues);
   const score=await page.evaluate(()=>window.scoreProof);
@@ -197,6 +198,7 @@ try{
   const replay=await page.evaluate(()=>window.replayCues());
   assert.deepEqual(replay.scenes,cut.scenes.map(s=>s.id));
   assert.deepEqual(replay.lines,cut.lines.map(l=>l.text));
+  await page.getByRole("button",{name:"Skip credits"}).click();
   await results.waitFor();
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),cash);
   await page.getByRole("button",{name:"Start again at dawn"}).click();
@@ -210,6 +212,7 @@ try{
     await film.waitFor();await page.waitForFunction(()=>document.querySelector(".ending-film")?.dataset.scene==="ransom-earn");
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),40);
     await film.getByRole("button",{name:"Skip ending"}).click();
+    await page.getByRole("button",{name:"Skip credits"}).click();
     await page.getByRole("button",{name:"Start again at dawn"}).click();
     await page.waitForFunction(()=>!window.__campaign.ctx.state.ending&&!!window.__campaign.objective());
     checkpoints.push(code);
