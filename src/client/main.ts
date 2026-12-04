@@ -1,3 +1,4 @@
+import {aurelioBar,nearBoteco} from "../campaign/rival-places";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
 import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
@@ -312,7 +313,7 @@ function track(x:number,z:number) {
   const onMusterStreet=Math.hypot(x-muster.x,z-muster.z)<80&&region.roadName(x,z)===raidMusterStreet;
   const atCompound=siteDistance(x,z)<1||compoundHeight(x,z)!==undefined;
   const neighbourhood=(!here&&region.bairro(x,z))||districtNames[district];
-  el("place").textContent=atCompound?compoundLocation:mountainStationName(x,z)??(
+  el("place").textContent=atCompound?compoundLocation:nearBoteco(x,z)?aurelioBar.name:mountainStationName(x,z)??(
     missions?.sightseeing?"Bondinho · Morro da Urca – Pão de Açúcar":
     inBabilonia(x,z)?"Morro da Babilônia · Leme":onMusterStreet?"Leme":
     Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":neighbourhood);

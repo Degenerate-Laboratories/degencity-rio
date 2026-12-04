@@ -1,5 +1,5 @@
 import {CastPerson} from "../client/cast-person";
-import {barCounter,barMark,ledgerDesk} from "./rival-boteco";
+import {barCounter,barMark,ledgerDesk} from "./rival-places";
 import {seatLift,boreYaw,driverSeat,tunnel,tunnelMark} from "./rival-ambush";
 import type {CampaignContext,Place} from "./types";
 

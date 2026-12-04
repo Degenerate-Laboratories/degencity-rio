@@ -8,14 +8,14 @@ import { compoundObjective, dinner } from "./compound";
 import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
-import {aurelioBar,barMark,barCounter,ledgerDesk,buildBoteco} from "./rival-boteco";
+import {aurelioBar,barMark,barCounter,ledgerDesk,barKerb} from "./rival-places";
+import {buildBoteco} from "./rival-boteco";
 import {exhibit} from "./evidence-art";
 import {rivalScenes} from "./rival-scenes";
 import {courier,radio,printer,lunchQueue,shopKit,shopPeople} from "./rival-shops";
 import {seatLift,boreYaw,besideLining,tunnelMark,driverDoor,driverSeat,riderPosts,stalledSUV,tunnel} from "./rival-ambush";
 
-export {aurelioBar,courier,radio,printer,tunnel};
-export const barKerb={x:-1174.8,z:5186.25,name:"Ladeira dos Tabajaras · loading bay"};
+export {aurelioBar,barKerb,courier,radio,printer,tunnel};
 export const vans={x:-1447.6,z:3426.8,name:"Rua Oswaldo Seabra · crew vans"};
 // Campaign starts Day 1 at 06:12.
 export const rivalMusterMinutes=24*60+20*60-(6*60+12);
@@ -82,7 +82,7 @@ export function createRivalRoute():MissionRoute {
   let lastStage=-1;
   const allies:CastPerson[]=[];
   const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
-  const barMarkForLedger=barMark(4.45,-3.9,"Back office");
+  const barMarkForLedger=barMark(4.69,-5.03,"Back office");
   const leadLook="local-arpoador-uncle";
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
@@ -186,9 +186,11 @@ export function createRivalRoute():MissionRoute {
       else if(place===dinner){x-=1.3;z-=.6;}
       aurelio.root.position.set(x,c.ground(x,z)+(place===tunnel?seatLift:0),z);
       aurelio.root.rotation.y=place===tunnel?Math.PI+boreYaw:place===dinner?1.4:0;
-      aurelio.pose=place===tunnel?"seat":seat?"sit":"idle";leaderHere=place;leaderSeat=seat;
+      aurelio.table=place===barMarkForLedger;
+      if(aurelio.table)aurelio.root.rotation.y=Math.PI;
+      aurelio.pose=place===tunnel||aurelio.table?"seat":seat?"sit":"idle";leaderHere=place;leaderSeat=seat;
     }
-    if(aurelio&&!seat&&place!==tunnel)aurelio.root.rotation.y=Math.atan2(c.player.x-aurelio.root.position.x,c.player.z-aurelio.root.position.z);
+    if(aurelio&&!aurelio.table&&!seat&&place!==tunnel)aurelio.root.rotation.y=Math.atan2(c.player.x-aurelio.root.position.x,c.player.z-aurelio.root.position.z);
   }
   return {
     objective,
