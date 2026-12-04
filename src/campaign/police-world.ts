@@ -245,8 +245,8 @@ export function createPoliceWorld(){
     const put=(p:CastPerson,at:[number,number,number,Pose?]|undefined,i:number)=>{
       const [x,z,yaw,pose]=at??[...home[i],undefined];
       p.root.position.set(x,.08,z);p.root.rotation.y=yaw;p.pose=pose??"idle";p.table=pose==="seat";p.face=true;
-      // The one the camera is on talks; the others listen. A held pose (hands up) plays as itself.
-      p.gesture=pose&&pose!=="seat"?undefined:name.endsWith(talker(p))?"talk":"idle";
+      // The one the camera is on talks; the others listen. A held pose (hands up, seated) plays as itself: a gesture clip would stand the hips up.
+      p.gesture=pose?undefined:name.endsWith(talker(p))?"talk":"idle";
     };
     const talker=(p:CastPerson)=>p===leo?"-leo":p===ferraz?"-ferraz":p===chief?"-chief":"-pinho";
     put(ferraz,m.ferraz,0);put(pinho,m.pinho,1);put(chief,m.chief,2);chief.root.visible=!!m.chief;
