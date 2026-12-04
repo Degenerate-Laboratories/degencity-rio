@@ -19,6 +19,7 @@ export const kennel=mark(22.5,10,"Farofa’s kennel");
 export const annex=mark(14,-9.5,"Luana’s annex");
 export const vault=mark(7,-6,"Tomé’s office safe");
 export const dinner=mark(-17,-19,"Aurélio’s table");
+export const tableArrival=mark(-18,-18.25,"Aurélio’s table");
 export const gen=mark(32,7.5,"East generator");
 export const owlFlag={x:ridge.x+31.1,y:deckY+parcelHeight(32,23)+14.6,z:ridge.z+25.1};
 

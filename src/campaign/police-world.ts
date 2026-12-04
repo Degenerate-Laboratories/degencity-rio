@@ -340,15 +340,16 @@ export function createPoliceWorld(){
         const y=ctx.ground(pad.x,pad.z),h=ensureHeli(ctx);
         h.g.position.set(pad.x,y+1.4,pad.z);h.g.rotation.y=-.45;
         h.rotor.rotation.y=t*31;h.tail.rotation.x=t*37;h.beacons.forEach((m,i)=>m.visible=Math.floor(t*4+i)%2===0);
-        if(cut&&id==="police-crossing")dog=bringFarofa(ctx,{x:pad.x-2.9,y,z:pad.z+3.1},false);
+        if(cut&&id==="police-crossing")dog=bringFarofa(ctx,{x:pad.x-4.8,y,z:pad.z+1.1},false);
         if(id==="police-crossing"){
-          for(const [who,dx,dz] of [["ferraz",-3.7,1.6],["luana",-2.5,.9],["tome",-2.0,2.6]] as const)
+          // The pad drops to the lower gallery 1.45 m south of its centre.
+          for(const [who,dx,dz] of [["ferraz",-4,-1.4],["luana",-3.2,-.25],["tome",-2.8,1.1]] as const)
             positionCast(ctx,who,pad.x+dx,y,pad.z+dz,Math.atan2(-dx,-dz));
-          positionCast(ctx,"police-2",pad.x+3.4,y,pad.z+7.2,-2.6);
-          look([pad.x+6.5,2.7,pad.z+9],[pad.x-1.8,1.25,pad.z+1.2],y,cut);
+          positionCast(ctx,"police-2",pad.x+3.4,y,pad.z+1.1,-2.6);
+          look([pad.x-8.5,2.7,pad.z+7],[pad.x-1.8,1.25,pad.z],y,cut);
         }else{
           // Léo's eye line. Luana goes to Tomé as she says his name.
-          const x=pad.x-5.7,z=pad.z+1.8,k=ease(t,5.6,7.2);
+          const x=pad.x-5.7,z=pad.z+.8,k=ease(t,5.6,7.2);
           const lu=positionCast(ctx,"luana",x-.58+.48*k,y+.09*k,z,.5*Math.PI);
           const tome=positionCast(ctx,"tome",x+.58-.48*k,y,z,-.5*Math.PI);
           lu.root.rotation.x=.09*k;tome.root.rotation.x=-.12*k;

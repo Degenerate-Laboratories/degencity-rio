@@ -1,4 +1,4 @@
-import {corujaSite} from "../world/coruja-site";
+import {corujaSite,eastApproach} from "../world/coruja-site";
 import {isEndingCut} from "./ending-film";
 import type { CampaignState, Ending } from "./types";
 
@@ -32,9 +32,18 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   if(v.lastPlace&&[v.lastPlace.x,v.lastPlace.z,v.lastPlace.yaw].every(Number.isFinite))s.lastPlace={...v.lastPlace};
   if(v.bikePlace&&[v.bikePlace.x,v.bikePlace.z,v.bikePlace.yaw].every(Number.isFinite))s.bikePlace={...v.bikePlace};
   for(const p of [s.lastPlace,s.bikePlace]){
-    if(p&&s.flags.ridgeCommitted&&!s.flags.gondolaChase&&!s.flags.gondolaDone&&Math.abs(p.x+1830)<69&&Math.abs(p.z-3335)<48){
+    if(!p)continue;
+    if(s.flags.ridgeCommitted&&!s.flags.gondolaChase&&!s.flags.gondolaDone&&Math.abs(p.x+1830)<69&&Math.abs(p.z-3335)<48){
       p.x+=corujaSite.x+1830;p.z+=corujaSite.z-3335;
     }
+    // The previous crew drop, clue and their parked bikes were inside a house.
+    const x=p.x-corujaSite.x,z=p.z-corujaSite.z;
+    const bike=p===s.bikePlace,dx=bike?-1.5:0,dz=bike?1.6:0;
+    if(Math.hypot(x-56-dx,z-9-dz)<.6||Math.hypot(x-59-dx,z-14-dz)<.6){
+      p.x=eastApproach.x;p.z=eastApproach.z;p.yaw=eastApproach.yaw;
+      if(bike)p.x+=2.8;
+    }
+    if(p===s.lastPlace&&Math.hypot(x+17,z+19)<.4){p.x=corujaSite.x-18;p.z=corujaSite.z-18.25;}
   }
   return s;
 }

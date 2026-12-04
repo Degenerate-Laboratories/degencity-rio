@@ -42,6 +42,7 @@ export function parcelHeight(x:number,z:number){
 
 // Local metres. The east wicket turns uphill onto Rua Dom Hélder Câmara.
 export const eastStair={x:40,streetZ:-2.8,landingZ:6,width:2.5};
+export const eastApproach={x:corujaSite.x+eastStair.x,z:corujaSite.z+eastStair.streetZ,yaw:Math.PI,name:"Rua Dom Hélder Câmara · east stair"};
 export function gateOpening(x:number,z:number){
   const lx=x-corujaSite.x,lz=z-corujaSite.z;
   return (Math.abs(lx+29.5)<5.4 && lz>=27 && lz<=42)

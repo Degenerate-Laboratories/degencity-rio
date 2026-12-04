@@ -1,5 +1,6 @@
 import {logDecision} from "./save";
-import {mark} from "./coruja-set";
+import {eastApproach} from "../world/coruja-site";
+import {tableArrival} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
 import { compoundObjective, dinner } from "./compound";
@@ -15,7 +16,7 @@ export const tunnel={x:-1199.76,z:5058.47,name:"Rua Real Grandeza · Aurélio’
 export const vans={x:-1447.6,z:3426.8,name:"Rua Oswaldo Seabra · crew vans"};
 // Campaign starts Day 1 at 06:12.
 export const rivalMusterMinutes=24*60+20*60-(6*60+12);
-export const rivalArrival={...mark(56,9,"Beco da Coruja · foot of the lane"),yaw:-1.70};
+export const rivalArrival=eastApproach;
 const gap=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 const n=(ctx:CampaignContext)=>ctx.state.steps.rival??0;
 const leader="Seu Aurélio";
@@ -128,12 +129,12 @@ export function createRivalRoute():MissionRoute {
       },8);
       case 9:
         if(!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
-        return at(step,dinner,"Confront Tomé",ctx=>{
+        return at(step,tableArrival,"Confront Tomé",ctx=>{
           ctx.choose("Face Tomé",[{label:"Kill Tomé",pick(){
             ctx.state.steps.rival=10;ctx.save();answerLuana(ctx);
           }}],"Farofa is with Valmir. Luana is standing beside Tomé.");
         },6);
-      case 10:return at(step,dinner,"Decide whether Tomé lives",answerLuana,6);
+      case 10:return at(step,tableArrival,"Decide whether Tomé lives",answerLuana,6);
     }
   }
   function addSet(c:CampaignContext,place:Place,kind:Parameters<typeof propKit>[2],show:boolean){
@@ -177,8 +178,8 @@ export function createRivalRoute():MissionRoute {
       if(active && step>=11){c.finish("rival-kill");return;}
       if(active && (f.gondolaChase||f.gondolaDone)){
         f.gondolaChase=false;f.gondolaDone=false;
-        const yaw=Math.atan2(-1.3,.6);c.travel(dinner,yaw);
-        c.state.lastPlace={...dinner,yaw};c.save();
+        const yaw=Math.atan2(-1.3,.6);c.travel(tableArrival,yaw);
+        c.state.lastPlace={...tableArrival,yaw};c.save();
       }
       if(!c.state.ending&&!f.rivalClosed&&!f.rivalAssault&&c.state.minutes>rivalMusterMinutes){
         closeRoute(c,"The vans left Oswaldo Seabra at eight.");

@@ -26,7 +26,7 @@ All five endings were reached from the balcony with Space, with no page errors. 
 | Duda, the money | Four identical parcel runs make the R$ 100,000. Tomé's call still sends Léo to Estrada Mirante. |
 | Ferraz, the police | The DOPA station holds up. The march is a crowd to walk through with three "press F" stops. The muster is still at Paineiras, 3.6 km from the compound. |
 | Aurélio, the rival crew | Four errands between kerbside props. The bar is a counter on a verge. The ambush is a box for an SUV and two riders who stand still. |
-| Alto da Coruja | Moved to Babilônia on 3 December. Names and voiced lines around it still say Estrada Mirante, Paineiras and Oswaldo Seabra. Dark at night. Arriving by Space can set Léo on a roof. |
+| Alto da Coruja | Moved to Babilônia on 3 December. Names and voiced lines around it still say Estrada Mirante, Paineiras and Oswaldo Seabra. Gate and stair lamps now light the approach. The east arrival and C9 share the mapped lane at the head of the wicket stair. The table arrival stands clear of the chair. |
 | Combat | Every gunman is a fixed post that fires on a timer with a dice roll. Nobody moves, takes cover or flinches. Tomé is 600 health on a rail. Allies and police are not in the fight. |
 | Endings | On 3 December all five were films in a second renderer on stand-in sets, started by a menu. They replay what the player just did, then cut to a results menu. The police ending has since moved into the world (below); the cable-car clip, the only Beast clip in the game, went with it. |
 | Left in the code, unplugged | The earlier endings played in the world: the terrace betrayal, helicopter and yacht (`police-world.ts`), Fetch at home (`fetch.ts`), the courier ride (`courier.ts`). |

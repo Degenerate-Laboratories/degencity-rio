@@ -867,7 +867,7 @@ function storyWorld():StoryWorld {
     scene,camera,lighting,ground:(x,z,from)=>groundHeightAt(x,z,from),
     get race(){return cityCar;},
     controller:{get state(){return controller.state;},reset:(foot,car)=>controller.reset(foot,car),setActive:on=>controller.setActive(on),ride:()=>controller.ride()},
-    moveTo(foot,car){fleet?.reset();details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;},
+    moveTo(foot,car){fleet?.reset();streamCompound(scene,foot.x,foot.z);details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;},
     parkMotorcycle:()=>parkBike({x:-1443.25,z:3426.82,yaw:1.515}),beginCampaign:()=>beginMissions(),
     stream(x,z){details.stream(x,z);regional.update(x,z);},
     settle:async()=>{await regional.waitForTiles();},
