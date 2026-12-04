@@ -59,7 +59,10 @@ function boundHead(actor: Actor, head: T.Object3D) {
 }
 
 /** One person's frame work, on their rig once its clip is posed: mouth, blink, head and eyes, then the face applied. */
-function performer(person: CastPerson) {
+export function performer(person: CastPerson,
+  partner = () => person === speaker ? addressee : speaker,
+  animateMouth = (actor: Actor, dt: number) => { if (person === speaker) mouth?.(actor, dt); },
+) {
   let blink = untilBlink(), yaw: number | undefined, pitch = 0, on: Actor | undefined, unbound = new T.Quaternion();
   // What the clip posed on the neck and head, and what this wrote over it: the mixer leaves a bone alone while its
   // clip holds it still, so each frame starts from the clip's own pose.
@@ -67,7 +70,7 @@ function performer(person: CastPerson) {
   return (actor: Actor, dt: number) => {
     // Never vrm.update(): it rewrites the bones the clip just posed.
     const face = actor.vrm?.expressionManager, eyes = actor.vrm?.lookAt, neck = actor.bone("neck"), head = actor.bone("head");
-    if (person === speaker) mouth?.(actor, dt);
+    animateMouth(actor, dt);
     if (face) MOODS.forEach((name, i) => {
       felt[i] += ((person.mood?.[name] ?? 0) - felt[i]) * Math.min(1, SETTLE * dt);
       if (face.getExpression(name)) face.setValue(name, felt[i]);
@@ -89,7 +92,7 @@ function performer(person: CastPerson) {
       faces.set(0, Math.sin(chin), Math.cos(chin)).applyQuaternion(still);
       let toYaw = Math.atan2(faces.x, faces.z), toPitch = Math.asin(clamp(faces.y, 1));
       // The speaker looks at who the line is for, everyone else at the speaker; with nobody to look at, where the clip looks.
-      const who = person === speaker ? addressee : speaker;
+      const who = partner();
       if (who && who !== person && people.has(who)) {
         const theirs = who.actor?.bone("head");
         if (theirs) theirs.getWorldPosition(aim); else aim.copy(who.position).setY(who.position.y + 1.5);

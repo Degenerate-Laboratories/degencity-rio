@@ -1,5 +1,7 @@
 import * as T from "three/webgpu";
 import { CastPerson, type Pose } from "../client/cast-person";
+import { performer } from "../story/performance";
+import { cellMouthOpening } from "./voice";
 import { raidHelicopter } from "./raid-helicopter";
 import { airframe } from "../client/chopper";
 import { VenueKit } from "../world/venue-kit";
@@ -44,8 +46,8 @@ function stationSet(ctx:CampaignContext){
   const w=serviceWindow;
   const removePane=ctx.staticBox?.({x:policeStation.x+w.x,y:built.group.position.y+w.y,z:policeStation.z+w.z},
     {x:w.width,y:w.height,z:w.depth});
-  // ponytail: the chief (Coronel Bastos) stands in on the police-2 skin until his Meshy model lands; he shows only in his shots.
-  const staff=[actor(built.group,"ferraz",-2.15,.08,-.1,0),actor(built.group,"police-1",-2.73,.08,-3.98,.50),actor(built.group,"police-2",1.85,.08,.25,Math.PI,"idle",3)];
+  // Coronel Bastos joins the station cast for the conversation at the cell bars.
+  const staff=[actor(built.group,"ferraz",-2.15,.08,-.1,0),actor(built.group,"police-1",-2.73,.08,-3.98,.50),actor(built.group,"chief",1.85,.08,.25,Math.PI,"idle",3)];
   staff[2].root.visible=false;
   // Léo's stand-in for the station's scenes; the player's own body is hidden in first person.
   const leo=actor(built.group,"leo",0,.08,0,0);leo.root.visible=false;leo.forced=true;
@@ -232,8 +234,8 @@ export function createPoliceWorld(){
     "room-caught":{leo:[-2.95,-2.45,Math.PI/2],pinho:[-2.35,-2.45,-Math.PI/2],from:[-2.6,1.5,-4.25],to:[-2.65,1.25,-2.45]},
     "room-door":{leo:[-2.95,-2.45,Math.PI/2],pinho:[-2.35,-2.6,-Math.PI/2],ferraz:[-1.25,-2.85,-Math.PI/2],from:[-3.45,1.6,-3.45],to:[-1.6,1.45,-2.7]},
     // The deal through the bars of cell 01.
-    "cell-chief":{leo:[2.15,-1.45,0],chief:[1.85,.25,Math.PI],from:[1.2,1.6,-2.25],to:[1.85,1.55,.25]},
-    "cell-leo":{leo:[1.85,-1.45,0],chief:[1.55,.25,Math.PI],from:[2.6,1.62,1.1],to:[1.85,1.5,-1.45]},
+    "cell-chief":{leo:[1.91,-1.44,0],chief:[2.12,-.28,Math.PI],from:[2.045,1.69,-1.08],to:[2.12,1.59,-.28]},
+    "cell-leo":{leo:[1.91,-1.44,0],chief:[2.12,-.28,Math.PI],from:[2.135,1.69,-.52],to:[1.91,1.59,-1.44]},
   };
   const home:[number,number,number][]=[[-2.15,-.1,0],[-2.73,-3.98,.5],[1.85,.25,Math.PI]];
   function stationShot(ctx:CampaignContext,name:string){
@@ -248,6 +250,13 @@ export function createPoliceWorld(){
     const talker=(p:CastPerson)=>p===leo?"-leo":p===ferraz?"-ferraz":p===chief?"-chief":"-pinho";
     put(ferraz,m.ferraz,0);put(pinho,m.pinho,1);put(chief,m.chief,2);chief.root.visible=!!m.chief;
     leo.root.visible=!!m.leo;if(m.leo)put(leo,m.leo,0);
+    if(m.chief){
+      for(const [person,other,who] of [[chief,leo,"Coronel Bastos"],[leo,chief,"Léo"]] as const){
+        person.perform??=performer(person,()=>other,actor=>{
+          actor.vrm?.expressionManager?.setValue("aa",cellMouthOpening(who)*.85);
+        });
+      }
+    }
     const cast=[leo,ferraz,pinho,chief];
     ctx.shot({x:o.x+m.from[0],y:o.y+m.from[1],z:o.z+m.from[2]},{x:o.x+m.to[0],y:o.y+m.to[1],z:o.z+m.to[2]},90,
       ()=>cast.every(p=>!p.root.visible||p.actor)?"ready":cast.some(p=>p.failedLoads)?"failed":"loading");
@@ -255,7 +264,9 @@ export function createPoliceWorld(){
   /** Ends a station scene: the staff back at their posts, the stand-in gone, the player's camera back. */
   function stationRelease(ctx:CampaignContext){
     if(station){
-      station.leo.root.visible=false;station.staff[2].root.visible=false;
+      for(const p of [station.leo,station.staff[2]]){
+        p.perform=undefined;p.root.visible=false;
+      }
       station.staff.forEach((p,i)=>{const [x,z,yaw]=home[i];p.root.position.set(x,.08,z);p.root.rotation.y=yaw;p.pose="idle";p.gesture=undefined;});
     }
     ctx.endShot?.();
