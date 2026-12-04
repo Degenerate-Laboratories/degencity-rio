@@ -7,7 +7,7 @@ import {missingShotCast} from "./shot-cast";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
 import {lostTill,stageDoor} from "../campaign/duda-dispatch";
 import {startCampaign} from "../campaign/play";
-import {dawn, freshCampaign} from "../campaign/save";
+import {dawn, deadline, freshCampaign} from "../campaign/save";
 import type {Place, ShotAsset} from "../campaign/types";
 import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../campaign/compound";
 import "./preload";
@@ -32,6 +32,7 @@ import {createRegionalCity} from "../world/regional-city";
 import {createAqueduct,archesView} from "../world/lapa-aqueduct";
 import {createOcean} from "../world/ocean";
 import {advancedWater,chaos,setAdvancedWater} from "./settings";
+import {createMusicBus} from "./music";
 import {createGraphicsPanel} from "./graphics";
 import {createPublicWalkers} from "../world/public-walkers";
 import {createBeachPeople} from "../world/beach-people";
@@ -246,6 +247,7 @@ const play = el<HTMLButtonElement>("play");
 const arrive = el<HTMLButtonElement>("arrive");
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(68,1,.12,21000);
+const music=createMusicBus();
 const ambience = new Ambience(),soundscape=createSoundscape(),citySound=createCitySound(),dialogueVoice=createDialogueVoice(()=>!ambience.enabled);
 // Made on the Play gesture, so no audio context exists before one.
 let trafficSound:ReturnType<typeof createTrafficSound>|undefined;
@@ -527,12 +529,28 @@ function godKit(){
   if(!godMode||!heat)return;
   heat.immortal=true;for(const a of arms)if(a.weapon)gun?.grant(a.weapon);gun?.grant("sidearm");
 }
+function scoreCue(){
+  const s=missions?.ctx.state;
+  if(s?.ending || flight)return;
+  if(s?.flags.convoyRiding){
+    return s.flags.airRaid && s.steps.raidWaves>0 && !s.flags.airYardClear ? "raid-relief" : "raid-flight";
+  }
+  if(story?.quiet || missionShot || (missions?.busy && !missions.inCall))return;
+  if(s && s.minutes>=deadline-60 && s.minutes<deadline && !s.flags.ransomPaid && !s.flags.ridgeCommitted)return "last-hour";
+  if(s?.flags.ridgeCommitted || s?.flags.rivalAssault || heat?.stars)return;
+  const {x,z}=controller.state;
+  if(staging==="copa" && lighting.clock.hour>=6 && lighting.clock.hour<18 && !venues?.rooms.inside(x,z))return "copa-day";
+}
 function frame(time: number) {
   // Time slows while the weapon wheel is open.
   const elapsed=last?Math.max(0,(time-last)/1000):0;
   const dt=Math.min(.1,elapsed)*hudView.slow;
   last = time;
-  if (!started || document.hidden || map.open || qaOpen) return;
+  const paused=!started || document.hidden || map.open || qaOpen;
+  music.mute(paused || !ambience.enabled);
+  if (paused) return;
+  music.duck(!!missions?.inCall || hudView.inCall || el("subtitles").hasChildNodes());
+  music.select(scoreCue());
   if(flight){
     const pos=flight.update(dt);track(pos.x,pos.z);details.update(dt);
     publicWalkers.update(dt,pos.x,pos.z);forest?.update(camera,dt);lighting.follow(camera,time);
@@ -847,7 +865,7 @@ window.addEventListener("keydown",event => {
   }
 });
 window.addEventListener("keyup",event => { if(event.code==="KeyF")missions?.cancelHold(); if (event.code === "KeyB") cityCar?.audio.horn(false); });
-document.addEventListener("visibilitychange",() => { if (document.hidden) { openMap(); if (ready) store(); } });
+document.addEventListener("visibilitychange",() => { if (document.hidden) { music.mute(true);openMap(); if (ready) store(); } });
 el<HTMLCanvasElement>("street-plan").onclick=event=>{if(missions){const i=hitMapPin(el<HTMLCanvasElement>("street-plan"),event);if(i>=0){const lead=missions.mapLeads()[i];if(lead){lead.select();campaignMap();}else el("places").querySelector<HTMLButtonElement>('[data-lead="'+i+'"]')?.focus();}return;}const id=hitStop(el("street-plan"),event);if(id)select(id);};
 const credits = el("credits");
 credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="https://degencity.ai/play/geography/rio-map.zip" download>Download the Rio map data (degencity.ai/play/geography/rio-map.zip)</a> · <a href="./world-credits.txt" target="_blank" rel="noopener">World credits and licenses</a>.';
@@ -1113,7 +1131,7 @@ async function boot() {
   await gpu.device?.queue.onSubmittedWorkDone();
   performance.mark("boot:gpu-drain");
   window.addEventListener("resize",resize);
-  graphics=createGraphicsPanel(renderer,scene,ocean.post,resize,openCheats);el("graphics-button").onclick=()=>graphics?.toggle();
+  graphics=createGraphicsPanel(renderer,scene,ocean.post,resize,openCheats,music.setVolume);el("graphics-button").onclick=()=>graphics?.toggle();
   await renderer.setAnimationLoop(frame);
   performance.mark("boot:loop");
   ready = true; canvas.dataset.ready="true";bootDone();
@@ -1136,5 +1154,5 @@ window.addEventListener("pagehide",e => {
   encounters.clear();story?.dispose();missions?.dispose();pillion?.clear();
   streetLights?.dispose();
   void renderer?.setAnimationLoop(null); flight?.dispose();controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
-  if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();
+  if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); music.dispose();ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();
 });
