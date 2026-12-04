@@ -25,7 +25,7 @@ export interface RaceCar {
   place(pose: WorldPose, y: number): void;
   drive(input: { throttle: number; brake: number; steer: number; handbrake: number; nos: number }): void;
   update(dt: number, blocked: (x: number, z: number, radius: number) => boolean, ground: (x: number, z: number, from?: number) => number): void;
-  readonly footprint?:{width:number;length:number};
+  readonly footprint?:{width:number;length:number;height?:number};
   readonly pose: { x: number; y: number; z: number; yaw: number; vx: number; vz: number; forwardSpeed: number };
 }
 
@@ -33,7 +33,7 @@ const step = 1 / 90;
 const personRadius = 0.29;
 const keysUsed = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
-  "ShiftLeft", "ShiftRight", "Space", "KeyE", "KeyC",
+  "ShiftLeft", "ShiftRight", "Space", "KeyE", "KeyC", "KeyV",
 ]);
 
 function typingTarget(target: EventTarget | null) {
@@ -69,7 +69,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   let swimEye = eyeY; // where a swimmer's eyes are heading: up with buoyancy, down when diving
   const footLevel = () => eyeY - 1.65;
   let cameraYaw = foot.yaw;
-  let active = true, driving = false, crouched = false;
+  let active = true, driving = false, crouched = false, frontView = false;
+  const bigRig = () => (raceCar?.footprint?.length ?? 4.5) >= 6 || (raceCar?.footprint?.height ?? 1.45) >= 2.4;
   let accumulator = 0;
   let drag: number | null = null;
   let dragX = 0, dragY = 0;
@@ -137,6 +138,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       if(candidate && (!own || candidate.distance<Math.hypot(foot.x-d.x,foot.z-d.z)))candidate.enter();
       else if(!own)return;
       cameraYaw = raceCar?.pose.yaw ?? car.yaw;
+      frontView = bigRig();
     }
     driving = !driving;
     crouched = false;
@@ -152,6 +154,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     keys.add(event.code);
     if (!event.repeat && event.code === "KeyE") interact();
     if (!event.repeat && event.code === "KeyC" && !driving) crouched = !crouched;
+    if (!event.repeat && event.code === "KeyV" && driving) frontView = !frontView;
   }
   window.addEventListener("keydown", keydown, options);
   window.addEventListener("keyup", event => keys.delete(event.code), options);
@@ -259,23 +262,38 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     state.canExit = driving && !!exitPosition();
     const blend = dt === 0 ? 1 : 1 - Math.exp(-dt * 10);
     if (driving) {
-      const yawDelta = Math.atan2(Math.sin(car.yaw - cameraYaw), Math.cos(car.yaw - cameraYaw));
-      cameraYaw += yawDelta * blend;
-      const fx = Math.sin(cameraYaw), fz = -Math.cos(cameraYaw);
+      const fp = raceCar?.footprint;
+      const halfLen = (fp?.length ?? 4.5) * 0.5, roof = fp?.height ?? 1.45;
       const baseY = raceCar ? raceCar.pose.y - 0.5 : art.group.position.y;
-      const distance = 5.25 + Math.min(2.0, Math.abs(car.forwardSpeed) * 0.075);
-      // Sweep towards the desired boom so a tight street shortens the chase view.
-      let boom = 0.45;
-      for (let d = 0.9; d <= distance + 0.4; d += 0.45) {
-        const reach = Math.min(d, distance);
-        if (!surface.canMove(car.x - fx * reach, car.z - fz * reach, 0.18, false)) break;
-        boom = reach;
+      if (frontView) {
+        cameraYaw = car.yaw;
+        const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
+        const nose = halfLen + 0.16, eyeH = Math.min(2.55, Math.max(1.15, roof * 0.68));
+        cameraGoal.set(car.x + fx * nose, baseY + eyeH, car.z + fz * nose);
+        camera.position.copy(cameraGoal);
+        cameraTarget.set(car.x + fx * (nose + 24), baseY + eyeH - 1.1, car.z + fz * (nose + 24));
+        camera.lookAt(cameraTarget);
+      } else {
+        const yawDelta = Math.atan2(Math.sin(car.yaw - cameraYaw), Math.cos(car.yaw - cameraYaw));
+        cameraYaw += yawDelta * blend;
+        const fx = Math.sin(cameraYaw), fz = -Math.cos(cameraYaw);
+        const clearance = 3.0 + Math.min(2.0, Math.abs(car.forwardSpeed) * 0.075) + Math.max(0, roof - 1.5) * 0.8;
+        const distance = halfLen + clearance;
+        // Sweep towards the desired boom so a tight street shortens the chase view.
+        let boom = 0.45;
+        for (let d = 0.9; d <= distance + 0.4; d += 0.45) {
+          const reach = Math.min(d, distance);
+          if (!surface.canMove(car.x - fx * reach, car.z - fz * reach, 0.18, false)) break;
+          boom = reach;
+        }
+        const camY = Math.max(1.85 + boom * 0.225, roof + 1.1 + (boom / Math.max(1, distance)) * 0.55);
+        cameraGoal.set(car.x - fx * boom, baseY + camY, car.z - fz * boom);
+        cameraGoal.y = Math.max(cameraGoal.y, surface.groundHeight(cameraGoal.x, cameraGoal.z, cameraGoal.y) + 0.38);
+        camera.position.copy(cameraGoal);
+        const ahead = Math.max(2.5, halfLen * 0.75);
+        cameraTarget.set(car.x + fx * ahead, baseY + Math.max(0.90, roof * 0.58), car.z + fz * ahead);
+        camera.lookAt(cameraTarget);
       }
-      cameraGoal.set(car.x - fx * boom, baseY + 1.85 + boom * 0.225, car.z - fz * boom);
-      cameraGoal.y = Math.max(cameraGoal.y, surface.groundHeight(cameraGoal.x, cameraGoal.z, cameraGoal.y) + 0.38);
-      camera.position.copy(cameraGoal);
-      cameraTarget.set(car.x + fx * 2.5, baseY + 0.90, car.z + fz * 2.5);
-      camera.lookAt(cameraTarget);
     } else {
       const ground = surface.groundHeight(foot.x, foot.z, footLevel());
       // Past chest depth the body floats and swims (see walk); the surface it floats up to is the live swell.
@@ -334,7 +352,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     },
     /** Seat the player in the car wherever they stand, for a preview lap that drives itself. */
     ride() {
-      driving = true; crouched = false; cameraYaw = car.yaw;
+      driving = true; crouched = false; cameraYaw = car.yaw; frontView = bigRig();
       footVX = footVZ = accumulator = 0; keys.clear();
       sync(0);
     },

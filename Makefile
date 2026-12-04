@@ -276,7 +276,7 @@ check-campaign:
 	node scripts/check-campaign-phone.mjs $(BASE)
 	node scripts/check-campaign-money.mjs $(BASE)
 	node scripts/check-campaign-police.mjs $(BASE)
-	node scripts/check-campaign-rival.mjs $(BASE)
+	node scripts/check-campaign-rival.mjs $(BASE) --whole-route
 
 .PHONY: check-raid
 check-raid:
@@ -300,6 +300,11 @@ check-bondinho: OUT = artifacts/bondinho/after
 check-bondinho:
 	node scripts/check-bondinho.mjs $(BASE) $(OUT) $(RENDERER)
 
+.PHONY: check-rival-scenes
+check-rival-scenes: OUT = artifacts/rival-check/after
+check-rival-scenes:
+	node scripts/check-campaign-rival.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
 # Capture every loadout in the city and check the hunting rifle through player input.
 .PHONY: check-city-armory
 check-city-armory:
@@ -314,3 +319,16 @@ check-campaign-money:
 check-finale: OUT = test-results/finale
 check-finale:
 	node scripts/check-finale.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
+.PHONY: check-crew-sheets
+check-crew-sheets:
+	python3 scripts/check-crew-sheets.py
+
+.PHONY: crew-review
+crew-review:
+	python3 scripts/check-crew-sheets.py --write-review
+
+.PHONY: check-bastos
+check-bastos: OUT = test-results/bastos
+check-bastos:
+	node scripts/check-bastos.mjs "$(BASE)" "$(OUT)"

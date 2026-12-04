@@ -1,4 +1,6 @@
 import {landing,poolDoor,RaidStage} from "./raid-checkpoint";
+import {beteSite,copaErrandNote,kitchen,lidoKerb,lidoSite,printer,radio,sabiaSite,vans,workplaceMark} from "../world/copa-workplaces";
+import {rivalParking} from "./motorcycle-parking";
 import {endingNames} from "./quest-outline";
 import type {Ending} from "./types";
 import {till} from "./money-route";
@@ -6,7 +8,7 @@ import {closingTime,collector,dispatches,originalDrops,vanStop} from "./duda-dis
 import {suiteMarks} from "./coruja-house";
 import {mark} from "./coruja-set";
 import {dawn, deadline, freshCampaign} from "./save";
-import {aurelioBar, courier, radio, barKerb, printer, rivalArrival, rivalMusterMinutes, tunnel, vans} from "./rival";
+import {aurelioBar, rivalArrival, rivalMusterMinutes, tunnel} from "./rival";
 import {compoundGate, tableArrival, terrace, vault, kennel, annex} from "./coruja-set";
 import {compoundGuardKeys} from "./compound";
 import {fetchCorner} from "./fetch";
@@ -42,6 +44,17 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   }
   function rival(place:Place,step:number){
     route(place,"rival");campaign.steps.rival=step;
+    campaign.bikePlace=rivalParking(place,step);
+    if(step>=1)(campaign.notes??={})["Aurélio’s Copa errands"]=copaErrandNote;
+    if(place===kitchen||place===radio||place===printer||place===vans){
+      const site=place===kitchen?lidoSite:place===radio?sabiaSite:beteSite;
+      const x=place===printer?-3:place===vans?2.2:0;
+      const z=place===kitchen?14:place===radio?10:9;
+      at={...workplaceMark(site,x,z,place.name),yaw:-site.yaw};
+    }
+    if(place===lidoKerb){at.x+=1.8;at.yaw=-lidoSite.yaw;}
+    if(place===tunnel)at.yaw=-2.79;
+    if(place===aurelioBar){at.x+=1;at.z-=3.6;at.yaw=Math.PI;}
     if(step>=7){
       cash=5040;campaign.steps["ambush-left"]=campaign.steps["ambush-right"]=0;
     }
@@ -102,9 +115,9 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       policeAfterTerrace(terrace,PoliceStep.Party);
       Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});break;
     case "rival":rival(aurelioBar,0);break;
-    case "rival:envelope":rival(courier,1);arm();break;
+    case "rival:envelope":rival(kitchen,1);arm();break;
     case "rival:radio":rival(radio,2);cash=1540;arm();break;
-    case "rival:return":rival(barKerb,3);cash=1540;arm();break;
+    case "rival:return":rival(lidoKerb,3);cash=1540;arm();break;
     case "rival:tickets":rival(printer,4);cash=3540;arm();break;
     case "rival:rescue":rival(tunnel,6);arm();campaign.steps.rescueUntil=95;break;
     case "police:yard":case "police:boss":case "police:terrace":

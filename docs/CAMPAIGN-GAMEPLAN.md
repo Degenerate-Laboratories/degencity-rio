@@ -19,7 +19,7 @@ Press **E** at Léo’s motorcycle on Rua Oswaldo Seabra and choose who drives. 
 
 The phone keeps the three leads, clues, work dispatches and conversations together. Calls arrive during quiet stretches between objectives. Answer for two replies, or find the missed call in Notes. Ferraz, Aurélio and Duda have calls for their respective tracks. The campaign clock and wallet survive a reload. Missing the Day 2 deadline plays The Courier and offers a dawn restart with collected clues.
 
-The police track reaches The Yacht, the Tabajaras track reaches The Chair, and the independent track reaches Fetch. Duda pays R$25,000 per completed dispatch. Four dispatches cover the ransom on their own. Duda calls at acceptance and settlement. Each starts at her counter on the Farol pavement.
+The police track reaches The Yacht, the Santa Marta crew reaches The Chair, and the independent track reaches Fetch. Duda pays R$25,000 per completed dispatch. Four dispatches cover the ransom on their own. Duda calls at acceptance and settlement. Each starts at her counter on the Farol pavement.
 
 | Dispatch | What Léo does |
 | --- | --- |
@@ -69,7 +69,7 @@ Also decided by the owner: **Play is the campaign and the only play mode** (live
 |---|---|---|
 | D1 | The friend on the phone is **Nando**, the Lapa moto-taxi friend already in the Act I screenplay with a body (`nando.rioped`), a voice and three jobs. | A new friend costs a Meshy model, a face rig (about 2 MB) and a voice for nothing. He is high energy and positive by direction. |
 | D2 | The corrupt chief is **Capitão Ferraz** (Act I's police captain, re-purposed); his sergeant is **Pinho**. | Ferraz already has a body. |
-| D3 | The other favela's leader is **Seu Aurélio**, 55, leader of Os Tamanduás, at a bar on Ladeira dos Tabajaras. | Fictional; no real crew. |
+| D3 | The other favela's leader is **Seu Aurélio**, 55, leader of Os Tamanduás, at his bar on Rua Jupira in Santa Marta. | Fictional; no real crew. |
 | D4 | Alto da Coruja remains the working finale set. | The upper west house is the bedroom set for Tomé and Luana. The pool, exterior stair and balcony share one playable space. |
 | D5 | One **running, saved clock**: 06:12 Day 1 to 22:00 Day 2, one game hour per real minute, **39.8 real minutes**. Money lost, arrest and knockdown cost game hours. | It makes the money route tense and gives the other routes real windows. If playtests say it is too tight, raise payouts, never the clock. |
 | D6 | Four endings: **The Yacht** (police), **The Chair** (other favela), **Fetch** (brute force), and a fail ending, **The Courier**. | The owner's three plus a fail that is never silent. |
@@ -127,10 +127,13 @@ Coordinates are world metres from the game map. Léo’s house in Santa Marta an
 | **DOPA · Posto 6** | (−739, 6412), Copacabana | Glazed reception, Pinho’s interview room and two furnished holding cells. The arrest, evidence clue and release play in this building as three dialogue scenes with camera cuts (`stationShot` marks in `police-world.ts`): the story at the counter, the statement and search in the interview room with the planting clip and Ferraz at the door, then a card and the deal through the bars | Separate evidence cage remains a design proposal |
 | Joalheria Atlântica | Av. Atlântica (-922, 6800) | nothing | walk-in Room (counter, back room); Seu Moacir |
 | Parade route | Posto 4 (-848.7, 6609.5) to the stage at (-1038, 7022), about 454 m, six minutes | Av. Atlântica | marchers, marshals, a drum truck, a stage |
-| Bar do Aurélio | Ladeira dos Tabajaras (-1171, 5190) | Tabajaras road | bar Room or set |
-| Ambush | Rua Real Grandeza at the tunnel mouth (-1199.76, 5058.47) | road | scripted ambush on road only |
+| Bar do Aurélio | Santa Marta (-1484, 3742) | Rua Jupira | walk-in boteco, street-facing counter and separate accounts room |
+| Ambush | Túnel Velho, inside the Rua Real Grandeza portal (-1219.12, 5142.03) | mapped bore | stalled SUV, two bikes and concrete dividers |
 | Dani | Rua Duvivier 64 (123.1, 5574.2) | street | kerb scene; roof tank with the kilos |
-| Farol do Lido | (513.5, 5513.7) | built Room | owl-eye sticker on Duda's parcel |
+| Farol do Lido | (513.5, 5513.7) | built Room | Duda’s parcels and Luz’s lunch pass |
+| Quiosque da Volta | Calçadão de Copacabana (509, 5590) | mapped concession | couriers collect lunch under the canopy |
+| Rádios Sabiá | Avenida Nossa Senhora de Copacabana (−1073, 6650) | mapped ground floor | tune the set at the service bench |
+| Gráfica da Bete | Rua Aires Saldanha (−1083, 6870) | mapped ground floor | check the numbered proofs, then meet the vans at the dispatch door |
 | Ferragem Riachuelo | Lapa (-302, -146) | street | shutter and ledger (needs Nando's picklock) |
 | Marina da Glória, yacht "Maré Branca" | (745.1, 493.2) | yacht, berth, salon anchors | a helideck or a pad box on the stern |
 | **Alto da Coruja** | Morro da Babilônia, Leme, centre (1078, 4996) | playable fictional compound with a pool, terrace and upper house | see section 4.1 |
@@ -178,10 +181,10 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
 
 ### 5.3 Route 2: the other favela ("The Chair")
 
-1. **Bar do Aurélio.** "You find me a door, I give you men." Pay is small, about R$ 5,000 in total, never near R$ 100,000. Three errands (existing `jobs.ts` tasks `give`, `boost`, `goto`) and a pistol.
-2. **The ambush** at the Rua Real Grandeza tunnel mouth: two Coruja riders hit his SUV; Léo shoots both and drags Aurélio to cover before a third closes. **If Aurélio dies** the route closes with a plain on-screen reason and a call from Nando listing what is left; no silent lock.
-3. **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
-4. **Assault window 20:00 Day 2.** The vans leave Rua Oswaldo Seabra. The game takes Léo to the foot of Beco da Coruja in Babilônia to walk up to the east gate. Allies are a **friendly flag that draws fire**, not real AI. Léo opens the kennel and clears the yard. The crew secures the office key. The gallery by the pool leads straight to the confrontation.
+1. **Bar do Aurélio.** "You find me a door, I give you men." Pay is small, about R$ 5,000 in total, never near R$ 100,000. Luz packs the lunch tins at Farol do Lido. Léo carries them across Avenida Atlântica to the couriers at Quiosque da Volta, tunes the football radio at Sabiá’s bench on Avenida Nossa Senhora de Copacabana and rides it back to the Farol. At Gráfica da Bete on Rua Aires Saldanha he checks the raffle proofs against Aurélio’s lucky thirteen. Aurélio supplies the pistol.
+2. **The ambush** at the Rua Real Grandeza tunnel mouth: two armed riders move between their bikes and the dividers. Once both are down, Léo reaches the driver’s door on foot and helps Aurélio out. Each rider drops a carbine. **If Aurélio dies** the route closes with a plain on-screen reason and a call from Nando listing what is left; no silent lock.
+3. In the boteco’s back office, Léo reads **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
+4. **Assault window 20:00 Day 2.** The vans leave Bete’s loading bay on Rua Aires Saldanha. The game takes Léo to the foot of Beco da Coruja in Babilônia to walk up to the east gate. Allies are a **friendly flag that draws fire**, not real AI. Léo opens the kennel and clears the yard. The crew secures the office key. The gallery by the pool leads straight to the confrontation.
 5. **The optional safe**, R$ 240,000. The code is in the Riachuelo ledger (C6); without it the lock takes a minute under fire.
 6. **The choice.** Léo confronts Tomé at Alto da Coruja. Luana steps between them. Sparing Tomé sends Léo home with Farofa. Firing leads to The Chair.
 
@@ -206,7 +209,7 @@ The phone carries the player from scene to scene. Each answered call leaves a sh
 | **On the bike.** Léo recounts what Luana told him. At the crash Nando lets the silence sit before asking whose initials are on the visor. | **Look at the crash site.** The ride stops at the bend on Oswaldo Seabra. Notes lists the station, Aurélio’s bar and the money lead. | Inspect the visor and box (C2). Nando names the three choices on the ride. The jeweller can identify the box (C3). |
 | **Dani returns Léo’s call.** She wants to talk in person. “On the kerb. Don’t ring the house.” | **Meet Dani on Rua Duvivier.** Pin number 64. If she asks for proof, Notes keeps the open lead to the jeweller. | C2 or C3 opens her confession (C4). Only then does the roof tank become a search objective (C5). Confirm before spending the one-use kilos. |
 | **Police.** Ferraz speaks gently at the desk. Bastos offers the march job through the cell bars. | **Bring the gold to DOPA at Posto 6.** Then **meet the march at Posto 4**. The two listening posts appear in sequence. | Inspect tag 7714 (C7), hear both conversations, take the folder lead and decide how to handle Ícaro. At trust 5, Ferraz gives Léo the Rua Gustavo Sampaio muster in Leme at 17:00 Day 2. Cover Bastos’s column from the helicopter, then reach the terrace on foot for the Yacht ending. |
-| **Aurélio.** Three terse jobs from the bar. After the last errand, his interrupted call gives Léo a reason to hurry back. | **Visit Bar do Aurélio**, then follow the active errand pin. The distress call pins the tunnel mouth on Rua Real Grandeza. | Reach his SUV and save him to read his ledger (C8). He stages the vans on Rua Oswaldo Seabra for 20:00 Day 2 and takes Léo to Babilônia. Free Farofa, find Luana and open the safe on the way to the Chair ending. If the rescue fails, Nando calls with the doors still open. |
+| **Aurélio.** Three terse jobs from the bar. After the last errand, his interrupted call gives Léo a reason to hurry back. | **Visit Bar do Aurélio on Rua Jupira**, then follow the active errand pin. The distress call pins the stalled SUV inside Túnel Velho on the Rua Real Grandeza approach. | Reach his SUV and save him to read his ledger (C8). He stages the vans at Gráfica da Bete on Rua Aires Saldanha for 20:00 Day 2 and takes Léo to Babilônia. Free Farofa, find Luana and open the safe on the way to the Chair ending. If the rescue fails, Nando calls with the doors still open. |
 | **Money.** Nando names the paying jobs. Duda gives the pickup and drop over the phone. Tomé calls when Léo first handles a parcel with the owl sticker (C10). | **Raise R$ 100,000.** Highlight only the selected paying job. Track the amount Léo still needs after each hand-in. | Léo can follow the Riachuelo ledger (C6), pursue the gold or keep working. When he has the money he calls Tomé. Only that call pins the meeting point for Fetch. |
 | **Closing time.** Each missed muster gets one call explaining who left. Nando’s last warning names an option the player can still take, or says time is running out. | Keep the current debt and **22:00 Day 2** visible. Remove expired muster pins. | An accepted ending clears the other calls. If the deadline expires first, play The Courier and offer the documented restart. |
 
@@ -308,7 +311,7 @@ Each entry: what exists, what is new, where it lives, how it is accepted. Sizes 
 
 ### S8. The raid and the assault (medium)
 
-- In Route 1 the convoy rides from Rua Gustavo Sampaio to the gate on Rua Mário de Carvalho, where the tank rams it in-engine. In Route 2 the vans depart Rua Oswaldo Seabra and the crew approaches on foot via Beco da Coruja. Allies are represented by a flag.
+- In Route 1 the convoy rides from Rua Gustavo Sampaio to the gate on Rua Mário de Carvalho, where the tank rams it in-engine. In Route 2 the vans depart Rua Aires Saldanha and the crew approaches on foot via Beco da Coruja. Allies are represented by a flag.
 
 ### S9. The endings (medium; two short generated clips at most)
 

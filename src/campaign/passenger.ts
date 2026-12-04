@@ -1,4 +1,5 @@
 import * as T from "three/webgpu";
+import {sitLift} from "../client/cast-person";
 import {CastPerson} from "../client/cast-person";
 import type {TrafficPose} from "../world/traffic-fleet";
 import type {CampaignState} from "./types";
@@ -57,7 +58,7 @@ export function openingPassenger(scene:T.Scene,region:Region){
     }else if(aboard){
       nando.pose="seat";
       const rear=state.flags.nandoDrives ? .10 : .67;
-      nando.root.position.set(bike.x-sin*rear,bike.y-.11,bike.z+cos*rear);
+      nando.root.position.set(bike.x-sin*rear,bike.y-.11+sitLift,bike.z+cos*rear);
       nando.root.rotation.set(-bike.pitch,Math.PI-bike.yaw,bike.roll,"YXZ");
     }else{
       const x=bike.x-cos*1.08,z=bike.z-sin*1.08;

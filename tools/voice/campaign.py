@@ -19,7 +19,8 @@ ROLES={"Duda":"duda/A","Rider":"rafa/A","Ferraz":"ferraz/A","Pinho":"beto/A",
        "Collector":"caixa/A","Coruja lookout":"caio/A","Kiosk owner":"marlene/A",
        "Luz":"marlene/A","Dona Bete":"joana/A","Sabiá":"caio/A","Marcher":"carol/A","Teo":"rafa/A","Ícaro":"davi/A","Ícaro’s voicemail":"bia/A",
        # 2026-12-03, cast by the lead at the owner's "hit them all now"; swap here and re-run to recast.
-       "Coronel Bastos":"duda/A","Pilot":"taxi/A","Tank driver":"faisca/A","Van driver":"serginho/A","Beto":"disque/A"}
+       "Coronel Bastos":"duda/A","Pilot":"taxi/A","Tank driver":"faisca/A","Van driver":"serginho/A","Beto":"disque/A",
+       "Courier":"caio/A","Gil do Farol":"gilvan/A"}
 def run(speakers,partial=False):
     sheet=json.loads(story.SHEET.read_text())["cast"]
     voices={speaker.title():info["voice_id"] for speaker,info in sheet.items() if info.get("voice_id")}

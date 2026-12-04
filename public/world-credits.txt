@@ -207,3 +207,9 @@ Sources: owner-supplied minign.blend and Minigun.rar (Minigun.obj with Minigun.m
 Licence: owner-supplied, licence to be confirmed.
 Game files: src/client/assets/batuque-door.glb and src/client/assets/batuque-hand.glb.
 Adapted in Blender and compressed with meshoptimizer gltfpack.
+
+Coronel Bastos, DOPA Posto 6 and raid uniforms
+DegenCity Rio. Owner-supplied dress and tactical reference sheets, December 3, 2026.
+Models and humanoid rigs created with Meshy 7.1 under its paid customer ownership terms for private assets, including commercial use. https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
+Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity Rio. Locomotion uses the credited Mixamo clips above.
+Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.

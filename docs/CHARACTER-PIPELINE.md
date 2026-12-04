@@ -51,3 +51,9 @@ Tomé’s Meshy texture already contains upper and lower gold teeth. The Blender
 After general cast staging, run `make stage-intro-faces` with the private fixture directory in `INTRO_RIGS`. It reads `rig-towel-grill-check.json`, the checked `luana-towel/actor.vrm` and `tome/actor.vrm`, and `luana-towel-low.vrm`. It bakes idle, walk and jog on each rig. The two dialogue models retain 2048-pixel colour maps. The compact copy has 512-pixel maps. Concept art, source VRMs and rig inspection sheets stay outside the static package.
 
 The story director loads the speaking rigs and the other people staged for a scene before revealing the camera and starting dialogue. The apartment prepares Luana’s speaking rig while Léo can still walk around, so choosing the TV can cut straight to her.
+
+## Coronel Bastos · December 3
+
+The station loads `chief` in dress uniform. The raid wardrobe ID is `chief-tactical`. Each is a self-contained speaking skin with idle, walk and jog baked on its own humanoid rig. Meshy 7.1 generated both outfits from the owner's front T-poses. The tactical collar was fitted around the dress head in Blender so both share its shape, glasses, moustache and albedo. The facial rig uses the dress landmarks and a 42 mm dental arch inset 13 mm from the lip seam. The private Meshy input manifest records both generations and both rigs.
+
+The cell cameras use the story cast's head and eye aiming. The nine cell takes drive jaw opening from their recorded amplitude at 25 Hz, including when sound is disabled. Ferraz handles the desk and Bastos appears for his deal at the bars.

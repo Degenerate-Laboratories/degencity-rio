@@ -16,6 +16,7 @@ export interface CarSpec {
   gripFront: number; gripRear: number; steerLock: number; driftAngle: number; stability: number; driftDamp: number;
   downforce: number; weightFrontBias: number;
   cd: number; frontArea: number; inertiaK: number; nosDuration: number; corneringStiffness: number; steerBalance: number;
+  finalDrive?: number;
   colors: number[];
 }
 

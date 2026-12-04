@@ -1,174 +1,314 @@
-// node scripts/check-campaign-rival.mjs [dev server URL] [screenshot directory]
-// Starts a fresh browser campaign at Aurélio’s bar, moves between the real locations,
-// uses the player’s F/E interactions, and delivers controlled hits through CityInjuries.
+// make check-rival-scenes PORT=4507. QA codes enter each chapter in an isolated tab save.
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
-import { join } from "node:path";
-import { chromium } from "@playwright/test";
+import {mkdirSync} from "node:fs";
+import {join} from "node:path";
+import {chromium} from "@playwright/test";
 
-const base=process.argv[2]??"http://127.0.0.1:5173/";
-const capture=process.argv[3];
-if(capture)await mkdir(capture,{recursive:true});
-const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu"]});
-try {
-  const page=await browser.newPage({viewport:{width:1080,height:650}});
-  page.setDefaultTimeout(120000);
+const whole=process.argv.includes("--whole-route");
+const [base="http://127.0.0.1:4507",out="artifacts/rival-check/after"]=process.argv.slice(2).filter(a=>!a.startsWith("--"));
+mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
+async function run(){
+  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  page.setDefaultTimeout(90000);
   const errors=[];
-  page.on("pageerror",e=>{if(!errors.includes(e.message))console.error(e.stack);errors.push(e.message);});
-  await page.addInitScript(()=>{
-    const schedule=window.requestAnimationFrame.bind(window);
-    const timing=window.rivalTiming={on:false,last:0,cpu:[],gaps:[]};
-    window.requestAnimationFrame=fn=>schedule(t=>{
-      const before=performance.now();fn(t);
-      if(timing.on){timing.cpu.push(performance.now()-before);if(timing.last&&t!==timing.last)timing.gaps.push(t-timing.last);timing.last=t;}
-    });
-    if(localStorage.getItem("rio-save"))return;
-    localStorage.setItem("rio-save",JSON.stringify({key:"rival-test",cash:40,campaign:{
-      opening:"routes",track:"rival",steps:{},flags:{},clues:["C6"],minutes:160,
-      lastPlace:{x:-1172.9,z:5190.79,yaw:0,name:"Bar do Aurélio"},
-      // The fixture travels between stops on foot. Park its own motorcycle at the radio delivery bay.
-      bikePlace:{x:-1173.7,z:5186.25,yaw:0}
-    }}));
-  });
-  const url=new URL(base);url.searchParams.set("campaign","1");url.searchParams.set("profile","1");
-  // Concurrent asset edits must not reload the page during the multi-scene playthrough.
-  await page.routeWebSocket(u=>u.host===url.host,()=>{});
-  await page.goto(url.href);
-  await page.waitForFunction(()=>document.querySelector("canvas")?.dataset.ready==="true");
-  await page.click("#play");
-  await page.waitForFunction(()=>window.__campaign?.ctx.state.track==="rival");
-
-  async function photo(name){
-    if(capture)await page.screenshot({path:join(capture,name+".jpg"),quality:86});
+  page.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});
+  const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();};
+  await page.routeWebSocket(url=>url.host===new URL(base).host,()=>{});
+  const url=new URL(base);url.searchParams.set("profile","1");if(process.argv.includes("--gl"))url.searchParams.set("renderer","webgl2");await page.goto(url.href);await play();
+  async function code(name,step){
+    await page.keyboard.press("Slash");await page.keyboard.press("x");
+    const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
+    await field.fill(name);
+    if(name==="gang1"){await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();}
+    else await field.press("Enter");
+    await page.waitForFunction(n=>window.__campaign?.ctx.state.steps.rival===n,step);
+    await field.waitFor({state:"hidden"});
+    await page.locator("#view").focus();
+    console.log(name,"step",step);
   }
-  async function measure(name){
-    await page.waitForTimeout(1000);
-    await page.evaluate(()=>Object.assign(window.rivalTiming,{on:true,last:0,cpu:[],gaps:[]}));
-    await page.waitForFunction(()=>window.rivalTiming.gaps.length>=120);
-    const result=await page.evaluate(()=>{
-      const p=window.rivalTiming;p.on=false;
-      const q=a=>a.sort((a,b)=>a-b)[Math.floor(.95*a.length)];
-      return {frames:p.gaps.length,cpuP95:q(p.cpu),intervalP95:q(p.gaps),draws:JSON.parse(document.querySelector("#view").dataset.profile).draws};
-    });
-    console.log(name,result);
+  async function still(name){
+    if(/-inside$/.test(name))console.log(name,await page.evaluate(()=>JSON.parse(document.querySelector("#view").dataset.profile).draws),"draws");
+    await page.screenshot({path:join(out,name+".jpg"),type:"jpeg",quality:86});
   }
-  async function go(){
-    // A subsequent F action is available when the current shot has returned control.
-    await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
-    await page.evaluate(()=>{
-      const m=window.__campaign,objective=m.objective();
-      if(!objective)throw new Error("No objective to travel to");
-      m.ctx.travel(objective.at);
-    });
-    await page.waitForTimeout(450);
+  async function arrive(dx=0,dz=0,yaw=Math.PI){
+    await page.evaluate(([dx,dz,yaw])=>{
+      const m=window.__campaign,o=m.objective().at;m.ctx.travel({...o,x:o.x+dx,z:o.z+dz},yaw);
+    },[dx,dz,yaw]);await page.waitForTimeout(500);
+  }
+  async function walk(key,axis,target,increasing){
+    try{
+      for(let i=0;i<110;i++){
+        await page.keyboard.down(key); // a focus change while the QA dialog closes can clear held keys
+        const value=await page.evaluate(axis=>window.__controller.state[axis],axis);
+        if(increasing?value>=target:value<=target)return;
+        await page.waitForTimeout(100);
+      }
+      const at=await page.evaluate(()=>window.__controller.state);
+      throw new Error("Walk "+key+" stopped before "+axis+"="+target+" at "+JSON.stringify(at));
+    }finally{await page.keyboard.up(key);}
+  }
+  async function clearDialogue(){
+    for(let n=0;n<24&&await page.evaluate(()=>window.__campaign.talking);n++){
+      await page.evaluate(()=>window.__campaign.skipLine(true));await page.waitForTimeout(130);
+    }
+  }
+  async function stand(frame,x,z,lookX=x,lookZ=z-1){
+    await page.evaluate(async([frame,x,z,lookX,lookZ])=>{
+      const sites=await import("/src/world/copa-workplaces.ts"),site=sites[frame],mark=(x,z)=>sites.workplaceMark(site,x,z,frame);
+      const p=mark(x,z),to=mark(lookX,lookZ);
+      window.__campaign.ctx.travel(p,Math.atan2(to.x-p.x,p.z-to.z));
+    },[frame,x,z,lookX,lookZ]);await page.waitForTimeout(600);
+  }
+  async function cross(frame,key,axis,target,sign){
+    const site=await page.evaluate(async frame=>(await import("/src/world/copa-workplaces.ts"))[frame],frame);
+    await page.keyboard.down(key);
+    try{
+      await page.waitForFunction(([site,axis,target,sign])=>{
+        const p=window.__campaign.ctx.player;
+        const dx=p.x-site.x,dz=p.z-site.z,c=Math.cos(site.yaw),s=Math.sin(site.yaw);
+        return (axis==="x"?dx*c-dz*s:dx*s+dz*c)*sign>=target*sign;
+      },[site,axis,target,sign],{timeout:20000,polling:50});
+    }finally{await page.keyboard.up(key);}
+  }
+  async function see(role){
+    await page.waitForFunction(role=>[...window.__castPeople].some(p=>p.root.userData.role===role&&p.actor?.root.visible),role);
+  }
+  async function enterWorkroom(frame,door,front,role,prefix){
+    await stand(frame,door+(prefix==="courier"?1:2.65),front+2,door,0);await see(role);await still(prefix+"-street");
+    await stand(frame,door,front);
+    const inside=frame==="sabiaSite"?4.5:frame==="beteSite"?3.5:1.4;
+    await cross(frame,"KeyW","z",inside,-1);await still(prefix+"-inside");
+    if(inside>1.4){await cross(frame,"KeyW","z",1.4,-1);await still(prefix+"-bench");}
+    assert.ok(await page.evaluate(()=>{const p=window.__campaign.ctx.player;return window.__venues.rooms.inside(p.x,p.z);}));
   }
   async function use(){
     await page.waitForFunction(()=>!window.__campaign.ctx.scenePending);
-    const label=await page.evaluate(()=>window.__campaign.objective()?.label);
-    assert.ok(label,"the player has an objective");
-    await page.keyboard.press("f");
-    await page.waitForTimeout(180);
-    const choice=page.locator("dialog[open]").getByRole("button",{name:label,exact:true});
-    if(await choice.count())await choice.click();
-    await page.waitForTimeout(220);
+    const label=await page.evaluate(()=>window.__campaign.objective().label);
+    await page.keyboard.press("f");await page.waitForTimeout(150);
+    const button=page.locator("dialog[open]").getByRole("button",{name:label,exact:true});
+    if(await button.count())await button.click();
+    console.log(label);
   }
-  const stage=()=>page.evaluate(()=>window.__campaign.ctx.state.steps.rival??0);
-  for(let i=0;i<6;i++){
-    assert.equal(await stage(),i);
-    await go();
-    if(i===0)await photo("aurelio-bar");
-    if(i===3){
-      await page.waitForFunction(()=>window.__controller.state.canEnter);
-      await page.keyboard.press("e");
-      await page.waitForFunction(()=>window.__controller.state.mode==="drive");
-      assert.equal(await page.evaluate(()=>window.__fleet.current.personal),true,"the radio travels on Léo’s motorcycle");
+  async function dialogue(prefix,lines){
+    for(let i=0;i<lines.length;i++){
+      await page.waitForFunction(line=>document.querySelector("#subtitles").textContent.includes(line)&&
+        document.querySelector("#hud[data-cinematic]")&&document.querySelector("#shot-loading").hidden,lines[i]);
+      await still(prefix+"-"+(i+1));
+      await page.evaluate(()=>window.__campaign.skipLine(false));
     }
-    await use();
+    await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
   }
-  assert.equal(await stage(),6);
-  await page.waitForTimeout(500);
-  await photo("ambush");
-
-  // Fire the player's weapon at a living rider from the pavement and verify the injury,
-  // rather than reducing every guard through a campaign-only counter.
-  await page.evaluate(()=>{
-    const rider=[...window.__castPeople].find(p=>p.kind==="coruja"&&p.health>0&&Math.abs(p.root.position.x+1199)<18);
-    if(!rider)throw new Error("No living rider");
-    window.__campaign.ctx.travel({x:rider.root.position.x-.3,z:rider.root.position.z+2.3,name:"Beside the SUV"},Math.PI/2);
-  });
-  await page.waitForFunction(()=>{
-    const riders=[...window.__castPeople].filter(p=>p.kind==="coruja"&&p.health>0&&Math.abs(p.root.position.x+1199)<18);
-    return riders.length && riders.every(p=>p.actor?.root.visible);
-  });
-  const hit=await page.evaluate(()=>{
-    const riders=[...window.__castPeople].filter(p=>p.kind==="coruja"&&p.health>0&&Math.abs(p.root.position.x+1199)<18);
-    for(const p of riders){
-      const head=p.actor?.bone("head");
-      const aim=head?head.getWorldPosition(head.position.clone()):p.root.position.clone().add({x:0,y:1.4,z:0});
-      const before=p.health,stars=window.__heat.stars;
-      const result=window.__gun.shoot(aim);
-      if(p.health<before)return {result,stars,after:window.__heat.stars};
+  if(process.argv.includes("--offline-errands")){
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:180000});
+    await code("gang1",0);
+    await page.keyboard.press("m");await page.locator("#load-game").click();
+    await page.getByRole("button",{name:"Rival · Bete’s print shop on Aires Saldanha",exact:true}).click();
+    await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===4);
+    await arrive(0,0,-1.3354);await see("bete");
+    await page.waitForFunction(()=>{const c=window.__campaign,p=c.ctx.state.lastPlace,at=c.objective().at;return Math.hypot(p.x-at.x,p.z-at.z)<.8;});
+    await page.context().setOffline(true);await page.reload();await play();await see("bete");
+    assert.ok(await page.evaluate(()=>{const c=window.__campaign,p=c.ctx.player;
+      return !navigator.onLine&&c.ctx.state.steps.rival===4&&window.__venues.rooms.inside(p.x,p.z);}));
+    await still("offline-printer");await use();await page.getByRole("button",{name:"Stamp the ochre 13",exact:true}).click();
+    await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===5&&window.__campaign.ctx.cash()===5040);
+    assert.deepEqual(errors,[]);console.log("Disconnected static build resumed inside Bete’s, loaded Bete and paid the raffle errand · 0 page errors");return;
+  }
+  if(process.argv.includes("--offline-ledger")){
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+    await code("gang1",0);await code("gang3",7);await arrive();
+    await page.waitForFunction(()=>{const m=window.__campaign,p=m.objective().at,s=m.ctx.state.lastPlace;return Math.hypot(s.x-p.x,s.z-p.z)<1;});
+    await page.context().setOffline(true);await page.reload();await play();
+    await page.waitForFunction(()=>window.__campaign?.ctx.state.steps.rival===7);
+    await use();await dialogue("offline-ledger",["Blue cover","six chairs","signed","never tips","out first","eight on"]);
+    assert.ok(await page.evaluate(()=>!navigator.onLine&&window.__campaign.ctx.state.clues.includes("C8")));
+    assert.deepEqual(errors,[]);console.log("Installed build reloaded at the desk and awarded C8 offline · 0 page errors");
+    return;
+  }
+  if(process.argv.includes("--site")){
+    await code("gang1",0);
+    await arrive(-11,-14.9,2.48);await still("bar-frontage");
+    const renderer=await page.locator("#view").getAttribute("data-renderer");
+    assert.equal(renderer,process.argv.includes("--gl")?"WebGL 2":"WebGPU");
+    const invalid=[];
+    for(const id of ["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:kennel","rival:yard","rival:boss","rival:annex","rival:face","rival:decision"]){
+      await page.evaluate(async id=>{
+        const module=performance.getEntriesByType("resource").find(e=>new URL(e.name).pathname==="/src/client/qa-console.ts");
+        (await import(module.name)).startAt(id);
+      },id);
+      await page.waitForTimeout(250);
+      const sample=await page.evaluate(()=>{
+        const c=window.__campaign.ctx,p=c.player,b=window.__fleet.bike;
+        const blocked=(at,r)=>window.__carBlocked(at.x,at.z,r,c.ground(at.x,at.z)+.85);
+        return {blocked:blocked(p,.28),bikeBlocked:blocked(b,.28),distance:Math.hypot(p.x-b.x,p.z-b.z),x:p.x,z:p.z,bx:b.x,bz:b.z};
+      });
+      console.log(id,"bike",sample.distance.toFixed(1)+" m away",sample.blocked||sample.bikeBlocked?JSON.stringify(sample):"both clear");
+      if(sample.blocked||sample.bikeBlocked||sample.distance>100||sample.distance<(id==="rival:return"?1.5:2.5))invalid.push(id);
+      if(id==="rival:suv"){await arrive(15.12,-88.73,-Math.PI+.31);await still("tunnel-street");}
+      if(id==="rival:radio"){
+        await code("ultra fast travel",2);
+        await page.waitForFunction(()=>document.getElementById("hint").textContent.includes("Skip travel"));
+        await page.keyboard.press("Space");
+        await page.waitForFunction(()=>{const m=window.__campaign,p=m.ctx.player,at=m.objective().at;
+          return Math.hypot(p.x-at.x,p.z-at.z)<.8&&Math.cos(p.heading-at.arrivalHeading)>.999&&window.__venues.rooms.inside(p.x,p.z);});
+      }
     }
-  });
-  assert.match(hit?.result??"",/^body at /,"sidearm hit the rival faction");
-  assert.equal(hit.after,hit.stars,"one crew injury is not an assault on police");
+    assert.deepEqual(invalid,[],"walkable checkpoint and clear parked bike");
+    await code("gang3",7);
+    const returned=await page.evaluate(async()=>{
+      const {aurelioBar,barParking}=await import("/src/campaign/rival-places.ts");
+      const m=window.__campaign,ok=m.fastTravel(aurelioBar),b=window.__fleet.bike;
+      return ok&&Math.hypot(b.x-barParking.x,b.z-barParking.z)<.01;
+    });
+    assert.ok(returned,"map return parks at Rua Jupira");
+    await code("ultra fast travel",7);
+    await page.waitForFunction(()=>document.getElementById("hint").textContent.includes("Skip travel"));
+    await page.keyboard.press("Space");
+    await page.waitForFunction(()=>{const m=window.__campaign,d=m.objective().at;return Math.hypot(m.ctx.player.x-d.x,m.ctx.player.z-d.z)<1;});
+    assert.ok(await page.evaluate(()=>{const m=window.__campaign,b=window.__fleet.bike;return Math.hypot(b.x-m.ctx.player.x,b.z-m.ctx.player.z)>8;}));
+    await page.evaluate(()=>{window.__campaign.ctx.state.minutes=17*60;});
+    await arrive(5,-10);await still("night-lane");
+    await arrive(0,-.5);await still("night-office");
+    console.log("Checkpoint feet and motorcycle clearance, map return, Space arrival and night rooms passed",await page.locator("#view").getAttribute("data-renderer"));
+    assert.deepEqual(errors,[]);return;
+  }
+  await code("gang1",0);
+  await arrive(-11,-14.9,2.48);await still("bar-frontage");
+  await arrive(0,-9);await still("bar-street");
+  await walk("KeyW","z",await page.evaluate(()=>window.__campaign.objective().at.z-.75),true);
+  await still("bar-counter");
+  console.log("Boteco",await page.evaluate(()=>{const v=document.querySelector("#view");return [v.dataset.renderer,JSON.parse(v.dataset.profile).draws+" draws"];}));
+  await use();
+  await dialogue("meeting",["Pull up","Tomé took","See the gap","What happened","receipt","kitchen open"]);
+  await page.keyboard.press("q");
+  await stand("lidoSite",8,18,1,3);await see("luz");await still("kitchen-street");
+  await stand("lidoSite",1.05,13.4);await cross("lidoSite","KeyW","z",4.8,-1);await still("kitchen-room");
+  await cross("lidoSite","KeyW","z",.25,-1);await cross("lidoSite","KeyD","x",6.2,1);
+  await cross("lidoSite","KeyW","z",-2.95,-1);await still("kitchen-inside");await use();
+  assert.ok(await page.evaluate(()=>window.__campaign.ctx.state.flags.luzEnvelope));
+  await enterWorkroom("lunchKiosk",.65,6,"courier","courier");
+  await stand("lunchKiosk",.69,.82,1.67,-.45);await still("courier-handoff");await use();await clearDialogue();
+  async function pick(label){await page.getByRole("button",{name:label,exact:true}).click();}
+  await enterWorkroom("sabiaSite",0,13,"sabia","radio");await use();await pick("Tune to 108");
+  await use();await pick("Tune to 92");await clearDialogue();
+  // The return needs wheels. Park at the kerb that QA and Space use, then mount with the normal control.
+  await page.evaluate(async()=>{const {lidoKerb}=await import("/src/world/copa-workplaces.ts");
+    window.__campaign.ctx.travel({...lidoKerb,x:lidoKerb.x+1.7},-.43,{...lidoKerb,yaw:-2});});
+  await page.waitForTimeout(450);await use();
+  assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.steps.rival),3);
+  await page.keyboard.press("e");await page.waitForFunction(()=>window.__controller.state.mode==="drive");
+  await still("radio-delivery");await use();await clearDialogue();
+  await enterWorkroom("beteSite",-3,12,"bete","printer");await use();await pick("Stamp the blue 31");
+  await use();await pick("Stamp the ochre 13");
+  assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),5040);await clearDialogue();
+  await code("gang2",5);
+  await arrive(15.12,-88.73,-Math.PI+.31);await still("tunnel-street");
+  await arrive(.65,-6.8,3.04);await still("stalled-suv");await arrive(-.43,-.23,-2.79);await use();
+  await page.waitForFunction(()=>[...window.__guards].filter(g=>g.post.key.startsWith("ambush")).length===2);
   await page.evaluate(()=>{
-    for(const p of window.__castPeople)if(p.kind==="coruja"&&p.health>0&&Math.abs(p.root.position.x+1199)<18){
-      window.__injuries.hit(p,p.root.position,{x:0,y:0,z:1},180);
-    }
+    const gun=window.__gun;gun.equip(gun.weapons().findIndex(w=>w.id==="pistol"));
+    window.riderSample={shots:0,poses:new Set(),moved:new Map()};
+    const c=window.__campaign.ctx,previous=c.incoming;
+    c.incoming=(...args)=>{window.riderSample.shots++;previous?.(...args);};
   });
-  await page.waitForTimeout(400);
-  await go();await use();
-  assert.equal(await stage(),7);
-  await go();await use();
+  const stats=()=>page.evaluate(()=>{
+    const s=window.riderSample;
+    for(const {p,post} of window.__guards)if(post.key.startsWith("ambush")){
+      s.poses.add(p.pose);s.moved.set(post.key,Math.max(s.moved.get(post.key)??0,Math.hypot(p.root.position.x-post.x,p.root.position.z-post.z)));
+    }
+    return {shots:s.shots,poses:[...s.poses],moved:[...s.moved.values()]};
+  });
+  let report;
+  for(let i=0;i<120;i++){
+    report=await stats();
+    if(report.moved.length===2&&report.shots>=2&&report.poses.includes("duck")&&report.moved.every(d=>d>1))break;
+    await page.waitForTimeout(150);
+  }
+  console.log("Riders",report);
+  assert.ok(report.moved.length===2&&report.shots>=2&&report.poses.includes("duck")&&report.moved.every(d=>d>1));
+  await still("fight");
+  for(const key of ["ambush-left","ambush-right"]){
+    const fired=await page.evaluate(async key=>{
+      const {p}=Array.from(window.__guards).find(g=>g.post.key===key);
+      const gun=window.__gun;let hits=0;
+      for(let attempt=0;p.health>0&&attempt<90;attempt++){
+        const a=p.root.position;
+        await new Promise(r=>setTimeout(r,100));
+        const bone=p.actor?.bone("head");
+        if(!bone)continue;
+        if(["aim","fire"].includes(p.pose)){
+          const hp=p.health;gun.shoot(bone.getWorldPosition(a.clone()));if(p.health<hp)hits++;
+        }
+      }
+      return {hits,hp:p.health};
+    },key);
+    assert.ok(fired.hits>0&&fired.hp===0,key+" "+JSON.stringify(fired));
+    await page.waitForFunction(k=>window.__campaign.ctx.state.steps[k]===0,key);
+  }
+  const drops=await page.evaluate(()=>window.__weaponDrops.count);assert.equal(drops,2);
+  await still("drops");
+  await page.evaluate(()=>{const {p}=[...window.__guards].find(g=>g.post.key==="ambush-right");window.__campaign.ctx.travel({...p.root.position,name:"Dropped carbine"},0);});
+  await page.waitForFunction(()=>window.__gun.owns("carbine")&&window.__weaponDrops.count===1);
+  await arrive(-.4,.3,Math.PI/2);await use();
+  await dialogue("rescue",["Give me your hand","You came back","blue book"]);
+  console.log("Two carbines dropped, one collected. Rescue reached step",await page.evaluate(()=>window.__campaign.ctx.state.steps.rival));
+  await code("gang3",7);
+  const desk=await page.evaluate(()=>window.__campaign.objective().at);
+  // Walk through the front door and the office opening, then reload the checkpoint at the desk.
+  await arrive(5,-10);await page.bringToFront();await page.locator("#view").focus();
+  await walk("KeyW","z",desk.z-1.3,true);
+  await walk("KeyD","x",desk.x+.2,false);
+  await walk("KeyW","z",desk.z-.22,true);await still("back-office");
+  await page.waitForFunction(()=>{const m=window.__campaign,at=m.ctx.state.lastPlace,p=m.objective().at;return Math.hypot(at.x-p.x,at.z-p.z)<.8;});
+  await page.reload();await play();
+  await page.waitForFunction(()=>window.__campaign?.ctx.state.steps.rival===7);
+  assert.ok(await page.evaluate(()=>{const m=window.__campaign,p=m.ctx.player,o=m.objective().at;return Math.hypot(p.x-o.x,p.z-o.z)<1;}));
+  await use();
+  await dialogue("ledger",["Blue cover","six chairs","signed","never tips","out first","eight on"]);
   assert.ok(await page.evaluate(()=>window.__campaign.ctx.state.clues.includes("C8")));
-  await go();await use();
-  assert.equal(await stage(),9);
-  await go();await use(); // east wicket
-  await page.waitForFunction(()=>window.__campaign.ctx.state.flags.ridgeEast);
-  const ridge=await page.evaluate(async()=>(await import("/src/campaign/coruja-set.ts")).ridge);
-  await page.evaluate(r=>window.__campaign.ctx.travel({x:r.x+39,z:r.z+6,name:"East wicket"},-Math.PI/2),ridge);
-  await page.locator("#view").focus();
-  for(let i=0;i<10;i++){
-    await page.keyboard.down("KeyW");await page.waitForTimeout(450);await page.keyboard.up("KeyW");
-    if(await page.evaluate(r=>window.__controller.state.x<r.x+35,ridge))break;
+  await code("gang2",5);await use();
+  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===6);
+  await page.evaluate(()=>{const s=window.__campaign.ctx.state;s.minutes=s.steps.rescueUntil+1;});
+  await page.waitForFunction(()=>window.__campaign.ctx.state.flags.rivalClosed&&!window.__campaign.ctx.state.track);
+  await code("gang4",8);await stand("beteSite",9.5,15,1.2,1);await page.waitForFunction(()=>[...window.__castPeople].filter(p=>p.kind==="rival ally"&&p.actor?.root.visible).length>=5);await still("vans-street");await stand("beteSite",2.3,7);await cross("beteSite","KeyW","z",3.7,-1);await stand("beteSite",1.6,3.8,4.1,1.5);await still("vans-inside");await use();
+  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===9&&window.__campaign.ctx.state.flags.rivalAssault);
+  await still("east-arrival");
+  if(whole){
+    await arrive();await use();await page.waitForFunction(()=>window.__campaign.ctx.state.flags.ridgeEast);
+    await arrive();await use();await page.waitForFunction(()=>window.__campaign.ctx.state.flags.farofaFree);
+    await arrive();await still("courtyard");
+    await page.waitForFunction(()=>[...window.__guards].some(g=>g.post.key==="ridge-yard"));
+    for(let i=0;i<12&&await page.evaluate(()=>window.__campaign.objective()?.label.includes("out of the yard"));i++){
+      await page.evaluate(()=>window.__campaign.assist());await page.waitForTimeout(350);
+    }
+    await page.waitForFunction(()=>window.__campaign.ctx.state.flags.tomeKey&&!window.__campaign.ctx.scenePending);
+    // C6 is the optional safe code from the other lead. Exercise the safe with the same clue as the old route fixture.
+    const safe=await page.evaluate(async()=>{
+      const {vault}=await import("/src/campaign/coruja-set.ts"),c=window.__campaign.ctx;
+      c.clue("C6","Safe combination");c.travel(vault);return c.cash();
+    });
+    await page.waitForTimeout(500);await page.keyboard.press("f");
+    const safeButton=page.getByRole("button",{name:"Open the office safe",exact:true});
+    if(await safeButton.count())await safeButton.click();
+    await page.waitForFunction(()=>window.__campaign.ctx.state.flags.ridgeSafe);
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),safe+240000);
+    await arrive();await still("pool");
+    const choice=page.getByRole("button",{name:/Shove Luana and fire/});
+    const deadline=Date.now()+90000;
+    while(!await choice.isVisible()){
+      assert.ok(Date.now()<deadline,"the standoff reached Luana’s choice");
+      await page.keyboard.press("Space");await page.waitForTimeout(200);
+    }
+    assert.equal(await page.evaluate(()=>[...window.__guards].filter(g=>g.post.boss).length),0);
+    await choice.click();
+    while(!await page.evaluate(()=>window.__campaign.ctx.state.ending)){
+      assert.ok(Date.now()<deadline,"the chosen outcome completed");
+      await page.keyboard.press("Space");await page.waitForTimeout(200);
+    }
+    await page.waitForFunction(()=>window.__campaign.ctx.state.ending==="rival-kill");
+    console.log("East wicket, kennel, courtyard, Tomé’s key, staged pool exchange and the pool choice passed");
   }
-  assert.ok(await page.evaluate(r=>window.__controller.state.x<r.x+35,ridge),"W crossed the east gate plane");
-  await go();await use();
-  await page.waitForFunction(()=>window.__campaign.ctx.state.flags.farofaFree);
-  const hull=await page.evaluate(r=>{
-    const solid=window.__carBlocked;
-    return {wall:solid(r.x-36,r.z-1,.3),gate:solid(r.x+36,r.z+6,.25),front:solid(r.x-29.5,r.z+28,.28)};
-  },ridge);
-  assert.deepEqual(hull,{wall:true,gate:false,front:true});
-  await go();await photo("yard");
-  await measure("Alto da Coruja courtyard");
-  await page.evaluate(()=>{
-    for(const p of window.__castPeople)if(p.kind==="coruja" && p.id!=="tome" && p.health>0)window.__injuries.hit(p,p.root.position,{x:0,y:0,z:1},180);
-  });
-  await page.waitForTimeout(450);
-  await page.waitForFunction(()=>window.__campaign.ctx.state.flags.tomeKey&&!window.__campaign.ctx.scenePending);
-  await page.evaluate(async()=>{
-    const {vault}=await import("/src/campaign/coruja-set.ts");
-    window.__campaign.ctx.travel(vault);
-  });
-  await page.keyboard.press("f");
-  await page.waitForFunction(()=>window.__campaign.ctx.state.flags.ridgeSafe);
-  assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),245040);
-  await go();await photo("terrace");await measure("Alto da Coruja terrace");
-  const choice=page.getByRole("button",{name:/Shove Luana and fire/});
-  const deadline=Date.now()+90000;
-  while(!await choice.isVisible()){
-    assert.ok(Date.now()<deadline,"the standoff reached Luana’s choice");
-    await page.keyboard.press("Space");await page.waitForTimeout(200);
-  }
-  assert.equal(await page.evaluate(()=>[...window.__guards].filter(g=>g.post.boss).length),0);
-  await choice.click();
-  while(!await page.evaluate(()=>window.__campaign.ctx.state.ending)){
-    assert.ok(Date.now()<deadline,"the chosen outcome completed");
-    await page.keyboard.press("Space");await page.waitForTimeout(200);
-  }
-  assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.ending),"rival-kill");
-  await photo("inheritance");assert.deepEqual(errors,[]);
-  console.log("Rival route · three paid jobs, riders, ledger, gate, kennel, office safe, pool choice and inheritance");
-}finally{await browser.close();}
+  console.log("R$5,000 paid, C8 recorded, vans reached the east gate, expired rescue closed the lead");
+  assert.deepEqual(errors,[]);console.log("rival scenes passed · 0 page errors");
+}
+try{await run();}finally{await browser.close();}

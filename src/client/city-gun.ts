@@ -27,7 +27,7 @@ export interface GunWorld {
   /** Knock a traffic car out of its lane into the physics world. */
   wreck(car: TrafficCar): RAPIER.RigidBody;
   /** Buildings and walls. */
-  solid(x: number, z: number, radius: number): boolean;
+  solid(x: number, z: number, radius: number, y:number): boolean;
   /** Entry and exit of the first venue wall, as fractions of a shot segment. */
   wallSpan?(ax:number, az:number, bx:number, bz:number): {enter:number;exit:number} | undefined;
   magnify(value:number): void;
@@ -219,7 +219,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     // ponytail: a building is solid at any height, so a shot over a low wall stops at it. Give walls heights when cover matters.
     for (let t = 1; t < best; t += 0.6) {
       const p = at(t), ground = world.ground(p.x, p.z, p.y + 1);
-      if (p.y > ground && ((mounted && p.y > ground+3.3) || !world.solid(p.x, p.z, 0.05))) continue;
+      if (p.y > ground && ((mounted && p.y > ground+3.3) || !world.solid(p.x, p.z, 0.05,p.y))) continue;
       best = t; surface = p.y <= ground ? "concrete" : "plaster"; act = undefined;
       normal = p.y <= ground ? { x: 0, y: 1, z: 0 } : { x: -d.x, y: 0, z: -d.z };
       break;

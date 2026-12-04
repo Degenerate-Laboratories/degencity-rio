@@ -1,3 +1,5 @@
+import {copaErrandNote,vanMusterNote} from "../world/copa-workplaces";
+import {barCounter,barParking} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
 import {isEndingCut} from "./ending-cuts";
 import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-names";
@@ -38,6 +40,10 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   }
   // Update the generated directions in saves from before the move to Leme.
   const notes=s.notes!;
+  if(notes["Three leads"])notes["Three leads"]=notes["Three leads"].replace("Aurélio on the Tabajaras road","Aurélio on Rua Jupira in Santa Marta");
+  if(notes.Lead==="Find Seu Aurélio at his bar on the Tabajaras road.")notes.Lead="Find Seu Aurélio at his bar on Rua Jupira in Santa Marta.";
+  if(s.steps.rival>=1)notes["Aurélio’s Copa errands"]=copaErrandNote;
+  if(s.steps.rival>=8)notes["Van muster"]=vanMusterNote;
   if(notes.C1)notes.C1=compoundClueNote;
   if(notes["Alto da Coruja"])notes["Alto da Coruja"]=compoundLocationNote;
   if(s.decisions?.["police:report"]==="Convoy invitation")notes["Raid muster"]=raidMusterNote;
@@ -54,6 +60,10 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   if(v.bikePlace&&[v.bikePlace.x,v.bikePlace.z,v.bikePlace.yaw].every(Number.isFinite))s.bikePlace={...v.bikePlace};
   for(const p of [s.lastPlace,s.bikePlace]){
     if(!p)continue;
+    // A rival checkpoint saved at the old counter, accounts desk or loading bay.
+    if(s.track==="rival"&&Math.abs(p.x+1172.9)<7&&Math.abs(p.z-5190.79)<7){
+      Object.assign(p,p===s.bikePlace?barParking:{...barCounter,yaw:Math.PI});
+    }
     if(s.flags.ridgeCommitted&&!s.flags.gondolaChase&&!s.flags.gondolaDone&&Math.abs(p.x+1830)<69&&Math.abs(p.z-3335)<48){
       p.x+=corujaSite.x+1830;p.z+=corujaSite.z-3335;
     }

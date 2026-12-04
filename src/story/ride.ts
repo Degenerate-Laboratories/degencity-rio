@@ -19,7 +19,7 @@ export function createRide(scene: Object3D, points: CoursePoint[], ground: (x: n
     if (!id) continue;
     const person=new CastPerson(id,"story passenger",art.cabin);
     person.pose="seat"; person.forced=true;
-    person.root.position.set(seat==="driver" || seat==="rearLeft" ? .39 : -.39, -.41,
+    person.root.position.set(seat==="driver" || seat==="rearLeft" ? .39 : -.39, id==="lia" ? -.41 : 0,
       seat==="driver" || seat==="front" ? .1 : -1.12);
     occupants.push(person);
   }

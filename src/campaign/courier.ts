@@ -1,4 +1,5 @@
 import {exhibit} from "./evidence-art";
+import {sitLift} from "../client/cast-person";
 import {region} from "../world/regional";
 import {crashSite} from "./clues";
 import type {CampaignContext} from "./types";
@@ -20,7 +21,7 @@ export function courierEnding(){
       set=exhibit();c.scene.add(set.root);
       set.root.rotation.y=Math.atan2(-along.x,-along.z);
       set.vehicle("bike",0xaa3f2b);
-      const leo=set.actor("leo",0,0,Math.PI);leo.pose="seat";leo.forced=true;
+      const leo=set.actor("leo",0,sitLift,Math.PI);leo.pose="seat";leo.forced=true;
       set.box(0x72432a,0,.78,.65,.44,.31,.46);
       set.box(0xbc9a76,0,.79,.65,.07,.32,.47);
       c.shot({x:from.x+along.x*12+along.z*4,y:y+1.45,z:from.z+along.z*12-along.x*4},

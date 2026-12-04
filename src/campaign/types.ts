@@ -1,6 +1,6 @@
 // Shared by the playable campaign routes. Positions are city metres, as in the map.
 import type { Scene } from "three/webgpu";
-export type Place = { x: number; z: number; name: string };
+export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
 export type {EndingCutId as Ending} from "./ending-film";
 import type {EndingCutId as Ending} from "./ending-film";
 export type RadioChannel = "POLICE" | "CORUJAS";
@@ -43,7 +43,7 @@ export interface CampaignContext {
   readonly scenePending?:boolean;
   holdShot?(seconds:number):void;
   save():void;
-  travel(at:Place,yaw?:number):void;
+  travel(at:Place,yaw?:number,parkedBike?:CampaignState["bikePlace"]):void;
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;
   hurt?(amount:number):void;
   wanted?(stars:number):void;
@@ -76,6 +76,7 @@ export interface MissionRoute {
   update?(ctx:CampaignContext,dt:number):void;
   /** This route's ending, played in the world. */
   film?(ctx:CampaignContext):{shot(scene:string,seconds:number,speaker?:string):boolean;dispose():void};
+  roadUsers?(out:{x:number;y:number;z:number}[]):void;
   blocks?(x:number,z:number,r:number):boolean;
   heightAt?(x:number,z:number,from?:number):number|undefined;
   dispose?():void;
