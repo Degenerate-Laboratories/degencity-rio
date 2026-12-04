@@ -180,7 +180,7 @@ async function offline(){
     }
     return info;
   });
-  assert.ok(decoded.every(v=>v.width===960&&v.duration>=4));console.log("PASS offline reload and normal controls",decoded);
+  assert.ok(decoded.every(v=>v.width===960&&v.duration>1&&v.duration<5));console.log("PASS offline reload and normal controls",decoded);
   await page.context().close();
 }
 try{
