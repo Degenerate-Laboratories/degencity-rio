@@ -370,7 +370,7 @@ export function createStory(world: StoryWorld, options: {
     get focus(): ControllerState | undefined {
       if (!ride) return undefined;
       const { x, z, yaw, speed } = ride.pose;
-      return { mode: "drive", x, z, heading: yaw, carX: x, carZ: z, carHeading: yaw, speedKmh: speed * 3.6, canEnter: false, canExit: false };
+      return { mode: "drive", x, z, heading: yaw, carX: x, carZ: z, carHeading: yaw, speedKmh: speed * 3.6, canEnter: false, canExit: false, cruise: false };
     },
     get quiet() { return quiet; },
     advance() {
