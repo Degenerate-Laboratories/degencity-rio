@@ -77,18 +77,33 @@ export function raidSquad(c:CampaignContext){
     c.save();
     return {x:at.x,y:at.y+1.1,z:at.z};
   }
+  // Walkable strip around the annex, then past the pool. The formation fits the
+  // narrowest part between the planter and the gallery furniture.
+  const escortPath=[[landing.x,landing.z],[ridge.x+17.4,ridge.z-10],[ridge.x+8.2,ridge.z-10],
+    [ridge.x+2.2,ridge.z-16],[ridge.x+1.4,ridge.z-18.8],[poolDoor.x+.55,poolDoor.z+.5]];
+  let escortDistance=3.4;
   function onFoot(dt:number){
-    const s=c.state.steps;
-    const lead=member(0),dist=Math.hypot(c.player.x-lead.root.position.x,c.player.z-lead.root.position.z);
-    const progress=s.raidEscortWalk=(s.raidEscortWalk??0)+(dist<6||!s.raidEscortWalk?dt*2.2:0);
-    for(let i=0;i<count;i++){
-      const p=member(i);p.root.visible=i<4;p.gesture=undefined;
-      if(!p.root.visible)continue;
-      const d=(i%2)*.72,z=landing.z;
-      const arrived=along(p,[[landing.x-1.1+d,z-1],[ridge.x+23+d,ridge.z-18],[ridge.x+22+d,ridge.z-23.6],
-        [ridge.x+16,ridge.z-23.75+d],[poolDoor.x+1.4+d,poolDoor.z+.5]],Math.max(0,progress-i*.67));
-      p.pose=arrived||dist>=6?"aim":"walk";
+    let nearest=Infinity,playerDistance=0,length=0;
+    for(let i=1;i<escortPath.length;i++){
+      const [ax,az]=escortPath[i-1],[bx,bz]=escortPath[i];
+      const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+      const fraction=Math.min(1,Math.max(0,((c.player.x-ax)*dx+(c.player.z-az)*dz)/(len*len)));
+      const distance=Math.hypot(c.player.x-ax-dx*fraction,c.player.z-az-dz*fraction);
+      if(distance<nearest){nearest=distance;playerDistance=length+len*fraction;}
+      length+=len;
     }
+    const target=Math.min(length,playerDistance+4.8),moving=escortDistance<target;
+    if(moving)escortDistance=Math.min(target,escortDistance+dt*(playerDistance>escortDistance?5.1:3.1));
+    for(let i=0;i<4;i++){
+      const p=member(i);p.root.visible=true;p.gesture=undefined;
+      const arrived=along(p,escortPath,Math.max(.6,escortDistance-i*.72));
+      const offset=i%2?.25:-.25;
+      p.root.position.x+=Math.cos(p.root.rotation.y)*offset;
+      p.root.position.z-=Math.sin(p.root.rotation.y)*offset;
+      p.root.position.y=c.ground(p.root.position.x,p.root.position.z)+.02;
+      p.pose=arrived||!moving?"aim":"walk";
+    }
+    for(const p of members.slice(4))p.root.visible=false;
   }
   return {yard,onFoot,officerHit,lead:()=>members[0]?.root.position,dispose(){for(const p of members)p.dispose();members.length=0;}};
 }
