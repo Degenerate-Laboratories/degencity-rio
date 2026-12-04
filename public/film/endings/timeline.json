@@ -583,7 +583,13 @@
           "black": true,
           "end": 147.3642
         }
-      ]
+      ],
+      "music": {
+        "id": "ending-rival-kill",
+        "src": "music/ending-rival-kill.ogg",
+        "scene": "rival-black-table",
+        "at": 0
+      }
     },
     {
       "id": "rival-spare",
@@ -686,7 +692,13 @@
           ],
           "end": 42.9162
         }
-      ]
+      ],
+      "music": {
+        "id": "ending-rival-spare",
+        "src": "music/ending-rival-spare.ogg",
+        "scene": "rival-black-home",
+        "at": 0
+      }
     },
     {
       "id": "police",

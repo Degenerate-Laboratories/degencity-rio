@@ -30,6 +30,15 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'the-pistol-by-his-side', date: '2026-12-04', status: 'draft', order: 32, topic: 'Story',
+    title: 'The pistol by his side',
+    hook: 'At the pool, Luana waits until the pistol reaches Léo’s thigh before she turns back to Tomé. He lets out his breath.',
+    stack: ['Three.js', 'Sulphur-3', 'FFmpeg'],
+    how: ['We posed the cast beside the pool and at Aurélio’s table on Rua Jupira. Two supper takes supplied the flashes, the men falling back in their red chairs and the glasses tipping over.'],
+    broke: ['In the earlier pool cut Léo held his arm out the whole time. Checking the frames half a second apart made it easy to see where the new take reached his thigh.'],
+    links: [], thread: [],
+  },
+  {
     id: 'august-at-the-pool-stair', date: '2026-12-04', status: 'draft', order: 31, topic: 'Story',
     title: 'August at the pool stair',
     hook: 'At home, Léo asks where Luana got the heavy gold chain. The next morning, he hears how she speaks to Tomé on the phone.',

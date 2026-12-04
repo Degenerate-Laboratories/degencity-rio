@@ -1,4 +1,4 @@
-// make check-rival-endings [ARGS=fallback] [OUT=test-results/rival/after]
+// Against make preview PORT=4520, run with ARGS="offline resume" and again with ARGS="offline fallback".
 import assert from "node:assert/strict";
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
@@ -17,10 +17,28 @@ async function run(id){
   // Read the actual media clock so the dog close-up is captured during the whimper.
   await page.addInitScript(()=>{
     const AudioElement=window.Audio;
+    window.scoreStarts=[];
+    window.scorePeak=0;
     window.Audio=class extends AudioElement {
-      constructor(...args){super(...args);this.addEventListener("play",()=>{
-        if(this.currentSrc.includes("/endings/audio/"))window.endingMix=this;
-      });}
+      constructor(...args){
+        super(...args);
+        this.addEventListener("play",()=>{
+          if(this.currentSrc.includes("/endings/audio/"))window.endingMix=this;
+        });
+        this.addEventListener("playing",()=>{
+          if(!this.currentSrc.includes("/music/ending-rival-"))return;
+          const cue={file:this.currentSrc.split("/").pop(),scene:document.querySelector(".ending-film")?.dataset.scene,
+            mix:window.endingMix?.currentTime,volume:this.volume};
+          window.scoreStarts.push(cue);
+          if(window.scoreStarts.length===1){
+            // HEAD passes through the GET-only offline worker and cannot hit an installed game file.
+            void fetch("./",{method:"HEAD",cache:"no-store"}).then(()=>cue.networkReachable=true,()=>cue.networkReachable=false);
+          }
+        });
+        this.addEventListener("timeupdate",()=>{
+          if(this.currentSrc.includes("/music/ending-rival-") && !this.paused)window.scorePeak=Math.max(window.scorePeak,this.volume);
+        });
+      }
     };
   });
   page.on("pageerror",error=>errors.push(error.message));
@@ -46,9 +64,9 @@ async function run(id){
   await page.addInitScript(()=>{
     window.presented={};window.screenLines=[];window.screenScenes=[];window.cueStills={};
     const targets={
-      "pool-fall.mp4":[["fires",2.08],["hit",3.9],["falling",5.17],["down",7.45]],
-      "pool-lower.mp4":[["aim",.6],["Luana-watches",3],["lowering",5.8],["gun-down",7.55]],
-      "rival-supper.mp4":[["table",1],["fires",5.27],["Valmir",6.52],["Aurelio",7.74]]
+      "pool-fall.mp4":[["fires",4.04],["buckles",4.66],["falling",5.65],["down",7.45]],
+      "pool-lower.mp4":[["aim",.6],["lowering",2.65],["gun-down",4.5],["Luana-turns",5.8],["Tome-exhales",8.6]],
+      "rival-supper.mp4":[["table",1],["first-shot",2.875],["second-shot",3.58],["Aurelio",5.4],["Valmir",6.85],["glasses",9.55]]
     };
     const watch=()=>{
       const film=document.querySelector(".ending-film");
@@ -100,7 +118,11 @@ async function run(id){
       });
       assert.equal(damaged.length,3,"Expected all three rival clips in the installed game");
     }
-    await page.context().setOffline(true);await page.reload();await play();
+    await page.context().setOffline(true);
+    const reachable=()=>page.evaluate(()=>fetch("./",{method:"HEAD",cache:"no-store"}).then(()=>true,()=>false));
+    assert.equal(await reachable(),false,"Chrome can still reach the preview server");
+    await page.reload();await play();
+    assert.equal(await reachable(),false,"Reload reconnected Chrome");
   }
   await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);await play();
   await page.waitForFunction(()=>window.__campaign);
@@ -161,7 +183,7 @@ async function run(id){
     await page.waitForTimeout(115);
   }
   if(flags.includes("resume"))assert.ok(resumed,"pool checkpoint was never reloaded");
-  const trace=await page.evaluate(()=>({scenes:window.screenScenes,lines:window.screenLines,presented:window.presented}));
+  const trace=await page.evaluate(()=>({scenes:window.screenScenes,lines:window.screenLines,presented:window.presented,scoreStarts:window.scoreStarts,scorePeak:window.scorePeak}));
   const footage=await page.evaluate(()=>window.cueStills);
   for(const [key,data] of Object.entries(footage))writeFileSync(join(out,"cue-"+key+".jpg"),Buffer.from(data,"base64"));
   let whimper;
@@ -187,11 +209,22 @@ async function run(id){
   for(const scene of aftermath)assert.ok(records.some(r=>r.scene===scene.id),"Missing still for "+scene.id);
   for(const l of cut.lines.filter(l=>l.start>=aftermath[0].start))assert.ok(trace.lines.includes(l.text),"Missing line: "+l.text);
   for(const phrase of ["We’re going home","roof that leaks","I opened the door","Farofa was never part"])assert.ok([...seen].some(key=>key.includes(phrase)),phrase);
+  const cue=cut.scenes.find(s=>s.id===cut.music.scene),firstScore=trace.scoreStarts[0];
+  assert.ok(cue?.black&&cut.lines.some(l=>l.who==="Narrator"&&l.start>=cue.start&&l.start<cue.end));
+  assert.equal(firstScore?.file,"ending-"+id+".ogg");
+  assert.equal(firstScore.scene,cue.id);
+  assert.ok(Math.abs(firstScore.mix-cue.start-cut.music.at)<.9,"Score missed the narrator’s black");
+  assert.ok(trace.scorePeak>0,"Score never reached audible volume");
+  if(offline)assert.equal(firstScore.networkReachable,false,"Chrome reached the server during the score cue");
+  console.log("Score",firstScore);
   const fate=records.filter(r=>r.card?.startsWith("LÉO")||r.card?.startsWith("LUANA")).map(r=>r.card);
   const luana=id==="rival-kill"?"LUANA · She stayed with whoever held the chair.":"LUANA · She stayed on the hill with Tomé.";
   assert.deepEqual([...new Set(fate)],[cut.scenes.at(-1).cards[0].text,luana],"Expected Léo’s fate followed by Luana’s");
-  if(!broken){for(const clip of id==="rival-kill"?["pool-fall.mp4","rival-supper.mp4"]:["pool-lower.mp4"])assert.ok(trace.presented[clip]?.seconds>7.1&&trace.presented[clip].frames>=12,clip+" did not present seven seconds at its cue");}
-  else assert.ok([...seen].some(key=>key.startsWith("fallback-")),"missing written fallback");
+  if(!broken){for(const clip of id==="rival-kill"?["pool-fall.mp4","rival-supper.mp4"]:["pool-lower.mp4"])assert.ok(trace.presented[clip]?.seconds>9.5&&trace.presented[clip].frames>=12,clip+" did not present the end of its ten-second take");}
+  else {
+    assert.ok(records.some(r=>r.pool&&r.card?.includes(id==="rival-kill"?"Tomé falls":"lower the gun")),"Missing pool fallback");
+    if(id==="rival-kill")assert.ok(records.some(r=>r.scene==="rival-betrayal"&&r.action?.includes("Aurélio and Valmir")),"Missing supper fallback");
+  }
   await page.reload();await play();
   await page.getByRole("button",{name:"Replay ending"}).click();await page.locator('.ending-film[data-state="playing"]').waitFor();
   assert.equal(await page.locator(".ending-film").getAttribute("data-scene"),cut.scenes[0].id);
