@@ -7,6 +7,7 @@ export { isEndingCut, type EndingCutId };
 type Line = { mouth?: string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
 type Scene = {
   id: string; start: number; end: number; action: string;
+  music?: { id:string; at:number; file:string; offset:number };
   black?: boolean; fadeIn?: number; fadeOut?: number;
   cards?: { at: number; text: string }[];
   clip?: { src: string; at: number; length: number };
@@ -46,12 +47,26 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   audio.preload = "auto";
   audio.volume = Math.min(1, Math.max(0, options.volume ?? 1));
   video.muted = true;
+  let score:HTMLAudioElement|undefined, scoreAt=0, scoreOffset=0, scoreLevel=.45;
+  function syncScore(t:number, speaking:boolean) {
+    if(!score || score.error)return;
+    const seconds=t-scoreAt;
+    if(!running || held || seconds<0){score.pause();return;}
+    if(score.readyState<2)return;
+    const gain=Math.max(0,Math.min(1,seconds/.45,(endTime-t)/.65));
+    score.volume=audio.volume*scoreLevel*gain*(speaking?.32:.85);
+    const position=scoreOffset+seconds;
+    if(position>=score.duration){score.pause();return;}
+    if(!score.seeking && Math.abs(score.currentTime-position)>.4)score.currentTime=position;
+    if(score.paused)void score.play().catch(()=>{});
+  }
   const abort = new AbortController();
   const rejectedClips = new Set<string>();
   let cut: Cut | undefined, stage: Stage | undefined, shot: Scene | undefined;
   let firstTime=0, endTime=0;
   let running = false, closed = false, silent = false, captions = options.captions ?? true;
   let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false, held = false;
+  let blackTimer=0;
   let lastLine: Line | undefined, currentVideo = "", lastCard = "";
   document.body.append(overlay);
   if (document.pointerLockElement) document.exitPointerLock();
@@ -64,9 +79,10 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     closed = true;
     abort.abort();
     cancelAnimationFrame(frame);
+    clearTimeout(blackTimer);
     window.removeEventListener("keydown", keys, true);
     document.removeEventListener("visibilitychange", visibility);
-    for (const media of [audio, video]) { media.pause(); media.removeAttribute("src"); media.load(); }
+    for (const media of score?[audio,video,score]:[audio,video]) { media.pause(); media.removeAttribute("src"); media.load(); }
     stage?.dispose();
     options.world?.dispose();
     overlay.close();
@@ -88,7 +104,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     if (!running) return;
     if (silent) elapsed = time();
     running = false;
-    audio.pause(); video.pause(); cancelAnimationFrame(frame);
+    audio.pause(); video.pause(); score?.pause(); cancelAnimationFrame(frame); clearTimeout(blackTimer);
     overlay.dataset.state = "paused"; play.textContent = "Resume";
   }
   function visibleClip(active: boolean) {
@@ -155,10 +171,18 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       try { stage.shot(s.id, local, s.end - s.start, line?.who); }
       catch (error) { console.error("Ending picture unavailable", error); stage.dispose(); stage = undefined; visibleClip(false); }
     }
+    syncScore(t,!!line);
     black.hidden = !held && shade<=0;
     if(!black.hidden)black.style.opacity=held?"1":String(Math.min(1,shade));
   }
-  function tick() { paint(); if (running && !closed) frame = requestAnimationFrame(tick); }
+  function tick() {
+    paint();
+    if (!running || closed) return;
+    // A held black frame needs no GPU presents. Keep its subtitles and
+    // score on the clock even when Chrome idles the compositor.
+    if (shot?.black) blackTimer=window.setTimeout(tick,40);
+    else frame=requestAnimationFrame(tick);
+  }
   async function start() {
     if (closed || running || !ready || !cut) return;
     if (!silent) {
@@ -218,6 +242,17 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
       cut = data.cuts.find(c => c.id === id);
       if (!cut?.scenes.length) throw Error("Ending has no scenes");
       if (closed) return;
+      const scoredScene=cut.scenes.find(s=>s.music);
+      if(scoredScene?.music){
+        const cue=scoredScene.music;
+        scoreAt=scoredScene.start+cue.at;scoreOffset=cue.offset;
+        try{
+          const level=JSON.parse(localStorage.getItem("rio-graphics")??"{}").music;
+          if(Number.isFinite(level))scoreLevel=Math.max(0,Math.min(100,level))/100;
+        }catch{ /* Use the standard music level when storage is unavailable. */ }
+        score=new Audio(import.meta.env.BASE_URL+"music/"+cue.file);
+        score.preload="auto";
+      }
       const single=options.previewScene ? cut.scenes.find(scene=>scene.id===options.previewScene) : undefined;
       if(options.previewScene && !single)throw Error("Unknown scene in ending");
       if(single)cut={...cut,scenes:[single]};

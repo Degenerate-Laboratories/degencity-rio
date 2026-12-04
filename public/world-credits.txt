@@ -215,3 +215,5 @@ Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity R
 Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.
 
 Fetch ending dialogue, film/endings/audio/ransom-05ca444b95a13931.ogg. Léo, Luana and Tomé use the project’s selected ElevenLabs cast. Narration uses Manoel Lopes from the ElevenLabs shared voice library. Performances commissioned under the owner’s ElevenLabs account for use in the game. https://elevenlabs.io/terms-of-use
+
+“Two bowls” (public/music/ending-ransom.ogg), original DegenCity Rio instrumental. Generated December 4, 2026 with ElevenLabs Music v2.5 under the Creator plan for commercial indie-game synchronization. https://elevenlabs.io/music-terms

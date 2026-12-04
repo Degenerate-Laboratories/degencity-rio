@@ -236,7 +236,9 @@
           "black": true,
           "music": {
             "id": "ending-ransom",
-            "at": 0
+            "at": 0,
+            "file": "ending-ransom.ogg",
+            "offset": 63.6
           }
         },
         {
