@@ -26,9 +26,9 @@ export function gondolaFinale(){
       return;
     }
     atStation=true;setBondinhoProgress(0);
-    const saved=c.state.lastPlace,start={...board,x:board.x-span.ux*7.4,z:board.z-span.uz*7.4};
+    const saved=c.state.lastPlace,[x,z]=span.terminals[0].point(.45,-6.4),start={...board,x,z};
     const resume=saved && Math.hypot(saved.x-start.x,saved.z-start.z)<18 && span.stationDeck(saved.x,saved.z)!==undefined;
-    const arrival=resume?saved:start,yaw=resume?saved.yaw:span.heading;
+    const arrival=resume?saved:start,yaw=resume?saved.yaw:Math.atan2(board.x-x,z-board.z);
     c.travel(arrival,yaw);c.state.lastPlace={...arrival,yaw};c.save();
   }
   function objective(c:CampaignContext):MissionAction|undefined{
@@ -42,13 +42,15 @@ export function gondolaFinale(){
       }};
     }
   }
+  function floor(x:number,z:number,r=0){
+    if(!atStation)return;
+    const car=span.cabin(progress),dx=x-car.x,dz=z-car.z;
+    const across=Math.abs(dx*span.nx+dz*span.nz),along=Math.abs(dx*span.ux+dz*span.uz);
+    // The docked saloon and its open door bridge the radius margin to either apron.
+    if(across<=1.76-r && along<=2.45-r)return car.y;
+    if((progress===0||progress===1) && along<=.83-r && across<=1.99+r)return car.y;
+    return span.stationDeck(x,z,r);
+  }
   return {update,objective,dispose,get sightseeing(){return atStation;},
-    canWalk:(x:number,z:number,r:number)=>atStation && span.stationDeck(x,z,r)!==undefined,
-    heightAt(x:number,z:number){
-      if(!atStation)return;
-      // Controller ground queries run again when the passenger is placed. Supply the moving floor.
-      const car=span.cabin(progress);
-      if(Math.abs(x-car.x)<.1 && Math.abs(z-car.z)<.1)return car.y;
-      return span.stationDeck(x,z);
-    }};
+    canWalk:(x:number,z:number,r:number)=>floor(x,z,r)!==undefined,heightAt:floor};
 }

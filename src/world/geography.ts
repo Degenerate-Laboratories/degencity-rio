@@ -27,6 +27,7 @@ const data = raw as unknown as Record<DistrictId, Data>;
 export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0"]);
 /** Building clearances include the mapped platform footprint and overhanging crowns. */
 export const clearings=[{x:-1580.06,z:3400.59,r:13},
+  {x:1240.7,z:4480.1,r:24},{x:1437,z:4034.6,r:24},
   {x:1585.6,z:3972.7,r:24},{x:2297.1,z:3797.7,r:24}];
 export const pedestrianRoads = new Set(["footway","steps","pedestrian","path","cycleway"]);
 export const stairYaw = 2.0523;

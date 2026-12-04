@@ -15,12 +15,18 @@ function outline(){
       points.push([cx+.85*Math.sin(a),cz+.85*Math.cos(a)]);
     }
     if(k===0)points.push([1.81,.84],[1.81,-.84]);
+    if(k===1)points.push([0,-3.08]);
+    if(k===3)points.push([0,3.08]);
     if(k===2)points.push([-1.81,-.84],[-1.81,.84]);
   }
   return points;
 }
 const rim=outline();
-const at=([x,z]:Corner,y:number,s:number):Point=>[x*s,y,z*s];
+function at([x,z]:Corner,y:number,scale:number):Point{
+  // Rake the panoramic end lights back towards the roof. The sliding flanks stay vertical.
+  const rake=Math.sign(z)*Math.max(0,Math.abs(z)-1.15)*.13*T.MathUtils.clamp((y-.60)/1.72,0,1);
+  return [x*scale,y,(z-rake)*scale];
+}
 function band(builder:Sections,y0:number,s0:number,y1:number,s1:number,tint:number,door=false){
   let u=0;
   rim.forEach((a,i)=>{
@@ -48,7 +54,7 @@ function cabinShell(){
   band(frame,2.53,1.036,2.72,.94,ivory);lid(frame,2.72,.94,ivory);lid(frame,2.37,1.013,0xf3e5cb,true);
   for(const p of rim){
     // Gaskets follow the glazing at the starts of the bends and either side of the sliding door.
-    if(Math.abs(p[0])<1.80 && Math.abs(p[1])<2.92)continue;
+    if(p[0]===0 || (Math.abs(p[0])<1.80 && Math.abs(p[1])<2.92))continue;
     frame.rod(at(p,.58,.995),at(p,2.38,.995),.041,seal);
   }
   rim.forEach((p,i)=>{
@@ -58,7 +64,8 @@ function cabinShell(){
   });
   for(const z of [-1.84,1.84])for(const x of [-1.64,1.64]){
     frame.rod([x,.08,z],[x,1.03,z],.035,alloy);
-    frame.box([x*.65,2.32,z],[.55,.055,.145],0xffdc9c);
+    frame.box([x*.65,2.349,z],[.70,.052,.174],seal);
+    frame.box([x*.65,2.318,z],[.62,.020,.114],0xffedc2);
   }
   for(const end of [-1,1]){
     for(let slat=0;slat<4;slat++)timber.box([0,.45,end*(2.15+slat*.106)],[2.22,.063,.094],0xe3b27c);
@@ -96,18 +103,24 @@ export function createCabins(group:T.Group,metal:T.Material,glazing:T.Material,w
   }
   const p=cabinShell(),body=[fleet(p.frame,metal,"enamel shells"),fleet(p.glass,glazing,"curved glazing"),fleet(p.timber,wood,"saloon floors")];
   const doors=[fleet(p.door,metal,"door leaves"),fleet(p.doorGlass,glazing,"door lights")];
-  const bogies=fleet(carriage(),metal,"running gear"),all=[...body,...doors,bogies],pose=new T.Object3D();
+  const silhouette=new Sections();
+  band(silhouette,-.38,.89,.57,1,enamel);lid(silhouette,-.38,.89,seal,true);
+  band(silhouette,.57,1,2.31,1,0x719496);band(silhouette,2.31,1,2.71,.95,ivory);lid(silhouette,2.71,.95,ivory);
+  for(const end of [-1,1])silhouette.rod([0,2.7,end*1.15],[0,5.4,0],.13,teal);
+  const distant=fleet(silhouette,metal,"distant saloons");
+  const bogies=fleet(carriage(),metal,"running gear"),all=[...body,...doors,bogies,distant],pose=new T.Object3D();
   // All four moving bounds fit within the two fixed mapped ways. Avoid per-frame bound recomputation.
   const bounds=new T.Box3();
   for(const s of cableSpans)for(let i=0;i<=16;i++)bounds.expandByPoint(new T.Vector3(...s.cable(i/16,0)));
   const sphere=bounds.expandByScalar(12).getBoundingSphere(new T.Sphere());
   for(const m of all)m.boundingSphere=sphere;
-  return {update(time:number){
-    let index=0;
+  return {update(time:number,x:number,z:number){
+    let index=0,far=0;
     for(const [i,s] of cableSpans.entries())for(const offset of [-3.4,3.4]){
       const passenger=s===mountainSpan?bondinhoProgress():undefined;
       const t=passenger===undefined?T.MathUtils.clamp(.5-.53*Math.cos(time*.000098+i*.64+(offset<0?0:Math.PI)),0,1):offset>0?passenger:1-passenger;
       const car=s.cabin(t,offset);pose.position.set(car.x,car.y,car.z);pose.rotation.set(0,s.yaw,0,"YXZ");pose.updateMatrix();
+      if(Math.hypot(car.x-x,car.z-z)>220){distant.setMatrixAt(far++,pose.matrix);continue;}
       for(const mesh of body)mesh.setMatrixAt(index,pose.matrix);
       const open=1-T.MathUtils.smoothstep(Math.min(t,1-t)*s.length,.08,1.8);
       pose.translateZ(open*1.68);pose.updateMatrix();
@@ -115,6 +128,6 @@ export function createCabins(group:T.Group,metal:T.Material,glazing:T.Material,w
       pose.position.set(car.x,car.y+5.4,car.z);
       pose.rotation.x=-Math.atan((s.toY-s.fromY)/s.length-.168*(1-2*t));pose.updateMatrix();bogies.setMatrixAt(index++,pose.matrix);
     }
-    for(const mesh of all)mesh.instanceMatrix.needsUpdate=true;
+    for(const mesh of all){mesh.count=mesh===distant?far:index;mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;}
   },dispose(){for(const m of all){m.removeFromParent();m.geometry.dispose();m.dispose();}}};
 }

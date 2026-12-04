@@ -1,5 +1,5 @@
 import * as T from "three/webgpu";
-import {attribute,cameraPosition,cameraProjectionMatrix,cameraViewMatrix,positionGeometry,screenSize,smoothstep,vec4} from "three/tsl";
+import {attribute,cameraPosition,cameraProjectionMatrix,cameraViewMatrix,positionGeometry,screenSize,smoothstep,varying,vec4} from "three/tsl";
 import {cableSpans} from "./bondinho";
 
 /** A camera-facing strip retains a pixel of coverage at range. Its contrast falls as the
@@ -27,6 +27,6 @@ export function createRopes(){
   const view=cameraPosition.sub(positionGeometry),depth=cameraViewMatrix.mul(vec4(positionGeometry,1)).z.negate();
   const pixel=depth.max(0).mul(2).div(cameraProjectionMatrix.mul(vec4(0,1,0,0)).y.mul(screenSize.y));
   m.positionNode=positionGeometry.add(axis.cross(view).normalize().mul(w.sign()).mul(w.abs().max(pixel.mul(.70))));
-  m.opacityNode=smoothstep(.015,.19,w.abs().div(pixel.max(.001))).mul(.57).add(.29);
+  m.opacityNode=smoothstep(.015,.19,varying(w.abs().div(pixel.max(.001)))).mul(.57).add(.29);
   const mesh=new T.Mesh(g,m);mesh.name="Bondinho · paired track ropes and haul lines";return mesh;
 }

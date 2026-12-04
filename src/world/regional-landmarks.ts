@@ -2,7 +2,7 @@ import * as T from "three/webgpu";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {region} from "./regional";
 import {peaks} from "./regional-landscape-height";
-import {cableSpans} from "./bondinho";
+import {createStations} from "./bondinho-stations";
 import {createCabins} from "./bondinho-cabins";
 import {createRopes} from "./bondinho-ropes";
 import {pbrSurface} from "./surfaces";
@@ -64,22 +64,14 @@ export function createRegionalLandmarks(group:T.Group){
   glass.forceSinglePass=true;
   const teak=pbrSurface("teak_veneer",0xf5e0c2,.3);teak.vertexColors=true;
   const cabins=createCabins(group,metal,glass,teak),ropes=createRopes();group.add(ropes);
-  cableSpans.forEach(span=>{
-    const {a,b,ux,uz,nx,nz,yaw}=span;
-    for(const [endX,endZ,high] of [[a[0],a[1],span.fromY+5.4],[b[0],b[1],span.toY+5.4]]){
-      built.block([endX,high-7.1,endZ],[14,3.4,20.3],0x8b9291,yaw);
-      built.block([endX,high+1.1,endZ],[14.4,.6,20.8],0x92b2af,yaw);
-      for(const side of [-1,1])for(const along of [-1,1]){
-        const x=endX+nx*6*side+ux*7.5*along,z=endZ+nz*6*side+uz*7.5*along;
-        built.bar([x,region.terrainHeight(x,z)-.4,z],[x,high+1,z],.35,0x6c7372);
-      }
-    }
-  });
-  const solid=built.mesh(material,"Corcovado and Parque Bondinho · public skyline");group.add(solid);
-  return {update:cabins.update,dispose(){
-    cabins.dispose();ropes.removeFromParent();ropes.geometry.dispose();ropes.material.dispose();
+  const stone=pbrSurface("plaster_stone_wall_02",0xf1e8d4,.54),tiles=pbrSurface("terrazzo_tiles",0xeae3d7,.34);
+  stone.vertexColors=tiles.vertexColors=true;
+  const stations=createStations(group,metal,stone,tiles);
+  const solid=built.mesh(material,"Corcovado · public skyline");group.add(solid);
+  return {update(time:number,x:number,z:number){cabins.update(time,x,z);stations.focus(x,z);},dispose(){
+    stations.dispose();cabins.dispose();ropes.removeFromParent();ropes.geometry.dispose();ropes.material.dispose();ropes.dispose();
     solid.removeFromParent();solid.geometry.dispose();solid.dispose();
-    for(const m of [metal,teak]){
+    for(const m of [metal,teak,stone,tiles]){
       for(const texture of new Set([m.map,m.normalMap,m.roughnessMap,m.aoMap]))texture?.dispose();
       m.dispose();
     }
