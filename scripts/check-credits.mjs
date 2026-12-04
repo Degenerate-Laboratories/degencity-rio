@@ -1,29 +1,164 @@
 // Run against the dev server. --offline runs against the installed production preview.
+import {mkdir} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
 
 const base=process.argv[2];
+const offline=process.argv.includes("--offline");
+const out="test-results/credits";
+await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 try {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   page.setDefaultTimeout(120000);
-  await page.goto(new URL("music/tracks.json",base).href);
-  const cases=[
-    [{},["start"]],
-    [{prologue:{scene:"0.03"}},["start","prologue"]],
-    [{campaign:{opening:"bike"}},["start","prologue","dawn"]],
-    [{campaign:{opening:"routes",track:"rival",flags:{travelPolice:true,travelMoney:true}}},["start","prologue","dawn","police","money","rival"]],
-    [{campaign:{opening:"routes",track:"police",steps:{raidCheckpoint:1},flags:{ridgeCommitted:true}}},["start","prologue","dawn","police"]],
-    [{campaign:{opening:"routes",track:"police",steps:{raidCheckpoint:2},ending:"police"}},["start","prologue","dawn","police","compound"]],
-    [{seenEndings:["deadline","unknown","deadline"]},["start","ending-deadline"]],
-  ];
-  for(const id of ["deadline","ransom","police","rival-kill","rival-spare"]){
-    cases.push([{campaign:{opening:"routes",ending:id,flags:{endingWatched:true}}},["start","prologue","dawn","ending-"+id]]);
+  const errors=[];
+  page.on("pageerror",e=>{errors.push(e.message);console.error(e.message);});
+  const still=name=>page.screenshot({path:out+"/"+name+".jpg",type:"jpeg",quality:85});
+  const url=path=>new URL(path,base).href;
+  const open=path=>page.goto(url(path),{waitUntil:"domcontentloaded"});
+  const play=async()=>{
+    await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();
+    await page.locator("#entry").waitFor({state:"hidden"});
+    assert.equal(await page.locator("#entry-gallery figure").count(),0,"entry gallery disposed");
+  };
+  const manifest=await (await page.request.get(url("art/story/manifest.json"))).json();
+  const lateSave={key:"gallery-qa",cash:400,campaign:{opening:"routes",track:"police",steps:{},flags:{travelPolice:true,compoundReached:true},minutes:80,clues:[]},seenEndings:["ransom"]};
+  const current=page.locator("#entry-gallery figure.current");
+  const staged=manifest.pieces.some(p=>p.stage!=="start");
+  if(!staged && !offline){
+    // Exercise the contracted manifest with already-shipped images until the painter's batch arrives.
+    const sources=[...manifest.pieces];
+    manifest.pieces.push(...["police","compound","ending-ransom","ending-police"].map((stage,i)=>({
+      ...sources[i%sources.length],id:"test-"+stage,stage,order:100+i
+    })));
+    await page.route("**/art/story/manifest.json",r=>r.fulfill({json:manifest}));
   }
-  const actual=await page.evaluate(async saves=>{
-    const {unlockedStages}=await import("/src/campaign/story-stages.ts");
-    return saves.map(unlockedStages);
-  },cases.map(([save])=>save));
-  assert.deepEqual(actual,cases.map(([,stages])=>stages));
-  console.log("Stage mapping passed for "+cases.length+" saves.");
+  if(!offline){
+    await open("music/tracks.json");
+    const cases=[
+      [{},["start"]],
+      [{prologue:{scene:"0.03"}},["start","prologue"]],
+      [{campaign:{opening:"bike"}},["start","prologue","dawn"]],
+      [{campaign:{opening:"routes",track:"rival",flags:{travelPolice:true,travelMoney:true}}},["start","prologue","dawn","police","money","rival"]],
+      [{campaign:{opening:"routes",track:"police",steps:{raidCheckpoint:1},flags:{ridgeCommitted:true}}},["start","prologue","dawn","police"]],
+      [{campaign:{opening:"routes",track:"police",steps:{raidCheckpoint:2},ending:"police"}},["start","prologue","dawn","police","compound"]],
+      [{campaign:{opening:"routes",ending:"The Yacht",flags:{endingWatched:true}}},["start","prologue","dawn","police","compound","ending-police"]],
+      [{seenEndings:["deadline","unknown","deadline"]},["start","ending-deadline"]],
+    ];
+    for(const id of ["deadline","ransom","police","rival-kill","rival-spare"]){
+      const route=id==="deadline"?[]:[id==="ransom"?"money":id==="police"?"police":"rival","compound"];
+      cases.push([{campaign:{opening:"routes",ending:id,flags:{endingWatched:true}}},["start","prologue","dawn",...route,"ending-"+id]]);
+    }
+    const actual=await page.evaluate(async saves=>{
+      const {unlockedStages}=await import("/src/campaign/story-stages.ts");
+      return saves.map(unlockedStages);
+    },cases.map(([save])=>save));
+    assert.deepEqual(actual,cases.map(([,stages])=>stages));
+    console.log("Stage mapping passed for "+cases.length+" saves.");
+  }
+  // Hold the world module on the first dev visit to check a slow connection deterministically.
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  if(!offline)await page.route("**/src/client/main.ts",async r=>{await gate;await r.continue();},{times:1});
+  await open("");
+  await current.waitFor();
+  assert.equal(await current.getAttribute("data-stage"),"start");
+  await page.waitForTimeout(1000);
+  await still("fresh-entry");
+  const startId=await current.getAttribute("data-piece");
+  if(!offline && manifest.pieces.filter(p=>p.stage==="start").length>1){
+    await page.waitForFunction(id=>document.querySelector("#entry-gallery .current")?.dataset.piece!==id,startId);
+    assert.equal(await current.getAttribute("data-stage"),"start");
+  }
+  release();
+  await play();
+  if(offline){
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  }
+  // Seed the later soft account off the game page so pagehide finishes saving the fresh one first.
+  await open("music/tracks.json");
+  await page.evaluate(save=>localStorage.setItem("rio-save",JSON.stringify(save)),lateSave);
+  if(offline)await page.context().setOffline(true);
+  const response=await open("");
+  if(offline){
+    assert.ok(response.fromServiceWorker());assert.equal(await page.evaluate(()=>navigator.onLine),false);
+    const reloaded=await page.reload({waitUntil:"domcontentloaded"});assert.ok(reloaded.fromServiceWorker());
+  }
+  const lateStages=["start","prologue","dawn","police","compound","ending-ransom"];
+  const newest=lateStages.filter(stage=>manifest.pieces.some(p=>p.stage===stage)).at(-1);
+  await current.waitFor();assert.equal(await current.getAttribute("data-stage"),newest);
+  await page.waitForTimeout(1100);
+  await still(offline?"offline-reload":staged?"later-entry":"later-entry-fixture");
+  console.log("Later save loaded "+newest+(staged?" from the painted manifest":offline?" from the entry manifest":" from the browser-only fixture")+".");
+  await play();
+  await page.waitForFunction(()=>window.__campaign?.ctx.state.track==="police");
+  if(offline){
+    const cue=await page.evaluate(async()=>{
+      const r=await fetch("./music/end-credits.ogg",{headers:{Range:"bytes=0-127"}});
+      return [r.status,(await r.arrayBuffer()).byteLength];
+    });
+    assert.deepEqual(cue,[206,128]);
+    console.log("Installed edition reloaded and resumed the police save offline. Credits audio range served.");
+  }else{
+    await page.locator("#map-button").click();
+    const fast=page.locator("#places button").filter({hasText:/Fast travel.*DOPA/i}).first();
+    await fast.click();
+    await page.waitForFunction(()=>document.querySelector("#arrival-loading").hidden);
+    assert.equal(await page.locator("#arrival-loading figure").count(),0);
+    await page.locator("#map-button").click();
+    const wipe=page.locator("#new-game");
+    await wipe.click();
+    await Promise.all([page.waitForEvent("domcontentloaded"),wipe.click()]);
+    await current.waitFor();
+    const kept=await page.evaluate(()=>JSON.parse(localStorage.getItem("rio-save")));
+    assert.equal(kept.campaign,undefined);assert.deepEqual(kept.seenEndings,["ransom"]);
+    console.log("Map fast travel cleared its gallery. New Game kept the seen ending.");
+    // Play the last camera of the world-staged police preview through the real results menu.
+    await open("?ending=police&shot=police-last");
+    await play();
+    const film=page.locator("dialog.ending-film");
+    await film.waitFor();
+    await page.evaluate(()=>{window.creditAudio=[];const original=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){if(this.src.endsWith("/end-credits.ogg"))window.creditAudio.push(this);return original.call(this);};
+    });
+    await page.waitForFunction(()=>document.querySelector(".ending-film")?.dataset.scene==="police-last");
+    await page.waitForFunction(()=>{
+      const film=document.querySelector(".ending-film");
+      return film?.dataset.medium==="world" && Number(film.querySelector(".ef-fade").style.opacity)<.1
+        && document.querySelector("#shot-loading").hidden;
+    });
+    await still("police-final-hold");
+    const credits=page.getByRole("dialog",{name:"End credits"});
+    await credits.waitFor();
+    await page.waitForTimeout(1800);await still("end-credits");
+    assert.ok(await credits.getByText("Made by Degen Labs with Claude").isVisible());
+    const slides=page.getByRole("dialog",{name:"Story artwork"});
+    await slides.waitFor();
+    const shown=slides.locator("figure.current");
+    await shown.waitFor();
+    await page.waitForFunction(()=>window.creditAudio?.some(a=>!a.paused&&a.currentTime>.15));
+    await page.waitForTimeout(800);await still("ending-gallery");
+    const slidesSeen=[];
+    while(await slides.count()){
+      const id=await shown.getAttribute("data-piece",{timeout:700}).catch(()=>null);
+      if(id&&slidesSeen.at(-1)!==id)slidesSeen.push(id);
+      await page.waitForTimeout(250);
+    }
+    const expected=manifest.pieces.filter(p=>["start","prologue","dawn","police","compound","ending-police"].includes(p.stage))
+      .sort((a,b)=>Number(a.stage==="ending-police")-Number(b.stage==="ending-police")||a.order-b.order).map(p=>p.id);
+    assert.deepEqual(slidesSeen,expected);
+    await page.getByRole("button",{name:"Replay ending"}).waitFor();await still("end-screen");
+    console.log("World ending → credits → "+slidesSeen.length+" pieces → results. Sound played.");
+    // A standalone film shares the same post-roll. Exercise both skip keys.
+    await open("?ending=ransom");
+    for(const key of ["Space","Escape"]){
+      await page.locator(".ending-film [data-control=leave]").click();
+      await page.getByRole("dialog",{name:"End credits"}).waitFor();
+      await page.keyboard.press(key);
+      const replay=page.getByRole("button",{name:"Replay ending"});await replay.waitFor();
+      if(key==="Space")await replay.click();
+    }
+    console.log("Standalone film preview, replay, Space and Escape passed.");
+  }
+  assert.deepEqual(errors,[]);
 } finally {await browser.close();}
