@@ -21,9 +21,21 @@ function embers() {
   gradient.addColorStop(0,"white"); gradient.addColorStop(.32,"#ffffffcf"); gradient.addColorStop(1,"#ffffff00");
   pen.fillStyle = gradient; pen.fillRect(0,0,64,64);
   const map = new T.CanvasTexture(canvas);
+  const tongue=document.createElement("canvas");
+  tongue.width=64;tongue.height=128;
+  const brush=tongue.getContext("2d")!;
+  const core=brush.createLinearGradient(0,120,0,5);
+  core.addColorStop(0,"#ffffe3");core.addColorStop(.34,"#ffe787df");core.addColorStop(.76,"#ff933980");core.addColorStop(1,"#fc602000");
+  brush.fillStyle=core;brush.shadowBlur=4;brush.shadowColor="#ff8c32";
+  brush.beginPath();brush.moveTo(34,124);
+  brush.bezierCurveTo(4,121,18,90,22,75);
+  brush.bezierCurveTo(34,52,19,38,35,8);
+  brush.bezierCurveTo(28,41,51,45,41,77);
+  brush.bezierCurveTo(61,69,56,117,34,124);brush.fill();
+  const flameMap=new T.CanvasTexture(tongue);
   const particles = Array.from({length:38}, (_,i) => {
     const smoke = i >= 22;
-    const material = new T.SpriteMaterial({map,color:smoke?0x665b56:i%3?0xff6c19:0xffd169,
+    const material = new T.SpriteMaterial({map:smoke?map:flameMap,color:smoke?0x665b56:i%3?0xff6c19:0xffd169,
       transparent:true,depthWrite:false,blending:smoke?T.NormalBlending:T.AdditiveBlending});
     const sprite = new T.Sprite(material);
     group.add(sprite);
@@ -37,7 +49,7 @@ function embers() {
       sprite.scale.set(w,w*(smoke?1.06:2.4),1);sprite.material.opacity=Math.sin(Math.PI*age)*(smoke?.48:.96);
     });
   }
-  return {group,update,dispose(){map.dispose();for(const {sprite} of particles)sprite.material.dispose();}};
+  return {group,update,dispose(){map.dispose();flameMap.dispose();for(const {sprite} of particles)sprite.material.dispose();}};
 }
 
 export function deadlineWorld(ctx:CampaignContext): WorldStage {
@@ -54,13 +66,14 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
   const cast=new Map<string,ReturnType<typeof set.actor>>();
   const key=new T.PointLight(0xffdeb0,48,14,2);
   set.root.add(key);
-  let location="",camera="",who="",opening=0;
+  let location="",camera="",who="",opening=0,lookDown=false,hour=21;
   function actor(id:string,x:number,z:number,yaw:number,gesture="idle") {
     let p=cast.get(id);
     if(!p){
       p=set.actor(id,x,z,yaw);
       const speaker=({leo:"Léo",tome:"Tomé","luana-towel":"Luana"} as Record<string,string>)[id];
       p.perform=performer(p,()=>{
+        if(id==="leo"&&lookDown)return;
         const partner=id==="leo"?"tome":location==="pool"?"luana-towel":"leo";
         const other=cast.get(partner);
         return other?.root.visible?other:undefined;
@@ -78,11 +91,13 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
   }
   function look(id:string,eye:Mark,target:Mark){
     if(camera===id)return;
-    camera=id;ctx.shot(point(eye),point(target),60);
+    camera=id;ctx.shot(point(eye),point(target),60,id==="kennel"?ctx.compoundDog:undefined);
   }
   function shot(scene:string,t:number,speaker?:string,mouth=0){
     who=speaker??"";opening=mouth;
+    lookDown=scene==="deadline-look"||scene==="deadline-notice"||scene==="deadline-return";
     const name=scene.slice("deadline-".length),pool=["later","party","kennel","last"].includes(name);
+    hour=pool?23.5:name==="clock"?21:22;
     const site=pool?"pool":"kiosk";
     if(location!==site){
       location=site;
@@ -124,6 +139,8 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
     }else{
       const close=name==="clock",actorLeo=actor("leo",.2,4.25,close?-.25:.79,close?"phone":"idle");
       actorLeo.pose="idle";
+      if(lookDown){actorLeo.root.rotation.y=-1.13;actorLeo.root.rotateX(.22);}
+
       if(close){
         if(t<5.12)look("kiosk",[-3.6,1.66,7.7],[.2,1.32,4]);
         else if(t<8.16)look("phone-leo",[-.53,1.63,5.65],[.2,1.52,4.25]);
@@ -136,12 +153,12 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
         if(name==="arrival"&&t<1.15)look("arrive-wide",[-2.45,1.65,5.65],[1.94,1.09,6.28]);
         else if(name==="arrival"&&t<4.19)look("ask-lu",[1.36,1.61,5.4],[.2,1.49,4.25]);
         else if(name==="arrival")look("answer",[.89,1.65,5.15],[2.25,1.45,6.25]);
-        else if(name==="look")look("look-down",[.51,1.37,5.28],[.19,1.56,4.26]);
-        else if(name==="notice"||name==="return")look("signal",[-1.65,.49,5.45],[-.65,.45,4.66]);
+        else if(name==="look")look("look-down",[-.97,1.18,4.94],[.19,1.56,4.26]);
+        else if(name==="notice"||name==="return"||name==="memory")look("signal",[-1.65,.49,5.45],[-.65,.45,4.66]);
         else look("blast-wide",[-3.35,1.48,7.1],[.1,.99,4.7]);
       }
     }
     return true;
   }
-  return {shot,dispose(){set.dispose();key.dispose();fire.dispose();char.dispose();}};
+  return {get hour(){return hour;},shot,dispose(){set.dispose();key.dispose();fire.dispose();char.dispose();}};
 }

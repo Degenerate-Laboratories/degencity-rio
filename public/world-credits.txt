@@ -218,3 +218,8 @@ The Courier · Narrator
 Recorded in English using the Manoel Lopes voice from the ElevenLabs Voice Library, 4 December 2026.
 Project-authorized ElevenLabs subscription output. https://elevenlabs.io/terms-of-use
 Game file: public/film/endings/audio/deadline-copa.ogg
+
+The empty seat · The Courier
+Original instrumental score generated 4 December 2026 with ElevenLabs Music v2.5 on the Creator plan.
+Licensed under the ElevenLabs Music Terms for qualifying commercial indie games. https://elevenlabs.io/music-terms
+Game file: public/music/ending-deadline.ogg

@@ -225,9 +225,12 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         }
       }
       if(dog)dog.position.y=parcelHeight(dog.position.x,dog.position.z);
+      // The deadline film places these two by the pool. Their ordinary
+      // terrace and annex marks are both visible from across the water.
+      const deadlineParty=ctx.state.ending==="deadline";
       const together=inSuite(ctx);
       if(luana){
-        luana.root.visible=(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
+        luana.root.visible=!deadlineParty&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));
         if(together)atSuite(luana,"luana");
         else if(!f.luanaFree){luana.gesture=undefined;luana.pose="cower";luana.root.position.set(annex.x,ctx.ground(annex.x,annex.z),annex.z-4.4);}
         if(f.luanaFree){luana.gesture=undefined;luana.pose="idle";luana.root.position.set(dinner.x+1,ctx.ground(dinner.x,dinner.z),dinner.z-.9);}
@@ -242,6 +245,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       let raised=false;
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];
+        if(g.post.boss&&deadlineParty){g.p.root.visible=false;continue;}
         if(g.post.boss&&together){atSuite(g.p,"tome");continue;}
         if(!g.p.health && g.post.boss && !f.tomeKey && !yardSecured(ctx.state.steps)){
           // A distant hit before the arena opens should not leave a fallen boss frozen on reload.

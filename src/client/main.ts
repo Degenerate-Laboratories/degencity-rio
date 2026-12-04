@@ -580,7 +580,8 @@ function frame(time: number) {
   story?.update(dt);
   if(!missionShot||save.campaign?.flags.airRaid)shotRush=false;
   const shotDt=shotRush?dt*10:dt;
-  if(!missionShot?.waiting)missions?.update(shotDt,missionShot?0:elapsed*hudView.slow);
+  // A world ending still streams the compound and its kennel while a shot waits for Farofa.
+  if(!missionShot?.waiting||missions?.filming)missions?.update(shotDt,missionShot?0:elapsed*hudView.slow);
   if(missions&&save.campaign)lighting.setHour(missions.filmHour??(save.campaign.flags.courierRide?6.2:(6.2+save.campaign.minutes/60)%24));
   if(missionShot){
     const {from,to}=missionShot;camera.position.set(from.x,from.y,from.z);camera.lookAt(to.x,to.y,to.z);

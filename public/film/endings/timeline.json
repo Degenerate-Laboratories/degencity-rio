@@ -3,6 +3,12 @@
     {
       "id": "deadline",
       "pictureLocked": true,
+      "music": {
+        "id": "ending-deadline",
+        "src": "music/ending-deadline.ogg",
+        "scene": "deadline-later",
+        "at": 0
+      },
       "title": "Time runs out",
       "duration": 52.9002,
       "audio": "audio/deadline-copa.ogg",
