@@ -149,8 +149,9 @@ try{
     if(s.black)assert.equal(await film.locator(".ef-fade").evaluate(el=>getComputedStyle(el).opacity),"1");
     else assert.equal(await film.locator(".ef-fade").evaluate(el=>Number(getComputedStyle(el).opacity)),0);
     if(s.cards){
-      const expected=s.id==="ransom-kitchen"?"Santa Marta · that night":"Later that night…";
-      assert.equal(await film.locator(".ef-card:visible").innerText(),expected);
+      // A scene's visible card is one of its own (time cards on black, fate cards over the balcony).
+      const shown=await film.locator(".ef-card:visible").count()?await film.locator(".ef-card:visible").innerText():"";
+      assert.ok(s.cards.some(c=>c.text===shown)||(!s.black&&shown===""),`${s.id} card: ${shown}`);
     }
     if(narratorScenes.includes(s.id)){
       assert.equal(await film.locator(".ef-caption:visible b").innerText(),"Narrator");

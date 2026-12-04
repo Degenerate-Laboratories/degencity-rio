@@ -189,7 +189,14 @@
           "start": 64.2602,
           "end": 69.2921,
           "action": "On black, the narrator remembers Luana.",
-          "black": true
+          "black": true,
+          "cards": [
+            {
+              "at": 0.3,
+              "text": "LÉO · Killed at Quiosque da Volta, 22:00.",
+              "length": 4.4
+            }
+          ]
         },
         {
           "id": "deadline-last",
@@ -197,7 +204,14 @@
           "end": 73.4921,
           "action": "At the pool Luana wears the gold chain. She stays by Tomé, watching the water.",
           "fadeIn": 0.35,
-          "fadeOut": 0.9
+          "fadeOut": 0.9,
+          "cards": [
+            {
+              "at": 0.3,
+              "text": "LUANA · She stayed on the hill with Tomé.",
+              "length": 3.5
+            }
+          ]
         }
       ]
     },
@@ -456,7 +470,17 @@
           "end": 85.38071,
           "action": "On his Santa Marta balcony Léo crouches beside Farofa. Hold on the two of them.",
           "fadeIn": 0.55,
-          "fadeOut": 0.65
+          "fadeOut": 0.65,
+          "cards": [
+            {
+              "at": 3.4,
+              "text": "LÉO · Paid R$ 100,000. Home in Santa Marta, with Farofa."
+            },
+            {
+              "at": 6.4,
+              "text": "LUANA · She stayed on the hill with Tomé."
+            }
+          ]
         }
       ],
       "music": {
