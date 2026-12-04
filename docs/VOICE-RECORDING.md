@@ -77,4 +77,4 @@ After listening, freeze the master and bake the Claire facial animation against 
 
 ## Ending narrator
 
-George, the ElevenLabs premade voice, performs the ending Narrator in English. Use the model and voice settings in `artifacts/private-authoring/voices/narrator.json`. Record alternate seeds and keep the selected seed and request ID with each take. Keep the speaker credit “Narrator” and place the recorded line over black between fates.
+George, the ElevenLabs premade voice, performs the ending Narrator in English. Use the model and voice settings in `artifacts/private-authoring/voices/narrator.json`. Record alternate seeds and keep the selected seed and request ID with each take. The deadline, police and two rival mixes contain ten checked George cues (two, two, five and one). Run `make check-ending-narrator ARGS=dist` after building to verify the recordings against the cue sheet. Keep the speaker credit “Narrator” and place the recorded line over black between fates.
