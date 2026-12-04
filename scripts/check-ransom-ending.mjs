@@ -84,6 +84,8 @@ try{
       const stillAt={"ransom-speech":1.35,"ransom-handover":2.5,"ransom-release":3.2};
       const at=s.id in stillAt?s.start+stillAt[s.id]:line?line.start+.5:s.start+.8;
       if(audio?.paused!==false || audio.currentTime<at)return;
+      if(s.cards && d.querySelector(".ef-card").hidden)return;
+      if(line && d.querySelector(".ef-caption").hidden)return;
       if(!s.black&&Number(d.querySelector(".ef-fade").style.opacity)>0)return;
       if(s.clip&&!blockClips&&!(d.dataset.medium==="clip"&&window.videoCues.some(c=>c.scene===s.id&&c.frames>1)))return;
       d.querySelector('[data-control="play"]').click();
