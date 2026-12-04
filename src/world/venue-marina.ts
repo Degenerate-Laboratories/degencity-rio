@@ -1,11 +1,11 @@
 import * as T from "three/webgpu";
-import {quayHeight, dockHeight} from "./marina-shore";
+import {quayHeight, dockHeight, yachtDeckHeight as deck} from "./marina-shore";
 import {pbrSurface} from "./surfaces";
 import { VenueKit } from "./venue-kit";
 
 // Each station gives distance from the stern and half-beam at deck level.
 const stations = [[0,2.72],[1.3,3.4],[4,3.85],[13,3.88],[17,3.67],[20,3.08],[23,1.93],[25.6,.14]];
-const stern = -12, deck = 1.35;
+const stern = -12;
 
 function skin(width: number, height: number, length: number, waterline: number, color: number, k: VenueKit, x: number, z: number) {
   const pos: number[] = [], colors: number[] = [];

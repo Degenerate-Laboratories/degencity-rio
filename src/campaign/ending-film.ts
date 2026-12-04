@@ -4,7 +4,7 @@ import { playtest } from "../client/qa-console";
 import { isEndingCut, type EndingCutId } from "./ending-cuts";
 export { isEndingCut, type EndingCutId };
 
-type Line = { awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
+type Line = { mouth?:string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
 type Scene = {
   id: string; start: number; end: number; action: string;
   cards?: { at: number; text: string }[];
@@ -15,7 +15,7 @@ type Stage = Awaited<ReturnType<typeof import("./ending-stage").createEndingStag
 const base = import.meta.env.BASE_URL + "film/endings/";
 
 /** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
-export type WorldStage = { shot(scene: string, seconds: number, speaker?:string): boolean; dispose(): void };
+export type WorldStage = { shot(scene: string, seconds: number, speaker?:string,mouth?:number): boolean; dispose(): void };
 
 export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; volume?: number; captions?: boolean; previewScene?: string; afterLine?:string; world?: WorldStage }) {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -48,12 +48,13 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   let firstTime=0, endTime=0;
   let running = false, closed = false, silent = false, captions = options.captions ?? true;
   let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false, held = false;
+  let clipStarted=false,clipLastTime=0,clipProgressAt=0;
   let lastLine: Line | undefined, currentVideo = "", lastCard = "";
   document.body.append(overlay);
   if (document.pointerLockElement) document.exitPointerLock();
   overlay.showModal();
   // Space would press a focused Skip; in a playtest it steps through the film instead.
-  if (playtest) { overlay.tabIndex = -1; overlay.focus(); } else leave.focus();
+  if (playtest || id==="police") { overlay.tabIndex = -1; overlay.focus(); } else leave.focus();
 
   function dispose() {
     if (closed) return;
@@ -102,28 +103,47 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     if (shot !== s) {
       shot = s; overlay.dataset.scene = s.id; action.textContent = s.action;
       currentVideo = s.clip?.src ?? ""; video.pause();
+      clipStarted=false;clipLastTime=0;clipProgressAt=performance.now();
       visibleClip(false);
       if (currentVideo && !rejectedClips.has(currentVideo)) {
         video.src = base + currentVideo; video.load();
       }
     }
     const clip = s.clip;
-    if (clip && !rejectedClips.has(clip.src) && local >= clip.at && local < clip.at + clip.length && video.readyState >= 2) {
-      const target = local - clip.at;
-      if (Math.abs(video.currentTime - target) > .20 && !video.seeking) video.currentTime = target;
-      if (running && video.paused && !video.ended) void video.play().catch(() => { rejectedClips.add(clip.src); });
-      visibleClip(!video.seeking && !video.ended);
+    let waitingForClip=false;
+    if (clip && !rejectedClips.has(clip.src) && local >= clip.at && local < clip.at + clip.length) {
+      const target=local-clip.at;
+      if(video.currentTime!==clipLastTime){
+        clipLastTime=video.currentTime;clipProgressAt=performance.now();
+      }
+      if(running && video.readyState>=2 && video.paused && !video.ended){
+        if(!clipStarted && target>.2)video.currentTime=target;
+        void video.play().catch(error=>{if(error.name!=="AbortError")rejectedClips.add(clip.src);});
+      }
+      // Hold the mix on the cue until Chrome presents the take. A stalled decoder
+      // gets four seconds before the corresponding live camera takes over.
+      waitingForClip=!video.ended&&(!clipStarted||video.readyState<2||target-video.currentTime>.25);
+      if(waitingForClip && performance.now()-clipProgressAt>4000){
+        rejectedClips.add(clip.src);waitingForClip=false;video.pause();visibleClip(false);
+      }else visibleClip(clipStarted&&!video.seeking);
     } else {
       if (!video.paused) video.pause();
       if (clipVisible) visibleClip(false);
     }
+    if(clip&&rejectedClips.has(clip.src)&&local>=clip.at&&local<clip.at+clip.length)action.hidden=false;
     const line = cut.lines.find(l => t >= l.start && t < l.end);
     if (line !== lastLine) { lastLine = line; speaker.textContent = line?.who ?? ""; words.textContent = line?.text ?? ""; }
     caption.hidden = !(line && (captions || line.awaitingVoice));
     const title = s.cards?.find(c => local >= c.at && local < c.at + 3)?.text ?? "";
     if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
-    if (options.world) hold(!options.world.shot(s.id, local,line?.who));
-    else if (!clipVisible && stage) {
+    if (options.world) {
+      const fraction=line?(t-line.start)/(line.end-line.start):0;
+      const sample=line?.mouth?.[Math.floor(fraction*line.mouth.length)];
+      const ready=options.world.shot(s.id,local,line?.who,sample?parseInt(sample,16)/15:0);
+      hold(!ready||waitingForClip);
+    } else if (stage) {
+      hold(waitingForClip);
+      if(clipVisible)return;
       try { stage.shot(s.id, local, s.end - s.start, line?.who); }
       catch (error) { console.error("Ending picture unavailable", error); stage.dispose(); stage = undefined; visibleClip(false); }
     }
@@ -158,9 +178,10 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   }
   function keys(e: KeyboardEvent) {
     if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (running) pause(); else done(); }
-    else if (e.code === "Space" && (playtest || e.target !== cc && e.target !== leave)) {
+    else if (e.code === "Space" && (playtest || !(e.target instanceof HTMLButtonElement))) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (playtest && running) skipAhead(); else if (running) pause(); else void start();
+      if(e.repeat)return;
+      if ((playtest || id==="police") && running) skipAhead(); else if (running) pause(); else void start();
     }
   }
   play.onclick = () => { if (running) pause(); else void start(); };
@@ -178,6 +199,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     showStatus("Audio unavailable. Play with subtitles."); play.textContent = "Play with subtitles";
     if (wasRunning) void start();
   };
+  video.onplaying=()=>{clipStarted=true;clipProgressAt=performance.now();};
   video.onerror = () => { if (!closed && currentVideo) { rejectedClips.add(currentVideo); visibleClip(false); } };
   void (async () => {
     try {

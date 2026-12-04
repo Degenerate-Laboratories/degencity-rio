@@ -2,7 +2,7 @@ import {og} from "@opengamehq/sdk";
 const params = new URLSearchParams(location.search);
 const preview = params.get("ending");
 const scenePreview = import.meta.env.DEV ? params.get("shot") ?? undefined : undefined;
-if (preview) {
+if (preview && preview!=="police") {
   void import("../campaign/ending-film").then(({ isEndingCut, playEndingFilm }) => {
     if (!isEndingCut(preview)) { loadCampaign(); return; }
     const cut = preview;

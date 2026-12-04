@@ -111,9 +111,9 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "police:raid":
       police(compoundGate,PoliceStep.Convoy);
       Object.assign(campaign.flags,{convoyRiding:true,raidGateStart:true,ridgeCommitted:true,raidScanner:true,convoyRadio:true,convoyGate:true});break;
-    case "ending:yacht":
+    case "ending:police":case "ending:yacht":
       policeAfterTerrace(terrace,PoliceStep.Party);
-      Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});break;
+      Object.assign(campaign.flags,{gondolaDone:true,policeCinematic:true});campaign.ending="police";break;
     case "rival":rival(aurelioBar,0);break;
     case "rival:envelope":rival(kitchen,1);arm();break;
     case "rival:radio":rival(radio,2);cash=1540;arm();break;

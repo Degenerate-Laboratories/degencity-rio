@@ -111,9 +111,11 @@ export function startCampaign(h:Hooks) {
       const rival=ending==="rival-kill"||ending==="rival-spare";
       const set=ending==="police"?routesById.police.film?.(ctx):rival?routesById.rival.film?.(ctx):undefined;
       worldFilm=!!set;
-      const world=set&&{shot:(scene:string,t:number,speaker?:string)=>set.shot(scene,t,speaker)&&!h.shotWaiting?.(),
+      const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=false;h.endShot?.();}};
-      closeFilm=playEndingFilm(ending!,{world,afterLine:rival?(ending==="rival-kill"?"Luana. Move.":"Okay. He lives. Come on, Farofa."):undefined,volume:h.soundEnabled?.()===false?0:1,onDone(){
+      const params=new URLSearchParams(location.search);
+      const previewScene=import.meta.env.DEV&&params.get("ending")===ending?params.get("shot")??undefined:undefined;
+      closeFilm=playEndingFilm(ending!,{world,previewScene,afterLine:rival?(ending==="rival-kill"?"Luana. Move.":"Okay. He lives. Come on, Farofa."):undefined,volume:h.soundEnabled?.()===false?0:1,onDone(){
         closeFilm=undefined;state().flags.endingWatched=true;h.write();results();
       }});
     }

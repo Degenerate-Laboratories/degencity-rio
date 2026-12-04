@@ -431,93 +431,204 @@
     {
       "id": "police",
       "title": "Cell and yacht",
-      "duration": 38.4288,
-      "audio": "audio/police-d7e18c5c281260b4.ogg",
+      "duration": 72.849,
+      "audio": "audio/police-77599a07496f839b.ogg",
       "lines": [
         {
+          "who": "Léo",
+          "text": "Pinho? You've got the wrong man.",
+          "start": 0,
+          "end": 2.2447,
+          "mouth": "024abbbaa8100000000000158408fb0af88ffff888ac989532110000"
+        },
+        {
           "who": "Ferraz",
-          "text": "Put them in the same cell. You can stay with your beloved dog.",
-          "start": 0.24,
-          "end": 5.99
+          "text": "Your chain, Tomé. You got my money?",
+          "start": 5.6947,
+          "end": 7.8505,
+          "mouth": "02ab856cfebbc53afdcccf84210000000694effa8ffffffdaf9421"
+        },
+        {
+          "who": "Ferraz",
+          "text": "You were our excuse to send the column, Léo. The raid was cover.",
+          "start": 11.7005,
+          "end": 16.8205,
+          "mouth": "000006dcbdefffdffeea5a3377333fffb8742259754ebdddc3124efffe9863211027dfff9a87431000000000008fffffffffffffb52108dc84222fff86983310"
+        },
+        {
+          "who": "Ferraz",
+          "text": "His rivals are gone. He keeps the hill. I get paid every fifth.",
+          "start": 17.0705,
+          "end": 21.0772,
+          "mouth": "04fe98cffffccfc765dda85ffa997521000000374343dd6643ffeeffd743210008cb7ffca68ffaf875cfa87c5326fc532200"
+        },
+        {
+          "who": "Coronel Bastos",
+          "text": "I've got Ícaro's folder. The march is finished. Pilot, let's go.",
+          "start": 21.3272,
+          "end": 25.7524,
+          "mouth": "1fc83dfb5930cff8879843afb86654200000000afdffffd36acba33eccfb7aa42100000000007ffea6972032000005cfc4970aff9520000"
         },
         {
           "who": "Léo",
-          "text": "You said we were taking her home.",
-          "start": 7.72,
-          "end": 9.9261
-        },
-        {
-          "who": "Ferraz",
-          "text": "You were right about me, Léo. Just a little late.",
-          "start": 10.1661,
-          "end": 13.2061
+          "text": "Lu, take my hand. We can still go home.",
+          "start": 29.1024,
+          "end": 32.4229,
+          "mouth": "09bfffa4100000000054fd16dba87986432100000000000007b18f878617ffc6fff847deb8643100000"
         },
         {
           "who": "Luana",
-          "text": "Oh, Léo.",
-          "start": 13.4461,
-          "end": 17.5472
+          "text": "He gave me this chain before I met you, Léo. I'm sorry. I love him.",
+          "start": 32.6729,
+          "end": 37.646,
+          "mouth": "018c55ffff46cca1ff552165dfcdd9a822afffe959fd92446854688788765211110000236525452678789764531100000216b8877fff5121754342300000"
+        },
+        {
+          "who": "Léo",
+          "text": "You could've told me, Lu.",
+          "start": 42.296,
+          "end": 43.8074,
+          "mouth": "026602cce720241ffff87aa854445885300000"
+        },
+        {
+          "who": "Ferraz",
+          "text": "Put them in the same cell. You can stay with your beloved dog.",
+          "start": 44.0574,
+          "end": 49.8074,
+          "mouth": "1111117f774affffffec7768addc77656eef8653211111111111115b76ffeb66ffffbefdaffb9cffffc4bd9514ffd942111111011111111111111111111111111111111111111111"
         },
         {
           "who": "Léo",
           "text": "Farofa. Here, boy.",
-          "start": 19.2772,
-          "end": 21.4709
+          "start": 53.6974,
+          "end": 55.8911
         },
         {
           "who": "Léo",
           "text": "Easy. It’s just the keys. I heard them too.",
-          "start": 23.2009,
-          "end": 26.798
+          "start": 57.6211,
+          "end": 61.2182
         },
         {
           "who": "Luana",
           "text": "Come on, Captain. Watch my feet.",
-          "start": 28.5279,
-          "end": 31.2479
+          "start": 62.9481,
+          "end": 65.6681
         },
         {
           "who": "Tomé",
           "text": "Give him a little room!",
-          "start": 31.4879,
-          "end": 33.0187
+          "start": 65.9081,
+          "end": 67.4389
         },
         {
           "who": "Ferraz",
           "text": "To Maré Branca. Another Sunday in paradise!",
-          "start": 33.2587,
-          "end": 36.9387
+          "start": 67.6789,
+          "end": 71.3589
         }
       ],
       "scenes": [
         {
           "id": "police-crossing",
-          "start": 0.0,
-          "end": 7.48,
-          "action": "On the compound helipad the rotors are already turning. Ferraz stands with Tomé and Luana beside the helicopter and Farofa sits loose at their feet. He tells Pinho where Léo and the dog will sleep tonight."
+          "start": 0,
+          "end": 2.4947,
+          "action": "Pinho? You've got the wrong man."
         },
         {
-          "id": "police-betrayal",
-          "start": 7.48,
-          "end": 19.0372,
-          "action": "From where Léo stands. He reminds Ferraz of their deal. Ferraz answers as though they are still on friendly terms. Luana says his name and goes to Tomé."
+          "id": "police-cuffs",
+          "start": 2.4947,
+          "end": 5.6947,
+          "action": "Pinho and two officers cuff Léo. Bastos watches."
+        },
+        {
+          "id": "police-payday",
+          "start": 5.6947,
+          "end": 8.1005,
+          "action": "Your chain, Tomé. You got my money?"
+        },
+        {
+          "id": "police-payment",
+          "start": 8.1005,
+          "end": 11.7005,
+          "action": "Tomé laughs and passes Ferraz an owl-stamped envelope. Notes stick out beneath the words DIA 5."
+        },
+        {
+          "id": "police-cover",
+          "start": 11.7005,
+          "end": 17.0705,
+          "action": "You were our excuse to send the column, Léo. The raid was cover."
+        },
+        {
+          "id": "police-deal",
+          "start": 17.0705,
+          "end": 21.3272,
+          "action": "His rivals are gone. He keeps the hill. I get paid every fifth."
+        },
+        {
+          "id": "police-folder",
+          "start": 21.3272,
+          "end": 26.0024,
+          "action": "I've got Ícaro's folder. The march is finished. Pilot, let's go."
+        },
+        {
+          "id": "police-boarding",
+          "start": 26.0024,
+          "end": 29.1024,
+          "action": "Bastos boards the helicopter with the blue folder."
+        },
+        {
+          "id": "police-reach",
+          "start": 29.1024,
+          "end": 32.6729,
+          "action": "Lu, take my hand. We can still go home."
+        },
+        {
+          "id": "police-necklace",
+          "start": 32.6729,
+          "end": 37.896,
+          "action": "He gave me this chain before I met you, Léo. I'm sorry. I love him."
+        },
+        {
+          "id": "police-kiss",
+          "start": 37.896,
+          "end": 42.296,
+          "action": "Tomé draws Luana close. She kisses him back and keeps her hand on his chest."
+        },
+        {
+          "id": "police-reply",
+          "start": 42.296,
+          "end": 44.0574,
+          "action": "You could've told me, Lu."
+        },
+        {
+          "id": "police-dog",
+          "start": 44.0574,
+          "end": 50.0574,
+          "action": "Put them in the same cell. You can stay with your beloved dog."
+        },
+        {
+          "id": "police-away",
+          "start": 50.0574,
+          "end": 53.4574,
+          "action": "An officer leads Farofa to the van. Pinho pushes Léo after him."
         },
         {
           "id": "police-arrest",
-          "start": 19.0372,
-          "end": 22.9609,
+          "start": 53.4574,
+          "end": 57.3811,
           "action": "At DOPA Posto 6 an officer holds the cell gate while his partner waits. Farofa hesitates at the sill. Léo calls to him and the gate slides shut."
         },
         {
           "id": "police-cell",
-          "start": 22.9609,
-          "end": 28.2879,
+          "start": 57.3811,
+          "end": 62.7081,
           "action": "Léo sits against the painted wall of the holding cell. Farofa presses in beside him. Keys pass in the corridor."
         },
         {
           "id": "police-yacht",
-          "start": 28.2879,
-          "end": 38.4288,
+          "start": 62.7081,
+          "end": 72.849,
           "action": "On Maré Branca at Marina da Glória the helicopter settles over the stern. Tomé’s crew dance with Luana and Ferraz joins them."
         }
       ]
