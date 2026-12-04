@@ -1,3 +1,4 @@
+import {PointLight} from "three/webgpu";
 import {logDecision} from "./save";
 import {eastApproach} from "../world/coruja-site";
 import {tableArrival} from "./coruja-set";
@@ -44,16 +45,30 @@ function closeRoute(c:CampaignContext,why:string){
   if(c.state.track==="rival"){c.state.track=undefined;delete c.state.steps.trackedClue;}
   c.save();
 }
-function propKit(ground:number,place:Place,kind:"bar"|"cart"|"radio"|"print"|"suv"|"vans"){
+function propKit(c:CampaignContext,place:Place,kind:"bar"|"cart"|"radio"|"print"|"suv"|"vans"){
+  const ground=c.ground(place.x,place.z);
   if(kind==="bar")return buildBoteco(ground);
   if(kind==="suv")return stalledSUV(ground);
   const k=new VenueKit();
   if(kind==="vans"){
     const art=exhibit();
     for(const [x,paint] of [[.8,0x49655d],[-5.2,0x876b54]]){
-      const van=art.vehicle("van",paint);van.position.set(x,0,2.28);van.rotation.y=-Math.PI/2;
-      k.block(x,2.28,4.8,1.88);
+      const van=art.vehicle("van",paint),z=1.7;
+      const height=(dx:number,dz:number)=>c.ground(place.x+x+dx,place.z+z+dz);
+      const front=height(-1.38,0),rear=height(1.38,0),left=height(0,.8),right=height(0,-.8);
+      van.position.set(x,(front+rear+left+right)/4-ground,z);
+      van.rotation.set(Math.atan2(rear-front,2.76),-Math.PI/2,Math.atan2(left-right,1.6),"YXZ");
+      k.block(x,z,4.8,1.88);
     }
+    // A battery work light on its stand marks the crew’s night muster.
+    for(let i=0;i<3;i++){
+      const a=i*Math.PI*2/3;
+      k.beam(0x645745,[-1.7,.55,-1],[-1.7+.42*Math.cos(a),.02,-1+.42*Math.sin(a)],.027);
+    }
+    k.beam(0x877d6b,[-1.7,.12,-1],[-1.7,2.42,-1],.032);
+    k.box(0xa97832,-1.7,2.4,-1,.48,.34,.15);
+    k.box(0xffe6b5,-1.7,2.4,-1.084,.39,.25,.015,"light");
+    const lamp=new PointLight(0xffe3bd,68,15,2);lamp.position.set(-1.7,2.36,-1.16);k.group.add(lamp);
     const set=k.finish({...place,y:ground,yaw:0});set.group.add(art.root);
     return {...set,dispose(){art.dispose();set.dispose();}};
   }
@@ -154,7 +169,7 @@ export function createRivalRoute():MissionRoute {
   function addSet(c:CampaignContext,place:Place,kind:Parameters<typeof propKit>[2],show:boolean){
     let set=venues.get(place);
     if(!set&&show&&gap(c.player,place)<170){
-      set=propKit(c.ground(place.x,place.z),place,kind);c.scene.add(set.group);venues.set(place,set);
+      set=propKit(c,place,kind);c.scene.add(set.group);venues.set(place,set);
     }
     if(set)set.group.visible=show&&gap(c.player,place)<210;
   }
@@ -223,7 +238,7 @@ export function createRivalRoute():MissionRoute {
       }
       const destination=step===5||step===6||scenes.rescuing?tunnel:step===8&&gap(c.player,vans)<70?vans:step>=9?dinner:step===7?barMarkForLedger:aurelioBar;
       if(scenes.playing||f.rivalClosed||c.state.ending){aurelio?.dispose();aurelio=undefined;leaderHere=undefined;}else stageLeader(c,destination,step>=9);
-      if(active&&step===6&&gap(c.player,tunnel)<100){
+      if(active&&!f.rivalClosed&&step===6&&gap(c.player,tunnel)<100){
         if(!riders.length){
           for(const p of riderPosts){
             if(c.state.steps[p.key]===0)continue;
