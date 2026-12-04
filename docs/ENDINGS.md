@@ -11,7 +11,7 @@ disagrees with this page, the scene changes. Luana's backstory and exact lines a
 - **Luana** was with Tomé three months ago, in August. He paid for the roof tiles and the "L." necklace. The night his
   crew came, she opened the door. Farofa was never part of her plan. She wants the house on the hill and not being
   afraid. She still cares for Léo, which is why she steps between them. She is never the boss of anything.
-- **Ferraz** (DOPA desk, Posto 6) is Tomé's partner, paid every 5th ("F. – dia 5" in Aurélio's ledger, the owl envelope).
+- **Ferraz** (DOPA desk, Posto 6) is Tomé's partner, paid every 5th (“F. – dia 5” in Aurélio’s ledger and on the plain manila envelope at the helipad).
 - **Coronel Bastos** commands the raid. He wants Ícaro's blue folder and the march broken. He is on nobody's side.
 - **Seu Aurélio** runs the rival crew from his boteco on Rua Jupira, Santa Marta. Valmir is his right hand.
 

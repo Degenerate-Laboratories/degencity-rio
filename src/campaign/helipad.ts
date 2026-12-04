@@ -10,7 +10,7 @@ type View=[number,number,number,number,number,number];
 const views:Record<string,View>={
   crossing:[-6.08,1.62,.04,-6.6,1.51,-.8],
   cuffs:[-7.55,1.45,1.36,-6.6,1.19,-.93],
-  bound:[-5.94,1.09,.05,-6.38,1.02,-.59],
+  bound:[-6.83,1.54,.30,-6.50,1.42,-.86],
   payday:[-4.54,1.67,.58,-4.35,1.49,-.45],
   payment:[-4.00,1.05,.63,-4.00,.92,-.39],
   cover:[-4.62,1.64,.45,-4.35,1.53,-.45],
@@ -65,7 +65,8 @@ export function helipadScene(c:CampaignContext){
   const leadShape=new T.CylinderGeometry(.012,.012,1,8),leash=new T.Mesh(leadShape,leadMaterial);
   const collar=new T.Vector3(),handAt=new T.Vector3(),up=new T.Vector3(0,1,0);
   leash.visible=false;c.scene.add(leash);
-  let cuffed=false,reaching=false;
+  let cuffed=false;
+  let cuffPose:"behind"|"front"|"reach"="front";
   let lookingAtChain=false,level=0,speaking:CastPerson|undefined,partner:CastPerson|undefined;
   function put(id:string,x:number,z:number,yaw:number,gesture="idle",skin=id){
     let p=cast.get(id);
@@ -75,7 +76,7 @@ export function helipadScene(c:CampaignContext){
       const perform=performer(p,()=>person===speaking?partner:speaking,a=>a.vrm?.expressionManager?.setValue("aa",person===speaking?level:0),
         ()=>id==="luana"&&lookingAtChain?pendant:undefined);
       p.perform=(actor,dt)=>{
-        if(id==="leo"&&cuffed)actor.cuffed(reaching);
+        if(id==="leo"&&cuffed)actor.cuffed(cuffPose);
         perform(actor,dt);
       };
     }
@@ -87,7 +88,8 @@ export function helipadScene(c:CampaignContext){
     if(cut){
       for(const p of cast.values())p.root.visible=false;
       const officersTogether=name==="cuffs"||name==="crossing"||name==="away"||name==="van";
-      cuffed=name!=="crossing"&&name!=="cuffs";reaching=name==="reach";
+      cuffed=name!=="crossing"&&name!=="cuffs";
+      cuffPose=name==="bound"?"behind":name==="reach"?"reach":"front";
       const leo=put("leo",-6.6,-.8,.77,name==="reach"?"talk":"idle");
       leo.mood=name==="crossing"?{surprised:.55}:name==="reach"||name==="reply"?{sad:.7}:{sad:.32};
       const ferraz=put("ferraz",-4.35,-.45,-.73);
@@ -158,10 +160,6 @@ export function helipadScene(c:CampaignContext){
         m.scale.x=Math.max(.65,inside.distanceTo(outside)/(.028*wristLinks.length));
       }
     });
-    if(name==="bound"&&left.mesh.visible&&right.mesh.visible){
-      cuffTarget.copy(left.mesh.position).lerp(right.mesh.position,.5);
-      cuffEye.copy(cuffTarget);cuffEye.x-=.20;cuffEye.y+=.48;cuffEye.z+=.36;
-    }
     hand(folder,"chief-tactical","leftHand",-.13);
     hand(envelope,"ferraz","leftHand",.01);
     if(envelope.root.visible){envelope.root.position.z+=.075;envelope.root.rotation.z=-.14;}

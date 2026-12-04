@@ -161,11 +161,17 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
       held.position.copy(root.worldToLocal(grip));
     },
     /** Both wrists stay together. Léo can still hold his hands out to Luana. */
-    cuffed(reaching: boolean) {
+    cuffed(pose: "behind" | "front" | "reach") {
+      const reaching = pose === "reach";
       for(const side of ["left","right"]){
         const out=side==="left"?1:-1;
-        point(side+"UpperArm",side+"LowerArm",out*.1,reaching?-.48:-.95,reaching?.86:.2);
-        point(side+"LowerArm",side+"Hand",-out*.52,reaching?.12:.37,.81);
+        if(pose==="behind"){
+          point(side+"UpperArm",side+"LowerArm",out*.08,-.86,-.50);
+          point(side+"LowerArm",side+"Hand",-out*.80,-.45,-.10);
+        }else{
+          point(side+"UpperArm",side+"LowerArm",out*.1,reaching?-.48:-.95,reaching?.86:.2);
+          point(side+"LowerArm",side+"Hand",-out*.52,reaching?.12:.37,.81);
+        }
       }
     },
     /** A walker filming on its phone: the right arm raised over the texting clip. */
