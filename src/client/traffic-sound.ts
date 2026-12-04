@@ -41,7 +41,7 @@ export function createTrafficSound() {
     tyres.connect(filter("bandpass", 600, 0.8)).connect(roll).connect(pan); pan.connect(master);
     for (const o of [saw, sub, buzz]) o.start();
     sources.push(saw, sub, buzz, tyres);
-    return { saw, sub, buzz, buzzMix, lowpass, engine, roll, pan, car: undefined as TrafficCar | undefined, free: 0 };
+    return { saw, sub, buzz, buzzMix, lowpass, engine, roll, pan, car: undefined as TrafficCar | undefined, free: 0, detune: 1 };
   });
   /** The last speed and smoothed load of each voiced car, for its acceleration. */
   const seen = new WeakMap<TrafficCar, { v: number; load: number }>();
@@ -62,6 +62,8 @@ export function createTrafficSound() {
           const v = pool.find(p => !p.car && p.free <= now);
           if (!v) break;
           v.car = car;
+          // Per-car pitch jitter: ±5% so two cars of the same type passing don't sound like clones.
+          v.detune = 1 + (Math.random() * 2 - 1) * 0.05;
           if (!seen.has(car)) seen.set(car, { v: car.speed, load: 0.3 });
           const [, , , , buzz] = engines[car.type] ?? supercar;
           v.buzzMix.gain.setValueAtTime(buzz, now);
@@ -87,7 +89,8 @@ export function createTrafficSound() {
         const f = idle + (top - idle) * (gear ? 0.45 + 0.55 * through : through);
         const dx = car.x - listener.x, dz = car.z - listener.z, d = Math.hypot(dx, dz);
         const level = d < reach ? 1 / (1 + (d / 8) ** 1.4) : 0, side = d < 1 ? 0 : Math.max(-1, Math.min(1, (dx * rx + dz * rz) / d));
-        v.saw.frequency.setTargetAtTime(f, now, 0.06); v.sub.frequency.setTargetAtTime(f / 2, now, 0.06); v.buzz.frequency.setTargetAtTime(f * 2, now, 0.06);
+        const fj = f * v.detune;
+        v.saw.frequency.setTargetAtTime(fj, now, 0.06); v.sub.frequency.setTargetAtTime(fj / 2, now, 0.06); v.buzz.frequency.setTargetAtTime(fj * 2, now, 0.06);
         v.lowpass.frequency.setTargetAtTime(500 + (ceiling - 500) * last.load, now, 0.08);
         v.engine.gain.setTargetAtTime(engineLevel * level * (0.5 + 0.5 * last.load), now, 0.05);
         v.roll.gain.setTargetAtTime(rollLevel * level * Math.min(4, (car.speed / 20) ** 2), now, 0.05);
