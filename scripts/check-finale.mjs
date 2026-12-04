@@ -22,8 +22,11 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
   });
   const tag=start.replace(":","-")+"-"+(reload?"reload":ending);
   const still=name=>page.screenshot({path:out+"/"+tag+"-"+name+".jpg",quality:82});
-  const play=async()=>{
+  const enterGame=async()=>{
     await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();
+  };
+  const play=async()=>{
+    await enterGame();
     await page.waitForFunction(()=>window.__campaign);
     await page.evaluate(()=>{
       window.finaleLines=[];window.finaleClips=[];window.finaleShots=[];window.finalePlayed=[];
@@ -49,7 +52,23 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
         .observe(watch,{subtree:true,characterData:true,childList:true});
     });
   };
-  await page.goto(base+"/?review="+encodeURIComponent(start),{waitUntil:"commit"});await page.waitForURL(u=>!u.search.includes("review="));await play();
+  if(start.startsWith("rival:")){
+    // The static game exposes both rival checkpoints through quest replay.
+    await page.goto(base,{waitUntil:"commit"});await enterGame();
+    await page.keyboard.press("Slash");await page.keyboard.press("x");
+    const field=page.getByRole("textbox",{name:"Test code"});
+    await field.fill("playtest");
+    await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
+    await enterGame();await page.waitForFunction(()=>window.__campaign);
+    await page.keyboard.press("m");await page.getByRole("tab",{name:"Quest progression"}).click();
+    const section=page.locator("#quests-panel details").filter({has:page.locator("summary",{hasText:"Aurélio"})});
+    if(!await section.evaluate(el=>el.open))await section.locator("summary").click();
+    const title=start==="rival:boss"?"Face Tomé on the terrace":"Luana steps between you";
+    await Promise.all([page.waitForEvent("domcontentloaded"),section.getByRole("button",{name:"Replay "+title,exact:true}).click()]);
+  }else{
+    await page.goto(base+"/?review="+encodeURIComponent(start),{waitUntil:"commit"});await page.waitForURL(u=>!u.search.includes("review="));
+  }
+  await play();
   const seen=new Set(),resumed=[],stages=[],lines=[],clips=[],opened=[];
   let died=false,checkedDamage=false,last="";
   const until=Date.now()+360000;
@@ -59,7 +78,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
       const clip=document.querySelector("dialog.campaign-clip"),film=document.querySelector("dialog.ending-film"),video=clip?.querySelector("video");
       return {stage:steps.raidCheckpoint??0,step:steps.policeStep,line:document.querySelector("#subtitles").textContent,ending,
         pool:!!flags.poolScene,yielded:!!flags.tomeYielded,gate:!!flags.gateCrushed,air:!!flags.airRaid,landed:!!flags.airYardClear&&!flags.convoyRiding,
-        point:[c.ctx.player.x,c.ctx.player.z],guards:[...window.__guards].filter(g=>g.post.boss).length,
+        point:[c.ctx.player.x,c.ctx.player.z],guards:[...window.__castPeople].filter(p=>p.kind==="coruja"&&p.id==="tome").length,
         clip:video?.getAttribute("src")?.split("/").pop(),card:clip?.querySelector("p:not([hidden])")?.textContent,videoReady:video?.readyState,
         film:film?.dataset.scene,medium:film?.dataset.medium,waiting:!document.getElementById("shot-loading").hidden,
         decision:!!document.querySelector("dialog[open] button")&&!!document.querySelector("dialog[open]")?.textContent.includes("Spare Tomé")};

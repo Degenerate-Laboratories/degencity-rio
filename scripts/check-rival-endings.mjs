@@ -1,4 +1,4 @@
-// Against make preview PORT=4520, run with ARGS="offline resume" and again with ARGS="offline fallback".
+// make check-rival-endings [BASE=http://127.0.0.1:4520] ARGS="offline resume" (also run with "offline fallback").
 import assert from "node:assert/strict";
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
@@ -6,7 +6,7 @@ import {chromium} from "@playwright/test";
 
 const [out="test-results/rival/after", ...flags]=process.argv.slice(2);
 const mode=flags.join(" ")||"play";
-const base=process.env.BASE??"http://127.0.0.1:4520", broken=flags.includes("fallback"),offline=flags.includes("offline");
+const base=process.env.BASE || "http://127.0.0.1:4520", broken=flags.includes("fallback"),offline=flags.includes("offline");
 const cuts=JSON.parse(readFileSync("public/film/endings/timeline.json","utf8")).cuts;
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 mkdirSync(out,{recursive:true});
@@ -19,6 +19,7 @@ async function run(id){
     const AudioElement=window.Audio;
     window.scoreStarts=[];
     window.scorePeak=0;
+    window.scoreLevels=[];
     window.Audio=class extends AudioElement {
       constructor(...args){
         super(...args);
@@ -36,7 +37,10 @@ async function run(id){
           }
         });
         this.addEventListener("timeupdate",()=>{
-          if(this.currentSrc.includes("/music/ending-rival-") && !this.paused)window.scorePeak=Math.max(window.scorePeak,this.volume);
+          if(this.currentSrc.includes("/music/ending-rival-") && !this.paused){
+            window.scorePeak=Math.max(window.scorePeak,this.volume);
+            window.scoreLevels.push({time:window.endingMix?.currentTime,volume:this.volume});
+          }
         });
       }
     };
@@ -183,7 +187,7 @@ async function run(id){
     await page.waitForTimeout(115);
   }
   if(flags.includes("resume"))assert.ok(resumed,"pool checkpoint was never reloaded");
-  const trace=await page.evaluate(()=>({scenes:window.screenScenes,lines:window.screenLines,presented:window.presented,scoreStarts:window.scoreStarts,scorePeak:window.scorePeak}));
+  const trace=await page.evaluate(()=>({scenes:window.screenScenes,lines:window.screenLines,presented:window.presented,scoreStarts:window.scoreStarts,scorePeak:window.scorePeak,scoreLevels:window.scoreLevels}));
   const footage=await page.evaluate(()=>window.cueStills);
   for(const [key,data] of Object.entries(footage))writeFileSync(join(out,"cue-"+key+".jpg"),Buffer.from(data,"base64"));
   let whimper;
@@ -215,6 +219,12 @@ async function run(id){
   assert.equal(firstScore.scene,cue.id);
   assert.ok(Math.abs(firstScore.mix-cue.start-cut.music.at)<.9,"Score missed the narrator’s black");
   assert.ok(trace.scorePeak>0,"Score never reached audible volume");
+  const narration=cut.lines.find(l=>l.who==="Narrator"&&l.start>=cue.start&&l.end<=cue.end);
+  const maxVolume=(from,to)=>Math.max(0,...trace.scoreLevels.filter(s=>s.time>=from && s.time<to).map(s=>s.volume));
+  const underVoice=maxVolume(narration.start+.4,narration.end-.2);
+  const afterVoice=maxVolume(narration.end+.1,cue.end);
+  assert.ok(underVoice>0 && afterVoice>2*underVoice,`Expected the score to duck and release on ${cue.id}: ${underVoice} → ${afterVoice}`);
+  console.log("Score under and after narration",underVoice,afterVoice);
   if(offline)assert.equal(firstScore.networkReachable,false,"Chrome reached the server during the score cue");
   console.log("Score",firstScore);
   const fate=records.filter(r=>r.card?.startsWith("LÉO")||r.card?.startsWith("LUANA")).map(r=>r.card);

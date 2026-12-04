@@ -251,8 +251,9 @@ Original instrumental generated with ElevenLabs Music v2.5, Creator plan, 4 Dece
 Licensed for qualifying indie-game synchronization under https://elevenlabs.io/music-terms
 
 Rival endings — dialogue and Farofa’s whimper
-The Léo, Luana and Nando performances use the project’s selected ElevenLabs cast. Seu Aurélio uses his selected Pioneer voice. Narration uses the approved Manoel Lopes library voice.
-“Whining Dog.flac” by qubodup is a field recording of a dog in Berlin, recorded with a Zoom H2. An excerpt plays in public/film/endings/audio/rival-kill-b8288833a6fa0fca.ogg after Léo invites Farofa up.
+The Léo, Luana and Nando performances use the project’s selected ElevenLabs cast. Seu Aurélio uses his selected Pioneer voice. George, the ElevenLabs premade voice, performs all six Narrator lines. Recorded 4 December 2026 under the project-authorized ElevenLabs subscription. https://elevenlabs.io/terms-of-use
+Game files: public/film/endings/audio/rival-kill-aaa1cf89e05de4e6.ogg, public/film/endings/audio/rival-spare-aa3530eb32e28aed.ogg.
+“Whining Dog.flac” by qubodup is a field recording of a dog in Berlin, recorded with a Zoom H2. An excerpt plays in public/film/endings/audio/rival-kill-aaa1cf89e05de4e6.ogg after Léo invites Farofa up.
 Source: https://freesound.org/people/qubodup/sounds/184808/
 Licence: Creative Commons CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
 The two rival pool inserts use Sulphur-3 motion from the game’s pool deck and cast. Files: public/film/cutscenes/pool-fall.mp4 and pool-lower.mp4. Tomé’s breath was synthesized by DegenCity Rio for the spare take.
