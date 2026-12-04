@@ -12,7 +12,7 @@ export function mark(x:number,z:number,name:string):Place {
 }
 // Set the threshold from the same road surface on which Léo arrives.
 const deckY=region.corujaGrade+.19;
-export const compoundGate=mark(-30,30.2,"Alto da Coruja · gate bell");
+export const compoundGate=mark(-30,30.2,"Rua Mário de Carvalho · Alto da Coruja gate");
 export const eastGate=mark(38,6,"Beco da Coruja · east gate");
 export const terrace=mark(-1,-14,"Alto da Coruja · terrace");
 export const kennel=mark(22.5,10,"Farofa’s kennel");

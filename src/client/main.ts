@@ -1,5 +1,5 @@
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
-import {inBabilonia as inMirante} from "../world/babilonia";
+import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
@@ -10,6 +10,8 @@ import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../camp
 import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
+import {compoundLocation,raidMusterStreet} from "../campaign/place-names";
+import {muster} from "../campaign/police-places";
 import {mountainStationName} from "../world/bondinho";
 import {region} from "../world/regional";
 import {bootDone} from "../world/booted";
@@ -301,7 +303,8 @@ function track(x:number,z:number) {
   }
   district=here??region.nearestDistrict(x,z);
   canvas.dataset.district=district;
-  el("place").textContent=(compoundHeight(x,z)!==undefined?"Alto da Coruja · Babilônia, Leme":undefined)??mountainStationName(x,z)??(missions?.sightseeing?"Bondinho · Urca – Pão de Açúcar":inMirante(x,z)?"Morro da Babilônia · Leme":Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":districtNames[district]);
+  const onMusterStreet=Math.hypot(x-muster.x,z-muster.z)<80&&region.roadName(x,z)===raidMusterStreet;
+  el("place").textContent=(compoundHeight(x,z)!==undefined?compoundLocation:undefined)??mountainStationName(x,z)??(missions?.sightseeing?"Bondinho · Morro da Urca – Pão de Açúcar":inBabilonia(x,z)?"Morro da Babilônia · Leme":onMusterStreet?"Leme":Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":districtNames[district]);
 }
 
 function restartStreet() {

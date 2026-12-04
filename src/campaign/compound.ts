@@ -70,7 +70,7 @@ const openSafe=act(vault,"Open the office safe",ctx=>{
 const openEast=act(eastGate,"Unhook the east wicket",ctx=>{
   ctx.state.flags.ridgeEast=true;ctx.say("Nando","That gate squeaks louder than my aunt’s TV. Easy, irmão.");ctx.save();
 },4);
-const openFront=act(compoundGate,"Open the ridge gate",ctx=>{
+const openFront=act(compoundGate,"Open the Alto da Coruja gate",ctx=>{
   ctx.state.flags.ridgeFront=true;ctx.say("Pinho","Gate’s open. Ferraz wants Tomé on his feet.");ctx.save();
 },6);
 export function yardSecured(steps:Record<string,number>){

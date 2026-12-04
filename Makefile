@@ -260,3 +260,7 @@ check-campaign:
 	node scripts/check-campaign-money.mjs $(BASE)
 	node scripts/check-campaign-police.mjs $(BASE)
 	node scripts/check-campaign-rival.mjs $(BASE)
+
+.PHONY: check-geography
+check-geography:
+	node scripts/geography-check.mjs "$(BASE)" $(if $(filter command line,$(origin OUT)),"$(OUT)")

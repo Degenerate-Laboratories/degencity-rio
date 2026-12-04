@@ -1,5 +1,6 @@
 import {corujaSite} from "../world/coruja-site";
 import {isEndingCut} from "./ending-film";
+import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-names";
 import type { CampaignState, Ending } from "./types";
 
 export const dawn = {x:-1444.4,z:3429.18,yaw:.46,name:"Rua Oswaldo Seabra"};
@@ -23,12 +24,28 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   for(const [k,b] of entries(v.steps))if(typeof b==="number"&&Number.isFinite(b))s.steps[k]=b;
   s.clues=Array.isArray(v.clues)?v.clues.filter(n=>typeof n==="string"):[];
   for(const [k,n] of entries(v.notes))if(typeof n==="string")s.notes![k]=n;
-  for(const [id,label] of entries(v.decisions))if(typeof label==="string")(s.decisions??={})[id]=label;
+  for(const [id,label] of entries(v.decisions))if(typeof label==="string"){
+    (s.decisions??={})[id]=id.startsWith("call · ")&&label==="Ask about the ridge"?"Ask about Alto da Coruja":label;
+  }
   for(const [id,m] of entries(v.messages)){
     if(m&&typeof m.who==="string"&&typeof m.subject==="string"&&Array.isArray(m.lines)&&m.lines.length&&m.lines.every((line:unknown)=>typeof line==="string")){
       (s.messages??={})[id]={who:m.who,subject:m.subject,lines:m.lines};
     }
   }
+  // Update the generated directions in saves from before the move to Leme.
+  const notes=s.notes!;
+  if(notes.C1)notes.C1=compoundClueNote;
+  if(notes["Alto da Coruja"])notes["Alto da Coruja"]=compoundLocationNote;
+  if(s.decisions?.["police:report"]==="Convoy invitation")notes["Raid muster"]=raidMusterNote;
+  for(const [who,from,to] of [["Dani","The ridge","Alto da Coruja"],["Nando","Paineiras","Gustavo Sampaio"]]){
+    const key="Missed call · "+who+" · "+from;
+    if(notes[key]===("Return call · "+from)){
+      notes["Missed call · "+who+" · "+to]="Return call · "+to;
+      delete notes[key];
+    }
+  }
+  const convoyWarning=s.messages?.["mission:convoy-warning"];
+  if(convoyWarning?.subject==="Paineiras")convoyWarning.subject="Gustavo Sampaio";
   if(v.lastPlace&&[v.lastPlace.x,v.lastPlace.z,v.lastPlace.yaw].every(Number.isFinite))s.lastPlace={...v.lastPlace};
   if(v.bikePlace&&[v.bikePlace.x,v.bikePlace.z,v.bikePlace.yaw].every(Number.isFinite))s.bikePlace={...v.bikePlace};
   for(const p of [s.lastPlace,s.bikePlace]){
