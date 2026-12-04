@@ -305,3 +305,7 @@ check-city-armory:
 check-campaign-money: OUT = artifacts/duda/after
 check-campaign-money:
 	node scripts/check-campaign-money.mjs "$(BASE)" "$(OUT)" $(RENDERER)
+
+.PHONY: check-crew-sheets
+check-crew-sheets:
+	python3 scripts/check-crew-sheets.py
