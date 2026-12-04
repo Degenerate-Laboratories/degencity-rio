@@ -30,6 +30,26 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'long-rifle-glass', date: '2026-12-03', status: 'draft', order: 27, topic: 'Combat',
+    title: 'The Long Rifle looks down the Lapa stairs',
+    hook: 'Hold aim on the Long Rifle and the tiled steps come into view through the glass. The wheel switches between 8× and 16×. Holding Shift settles the breathing sway.',
+    image: { file: 'long-rifle-lapa.jpg', alt: 'The tile patterns on the Lapa stairs seen through the rifle scope at 8×.' },
+    stack: ['Three.js', 'Web Audio'],
+    how: ['The scope narrows the city camera. Firing drops the rifle from the eye to cycle its bolt. In the compound raid we used the reticle to land a single shot on a guard.'],
+    broke: ['On the pavement, the Sten lost its side magazine and the hunting rifle lost its scope. The carried and dropped weapons now share their first-person geometry and finishes.'],
+    links: [], thread: [],
+  },
+  {
+    id: 'batuque-at-the-door', date: '2026-12-03', status: 'draft', order: 26, topic: 'Campaign',
+    title: 'The gate from the helicopter door',
+    hook: 'Pinho rides in the pickup. From the open helicopter door Léo can see the tank reach the gate and hear the Corujas call for help.',
+    image: { file: 'batuque-at-the-gate.jpg', alt: 'The mounted Batuque in the foreground as the tank flattens the compound gate below.' },
+    stack: ['Three.js', 'Blender', 'Campaign radio'],
+    how: ['Coronel Bastos gives the order to open fire. In Chrome the door gun cleared four waves of four hunters. The pilot landed at the helipad and Léo went on foot to meet Ferraz and Luana.'],
+    broke: ['Our first approach put the helicopter directly above the tank. The gun hid the breach. Moving the door camera to one side of the gate let us watch the tracks cross it.'],
+    links: [], thread: [],
+  },
+  {
     id: 'riding-the-bondinho', date: '2026-12-03', status: 'draft', order: 25, topic: 'World',
     title: 'Across to Pão de Açúcar',
     hook: 'From the boarding island on Morro da Urca you can see through the cabin to the summit. Two rows of wheels carry it up the ropes while the timber floor stays level.',

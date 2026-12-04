@@ -62,7 +62,7 @@ export function restartPlaytest(){
 export const testStarts:[string,string][]=[
   ["dawn","Dawn · Nando at the motorcycle"],["crash","The visor at the first bend"],["leads","Choose a lead"],["ridge","Scout Alto da Coruja"],
   ["police","Police · Ferraz at DOPA Posto 6"],["police:cell","Police · the holding cell"],["march","Police · the march"],
-  ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · the convoy"],["police:raid","Police · the raid"],
+  ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · helicopter muster"],["police:raid","Police · door gun at the gate"],["police:yard","Police · courtyard on foot"],
   ["rival","Rival · Aurélio’s bar"],["rival:suv","Rival · the stalled SUV"],["rival:ledger","Rival · the blue ledger"],
   ["rival:vans","Rival · the crew vans"],["assault","Rival · the east gate"],
   ["dispatch","Money · Duda’s first parcel"],["money:last-run","Money · the fourth run"],["buyback","Money · call Tomé"],
@@ -134,6 +134,14 @@ function go(pending:object){
 }
 export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object,apply?:(save?:object)=>boolean){
   applyNow=apply;
+  // Dev review links: ?review=<test start id> (see testStarts / qaCheckpoint) opens that point in a playtest session.
+  // ponytail: one reload into the test save; the param is dropped so a refresh keeps playing instead of restarting.
+  const review=import.meta.env.DEV?new URLSearchParams(location.search).get("review"):null;
+  if(review){
+    const save=qaCheckpoint(review),url=new URL(location.href);url.searchParams.delete("review");
+    if(save){sessionStorage.setItem(qaPending,JSON.stringify({save,modes:{travel:true,replay:true,playtest:true}}));location.replace(url.href);}
+    else console.warn("Unknown review point",review);
+  }
   const dialog=document.createElement("dialog");dialog.className="campaign-phone";dialog.setAttribute("aria-label","QA console");
   const form=document.createElement("form"),title=document.createElement("h2"),field=document.createElement("input"),result=document.createElement("p"),go=document.createElement("button");
   title.textContent="QA console";field.type="text";field.spellcheck=false;field.autocomplete="off";field.setAttribute("aria-label","Test code");

@@ -142,8 +142,8 @@ export function interviewRoom(k:VenueKit){
   for(const dx of [-.64,.64])for(const dz of [-.31,.31])
     k.part("column","metal",steel,-3.76+dx,.44,-2.94+dz,.045,.74,.045);
   k.block(-3.76,-2.94,1.50,.81);
-  chair(k,-3.97,-3.75,0);
-  chair(k,-3.40,-2.12,Math.PI);
+  chair(k,-3.97,-3.62,0);
+  chair(k,-3.40,-2.25,Math.PI);
   k.box(0xb49364,-3.80,.868,-2.85,.36,.018,.27);
   k.box(0xe5dfcb,-3.80,.884,-2.83,.31,.012,.22);
   for(let i=0;i<5;i++)k.box(0x98a2a1,-3.80,.892,-2.90+i*.028,.22,.002,.004);

@@ -274,6 +274,10 @@ check-campaign:
 	node scripts/check-campaign-police.mjs $(BASE)
 	node scripts/check-campaign-rival.mjs $(BASE) --whole-route
 
+.PHONY: check-raid
+check-raid:
+	node scripts/convoy-check.mjs "$(BASE)" $(ARGS)
+
 .PHONY: check-coruja-transit
 check-coruja-transit:
 	node scripts/check-coruja-transit.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT))
@@ -296,3 +300,13 @@ check-bondinho:
 check-rival-scenes: OUT = artifacts/rival-check/after
 check-rival-scenes:
 	node scripts/check-campaign-rival.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
+# Capture every loadout in the city and check the hunting rifle through player input.
+.PHONY: check-city-armory
+check-city-armory:
+	node scripts/check-city-armory.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT)) $(ARGS)
+
+.PHONY: check-campaign-money
+check-campaign-money: OUT = artifacts/duda/after
+check-campaign-money:
+	node scripts/check-campaign-money.mjs "$(BASE)" "$(OUT)" $(RENDERER)

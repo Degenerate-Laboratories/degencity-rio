@@ -67,6 +67,16 @@
   <div class="status"><div id="cash"></div><div id="job" hidden></div><div id="weapon" hidden></div><div id="heat" aria-label="Police heat" hidden></div></div>
   <div class="nav"><canvas id="radar" width="192" height="146" aria-label="Local street map, north up"></canvas><div id="health" aria-label="Health"></div><div id="car-state"></div></div>
   <div id="speedo" hidden><div class="dial"><b>0</b><span>km/h</span><i>1</i></div><div class="nos"></div></div>
+  <div id="rifle-scope" hidden>
+    <div class="scope-glass">
+      <svg viewBox="0 0 400 400" aria-hidden="true">
+        <path d="M0 200H198 M202 200H400 M200 0V198 M200 202V400" fill="none" stroke="currentColor" stroke-width=".8"/>
+        <path d="M0 198H143L153 200 143 202H0Z M400 198H257L247 200 257 202H400Z M198 400V257L200 247 202 257V400Z" fill="currentColor"/>
+        <circle cx="200" cy="200" r="1.1" fill="#bd5635"/>
+      </svg>
+    </div>
+    <div class="scope-controls"><b>8×</b><span>Wheel · zoom</span><span>Shift · steady</span></div>
+  </div>
   <div id="aim" hidden></div><div id="down" hidden><b>DERRUBADO</b></div>
   <div id="wheel" hidden></div><div id="shop" hidden></div>
   <div id="phone" aria-label="Phone"><div class="bar"><span id="phone-time"></span><span>Rio ▮▮▮</span></div><div id="phone-screen"></div><div class="keys">↑↓←→ · Enter · ⌫ · P</div></div>
@@ -84,6 +94,6 @@
   <div id="streets-panel" role="tabpanel" aria-labelledby="streets-tab" class="sheet-body"><nav id="places" aria-label="Travel to district"></nav>
   <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive">Travel here</button></div></div>
   <footer><button id="restart">Restart district</button><button id="sound" aria-pressed="true">Sound on</button><label id="look-pick">Character <select id="look"></select></label><button id="save-game" title="Keep a copy of this game to load later.">Save game</button><button id="load-game">Load game</button><button id="new-game" title="Start over: R$ 100 and bare hands. Progress is kept only in this browser.">New game</button><button id="chaos" aria-pressed="false" title="The police hit hard and keep coming. How long can you last?">Chaos off</button><button id="water" aria-pressed="false" title="Full ocean, breakers and underwater effects. Reloads the game.">Advanced water off</button>
-  <details><summary>Controls &amp; credits</summary><p>WASD to move or drive. Mouse or arrow keys to look on foot. Shift to run, or nitro in a car. E beside a vehicle door to take the wheel. Stop and press E to get out. Space to handbrake. B to sound the horn. Click to fire, right button to aim down the sights, R to reload. Hold Tab and move the mouse to select a weapon. Scroll or use the arrow keys to change pages. Keys 1–0 select the ten quick slots, Q puts the weapon away. F to rob the person in front of you, or at the gun shop, the club and the paint booth (in the car). P for the phone. M to open or close the map.</p><p id="credits"></p><p id="offline"></p></details></footer>
+  <details><summary>Controls &amp; credits</summary><p>WASD to move or drive. Mouse or arrow keys to look on foot. Shift to run, or nitro in a car. E beside a vehicle door to take the wheel. Stop and press E to get out. Space to handbrake. B to sound the horn. Click to fire, right button to aim down the sights, R to reload. With the Long Rifle aimed, scroll up for 16× or down for 8×. Hold Shift to steady the view. Hold Tab and move the mouse to select a weapon. Scroll or use the arrow keys to change pages. Keys 1–0 select the ten quick slots, Q puts the weapon away. F to rob the person in front of you, or at the gun shop, the club and the paint booth (in the car). P for the phone. M to open or close the map.</p><p id="credits"></p><p id="offline"></p></details></footer>
 </div></dialog>
 </main><script type="module" src="/src/client/loading.ts"></script></body></html>

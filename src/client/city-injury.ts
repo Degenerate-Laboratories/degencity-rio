@@ -194,10 +194,11 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       person.react={clip,key:++keys};person.flinch=reactions[clip];person.guard=.6;street.stagger(ped,.5);
       return clip;
     },
-    trace(o:V3,d:V3,reach:number){
+    trace(o:V3,d:V3,reach:number,mounted=false){
       ray.origin.copy(o);ray.direction.copy(d);
       let best=reach,person:CastPerson|undefined,role=1;
       for(const candidate of people){
+        if(mounted && (candidate.kind!=="coruja" || candidate.id==="tome" || candidate.health<=0))continue;
         if(!candidate.visible || candidate.kind==="player" || candidate.kind==="remote")continue;
         const m=candidate.worldMatrix;
         center.set(0,candidate.pose==="seat"?1.2:.9,0).applyMatrix4(m);
@@ -228,6 +229,14 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
         }
       }
       return person?{person,distance:best,scale:zone[role],role}:undefined;
+    },
+    // Arcade impact radius keeps distant yard figures hittable from a moving seat.
+    raidImpact(at:V3,dir:V3){
+      for(const person of people){
+        if(person.kind!=="coruja" || person.id==="tome" || person.health<=0 || !person.root.visible)continue;
+        center.copy(person.root.position);center.y+=.9;
+        if(center.distanceToSquared(at)<4.5**2)hit(person,center,dir,150);
+      }
     },
     /** Returns how many it killed, officers aside. */
     blast(at:V3){

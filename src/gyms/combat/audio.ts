@@ -114,6 +114,12 @@ export class GymAudio {
     this.play("p226_player_near", 0.95, undefined, 0.4, tone, 0.04);
     this.punch(0.35);
   }
+  rifleShot() {
+    this.play("p226_player_near", .92, undefined, .45, .73, .025);
+    this.play("p226_world", .66, undefined, .62, .58, .025, .035);
+    this.punch(.72);
+  }
+  bolt() { this.play("pistol_slide", .64, undefined, .07, .78, .02); }
   blast(at: V3) {
     this.play("p226_world", 1.4, at, 0.75, 0.5, 0.02);
     this.punch(0.95, at);

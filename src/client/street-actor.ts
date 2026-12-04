@@ -131,12 +131,19 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
     has: (name: string) => clips.some(c => c.name === name),
     /** Whether its hands close: a skin with no finger joints at all only opens them, and so does not box. */
     clenches: fingers.length > 0,
-    seat() {
+    /** Seated: hands on a wheel or handlebars, or (table) forearms resting on a table in front. */
+    seat(table = false) {
       for(const side of ["left","right"]) {
+        const out = side==="left" ? 1 : -1;
         point(side+"UpperLeg",side+"LowerLeg",0,-.2,1);
         point(side+"LowerLeg",side+"Foot",0,-1,-.3);
-        point(side+"UpperArm",side+"LowerArm",side==="left"?.18:-.18,-.8,.6);
-        point(side+"LowerArm",side+"Hand",0,.25,1);
+        if (table) {
+          point(side+"UpperArm",side+"LowerArm",out*.1,-.9,.38);
+          point(side+"LowerArm",side+"Hand",-out*.28,-.08,1);
+        } else {
+          point(side+"UpperArm",side+"LowerArm",out*.18,-.8,.6);
+          point(side+"LowerArm",side+"Hand",0,.25,1);
+        }
       }
     },
     /** Carry a rifle: kept in the right hand, its barrel toward the left (the Mixamo rifle clips hold it with both). */
@@ -196,7 +203,7 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
       mixer.update(0);
     },
     update(dt: number) { mixer.update(dt); },
-    dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); dispose(); },
+    dispose() { held?.removeFromParent(); mixer.stopAllAction(); mixer.uncacheRoot(root); dispose(); },
   };
 }
 

@@ -1,7 +1,7 @@
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 import { compoundObjective, terrace } from "./compound";
-import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
+import { cell, interview, firstPost, marchLength, marchStart, policeStation, policePad, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
 import { createPoliceWorld } from "./police-world";
 import { raidMusterNote } from "./place-names";
 
@@ -21,7 +21,7 @@ function closeFile(ctx: CampaignContext) {
   if(ctx.state.track==="police") ctx.state.track=undefined;
   ctx.save();
 }
-/** Ferraz asks Léo to spy on an invented march over beach-kiosk licence renewals. */
+/** Bastos asks Léo to spy on an invented march over beach-kiosk licence renewals. */
 export function createPoliceRoute(): MissionRoute {
   const world=createPoliceWorld();
   function startDeparture(ctx:CampaignContext) {
@@ -32,29 +32,35 @@ export function createPoliceRoute(): MissionRoute {
   // The station's dialogue scenes: a camera cut between lines, and the room given back at the end.
   const cut=(c:CampaignContext,name:string)=>c.cue?.(done=>{world.stationShot(c,name);done();});
   const release=(c:CampaignContext,then?:()=>void)=>c.cue?.(done=>{world.stationRelease(c);then?.();done();});
-  // The ride up to Alto da Coruja in the bed of the squad pickup, behind the tank.
   function board(c:CampaignContext){
-    c.state.flags.convoyRiding=true;
-    c.say("Pinho","Sit on the bench, keep your head under the bar. Up there they shoot at anything with a light on it.");
-    c.say("Léo","The tank goes first?");
-    c.say("Pinho","The tank always goes first. Then us. Then everybody who wants a medal.");
+    c.state.flags.convoyRiding=true;c.state.flags.ridgeCommitted=true;
+    if(c.player.mode==="drive")c.travel(world.boardAt());
+    c.say("Pilot","Feet on the step, Léo. That empty seat by the door is yours.","POLICE");
+    c.say("Pinho","I can see your shoes from the pickup, Léo. Tie that left one.","POLICE");
   }
-  // Lines on the way up, by distance: Ferraz on the radio halfway, Pinho as the gate comes into sight.
   function rideLines(c:CampaignContext){
     const f=c.state.flags,m=c.state.steps.policeConvoyDistance??0,gate=world.gateAt();
+    if(m>gate*.18&&!f.raidScanner){
+      f.raidScanner=true;
+      c.say("Léo","Nando’s scanner fits the march recorder. Hear that second voice? That’s their channel.","POLICE");
+      c.say("Coruja lookout","Tomé, that blue pickup just turned off Gustavo Sampaio. There’s a bird over it.","CORUJAS");
+    }
     if(m>gate*.45&&!f.convoyRadio){
       f.convoyRadio=true;
-      c.say("Ferraz","All units, Alto da Coruja. Nobody fires before the gate is down. Tomé is mine.");
-      c.say("Léo","And Luana?");
-      c.say("Ferraz","You bring her out, Léo. That’s your job tonight.");
+      c.say("Coronel Bastos","Column, this is Bastos. Hold fire until the tank opens the gate.","POLICE");
+      c.say("Ferraz","I’ve got the window seat in the first van. Save me the walk up those stairs.","POLICE");
+      c.say("Van driver","Both vans with you, Coronel. I’ve got Pinho in the mirror.","POLICE");
     }
-    if(m>gate-140&&!f.convoyGate){f.convoyGate=true;c.say("Pinho","Gate coming up. Hold on to something.");}
+    if(m>gate-140&&!f.convoyGate){
+      f.convoyGate=true;
+      c.say("Tomé","Get away from the gate. You’ll hear me better from the yard.","CORUJAS");
+    }
   }
   function arrive(c:CampaignContext){
-    c.state.flags.convoyRiding=false;c.endShot?.();
-    c.state.flags.ridgeCommitted=true;c.state.flags.policeAssault=true;
-    c.travel(world.behindTank(),0);
-    c.arm?.();c.say("Pinho","Gate’s down! Léo, the terrace! I’ve got the yard.");
+    const f=c.state.flags;f.convoyRiding=false;f.airRaid=false;c.raidTargets=undefined;c.endShot?.();
+    const at={...policePad,x:policePad.x-2};
+    c.travel(at,-Math.PI/2);c.arm?.();
+    c.say("Pinho","Boots down. I’ve got Farofa’s side. Go find Luana.","POLICE");
     advance(c,Step.Assault);
   }
   function action(at:Place,label:string,use:(ctx:CampaignContext)=>void,radius=3):MissionAction {
@@ -67,7 +73,7 @@ export function createPoliceRoute(): MissionRoute {
       ctx.say("Ferraz","You heard a crowd singing. I asked for evidence. Find another way up that hill.");
       closeFile(ctx);return;
     }
-    ctx.say("Ferraz","Rua Gustavo Sampaio, in Leme. Seventeen hundred on day two. My column leaves on the minute.");
+    ctx.say("Ferraz","Rua Gustavo Sampaio, in Leme. Seventeen hundred on day two. Bastos leaves on the minute.");
     ctx.say("Nando","Gustavo Sampaio is in Notes. Early is good. Late is alone.");
     (ctx.state.notes??={})["Raid muster"]=raidMusterNote;
     logDecision(ctx.state,"police:report","Convoy invitation");advance(ctx,Step.Muster);
@@ -78,9 +84,15 @@ export function createPoliceRoute(): MissionRoute {
       case Step.Report: return action(stationDesk,ctx.state.flags.goldSold?"Show Ferraz the jeweller’s evidence":"Show Ferraz the gold at Posto 6",c=>{
         logDecision(c.state,"police","Brought evidence to Ferraz");if(!c.state.flags.goldSold)c.state.flags.goldGiven=true;
         cut(c,"desk-wide");
-        c.say("Ferraz","Nando’s friend. The one with the motorcycle. You look like you slept in a ditch.");
+        c.say("Léo","Bom dia. I need to report something. Is there someone I can talk to?");
+        cut(c,"desk-ferraz");
+        c.say("Ferraz","Bom dia. It’s Sunday, so you get me. Capitão Ferraz. Sit if you want, the chairs don’t bite.");
         cut(c,"desk-leo");
-        c.say("Léo","My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.");
+        c.say("Léo","I’ll stand. Thank you.");
+        cut(c,"desk-ferraz");
+        c.say("Ferraz","Wait. I know you. Nando’s friend. The one with the motorcycle. You look like you slept in a ditch.");
+        cut(c,"desk-leo");
+        c.say("Léo","I didn’t sleep. My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.");
         cut(c,"desk-ferraz");
         c.say("Ferraz","Tomé doesn’t come to doors. Tomé sends boys.");
         cut(c,"desk-leo");
@@ -128,6 +140,7 @@ export function createPoliceRoute(): MissionRoute {
       case Step.Deal:if(!ctx.state.flags.dealHeard)return action(cell,"Go to the bars · hear the chief out",c=>{
         c.state.flags.dealHeard=true;
         cut(c,"cell-chief");
+        c.say("Coronel Bastos","Coronel Bastos. I run the raid, Léo. Ferraz says you can give me a reason to go up that hill.");
         c.say("Coronel Bastos","Forty grams. That’s eight years, Léo, if I write it down.");
         cut(c,"cell-leo");
         c.say("Léo","You won’t write it down. You want something.");
@@ -186,14 +199,14 @@ export function createPoliceRoute(): MissionRoute {
         advance(c,Step.ReportBack,5);
       },5);
       case Step.ReportBack:return action(rally,"Speak to Pinho beside the stage",handIn,6);
-      case Step.Muster:return action(world.boardAt(),ctx.state.minutes<policeMusterMinutes ? "Join the raid column · wait here until 17:00 on Day 2" : "Climb into the squad pickup",c=>{
+      case Step.Muster:return action(world.boardAt(),ctx.state.minutes<policeMusterMinutes ? "Board the helicopter · wait here until 17:00 on Day 2" : "Take the helicopter door seat",c=>{
         if(c.state.minutes>policeMusterMinutes){closeFile(c);return;}
         c.state.minutes=policeMusterMinutes;
         logDecision(c.state,"police:convoy","Joined the convoy");c.cancelCall?.("convoy-warning");board(c);advance(c,Step.Convoy);
       },8);
       case Step.Convoy:
-        if(ctx.state.flags.convoyRiding)return; // on the way: nothing to do but listen
-        return action(world.boardAt(),"Climb into the squad pickup",c=>{board(c);c.save();},8);
+        if(ctx.state.flags.convoyRiding)return; // The door seat owns movement and input.
+        return action(world.boardAt(),"Take the helicopter door seat",c=>{board(c);c.save();},8);
       case Step.Assault:if(ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return;
         return ctx.state.flags.tomeYielded
         ?action(terrace,"Reach Luana on the terrace",startDeparture,7):compoundObjective(ctx);
@@ -255,7 +268,13 @@ export function createPoliceRoute(): MissionRoute {
     if(s===Step.ReportBack&&ctx.state.flags.policeFramed&&!ctx.state.flags.policeVoicemail){
       ctx.state.flags.policeVoicemail=true;ctx.offerCall?.("icaro-voicemail","Ícaro’s voicemail","From the rally","Pai, I kept your red cap. Vó says they'll bring you home for dinner. Should I put out a plate?");ctx.save();
     }
-    if(s===Step.Convoy&&ctx.state.flags.convoyRiding){if(world.convoyReady(ctx)){arrive(ctx);return;}rideLines(ctx);}
+    if(s===Step.Convoy&&ctx.state.flags.convoyRiding){rideLines(ctx);
+      if(world.convoyReady(ctx)&&!f.airRaid){
+        f.airRaid=true;f.policeAssault=true;f.ridgeCommitted=true;
+        ctx.say("Coronel Bastos","Gate’s open. Léo, cover Pinho.","POLICE");
+        ctx.say("Pilot","I’ll circle. Keep the yard in the door.","POLICE");ctx.save();
+      }
+      if(f.airYardClear&&(ctx.state.steps.raidDescent??0)>=6)arrive(ctx);}
     if(s===Step.Muster&&!ctx.state.flags.convoyWarning && ctx.state.minutes>=policeMusterMinutes-60){ctx.state.flags.convoyWarning=true;ctx.offerCall?.("convoy-warning","Nando","Gustavo Sampaio","One hour until Ferraz pulls out. Decide now, Léo.");}
   }
   return {objective,actions:alternatives,update,fired,film:world.film,blocks:world.blocks,heightAt:world.heightAt,dispose:world.dispose};

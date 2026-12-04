@@ -8,20 +8,20 @@
     "note": "Mission lines wait behind a ringing phone, so Nando’s first line can land minutes late. For the dialogue pass."
   },
   "dispatch": {
-    "date": "2026-12-03T20:00:00.000Z",
-    "note": "Four identical parcel runs make the whole R$ 100,000. The route needs variety or pressure beyond the clock."
+    "date": "2026-12-04T02:20:00.000Z",
+    "note": "Duda now has four jobs. Beat the curtain, catch Beto, lose the stars and bring back the till. Each pays R$ 25,000. Start at the Farol or replay Last takings in Quest progression."
   },
   "buyback": {
     "date": "2026-12-03T20:00:00.000Z",
     "note": "Tomé still says “Top of Estrada Mirante”. The compound is in Babilônia now; the line needs a new take."
   },
   "police:convoy": {
-    "date": "2026-12-04T01:00:00.000Z",
-    "note": "Rebuilt: the column forms on Rua Gustavo Sampaio in Leme. Léo rides in the bed of the squad pickup behind a tank and an armoured van, with Pinho and an officer on the benches and Ferraz on the radio. A yard camera shows the tank flattening the gate. About 110 s, Space speeds it up. The armoured van and pickup are still the game's own models; Meshy versions need the character drive."
+    "date": "2026-12-04T01:48:00.000Z",
+    "note": "Board the open helicopter door in Leme. The tank, two vans, squad pickup and patrol cars leave below Léo."
   },
   "police:follow": {
-    "date": "2026-12-04T01:00:00.000Z",
-    "note": "Rebuilt: the column forms on Rua Gustavo Sampaio in Leme. Léo rides in the bed of the squad pickup behind a tank and an armoured van, with Pinho and an officer on the benches and Ferraz on the radio. A yard camera shows the tank flattening the gate. About 110 s, Space speeds it up. The armoured van and pickup are still the game's own models; Meshy versions need the character drive."
+    "date": "2026-12-04T01:48:00.000Z",
+    "note": "Watch the tank reach the gate from the door seat. Bastos commands, Pinho rides in the pickup and the recorder picks up the Corujas."
   },
   "police:yard": {
     "date": "2026-12-03T21:12:00.000Z",
@@ -94,5 +94,9 @@
   "police:deal": {
     "date": "2026-12-04T02:30:00.000Z",
     "note": "Ferraz stays on the desk as first contact. The chief, Coronel Bastos, is new and is seen only once Léo is in the cell: at the bars he pitches the march job (the Marcha Maré Cheia, Ícaro's blue folder, the shirt and recorder, what happens if Léo says no), then Léo takes it or refuses. The chief is a stand-in body (the female officer model) until his Meshy model from the owner's two sheets is built; his lines are captions until his voice is cast."
+  },
+  "police:raid": {
+    "date": "2026-12-04T01:48:00.000Z",
+    "note": "Hold the trigger to spin up the Batuque. The helicopter circles while Léo clears the marked posts and four relief waves, then lands at the helipad."
   }
 }

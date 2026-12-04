@@ -91,6 +91,8 @@ export class CastPerson {
   skin?:string;
   /** A crowd clip played in place of the pose's own, where the skin has it. */
   gesture?:string;
+  /** Seated at a table: forearms on it instead of hands on a wheel. */
+  table?:boolean;
   /** What a moving face holds: how much of happy, angry, sad, surprised and relaxed, each 0 to 1. */
   mood?:Record<string,number>;
   /** Run each frame on the rig once its clip is posed: a story person's face and gaze. */
@@ -187,7 +189,7 @@ export async function createCastRenderer(scene:T.Scene){
           actor.update(dt);
           actor.fist(person.health>0&&(pose==="fight"||pose==="punch"));
           if(person.ragdoll)person.ragdoll.pose(actor);
-          else if(pose==="seat")actor.seat();
+          else if(pose==="seat")actor.seat(person.table);
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
           person.perform?.(actor,dt);

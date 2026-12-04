@@ -27,6 +27,10 @@ Anton typeface by The Anton Project Authors, SIL Open Font License 1.1 (loading/
 
 Meshoptimizer decoder, Copyright (C) 2016–2026 Arseny Kapoulkine, MIT (terms below).
 
+fflate 0.8.3, Copyright (c) 2026 Arjun Barrett, MIT (terms below).
+The armory uses the copy distributed in three/addons/libs/fflate.module.js.
+https://github.com/101arrowz/fflate
+
 Three.js and addons (MIT)
 The MIT License
 
@@ -185,7 +189,7 @@ Street idles, phone calls, talk, samba, fright and hands-up reactions, and stree
 The player's first-person boxing guard, jab, cross, hooks and uppercut are Adobe Mixamo clips baked to wrist, forearm and hand paths for the first-person arms (tools/combat/bake-fp-fists.mjs).
 https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html
 Weapon geometry adapted from Low Poly Weapon Asset Pack by r2detta, CGTrader Royalty Free
-License (no AI). In-game meshes have new grip transforms and materials.
+License (no AI). In-game meshes have new grip transforms and materials. The weapon finish maps, hunting optic, blades and launcher were authored procedurally for Rio.
 https://www.cgtrader.com/free-3d-models/military/gun/low-poly-weapon-pack-88cf7ded-0c53-4f91-bf06-62c7ea06e79b
 Farofa, the dog at Léo and Luana's house, is the German Shepherd by RetroStyle Games, used under the publisher's
 licence for finished games, with its idle, play and walk clips. DegenCity Rio reserves standalone asset redistribution.
@@ -197,3 +201,9 @@ The house itself, its furniture, fittings and surfaces are built and painted in 
 shirt, towel and shower curtain are project originals modelled in Blender.
 
 Campaign dialogue uses the original Rio ensemble voices rendered with Pioneer and ElevenLabs. The marchers use the project’s existing cast and four locally painted red-shirt variations. The compound, sets, campaign vehicles used in cinematics and evidence props use original game geometry and the credited Rio assets.
+
+Batuque Minigun (door mount and carried model)
+Sources: owner-supplied minign.blend and Minigun.rar (Minigun.obj with Minigun.mtl).
+Licence: owner-supplied, licence to be confirmed.
+Game files: src/client/assets/batuque-door.glb and src/client/assets/batuque-hand.glb.
+Adapted in Blender and compressed with meshoptimizer gltfpack.

@@ -54,6 +54,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   const options = { signal: events.signal };
   const keys = new Set<string>();
   const baseFov = camera.fov;
+  let magnification = 1;
+  let footFov = baseFov;
   const cameraTarget = new Vector3();
   const cameraGoal = new Vector3();
   let car = parkedCar(carSpawn);
@@ -164,8 +166,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
 
   function look(dx: number, dy: number) {
     if (!active || driving) return;
-    foot.yaw += dx * 0.00225;
-    pitch = Math.max(-1.32, Math.min(1.32, pitch - dy * 0.00225));
+    foot.yaw += dx * 0.00225 / magnification;
+    pitch = Math.max(-1.32, Math.min(1.32, pitch - dy * 0.00225 / magnification));
   }
   canvas.addEventListener("pointerdown", event => {
     if (!active || event.button !== 0 || driving || document.pointerLockElement === canvas) return;
@@ -194,7 +196,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     const s = Math.sin(foot.yaw), c = Math.cos(foot.yaw);
     const length = Math.max(1, Math.hypot(forward, strafe));
     const sea = -surface.groundHeight(foot.x, foot.z, footLevel()); // metres of sea over the ground here; sea level is 0
-    const speed = (crouched ? 1.55 : keys.has("ShiftLeft") || keys.has("ShiftRight") ? 6.35 : 3.85) * (sea > swimDepth ? .5 : sea > .3 ? .7 : 1);
+    const speed = (crouched ? 1.55 : magnification === 1 && (keys.has("ShiftLeft") || keys.has("ShiftRight")) ? 6.35 : 3.85) * (sea > swimDepth ? .5 : sea > .3 ? .7 : 1);
     const response = 1 - Math.exp(-step * (forward || strafe ? 13 : 24));
     if (sea > swimDepth) {
       // Swim in three dimensions: forward follows the view down (past a glance at the surface), Space rises, C dives.
@@ -228,7 +230,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       if (raceCar) raceCar.drive(driver ?? { throttle: +forward, brake: +reverse, steer, handbrake: +keys.has("Space"), nos: +(keys.has("ShiftLeft") || keys.has("ShiftRight")) });
       else stepCar(car, {forward, reverse, steer, handbrake: keys.has("Space")}, road, step);
     } else {
-      foot.yaw += (rightArrow - leftArrow) * step * 1.85;
+      foot.yaw += (rightArrow - leftArrow) * step * 1.85 / magnification;
       walk(Number(forward) - Number(reverse), horizontal);
     }
   }
@@ -282,7 +284,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       camera.position.set(foot.x, eyeY, foot.z);
       camera.rotation.set(pitch, -foot.yaw, 0, "YXZ");
     }
-    const targetFov = baseFov + (driving ? Math.min(8, Math.abs(car.forwardSpeed) * 0.26) : 0);
+    const targetFov = driving ? baseFov + Math.min(8, Math.abs(car.forwardSpeed) * 0.26) : footFov;
     if (Math.abs(targetFov - camera.fov) > 0.015) {
       camera.fov += (targetFov - camera.fov) * blend;
       camera.updateProjectionMatrix();
@@ -293,6 +295,13 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   return {
     state,
     get footHeight(){return footLevel();},
+    magnify(value: number) {
+      if (value === magnification) return;
+      magnification = value;
+      footFov = 360 / Math.PI * Math.atan(Math.tan(baseFov * Math.PI / 360) / value);
+      camera.fov = driving ? baseFov + Math.min(8, Math.abs(car.forwardSpeed) * .26) : footFov;
+      camera.updateProjectionMatrix();
+    },
     update(dt: number, driver?: Parameters<RaceCar["drive"]>[0]) {
       if (!active || !Number.isFinite(dt) || dt <= 0) return;
       const elapsed = Math.min(0.12, dt);
