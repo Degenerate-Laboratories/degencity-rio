@@ -431,13 +431,13 @@
     {
       "id": "police",
       "title": "Cell and yacht",
-      "duration": 76.549,
-      "audio": "audio/police-0b8d2f72b9f7d182.ogg",
+      "duration": 76.5359,
+      "audio": "audio/police-4ebd0f01b3f04c7f.ogg",
       "lines": [
         {
           "who": "Léo",
           "text": "Pinho? You've got the wrong man.",
-          "start": 0,
+          "start": 0.0,
           "end": 2.2447,
           "mouth": "024abbbaa8100000000000158408fb0af88ffff888ac989532110000"
         },
@@ -478,60 +478,60 @@
         },
         {
           "who": "Luana",
-          "text": "He gave me this chain before I met you, Léo. I'm sorry. I love him.",
+          "text": "He gave me this chain in August, Léo. I'm sorry. I love him.",
           "start": 33.9229,
-          "end": 38.896,
-          "mouth": "018c55ffff46cca1ff552165dfcdd9a822afffe959fd92446854688788765211110000236525452678789764531100000216b8877fff5121754342300000"
+          "end": 38.8829,
+          "mouth": "01ac45fffc3fff96cb781465fdbba7658fdffd28c73321277888876552211111110455354636bdfb9986453111000025aa9977fff9522278543331000000"
         },
         {
           "who": "Léo",
           "text": "You could've told me, Lu.",
-          "start": 43.546,
-          "end": 45.0574,
+          "start": 43.5329,
+          "end": 45.0443,
           "mouth": "026602cce720241ffff87aa854445885300000"
         },
         {
           "who": "Ferraz",
           "text": "Put them in the same cell. You can stay with your beloved dog.",
-          "start": 45.3074,
-          "end": 51.0574,
+          "start": 45.2943,
+          "end": 51.0443,
           "mouth": "1111117f774affffffec7768addc77656eef8653211111111111115b76ffeb66ffffbefdaffb9cffffc4bd9514ffd942111111011111111111111111111111111111111111111111"
         },
         {
           "who": "Léo",
           "text": "Farofa. Here, boy.",
-          "start": 57.3974,
-          "end": 59.5911
+          "start": 57.3843,
+          "end": 59.578
         },
         {
           "who": "Léo",
           "text": "Easy. It’s just the keys. I heard them too.",
-          "start": 61.3211,
-          "end": 64.9182
+          "start": 61.308,
+          "end": 64.9051
         },
         {
           "who": "Luana",
           "text": "Come on, Captain. Watch my feet.",
-          "start": 66.6481,
-          "end": 69.3681
+          "start": 66.635,
+          "end": 69.355
         },
         {
           "who": "Tomé",
           "text": "Give him a little room!",
-          "start": 69.6081,
-          "end": 71.1389
+          "start": 69.595,
+          "end": 71.1258
         },
         {
           "who": "Ferraz",
           "text": "To Maré Branca. Another Sunday in paradise!",
-          "start": 71.3789,
-          "end": 75.0589
+          "start": 71.3658,
+          "end": 75.0458
         }
       ],
       "scenes": [
         {
           "id": "police-crossing",
-          "start": 0,
+          "start": 0.0,
           "end": 2.4947,
           "action": "Pinho? You've got the wrong man."
         },
@@ -607,13 +607,13 @@
         {
           "id": "police-necklace",
           "start": 33.9229,
-          "end": 39.146,
-          "action": "He gave me this chain before I met you, Léo. I'm sorry. I love him."
+          "end": 39.1329,
+          "action": "He gave me this chain in August, Léo. I'm sorry. I love him."
         },
         {
           "id": "police-kiss",
-          "start": 39.146,
-          "end": 43.546,
+          "start": 39.1329,
+          "end": 43.5329,
           "action": "Tomé draws Luana close. She kisses him back and keeps her hand on his chest.",
           "clip": {
             "src": "clips/police-kiss.mp4",
@@ -623,20 +623,20 @@
         },
         {
           "id": "police-reply",
-          "start": 43.546,
-          "end": 45.3074,
+          "start": 43.5329,
+          "end": 45.2943,
           "action": "You could've told me, Lu."
         },
         {
           "id": "police-dog",
-          "start": 45.3074,
-          "end": 51.3074,
+          "start": 45.2943,
+          "end": 51.2943,
           "action": "Put them in the same cell. You can stay with your beloved dog."
         },
         {
           "id": "police-away",
-          "start": 51.3074,
-          "end": 54.7074,
+          "start": 51.2943,
+          "end": 54.6943,
           "action": "An officer leads Farofa to the van. Pinho pushes Léo after him.",
           "clip": {
             "src": "clips/police-away.mp4",
@@ -646,26 +646,26 @@
         },
         {
           "id": "police-van",
-          "start": 54.7074,
-          "end": 57.1574,
+          "start": 54.6943,
+          "end": 57.1443,
           "action": "Farofa walks to the open van. Pinho brings Léo behind him."
         },
         {
           "id": "police-arrest",
-          "start": 57.1574,
-          "end": 61.0811,
+          "start": 57.1443,
+          "end": 61.068,
           "action": "At DOPA Posto 6 an officer holds the cell gate while his partner waits. Farofa hesitates at the sill. Léo calls to him and the gate slides shut."
         },
         {
           "id": "police-cell",
-          "start": 61.0811,
-          "end": 66.4081,
+          "start": 61.068,
+          "end": 66.395,
           "action": "Léo sits against the painted wall of the holding cell. Farofa presses in beside him. Keys pass in the corridor."
         },
         {
           "id": "police-yacht",
-          "start": 66.4081,
-          "end": 76.549,
+          "start": 66.395,
+          "end": 76.5359,
           "action": "On Maré Branca at Marina da Glória the helicopter settles over the stern. Tomé’s crew dance with Luana and Ferraz joins them."
         }
       ]

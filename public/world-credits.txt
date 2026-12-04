@@ -224,4 +224,4 @@ Police raid and helipad action inserts
 DegenCity Rio commissioned these silent shots from frames of its own city, cast and vehicles.
 Qwen-Image Edit on Beast supplied the edited stills. Sulphur-3 animated one take per action.
 Game files: public/film/cutscenes/raid-{gate,yard}.mp4 and public/film/endings/clips/police-{cuffs,payment,boarding,kiss,away}.mp4.
-The helipad dialogue uses the existing Pioneer and ElevenLabs cast. The original Ferraz dog line and the cell and yacht recordings are retained in public/film/endings/audio/police-0b8d2f72b9f7d182.ogg.
+The helipad dialogue uses the existing Pioneer and ElevenLabs cast. The original Ferraz dog line and the cell and yacht recordings are retained in public/film/endings/audio/police-4ebd0f01b3f04c7f.ogg.
