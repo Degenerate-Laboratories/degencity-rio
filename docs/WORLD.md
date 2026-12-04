@@ -75,13 +75,13 @@ The exposed Urca-facing rock bands and their variations in brightness follow the
 
 ### Alto da Coruja
 
-Tomé’s fictional home occupies a block within the built-up part of Babilônia in Leme. From the street gate, the western stair climbs 12.6 metres to the pool. Five adjoining houses face the courtyard pool. The west house has an upper bedroom and a covered timber gallery. The south exterior stair gives the bedroom and the pool a continuous walking route. The existing cast can be framed together upstairs before the assault or departure. In a local development game, open `?visit=corujas&start=1` at the pool or `?visit=suite&start=1` inside the bedroom. Press F at the bedroom arrival to view the two characters.
+Tomé’s fictional home occupies a block within the built-up part of Morro da Babilônia in Leme. From the front gate on Rua Mário de Carvalho, the western stair climbs 12.6 metres to the pool. Five adjoining houses face the courtyard pool. The west house has an upper bedroom and a covered timber gallery. The south exterior stair gives the bedroom and the pool a continuous walking route. The existing cast can be framed together upstairs before the assault or departure. In a local development game, open `?visit=corujas&start=1` at the pool or `?visit=suite&start=1` inside the bedroom. Press F at the bedroom arrival to view the two characters.
 
-### Morro da Urca to Pão de Açúcar
+### Bondinho · Praia Vermelha, Morro da Urca, Pão de Açúcar
 
 The mountain-to-mountain sightseeing crossing follows the game's mapped upper cableway, OpenStreetMap way 29189293. The preceding leg starts at Praia Vermelha. The operator gives summit heights of 220 m for Morro da Urca and 396 m for Pão de Açúcar. The boarding stations sit below the summits. The game uses IPP's 2019 bare-earth LiDAR around the two stations and shares one cable curve between the regional landmark, both counter-running cabins and the passenger. [Parque Bondinho route](https://blog.bondinho.com.br/como-comprar-ingresso-para-o-parque-bondinho-pao-de-acucar/) · [IPP survey](https://www.arcgis.com/home/item.html?id=4dd8af31ff8f4486802613a8d1a22f33)
 
-In the finale review build the 733 m mapped span takes 24 seconds. The player can walk on the receiving platform before continuing. Scenic views use the real geography. Cuts take the story to the separate, fictional Travessa do Sol and Mirante do Sol sets.
+The development sightseeing visit (`?visit=bondinho`) starts at Morro da Urca. The 733 m upper crossing takes 33 seconds and the receiving platform is walkable.
 
 ### DOPA at Posto 6
 

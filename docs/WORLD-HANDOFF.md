@@ -149,7 +149,7 @@ The coast is where the street-level view is weakest. `cityscan/coast-tiles.json`
 
 Sector names come from the nearest bairro label, so check the edges. The east shore cells lie across the bay mouth, partly beyond the Mini World canvas. Ipanema beach is outside the map; the mapped coast ends near Forte de Copacabana.
 
-**Sugarloaf cable car.** Pão de Açúcar is at world (2347, 3792), cell `6_9`; Morro da Urca at (1368, 3982), cell `3_10`; the Praia Vermelha station at (1307, 4436), cell `3_11`. Today `src/world/regional-landmarks.ts` draws block stations, cables and two box cabins per line that travel a sagging path. They are a distant skyline: no map stop, no walkable station, no boarding.
+**Bondinho.** Praia Vermelha is at world (1307, 4436), cell `3_11`; Morro da Urca at (1368, 3982), cell `3_10`; Pão de Açúcar at (2347, 3792), cell `6_9`. Both spans form part of the skyline. The development sightseeing visit boards at Morro da Urca for the ride to Pão de Açúcar. [Bondinho in the world](WORLD.md#bondinho--praia-vermelha-morro-da-urca-pão-de-açúcar)
 
 **Per tile.** For each cell, in driving order along the shore:
 
