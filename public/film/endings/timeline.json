@@ -189,8 +189,8 @@
       "id": "ransom",
       "title": "The money changes hands",
       "pictureLocked": true,
-      "duration": 66.77156,
-      "audio": "audio/ransom-b55e05c80349f15f.ogg",
+      "duration": 79.77156,
+      "audio": "audio/ransom-e4b8468226e1eb6e.ogg",
       "lines": [
         {
           "who": "Léo",
@@ -209,77 +209,77 @@
         {
           "who": "Tomé",
           "text": "You worked. Good.",
-          "start": 14.86,
-          "end": 16.62,
+          "start": 19.86,
+          "end": 21.62,
           "mouth": "0269865ffffc30013310000000000149ffb521000000"
         },
         {
           "who": "Léo",
           "text": "Come on, Lu. I parked down the hill.",
-          "start": 23.32,
-          "end": 25.88,
+          "start": 36.32,
+          "end": 38.88,
           "mouth": "0255dabcda865566dfffdba621000000161028fd401fec8dfb4beeffc7310000"
         },
         {
           "who": "Luana",
           "text": "I'm not coming, Léo.",
-          "start": 26.48,
-          "end": 28.24,
+          "start": 39.48,
+          "end": 41.24,
           "mouth": "08fbcfffd10867ffcbd965567978baa8752100000000"
         },
         {
           "who": "Léo",
           "text": "He took you.",
-          "start": 28.8,
-          "end": 29.92,
+          "start": 41.8,
+          "end": 42.92,
           "mouth": "022ff40097ffb043ae8533000000"
         },
         {
           "who": "Luana",
           "text": "He didn't take me. I opened the door.",
-          "start": 30.48,
-          "end": 33.28,
+          "start": 43.48,
+          "end": 46.28,
           "mouth": "011bc6ae7ca61559ec50317755531000000020cffcbffc02ca99b43bfffffc93100000"
         },
         {
           "who": "Luana",
           "text": "He makes me laugh, Léo. And nobody here is afraid.",
-          "start": 33.84,
-          "end": 37.76,
+          "start": 46.84,
+          "end": 50.76,
           "mouth": "004dbbeb33248baaffffeeb4222087878cec96400000004daaaaaaffff5df9dbd438acfdac93781116fffb875322100000"
         },
         {
           "who": "Luana",
           "text": "Take Farofa home.",
-          "start": 38.32,
-          "end": 39.92,
+          "start": 51.32,
+          "end": 52.92,
           "mouth": "022be942101fffeff4119b622687753222200000"
         },
         {
           "who": "Narrator",
           "text": "Down on the street, you could still hear the music.",
-          "start": 41.18,
-          "end": 43.82708
+          "start": 54.18,
+          "end": 56.82708
         },
         {
           "who": "Tomé",
           "text": "Lu! You know this one?",
-          "start": 46.95708,
-          "end": 49.03708,
+          "start": 59.95708,
+          "end": 62.03708,
           "mouth": "0157eefffdc73100000000013958dfd5dd645cfff43100000000"
         },
         {
           "who": "Luana",
           "text": "I know your part, too. You come in late!",
-          "start": 49.53708,
-          "end": 52.97708,
+          "start": 62.53708,
+          "end": 65.97708,
           "mouth": "1338bbd8b8368eff779f8411ffe7202338778ac75400010002449f907af98f9668ffbf7632112210000000"
         },
         {
           "who": "Narrator",
           "text": "He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill.",
-          "start": 57.97708,
-          "end": 64.57156
+          "start": 70.97708,
+          "end": 77.57156
         }
       ],
       "scenes": [
@@ -300,29 +300,34 @@
           "id": "ransom-pay",
           "start": 6.28,
           "end": 9.66,
-          "action": "At the gate Léo has the bag in his left hand."
+          "action": "At the gate Léo has the bag in his left hand.",
+          "fadeOut": 0.35
         },
         {
           "id": "ransom-handover",
           "start": 9.66,
-          "end": 14.66,
-          "action": "Léo passes the open bag across the gate apron. Tomé checks the last band.",
+          "end": 19.66,
+          "action": "Tomé counts the cash and checks the last band.",
           "clip": {
             "src": "clips/ransom-handover.mp4",
             "at": 0,
-            "length": 5.0
-          }
+            "length": 10
+          },
+          "fadeIn": 0.35,
+          "fadeOut": 0.35
         },
         {
           "id": "ransom-tome",
-          "start": 14.66,
-          "end": 17.02,
-          "action": "Tomé lifts his eyes from the cash."
+          "start": 19.66,
+          "end": 22.02,
+          "action": "Tomé lifts his eyes from the cash.",
+          "fadeOut": 0.35,
+          "fadeIn": 0.35
         },
         {
           "id": "ransom-release",
-          "start": 17.02,
-          "end": 21.02,
+          "start": 22.02,
+          "end": 26.02,
           "action": "Tomé unclips the leash and Farofa runs to Léo.",
           "clip": {
             "src": "clips/ransom-release.mp4",
@@ -332,56 +337,59 @@
         },
         {
           "id": "ransom-embrace",
-          "start": 21.02,
-          "end": 23.02,
-          "action": "Léo closes both arms around Farofa at the gate.",
+          "start": 26.02,
+          "end": 36.02,
+          "action": "Farofa licks Léo’s face as Léo laughs and holds him.",
           "clip": {
             "src": "clips/ransom-embrace.mp4",
             "at": 0,
-            "length": 2.0
-          }
+            "length": 10
+          },
+          "fadeIn": 0.35,
+          "fadeOut": 0.35
         },
         {
           "id": "ransom-offer",
-          "start": 23.02,
-          "end": 26.28,
-          "action": "With Farofa at his feet, Léo offers Luana the ride home."
+          "start": 36.02,
+          "end": 39.28,
+          "action": "With Farofa at his feet, Léo offers Luana the ride home.",
+          "fadeIn": 0.35
         },
         {
           "id": "ransom-refusal",
-          "start": 26.28,
-          "end": 28.6,
+          "start": 39.28,
+          "end": 41.6,
           "action": "Luana stays where she is."
         },
         {
           "id": "ransom-took",
-          "start": 28.6,
-          "end": 30.28,
+          "start": 41.6,
+          "end": 43.28,
           "action": "Léo looks up at Luana."
         },
         {
           "id": "ransom-door",
-          "start": 30.28,
-          "end": 33.64,
+          "start": 43.28,
+          "end": 46.64,
           "action": "Luana tells Léo who opened the door."
         },
         {
           "id": "ransom-speech",
-          "start": 33.64,
-          "end": 38.12,
+          "start": 46.64,
+          "end": 51.12,
           "action": "Luana looks toward Tomé, then back to Léo."
         },
         {
           "id": "ransom-goodbye",
-          "start": 38.12,
-          "end": 40.78,
+          "start": 51.12,
+          "end": 53.78,
           "action": "Luana looks down at Farofa.",
           "fadeOut": 0.65
         },
         {
           "id": "ransom-later",
-          "start": 40.78,
-          "end": 44.37708,
+          "start": 53.78,
+          "end": 57.37708,
           "action": "Black. Music carries down the hill.",
           "black": true,
           "cards": [
@@ -393,28 +401,28 @@
         },
         {
           "id": "ransom-party",
-          "start": 44.37708,
-          "end": 46.77708,
+          "start": 57.37708,
+          "end": 59.77708,
           "action": "Across the pool at Alto da Coruja, Luana catches Tomé’s eye.",
           "fadeIn": 0.55
         },
         {
           "id": "ransom-party-call",
-          "start": 46.77708,
-          "end": 49.33708,
+          "start": 59.77708,
+          "end": 62.33708,
           "action": "Tomé calls over the water."
         },
         {
           "id": "ransom-party-reply",
-          "start": 49.33708,
-          "end": 53.87708,
+          "start": 62.33708,
+          "end": 66.87708,
           "action": "Luana laughs and catches him coming in late.",
           "fadeOut": 0.65
         },
         {
           "id": "ransom-kitchen",
-          "start": 53.87708,
-          "end": 56.97708,
+          "start": 66.87708,
+          "end": 69.97708,
           "action": "Black. Santa Marta that night.",
           "black": true,
           "cards": [
@@ -426,8 +434,8 @@
         },
         {
           "id": "ransom-home",
-          "start": 56.97708,
-          "end": 66.77156,
+          "start": 69.97708,
+          "end": 79.77156,
           "action": "On his Santa Marta balcony Léo crouches beside Farofa. Hold on the two of them.",
           "fadeIn": 0.55,
           "fadeOut": 0.65
