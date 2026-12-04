@@ -137,12 +137,12 @@ export class Effects {
     streak.mesh.visible = true;
   }
 
-  impact(at: V3, normal: V3, surface: Surface) {
+  impact(at: V3, normal: V3, surface: Surface, scale = 1) {
     const point = v.set(at.x, at.y, at.z), out = v2.set(normal.x, normal.y, normal.z);
     const body = surface === "body", metal = surface === "metal";
     for (let i = 0; i < (metal ? 1 : body ? 0 : 3); i++) {
       const puff = this.puffs[this.nextPuff++ % this.puffs.length];
-      puff.life = puff.span = 0.5 + Math.random() * 0.45; puff.grow = body ? 0.45 : 0.75 + Math.random() * 0.5; puff.peak = body ? 0.5 : 0.42;
+      puff.life = puff.span = 0.5 + Math.random() * 0.45; puff.grow = scale * (body ? 0.45 : 0.75 + Math.random() * 0.5); puff.peak = body ? 0.5 : 0.42;
       puff.sprite.position.copy(point).addScaledVector(out, 0.04);
       puff.drift.copy(out).multiplyScalar(0.5 + Math.random() * 0.9).add(s3.set(Math.random() - 0.5, Math.random() * 0.5 + 0.15, Math.random() - 0.5).multiplyScalar(0.5));
       puff.sprite.material.color.setHex(dustTint[surface]);
@@ -154,7 +154,7 @@ export class Effects {
         const chip = pool[(next + i) % pool.length] ??= { at: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, span: 1, size: 0, spin: 0 };
         chip.at.copy(point);
         chip.vel.copy(out).multiplyScalar(0.6 + Math.random()).add(s3.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).multiplyScalar(1.4)).multiplyScalar(speed);
-        chip.life = chip.span = span * (0.6 + Math.random() * 0.6); chip.size = size * (0.6 + Math.random() * 0.8); chip.spin = Math.random() * 20;
+        chip.life = chip.span = span * (0.6 + Math.random() * 0.6); chip.size = scale * size * (0.6 + Math.random() * 0.8); chip.spin = Math.random() * 20;
       }
     };
     if (metal) {
@@ -169,7 +169,7 @@ export class Effects {
     const [small, large] = markSize[surface];
     if (large) {
       // Marks sit a few millimetres proud of the surface and overwrite the oldest when the pool is full.
-      const size = small + Math.random() * (large - small);
+      const size = scale * (small + Math.random() * (large - small));
       q.setFromUnitVectors(zAxis, out).multiply(new THREE.Quaternion().setFromAxisAngle(zAxis, Math.random() * Math.PI * 2));
       this.marks.setMatrixAt(this.nextMark, m.compose(point.clone().addScaledVector(out, 0.005), q, s3.set(size, size, 1)));
       this.marks.setColorAt(this.nextMark, tint.setHex(metal ? 0x9aa0a6 : surface === "wood" ? 0xc9a57a : 0xffffff));

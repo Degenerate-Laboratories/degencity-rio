@@ -23,14 +23,23 @@ const tough = 24, burstRounds = 14, orbit = 36, altitude = 34;
  * buildings heights when this matters. */
 const roofs = 30;
 
-export function airframe() {
+export function airframe(openDoor=false) {
   const g = new T.Group(), white = new T.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.35, metalness: 0.3 });
   const navy = new T.MeshStandardMaterial({ color: 0x15264d, roughness: 0.45, metalness: 0.3 }), dark = new T.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.6, metalness: 0.5 });
   const glass = new T.MeshStandardMaterial({ color: 0x0b1420, roughness: 0.05, metalness: 0.9, envMapIntensity: 2 });
   const add = (geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) => { const m = new T.Mesh(geometry, material); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
-  add(new T.SphereGeometry(1, 14, 10).scale(1.15, 1.05, 2.3), white, 0, 0, 0);
+  if(openDoor){
+    // Enclose the cockpit and tail bulkhead. The cabin between them has a floor, roof and open starboard side.
+    add(new T.SphereGeometry(1,16,12).scale(1.14,1.02,1.15),white,0,.02,-1.42);
+    add(new T.SphereGeometry(1,16,12).scale(1.12,.98,1.20),white,0,0,1.50);
+    add(new T.BoxGeometry(2.28,.16,2.9),white,0,.97,0);
+    add(new T.BoxGeometry(2.28,.16,3.1),navy,0,-.80,0);
+    add(new T.BoxGeometry(.12,1.7,2.8),navy,-1.05,.08,0);
+    for(const z of [-1.16,1.12])add(new T.BoxGeometry(.12,1.79,.13),dark,1.05,.10,z);
+    add(new T.BoxGeometry(.65,.14,.72),dark,.30,-.28,.03);
+  }else add(new T.SphereGeometry(1, 14, 10).scale(1.15, 1.05, 2.3), white, 0, 0, 0);
   add(new T.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.05, 0.85, 1.3).rotateX(-Math.PI / 2.6), glass, 0, 0.15, -1.35);
-  add(new T.BoxGeometry(2.36, 0.34, 3.6), navy, 0, -0.25, 0.1);
+  if(!openDoor)add(new T.BoxGeometry(2.36, 0.34, 3.6), navy, 0, -0.25, 0.1);
   add(new T.CylinderGeometry(0.14, 0.3, 5.2, 8).rotateX(Math.PI / 2), white, 0, 0.25, 4.3);
   add(new T.BoxGeometry(0.1, 1.3, 0.8), navy, 0, 0.85, 6.6);
   add(new T.BoxGeometry(1.6, 0.08, 0.5), navy, 0, 0.3, 6.1);

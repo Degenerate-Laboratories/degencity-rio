@@ -117,7 +117,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   }
 
   /** The nearest thing along the ray, and what to do to it. A `melee` blow shoves nothing and knocks nothing over. */
-  function trace(reach: number, damage: number, blade:boolean, melee = false) {
+  function trace(reach: number, damage: number, blade:boolean, melee = false, rotary = false, mounted = false) {
     let best = reach, normal: V3 = { x: -d.x, y: -d.y, z: -d.z }, surface: Surface = "concrete", act: (() => void) | undefined;
     const at = (t: number): V3 => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t });
     // 1. The physics world.
@@ -147,9 +147,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       }
     }
     // 2. Indoor walls, which the samples of 5. would step over.
-    const wall=world.cut?.(o.x,o.z,o.x+d.x*best,o.z+d.z*best);
+    const wall=mounted?undefined:world.cut?.(o.x,o.z,o.x+d.x*best,o.z+d.z*best);
     if(wall!==undefined){best*=wall;surface="plaster";normal={x:-d.x,y:0,z:-d.z};act=undefined;}
-    const castHit=world.injuries.trace(o,d,best);
+    const castHit=world.injuries.trace(o,d,best,mounted);
     if(castHit){
       best=castHit.distance;surface="body";normal={x:-d.x,y:-d.y,z:-d.z};
       const point=at(best);
@@ -179,7 +179,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       best = enter; surface = "metal"; normal = { x: -d.x, y: 0, z: -d.z };
       // A light vehicle is shoved off its line by the hit. Lorries, the armoured unit and the tank shrug a pistol off.
       // The shove is sized for the fleet table's mass and scaled to the body's own, so every car moves as far as that.
-      act = size.mass > 3000 || melee ? undefined : () => { const body = world.wreck(car), k = body.collider(0).mass() / size.mass; body.applyImpulseAtPoint({ x: d.x * 260 * k, y: 60 * k, z: d.z * 260 * k }, at(enter), true); };
+      act = (!rotary && size.mass > 3000) || melee ? undefined : () => { const body = world.wreck(car), k = body.collider(0).mass() / size.mass * (rotary ? 8 : 1); body.applyImpulseAtPoint({ x: d.x * 260 * k, y: 60 * k, z: d.z * 260 * k }, at(enter), true); };
     }
     // 4. The helicopter, a sphere in the air.
     const aloft = world.air?.hit(o, d, best);
@@ -188,7 +188,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     // ponytail: a building is solid at any height, so a shot over a low wall stops at it. Give walls heights when cover matters.
     for (let t = 1; t < best; t += 0.6) {
       const p = at(t), ground = world.ground(p.x, p.z, p.y + 1);
-      if (p.y > ground && !world.solid(p.x, p.z, 0.05)) continue;
+      if (p.y > ground && ((mounted && p.y > ground+3.3) || !world.solid(p.x, p.z, 0.05))) continue;
       best = t; surface = p.y <= ground ? "concrete" : "plaster"; act = undefined;
       normal = p.y <= ground ? { x: 0, y: 1, z: 0 } : { x: -d.x, y: 0, z: -d.z };
       break;
@@ -215,7 +215,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       d.copy(direction);
       const spread=target?0:.012*w.spread*(1-.7*aim);
       if(spread) d.set(d.x+(Math.random()-.5)*spread,d.y+(Math.random()-.5)*spread,d.z+(Math.random()-.5)*spread).normalize();
-      const shot=trace(w.reach,w.damage,w.blade);
+      const shot=trace(w.reach,w.damage,w.blade,false,id==="minigun");
       if(!w.blade)fx.tracer(muzzle,shot.point,false);
       if(shot.struck) {
         fx.impact(shot.point,shot.normal,shot.surface);
@@ -292,6 +292,18 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     },
     /** One round now, along the view or at a point. Returns what it struck, for scripted checks. */
     shoot: fire,
+    mountedRound(eye:V3,dir:V3,port:V3){
+      o.copy(eye);d.copy(dir);muzzle.copy(port);
+      const w=weapons.minigun,shot=trace(w.reach,w.damage,false,false,true,true);
+      fx.tracer(muzzle,shot.point,true);
+      audio.volume=world.muted()?0:.72;
+      audio.playerShot(w.tone);
+      if(shot.struck){
+        shot.act?.();
+        fx.impact(shot.point,shot.normal,shot.surface,3);
+        world.injuries.raidImpact(shot.point,d);
+      }
+    },
     /** One strike now, landing at once, as `shoot`. */
     punch(target?: V3) { throwStrike(); return punch(target); },
     fists,
