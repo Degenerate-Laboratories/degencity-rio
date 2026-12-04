@@ -133,7 +133,8 @@ export class Car {
       this.rpm = lerp(this.rpm, 900 + I.throttle * (s.redline * 0.8 - 900), 1 - Math.exp(-7 * dt));
       return 0;
     }
-    const ratio = gears[this.gear - 1] * finalDrive;
+    const fd = s.finalDrive ?? finalDrive;
+    const ratio = gears[this.gear - 1] * fd;
     const target = Math.max(850, Math.abs(this.vLong) / (2 * Math.PI * s.wheelR) * 60 * ratio);
     this.rpm = lerp(this.rpm, target, 1 - Math.exp(-9 * dt));
     if (I.throttle < 0.05 && this.speed < 2) this.rpm = lerp(this.rpm, 950, 1 - Math.exp(-6 * dt));
@@ -153,7 +154,7 @@ export class Car {
       } else if (this.vLong < -1.8) {
         const rev01 = clamp((-this.vLong - 1.8) / 14, 0, 1);
         const fade = clamp((-this.vLong - 1.8) / 1.2, 0, 1);
-        torque = s.torque * gears[0] * finalDrive * (0.08 + 0.14 * rev01) * fade;
+        torque = s.torque * gears[0] * fd * (0.08 + 0.14 * rev01) * fade;
       }
     }
     return torque / s.wheelR;

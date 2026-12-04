@@ -17,8 +17,13 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
   function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec,personal=false){
     const d=dimensions[skin.type],base=cars.find(c=>c.id===skin.type)??cars[0];
     const mass=d.mass>2000?d.mass:Math.max(skin.type==="bike"?180:900,d.mass*2.7);
-    const spec=raceSpec??{...heavy(base,mass/base.mass),id:skin.type,name:skin.type,length:d.length,width:d.width,
-      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed:d.mass>3000?27:base.topSpeed};
+    const scaled=heavy(base,mass/base.mass),heavyRig=d.mass>3000,topSpeed=heavyRig?27:base.topSpeed;
+    // Heavy trucks and buses cap at 27 m/s (~97 km/h); match redline and final drive so they shift through all 6 gears.
+    const redline=heavyRig?4200:scaled.redline;
+    const finalDrive=heavyRig?(redline*.92*2*Math.PI*d.radius)/(60*topSpeed*.84):undefined;
+    const torque=finalDrive?scaled.torque*(3.55/finalDrive):scaled.torque;
+    const spec=raceSpec??{...scaled,id:skin.type,name:skin.type,length:d.length,width:d.width,
+      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive,torque};
     if(skin.type==="bike"){
       // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds.
       Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8});
