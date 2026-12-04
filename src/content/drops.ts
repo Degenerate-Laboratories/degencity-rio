@@ -30,12 +30,22 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
-    id: 'faces-at-the-boteco', date: '2026-12-03', status: 'draft', order: 29, topic: 'Characters',
+    id: 'faces-at-the-boteco', date: '2026-12-03', status: 'draft', order: 30, topic: 'Characters',
     title: 'The faces behind the blue ledger',
     hook: 'Aurélio wears a striped sage polo behind the bar. His errands lead to Luz in a paprika apron, Sabiá in workshop olive and Dona Bete in a blue smock marked with printer’s ink.',
     stack: ['Meshy', 'Blender', 'Three.js'],
     how: ['We fitted speech and blink shapes to seven characters. In Chrome we watched Aurélio tell the story of the missing cup, then met the same crew at the vans.'],
     broke: ['One of the motoboy’s eyes showed through the skin in the first Blender fit. We reduced the eyeball radius and checked his closed lids and three-quarter view again.'],
+    links: [], thread: [],
+  },
+  {
+    id: 'copacabana-lunch-run', date: '2026-12-03', status: 'draft', order: 29, topic: 'World',
+    title: 'A lunch run across Avenida Atlântica',
+    hook: 'Luz stacks the tins at the kitchen pass in Farol do Lido. Across the avenue, the courier waits in the shade at Quiosque da Volta.',
+    image: { file: 'copa-raffle-proofs.jpg', alt: 'Inside Bete’s shop, two raffle proofs lie beside the press and fresh sheets hang behind the counter.' },
+    stack: ['Three.js', 'OpenStreetMap'],
+    how: ['The kiosk uses a mapped concession on the promenade. Sabiá repairs radios on Nossa Senhora de Copacabana, and Bete prints the kitchen raffle on Aires Saldanha. We walked through both shop doors in Chrome. After dark the crew meets Léo at Bete’s dispatch door.'],
+    broke: ['The first set of proofs disappeared into the back wall. Hanging the sheets from a rail brought them into view above Bete’s flat files.'],
     links: [], thread: [],
   },
   {

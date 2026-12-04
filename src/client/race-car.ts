@@ -12,6 +12,7 @@ import { structureStrips } from "../world/road-strips";
 import { loadStreetDeck } from "../world/street-deck";
 import { createStreetLife, type StreetHooks } from "./street-life";
 import { roadLevel, walkLevel } from "../world/street-plan";
+import { vehicleHeight } from "../world/traffic-fleet";
 
 export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, hooks: StreetHooks = {}): Promise<RaceCar & { city: CityDrive; life: ReturnType<typeof createStreetLife>; view: CarView; audio: GymAudio }> {
   // The player's car carries two and a half times its weight, so traffic and street furniture give way to it.
@@ -51,7 +52,7 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
         else if (e.type === "pedHit") audio.thud();
       }
     },
-    get footprint(){return drive.car.spec;},
+    get footprint(){return {...drive.car.spec,height:vehicleHeight(drive.car.spec.id)};},
     get pose() { const car=drive.car; return { x: car.pos.x, y: car.pos.y, z: car.pos.z, yaw: car.yaw, vx: car.vel.x, vz: car.vel.z, forwardSpeed: car.vLong }; },
   };
 }

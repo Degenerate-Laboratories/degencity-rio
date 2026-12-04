@@ -1,6 +1,6 @@
 // Shared by the playable campaign routes. Positions are city metres, as in the map.
 import type { Scene } from "three/webgpu";
-export type Place = { x: number; z: number; name: string };
+export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
 export type {EndingCutId as Ending} from "./ending-film";
 import type {EndingCutId as Ending} from "./ending-film";
 export type RadioChannel = "POLICE" | "CORUJAS";

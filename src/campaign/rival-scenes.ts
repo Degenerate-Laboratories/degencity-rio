@@ -62,7 +62,7 @@ export function rivalScenes(){
     cut(c,"reader");c.say("Léo","Ferraz signed for them. He sits at Tomé’s table.");
     cut(c,"accounts");c.say(leader,"And never tips. Find me a way in and I’ll give you five people who know how to keep a promise.");
     cut(c,"reader");c.say("Léo","I get Luana and Farofa out first.");
-    cut(c,"accounts");c.say(leader,"Agreed. Rua Oswaldo Seabra, eight on the second night. My vans have better manners than my stools. They leave on time.");
+    cut(c,"accounts");c.say(leader,"Agreed. Bete’s loading bay on Aires Saldanha, eight on the second night. My vans have better manners than my stools. They leave on time.");
     release(c);
   }
   function rescue(c:CampaignContext,openDoor:()=>void){

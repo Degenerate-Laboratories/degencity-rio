@@ -213,3 +213,9 @@ Original fictional character sheets generated with Qwen-Image-2512 on the owner'
 Meshy 7.1 generated each textured model from its approved front view on a paid API plan. Private output owned by the customer, for commercial game use subject to input rights.
 Blender facial rigs and the project's baked humanoid motion are included in src/client/assets/crowd/{aurelio,crew-boteco,crew-flanelinha,crew-motoboy,luz,sabia,dona-bete}.rioped and the matching .face.rioped files.
 https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
+
+Coronel Bastos, DOPA Posto 6 and raid uniforms
+DegenCity Rio. Owner-supplied dress and tactical reference sheets, December 3, 2026.
+Models and humanoid rigs created with Meshy 7.1 under its paid customer ownership terms for private assets, including commercial use. https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
+Blender wardrobe fitting, shared face, speaking shapes and blinks by DegenCity Rio. Locomotion uses the credited Mixamo clips above.
+Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-tactical.rioped.

@@ -4,6 +4,7 @@ import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
 import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
+import {crewAtVans} from "../campaign/rival-places";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
 import {lostTill,stageDoor} from "../campaign/duda-dispatch";
 import {startCampaign} from "../campaign/play";
@@ -41,6 +42,7 @@ import {createWaterfront} from "../world/waterfront";
 import {createBeachSurface} from "../world/beach-surface";
 import {createFauna} from "../world/coastal-fauna";
 import {createTraffic,type TrafficCar} from "../world/traffic";
+import {driverSeat} from "../world/traffic-fleet";
 import {fights,temperament,type Ped} from "../drive/street";
 import {createWorldController} from "../world/controller";
 import {createCityFleet} from "./city-fleet";
@@ -562,9 +564,9 @@ function frame(time: number) {
     player.hideBody=onFoot && !down;
     player.pose=drive?"seat":"idle";
     if(drive){
-      const c=drive.city.car;
+      const c=drive.city.car,seat=driverSeat(c.spec.id);
       player.root.quaternion.copy(c.body.rotation());
-      player.root.position.set(c.spec.id==="bike"?0:-.32,c.spec.id==="bike"?-.61:-.86,friendDriving ? .67 : .10)
+      player.root.position.set(seat.x,seat.y,friendDriving ? .67 : seat.z)
         .applyQuaternion(player.root.quaternion).add(c.pos);
       player.root.rotateY(Math.PI);
     }else{
@@ -768,7 +770,7 @@ function travelTarget(){
   if(!at)return;
   const wheels=!!delivery||(save.campaign.track==="rival"&&save.campaign.steps.rival===3&&!save.campaign.steps.trackedClue);
   if(Math.hypot(controller.state.x-at.x,controller.state.z-at.z)<(delivery?3:action?.radius??4)&&(!wheels||controller.state.mode==="drive"))return;
-  return {at:{x:at.x,z:at.z,name:delivery?"Delivery "+delivery.stage:action!.at.name},wheels};
+  return {at:{x:at.x,z:at.z,name:delivery?"Delivery "+delivery.stage:action!.at.name},heading:delivery?undefined:action?.at.arrivalHeading,wheels};
 }
 // Playtest: V and Z mark the step being played. Space also does the played step of a prologue scene and, once Léo
 // stands at the marked job, the job itself. The listener below still makes the trip there.
@@ -819,7 +821,7 @@ window.addEventListener("keydown",event=>{
   missions!.cancelHold();
   const s=save.campaign!;
   if(s.opening==="crash")s.flags.nandoDrives=false;
-  relocate(target.at);
+  relocate(target.at,target.heading);
   if(target.wheels){
     parkBike({...target.at,yaw:controller.state.heading});if(fleet?.mountPersonal())controller.ride();
   }else if(s.track==="rival"){
@@ -933,7 +935,7 @@ async function boot() {
   harbour=createHarbour();scene.add(harbour.group);
   waterfront=createWaterfront();publicWalkers=createPublicWalkers();beachPeople=createBeachPeople();scene.add(waterfront.group,publicWalkers.group,beachPeople.group);
   raceVenues=createRaceVenues();scene.add(raceVenues.group);
-  venues=createVenues({quiet:()=>!!story?.quiet,ground:(x,z)=>groundHeightAt(x,z),gun:()=>gun,heat:()=>heat,toast:(text,kind)=>hudView.toast(text,kind),
+  venues=createVenues({awayAtMuster:()=>crewAtVans(save.campaign),quiet:()=>!!story?.quiet,ground:(x,z)=>groundHeightAt(x,z),gun:()=>gun,heat:()=>heat,toast:(text,kind)=>hudView.toast(text,kind),
     caption:subtitle,spray:at=>citySound.spray(at),night:()=>lighting.clock.night,job:()=>deliveries&&venues?deliveries.offer(venues.spots.duda):deliveryReplies.none,
     // A taken car is drawn by the traffic renderer from its paint. The player's own car carries a clearcoat only on
     // its paint, or on the whole livery where the model bakes it into one texture, which the colour then tints.

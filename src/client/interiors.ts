@@ -9,14 +9,17 @@ import {facadeMaterial} from "../world/city-materials";
 import {Faces} from "../world/regional-city";
 import {region} from "../world/regional";
 import {getDistrict,type DistrictId} from "../world/geography";
+import {rivalFace} from "../campaign/rival-face";
 import {CastPerson,type Pose} from "./cast-person";
 import {flags} from "../content/flags";
+import {copaWorkrooms} from "./copa-workrooms";
+import {lidoSite} from "../world/copa-workplaces";
 import {casa} from "./casa";
 export {casa,casaProps} from "./casa";
 
 type Spot={x:number;z:number};
 type Rect={x:number;z:number;w:number;d:number};
-type Guest={id:string;kind:string;x:number;z:number;yaw:number;seed:number;role?:string;night?:boolean;pose?:Pose};
+type Guest={id:string;kind:string;x:number;z:number;yaw:number;seed:number;role?:string;speaker?:string;night?:boolean;pose?:Pose};
 /**
  * A room in its own frame: footprint `w` × `d` round the origin, roofed, with the doorway in its +z wall at x =
  * `door`, `wide` across; `y` its floor in the world; `shell` the height of the plain storeys over the ground floor;
@@ -105,11 +108,13 @@ function table(k:VenueKit,low:(r:Rect)=>void,x:number,z:number,top:number,seats:
  * footway widths in the browser: the lot between the tower behind and the Atlântica kerb, the front 8 m off the
  * kerb. Local +z faces the beach.
  */
-const farol:Room={name:"Farol do Lido",x:513.54,z:5513.7,yaw:.43,y:3.8,w:25,d:17,door:0,wide:3.2,shell:27,seed:0x5a3f17,dot:"#ffb34a",gates:[[-3,-5.2,1.6]],
+const farol:Room={name:"Farol do Lido",...lidoSite,y:3.8,w:25,d:17,door:0,wide:3.2,shell:27,seed:0x5a3f17,dot:"#ffb34a",gates:[[-3,-5.2,1.6]],
   lights:[[-5,2.9,-.8,0xffc07a,18,7],[4.5,2.9,0,0xfff0d8,19,7.5],[0,1.9,10.6,0xffb066,18,14]],
   spots:{duda:[2.6,-3.1],meal:[-6.9,1.6]},
   guests:[
+    {id:"luz",kind:"staff",role:"luz",speaker:"Luz",x:6.6,z:-5.99,yaw:0,seed:19},
     {id:"city-boteco",kind:"staff",x:2.6,z:-4.3,yaw:0,seed:5,role:"duda"},
+    {id:"crew-boteco",kind:"staff",role:"farolRunner",speaker:"Gil do Farol",x:-4.85,z:12.42,yaw:-.28,seed:29},
     {id:"city-busdriver",kind:"staff",x:-10.4,z:-.6,yaw:Math.PI/2,seed:10},
     {id:"city-office",kind:"plaza",x:-7.2,z:-3.1,yaw:-Math.PI/2,seed:3},
     {id:"local-arpoador-uncle",kind:"plaza",x:-7.2,z:-1.7,yaw:-Math.PI/2-.3,seed:21},
@@ -202,6 +207,26 @@ const farol:Room={name:"Farol do Lido",x:513.54,z:5513.7,yaw:.43,y:3.8,w:25,d:17
     k.wall(wall,.9,2,-5.2,6.2,4,.3);k.wall(wall,10.6,2,-5.2,3.2,4,.3);k.block(5,-5.2,14.4,.3);menu(k,6.5,3.2,-5.04);
     k.box(wall,6.5,.52,-5.2,5,1.04,.3);k.box(wall,6.5,3.1,-5.2,5,1.8,.3);k.box(0xc3c6ca,6.5,1.08,-5.05,5.2,.06,.7,"metal");
     for(const x of [5,6.5,8])k.custom(new T.BoxGeometry(.3,.12,.3),glow(0xff8a3a),x,2.1,-5.2);
+    // Glazed splashback, utensil rail and prep shelf behind the pass.
+    k.box(0xd8cfbc,6.5,1.66,-8.12,6.4,1.57,.06);
+    for(let row=0;row<5;row++)for(let col=0;col<16;col++)
+      k.box([0xdce3d8,0xd4ded3,0xc9d9cf][(row+col*3+Math.floor(col/3))%3],3.55+col*.394,1.03+row*.305,-8.08,.388,.298,.025,"paint");
+    k.beam(0x8c9088,[7.09,2.17,-7.89],[9.16,2.17,-7.89],.026);
+    for(let i=0;i<4;i++){
+      const x=7.26+i*.48;
+      k.beam(0x7c817b,[x,2.16,-7.88],[x,1.75,-7.86],.016);
+      k.part("ball","metal",0xb3b6a9,x,1.69,-7.86,.156,.17,.065);
+    }
+    k.label("HOJE   •   FEIJÃO E ARROZ",5.11,1.77,-8.05,2.65,.42,"#35574d");
+    k.label("LUZ   •   MARMITAS",6.5,.76,-5.039,3.6,.35,"#335977");
+    for(let i=0;i<8;i++){
+      const x=5.1+(i%4)*.37,y=1.16+Math.floor(i/4)*.12;
+      k.part("rounded","metal",0xaab6af,x,y,-4.91,.35,.11,.27);
+      k.box(0xe3d4a8,x,y+.058,-4.91,.085,.009,.25);
+    }
+    k.part("column","metal",0xb7b8ad,7.8,1.32,-5.03,.53,.42,.53);
+    k.part("column","metal",0x808f87,7.8,1.54,-5.03,.57,.04,.57);
+    k.beam(wood,[7.72,1.59,-5.03],[7.88,1.59,-5.03],.025);
     k.box(0xb8bcc0,5.5,.45,-7.7,10,.9,.8,"metal");k.box(0xa8acb0,5.5,3.1,-7.6,6,.5,1.1,"metal");
     k.box(0xfff4dc,5.5,3.99,-6.7,3,.03,.4,"light");
     for(const [x,label] of [[-9.5,"MASC"],[-5.5,"FEM"]] as const){
@@ -543,7 +568,7 @@ const orion:Room={name:"Clube Órion",x:-1598.13,z:7747.57,yaw:-.8721,y:12.2,w:1
   },
 };
 
-export const rooms=[farol,venus,orion,casa];
+export const rooms=[farol,venus,orion,casa,...copaWorkrooms];
 export const clubs={venus,orion};
 /** Without flags.clubs (src/content/flags.ts) the two clubs stand closed: their buildings and fronts as ever, a shutter
  * down over the door, nobody inside and no counter. */
@@ -551,7 +576,7 @@ const closed=(r:Room)=>!flags.clubs&&(r===venus||r===orion);
 // Under a room put up where the ground ran uneven, the ground is levelled to the street (regional.ts pads).
 for(const r of rooms)if(r.level)region.pads.push({x:r.x,z:r.z,...r.level,level:true});
 
-export function createInteriors(hooks:{ground(x:number,z:number):number;night():number}){
+export function createInteriors(hooks:{ground(x:number,z:number):number;night():number;awayAtMuster():readonly string[]}){
   const group=new T.Group();group.name="Indoor venues";
   // A fixed pool of shadowless lights, always in the scene and moved to the nearest room: the light count never
   // changes, so no material recompiles. Unlit rooms keep them at zero.
@@ -593,13 +618,15 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
   /** The room whose footprint holds this point. */
   const inside=(x:number,z:number)=>placed.find(p=>near(p,x,z,0)&&p.within(p.local(x,z)));
 
+  let away:readonly string[]=[];
   function gather(p:typeof placed[number]){
     const night=hooks.night()>.5;p.dark=night;
-    p.people=p.room.guests.filter(g=>!closed(p.room)&&(!g.night||night)).map(g=>{
+    p.people=p.room.guests.filter(g=>!closed(p.room)&&!away.includes(g.id)&&(!g.night||night)).map(g=>{
       const person=new CastPerson(g.id,g.kind,p.fit.group,g.seed),at=p.world(g.x,g.z);
       person.root.position.set(g.x,(p.fit.heightAt(at.x,at.z)??hooks.ground(at.x,at.z))-p.room.y,g.z);person.root.rotation.y=g.yaw;
       if(g.role)person.root.userData.role=g.role;
       if(g.pose)person.pose=g.pose;
+      if(g.speaker)rivalFace(person,g.speaker);
       return person;
     });
   }
@@ -676,6 +703,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
     cut:(ax:number,az:number,bx:number,bz:number)=>wallSpan(ax,az,bx,bz)?.enter,
     update(dt:number,s:Spot,quiet:boolean,view:Spot=s){
       time+=dt;
+      const previousAway=away;away=hooks.awayAtMuster();
       let best:typeof placed[number]|undefined,bestD=120;
       for(const p of placed){
         const d=Math.hypot(s.x-p.room.x,s.z-p.room.z);
@@ -687,6 +715,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
         // Its furnishings only from as near as its people are about, past which walls, blinds and glass hide them.
         p.inner.visible=d<120;
         if(d<120)p.room.tick?.(dt,s);
+        if(p.people&&away!==previousAway&&p.room.guests.some(g=>away.includes(g.id)!==previousAway.includes(g.id)))scatter(p);
         if(!quiet&&!p.people&&d<120)gather(p);
         else if(p.people&&(quiet||d>160||(hooks.night()>.5)!==p.dark&&d>60))scatter(p);
         if(d<bestD){best=p;bestD=d;}

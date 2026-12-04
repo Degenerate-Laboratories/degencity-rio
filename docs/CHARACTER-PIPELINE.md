@@ -54,6 +54,12 @@ The story director loads the speaking rigs and the other people staged for a sce
 
 ## Rival campaign cast · December 3
 
-Aurélio, the boteco hand, flanelinha, motoboy, Luz, Sabiá and Dona Bete each ship a street skin, a speaking skin and ten baked distance poses. The named people are staged by the campaign. The bar, tunnel rescue and ledger cameras use Aurélio’s speaking rig. The three errand keepers use theirs across their counters. Each speaking rig has five vowel shapes, both eyelids and five expressions. During these conversations the mouth follows the level of the playing recording. Muted lines use a timed mouth motion.
+Aurélio, the boteco hand, flanelinha, motoboy, Luz, Sabiá and Dona Bete each ship a street skin, a speaking skin and ten baked distance poses. The venue staff play their own errand lines. Luz works the kitchen pass at Farol do Lido, Gil receives the radio at the kerb, and the courier takes the tins at Quiosque da Volta. Sabiá and Bete work at their benches on Nossa Senhora de Copacabana and Aires Saldanha. Crew called to Bete’s loading bay leave their counters for the muster. The bar, tunnel rescue and ledger cameras use Aurélio’s speaking rig. The three errand keepers use theirs across their counters. Each speaking rig has five vowel shapes, both eyelids and five expressions. During these conversations the mouth follows the level of the playing recording. Muted lines use a timed mouth motion.
 
 Run `make check-rival-cast PORT=4511` against the dev server for the counter, close-up, three errands, tunnel, van muster and east stair. The check interrupts one close-up download, exercises both muster sizes, and samples the walk and expression bindings on each speaking rig.
+
+## Coronel Bastos · December 3
+
+The station loads `chief` in dress uniform. The raid wardrobe ID is `chief-tactical`. Each is a self-contained speaking skin with idle, walk and jog baked on its own humanoid rig. Meshy 7.1 generated both outfits from the owner's front T-poses. The tactical collar was fitted around the dress head in Blender so both share its shape, glasses, moustache and albedo. The facial rig uses the dress landmarks and a 42 mm dental arch inset 13 mm from the lip seam. The private Meshy input manifest records both generations and both rigs.
+
+The cell cameras use the story cast's head and eye aiming. The nine cell takes drive jaw opening from their recorded amplitude at 25 Hz, including when sound is disabled. Ferraz handles the desk and Bastos appears for his deal at the bars.

@@ -1,4 +1,5 @@
 import * as T from "three/webgpu";
+import {sitLift} from "../client/cast-person";
 import {exhibit} from "./evidence-art";
 import {compoundGate, eastGate, mark} from "./coruja-set";
 import type {CampaignContext, MissionAction} from "./types";
@@ -38,7 +39,7 @@ export function ridgeWarning(){
       set.box(0x603c26,0,.48,-.72,.5,.12,.5);
       set.box(0x603c26,0,.83,-.96,.5,.75,.1);
       for(const x of [-.19,.19])for(const z of [-.9,-.53])set.box(0x382820,x,.21,z,.08,.45,.08);
-      const leo=set.actor("leo",0,-.65,0);leo.pose="seat";leo.forced=true;
+      const leo=set.actor("leo",0,-.65+sitLift,0);leo.pose="seat";leo.forced=true;
       for(const x of [-.25,.25])set.cylinder(0x6a5540,x,.61,-.67,.055,.055,.16).rotation.z=Math.PI/2;
       const tome=set.actor("tome",1.05,-1.38,-.45);tome.forced=true;tome.face=true;
       set.box(0x3c2e20,-.58,.72,.62,1.3,.1,.75);

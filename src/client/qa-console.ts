@@ -63,8 +63,10 @@ export const testStarts:[string,string][]=[
   ["dawn","Dawn · Nando at the motorcycle"],["crash","The visor at the first bend"],["leads","Choose a lead"],["ridge","Scout Alto da Coruja"],
   ["police","Police · Ferraz at DOPA Posto 6"],["police:cell","Police · the holding cell"],["march","Police · the march"],
   ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · helicopter muster"],["police:raid","Police · door gun at the gate"],["police:yard","Police · courtyard on foot"],
-  ["rival","Rival · Aurélio’s Santa Marta bar"],["rival:suv","Rival · the stalled SUV"],["rival:ledger","Rival · the blue ledger"],
-  ["rival:vans","Rival · the crew vans"],["assault","Rival · the east gate"],
+  ["rival","Rival · Aurélio’s Santa Marta bar"],["rival:envelope","Rival · Luz at Farol do Lido"],
+  ["rival:radio","Rival · Rádios Sabiá on Nossa Senhora"],["rival:return","Rival · Farol delivery kerb"],
+  ["rival:tickets","Rival · Bete’s print shop on Aires Saldanha"],["rival:suv","Rival · the stalled SUV"],["rival:ledger","Rival · the blue ledger"],
+  ["rival:vans","Rival · the vans at Bete’s loading bay"],["assault","Rival · the east gate"],
   ["dispatch","Money · Duda’s first parcel"],["money:last-run","Money · the fourth run"],["buyback","Money · call Tomé"],
   ["money:meeting","Money · pay at the gate"],["courier","Deadline · the last ten minutes"],
 ];

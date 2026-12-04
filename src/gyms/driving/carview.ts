@@ -153,7 +153,7 @@ export class CarView {
     // The passenger: torso, head and a gun arm that come out of the right-hand window.
     if(cityPassenger){
       const person=new CastPerson(cityPassenger,"passenger",this.passenger);
-      person.pose="seat";person.root.rotation.y=Math.PI;person.root.position.y=-.85;
+      person.pose="seat";person.root.rotation.y=Math.PI;person.root.position.y=-.4;
       const gun=new THREE.Mesh(new THREE.BoxGeometry(.045,.13,.2),steel);
       gun.position.set(.14,.31,-.72);this.passenger.add(gun);
       this.group.addEventListener("removed",()=>person.dispose());

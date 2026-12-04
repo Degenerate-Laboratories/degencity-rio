@@ -46,7 +46,7 @@ export function createJobs(scene:T.Scene,hooks:{
   saved():void;
   /** The player's own look: a giver wearing it stands in another. */
   look():string;
-  /** The view, for the pointer at the top of it. */
+  /** The view, for the discreet waypoint pointer over the radar. */
   camera:T.PerspectiveCamera;
   campaignTarget?():{at:Spot;text:string;color:number;worldMarker?:boolean}|null|undefined;
 }){
@@ -86,7 +86,7 @@ export function createJobs(scene:T.Scene,hooks:{
   const chevrons=new T.InstancedMesh(new T.ShapeGeometry(arrow).rotateX(Math.PI/2),chevronMat,CHEVRONS);
   chevrons.frustumCulled=false;chevrons.count=0;chevrons.renderOrder=3;group.add(chevrons);
   const m4=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),pos=new T.Vector3(),one=new T.Vector3(1.4,1,1.4);
-  // A compact heading pointer near the top edge, sized relative to the current lens.
+  // The pointer: a discreet 3D arrow floating over the bottom-left radar, turned toward the next waypoint and drawn over everything.
   const over={transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false};
   const capMat=new T.MeshBasicMaterial(over),sideMat=new T.MeshBasicMaterial(over);
   const pointerShape=new T.Shape([[0,1.15],[.8,.2],[.32,.2],[.32,-.95],[-.32,-.95],[-.32,.2],[-.8,.2]].map(([x,y])=>new T.Vector2(x,y)));
@@ -96,18 +96,37 @@ export function createJobs(scene:T.Scene,hooks:{
   // A dark rim under it, so it reads against a sunlit wall as well as the sky.
   const rim=new T.Mesh(pointer.geometry,new T.MeshBasicMaterial({...over,color:0x111111,opacity:.7}));
   rim.scale.set(1.16,1,1.16);rim.position.set(0,-.05,-.04);rim.frustumCulled=false;rim.renderOrder=998;pointer.add(rim);
-  const view=new T.Vector3(),viewUp=new T.Vector3(),flat=new T.Vector3(),face=new T.Vector3(),tilt=new T.Quaternion(),turn=new T.Quaternion();
+  const radarEl=typeof document!=="undefined"?document.getElementById("radar"):null;
+  const view=new T.Vector3(),viewRight=new T.Vector3(),viewUp=new T.Vector3(),flat=new T.Vector3();
+  const rayDir=new T.Vector3(),rayRight=new T.Vector3(),rayUp=new T.Vector3(),rayNeg=new T.Vector3();
+  const rayBasis=new T.Matrix4(),tilt=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),.92),turn=new T.Quaternion();
   function aimPointer(from:Spot,to:Spot,color:number){
     const cam=hooks.camera;
-    view.set(0,0,-1).applyQuaternion(cam.quaternion);viewUp.set(0,1,0).applyQuaternion(cam.quaternion);
-    const halfHeight=7*Math.tan(T.MathUtils.degToRad(cam.getEffectiveFOV())/2);
-    pointer.position.copy(cam.position).addScaledVector(view,7).addScaledVector(viewUp,halfHeight*.82);
-    // Turned in the ground plane toward the waypoint, then tipped 55° toward the viewer so its face reads.
-    turn.setFromAxisAngle(up,Math.atan2(-(to.x-from.x),-(to.z-from.z)));
-    flat.set(view.x,0,view.z);if(flat.lengthSq()<1e-6)flat.set(0,0,-1);flat.normalize();
-    tilt.setFromUnitVectors(up,face.copy(up).multiplyScalar(Math.cos(.96)).addScaledVector(flat,-Math.sin(.96)).normalize());
-    pointer.quaternion.copy(tilt).multiply(turn);
-    pointer.scale.setScalar(halfHeight*.066);
+    view.set(0,0,-1).applyQuaternion(cam.quaternion);
+    viewRight.set(1,0,0).applyQuaternion(cam.quaternion);
+    viewUp.set(0,1,0).applyQuaternion(cam.quaternion);
+    const viewW=Math.max(1,window.innerWidth||1280),viewH=Math.max(1,window.innerHeight||720);
+    const rect=radarEl?.getBoundingClientRect();
+    const sx=rect&&rect.width>0?rect.left+rect.width*.5:98;
+    const sy=rect&&rect.height>0?rect.top-26:viewH-163;
+    const ndcX=(sx/viewW)*2-1,ndcY=1-(sy/viewH)*2,dist=5;
+    const halfH=dist*Math.tan(T.MathUtils.degToRad(cam.fov*.5))/(cam.zoom||1),halfW=halfH*cam.aspect;
+    // Placed in world space on the screen ray above the radar, then aligned to that ray so corner perspective never skews it.
+    pointer.position.copy(cam.position).addScaledVector(view,dist).addScaledVector(viewRight,ndcX*halfW).addScaledVector(viewUp,ndcY*halfH);
+    rayDir.subVectors(pointer.position,cam.position).normalize();
+    rayRight.crossVectors(rayDir,viewUp).normalize();
+    rayUp.crossVectors(rayRight,rayDir);
+    rayBasis.makeBasis(rayRight,rayUp,rayNeg.copy(rayDir).negate());
+    flat.set(view.x,0,view.z);
+    if(flat.lengthSq()<1e-6)flat.set(viewUp.x,0,viewUp.z);
+    if(flat.lengthSq()<1e-6)flat.set(0,0,-1);
+    flat.normalize();
+    const dx=to.x-from.x,dz=to.z-from.z;
+    const fwd=dx*flat.x+dz*flat.z,right=dx*-flat.z+dz*flat.x;
+    turn.setFromAxisAngle(up,Math.atan2(-right,fwd));
+    pointer.quaternion.setFromRotationMatrix(rayBasis).multiply(tilt).multiply(turn);
+    const pxToWorld=(2*halfH)/viewH;
+    pointer.scale.setScalar(16*pxToWorld*(1+.04*Math.sin(time*4)));
     capMat.color.setHex(color);sideMat.color.setHex(color).multiplyScalar(.42);
     pointer.visible=true;
   }
