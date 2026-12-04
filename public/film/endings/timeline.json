@@ -196,7 +196,12 @@
           "id": "ransom-embrace",
           "start": 21.02,
           "end": 23.02,
-          "action": "Léo closes both arms around Farofa at the gate."
+          "action": "Léo closes both arms around Farofa at the gate.",
+          "clip": {
+            "src": "clips/ransom-embrace.mp4",
+            "at": 0,
+            "length": 2.0
+          }
         },
         {
           "id": "ransom-offer",

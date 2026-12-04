@@ -217,3 +217,5 @@ Game files: src/client/assets/crowd/chief.rioped, src/client/assets/crowd/chief-
 Fetch ending dialogue, film/endings/audio/ransom-5817cf22825cabd1.ogg. Léo, Luana and Tomé use the project’s selected ElevenLabs cast. Narration uses Manoel Lopes from the ElevenLabs shared voice library. The pool ambience reuses the game’s ElevenLabs baile crowd effect. Performances commissioned under the owner’s ElevenLabs account for use in the game. https://elevenlabs.io/terms-of-use
 
 “Two bowls” (public/music/ending-ransom.ogg), original DegenCity Rio instrumental. Generated December 4, 2026 with ElevenLabs Music v2.5 under the Creator plan for commercial indie-game synchronization. https://elevenlabs.io/music-terms
+
+Fetch action inserts (film/endings/clips/ransom-handover.mp4, ransom-release.mp4 and ransom-embrace.mp4). Original Alto da Coruja game-camera frames with the fictional campaign cast. Edited with Qwen-Image-Edit-2509 (Apache 2.0) and animated on the owner’s Beast with Sulphur-3. Generated for this game on December 4, 2026. https://huggingface.co/Qwen/Qwen-Image-Edit-2509
