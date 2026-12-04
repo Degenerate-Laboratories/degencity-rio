@@ -322,3 +322,7 @@ check-crew-sheets:
 .PHONY: crew-review
 crew-review:
 	python3 scripts/check-crew-sheets.py --write-review
+
+.PHONY: check-music
+check-music:
+	node scripts/check-music.mjs "$(BASE)" $(ARGS)
