@@ -109,6 +109,7 @@ Coastal, wind, forest and bird recordings from Freesound, CC0 1.0: 33 local Opus
 Every recording, author and source is listed in sound/coast/CREDITS.txt beside the game.
 Prologue voices: synthetic voices designed from text descriptions and spoken with ElevenLabs (Voice Design, Eleven v4), bundled as recordings. No real person's voice is used.
 Prologue films (film/): made from frames rendered in this game and animated with the Sulphur-3 (MiniMax H3) video model.
+DOPA interview insert (film/cutscenes/dopa-plant.mp4), 4 December 2026. Original game cast and Posto 6 interview cameras captured in Chrome. The packet reveal uses Qwen-Image-Edit-2509 (Apache 2.0), animated from two keyframes with Sulphur-3 on the owner’s Beast for this game. https://huggingface.co/Qwen/Qwen-Image-Edit-2509
 Prologue faces (sound/story/faces.u8): mouth curves solved from each line's recording with NVIDIA Audio2Face-3D (Claire, v2.3.1).
 Farofa's barks: "Dog barking mono" by Brandon Morris, OpenGameArt.org, CC0 1.0 (sound/home/CREDITS.txt).
 
