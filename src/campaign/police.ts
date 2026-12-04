@@ -125,23 +125,23 @@ export function createPoliceRoute(): MissionRoute {
         advance(c,Step.Deal);
       });
       // ponytail: the pitch plays at the bars first; the take/refuse choice opens only after it (flag dealHeard).
-      case Step.Deal:if(!ctx.state.flags.dealHeard)return action(cell,"Go to the bars · hear Ferraz out",c=>{
+      case Step.Deal:if(!ctx.state.flags.dealHeard)return action(cell,"Go to the bars · hear the chief out",c=>{
         c.state.flags.dealHeard=true;
-        cut(c,"cell-ferraz");
-        c.say("Ferraz","Forty grams. That’s eight years, Léo, if I write it down.");
+        cut(c,"cell-chief");
+        c.say("Coronel Bastos","Forty grams. That’s eight years, Léo, if I write it down.");
         cut(c,"cell-leo");
         c.say("Léo","You won’t write it down. You want something.");
-        cut(c,"cell-ferraz");
-        c.say("Ferraz","Tomorrow the kiosk owners march from Posto 4. The Marcha Maré Cheia. Forty people in red shirts behind a drum truck, shouting about licences.");
-        c.say("Ferraz","Their organiser, Ícaro Salgueiro, keeps a blue folder. Who paid, who collected, which Sundays. I want to know what’s in it before the newspapers do.");
-        c.say("Ferraz","Wear the shirt, walk with them, keep the recorder running. Bring me the folder and the packet goes back in the drawer. Then we go up that hill together.");
+        cut(c,"cell-chief");
+        c.say("Coronel Bastos","Tomorrow the kiosk owners march from Posto 4. The Marcha Maré Cheia. Forty people in red shirts behind a drum truck, shouting about licences.");
+        c.say("Coronel Bastos","Their organiser, Ícaro Salgueiro, keeps a blue folder. Who paid, who collected, which Sundays. I want to know what’s in it before the newspapers do.");
+        c.say("Coronel Bastos","Wear the shirt, walk with them, keep the recorder running. Bring me the folder and the packet goes back in the drawer. Then we go up that hill together.");
         cut(c,"cell-leo");
         c.say("Léo","And if I say no?");
-        cut(c,"cell-ferraz");
-        c.say("Ferraz","Then you stay a man with forty grams in his pocket, and Tomé keeps the girl. Think it over.");
+        cut(c,"cell-chief");
+        c.say("Coronel Bastos","Then you stay a man with forty grams in his pocket, and Tomé keeps the girl. Think it over.");
         release(c);
       });
-      return action(cell,"Take Ferraz’s recorder and red shirt",c=>{
+      return action(cell,"Take the chief’s recorder and red shirt",c=>{
         logDecision(c.state,"police:deal","Accepted the recorder");
         cut(c,"cell-leo");
         c.say("Léo","Give me the shirt. You can have it back when I’m done. I want my family.");
@@ -208,7 +208,7 @@ export function createPoliceRoute(): MissionRoute {
         logDecision(c.state,"police:search","Walked out");c.wanted?.(3);c.say("Pinho","Walking out? We’ll find you before you find her.");
         c.say("Nando","Then forget Ferraz. I’ve still got Aurélio’s number.");closeFile(c);
       })];
-      case Step.Deal:return !ctx.state.flags.dealHeard?[]:[action(cell,"Refuse the deal · lose three more hours",c=>{
+      case Step.Deal:return !ctx.state.flags.dealHeard?[]:[action(cell,"Refuse the chief’s deal · lose three more hours",c=>{
         logDecision(c.state,"police:deal","Refused the deal");c.state.minutes+=180;c.say("Léo","Keep the recorder. If this is your idea of help, open the door.");
         c.say("Pinho","Three hours later and still a comedian. Out.");closeFile(c);c.travel(stationExit);
       })];

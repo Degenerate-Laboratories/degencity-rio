@@ -43,7 +43,9 @@ function stationSet(ctx:CampaignContext){
   const w=serviceWindow;
   const removePane=ctx.staticBox?.({x:policeStation.x+w.x,y:built.group.position.y+w.y,z:policeStation.z+w.z},
     {x:w.width,y:w.height,z:w.depth});
-  const staff=[actor(built.group,"ferraz",-2.15,.08,-.1,0),actor(built.group,"police-1",-2.73,.08,-3.98,.50)];
+  // ponytail: the chief (Coronel Bastos) stands in on the police-2 skin until his Meshy model lands; he shows only in his shots.
+  const staff=[actor(built.group,"ferraz",-2.15,.08,-.1,0),actor(built.group,"police-1",-2.73,.08,-3.98,.50),actor(built.group,"police-2",1.85,.08,.25,Math.PI,"idle",3)];
+  staff[2].root.visible=false;
   // Léo's stand-in for the station's scenes; the player's own body is hidden in first person.
   const leo=actor(built.group,"leo",0,.08,0,0);leo.root.visible=false;leo.forced=true;
   function dispose(){removePane?.();staff.forEach(p=>p.dispose());leo.dispose();door.dispose();built.dispose();}
@@ -214,7 +216,7 @@ export function createPoliceWorld(){
     }
   }
   /** The station's dialogue scenes: who stands where, and the camera, in the station's own metres. */
-  const marks:Record<string,{leo?:[number,number,number,Pose?];ferraz?:[number,number,number,Pose?];pinho?:[number,number,number,Pose?];
+  const marks:Record<string,{leo?:[number,number,number,Pose?];ferraz?:[number,number,number,Pose?];pinho?:[number,number,number,Pose?];chief?:[number,number,number,Pose?];
     from:[number,number,number];to:[number,number,number]}>={
     // At the counter: Léo in front of the glass, Ferraz behind it.
     "desk-wide":{leo:[-2,1.9,Math.PI],ferraz:[-2.15,-.1,0],from:[.4,2.15,3.4],to:[-2.1,1.25,.9]},
@@ -228,30 +230,30 @@ export function createPoliceWorld(){
     "room-caught":{leo:[-2.95,-2.45,Math.PI/2],pinho:[-2.35,-2.45,-Math.PI/2],from:[-2.6,1.5,-4.25],to:[-2.65,1.25,-2.45]},
     "room-door":{leo:[-2.95,-2.45,Math.PI/2],pinho:[-2.35,-2.6,-Math.PI/2],ferraz:[-1.25,-2.85,-Math.PI/2],from:[-3.45,1.6,-3.45],to:[-1.6,1.45,-2.7]},
     // The deal through the bars of cell 01.
-    "cell-ferraz":{leo:[2.15,-1.45,0],ferraz:[1.85,.25,Math.PI],from:[1.2,1.6,-2.25],to:[1.85,1.55,.25]},
-    "cell-leo":{leo:[1.85,-1.45,0],ferraz:[1.55,.25,Math.PI],from:[2.6,1.62,1.1],to:[1.85,1.5,-1.45]},
+    "cell-chief":{leo:[2.15,-1.45,0],chief:[1.85,.25,Math.PI],from:[1.2,1.6,-2.25],to:[1.85,1.55,.25]},
+    "cell-leo":{leo:[1.85,-1.45,0],chief:[1.55,.25,Math.PI],from:[2.6,1.62,1.1],to:[1.85,1.5,-1.45]},
   };
-  const home:[number,number,number][]=[[-2.15,-.1,0],[-2.73,-3.98,.5]];
+  const home:[number,number,number][]=[[-2.15,-.1,0],[-2.73,-3.98,.5],[1.85,.25,Math.PI]];
   function stationShot(ctx:CampaignContext,name:string){
     station??=stationSet(ctx);
-    const m=marks[name],o=station.built.group.position,[ferraz,pinho]=station.staff,leo=station.leo;
+    const m=marks[name],o=station.built.group.position,[ferraz,pinho,chief]=station.staff,leo=station.leo;
     const put=(p:CastPerson,at:[number,number,number,Pose?]|undefined,i:number)=>{
       const [x,z,yaw,pose]=at??[...home[i],undefined];
       p.root.position.set(x,.08,z);p.root.rotation.y=yaw;p.pose=pose??"idle";p.face=true;
       // The one the camera is on talks; the others listen. A held pose (hands up) plays as itself.
       p.gesture=pose&&pose!=="seat"?undefined:name.endsWith(talker(p))?"talk":"idle";
     };
-    const talker=(p:CastPerson)=>p===leo?"-leo":p===ferraz?"-ferraz":"-pinho";
-    put(ferraz,m.ferraz,0);put(pinho,m.pinho,1);
+    const talker=(p:CastPerson)=>p===leo?"-leo":p===ferraz?"-ferraz":p===chief?"-chief":"-pinho";
+    put(ferraz,m.ferraz,0);put(pinho,m.pinho,1);put(chief,m.chief,2);chief.root.visible=!!m.chief;
     leo.root.visible=!!m.leo;if(m.leo)put(leo,m.leo,0);
-    const cast=[leo,ferraz,pinho];
+    const cast=[leo,ferraz,pinho,chief];
     ctx.shot({x:o.x+m.from[0],y:o.y+m.from[1],z:o.z+m.from[2]},{x:o.x+m.to[0],y:o.y+m.to[1],z:o.z+m.to[2]},90,
       ()=>cast.every(p=>!p.root.visible||p.actor)?"ready":cast.some(p=>p.failedLoads)?"failed":"loading");
   }
   /** Ends a station scene: the staff back at their posts, the stand-in gone, the player's camera back. */
   function stationRelease(ctx:CampaignContext){
     if(station){
-      station.leo.root.visible=false;
+      station.leo.root.visible=false;station.staff[2].root.visible=false;
       station.staff.forEach((p,i)=>{const [x,z,yaw]=home[i];p.root.position.set(x,.08,z);p.root.rotation.y=yaw;p.pose="idle";p.gesture=undefined;});
     }
     ctx.endShot?.();

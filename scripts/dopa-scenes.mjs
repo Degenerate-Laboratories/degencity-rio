@@ -13,7 +13,7 @@ try{
   await field.fill("cop1");await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();
   await page.waitForFunction(()=>window.__campaign?.objective());
   let n=0;
-  for(const label of ["Show Ferraz","Give your statement","Read the evidence","Go to the bars","Take Ferraz"]){
+  for(const label of ["Show Ferraz","Give your statement","Read the evidence","Go to the bars","Take the chief"]){
     await page.evaluate(()=>{const c=window.__campaign,o=c.objective();c.ctx.travel({...o.at,name:"x"},0);});
     await page.waitForTimeout(2500);
     const got=await page.evaluate(()=>{const c=window.__campaign,o=c.objective();o.use(c.ctx);return o.label;});
