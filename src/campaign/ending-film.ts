@@ -154,7 +154,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
           if (currentVideo===src && error.name!=="AbortError") rejectedClips.add(src);
         }).finally(()=>{if (currentVideo===src) requestedPlay=false;});
       }
-      visibleClip(clipStarted && !video.ended && !video.seeking);
+      // Keep the last decoded frame on screen while seeking or waiting for the cut.
+      visibleClip(clipStarted);
     } else {
       if (!video.paused) video.pause();
       if (clipVisible) visibleClip(false);

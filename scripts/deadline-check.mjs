@@ -25,17 +25,23 @@ try {
   });
   await page.addInitScript(()=>{
     window.presentations={};window.scoreStarts=[];
+    const observedVideos=new WeakSet();
     document.addEventListener("playing",event=>{
       if(!(event.target instanceof HTMLVideoElement))return;
       const video=event.target,src=new URL(video.currentSrc).pathname;
       const dialog=video.closest(".ending-film");
       if(!dialog)return;
-      const frames=window.presentations[src]??={scene:dialog.dataset.scene,cueTime:window.soundtrack?.currentTime,playing:0,frames:0,visibleFrames:0,lastTime:0};
+      const frames=window.presentations[src]??={scene:dialog.dataset.scene,cueTime:window.soundtrack?.currentTime,duration:video.duration,playing:0,frames:0,visibleFrames:0,lastTime:0};
       frames.playing++;
+      // One callback per video element, including after a rebuffer or source change.
+      if(observedVideos.has(video))return;
+      observedVideos.add(video);
       const count=(_,frame)=>{
-        if(!video.currentSrc.endsWith(src)||video.paused||video.ended)return;
-        frames.frames++;frames.lastTime=frame.mediaTime;
-        if(!video.hidden && dialog.dataset.medium==="clip")frames.visibleFrames++;
+        const take=video.currentSrc && window.presentations[new URL(video.currentSrc).pathname];
+        if(take && !video.paused && !video.ended){
+          take.frames++;take.lastTime=frame.mediaTime;
+          if(!video.hidden && dialog.dataset.medium==="clip")take.visibleFrames++;
+        }
         video.requestVideoFrameCallback(count);
       };
       video.requestVideoFrameCallback(count);
@@ -105,6 +111,9 @@ try {
     }else{
       const take=playback[src];
       assert.equal(take?.scene,scene.id);
+      assert.ok(Math.abs(take.duration-scene.clip.length)<.05,"Edit length disagrees with the MP4 for "+src);
+      assert.ok(scene.clip.length>=8,src+" cuts the action short");
+      if(scene.id==="deadline-flash")assert.equal(scene.clip.length,10,"The kiosk blast must run ten seconds");
       assert.ok(Math.abs(take.cueTime-scene.start-scene.clip.at)<.65,src+" started late");
       assert.ok(take.playing>0 && take.visibleFrames>3 && take.lastTime>scene.clip.length-.55,src+" did not present its action");
     }
@@ -114,12 +123,12 @@ try {
   const times=[
     ["clock",1,"kiosk"],["clock",5.8,"leo-on-phone"],["clock",9.6,"nando-waits"],["ten",.6,"ten"],
     ["arrival",.55,"crew"],["arrival",2,"ask"],["arrival",4.85,"answer"],["look",.4,"recognition"],["notice",.4,"signal"],
-    ["memory",.48,"ball"],["memory",1.68,"laugh"],["memory",2.8,"balcony"],["return",.16,"back-to-bike"],
-    ["flash",1.65,"blast"],["wreck",2.1,"wreck"],["later",1.35,"later"],["party",1.2,"pool-tome"],
+    ["memory",2.0,"ball"],["memory",6.6,"balcony"],["memory",9.25,"laugh"],["return",.4,"back-to-bike"],
+    ["flash",.06,"blast-fade-in"],["flash",1.35,"blast"],["flash",2.45,"airborne"],["flash",3.70,"landing"],["flash",8.6,"smoke"],["flash",9.94,"blast-fade-out"],["later",1.35,"later"],["party",1.2,"pool-tome"],
     ["party",3.12,"pool-luana"],["kennel",1,"farofa"],["fate",1,"luana-fate"],["last",2,"last"],
   ];
   const stills=[];
-  const captures=offline||fallback?times.filter(([scene])=>["look","memory","flash","fate","last"].includes(scene)):times;
+  const captures=offline||fallback?times.filter(([, ,label])=>["recognition","ball","blast","smoke","luana-fate","last"].includes(label)):times;
   for(const [name,at,label] of captures){
     const scene=timeline.scenes.find(s=>s.id==="deadline-"+name);
     // Freeze the observed recording time during this second pass. Chrome can take
@@ -148,6 +157,7 @@ try {
       shade:Number(getComputedStyle(element.querySelector(".ef-fade")).opacity),
       speaker:element.querySelector(".ef-caption b").textContent,caption:element.querySelector(".ef-caption span").textContent,
     }),label));
+    if(scene.clip)assert.equal(stills.at(-1).medium,fallback?"world":"clip",label+" used the wrong picture");
     await page.screenshot({path:output+"/"+label+".jpg"});
     assert.equal(await film.getAttribute("data-scene"),scene.id);
     await film.locator('[data-control="play"]').click();
@@ -158,6 +168,9 @@ try {
   assert.equal(fate.caption,"Luana stayed on the hill. She never asked what happened at the kiosk.");
   assert.equal(fate.shade,1);
   if(!offline&&!fallback){
+    for(const label of ["blast-fade-in.jpg","blast-fade-out.jpg"]){
+      assert.ok(stills.find(s=>s.still===label).shade>.7,label+" must pass through black");
+    }
     assert.equal(stills.find(s=>s.still==="leo-on-phone.jpg").caption,"It's not enough, Nando. I counted it three times.");
     assert.equal(stills.find(s=>s.still==="later.jpg").caption,"After they buried Léo, Nando hung his key by the door. It’s still there.");
   }

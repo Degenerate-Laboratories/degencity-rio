@@ -111,7 +111,8 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
       }
     }
     for(const p of cast.values()){p.root.visible=false;p.forced=false;}
-    const burnt=name==="wreck";
+    // The failed-video fallback reaches the same aftermath as the filmed landing.
+    const burnt=name==="flash" && t>=3.7;
     bike.visible=!pool&&!burnt;wreck.visible=fire.group.visible=burnt;
     signal.visible=indicator.visible=!pool&&!burnt&&name!=="clock";
     key.position.set(pool?-8:-1.8,3.1,pool?-9:6.6);

@@ -227,6 +227,7 @@ Game files under public/music/: raid-flight.ogg, raid-relief.ogg, ending-deadlin
 The Courier · Léo and the Narrator
 Recorded in English with Léo’s project-selected ElevenLabs cast voice and the Narrator’s Manoel Lopes voice from the ElevenLabs Voice Library, 4 December 2026.
 Project-authorized ElevenLabs subscription output. https://elevenlabs.io/terms-of-use
+The balcony wind and distant surf in this mix use Félix Blume’s palm recording (https://freesound.org/s/384550/) and chris_dagorne’s coastal recording (https://freesound.org/s/426074/), both CC0 1.0. Project source files are public/sound/coast/palms.ogg and public/sound/coast/surf_far.ogg.
 Game file: public/film/endings/audio/deadline-copa.ogg
 
 The empty seat · The Courier

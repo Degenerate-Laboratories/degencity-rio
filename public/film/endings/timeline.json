@@ -10,7 +10,7 @@
         "at": 0
       },
       "title": "Time runs out",
-      "duration": 58.8121,
+      "duration": 73.4921,
       "audio": "audio/deadline-copa.ogg",
       "lines": [
         {
@@ -51,28 +51,28 @@
         {
           "who": "Narrator",
           "text": "After they buried Léo, Nando hung his key by the door. It’s still there.",
-          "start": 35.5397,
-          "end": 41.3447
+          "start": 50.2197,
+          "end": 56.0247
         },
         {
           "who": "Tomé",
           "text": "Lu! You know this one?",
-          "start": 42.0347,
-          "end": 43.9803,
+          "start": 56.7147,
+          "end": 58.6603,
           "mouth": "0022778ff6531000000000011423686266212579711000000"
         },
         {
           "who": "Luana",
           "text": "I know it.",
-          "start": 44.2203,
-          "end": 45.7403,
+          "start": 58.9003,
+          "end": 60.4203,
           "mouth": "001122358ba88bb87665310044321000000000"
         },
         {
           "who": "Narrator",
           "text": "Luana stayed on the hill. She never asked what happened at the kiosk.",
-          "start": 49.8202,
-          "end": 54.1621
+          "start": 64.5002,
+          "end": 68.8421
         }
       ],
       "scenes": [
@@ -119,47 +119,47 @@
           "id": "deadline-notice",
           "start": 21.9497,
           "end": 22.8997,
-          "action": "Léo catches an amber blink beneath the motorcycle."
+          "action": "Léo catches an amber blink beneath the motorcycle.",
+          "fadeOut": 0.24
         },
         {
           "id": "deadline-memory",
           "start": 22.8997,
-          "end": 26.2597,
-          "action": "For an instant he is home. Farofa wants his ball. Luana laughs on the balcony.",
+          "end": 39.0197,
+          "action": "At home on the balcony, Farofa plays with his ball while Luana and Léo laugh.",
           "clip": {
             "src": "clips/deadline-memory.mp4",
             "at": 0,
-            "length": 3.36
-          }
+            "length": 16.12
+          },
+          "fadeIn": 0.3,
+          "fadeOut": 0.32
         },
         {
           "id": "deadline-return",
-          "start": 26.2597,
-          "end": 26.6397,
-          "action": "Back at the kiosk. The light beneath his bike."
+          "start": 39.0197,
+          "end": 39.8197,
+          "action": "Back at the kiosk. The light beneath his bike.",
+          "fadeIn": 0.18,
+          "fadeOut": 0.18
         },
         {
           "id": "deadline-flash",
-          "start": 26.6397,
-          "end": 30.6397,
-          "action": "The bike erupts. Léo is thrown clear of the fire.",
+          "start": 39.8197,
+          "end": 49.8197,
+          "action": "The bike erupts and throws Léo onto the paving. Flames and smoke rise from the fallen bike.",
           "clip": {
             "src": "clips/deadline-blast.mp4",
             "at": 0,
-            "length": 4
-          }
-        },
-        {
-          "id": "deadline-wreck",
-          "start": 30.6397,
-          "end": 35.1397,
-          "action": "Smoke rises from the burnt bike. Léo lies still as sirens approach.",
-          "fadeOut": 0.77
+            "length": 10.0
+          },
+          "fadeIn": 0.28,
+          "fadeOut": 0.34
         },
         {
           "id": "deadline-later",
-          "start": 35.1397,
-          "end": 41.7947,
+          "start": 49.8197,
+          "end": 56.4747,
           "action": "On black, the narrator remembers Léo.",
           "black": true,
           "cards": [
@@ -171,29 +171,29 @@
         },
         {
           "id": "deadline-party",
-          "start": 41.7947,
-          "end": 47.2302,
+          "start": 56.4747,
+          "end": 61.9102,
           "action": "At Tomé’s hillside home the DJ plays beneath a crowded balcony. Luana stands with the women at the near left edge of the blue pool. From across the water Tomé calls out when he recognizes the song. Luana answers so quietly only the woman beside her turns. Tomé is already dancing. Luana watches the water.",
           "fadeIn": 0.4
         },
         {
           "id": "deadline-kennel",
-          "start": 47.2302,
-          "end": 49.5802,
+          "start": 61.9102,
+          "end": 64.2602,
           "action": "Farofa waits tethered beside the kennel, ears down.",
           "fadeOut": 0.35
         },
         {
           "id": "deadline-fate",
-          "start": 49.5802,
-          "end": 54.6121,
+          "start": 64.2602,
+          "end": 69.2921,
           "action": "On black, the narrator remembers Luana.",
           "black": true
         },
         {
           "id": "deadline-last",
-          "start": 54.6121,
-          "end": 58.8121,
+          "start": 69.2921,
+          "end": 73.4921,
           "action": "At the pool Luana wears the gold chain. She stays by Tomé, watching the water.",
           "fadeIn": 0.35,
           "fadeOut": 0.9

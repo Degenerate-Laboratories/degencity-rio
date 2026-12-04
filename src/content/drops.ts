@@ -53,7 +53,7 @@ export const drops: Drop[] = [
     hook: 'An hour before the deadline, Nando asks Léo where he is. The light under the kiosk roof catches the red paint on his bike.',
     image: {file:'deadline-quiosque.jpg',alt:'Léo and his motorcycle outside the lit promenade kiosk, with Tomé and two of his crew on the wave paving.'},
     stack: ['Three.js', 'Qwen-Image', 'Sulphur-3'],
-    how: ['We shot the call on the same stretch of promenade where Léo brings lunch to the couriers. The counter stays in view an hour later when Tomé walks up. At the pool, Luana’s mouth follows the recorded words and the gold chain catches the light.'],
+    how: ['We shot the call on the same stretch of promenade where Léo brings lunch to the couriers. The counter stays in view an hour later when Tomé walks up. Léo tells Nando the money is short. The ten-second kiosk shot holds through his fall until smoke rises from the bike. After Farofa’s kennel, the narrator speaks over black before we return to Luana at the pool.'],
     broke: ['The ending used to cut away from Léo without showing what happened to his bike. For his last memory we took the camera back to his house. A kitchen chair hid Farofa on the first take, so we moved to the other side of his ball.'],
     links: [], thread: [],
   },
