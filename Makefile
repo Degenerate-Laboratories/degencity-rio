@@ -400,3 +400,11 @@ check-story-repaints:
 .PHONY: check-prologue-door-art
 check-prologue-door-art:
 	node scripts/check-prologue-door-art.mjs "$(BASE)" "$(if $(filter command line,$(origin OUT)),$(OUT),artifacts/prologue-door-art)"
+
+	DEADLINE_PORT=$(PORT) node scripts/deadline-check.mjs $(ARGS)
+
+# Visual review sheets at one-second intervals plus the exact first, middle and final frames.
+.PHONY: check-ending-likeness
+check-ending-likeness: OUT = test-results/ending-likeness
+check-ending-likeness:
+	python3 scripts/check-ending-likeness.py "$(OUT)" $(ARGS)

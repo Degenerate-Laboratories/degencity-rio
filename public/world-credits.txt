@@ -229,7 +229,8 @@ Fetch action inserts (film/endings/clips/ransom-handover.mp4, ransom-release.mp4
 Police raid, pool and helipad action inserts
 DegenCity Rio commissioned these silent shots from frames of its own city, cast and vehicles.
 Source images are in-game Chrome captures. Selected shots use Qwen-Image Edit stills made from those captures. Beast Sulphur-3 generated the motion in ten-second takes.
-Game files: public/film/cutscenes/raid-{gate,yard}.mp4, public/film/cutscenes/pool-{release,cuffs}.mp4 and public/film/endings/clips/police-{cuffs,payment,boarding,kiss,away}.mp4.
+The 4 December 2026 retakes of the arrest, payment, boarding and four pool shots use the in-game cast directly as the image references for Sulphur-3.
+Game files: public/film/cutscenes/raid-{gate,yard}.mp4, public/film/cutscenes/pool-{release,cuffs,lower,fall}.mp4 and public/film/endings/clips/police-{cuffs,payment,boarding,kiss,away}.mp4.
 The helipad dialogue uses the existing Pioneer and ElevenLabs cast. The original Ferraz dog line and the cell and yacht recordings are retained in public/film/endings/audio/police-posto6.ogg.
 George, an ElevenLabs premade voice, performs the Narrator in this mix. Recorded 4 December 2026 under the project-authorized ElevenLabs subscription. https://elevenlabs.io/terms-of-use
 

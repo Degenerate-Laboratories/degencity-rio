@@ -85,8 +85,10 @@ try {
   const frames={};
   for(const [label,id,offset] of photos){
     const scene=cut.scenes.find(s=>s.id===id);
-    await page.waitForFunction(({id,at})=>document.querySelector(".ending-film")?.dataset.scene===id&&document.getElementById("shot-loading").hidden&&window.policeMix.currentTime>=at,{id,at:scene.start+offset});
-    const state=await film.evaluate(f=>{
+    // Pause on the qualifying browser frame. A second automation call can arrive after the cut.
+    const sample=await page.waitForFunction(({id,at})=>{
+      const f=document.querySelector(".ending-film");
+      if(f?.dataset.scene!==id||f.dataset.state!=="playing"||!document.getElementById("shot-loading").hidden||window.policeMix.currentTime<at)return false;
       const musicVolume=window.policeScore?.volume;
       const musicPlaying=window.policeScore && !window.policeScore.paused;
       f.querySelector('[data-control="play"]').click();
@@ -95,7 +97,9 @@ try {
         shade:Number(f.querySelector(".ef-fade").style.opacity),card:f.querySelector(".ef-card:not([hidden])")?.textContent,
         speaker:f.querySelector(".ef-caption:not([hidden]) b")?.textContent,
       };
-    });
+    },{id,at:scene.start+offset});
+    const state=await sample.jsonValue();
+    await sample.dispose();
     assert.equal(state.scene,id);
     if(cards[label]){assert.equal(state.card,cards[label]);assert.equal(state.shade,1);}
     if(id==="police-cell")assert.ok(state.dog);

@@ -1016,7 +1016,7 @@
           "id": "police-cuffs",
           "start": 2.4947,
           "end": 13.1947,
-          "action": "Pinho and two officers cuff Léo. Bastos watches.",
+          "action": "Pinho and an officer turn Léo and cuff his hands behind his back.",
           "clip": {
             "src": "clips/police-cuffs.mp4",
             "at": 0.35,
@@ -1027,7 +1027,7 @@
           "id": "police-bound",
           "start": 13.1947,
           "end": 14.4447,
-          "action": "Léo looks down at the cuffs on his wrists."
+          "action": "Léo stands beside Pinho, his hands cuffed behind his back."
         },
         {
           "id": "police-payday",
@@ -1039,7 +1039,7 @@
           "id": "police-payment",
           "start": 16.8505,
           "end": 27.5505,
-          "action": "Tomé laughs and passes Ferraz an owl-stamped envelope. Notes stick out beneath the words DIA 5.",
+          "action": "Tomé passes Ferraz a plain manila envelope marked “F. – dia 5”. Ferraz thumbs the exposed notes and pockets the envelope.",
           "clip": {
             "src": "clips/police-payment.mp4",
             "at": 0.35,
