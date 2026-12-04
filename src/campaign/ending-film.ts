@@ -234,7 +234,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   function skipAhead() {
     if (!cut) return;
     const t = time(), after = (start: number) => start > t + .05;
-    const to = Math.min(cut.lines.find(l => after(l.start))?.start ?? endTime, cut.scenes.find(s => after(s.start))?.start ?? endTime);
+    const nextCard=shot?.cards?.map(card=>shot!.start+card.at).find(after);
+    const to = Math.min(nextCard ?? endTime, cut.lines.find(l => after(l.start))?.start ?? endTime, cut.scenes.find(s => after(s.start))?.start ?? endTime);
     if (to >= endTime) { done(); return; }
     seek(to);
     paint();
