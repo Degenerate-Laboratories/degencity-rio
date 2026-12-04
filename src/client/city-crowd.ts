@@ -74,7 +74,7 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
           person.pose=p.stance && p.state==="walk"?p.stance:p.mood==="down"?p.ground??"prone":p.sprint&&pace>4?"sprint":p.state==="ride"?"seat":
             p.mood==="brawling"&&!pace?(swing?"punch":"fight"):p.mood==="cowering"?"cower":p.mood==="hiding"&&p.cover?.in?"crouch":p.mood==="handsUp"?"handsUp":p.mood==="filming"?"film":pace>2?"jog":pace>0?"walk":"idle";
           person.speed=pace>0 && p.mood!=="down"?pace/(pace>4?5.5:pace>2?3.1:1.4):1;
-          person.root.position.set(p.x,p.y,p.z);person.root.rotation.set(0,Math.PI-p.heading,0);
+          person.root.position.set(p.x,p.y+(p.state==="ride"?.43:0),p.z);person.root.rotation.set(0,Math.PI-p.heading,0);
         } else if(person.ragdoll){person.health=0;person.pose="idle";}
         else {
           const part=p.parts[0], torso=part?{p:part.translation(),q:part.rotation()}:p.pose[0];

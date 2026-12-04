@@ -22,7 +22,7 @@ function clipFor(pose:Pose,person:CastPerson,actor:Actor) {
   if(person.flinch>0&&person.health>0)return person.react?.clip??["body","hit2","hit3"][v%3];
   if(person.gesture&&actor.has(person.gesture))return person.gesture;
   if(hurt&&(pose==="walk"||pose==="jog"))return pose==="jog"?"injuredRun":"injuredWalk";
-  if(hurt&&(pose==="idle"||pose==="seat"))return "injuredIdle";
+  if(hurt&&pose==="idle")return "injuredIdle";
   // Officers and soldiers carry rifles: never a phone call in a firefight.
   if(person.kind==="officer")switch(pose){
     case "walk":return "rifleWalk";
@@ -45,7 +45,7 @@ function clipFor(pose:Pose,person:CastPerson,actor:Actor) {
     case "handsUp":return "handsUp";
     case "film":return "texting";
     case "dance":return ["samba","samba2","samba3"][v%3];
-    case "seat":return "idle";
+    case "seat":return "sit";
     default:return person.kind==="story"?"idle":person.id.includes("grandma")&&v%2?"old":ambient[v%ambient.length];
   }
 }
