@@ -5,7 +5,7 @@ import { CastPerson } from "../client/cast-person";
 import { createWeaponArt } from "../gyms/combat/weapon-art";
 import type { CampaignContext, Place } from "./types";
 
-export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean };
+export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean; cover?:{x:number;z:number} };
 // The marked outdoor posts cover the yard. The house and Tomé stay for the terrace assault.
 const exposed=new Set(["bell","cars","yard","hall","tower","approach-left","approach-right","roof-lookout"].map(n=>"ridge-"+n));
 export const airDefender=(post:GuardPost)=>!!post.hunt||exposed.has(post.key);
@@ -35,6 +35,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
   // A hunter (the relief from outside) has no post to hold: he keeps closing on Léo.
   const mobile=!post.height; // a man on a roof holds his perch
   let goal:{x:number;z:number}|undefined, down=0, stagger=0, lost=0, recoil=0;
+  let leavingCover=false, shelter=0;
   function update(ctx:CampaignContext,dt:number,active:boolean,alert:boolean,blocked:(x:number,z:number,r:number)=>boolean) {
     const air=ctx.raidTargets;
     marker.visible=!!air && active && p.health>0;
@@ -55,17 +56,29 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
       if(mobile&&(post.hunt||Math.hypot(x-post.x,z-post.z)<14)&&!blocked(x,z,.35)&&Math.abs(ctx.ground(x,z)-at.y)<.5)goal={x,z};
     };
     wait-=dt;
+    if(shelter>0){
+      shelter-=dt;p.pose="duck";p.gesture=undefined;
+      if(shelter<=0){goal=post;leavingCover=true;}
+      return true;
+    }
     if(hit){stagger=.4;move(r<7?-2:0);}
     if(stagger>0){stagger-=dt;recoil=0;p.pose="duck";p.gesture=undefined;return true;}
     if(recoil>0){ // let the shot be seen, then get his head down or find a new angle
       recoil-=dt;
-      if(recoil<=0){if(Math.random()<.5)down=.8+Math.random()*.9;else move(r>16?2:r<6?-2:0);}
+      if(recoil<=0){
+        if(post.cover&&Math.hypot(at.x-post.x,at.z-post.z)<7&&!leavingCover)goal=post.cover;
+        else if(Math.random()<.5)down=.8+Math.random()*.9;else move(r>16?2:r<6?-2:0);
+        leavingCover=false;
+      }
       return true;
     }
     if(goal){
       const gx=goal.x-at.x,gz=goal.z-at.z,g=Math.hypot(gx,gz),step=Math.min(g,dt*3.6);
       // Stop at a wall, and at anything that would lift him onto a roof or drop him off a deck.
-      if(g<.2||blocked(at.x+gx/g*.5,at.z+gz/g*.5,.3)||Math.abs(ctx.ground(at.x+gx/g*step,at.z+gz/g*step)-at.y)>.5){goal=undefined;wait=Math.max(wait,.4);}
+      if(g<.2||blocked(at.x+gx/g*.5,at.z+gz/g*.5,.3)||Math.abs(ctx.ground(at.x+gx/g*step,at.z+gz/g*step)-at.y)>.5){
+        if(goal===post.cover&&g<.2){shelter=1.1;p.pose="duck";p.gesture=undefined;goal=undefined;return true;}
+        goal=undefined;wait=Math.max(wait,.4);
+      }
       else{
         at.x+=gx/g*step;at.z+=gz/g*step;at.y=ctx.ground(at.x,at.z);
         p.root.rotation.y=Math.atan2(gx,gz);p.pose="runGun";p.gesture=undefined;return true;

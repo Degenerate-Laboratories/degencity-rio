@@ -23,7 +23,7 @@ import {createClues, crashSite, openingKerb, dudaStand, inspectCrash, clueLeads,
 
 const routes:Record<Track,{name:string;about:string}>={
   police:{name:"Go to the police",about:"Show the gold at the DOPA station at Posto 6. Ask Capitão Ferraz for help."},
-  rival:{name:"Talk to the other gang",about:"Find Seu Aurélio at his bar on the Tabajaras road."},
+  rival:{name:"Talk to the other gang",about:"Find Seu Aurélio at his bar on Rua Jupira in Santa Marta."},
   money:{name:"Work for yourself",about:"Earn R$ 100,000 and buy Luana and Farofa back."},
 };
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save"> & {
@@ -230,7 +230,7 @@ export function startCampaign(h:Hooks) {
   function brief(){
     state().opening="routes";
     note("Nando’s spare pick","Nando left his spare pick with the bike. Check the shutter at Ferragem Riachuelo.");
-    note("Three leads","Ferraz at Posto 6, Aurélio on the Tabajaras road, or Duda at Farol do Lido.");
+    note("Three leads","Ferraz at Posto 6, Aurélio on Rua Jupira in Santa Marta, or Duda at Farol do Lido.");
     h.write();choices();
   }
   function findVisor(){
@@ -284,7 +284,7 @@ export function startCampaign(h:Hooks) {
     if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
-      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0&&!lines.length)h.caption("","");}
+      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0)h.caption("","");}
       // Cues between lines run in order; one that has not called done yet holds the lines behind it.
       while(talking<=0&&!holding&&lines[0]?.run){
         const {run}=lines.shift() as {run:(done:()=>void)=>void};
@@ -375,6 +375,7 @@ export function startCampaign(h:Hooks) {
     get ridingCableLine(){return gondolaActive(ctx);},
     get sightseeing(){return gondola.sightseeing;},
     gondolaWalk:gondola.canWalk,
+    roadUsers(out:{x:number;y:number;z:number}[]){for(const s of systems)s.roadUsers?.(out);},
     blocks:(x:number,z:number,r:number)=>systems.some(s=>s.blocks?.(x,z,r)),
     heightAt(x:number,z:number,from?:number){
       const deck=gondola.heightAt(x,z);if(deck!==undefined)return deck;

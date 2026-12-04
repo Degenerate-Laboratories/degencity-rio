@@ -1,3 +1,5 @@
+import {aurelioBar,nearBoteco} from "../campaign/rival-places";
+import {kerbParking,rivalParking} from "../campaign/motorcycle-parking";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
 import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
@@ -17,6 +19,7 @@ import {atStationEntrance,baseStationHeight,mountainStationName} from "../world/
 import {compoundLocation,raidMusterStreet} from "../campaign/place-names";
 import {muster} from "../campaign/police-places";
 import {region} from "../world/regional";
+import {BORE} from "../world/road-grade";
 import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
 import {rewindEntries,resetQuestHistory} from "./quest-replay";
@@ -175,9 +178,8 @@ function updateShotCover(){
 function parkBike(at=save.campaign?.bikePlace??{x:-1443.25,z:3426.82,yaw:1.515}){
   fleet?.parkBike({...at,y:groundHeightAt(at.x,at.z)});
 }
-function relocate(at:Place,yaw=dawn.yaw){
+function relocate(at:Place,yaw=dawn.yaw,bike=fleet?.bike??save.campaign?.bikePlace){
   const foot={...at,yaw},car={x:at.x+22,z:at.z+18,yaw};
-  const bike=fleet?.bike??save.campaign?.bikePlace;
   storyWorld().moveTo(foot,car);parkBike(bike);
 }
 function beginMissions(resuming=false){
@@ -189,7 +191,7 @@ function beginMissions(resuming=false){
     wallet.cash=40;showCash(0);store();
   }
   const state=save.campaign;
-  if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw);if(save.stars)heat?.restore(save.stars);}
+  if(resuming){const last=state.lastPlace??dawn;relocate(last,last.yaw,state.bikePlace);if(save.stars)heat?.restore(save.stars);}
   pillion??=openingPassenger(scene,region);
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
@@ -204,15 +206,10 @@ function beginMissions(resuming=false){
     notice:text=>hudView.toast(text),caption:(who,text,channel)=>{el("subtitles").textContent=text?(channel?"["+channel+"] ":"")+who.toUpperCase()+" · "+text:"";return playCampaignVoice(who,text,ambience.enabled);},
     bike:()=>fleet?.bike?{x:fleet.bike.x,z:fleet.bike.z,name:"Léo’s motorcycle"}:undefined,
     dropOff(at){
-      const road=region.nearbyRoad(at.x,at.z,true),seg=road.s;
-      if(!seg)return;
-      const dx=seg.b[0]-seg.a[0],dz=seg.b[1]-seg.a[1],yaw=Math.atan2(dx,-dz);
-      const x=seg.a[0]+dx*road.t,z=seg.a[1]+dz*road.t;
-      // Leave the bike on the approached side so the player can mount it after the meeting.
-      const side=((at.x-x)*dz-(at.z-z)*dx>=0?1:-1)*Math.max(0,seg.road.width/2-1.1)/seg.length;
-      const parked={x:x+dz*side,z:z-dx*side,yaw};
-      if(Math.hypot(parked.x-at.x,parked.z-at.z)<2.5){parked.x-=3.4*dx/seg.length;parked.z-=3.4*dz/seg.length;}
-      relocate(at,yaw);parkBike(parked);state.lastPlace={...at,yaw};store();
+      const parked=state.track==="rival"||nearBoteco(at.x,at.z)?rivalParking(at,state.steps.rival??0):kerbParking(at);
+      if(!parked)return;
+      const yaw=nearBoteco(at.x,at.z)?Math.PI:parked.yaw;
+      relocate(at,yaw,parked);state.lastPlace={...at,yaw};store();
     },
     ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
     pause:on=>{controller.setActive(!on&&!map.open);if(!on)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
@@ -318,7 +315,7 @@ function track(x:number,z:number) {
   const onMusterStreet=Math.hypot(x-muster.x,z-muster.z)<80&&region.roadName(x,z)===raidMusterStreet;
   const atCompound=siteDistance(x,z)<1||compoundHeight(x,z)!==undefined;
   const neighbourhood=(!here&&region.bairro(x,z))||districtNames[district];
-  el("place").textContent=atCompound?compoundLocation:mountainStationName(x,z)??(
+  el("place").textContent=atCompound?compoundLocation:nearBoteco(x,z)?aurelioBar.name:mountainStationName(x,z)??(
     missions?.sightseeing?"Bondinho · Morro da Urca – Pão de Açúcar":
     inBabilonia(x,z)?"Morro da Babilônia · Leme":onMusterStreet?"Leme":
     Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":neighbourhood);
@@ -592,7 +589,7 @@ function frame(time: number) {
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
   details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
-  roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);
+  roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);missions?.roadUsers(roadUsers);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
     if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,!onFoot&&!!fleet?.current.personal,groundHeightAt);
@@ -825,6 +822,9 @@ window.addEventListener("keydown",event=>{
   relocate(target.at);
   if(target.wheels){
     parkBike({...target.at,yaw:controller.state.heading});if(fleet?.mountPersonal())controller.ride();
+  }else if(s.track==="rival"){
+    const parked=rivalParking(target.at,s.steps.rival??0);
+    if(parked)parkBike(parked);
   }else if(s.opening!=="bike")parkBike({x:target.at.x+2.2,z:target.at.z+1.6,yaw:controller.state.heading});
   store();hudView.toast("Arrived · "+target.at.name);
 },true);
@@ -959,7 +959,12 @@ async function boot() {
   // What stops a race car or a shot outright: buildings, walls, venue structures and the waterfront. Lamps, street
   // furniture and traffic are left to the physics world, so they can be hit.
   // A planted island is a kerb the car hops onto (its ground stands 0.18 m up); only its tree is solid.
-  const carBlocked=(x:number,z:number,r:number)=>baseStationHeight(x,z)!==undefined||compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
+  // A footprint on the hillside above the tunnel must not stop a walker or a round inside its lining.
+  const insideBore=(x:number,y:number,z:number,r:number)=>{
+    const floor=region.grade.bore(x,z,-r);
+    return floor!==undefined&&y>=floor&&y<floor+BORE;
+  };
+  const carBlocked=(x:number,z:number,r:number,y?:number)=>baseStationHeight(x,z)!==undefined||compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false)||y!==undefined&&insideBore(x,y,z,r))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
   // Which rule stops a car at a point, for review in the console.
   streetBlocked=carBlocked;
   const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)||venues?.blocks(x,z,r)?"venue":"";
@@ -1066,7 +1071,7 @@ async function boot() {
     // Nor through a terrace's tables.
     groundHeight,carBlocked:(x,z,r)=>carBlocked(x,z,r)||!!venues?.blocks(x,z,r,true)||!!venues?.rooms.inside(x,z),
     canMove:(x,z,r,drive=false)=>missions?.ridingCableLine?(!drive&&!!missions.gondolaWalk(x,z,r)):
-      !compoundBlocks(x,z,r)&&!missions?.blocks(x,z,r)&&((harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive)))&&
+      !compoundBlocks(x,z,r)&&!missions?.blocks(x,z,r)&&((harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive)||!drive&&insideBore(x,camera.position.y,z,r)))&&
       !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region,__scene:scene,__terrain:(x:number,z:number)=>details.surface.groundHeight(x,z)});
