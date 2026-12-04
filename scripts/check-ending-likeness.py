@@ -1,19 +1,28 @@
-"""Frame receipts for visual review. Run make check-ending-likeness [OUT=...]."""
+"""Frame receipts for visual review. ARGS='--references DIR [clip.mp4 ...]'
+adds a first/middle/last comparison with DIR/<clip>-start.png and -end.png
+for the three early campaign inserts.
+"""
+import argparse
 import json
 from pathlib import Path
 import subprocess
-import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 FILM = Path("public/film")
-out = Path(sys.argv[1])
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("out", type=Path)
+parser.add_argument("--references", type=Path)
+parser.add_argument("clips", type=Path, nargs="*")
+args = parser.parse_intermixed_args()
+out = args.out
 out.mkdir(parents=True, exist_ok=True)
 font = ImageFont.load_default(size=16)
 clips = sorted((FILM / "cutscenes").glob("pool-*.mp4"))
 clips += sorted((FILM / "endings/clips").glob("police-*.mp4"))
 clips += [FILM / "endings/clips/deadline-memory.mp4"]
-clips += [FILM / "cutscenes" / (name + ".mp4") for name in ("dopa-plant", "raid-gate", "raid-yard")]
+early = ("p02", "p04", "dopa-plant")
+clips += [FILM / "cutscenes" / (name + ".mp4") for name in (*early, "raid-gate", "raid-yard")]
 
 
 def sheet(path):
@@ -47,10 +56,23 @@ def sheet(path):
         image.paste(frame, (x, y))
         draw.text((x + 6, y + height + 2), f"{seconds*n/count:.2f} s   frame {n}", font=font)
     image.save(out / (path.stem + ".jpg"), quality=94)
+    if args.references and path.stem in early:
+        # The empty doorway in p04 is a framing reference as well as its last beat.
+        samples = (0, count // 2, count - 1)
+        compare = Image.new("RGB", (3 * width, 2 * (height + 24)), "#18202a")
+        labels = ImageDraw.Draw(compare)
+        for col, suffix in ((0, "start"), (2, "end")):
+            with Image.open(args.references / f"{path.stem}-{suffix}.png") as ref:
+                compare.paste(ImageOps.contain(ref.convert("RGB"), (width, height)), (col * width, 0))
+            labels.text((col * width + 6, height + 2), f"In engine · {suffix}", font=font)
+        for col, n in enumerate(samples):
+            i = frames.index(n)
+            x, y = i % 4 * width, 28 + (i // 4) * (height + 24)
+            compare.paste(image.crop((x, y, x + width, y + height)), (col * width, height + 24))
+            labels.text((col * width + 6, 2 * height + 26), f"{path.stem} · frame {n}", font=font)
+        compare.save(out / (path.stem + "-likeness.jpg"), quality=95)
     print(f"{path.stem}   {len(frames)} samples   {seconds:.2f} s")
 
 
-if sys.argv[2:]:
-    clips = [Path(arg) for arg in sys.argv[2:]]
-for clip in clips:
+for clip in args.clips or clips:
     sheet(clip)

@@ -27,6 +27,23 @@ try {
   await field.fill("intro6");
   await Promise.all([page.waitForEvent("domcontentloaded"), field.press("Enter")]);
   await play();
+  await page.evaluate(() => {
+    window.playedInserts = {};
+    document.addEventListener("ended", event => {
+      const video = event.target;
+      if (!(video instanceof HTMLVideoElement) || !video.closest(".story-film")) return;
+      window.playedInserts[new URL(video.currentSrc).pathname.split("/").pop()] = {
+        seconds: video.duration,
+        from: video.played.start(0),
+        through: video.played.end(video.played.length - 1),
+        audible: !video.muted && video.webkitAudioDecodedByteCount > 0,
+      };
+    }, true);
+  });
+  const frameAt = (clip, seconds) => page.waitForFunction(([clip, seconds]) => {
+    const video = document.querySelector(".story-film video");
+    return video?.currentSrc.endsWith("/" + clip) && video.currentTime >= seconds;
+  }, [clip, seconds]);
   await page.locator(".story-objective").filter({ hasText: "Answer the door" }).waitFor();
   // Approach the threshold using Dani's actual mark outside it and Léo's foot camera.
   await page.evaluate(() => {
@@ -42,17 +59,23 @@ try {
   await page.locator(".story-hint").filter({ hasText: "Open the door" }).waitFor();
   await still("player-door");
   await page.keyboard.press("f");
+  await frameAt("p02.mp4", 5);
+  await still("door-burst");
   await page.locator(".story-caption").filter({ hasText: "I swear on my mother" }).waitFor();
   assert.equal(await page.locator("body").getAttribute("data-story-scene"), "0.07");
   await still("luana-camera");
-  // Catch the actual handoff to p04 while the two escorts still flank Luana.
-  await page.waitForFunction(() => {
-    const film = document.querySelector(".story-film video");
-    if (!film?.currentSrc.endsWith("/p04.mp4") || film.currentTime < 1) return false;
-    film.pause();
-    return true;
-  });
+  await frameAt("p04.mp4", 1);
   await still("door-film");
+  await frameAt("p04.mp4", 9);
+  await still("door-emptied");
+  await page.locator(".story-caption").filter({ hasText: "Not a minute later" }).waitFor();
+  const inserts = await page.evaluate(() => window.playedInserts);
+  for (const id of ["p02.mp4", "p04.mp4"]) {
+    const take = inserts[id];
+    assert.ok(take && take.seconds >= 9 && take.from < 0.1 && take.through >= take.seconds - 0.1,
+      id + " reached its natural end: " + JSON.stringify(take));
+  }
+  assert.ok(inserts["p04.mp4"].audible, "the drag-off soundtrack decoded with audio enabled");
   const response = await page.request.get(new URL("art/story/manifest.json", base).href);
   assert.ok(response.ok());
   const card = (await response.json()).pieces.find(p => p.id === "prologue-door");
@@ -63,7 +86,7 @@ try {
   assert.deepEqual(await image.evaluate(img => [img.naturalWidth, img.naturalHeight]), [1920, 1080]);
   await image.screenshot({ path: join(out, "door-card.png") });
   assert.deepEqual(errors, []);
-  console.log("PASS · Play → intro6 → front door → Luana dialogue → p04. Captured three game views and the manifest's 1920×1080 door card.");
+  console.log("PASS · Play → intro6 → door → p02 → Luana dialogue → p04 → deadline. Both inserts ended naturally.", inserts);
 } finally {
   await browser.close();
 }
