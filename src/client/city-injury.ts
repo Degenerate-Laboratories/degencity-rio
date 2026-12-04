@@ -144,6 +144,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     if(walking){if(clip==="liver")ped!.held=0;person.flinch=Math.min(person.flinch,street.stagger(ped!,clip==="liver"?2.4:person.flinch)+.15);}
   }
   function hit(person:CastPerson,at:V3,dir:V3,amount:number,blade=false,blow:Blow={}){
+    if(person.kind==="finale"||person.id==="tome")return false;
     const alive=person.health>0,before=person.health;
     if(blow.blunt && alive && person.guard>0){amount*=.25;blow.blocked=true;}
     person.health=Math.max(0,person.health-amount);
@@ -199,7 +200,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       let best=reach,person:CastPerson|undefined,role=1;
       for(const candidate of people){
         if(mounted && (candidate.kind!=="coruja" || candidate.id==="tome" || candidate.health<=0))continue;
-        if(!candidate.visible || candidate.kind==="player" || candidate.kind==="remote")continue;
+        if(candidate.kind==="finale"||candidate.id==="tome"||!candidate.visible || candidate.kind==="player" || candidate.kind==="remote")continue;
         const m=candidate.worldMatrix;
         center.set(0,candidate.pose==="seat"?1.2:.9,0).applyMatrix4(m);
         if(ray.distanceSqToPoint(center)>1.4**2)continue;
@@ -264,7 +265,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       for(const car of vehicles){
         const fx=Math.sin(car.yaw),fz=-Math.cos(car.yaw),reach=Math.min(5,car.speed*dt);
         for(const p of people){
-          if(!p.visible || (p.ragdoll && p.ped?.state!=="down") || p.kind==="player" || p.kind==="remote" || p.kind==="passenger" || p.kind==="story passenger")continue;
+          if(p.kind==="finale"||p.id==="tome"||!p.visible || (p.ragdoll && p.ped?.state!=="down") || p.kind==="player" || p.kind==="remote" || p.kind==="passenger" || p.kind==="story passenger")continue;
           const dx=p.position.x-car.x,dz=p.position.z-car.z,dy=p.position.y-car.y;
           if(p.kind==="rider" && p.root.userData.vehicle===car.source)continue;
           if(dy>car.height || dy< -1.65 || Math.abs(dx*fz-dz*fx)>car.width*.5+.22)continue;

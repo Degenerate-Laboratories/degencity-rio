@@ -34,3 +34,8 @@ dialog.campaign-clip.out, .campaign-clip.out::backdrop { opacity: 0; transition:
 
 .ef-fade { position:absolute; inset:0; pointer-events:none; background:#000; opacity:0; }
 .ending-film:is([data-ending="deadline"],[data-ending="ransom"]) .ef-card { inset:43% 0 auto; text-align:center; background:transparent; font-family:Georgia,serif; }
+
+.ending-film[data-ending="police"] .ef-card {
+  inset: 43% 6% auto; margin: 0 auto; max-width: 36em; text-align: center; text-wrap: balance;
+  font-family: Georgia, serif; background: transparent;
+}

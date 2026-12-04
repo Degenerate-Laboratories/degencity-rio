@@ -315,6 +315,11 @@ check-campaign-money: OUT = artifacts/duda/after
 check-campaign-money:
 	node scripts/check-campaign-money.mjs "$(BASE)" "$(OUT)" $(RENDERER)
 
+.PHONY: check-finale
+check-finale: OUT = test-results/finale
+check-finale:
+	node scripts/check-finale.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
 .PHONY: check-crew-sheets
 check-crew-sheets:
 	python3 scripts/check-crew-sheets.py
@@ -329,9 +334,24 @@ check-ransom-ending: OUT=test-results/ransom/after
 check-ransom-ending:
 	node scripts/check-ransom-ending.mjs $(BASE) "$(OUT)" "$(RENDERER)"
 
+.PHONY: check-bastos
+check-bastos: OUT = test-results/bastos
+check-bastos:
+	node scripts/check-bastos.mjs "$(BASE)" "$(OUT)"
+
+.PHONY: check-betrayal
+check-betrayal: OUT = test-results/betrayal
+check-betrayal:
+	node scripts/check-betrayal.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
 .PHONY: check-rival-cast
 check-rival-cast:
 	node scripts/check-rival-cast.mjs "$(BASE)/" "$(or $(OUT),artifacts/rival-cast-check)" $(ARGS)
+
+.PHONY: check-airframe
+check-airframe: OUT = test-results/airframe
+check-airframe:
+	BASE="$(BASE)" node scripts/check-airframe.mjs "$(OUT)" $(ARGS)
 
 .PHONY: check-music
 check-music: PORT = 4518
@@ -345,7 +365,11 @@ check-luana: OUT = luana-review.local/stills
 check-luana:
 	node scripts/check-luana.mjs "$(BASE)" "$(OUT)" $(ARGS)
 
-.PHONY: check-deadline
+.PHONY: check-police-ending check-deadline
+check-police-ending: OUT = test-results/police-ending
+check-police-ending:
+	node scripts/check-police-ending.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
 check-deadline: PORT = 4516
 check-deadline:
 	BASE="$(BASE)" node scripts/deadline-check.mjs $(ARGS)

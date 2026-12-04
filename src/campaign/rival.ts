@@ -1,3 +1,5 @@
+import {rivalEpilogue} from "./rival-epilogue";
+import {standoffDirector} from "./standoff";
 import {eastKerb} from "./motorcycle-parking";
 import {PointLight} from "three/webgpu";
 import {logDecision} from "./save";
@@ -5,7 +7,7 @@ import {eastApproach} from "../world/coruja-site";
 import {tableArrival} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
-import { compoundObjective, photoAction, dinner } from "./compound";
+import { compoundObjective, photoAction, dinner, yardSecured } from "./compound";
 import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
@@ -78,15 +80,11 @@ export function createRivalRoute():MissionRoute {
   const allies:CastPerson[]=[];
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
   const leadLook="aurelio";
+  const pool=standoffDirector();
+  const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&(yardSecured(c.state.steps)||c.state.flags.tomeKey));
   const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
-  function answerLuana(c:CampaignContext){
-    c.choose("Luana steps between you",[
-      {label:"Don’t kill Tomé · go home with Farofa",pick:()=>c.finish("rival-spare")},
-      {label:"Shove Luana and fire",pick:()=>c.finish("rival-kill")},
-    ],"“NO! Look at me. I’m right here.”");
-  }
   function objective(c:CampaignContext):MissionAction|undefined {
     if(c.state.track!=="rival"||c.state.flags.rivalClosed||c.state.ending)return;
     const step=n(c);
@@ -152,14 +150,9 @@ export function createRivalRoute():MissionRoute {
         next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
       },2.8);
       case 9:
-        if(!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
-        if(!c.state.flags.poolPhotoTaken)return photoAction;
-        return at(step,tableArrival,"Confront Tomé",ctx=>{
-          ctx.choose("Face Tomé",[{label:"Kill Tomé",pick(){
-            ctx.state.steps.rival=10;ctx.save();answerLuana(ctx);
-          }},{label:"Spare Tomé · take Farofa and go home",pick:()=>ctx.finish("rival-spare")}],"Farofa is with Valmir. Luana is standing beside Tomé.");
-        },6);
-      case 10:return at(step,tableArrival,"Decide whether Tomé lives",answerLuana,6);
+        if(!ready(c))return compoundObjective(c);
+        return c.state.flags.poolPhotoTaken?pool.action:photoAction;
+      case 10:return pool.action;
     }
   }
   function addSet(c:CampaignContext,place:Place,kind:Parameters<typeof propKit>[2],show:boolean){
@@ -191,6 +184,7 @@ export function createRivalRoute():MissionRoute {
   }
   return {
     objective,
+    film(c){return rivalEpilogue(c,()=>addSet(c,aurelioBar,"bar",true),aurelioBar);},
     actions(c){
       if(c.state.track!=="rival"||c.state.flags.rivalClosed||c.state.ending)return [];
       const step=n(c),extra:MissionAction[]=[];
@@ -206,6 +200,7 @@ export function createRivalRoute():MissionRoute {
     update(c,dt){
       const step=n(c),f=c.state.flags;
       const active=c.state.track==="rival"&&!f.rivalClosed&&!c.state.ending;
+      if(active&&(step===10||step===9&&ready(c)&&c.state.flags.poolPhotoTaken))pool.approach(c);
       if(active && step>=11){c.finish("rival-kill");return;}
       if(active && (f.gondolaChase||f.gondolaDone)){
         f.gondolaChase=false;f.gondolaDone=false;
@@ -265,7 +260,7 @@ export function createRivalRoute():MissionRoute {
     },
     blocks(x,z,r){for(const v of venues.values())if(v.group.visible&&v.blocks(x,z,r))return true;return false;},
     heightAt(x,z){for(const set of venues.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}},
-    dispose(){scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
+    dispose(){pool.dispose();scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
       for(const set of venues.values()){set.group.removeFromParent();set.dispose();}venues.clear();
     },
   };

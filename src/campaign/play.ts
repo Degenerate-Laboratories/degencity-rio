@@ -37,7 +37,8 @@ export function startCampaign(h:Hooks) {
   const routesById:Record<Track,MissionRoute>={police:createPoliceRoute(),rival:createRivalRoute(),money:createMoneyRoute()};
   const warning=ridgeWarning(),clues=createClues(),compound=createCompound(),gondola=gondolaFinale(), systems=[clues,compound,...Object.values(routesById)];
   type Line={who:string;text:string;channel?:RadioChannel;run?:undefined}|{run:(done:()=>void)=>void};
-  const queued:Line[]=[],phoneLines:Line[]=[];
+  const queued:Line[]=[...(h.current().raidRadio??[])],phoneLines:Line[]=[];
+  let spoken:Line|undefined;
   let holding=false,closeClip:(()=>void)|undefined; // a cue in progress, and the clip on screen
   let recordingCall=false,waitingReply=false,reactingToRansom=false;
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
@@ -49,7 +50,10 @@ export function startCampaign(h:Hooks) {
   const state=()=>h.current();
   function say(who:string,text:string,channel?:RadioChannel){
     if(!text)return;
-    (recordingCall?phoneLines:queued).push({who,text,channel});
+    if(!recordingCall&&channel&&state().flags.convoyRiding){
+      const transmission={who,text,channel};
+      (state().raidRadio??=[]).push(transmission);queued.push(transmission);
+    }else (recordingCall?phoneLines:queued).push({who,text,channel});
   }
   function speak(who:string,text:string,channel?:RadioChannel){
     const words=text.split(/\s+/).length;
@@ -57,7 +61,9 @@ export function startCampaign(h:Hooks) {
     talking=Math.max(h.caption(who,text,channel),captionSeconds);
   }
   const note=(id:string,text:string)=>{(state().notes??={})[id]=text;};
+  const scenePending=()=>holding||talking>0||queued.length>0||phoneLines.length>0;
   const ctx:CampaignContext={
+    get scenePending(){return scenePending();},
     ...h,get filmHour(){return worldFilm?.hour;},get player(){return h.player;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
     offerCall(id,who,subject,...lines){
       const key="mission:"+id;
@@ -69,6 +75,7 @@ export function startCampaign(h:Hooks) {
     },
     shot(from,to,seconds,asset,sceneryOnly){calls.interrupt();h.shot(from,to,seconds,asset,sceneryOnly);},
     cue(run){queued.push({run});},
+    holdShot(seconds){queued.push({run(done){talking=seconds;done();}});},
     clip(src,text){queued.push({run(done){
       h.pause(true);
       closeClip=playClip(src,text,{muted:h.soundEnabled?.()===false,onDone(){closeClip=undefined;h.pause(false);done();}});
@@ -77,9 +84,9 @@ export function startCampaign(h:Hooks) {
       if(h.shotWaiting?.()){talking=0;say(who,text);}else speak(who,text);
     },
     clue(id,text){if(state().clues.includes(id))return;state().clues.push(id);note(id,text);h.notice("Clue found · "+id+" · Tab for Notes");h.write();},
-    choose(title,items,about){
+    choose(title,items,about,required){
       const id=questStage(state(),h.cash());
-      show(title,items.map(item=>({label:item.label,pick(){logDecision(state(),id,item.label);close();item.pick();}})),about);
+      show(title,items.map(item=>({label:item.label,pick(){logDecision(state(),id,item.label);close();item.pick();}})),about,required);
     },
     finish(ending){
       if(state().ending)return;
@@ -89,13 +96,13 @@ export function startCampaign(h:Hooks) {
     },
   };
   const close=()=>menu.close();
-  function show(title:string,items:MenuItem[],about?:string){h.pause(true);menu.show(title,items,about);}
+  function show(title:string,items:MenuItem[],about?:string,required=false){h.pause(true);menu.show(title,items,about,required);}
   function showEnding(){
     const ending=state().ending;
     if(!ending||closeFilm)return;
     const query=new URLSearchParams(location.search);
-    const preview=(ending==="deadline"||ending==="ransom")&&query.get("ending")===ending;
-    const previewScene=preview?query.get("shot")??undefined:undefined;
+    const preview=query.get("ending")===ending;
+    const previewScene=preview&&(ending==="deadline"||ending==="ransom"||import.meta.env.DEV)?query.get("shot")??undefined:undefined;
     function results(){
       show(endingTitles[ending!],[
         {label:"Replay ending",pick(){close();watch();}},
@@ -109,13 +116,12 @@ export function startCampaign(h:Hooks) {
     }
     function watch(){
       h.pause(true);
-      const set=ending==="deadline"?deadlineWorld(ctx):ending==="ransom"?routesById.money.film?.(ctx):ending==="police"?routesById.police.film?.(ctx):undefined;
+      const rival=ending==="rival-kill"||ending==="rival-spare";
+      const set=ending==="deadline"?deadlineWorld(ctx):ending==="ransom"?routesById.money.film?.(ctx):ending==="police"?routesById.police.film?.(ctx):rival?routesById.rival.film?.(ctx):undefined;
       worldFilm=set;
-      const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>{
-        return set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.();
-      },
+      const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}};
-      closeFilm=playEndingFilm(ending!,{world,previewScene,volume:h.soundEnabled?.()===false?0:1,onDone(){
+      closeFilm=playEndingFilm(ending!,{world,previewScene,afterLine:rival?(ending==="rival-kill"?"Luana. Move.":"Okay. He lives. Come on, Farofa."):undefined,volume:h.soundEnabled?.()===false?0:1,onDone(){
         closeFilm=undefined;state().flags.endingWatched=true;h.write();results();
       }});
     }
@@ -298,6 +304,7 @@ export function startCampaign(h:Hooks) {
   }
   function useAction(a:MissionAction){if(a.holdSeconds){pendingHold={action:a,left:a.holdSeconds};h.notice("Hold F · "+a.label);return;}a.use(ctx);h.write();}
   function interact(){
+    if(holding||state().flags.ridgeCommitted&&scenePending())return true;
     const items=nearby();
     if(!items.length){if(calls.ringing){calls.answer();return true;}return false;}
     if(items.length===1)useAction(items[0]);
@@ -310,7 +317,14 @@ export function startCampaign(h:Hooks) {
     if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
-      if(talking>0){talking-=calls.connected?Math.max(dt,elapsed):dt;if(talking<=0)h.caption("","");}
+      if(talking>0){
+        talking-=calls.connected?Math.max(dt,elapsed):dt;
+        if(talking<=0){
+          h.caption("","");
+          if(spoken&&s.raidRadio?.[0]===spoken){s.raidRadio.shift();h.write();}
+          spoken=undefined;
+        }
+      }
       if(!calls.busy&&s.flags.ransomReactionDue){
         if(!reactingToRansom){speak("Léo","She called him by his name.");reactingToRansom=true;}
         else if(talking<=0){
@@ -320,14 +334,14 @@ export function startCampaign(h:Hooks) {
         }
       }
       // Cues between lines run in order; one that has not called done yet holds the lines behind it.
-      while(talking<=0&&!holding&&lines[0]?.run){
+      while(talking<=0&&!holding&&!menu.open&&!h.shotWaiting?.()&&lines[0]?.run){
         const {run}=lines.shift() as {run:(done:()=>void)=>void};
         let finished=false;holding=true;
         run(()=>{if(!finished){finished=true;holding=false;}});
       }
-      if(talking<=0&&!calls.ringing&&!holding){
+      if(talking<=0&&!menu.open&&!h.shotWaiting?.()&&!calls.ringing&&!holding){
         const line=lines[0];
-        if(line&&!line.run){lines.shift();speak(line.who,line.text,line.channel);}
+        if(line&&!line.run){lines.shift();spoken=line;speak(line.who,line.text,line.channel);}
         else if(calls.connected&&!waitingReply){
           const ransom=calls.connected.id==="ride0";
           calls.finish();
@@ -385,15 +399,15 @@ export function startCampaign(h:Hooks) {
   /** Playtest: do the marked step without the walk, the hold or the fight. False when there is nothing to do yet. */
   function assist(){
     const s=state();
-    if(s.ending||menu.open||closeFilm)return false;
-    if(s.flags.airRaid && !s.flags.airYardClear)return dropGuards(h.player.x,h.player.z,true);
+    if(s.ending||menu.open||closeFilm||scenePending())return false;
+    if(s.flags.airRaid && !s.flags.airYardClear)return !!s.flags.raidVanHit&&dropGuards(h.player.x,h.player.z,true);
     if(s.opening==="bike"){chooseDriver();return true;}
     const action=objective();
     if(!action)return false;
     pendingHold=undefined;
     const before=JSON.stringify(s),lines=queued.length;
     action.use(ctx);h.write();
-    if(JSON.stringify(s)!==before||menu.open||closeFilm)return true;
+    if(JSON.stringify(s)!==before||holding||menu.open||closeFilm)return true;
     queued.length=lines; // the refusal the action just queued
     if(s.steps.safeSeconds!==undefined&&s.steps.safeSeconds<60){s.steps.safeSeconds=60;h.write();return true;}
     // Only a fight is won this way: a wait, such as the convoy reaching the gate, is left to arrive.
@@ -404,10 +418,10 @@ export function startCampaign(h:Hooks) {
   /** Playtest Space: answer a ringing phone (not during a cutscene, where the call would stall it), else cut the line. */
   function skipLine(answer=true){
     if(answer&&calls.ringing){calls.answer();return true;}
-    if(menu.open||(talking<=0&&!queued.length&&!phoneLines.length))return false;
+    if(menu.open||!scenePending())return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {get inCall(){return calls.busy;},ctx,update,phone,objective,interact,assist,skipLine,get talking(){return talking>0||queued.length>0||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {get inCall(){return calls.busy;},ctx,update,phone,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;

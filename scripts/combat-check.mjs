@@ -13,7 +13,7 @@ try{
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();};
   await page.goto(base);await play();
   await page.locator("#map-button").click();await page.locator("#load-game").click();
-  await Promise.all([page.waitForEvent("domcontentloaded"),page.getByRole("button",{name:"Police · courtyard on foot"}).click()]);
+  await Promise.all([page.waitForEvent("domcontentloaded"),page.getByRole("button",{name:"Rival · the east gate"}).click()]);
   await play();
   await page.waitForFunction(()=>window.__campaign&&window.__guards?.size>5);
   await page.evaluate(()=>{

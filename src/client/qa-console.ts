@@ -6,8 +6,8 @@ type TestModes={travel?:boolean;replay?:boolean;playtest?:boolean;god?:boolean};
 let modes:TestModes={};
 const visit=import.meta.env.DEV?new URLSearchParams(location.search).get("visit"):null;
 const visitId=visit && ({babilonia:"visit:babilonia",corujas:"visit:corujas",suite:"visit:suite",portao:"visit:portao",bondinho:"visit:bondinho",delegacia:"police",equipe:"police:convoy"} as Record<string,string>)[visit];
-const previewEnding=new URLSearchParams(location.search).get("ending");
-const visitCheckpoint=previewEnding==="deadline"?"ending:courier":previewEnding==="ransom"?"money:departure":visitId;
+const endingPreview=new URLSearchParams(location.search).get("ending");
+const visitCheckpoint=endingPreview==="deadline"?"ending:courier":endingPreview==="police"?"film:police":endingPreview==="ransom"?"money:departure":visitId;
 export const visitSave=visitCheckpoint?()=>qaCheckpoint(visitCheckpoint):undefined;
 export const QA_SAVE=visitSave?"rio-location-visit":"rio-qa-save";
 const qaOn="rio-qa-on",qaScene="rio-qa-scene",qaPending="rio-qa-pending";
@@ -64,7 +64,7 @@ export function restartPlaytest(){
 export const testStarts:[string,string][]=[
   ["dawn","Dawn · Nando at the motorcycle"],["crash","The visor at the first bend"],["leads","Choose a lead"],["ridge","Scout Alto da Coruja"],
   ["police","Police · Ferraz at DOPA Posto 6"],["police:cell","Police · the holding cell"],["march","Police · the march"],
-  ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · helicopter muster"],["police:raid","Police · door gun at the gate"],["police:yard","Police · courtyard on foot"],
+  ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · helicopter muster"],["police:raid","Police · door gun at the gate"],["police:yard","Police · helipad landing"],
   ["rival","Rival · Aurélio’s Santa Marta bar"],["rival:envelope","Rival · Luz at Farol do Lido"],
   ["rival:radio","Rival · Rádios Sabiá on Nossa Senhora"],["rival:return","Rival · Farol delivery kerb"],
   ["rival:tickets","Rival · Bete’s print shop on Aires Saldanha"],["rival:suv","Rival · the stalled SUV"],["rival:ledger","Rival · the blue ledger"],

@@ -120,7 +120,7 @@ async function checkBeats(){
   await page.keyboard.press("p");await pick("Choose a lead");await pick(/Go to the police/);
   assert.equal(await page.evaluate(()=>__campaign.ctx.state.messages?.["mission:baile"]),undefined);
 
-  for(const [route,id,next] of [["rival","rival:yard","Face Tomé"],["police","police:yard","Bring Tomé"],["money","money:meeting","Pay Tomé"]]){
+  for(const [route,id,next] of [["rival","rival:yard","Reach Tomé’s door"],["police","police:yard","Follow Pinho"],["money","money:meeting","Pay Tomé"]]){
     if(route==="money"){
       await page.keyboard.press("Slash");await page.keyboard.press("x");
       const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
@@ -129,6 +129,11 @@ async function checkBeats(){
       await atObjective();await use();
       await page.waitForFunction(()=>__campaign.objective()?.label.includes("Ring the bell"));
       await atObjective();await use();
+    }else if(route==="police"){
+      // The helicopter clears this yard before the landing checkpoint.
+      await checkpoint(id);
+      await subtitle("Boots down");
+      await page.waitForFunction(()=>{__campaign.skipLine(false);return !__campaign.ctx.scenePending;});
     }else{
       await checkpoint(id);await atObjective();
       await page.waitForFunction(()=>[...globalThis.__guards].some(g=>g.post.key==="ridge-yard"));

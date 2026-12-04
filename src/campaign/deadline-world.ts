@@ -96,7 +96,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
   function shot(scene:string,t:number,speaker?:string,mouth=0){
     who=speaker??"";opening=mouth;
     lookDown=scene==="deadline-look"||scene==="deadline-notice"||scene==="deadline-return";
-    const name=scene.slice("deadline-".length),pool=["later","party","kennel","last"].includes(name);
+    const name=scene.slice("deadline-".length),pool=["later","party","kennel","fate","last"].includes(name);
     hour=pool?23.5:name==="clock"?21:22;
     const site=pool?"pool":"kiosk";
     if(location!==site){
@@ -111,7 +111,8 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
       }
     }
     for(const p of cast.values()){p.root.visible=false;p.forced=false;}
-    const burnt=name==="wreck";
+    // The failed-video fallback reaches the same aftermath as the filmed landing.
+    const burnt=name==="flash" && t>=3.7;
     bike.visible=!pool&&!burnt;wreck.visible=fire.group.visible=burnt;
     signal.visible=indicator.visible=!pool&&!burnt&&name!=="clock";
     key.position.set(pool?-8:-1.8,3.1,pool?-9:6.6);
@@ -124,7 +125,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
       actor("coruja-rider",-3.35,-12,-1.1,"samba");
       if(name==="kennel"){
         const y=ctx.ground(ridge.x+25,ridge.z+10)-set.root.position.y;
-        look(name,[22.8,y+.81,11.05],[25,y+.4,10]);
+        look(name,[23.40,y+.65,10.85],[25,y+.37,10]);
       }else if(name==="last")look(name,[-6.56,1.57,-11.42],[-4.72,1.36,-10.04]);
       else if(who==="Luana"||t>=2.42)look("party-lu",[-6.05,1.54,-10.52],[-4.8,1.49,-10.1]);
       else look("party-tome",[-7.5,1.58,-8.58],[-4.54,1.37,-9.44]);
@@ -143,7 +144,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
 
       if(close){
         if(t<5.12)look("kiosk",[-3.6,1.66,7.7],[.2,1.32,4]);
-        else if(t<8.16)look("phone-leo",[-.53,1.63,5.65],[.2,1.52,4.25]);
+        else if(who==="Léo")look("phone-leo",[-.53,1.63,5.65],[.2,1.52,4.25]);
         else look("phone-listen",[1.55,1.54,5.78],[.18,1.37,4.3]);
       }else{
         const step=name==="arrival"?Math.max(0,1-t/1.15):0;
@@ -158,7 +159,7 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
         else look("blast-wide",[-3.35,1.48,7.1],[.1,.99,4.7]);
       }
     }
-    return true;
+    return name!=="kennel" || !ctx.compoundDog || ctx.compoundDog()==="ready";
   }
   return {get hour(){return hour;},shot,dispose(){set.dispose();key.dispose();fire.dispose();char.dispose();}};
 }

@@ -9,7 +9,7 @@ The December 2 editorial board follows each ending from its last condition throu
 | Deadline | Tomé and his crew arrive when time runs out. An explosion kills Léo. Cut to tattooed Luana beside Tomé at a favela party among his other adult girlfriends. Her expression is subdued. |
 | Ransom | R$100,000 from any open-world activity, including street crime, buys one handoff with Tomé. He releases Farofa, who goes straight to Léo. Luana likes Tomé’s money, his looks and the way he makes her laugh. She tells Léo she’s staying and sends him home. Repeat the deadline party composition with Luana visibly happier. |
 | Rival crew | Léo chooses to kill Tomé and Luana cries “NO!” The player can then shove Luana and fire or choose “Don’t kill.” If he fires, the montage opens on the night Tomé dies. Léo takes command of the Corujas. The same desk recurs over weeks of collections before Luana asks for more money. Six months later Léo kills his friends and takes the rival crew too. By the following summer he sits in the mansion chair thinking about what it cost. Luana wears her jewelry in the hot tub among opened gifts. The last image belongs to Farofa, sitting sadly at his bowl beside an enormous dog bed. If Léo spares Tomé, he goes home with Farofa and the story cuts to Luana at the pool party. |
-| Police | Played in the game world since 3 December, with no cable car. On the compound helipad, rotors turning, Ferraz orders his officers to put Léo and Farofa in the same cell and mocks Léo’s love for the dog. Luana goes to Tomé. Cut to Léo and Farofa in a cell, then to Ferraz, Luana and Tomé partying on the yacht. |
+| Police | On the compound helipad, Pinho cuffs Léo. Tomé pays Ferraz in an owl-stamped envelope marked DIA 5. Bastos takes Ícaro’s folder to the helicopter. Luana tells Léo she loves Tomé and kisses him. Léo and Farofa go to the DOPA cell. Luana and Tomé dance together on the yacht at Marina da Glória. |
 
 The local ending player accepts a single scene for review, for example `?ending=deadline&shot=deadline-party`. The complete cut plays at `?ending=deadline`.
 
@@ -81,7 +81,7 @@ Also decided by the owner: **Play is the campaign and the only play mode** (live
 
 At dawn on Rua Oswaldo Seabra, Léo finds his motorcycle at the kerb. Nando has heard from Dani and joins him. They ride to the first bend, where Nando left the visor and box from the Voluntários wreck. Léo inspects them and can follow three leads from his phone.
 
-1. **The police** (Route 1). The station is corrupt. Léo is searched, "caught" with drugs and locked up, then offered a deal: spy on a red-shirt protest on Copacabana. The "turn bad" is a choice during that job: plant drugs on a protest leader and have him arrested. If he does enough shady work the police lead a raid on Tomé's compound, Léo goes in with them, wins the terrace fight and reaches Luana at the helipad. There Ferraz reveals his alliance. Léo and Farofa are locked in the DOPA holding cell while Luana, Tomé and Ferraz party aboard the yacht. **Ending: The Yacht.**
+1. **The police** (Route 1). The station is corrupt. Léo is searched, "caught" with drugs and locked up, then offered a deal: spy on a red-shirt protest on Copacabana. The "turn bad" is a choice during that job: plant drugs on a protest leader and have him arrested. If he does enough shady work the police lead a raid on Tomé's compound, Léo goes in with them, clears the yard from the helicopter and follows Pinho to the pool, where Luana breaks free and Tomé surrenders. There Ferraz reveals his alliance. Léo and Farofa are locked in the DOPA holding cell while Luana, Tomé and Ferraz party aboard the yacht. **Ending: The Yacht.**
 2. **The other favela** (Route 2). Seu Aurélio pays small money for errands that can never reach R$ 100,000. One job saves his life; he allies. Together they attack Alto da Coruja on Morro da Babilônia. Léo frees Farofa, takes the safe and faces Tomé at the compound. Luana steps between them. Léo can spare Tomé and go home with Farofa, or fire and take the chair. **Ending: The Chair.**
 3. **The money** (Route 3). Earn R$ 100,000 in the open city and pay at the gate on Rua Mário de Carvalho. Farofa comes back to Léo, and Luana tells him she’s staying with Tomé. Paying once starts **Fetch**. An insert on the Farol kerb establishes the count. The exchange and reunion happen at the compound gate, Luana stays for the pool party, and the last held shot belongs to Léo and Farofa on the Santa Marta balcony. The Narrator bridges the first black to the pool. “Two bowls” (`ending-ransom`) enters on the Santa Marta title card and carries the Narrator’s closing words over the held balcony shot.
 4. **The deadline** passes with a route still open. **Ending: The Courier.**
@@ -99,7 +99,7 @@ Everyone is fictional. The protest, its colours, cause and leaders, and the poli
 | Dani | Luana's best friend; hid the two kilos under threat to her sister Bia | model, face rig, voice | 3-4 short confession lines |
 | Farofa | the dog | casa dog model and clips | a leash/run state, a bark clip (barks exist as sounds only) |
 | **Nando** | the friend: high energy, positive, rides pillion with Léo | body (`nando.rioped`) + voice in Act I | **face rig**, about 24 new lines, a riding pose |
-| **Tomé** | boss of Os Corujas, heavy, bald, gold, owl shirt | model, face rig, 8 lines | boss fight (shotgun, 600 health) |
+| **Tomé** | boss of Os Corujas, heavy, bald, gold, owl shirt | model, face rig, 8 lines | protected speaking role at the pool |
 | Os Corujas: enforcer (`coruja-big`), lieutenant, rider, young lookout | guards and riders | models, rigs built, no shipped face file | guard AI, tinted extra skins |
 | **Raid major** | proposed commander who betrays Léo at the raid, distinct from Ferraz who interviews him at Posto 6 | bald, moustache, spectacles, dress and field uniform references | casting approved, name and scene revisions pending |
 | **Capitão Ferraz** | corrupt chief, Tomé's partner | body (Act I) | face rig, about 14 lines |
@@ -151,8 +151,8 @@ Before the confrontation, Tomé and Luana can appear together upstairs, with the
 
 The fictional compound occupies a residential block on Morro da Babilônia. Its local origin is (1078, 4996), with +x east and +z south. The front gate opens onto Rua Mário de Carvalho. The western stairs climb 12.6 metres from the gate to the pool. The east gate connects to the fictional Beco da Coruja. [World layout](WORLD.md#alto-da-coruja)
 - **Garrison (11 gunmen plus Tomé):** gate and hut 2; tower 1 (`coruja-young`, 70 m view down the road); forecourt 2 patrolling; hall 1; office 1 with a shotgun; annex door 1 (`coruja-big`, the enforcer); east gate 1; two `coruja-rider` arrive on bikes when the alarm sounds; Tomé on the terrace.
-- **Tomé** (boss): 600 health, slow, shotgun and heavy melee, uses the pool as cover. The same arena and the same man in Routes 1 and 2.
-- **Luana** is in the annex, locked from outside, in new clothes with champagne on the dresser (innocent reading: a gift, a comfort). The key is on Tomé. **Farofa** is in the dog run. The **safe** (office, local (+7,-6)) holds R$ 240,000 and the Joalheria gold.
+- **Tomé** waits at the pool for a staged confrontation. Reaching the gallery locks the camera and controls. Weapons cannot harm the cast.
+- **Luana** is in the annex, locked from outside, in new clothes with champagne on the dresser (innocent reading: a gift, a comfort). Aurélio’s crew secures the key when the yard clears. **Farofa** is in the dog run. The **safe** (office, local (+7,-6)) holds R$ 240,000 and the Joalheria gold.
 - **Approaches.** Rua Mário de Carvalho serves the front gate for the police convoy and the payment. Beco da Coruja serves the east gate for Aurélio’s crew.
 - **Guards notice** the player for 0.45 s inside a 60° cone (40 m by day, 20 m at night), then raise an alarm and fire; the tower alarm sends everyone to alert.
 - **Solo rush.** A player who goes at the base at 06:15 cannot win: if the alarm sounds before a route has unlocked the assault, the riders move Luana to the yacht, Tomé phones to say so, and the base stays reachable. It is a setback, not a fifth ending. A knockdown costs 25 game minutes and the hospital's cut.
@@ -175,17 +175,17 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
    - **The turn bad:** plant Ferraz's parcel in the support van and tip Pinho; Ícaro is arrested on stage in front of Teo Brandão and his daughter: +5 trust and a bigger raid. Or warn Ícaro instead.
    - **Consequence:** red-shirt walkers swing at Léo for the rest of the game, and Ícaro's voicemail from his child plays once.
 4. **Raid window.** With trust 5 or more Ferraz invites Léo to join Bastos’s raid column on Rua Gustavo Sampaio in Leme at **17:00 Day 2**; the convoy leaves with or without Léo. With less, he lets Léo go with no raid and Routes 2 and 3 stay open. There is free time before 17:00 to hedge or find clues.
-5. **The raid.** F boards the helicopter on Rua Gustavo Sampaio. Léo watches the tank, two armoured vans, Pinho’s squad pickup and two patrol cars climb Babilônia from the open door. Ferraz rides in the first van. The pilot follows the column while Léo patches the march recorder into the Corujas’ channel. Police and intercepted calls carry distinct subtitle tags and share the campaign dialogue queue. When the tank crushes the gate, Bastos releases the door gun. Mouse movement aims, and holding the primary button spins up the Batuque. Releasing it lets the barrels cool. At full heat the gun stops until it cools. The marked yard defenders and four waves of four hunters fire back. Once they are down, the pilot lands at the compound helipad and Léo continues on foot. The mounted and carried Batuques use separate local models. `scripts/convoy-check.mjs` covers the flight.
-6. **The terrace.** Once Tomé yields, Léo reaches Luana on the terrace and the ending begins there. No cable car (removed 3 December).
-7. **The Yacht.** The ending plays in the world with the game’s camera (`police-world.ts` `film`): the helipad, where Ferraz reveals his alliance and Luana goes to Tomé; the DOPA holding cell with Léo and Farofa; the yacht at Marina da Glória.
+5. **The raid.** F boards the helicopter on Rua Gustavo Sampaio. Léo watches the tank, two armoured vans, Pinho’s squad pickup and two patrol cars climb Babilônia from the open door. Ferraz rides in the first van. The pilot follows the column while Léo patches the march recorder into the Corujas’ channel. Police and intercepted calls carry distinct subtitle tags and share the campaign dialogue queue. When the tank crushes the gate, Bastos releases the door gun. Mouse movement aims, and holding the primary button spins up the Batuque. Releasing it lets the barrels cool. At full heat the gun stops until it cools. Four marked yard defenders and four arriving reinforcements fire back. Once they are down, the pilot calls the landing. The van officers dismount, push through the gate under fire and take cover in the yard. After landing, Pinho’s squad walks ahead of Léo and waits for him on the way to the pool gallery. Boarding, gate down, landing, the gallery door and the completed standoff are saved stages. The mounted and carried Batuques use separate local models. `scripts/convoy-check.mjs` covers the flight.
+6. **The terrace.** Léo finds Tomé holding Luana with Farofa beside her. Luana breaks free and Pinho cuffs Tomé. Léo follows Luana to the helipad for the ending. No cable car (removed 3 December).
+7. **The betrayal and the yacht.** Pinho and two officers cuff Léo while Bastos watches. Tomé and Ferraz settle up on camera. The column cleared Tomé’s rivals off the hill, broke the march and put Ícaro’s folder in police hands. Ferraz collects every fifth. Bastos boards with the folder. Léo offers Luana his hand. She looks at her L. necklace, tells him Tomé gave her the chain in August and kisses Tomé back with her hand on his chest. Ferraz sends Léo and Farofa to the van. The real DOPA cell and the yacht at Marina da Glória follow. Space advances one line or action at a time.
 
 ### 5.3 Route 2: the other favela ("The Chair")
 
 1. **Bar do Aurélio.** "You find me a door, I give you men." Pay is small, about R$ 5,000 in total, never near R$ 100,000. Luz packs the lunch tins at Farol do Lido. Léo carries them across Avenida Atlântica to the couriers at Quiosque da Volta, tunes the football radio at Sabiá’s bench on Avenida Nossa Senhora de Copacabana and rides it back to the Farol. At Gráfica da Bete on Rua Aires Saldanha he checks the raffle proofs against Aurélio’s lucky thirteen. Aurélio supplies the pistol.
 2. **The ambush** at the Rua Real Grandeza tunnel mouth: two armed riders move between their bikes and the dividers. Once both are down, Léo reaches the driver’s door on foot and helps Aurélio out. Each rider drops a carbine. **If Aurélio dies** the route closes with a plain on-screen reason and a call from Nando listing what is left; no silent lock.
 3. In the boteco’s back office, Léo reads **Aurélio's ledger** ("F. - dia 5" every month): Ferraz and Tomé drink together on the yacht (C8). With the kilos he adds six men, without them five.
-4. **Assault window 20:00 Day 2.** The vans leave Bete’s loading bay on Rua Aires Saldanha. The game takes Léo to the foot of Beco da Coruja in Babilônia to walk up to the east gate. Allies are a **friendly flag that draws fire**, not real AI. Léo frees Farofa first, clears the yard and house, wins the terrace fight and recovers Tomé’s key.
-5. **The safe**, R$ 240,000. The code is in the Riachuelo ledger (C6); without it the lock takes a minute under fire.
+4. **Assault window 20:00 Day 2.** The vans leave Bete’s loading bay on Rua Aires Saldanha. The game takes Léo to the foot of Beco da Coruja in Babilônia to walk up to the east gate. Allies are a **friendly flag that draws fire**, not real AI. Léo opens the kennel and clears the yard. The crew secures the office key. The gallery by the pool leads straight to the confrontation.
+5. **The optional safe**, R$ 240,000. The code is in the Riachuelo ledger (C6); without it the lock takes a minute under fire.
 6. **The choice.** Léo confronts Tomé at Alto da Coruja. Luana steps between them. Sparing Tomé sends Léo home with Farofa. Firing leads to The Chair.
 
 ### 5.4 Route 3: brute force ("Fetch")
@@ -197,7 +197,7 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
 
 ### 5.5 The fail ending: "The Courier"
 
-The clock reaches 22:00 on Day 2 with Léo uncommitted. The film opens an hour earlier at Quiosque da Volta. This mapped concession on the Copacabana promenade is where Léo brings Luz’s lunch tins to the couriers. The sign and Léo’s bike carry the viewer from the phone call into the meeting an hour later. At ten, Tomé brings two crew and leaves Luana up the hill. The light under the bike brings back Farofa’s ball and Luana’s laugh at their Santa Marta home. The blast kills Léo. Sirens carry over the burnt motorcycle. On black, the Narrator remembers what Nando did with Léo’s key. At Alto da Coruja Luana wears the chain beside Tomé, and Farofa is still in the kennel. The last shot holds on Luana at the pool.
+The clock reaches 22:00 on Day 2 with Léo uncommitted. The film opens an hour earlier at Quiosque da Volta. This mapped concession on the Copacabana promenade is where Léo brings Luz’s lunch tins to the couriers. Léo tells Nando the money is short. The sign and Léo’s bike carry the viewer from the phone call into the meeting an hour later. At ten, Tomé brings two crew and leaves Luana up the hill. The light under the bike brings back Farofa’s ball and Luana’s laugh at their Santa Marta home. The blast kills Léo. The ten-second shot shows the bike erupt, throw him clear and burn while sirens approach. On black, the Narrator remembers what Nando did with Léo’s key. At Alto da Coruja Luana wears the chain beside Tomé, and Farofa stands tethered at the kennel with his ears down. After the kennel, the Narrator says over black that Luana stayed on the hill and never asked about the kiosk. The last shot holds on Luana at the pool.
 
 The campaign and the isolated `?ending=deadline` preview use the same world cameras and local recordings. Space advances to the next line or scene. “The empty seat” (`ending-deadline`) starts at `deadline-later` +0.00 s over black. The local score follows pauses and Space skips and lowers under voices.
 
@@ -309,9 +309,9 @@ Each entry: what exists, what is new, where it lives, how it is accepted. Sizes 
 
 - 40 walkers (12 as the cut) with a red-top variant (crowd tinting does not exist: a small variant), marshals, a drum truck, a stage, banners, listening posts; the **F-hold lift** (rework `mugging.start()` into a hold from behind that fails if the target faces you); the **plant** action; red-shirt walkers swing at Léo afterwards (`street.provoke`). The cause, colours, names and slogans are invented.
 
-### S7. Tomé, the boss (medium)
+### S7. Tomé at the pool
 
-- One arena, one boss, three arrivals. 600 health, slow, shotgun and heavy melee, pool as cover, yields at 20% in Route 1 and dies in Route 2. Stand-in with no special moves in Gate 1.
+- Both assault routes meet Tomé at the pool. The yard fight ends before the dialogue starts. The police handcuff him. On the rival route Luana intervenes and the player chooses the outcome.
 
 ### S8. The raid and the assault (medium)
 
@@ -346,7 +346,7 @@ Every gate is something the owner can play. Verify with `make check`, `make chec
 
 **Gate 3: Route 3 end to end.** The timed playtest of the money first; Tomé runs, the armoured van, the collector, the gold; the payment scene; Fetch; The Courier; the HUD debt line. **First completable game.**
 
-**Gate 4: Route 1.** Station Room, cell, deal, parade, lift, plant, trust, convoy, Tomé fight, Ferraz's betrayal, helicopter, yacht.
+**Gate 4: Route 1.** Station Room, cell, deal, parade, lift, plant, trust, convoy, pool standoff, Ferraz's betrayal, helicopter, yacht.
 
 **Gate 5: Route 2.** Aurélio, errands, ambush, ledger, assault, the safe, The Chair.
 
@@ -362,7 +362,7 @@ No cut removes a route or an ending; it stages a cheaper version. In order:
 1. Allies stay a friendly flag.
 2. The parade drops to 12 figures and banners.
 3. The helicopter on the yacht becomes a hover shot or a pad box on the stern.
-4. Route 2's Tomé fight becomes a scripted kill.
+4. Keep the pool decision and its two outcomes.
 5. The Route 1 raid police stay scripted tracers.
 
 Minimum honest ship: the base, the opening, Route 3, then Route 1 as a scripted raid.
@@ -381,7 +381,7 @@ Minimum honest ship: the base, the opening, Route 3, then Route 1 as a scripted 
 | The kilos dominate or vanish | D9: R$ 50,000, once, warned |
 | Unfair soft locks (refusing the deal twice, Aurélio dying, losing the kilos) | every closed route gets an on-screen reason and a Nando call; refusing costs time only |
 | Solo rush at the base | the riders move Luana; a setback, not an ending |
-| Route 1 had no final boss, and its spy quest was unconnected to the plot | Tomé is fought in Route 1; the protest folder holds Ferraz's ledger, so the stolen information is what Ferraz needs |
+| Route 1 had no final boss, and its spy quest was unconnected to the plot | Tomé faces Léo at the pool in Route 1; the protest folder holds Ferraz's ledger, so the stolen information is what Ferraz needs |
 | The deadline never bites in scripted routes | the raid and assault are real windows that leave without the player |
 | Canon: R$ 40 vs R$ 100; the necklace is on Luana but "in the bag"; the gold "is here" but also in the safe | **Check screenplay 0.03-0.08 before writing C3**; R$ 40 wins; Léo carries only the piece he keeps |
 | Combat locations | Fictional Alto da Coruja set and its approaches, and the separate ambush at the Rua Real Grandeza tunnel mouth |

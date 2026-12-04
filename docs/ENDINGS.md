@@ -25,6 +25,8 @@ disagrees with this page, the scene changes. Luana's backstory and exact lines a
 | **Rival · spare** | Lowers the gun, goes home with Farofa. | Stays with Tomé. | Goes home with Léo. | Léo's ride home / the balcony; Luana at the party. |
 | **Rival · kill** | Kills Tomé, takes the chair: both crews work for him. Six months later he turns on Aurélio and Valmir for the money. The following summer he is alone at the top. | Puts her hand on Léo's shoulder at the chair: she stays with whoever holds the hill. Wants more money. | Up at the house; won't jump up to the chair (whimpers, sits back down). | Léo alone in the chair. |
 
+The police van fades to black. The Narrator reads the outcome of Ferraz’s report as the police score begins over “DOPA POSTO 6 · THAT NIGHT.” The cell camera moves toward Léo and Farofa through the corridor, and the grille cuts to Maré Branca’s stern rail. “MARINA DA GLÓRIA · SUNDAY” introduces Ferraz’s toast. After the two fate cards and the Narrator’s last line, the camera holds on Luana and Tomé.
+
 ## How every ending is told
 
 - **At real places in the world** (no invented sets): DOPA Posto 6, Alto da Coruja (gate, yard, pool, helipad, the
@@ -34,8 +36,23 @@ disagrees with this page, the scene changes. Luana's backstory and exact lines a
   before merging. Clips fade in and out through black.
 - **Time breaks** as title cards over black: place and time ("DOPA Posto 6 · that night", "Later that night…", "SIX
   MONTHS LATER", "THE FOLLOWING SUMMER").
-- **The Narrator** (one voice, `artifacts/private-authoring/voices/narrator.json`) speaks over black between fates: one
+- **The Narrator** (one voice: ElevenLabs premade **George**, a deep, traditional storyteller, owner pick 2026-12-04; `artifacts/private-authoring/voices/narrator.json`) speaks over black between fates: one
   or two short lines, never describing what the picture shows. Each ending ends on a held last shot and the narrator.
 - **Music**: each ending has its own approved track in `public/music/tracks.json` (`ending-deadline`, `ending-police`,
   `ending-ransom`, `ending-rival-kill`, `ending-rival-spare`).
 - Every line is voiced (bundled recordings only), skippable, and Space steps in order.
+
+## After every ending (owner, 2026-12-04)
+
+1. **Short credits** over black: the Degen Labs mark (`public/credits/degen-labs.png`), "Made by Degen Labs with
+   Claude", and the tech stack (Three.js WebGPU, TypeScript, Vite, Meshy, ElevenLabs voices and music, the Beast
+   renderer with Qwen-Image and Sulphur-3, Blender). Short: under 20 seconds.
+2. **The story artwork slideshow** with its own music: painted crime-saga illustrations of the people, places and
+   events of the campaign, ending on the art for the ending the player just saw.
+
+## Story artwork and the loading screen
+
+One growing gallery (`public/art/story/manifest.json`) of original painted illustrations, in the bold style of an
+open-world crime saga's loading screens (no real game's logos, fonts or artwork). Each piece unlocks at a story stage.
+The loading screen always plays the pieces the player has unlocked, so it fills up as they progress; ending art shows
+only after that ending has been seen.

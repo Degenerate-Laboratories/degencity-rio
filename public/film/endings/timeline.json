@@ -10,7 +10,7 @@
         "at": 0
       },
       "title": "Time runs out",
-      "duration": 52.9002,
+      "duration": 73.4921,
       "audio": "audio/deadline-copa.ogg",
       "lines": [
         {
@@ -22,58 +22,64 @@
         },
         {
           "who": "Léo",
-          "text": "I counted it three times, Nando.",
+          "text": "It's not enough, Nando. I counted it three times.",
           "start": 5.12,
-          "end": 7.92,
-          "mouth": "000011111111011245002539aa98376000031275207614577531364033332222100000"
+          "end": 8.8,
+          "mouth": "000135b801a878a85eda333159ba8789721100000000000000010043456695681001229830831456641004342000"
         },
         {
           "who": "Nando",
           "text": "Tell me where you are.",
-          "start": 8.16,
-          "end": 9.9718,
+          "start": 9.04,
+          "end": 10.8518,
           "mouth": "0000032358898bdd666876389554344554321100000000"
         },
         {
           "who": "Léo",
           "text": "Let me talk to Luana. One minute.",
-          "start": 14.4518,
-          "end": 17.0118,
+          "start": 15.3318,
+          "end": 17.8918,
           "mouth": "00034745a91054562014787d9aa9745311000000000000029c789b5320031000"
         },
         {
           "who": "Tomé",
           "text": "Time’s up, Léo.",
-          "start": 17.2518,
-          "end": 18.6797,
+          "start": 18.1318,
+          "end": 19.5597,
           "mouth": "0000134434436cfc20122333222110000000"
         },
         {
           "who": "Narrator",
           "text": "After they buried Léo, Nando hung his key by the door. It’s still there.",
-          "start": 34.6597,
-          "end": 40.4647
+          "start": 50.2197,
+          "end": 56.0247
         },
         {
           "who": "Tomé",
           "text": "Lu! You know this one?",
-          "start": 41.1547,
-          "end": 43.1003,
+          "start": 56.7147,
+          "end": 58.6603,
           "mouth": "0022778ff6531000000000011423686266212579711000000"
         },
         {
           "who": "Luana",
           "text": "I know it.",
-          "start": 43.3403,
-          "end": 44.8603,
+          "start": 58.9003,
+          "end": 60.4203,
           "mouth": "001122358ba88bb87665310044321000000000"
+        },
+        {
+          "who": "Narrator",
+          "text": "Luana stayed on the hill. She never asked what happened at the kiosk.",
+          "start": 64.5002,
+          "end": 68.8421
         }
       ],
       "scenes": [
         {
           "id": "deadline-clock",
           "start": 0.0,
-          "end": 11.4618,
+          "end": 12.3418,
           "action": "At a lit Copacabana kiosk Léo stops beside his red motorbike. His phone reads 21:00. He picks up when Nando rings. Nando hears a bus pass at Léo’s end and waits for the street name. Léo puts the phone in his pocket.",
           "cards": [
             {
@@ -85,8 +91,8 @@
         },
         {
           "id": "deadline-ten",
-          "start": 11.4618,
-          "end": 13.0618,
+          "start": 12.3418,
+          "end": 13.9418,
           "action": "An hour passes.",
           "black": true,
           "cards": [
@@ -98,62 +104,62 @@
         },
         {
           "id": "deadline-arrival",
-          "start": 13.0618,
-          "end": 20.1697,
+          "start": 13.9418,
+          "end": 21.0497,
           "action": "Tomé and two of his crew come up the wave pavement. Léo looks past them for Luana.",
           "fadeIn": 0.32
         },
         {
           "id": "deadline-look",
-          "start": 20.1697,
-          "end": 21.0697,
+          "start": 21.0497,
+          "end": 21.9497,
           "action": "Léo looks down as the reflection catches his eye."
         },
         {
           "id": "deadline-notice",
-          "start": 21.0697,
-          "end": 22.0197,
-          "action": "Léo catches an amber blink beneath the motorcycle."
+          "start": 21.9497,
+          "end": 22.8997,
+          "action": "Léo catches an amber blink beneath the motorcycle.",
+          "fadeOut": 0.24
         },
         {
           "id": "deadline-memory",
-          "start": 22.0197,
-          "end": 25.3797,
-          "action": "For an instant he is home. Farofa wants his ball. Luana laughs on the balcony.",
+          "start": 22.8997,
+          "end": 39.0197,
+          "action": "At home on the balcony, Farofa plays with his ball while Luana and Léo laugh.",
           "clip": {
             "src": "clips/deadline-memory.mp4",
             "at": 0,
-            "length": 3.36
-          }
+            "length": 16.12
+          },
+          "fadeIn": 0.3,
+          "fadeOut": 0.32
         },
         {
           "id": "deadline-return",
-          "start": 25.3797,
-          "end": 25.7597,
-          "action": "Back at the kiosk. The light beneath his bike."
+          "start": 39.0197,
+          "end": 39.8197,
+          "action": "Back at the kiosk. The light beneath his bike.",
+          "fadeIn": 0.18,
+          "fadeOut": 0.18
         },
         {
           "id": "deadline-flash",
-          "start": 25.7597,
-          "end": 29.7597,
-          "action": "The bike erupts. Léo is thrown clear of the fire.",
+          "start": 39.8197,
+          "end": 49.8197,
+          "action": "The bike erupts and throws Léo onto the paving. Flames and smoke rise from the fallen bike.",
           "clip": {
             "src": "clips/deadline-blast.mp4",
             "at": 0,
-            "length": 4
-          }
-        },
-        {
-          "id": "deadline-wreck",
-          "start": 29.7597,
-          "end": 34.2597,
-          "action": "Smoke rises from the burnt bike. Léo lies still as sirens approach.",
-          "fadeOut": 0.77
+            "length": 10.0
+          },
+          "fadeIn": 0.28,
+          "fadeOut": 0.34
         },
         {
           "id": "deadline-later",
-          "start": 34.2597,
-          "end": 40.9147,
+          "start": 49.8197,
+          "end": 56.4747,
           "action": "On black, the narrator remembers Léo.",
           "black": true,
           "cards": [
@@ -165,22 +171,31 @@
         },
         {
           "id": "deadline-party",
-          "start": 40.9147,
-          "end": 46.3503,
+          "start": 56.4747,
+          "end": 61.9102,
           "action": "At Tomé’s hillside home the DJ plays beneath a crowded balcony. Luana stands with the women at the near left edge of the blue pool. From across the water Tomé calls out when he recognizes the song. Luana answers so quietly only the woman beside her turns. Tomé is already dancing. Luana watches the water.",
           "fadeIn": 0.4
         },
         {
           "id": "deadline-kennel",
-          "start": 46.3503,
-          "end": 48.7002,
-          "action": "Farofa waits inside the compound dog run."
+          "start": 61.9102,
+          "end": 64.2602,
+          "action": "Farofa waits tethered beside the kennel, ears down.",
+          "fadeOut": 0.35
+        },
+        {
+          "id": "deadline-fate",
+          "start": 64.2602,
+          "end": 69.2921,
+          "action": "On black, the narrator remembers Luana.",
+          "black": true
         },
         {
           "id": "deadline-last",
-          "start": 48.7002,
-          "end": 52.9002,
+          "start": 69.2921,
+          "end": 73.4921,
           "action": "At the pool Luana wears the gold chain. She stays by Tomé, watching the water.",
+          "fadeIn": 0.35,
           "fadeOut": 0.9
         }
       ]
@@ -730,96 +745,343 @@
     {
       "id": "police",
       "title": "Cell and yacht",
-      "duration": 38.4288,
-      "audio": "audio/police-d7e18c5c281260b4.ogg",
+      "duration": 138.1435,
+      "audio": "audio/police-posto6.ogg",
       "lines": [
         {
+          "who": "Léo",
+          "text": "Pinho? You've got the wrong man.",
+          "start": 0.0,
+          "end": 2.2447,
+          "mouth": "024abbbaa8100000000000158408fb0af88ffff888ac989532110000"
+        },
+        {
           "who": "Ferraz",
-          "text": "Put them in the same cell. You can stay with your beloved dog.",
-          "start": 0.24,
-          "end": 5.99
+          "text": "Your chain, Tomé. You got my money?",
+          "start": 14.4447,
+          "end": 16.6005,
+          "mouth": "02ab856cfebbc53afdcccf84210000000694effa8ffffffdaf9421"
+        },
+        {
+          "who": "Ferraz",
+          "text": "You were our excuse to send the column, Léo. The raid was cover.",
+          "start": 27.5505,
+          "end": 32.6705,
+          "mouth": "000006dcbdefffdffeea5a3377333fffb8742259754ebdddc3124efffe9863211027dfff9a87431000000000008fffffffffffffb52108dc84222fff86983310"
+        },
+        {
+          "who": "Ferraz",
+          "text": "His rivals are gone. He keeps the hill. I get paid every fifth.",
+          "start": 32.9205,
+          "end": 36.9272,
+          "mouth": "04fe98cffffccfc765dda85ffa997521000000374343dd6643ffeeffd743210008cb7ffca68ffaf875cfa87c5326fc532200"
+        },
+        {
+          "who": "Coronel Bastos",
+          "text": "I've got Ícaro's folder. The march is finished. Pilot, let's go.",
+          "start": 37.1772,
+          "end": 41.6024,
+          "mouth": "1fc83dfb5930cff8879843afb86654200000000afdffffd36acba33eccfb7aa42100000000007ffea6972032000005cfc4970aff9520000"
         },
         {
           "who": "Léo",
-          "text": "You said we were taking her home.",
-          "start": 7.72,
-          "end": 9.9261
-        },
-        {
-          "who": "Ferraz",
-          "text": "You were right about me, Léo. Just a little late.",
-          "start": 10.1661,
-          "end": 13.2061
+          "text": "Lu, take my hand. We can still go home.",
+          "start": 52.5524,
+          "end": 55.8729,
+          "mouth": "09bfffa4100000000054fd16dba87986432100000000000007b18f878617ffc6fff847deb8643100000"
         },
         {
           "who": "Luana",
-          "text": "Oh, Léo.",
-          "start": 13.4461,
-          "end": 17.5472
+          "text": "He gave me this chain in August, Léo. I'm sorry. I love him.",
+          "start": 56.1229,
+          "end": 61.0829,
+          "mouth": "01ac45fffc3fff96cb781465fdbba7658fdffd28c73321277888876552211111110455354636bdfb9986453111000025aa9977fff9522278543331000000"
+        },
+        {
+          "who": "Léo",
+          "text": "You could've told me, Lu.",
+          "start": 72.0329,
+          "end": 73.5443,
+          "mouth": "026602cce720241ffff87aa854445885300000"
+        },
+        {
+          "who": "Ferraz",
+          "text": "Put them in the same cell. You can stay with your beloved dog.",
+          "start": 73.7943,
+          "end": 79.5443,
+          "mouth": "1111117f774affffffec7768addc77656eef8653211111111111115b76ffeb66ffffbefdaffb9cffffc4bd9514ffd942111111011111111111111111111111111111111111111111"
+        },
+        {
+          "who": "Narrator",
+          "text": "Ferraz called the raid a success. Léo’s name didn’t make the report.",
+          "start": 93.3643,
+          "end": 98.3334
         },
         {
           "who": "Léo",
           "text": "Farofa. Here, boy.",
-          "start": 19.2772,
-          "end": 21.4709
+          "start": 99.1234,
+          "end": 101.3171
         },
         {
           "who": "Léo",
           "text": "Easy. It’s just the keys. I heard them too.",
-          "start": 23.2009,
-          "end": 26.798
+          "start": 103.0471,
+          "end": 106.6442
         },
         {
           "who": "Luana",
           "text": "Come on, Captain. Watch my feet.",
-          "start": 28.5279,
-          "end": 31.2479
+          "start": 114.6241,
+          "end": 117.3441
         },
         {
           "who": "Tomé",
           "text": "Give him a little room!",
-          "start": 31.4879,
-          "end": 33.0187
+          "start": 117.5841,
+          "end": 119.1149
         },
         {
           "who": "Ferraz",
           "text": "To Maré Branca. Another Sunday in paradise!",
-          "start": 33.2587,
-          "end": 36.9387
+          "start": 119.3549,
+          "end": 123.0349
+        },
+        {
+          "who": "Narrator",
+          "text": "On the fifth, the envelope came just like always.",
+          "start": 129.5249,
+          "end": 132.5435
         }
       ],
       "scenes": [
         {
           "id": "police-crossing",
           "start": 0.0,
-          "end": 7.48,
-          "action": "On the compound helipad the rotors are already turning. Ferraz stands with Tomé and Luana beside the helicopter and Farofa sits loose at their feet. He tells Pinho where Léo and the dog will sleep tonight."
+          "end": 2.4947,
+          "action": "Pinho? You've got the wrong man."
         },
         {
-          "id": "police-betrayal",
-          "start": 7.48,
-          "end": 19.0372,
-          "action": "From where Léo stands. He reminds Ferraz of their deal. Ferraz answers as though they are still on friendly terms. Luana says his name and goes to Tomé."
+          "id": "police-cuffs",
+          "start": 2.4947,
+          "end": 13.1947,
+          "action": "Pinho and two officers cuff Léo. Bastos watches.",
+          "clip": {
+            "src": "clips/police-cuffs.mp4",
+            "at": 0.35,
+            "length": 10.0
+          }
+        },
+        {
+          "id": "police-bound",
+          "start": 13.1947,
+          "end": 14.4447,
+          "action": "Léo looks down at the cuffs on his wrists."
+        },
+        {
+          "id": "police-payday",
+          "start": 14.4447,
+          "end": 16.8505,
+          "action": "Your chain, Tomé. You got my money?"
+        },
+        {
+          "id": "police-payment",
+          "start": 16.8505,
+          "end": 27.5505,
+          "action": "Tomé laughs and passes Ferraz an owl-stamped envelope. Notes stick out beneath the words DIA 5.",
+          "clip": {
+            "src": "clips/police-payment.mp4",
+            "at": 0.35,
+            "length": 10.0
+          }
+        },
+        {
+          "id": "police-cover",
+          "start": 27.5505,
+          "end": 32.9205,
+          "action": "You were our excuse to send the column, Léo. The raid was cover."
+        },
+        {
+          "id": "police-deal",
+          "start": 32.9205,
+          "end": 37.1772,
+          "action": "His rivals are gone. He keeps the hill. I get paid every fifth."
+        },
+        {
+          "id": "police-folder",
+          "start": 37.1772,
+          "end": 41.8524,
+          "action": "I've got Ícaro's folder. The march is finished. Pilot, let's go."
+        },
+        {
+          "id": "police-boarding",
+          "start": 41.8524,
+          "end": 52.5524,
+          "action": "Bastos boards the helicopter with the blue folder.",
+          "clip": {
+            "src": "clips/police-boarding.mp4",
+            "at": 0.35,
+            "length": 10.0
+          }
+        },
+        {
+          "id": "police-reach",
+          "start": 52.5524,
+          "end": 56.1229,
+          "action": "Lu, take my hand. We can still go home."
+        },
+        {
+          "id": "police-necklace",
+          "start": 56.1229,
+          "end": 61.3329,
+          "action": "He gave me this chain in August, Léo. I'm sorry. I love him."
+        },
+        {
+          "id": "police-kiss",
+          "start": 61.3329,
+          "end": 72.0329,
+          "action": "Tomé draws Luana close. She kisses him back and keeps her hand on his chest.",
+          "clip": {
+            "src": "clips/police-kiss.mp4",
+            "at": 0.35,
+            "length": 10.0
+          }
+        },
+        {
+          "id": "police-reply",
+          "start": 72.0329,
+          "end": 73.7943,
+          "action": "You could've told me, Lu."
+        },
+        {
+          "id": "police-dog",
+          "start": 73.7943,
+          "end": 79.7943,
+          "action": "Put them in the same cell. You can stay with your beloved dog."
+        },
+        {
+          "id": "police-away",
+          "start": 79.7943,
+          "end": 90.4943,
+          "action": "An officer leads Farofa to the van. Pinho pushes Léo after him.",
+          "clip": {
+            "src": "clips/police-away.mp4",
+            "at": 0.35,
+            "length": 10.0
+          }
+        },
+        {
+          "id": "police-van",
+          "start": 90.4943,
+          "end": 92.9443,
+          "action": "Farofa walks to the open van. Pinho brings Léo behind him.",
+          "fadeOut": 0.85
+        },
+        {
+          "id": "police-night",
+          "start": 92.9443,
+          "end": 98.8834,
+          "action": "On black, the Narrator speaks.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "DOPA POSTO 6 · THAT NIGHT",
+              "length": 5.9391
+            }
+          ]
         },
         {
           "id": "police-arrest",
-          "start": 19.0372,
-          "end": 22.9609,
-          "action": "At DOPA Posto 6 an officer holds the cell gate while his partner waits. Farofa hesitates at the sill. Léo calls to him and the gate slides shut."
+          "start": 98.8834,
+          "end": 102.8071,
+          "action": "At DOPA Posto 6 an officer holds the cell gate while his partner waits. Farofa hesitates at the sill. Léo calls to him and the gate slides shut.",
+          "fadeIn": 0.65
         },
         {
           "id": "police-cell",
-          "start": 22.9609,
-          "end": 28.2879,
+          "start": 102.8071,
+          "end": 108.1341,
           "action": "Léo sits against the painted wall of the holding cell. Farofa presses in beside him. Keys pass in the corridor."
         },
         {
+          "id": "police-bars",
+          "start": 108.1341,
+          "end": 109.5341,
+          "action": "From the corridor, the crosspiece fills the frame."
+        },
+        {
+          "id": "police-rail",
+          "start": 109.5341,
+          "end": 111.5341,
+          "action": "The steel crossbar cuts to the rail of Maré Branca, with the water beyond.",
+          "fadeOut": 0.45
+        },
+        {
+          "id": "police-sunday",
+          "start": 111.5341,
+          "end": 114.3841,
+          "action": "Sunday at the marina.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "MARINA DA GLÓRIA · SUNDAY",
+              "length": 2.85
+            }
+          ]
+        },
+        {
           "id": "police-yacht",
-          "start": 28.2879,
-          "end": 38.4288,
-          "action": "On Maré Branca at Marina da Glória the helicopter settles over the stern. Tomé’s crew dance with Luana and Ferraz joins them."
+          "start": 114.3841,
+          "end": 124.5249,
+          "action": "On Maré Branca at Marina da Glória the helicopter settles over the stern. Tomé’s crew dance with Luana and Ferraz joins them.",
+          "fadeIn": 0.55,
+          "fadeOut": 0.7
+        },
+        {
+          "id": "police-leo-fate",
+          "start": 124.5249,
+          "end": 128.8249,
+          "action": "Léo stays in custody with Farofa.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "LÉO · Held at Posto 6 with Farofa. Nobody came for him.",
+              "length": 4.3
+            }
+          ]
+        },
+        {
+          "id": "police-luana-fate",
+          "start": 128.8249,
+          "end": 133.3435,
+          "action": "On black, the Narrator speaks.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "LUANA · On the hill with Tomé, and the money.",
+              "length": 4.5186
+            }
+          ]
+        },
+        {
+          "id": "police-last",
+          "start": 133.3435,
+          "end": 138.1435,
+          "action": "Luana stays close to Tomé on the aft deck.",
+          "fadeIn": 0.5,
+          "fadeOut": 0.85
         }
-      ]
+      ],
+      "music": {
+        "id": "ending-police",
+        "src": "music/ending-police.ogg",
+        "scene": "police-night",
+        "at": 0
+      }
     }
   ]
 }

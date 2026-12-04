@@ -83,6 +83,7 @@ async function run(){
     assert.ok(await page.evaluate(()=>{const p=window.__campaign.ctx.player;return window.__venues.rooms.inside(p.x,p.z);}));
   }
   async function use(){
+    await page.waitForFunction(()=>!window.__campaign.ctx.scenePending);
     const label=await page.evaluate(()=>window.__campaign.objective().label);
     await page.keyboard.press("f");await page.waitForTimeout(150);
     const button=page.locator("dialog[open]").getByRole("button",{name:label,exact:true});
@@ -277,18 +278,13 @@ async function run(){
     await arrive();await use();await page.waitForFunction(()=>window.__campaign.ctx.state.flags.farofaFree);
     await arrive();await still("courtyard");
     await page.waitForFunction(()=>[...window.__guards].some(g=>g.post.key==="ridge-yard"));
-    for(let i=0;i<12&&await page.evaluate(()=>window.__campaign.objective()?.label.includes("out of the yard"));i++){
-      await page.evaluate(()=>window.__campaign.assist());await page.waitForTimeout(350);
-    }
-    await page.waitForFunction(()=>window.__campaign.objective().label.includes("framed photo"));
+    await page.waitForFunction(()=>{
+      const c=window.__campaign;
+      if(c.ctx.scenePending){c.skipLine(false);return false;}
+      if(c.objective()?.label.includes("out of the yard")){c.assist();return false;}
+      return c.ctx.state.flags.tomeKey&&c.objective()?.label.includes("framed photo");
+    },null,{polling:250});
     await arrive();await use();await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
-    await page.waitForFunction(()=>window.__campaign.objective().label.includes("pool terrace"));
-    await arrive();await page.waitForFunction(()=>[...window.__guards].some(g=>g.post.boss&&g.p.health===600));
-    for(let i=0;i<8&&!await page.evaluate(()=>window.__campaign.ctx.state.flags.tomeKey);i++){
-      await page.evaluate(()=>window.__campaign.assist());await page.waitForTimeout(350);
-    }
-    await page.waitForFunction(()=>window.__campaign.ctx.state.flags.tomeKey);
-    await arrive();await use();await page.waitForFunction(()=>window.__campaign.ctx.state.flags.luanaFree);
     // C6 is the optional safe code from the other lead. Exercise the safe with the same clue as the old route fixture.
     const safe=await page.evaluate(async()=>{
       const {vault}=await import("/src/campaign/coruja-set.ts"),c=window.__campaign.ctx;
@@ -299,9 +295,21 @@ async function run(){
     if(await safeButton.count())await safeButton.click();
     await page.waitForFunction(()=>window.__campaign.ctx.state.flags.ridgeSafe);
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),safe+240000);
-    await arrive();await still("pool");await use();await pick("Kill Tomé");await pick("Shove Luana and fire");
+    await arrive();await still("pool");
+    const choice=page.getByRole("button",{name:/Shove Luana and fire/});
+    const deadline=Date.now()+90000;
+    while(!await choice.isVisible()){
+      assert.ok(Date.now()<deadline,"the standoff reached Luana’s choice");
+      await page.keyboard.press("Space");await page.waitForTimeout(200);
+    }
+    assert.equal(await page.evaluate(()=>[...window.__guards].filter(g=>g.post.boss).length),0);
+    await choice.click();
+    while(!await page.evaluate(()=>window.__campaign.ctx.state.ending)){
+      assert.ok(Date.now()<deadline,"the chosen outcome completed");
+      await page.keyboard.press("Space");await page.waitForTimeout(200);
+    }
     await page.waitForFunction(()=>window.__campaign.ctx.state.ending==="rival-kill");
-    console.log("East wicket, kennel, courtyard, Tomé’s key, Luana’s door and the pool choice passed");
+    console.log("East wicket, kennel, courtyard, Tomé’s key, staged pool exchange and the pool choice passed");
   }
   console.log("R$5,000 paid, C8 recorded, vans reached the east gate, expired rescue closed the lead");
   assert.deepEqual(errors,[]);console.log("rival scenes passed · 0 page errors");

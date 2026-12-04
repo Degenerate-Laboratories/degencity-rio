@@ -83,7 +83,7 @@ export function raidHelicopter(ctx: CampaignContext) {
     if(!aboard)return;
     if(!seat){seat=true;panel.hidden=false;c.shot(from,to,1e6,undefined,true);}
     c.carryPassenger?.(from,yaw);
-    const fighting=c.state.flags.airRaid&&!c.state.flags.airYardClear;
+    const fighting=c.state.flags.airRaid&&c.state.flags.raidVanHit&&!c.state.flags.airYardClear;
     const held=trigger&&fighting&&canAim()&&!hot;
     spin=T.MathUtils.damp(spin,held?1:0,held?5:3,dt);
     if(spin>.04 && c.soundEnabled?.() && canAim()){
@@ -123,7 +123,7 @@ export function raidHelicopter(ctx: CampaignContext) {
     const line=c.state.flags.airYardClear?"Yard clear · landing":!fighting?"Observe the column":hot?"Overheated · cooling":held&&spin<.82?"Spinning up":held?"Firing":"Mouse aim · hold to fire";
     status.data=line+"  "; panel.dataset.state=hot?"hot":fighting?"live":"observe";
   }
-  return {update,eye:from,blocks:(x:number,z:number,r:number)=>!seat&&frame.blocksWalker(x,z,r),roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){if(!seat)frame.roadUsers(out);},hit(){kick=1;},dispose(){
+  return {update,eye:from,restoreView(){seat=false;},blocks:(x:number,z:number,r:number)=>!seat&&frame.blocksWalker(x,z,r),roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){if(!seat)frame.roadUsers(out);},hit(){kick=1;},dispose(){
     disposed=true;stopMotor();events.abort();panel.remove();
     if(seat&&document.pointerLockElement===canvas)document.exitPointerLock();
     for(const e of brass)e.mesh.removeFromParent();shellGeo.dispose();brassMat.dispose();

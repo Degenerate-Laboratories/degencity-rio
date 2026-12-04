@@ -1,19 +1,20 @@
-// Run against make dev PORT=4516. --missing-clips exercises the failed fetches.
+// Set DEADLINE_PORT to match make dev PORT (default 4516). --missing-clips exercises the failed fetches.
 // After make build, --offline serves dist on the same port (stop the dev server first).
 import assert from "node:assert/strict";
 import {mkdir, writeFile} from "node:fs/promises";
 import {chromium} from "@playwright/test";
 
-const base=new URL(process.env.BASE ?? "http://127.0.0.1:4516/").href;
+const base=new URL(process.env.BASE ?? `http://127.0.0.1:${process.env.DEADLINE_PORT??4516}/`).href;
+const port=Number(new URL(base).port);
 const output=process.env.DEADLINE_STILLS ?? "/tmp/rio-deadline-check";
 await mkdir(output,{recursive:true});
 const offline=process.argv.includes("--offline");
-const server=offline?await (await import("vite")).preview({preview:{host:"127.0.0.1",port:Number(new URL(base).port),strictPort:true}}):undefined;
+const server=offline?await (await import("vite")).preview({preview:{host:"127.0.0.1",port,strictPort:true}}):undefined;
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 try {
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   page.setDefaultTimeout(150000);
-  await page.routeWebSocket(/ws:.*[?]token=/,()=>{});
+  await page.routeWebSocket(url=>url.origin===`ws://127.0.0.1:${port}`&&url.searchParams.has("token"),()=>{});
   const errors=[];
   page.on("pageerror",error=>errors.push(error.message));
   const fallback=process.argv.includes("--missing-clips");
@@ -24,17 +25,23 @@ try {
   });
   await page.addInitScript(()=>{
     window.presentations={};window.scoreStarts=[];
+    const observedVideos=new WeakSet();
     document.addEventListener("playing",event=>{
       if(!(event.target instanceof HTMLVideoElement))return;
       const video=event.target,src=new URL(video.currentSrc).pathname;
       const dialog=video.closest(".ending-film");
       if(!dialog)return;
-      const frames=window.presentations[src]??={scene:dialog.dataset.scene,cueTime:window.soundtrack?.currentTime,playing:0,frames:0,visibleFrames:0,lastTime:0};
+      const frames=window.presentations[src]??={scene:dialog.dataset.scene,cueTime:window.soundtrack?.currentTime,duration:video.duration,playing:0,frames:0,visibleFrames:0,lastTime:0};
       frames.playing++;
+      // One callback per video element, including after a rebuffer or source change.
+      if(observedVideos.has(video))return;
+      observedVideos.add(video);
       const count=(_,frame)=>{
-        if(!video.currentSrc.endsWith(src)||video.paused||video.ended)return;
-        frames.frames++;frames.lastTime=frame.mediaTime;
-        if(!video.hidden && dialog.dataset.medium==="clip")frames.visibleFrames++;
+        const take=video.currentSrc && window.presentations[new URL(video.currentSrc).pathname];
+        if(take && !video.paused && !video.ended){
+          take.frames++;take.lastTime=frame.mediaTime;
+          if(!video.hidden && dialog.dataset.medium==="clip")take.visibleFrames++;
+        }
         video.requestVideoFrameCallback(count);
       };
       video.requestVideoFrameCallback(count);
@@ -47,6 +54,7 @@ try {
         this.addEventListener("playing",()=>{
           if(this.src.endsWith("/music/ending-deadline.ogg"))window.scoreStarts.push({
             scene:document.querySelector(".ending-film")?.dataset.scene,cueTime:window.soundtrack.currentTime,
+            shade:Number(getComputedStyle(document.querySelector(".ending-film .ef-fade")).opacity),
           });
         });
       }
@@ -64,7 +72,16 @@ try {
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:360000});
     await page.context().setOffline(true);
   }
-  await page.goto(base+(offline?"?ending=deadline":"?review=courier"),{waitUntil:"commit"});
+  await page.goto(base+(offline?"?ending=deadline":""),{waitUntil:"commit"});
+  if(!offline){
+    await page.locator("#view[data-ready=true]").waitFor();
+    await page.locator("#play").click();
+    await page.keyboard.press("Slash");
+    await page.keyboard.press("x");
+    const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
+    await field.fill("clock1");
+    await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
+  }
   await page.locator("#view[data-ready=true]").waitFor();
   if(offline)assert.equal(await page.evaluate(()=>navigator.onLine),false,"Chrome must be disconnected");
   await page.locator("#play").click();
@@ -79,6 +96,7 @@ try {
   console.log(offline?"Offline completion":"Natural expiry and completion",JSON.stringify(playback));
   const scoreStarts=await page.evaluate(()=>window.scoreStarts);
   assert.equal(scoreStarts[0]?.scene,"deadline-later");
+  assert.equal(scoreStarts[0].shade,1,"The first score frame must be black");
   console.log("Score",JSON.stringify(scoreStarts[0]));
   const timeline=await page.evaluate(async()=> (await (await fetch("/film/endings/timeline.json")).json()).cuts.find(c=>c.id==="deadline"));
   const inserts=timeline.scenes.filter(scene=>scene.clip);
@@ -93,6 +111,9 @@ try {
     }else{
       const take=playback[src];
       assert.equal(take?.scene,scene.id);
+      assert.ok(Math.abs(take.duration-scene.clip.length)<.05,"Edit length disagrees with the MP4 for "+src);
+      assert.ok(scene.clip.length>=8,src+" cuts the action short");
+      if(scene.id==="deadline-flash")assert.equal(scene.clip.length,10,"The kiosk blast must run ten seconds");
       assert.ok(Math.abs(take.cueTime-scene.start-scene.clip.at)<.65,src+" started late");
       assert.ok(take.playing>0 && take.visibleFrames>3 && take.lastTime>scene.clip.length-.55,src+" did not present its action");
     }
@@ -100,14 +121,14 @@ try {
   await result.click();
   await page.waitForFunction(()=>window.soundtrack?.currentTime>.1 && document.querySelector(".ending-film")?.dataset.state==="playing");
   const times=[
-    ["clock",1,"kiosk"],["clock",5.8,"leo-on-phone"],["clock",8.7,"nando-waits"],["ten",.6,"ten"],
+    ["clock",1,"kiosk"],["clock",5.8,"leo-on-phone"],["clock",9.6,"nando-waits"],["ten",.6,"ten"],
     ["arrival",.55,"crew"],["arrival",2,"ask"],["arrival",4.85,"answer"],["look",.4,"recognition"],["notice",.4,"signal"],
-    ["memory",.48,"ball"],["memory",1.68,"laugh"],["memory",2.8,"balcony"],["return",.16,"back-to-bike"],
-    ["flash",1.65,"blast"],["wreck",2.1,"wreck"],["later",1.35,"later"],["party",1.2,"pool-tome"],
-    ["party",3.12,"pool-luana"],["kennel",1,"farofa"],["last",2,"last"],
+    ["memory",2.0,"ball"],["memory",6.6,"balcony"],["memory",9.25,"laugh"],["return",.4,"back-to-bike"],
+    ["flash",.06,"blast-fade-in"],["flash",1.35,"blast"],["flash",2.45,"airborne"],["flash",3.70,"landing"],["flash",8.6,"smoke"],["flash",9.94,"blast-fade-out"],["later",1.35,"later"],["party",1.2,"pool-tome"],
+    ["party",3.12,"pool-luana"],["kennel",1,"farofa"],["fate",1,"luana-fate"],["last",2,"last"],
   ];
   const stills=[];
-  const captures=offline||fallback?times.filter(([scene])=>["look","memory","flash","last"].includes(scene)):times;
+  const captures=offline||fallback?times.filter(([, ,label])=>["recognition","ball","blast","smoke","luana-fate","last"].includes(label)):times;
   for(const [name,at,label] of captures){
     const scene=timeline.scenes.find(s=>s.id==="deadline-"+name);
     // Freeze the observed recording time during this second pass. Chrome can take
@@ -133,12 +154,25 @@ try {
     stills.push(await film.evaluate((element,label)=>({
       still:label+".jpg",scene:element.dataset.scene,medium:element.dataset.medium,
       audioTime:window.soundtrack.currentTime,videoTime:element.dataset.medium==="clip"?element.querySelector("video").currentTime:null,
+      shade:Number(getComputedStyle(element.querySelector(".ef-fade")).opacity),
       speaker:element.querySelector(".ef-caption b").textContent,caption:element.querySelector(".ef-caption span").textContent,
     }),label));
+    if(scene.clip)assert.equal(stills.at(-1).medium,fallback?"world":"clip",label+" used the wrong picture");
     await page.screenshot({path:output+"/"+label+".jpg"});
     assert.equal(await film.getAttribute("data-scene"),scene.id);
     await film.locator('[data-control="play"]').click();
     console.log(label);
+  }
+  const fate=stills.find(s=>s.still==="luana-fate.jpg");
+  assert.equal(fate.speaker,"Narrator");
+  assert.equal(fate.caption,"Luana stayed on the hill. She never asked what happened at the kiosk.");
+  assert.equal(fate.shade,1);
+  if(!offline&&!fallback){
+    for(const label of ["blast-fade-in.jpg","blast-fade-out.jpg"]){
+      assert.ok(stills.find(s=>s.still===label).shade>.7,label+" must pass through black");
+    }
+    assert.equal(stills.find(s=>s.still==="leo-on-phone.jpg").caption,"It's not enough, Nando. I counted it three times.");
+    assert.equal(stills.find(s=>s.still==="later.jpg").caption,"After they buried Léo, Nando hung his key by the door. It’s still there.");
   }
   await page.keyboard.press("Space");await result.waitFor();await result.click();
   await page.waitForFunction(()=>document.querySelector(".ending-film")?.dataset.state==="playing");

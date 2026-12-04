@@ -3,6 +3,7 @@ import survey from "./data/marina-ground.json";
 export const marinaShore = survey;
 export const quayHeight = 1.4; // Local metres. The marina world origin is 5 cm above chart datum.
 export const dockHeight = .47;
+export const yachtDeckHeight = 1.35;
 export const charterBerth = survey.berth;
 
 export function berthPoint(x:number,z:number) {

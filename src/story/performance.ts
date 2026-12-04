@@ -62,6 +62,7 @@ function boundHead(actor: Actor, head: T.Object3D) {
 export function performer(person: CastPerson,
   partner: () => CastPerson | T.Vector3 | T.Object3D | undefined = () => person === speaker ? addressee : speaker,
   animateMouth = (actor: Actor, dt: number) => { if (person === speaker) mouth?.(actor, dt); },
+  eyeTarget?: () => T.Vector3 | undefined,
 ) {
   let blink = untilBlink(), yaw: number | undefined, pitch = 0, on: Actor | undefined, unbound = new T.Quaternion();
   // What the clip posed on the neck and head, and what this wrote over it: the mixer leaves a bone alone while its
@@ -92,11 +93,12 @@ export function performer(person: CastPerson,
       faces.set(0, Math.sin(chin), Math.cos(chin)).applyQuaternion(still);
       let toYaw = Math.atan2(faces.x, faces.z), toPitch = Math.asin(clamp(faces.y, 1));
       // The speaker looks at who the line is for, everyone else at the speaker; with nobody to look at, where the clip looks.
-      const who = partner();
-      if (who && (who instanceof T.Vector3 || who instanceof T.Object3D || (who !== person && people.has(who)))) {
-        if (who instanceof T.Vector3) aim.copy(who);
+      const who = partner(), point = eyeTarget?.();
+      if (point || who && (who instanceof T.Vector3 || who instanceof T.Object3D || who !== person && people.has(who))) {
+        if (point) aim.copy(point);
+        else if (who instanceof T.Vector3) aim.copy(who);
         else if (who instanceof T.Object3D) who.getWorldPosition(aim);
-        else {
+        else if (who) {
           const theirs = who.actor?.bone("head");
           if (theirs) theirs.getWorldPosition(aim); else aim.copy(who.position).setY(who.position.y + 1.5);
         }
@@ -187,4 +189,14 @@ export function speak(line: LineRow, staged: LineStage | undefined, clock: () =>
     // Only the gesture this line set is taken back: one a beat gave meanwhile stays.
     if (gesture && person.gesture === gesture) person.gesture = before;
   };
+}
+
+/** Campaign close-ups use the envelope of their own recorded line and the story cast’s gaze. */
+export function campaignPerformance(cast:CastPerson[],talker:CastPerson,listener:CastPerson,level:()=>number){
+  speaker=talker;addressee=listener;
+  for(const p of cast){
+    p.perform??=performer(p);
+    p.actor?.vrm?.expressionManager?.setValue("aa",0);
+  }
+  mouth=actor=>actor.vrm?.expressionManager?.setValue("aa",level());
 }
