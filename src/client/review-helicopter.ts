@@ -19,7 +19,7 @@ export function reviewHelicopter(scene:T.Scene,camera:T.PerspectiveCamera,model:
   scene.add(body);
   const fov=camera.fov;camera.fov=76;camera.updateProjectionMatrix();
   const overlay=document.createElement("output");overlay.className="flight-controls";document.body.append(overlay);
-  let yaw=state.heading,pitch=-.16,hint="",reach=13,clock=0;
+  let yaw=state.heading,pitch=-.16,hint="",reach=21,clock=0;
   const options={signal:events.signal,capture:true};
   window.addEventListener("keydown",e=>{
     if(document.querySelector("dialog[open]")||e.metaKey||e.altKey)return;
@@ -63,11 +63,12 @@ export function reviewHelicopter(scene:T.Scene,camera:T.PerspectiveCamera,model:
       const [tilt,roll]=helicopterAttitude(state);body.rotation.set(tilt,state.heading+Math.PI,roll,"YXZ");
       frame.rotorBlur(state.heli.rotor);main.rotation.y+=dt*36*state.heli.rotor;tail.rotation.x+=dt*48*state.heli.rotor;
       const {look,direction,unit,length}=helicopterCamera(position.toArray(),yaw,pitch);
-      let clear=length;
-      for(let d=1;d<=length;d+=1){if(look[1]+unit[1]*d<floor(look[0]+unit[0]*d,look[2]+unit[2]*d)+.24){clear=Math.max(.5,d-.75);break;}}
+      const chase=length*1.55;
+      let clear=chase;
+      for(let d=1;d<=chase;d+=1){if(look[1]+unit[1]*d<floor(look[0]+unit[0]*d,look[2]+unit[2]*d)+.24){clear=Math.max(.5,d-.75);break;}}
       reach=Math.min(clear,reach+(clear-reach)*(1-Math.exp(-dt*3)));
       camera.position.set(look[0]+unit[0]*reach,look[1]+unit[1]*reach,look[2]+unit[2]*reach);
-      camera.lookAt(look[0]+direction[0]*55,look[1]+direction[1]*55,look[2]+direction[2]*55);
+      camera.lookAt(look[0]+direction[0]*10,look[1]+direction[1]*10,look[2]+direction[2]*10);
       const label=hint+Math.round(position.y-floor(position.x,position.z))+" m · "+Math.round(Math.hypot(state.velocity[0],state.velocity[2])*3.6)+" km/h · WASD fly · Mouse steer · Q/E turn · Space/C rise/descend · Shift boost · F exit · Esc return";
       if(overlay.textContent!==label)overlay.textContent=label;
       return position;

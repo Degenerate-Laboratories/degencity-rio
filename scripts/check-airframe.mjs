@@ -104,7 +104,7 @@ try {
   });
   await page.waitForTimeout(300);await still("cabin");await page.evaluate(()=>window.__campaign.ctx.endShot());
   await travel(places.helicopterDoor.x,places.helicopterDoor.z,0);await page.keyboard.press("f");
-  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.policeConvoyDistance>172);
+  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.policeConvoyDistance>230);
   await still("column");
   await code("cop6");
   await page.waitForFunction(()=>window.__campaign.ctx.state.flags.airRaid);
@@ -173,11 +173,18 @@ try {
   assert.ok(Math.abs(width-16.4)<.12 && Math.abs(height-5.1)<.22 && Math.abs(length-19.8)<.25);
   assert.ok(submitted.draws===7 && submitted.triangles===budget[1].triangles);
   await page.evaluate(()=>{window.__heat.clear();window.__chopper.clear();document.exitPointerLock();});
+  await travel(-850,6605,0);
   await code("heli1");await page.locator(".flight-controls").waitFor();
   const start=await page.evaluate(()=>window.__scene.getObjectByName("Map review helicopter").position.y);
   await page.keyboard.down("Space");
-  await page.waitForFunction(y=>window.__scene.getObjectByName("Map review helicopter").position.y>y+6,start);
+  await page.waitForFunction(y=>window.__scene.getObjectByName("Map review helicopter").position.y>y+18,start);
   await page.keyboard.up("Space");await still("review-flight");
+  const fits=await page.evaluate(()=>{
+    const body=window.__scene.getObjectByName("Map review helicopter").children[0],v=body.position.clone();
+    const extremes=[[0,2.28,11.12],[0,0,-5.16],[8.2,2.64,-.51],[-8.2,2.64,-.51]];
+    return extremes.every(p=>{body.localToWorld(v.set(...p)).project(window.__camera);return Math.abs(v.x)<.98&&Math.abs(v.y)<.96;});
+  });
+  assert.ok(fits,"nose, main rotor and tail fit the airborne review camera");
   await page.keyboard.press("Escape");await page.locator(".flight-controls").waitFor({state:"detached"});
   assert.equal(await page.evaluate(()=>!!window.__scene.getObjectByName("Map review helicopter")),false);
   console.log("Review helicopter lifted, spooled up and returned to foot");
