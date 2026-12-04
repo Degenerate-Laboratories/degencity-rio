@@ -113,6 +113,7 @@ const farol:Room={name:"Farol do Lido",...lidoSite,y:3.8,w:25,d:17,door:0,wide:3
   guests:[
     {id:"beach-grandma",kind:"staff",role:"luz",x:6.6,z:-5.99,yaw:0,seed:19},
     {id:"city-boteco",kind:"staff",x:2.6,z:-4.3,yaw:0,seed:5,role:"duda"},
+    {id:"city-motoboy",kind:"staff",role:"farolRunner",x:-4.85,z:12.42,yaw:-.28,seed:29},
     {id:"city-busdriver",kind:"staff",x:-10.4,z:-.6,yaw:Math.PI/2,seed:10},
     {id:"city-office",kind:"plaza",x:-7.2,z:-3.1,yaw:-Math.PI/2,seed:3},
     {id:"local-arpoador-uncle",kind:"plaza",x:-7.2,z:-1.7,yaw:-Math.PI/2-.3,seed:21},
@@ -205,6 +206,17 @@ const farol:Room={name:"Farol do Lido",...lidoSite,y:3.8,w:25,d:17,door:0,wide:3
     k.wall(wall,.9,2,-5.2,6.2,4,.3);k.wall(wall,10.6,2,-5.2,3.2,4,.3);k.block(5,-5.2,14.4,.3);menu(k,6.5,3.2,-5.04);
     k.box(wall,6.5,.52,-5.2,5,1.04,.3);k.box(wall,6.5,3.1,-5.2,5,1.8,.3);k.box(0xc3c6ca,6.5,1.08,-5.05,5.2,.06,.7,"metal");
     for(const x of [5,6.5,8])k.custom(new T.BoxGeometry(.3,.12,.3),glow(0xff8a3a),x,2.1,-5.2);
+    // Glazed splashback, utensil rail and prep shelf behind the pass.
+    k.box(0xd8cfbc,6.5,1.66,-8.12,6.4,1.57,.06);
+    for(let row=0;row<5;row++)for(let col=0;col<16;col++)
+      k.box([0xdce3d8,0xd4ded3,0xc9d9cf][(row+col*3+Math.floor(col/3))%3],3.55+col*.394,1.03+row*.305,-8.08,.388,.298,.025,"paint");
+    k.beam(0x8c9088,[7.09,2.17,-7.89],[9.16,2.17,-7.89],.026);
+    for(let i=0;i<4;i++){
+      const x=7.26+i*.48;
+      k.beam(0x7c817b,[x,2.16,-7.88],[x,1.75,-7.86],.016);
+      k.part("ball","metal",0xb3b6a9,x,1.69,-7.86,.156,.17,.065);
+    }
+    k.label("HOJE   •   FEIJÃO E ARROZ",5.11,1.77,-8.05,2.65,.42,"#35574d");
     k.label("LUZ   •   MARMITAS",6.5,.76,-5.039,3.6,.35,"#335977");
     for(let i=0;i<8;i++){
       const x=5.1+(i%4)*.37,y=1.16+Math.floor(i/4)*.12;

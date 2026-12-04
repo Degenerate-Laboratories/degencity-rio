@@ -768,7 +768,7 @@ function travelTarget(){
   if(!at)return;
   const wheels=!!delivery||(save.campaign.track==="rival"&&save.campaign.steps.rival===3&&!save.campaign.steps.trackedClue);
   if(Math.hypot(controller.state.x-at.x,controller.state.z-at.z)<(delivery?3:action?.radius??4)&&(!wheels||controller.state.mode==="drive"))return;
-  return {at:{x:at.x,z:at.z,name:delivery?"Delivery "+delivery.stage:action!.at.name},wheels};
+  return {at:{x:at.x,z:at.z,name:delivery?"Delivery "+delivery.stage:action!.at.name},heading:delivery?undefined:action?.at.arrivalHeading,wheels};
 }
 // Playtest: V and Z mark the step being played. Space also does the played step of a prologue scene and, once Léo
 // stands at the marked job, the job itself. The listener below still makes the trip there.
@@ -819,7 +819,7 @@ window.addEventListener("keydown",event=>{
   missions!.cancelHold();
   const s=save.campaign!;
   if(s.opening==="crash")s.flags.nandoDrives=false;
-  relocate(target.at);
+  relocate(target.at,target.heading);
   if(target.wheels){
     parkBike({...target.at,yaw:controller.state.heading});if(fleet?.mountPersonal())controller.ride();
   }else if(s.track==="rival"){

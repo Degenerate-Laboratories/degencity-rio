@@ -1,4 +1,4 @@
-import {lidoKerb} from "../world/copa-workplaces";
+import {beteSite,lidoKerb,sabiaSite,workplaceMark} from "../world/copa-workplaces";
 import {region} from "../world/regional";
 import {eastApproach,siteDistance} from "../world/coruja-site";
 import {barParking,nearBoteco} from "./rival-places";
@@ -24,6 +24,10 @@ export const eastKerb={x:eastApproach.x+3.4,z:eastApproach.z-2,yaw:1.48};
 
 export function rivalParking(at:Place,step:number){
   if(Math.hypot(at.x-lidoKerb.x,at.z-lidoKerb.z)<2)return {...lidoKerb,yaw:-2};
+  // Park along the kerb beyond the window so the dismount clears both the front door and the dispatch bay.
+  for(const site of [sabiaSite,beteSite]){
+    if(Math.hypot(at.x-site.x,at.z-site.z)<9)return kerbParking(workplaceMark(site,site.w/2+2,site.d/2,"Shop kerb"));
+  }
   if(nearBoteco(at.x,at.z))return barParking;
   if(Math.hypot(at.x-tunnel.x,at.z-tunnel.z)<20)
     return {...tunnelMark(2,-11,"Tunnel kerb"),yaw:-boreYaw};

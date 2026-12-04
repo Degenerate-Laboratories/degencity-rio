@@ -79,6 +79,7 @@ export function createRivalRoute():MissionRoute {
   const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
   const leadLook="local-arpoador-uncle";
+  const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
   function answerLuana(c:CampaignContext){
@@ -113,8 +114,8 @@ export function createRivalRoute():MissionRoute {
         ],"Luz wants the match. The dial slips unless someone holds it on the station.");
       },2.3);
       case 3:return at(step,lidoKerb,"Ride the radio back to Farol do Lido",ctx=>{
-        if(ctx.player.mode!=="drive"){ctx.say("Luz","Bring your ride up to the Farol. That battery weighs more than my nephew.");return;}
-        next(ctx,4,"Luz","Two thousand for the ride. Bete on Aires Saldanha has the proofs for our raffle. Aurélio always takes thirteen.",2000);
+        if(ctx.player.mode!=="drive"){ctx.say("Gil do Farol","Bring your ride up to the Farol. That battery weighs more than my nephew.");return;}
+        next(ctx,4,"Gil do Farol","Luz left two thousand for the ride. Bete on Aires Saldanha has the proofs for our raffle. Aurélio always takes thirteen.",2000);
       },8);
       case 4:return at(step,printer,"Check the raffle proof at Gráfica da Bete",c=>{
         c.choose("Stamp Aurélio’s ticket",[
@@ -150,7 +151,7 @@ export function createRivalRoute():MissionRoute {
         ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalAssault=true;ctx.arm?.();
         ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
         next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
-      },8);
+      },2.8);
       case 9:
         if(!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
         return at(step,tableArrival,"Confront Tomé",ctx=>{
@@ -178,6 +179,7 @@ export function createRivalRoute():MissionRoute {
       let x=place.x,z=place.z;
       if(place===tunnel){x=driverSeat.x;z=driverSeat.z;}
       else if(place===aurelioBar){x+=1;z+=4.57;}
+      else if(place===vans){({x,z}=workplaceMark(vansFrame,.53,-1.65,"Aurélio"));}
       else if(place===dinner){x-=1.3;z-=.6;}
       aurelio.root.position.set(x,c.ground(x,z)+(place===tunnel?seatLift:0),z);
       aurelio.root.rotation.y=place===tunnel?Math.PI+boreYaw:place===dinner?1.4:0;
@@ -253,6 +255,8 @@ export function createRivalRoute():MissionRoute {
       }
     },
     roadUsers(out){
+      const bay=venues.get(vans);
+      if(bay?.group.visible)for(const at of parkedVanStops)out.push({x:at.x,y:bay.group.position.y,z:at.z});
       const set=venues.get(tunnel);
       if(!set?.group.visible)return;
       for(const s of trafficStops)out.push({x:s.x,y:set.group.position.y,z:s.z});
