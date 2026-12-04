@@ -43,7 +43,7 @@ The front door on Rua Jupira in Santa Marta now leads to a tiled bar and a separ
 
 The old SUV pin was outside Túnel Velho. Moving the encounter into the bore exposed a hillside building footprint blocking shots underground. The Chrome walk now checks that the two Coruja riders leave their posts, fire from the roadway and duck behind dividers. It shoots both through the city gun system, collects a dropped carbine and opens the driver’s door.
 
-Run `make check-rival-scenes PORT=4507` against the running dev server for gang1 through gang4, including the desk reload and the missed rescue. Stills from the player and dialogue cameras go to `artifacts/rival-check/after`. Add `ARGS=--whole-route` to continue from the vans to the decision at the pool. Against an installed production build, use `ARGS=--offline-ledger` to disconnect Chrome, reload at the desk and verify the ledger read awards C8. The new dialogue is ready for recording.
+Run `make check-rival-scenes PORT=4507` against the running dev server for gang1 through gang4, including the desk reload and the missed rescue. Stills from the player and dialogue cameras go to `artifacts/rival-check/after`. Add `ARGS=--whole-route` to continue from the vans to the decision at the pool. Against an installed production build, use `ARGS=--offline-ledger` to disconnect Chrome, reload at the desk and verify the ledger read awards C8. Use `ARGS=--offline-errands` to load Bete’s shop through the map, disconnect, reload inside and stamp the proof. The revised errand dialogue is captioned and ready for recording.
 
 ## Order of work
 

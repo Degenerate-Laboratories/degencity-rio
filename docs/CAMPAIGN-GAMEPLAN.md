@@ -130,7 +130,10 @@ Coordinates are world metres from the game map. Léo’s house in Santa Marta an
 | Bar do Aurélio | Santa Marta (-1484, 3742) | Rua Jupira | walk-in boteco, street-facing counter and separate accounts room |
 | Ambush | Túnel Velho, inside the Rua Real Grandeza portal (-1219.12, 5142.03) | mapped bore | stalled SUV, two bikes and concrete dividers |
 | Dani | Rua Duvivier 64 (123.1, 5574.2) | street | kerb scene; roof tank with the kilos |
-| Farol do Lido | (513.5, 5513.7) | built Room | owl-eye sticker on Duda's parcel |
+| Farol do Lido | (513.5, 5513.7) | built Room | Duda’s parcels and Luz’s lunch pass |
+| Quiosque da Volta | Calçadão de Copacabana (509, 5590) | mapped concession | couriers collect lunch under the canopy |
+| Rádios Sabiá | Avenida Nossa Senhora de Copacabana (−1073, 6650) | mapped ground floor | tune the set at the service bench |
+| Gráfica da Bete | Rua Aires Saldanha (−1083, 6870) | mapped ground floor | check the numbered proofs, then meet the vans at the dispatch door |
 | Ferragem Riachuelo | Lapa (-302, -146) | street | shutter and ledger (needs Nando's picklock) |
 | Marina da Glória, yacht "Maré Branca" | (745.1, 493.2) | yacht, berth, salon anchors | a helideck or a pad box on the stern |
 | **Alto da Coruja** | Morro da Babilônia, Leme, centre (1078, 4996) | playable fictional compound with a pool, terrace and upper house | see section 4.1 |

@@ -28,6 +28,7 @@ async function run(){
     console.log(name,"step",step);
   }
   async function still(name){
+    if(/-inside$/.test(name))console.log(name,await page.evaluate(()=>JSON.parse(document.querySelector("#view").dataset.profile).draws),"draws");
     await page.screenshot({path:join(out,name+".jpg"),type:"jpeg",quality:86});
   }
   async function arrive(dx=0,dz=0,yaw=Math.PI){
@@ -74,8 +75,11 @@ async function run(){
     await page.waitForFunction(role=>[...window.__castPeople].some(p=>p.root.userData.role===role&&p.actor?.root.visible),role);
   }
   async function enterWorkroom(frame,door,front,role,prefix){
-    await stand(frame,door,front);await see(role);await still(prefix+"-street");
-    await cross(frame,"KeyW","z",1.4,-1);await still(prefix+"-inside");
+    await stand(frame,door+(prefix==="courier"?1:2.65),front+2,door,0);await see(role);await still(prefix+"-street");
+    await stand(frame,door,front);
+    const inside=frame==="sabiaSite"?4.5:frame==="beteSite"?3.5:1.4;
+    await cross(frame,"KeyW","z",inside,-1);await still(prefix+"-inside");
+    if(inside>1.4){await cross(frame,"KeyW","z",1.4,-1);await still(prefix+"-bench");}
     assert.ok(await page.evaluate(()=>{const p=window.__campaign.ctx.player;return window.__venues.rooms.inside(p.x,p.z);}));
   }
   async function use(){
@@ -93,6 +97,21 @@ async function run(){
       await page.evaluate(()=>window.__campaign.skipLine(false));
     }
     await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
+  }
+  if(process.argv.includes("--offline-errands")){
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:180000});
+    await code("gang1",0);
+    await page.keyboard.press("m");await page.locator("#load-game").click();
+    await page.getByRole("button",{name:"Rival · Bete’s print shop on Aires Saldanha",exact:true}).click();
+    await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===4);
+    await arrive(0,0,-1.3354);await see("bete");
+    await page.waitForFunction(()=>{const c=window.__campaign,p=c.ctx.state.lastPlace,at=c.objective().at;return Math.hypot(p.x-at.x,p.z-at.z)<.8;});
+    await page.context().setOffline(true);await page.reload();await play();await see("bete");
+    assert.ok(await page.evaluate(()=>{const c=window.__campaign,p=c.ctx.player;
+      return !navigator.onLine&&c.ctx.state.steps.rival===4&&window.__venues.rooms.inside(p.x,p.z);}));
+    await still("offline-printer");await use();await page.getByRole("button",{name:"Stamp the ochre 13",exact:true}).click();
+    await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===5&&window.__campaign.ctx.cash()===5040);
+    assert.deepEqual(errors,[]);console.log("Disconnected static build resumed inside Bete’s, loaded Bete and paid the raffle errand · 0 page errors");return;
   }
   if(process.argv.includes("--offline-ledger")){
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -124,6 +143,14 @@ async function run(){
       });
       console.log(id,"bike",sample.distance.toFixed(1)+" m away",sample.blocked||sample.bikeBlocked?JSON.stringify(sample):"both clear");
       if(sample.blocked||sample.bikeBlocked||sample.distance>100||sample.distance<(id==="rival:return"?1.5:2.5))invalid.push(id);
+      if(id==="rival:suv"){await arrive(15.12,-88.73,-Math.PI+.31);await still("tunnel-street");}
+      if(id==="rival:radio"){
+        await code("ultra fast travel",2);
+        await page.waitForFunction(()=>document.getElementById("hint").textContent.includes("Skip travel"));
+        await page.keyboard.press("Space");
+        await page.waitForFunction(()=>{const m=window.__campaign,p=m.ctx.player,at=m.objective().at;
+          return Math.hypot(p.x-at.x,p.z-at.z)<.8&&Math.cos(p.heading-at.arrivalHeading)>.999&&window.__venues.rooms.inside(p.x,p.z);});
+      }
     }
     assert.deepEqual(invalid,[],"walkable checkpoint and clear parked bike");
     await code("gang3",7);
@@ -153,8 +180,9 @@ async function run(){
   await use();
   await dialogue("meeting",["Pull up","Tomé took","See the gap","What happened","receipt","kitchen open"]);
   await page.keyboard.press("q");
-  await stand("lidoSite",-5,22,2.5,2);await see("luz");await still("kitchen-street");
-  await stand("lidoSite",1.05,13.4);await cross("lidoSite","KeyW","z",.25,-1);await cross("lidoSite","KeyD","x",6.2,1);
+  await stand("lidoSite",8,18,1,3);await see("luz");await still("kitchen-street");
+  await stand("lidoSite",1.05,13.4);await cross("lidoSite","KeyW","z",4.8,-1);await still("kitchen-room");
+  await cross("lidoSite","KeyW","z",.25,-1);await cross("lidoSite","KeyD","x",6.2,1);
   await cross("lidoSite","KeyW","z",-2.95,-1);await still("kitchen-inside");await use();
   assert.ok(await page.evaluate(()=>window.__campaign.ctx.state.flags.luzEnvelope));
   await enterWorkroom("lunchKiosk",.65,6,"courier","courier");
@@ -173,6 +201,7 @@ async function run(){
   await use();await pick("Stamp the ochre 13");
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),5040);await clearDialogue();
   await code("gang2",5);
+  await arrive(15.12,-88.73,-Math.PI+.31);await still("tunnel-street");
   await arrive(.65,-6.8,3.04);await still("stalled-suv");await arrive(-.43,-.23,-2.79);await use();
   await page.waitForFunction(()=>[...window.__guards].filter(g=>g.post.key.startsWith("ambush")).length===2);
   await page.evaluate(()=>{
@@ -240,7 +269,7 @@ async function run(){
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===6);
   await page.evaluate(()=>{const s=window.__campaign.ctx.state;s.minutes=s.steps.rescueUntil+1;});
   await page.waitForFunction(()=>window.__campaign.ctx.state.flags.rivalClosed&&!window.__campaign.ctx.state.track);
-  await code("gang4",8);await stand("beteSite",.5,15,2,1.1);await page.waitForFunction(()=>[...window.__castPeople].filter(p=>p.kind==="rival ally"&&p.actor?.root.visible).length>=5);await still("vans-street");await stand("beteSite",2.3,7);await cross("beteSite","KeyW","z",3.7,-1);await still("vans-inside");await use();
+  await code("gang4",8);await stand("beteSite",9.5,15,1.2,1);await page.waitForFunction(()=>[...window.__castPeople].filter(p=>p.kind==="rival ally"&&p.actor?.root.visible).length>=5);await still("vans-street");await stand("beteSite",2.3,7);await cross("beteSite","KeyW","z",3.7,-1);await stand("beteSite",1.6,3.8,4.1,1.5);await still("vans-inside");await use();
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===9&&window.__campaign.ctx.state.flags.rivalAssault);
   await still("east-arrival");
   if(whole){
