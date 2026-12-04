@@ -41,12 +41,12 @@ try{
   const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
   await field.fill("pay3");
   await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();
-  const useObjective=async fragment=>{
+  const useObjective=async (fragment,dz=1.7)=>{
     await page.waitForFunction(s=>window.__campaign?.objective()?.label.includes(s),fragment);
-    const label=await page.evaluate(()=>{
+    const label=await page.evaluate(dz=>{
       const {ctx,objective}=window.__campaign;const a=objective();
-      ctx.travel({...a.at,z:a.at.z+1.7},0);return a.label;
-    });
+      ctx.travel({...a.at,z:a.at.z+dz},0);return a.label;
+    },dz);
     await page.waitForTimeout(300);await page.keyboard.press("f");
     const menu=page.locator(".campaign-phone[open]");
     if(await menu.count())await menu.getByRole("button",{name:label,exact:true}).click();
@@ -76,13 +76,20 @@ try{
       const stillAt={"ransom-speech":3.7,"ransom-handover":2.5,"ransom-release":3.2};
       const at=s.id in stillAt?s.start+stillAt[s.id]:line?line.start+.5:s.start+.8;
       if(audio?.paused!==false || audio.currentTime<at)return;
-      if(!s.black&&!d.querySelector(".ef-black").hidden)return;
+      if(!s.black&&Number(d.querySelector(".ef-fade").style.opacity)>0)return;
       if(s.clip&&!blockClips&&!(d.dataset.medium==="clip"&&window.videoCues.some(c=>c.scene===s.id&&c.frames>1)))return;
       d.querySelector('[data-control="play"]').click();
       next++;
     },32);
   },{cut,blockClips});
-  await useObjective("Pay Tomé");
+  const enterAndPay=async()=>{
+    await useObjective("Ring the bell");
+    await useObjective("Pick up the framed photo",.5);
+    await page.waitForFunction(()=>window.__campaign.ctx.state.clues.includes("C11") && !document.querySelector("#hud[data-cinematic]"));
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),100040);
+    await useObjective("Pay Tomé");
+  };
+  await enterAndPay();
   const film=page.locator('.ending-film[data-ending="ransom"]');
   await film.waitFor();
   const cash=await page.evaluate(()=>window.__campaign.ctx.cash());assert.equal(cash,40);
@@ -103,8 +110,8 @@ try{
     assert.equal(await film.getAttribute("data-scene"),s.id);
     const medium=await film.getAttribute("data-medium");
     assert.equal(medium,s.clip&&!blockClips?"clip":"world");
-    if(s.black)assert.equal(await film.locator(".ef-black").evaluate(el=>getComputedStyle(el).opacity),"1");
-    else assert.equal(await film.locator(".ef-black").evaluate(el=>el.hidden),true);
+    if(s.black)assert.equal(await film.locator(".ef-fade").evaluate(el=>getComputedStyle(el).opacity),"1");
+    else assert.equal(await film.locator(".ef-fade").evaluate(el=>Number(getComputedStyle(el).opacity)),0);
     await page.screenshot({path:out+"/"+String(i+1).padStart(2,"0")+"-"+s.id+".jpg"});
     console.log(s.id,medium);
     await film.locator('[data-control="play"]').evaluate(b=>b.click());
@@ -140,7 +147,7 @@ try{
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
     await field.fill(code);await field.press("Enter");
-    if(code==="pay4")await useObjective("Pay Tomé");
+    if(code==="pay4")await enterAndPay();
     await film.waitFor();await page.waitForFunction(()=>document.querySelector(".ending-film")?.dataset.scene==="ransom-earn");
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),40);
     await film.getByRole("button",{name:"Skip ending"}).click();

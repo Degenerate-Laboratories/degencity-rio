@@ -52,6 +52,12 @@ After general cast staging, run `make stage-intro-faces` with the private fixtur
 
 The story director loads the speaking rigs and the other people staged for a scene before revealing the camera and starting dialogue. The apartment prepares Luana’s speaking rig while Léo can still walk around, so choosing the TV can cut straight to her.
 
+## Rival campaign cast · December 3
+
+Aurélio, the boteco hand, flanelinha, motoboy, Luz, Sabiá and Dona Bete each ship a street skin, a speaking skin and ten baked distance poses. The venue staff play their own errand lines. Luz works the kitchen pass at Farol do Lido, Gil receives the radio at the kerb, and the courier takes the tins at Quiosque da Volta. Sabiá and Bete work at their benches on Nossa Senhora de Copacabana and Aires Saldanha. Crew called to Bete’s loading bay leave their counters for the muster. The bar, tunnel rescue and ledger cameras use Aurélio’s speaking rig. The three errand keepers use theirs across their counters. Each speaking rig has five vowel shapes, both eyelids and five expressions. During these conversations the mouth follows the level of the playing recording. Muted lines use a timed mouth motion.
+
+Run `make check-rival-cast PORT=4511` against the dev server for the counter, close-up, three errands, tunnel, van muster and east stair. The check captures each storefront from the street and each keeper speaking across the counter. It also checks the courier and Gil against their subtitles, interrupts one close-up download, exercises both muster sizes and samples the walk and expression bindings on each speaking rig.
+
 ## Coronel Bastos · December 3
 
 The station loads `chief` in dress uniform. The raid wardrobe ID is `chief-tactical`. Each is a self-contained speaking skin with idle, walk and jog baked on its own humanoid rig. Meshy 7.1 generated both outfits from the owner's front T-poses. The tactical collar was fitted around the dress head in Blender so both share its shape, glasses, moustache and albedo. The facial rig uses the dress landmarks and a 42 mm dental arch inset 13 mm from the lip seam. The private Meshy input manifest records both generations and both rigs.

@@ -5,11 +5,11 @@ import {eastApproach} from "../world/coruja-site";
 import {tableArrival} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
-import { compoundObjective, dinner } from "./compound";
+import { compoundObjective, photoAction, dinner } from "./compound";
 import { makeGuard,clearGuards } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
-import {aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
+import {crewAtVans,aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
 import {buildBoteco} from "./rival-boteco";
 import {exhibit} from "./evidence-art";
 import {rivalScenes} from "./rival-scenes";
@@ -76,9 +76,8 @@ export function createRivalRoute():MissionRoute {
   const scenes=rivalScenes();
   let lastStage=-1;
   const allies:CastPerson[]=[];
-  const crewSkins=["city-boteco","city-motoboy","local-flanelinha","city-student","local-mate-vendor","local-umbrella-seller"];
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
-  const leadLook="local-arpoador-uncle";
+  const leadLook="aurelio";
   const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
@@ -154,10 +153,11 @@ export function createRivalRoute():MissionRoute {
       },2.8);
       case 9:
         if(!c.state.flags.luanaFree||!c.state.flags.farofaFree)return compoundObjective(c);
+        if(!c.state.flags.poolPhotoTaken)return photoAction;
         return at(step,tableArrival,"Confront Tomé",ctx=>{
           ctx.choose("Face Tomé",[{label:"Kill Tomé",pick(){
             ctx.state.steps.rival=10;ctx.save();answerLuana(ctx);
-          }}],"Farofa is with Valmir. Luana is standing beside Tomé.");
+          }},{label:"Spare Tomé · take Farofa and go home",pick:()=>ctx.finish("rival-spare")}],"Farofa is with Valmir. Luana is standing beside Tomé.");
         },6);
       case 10:return at(step,tableArrival,"Decide whether Tomé lives",answerLuana,6);
     }
@@ -223,10 +223,11 @@ export function createRivalRoute():MissionRoute {
       }
       addSet(c,aurelioBar,"bar",true);
       addSet(c,tunnel,"suv",!f.rivalClosed&&(step===5||step===6||scenes.rescuing));addSet(c,vans,"vans",!f.rivalClosed&&(step===8||step===9));
-      const crewHere=active&&step===8&&gap(c.player,vans)<70;
-      if(!crewHere){for(const ally of allies.splice(0))ally.dispose();}
-      else if(!allies.length){
-        for(let i=0;i<(f.rivalSix?6:5);i++){
+      const crewSkins=crewAtVans(c.state);
+      const crewHere=crewSkins.length>0&&gap(c.player,vans)<70;
+      if(!crewHere||allies.length!==crewSkins.length){for(const ally of allies.splice(0))ally.dispose();}
+      if(crewHere&&!allies.length){
+        for(let i=0;i<crewSkins.length;i++){
           const ally=new CastPerson(crewSkins[i],"rival ally",c.scene,32+i);
           const {x,z}=workplaceMark(vansFrame,.48+(i%3)*1.27,2.18+Math.floor(i/3)*1.36,"Crew");
           ally.root.position.set(x,c.ground(x,z),z);ally.root.rotation.y=Math.PI/2+i*.19;allies.push(ally);

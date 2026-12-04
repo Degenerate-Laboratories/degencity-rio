@@ -12,6 +12,12 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 **Talking heads.** A story actor can have a separate wardrobe mesh while retaining their speaker ID. Luana’s towel and pendant use the full facial rig throughout her bathroom scenes. Dialogue scenes play in the engine (owner's decision, 2026-12-02; it replaces the video close-ups). A story person who speaks on screen is put on stage with `face` and loads `<id>.face.rioped`, the same body with mouth, blink and emotion shapes (`make stage-faces`). Each line's recording is solved once to mouth curves (`tools/voice/faces.py`, Audio2Face-3D Claire) and packed into `public/sound/story/faces.u8` and `faces.json` (`make story-faces`); the speaker's mouth follows the recording's own clock. Everyone with a face blinks and turns head and eyes to the speaker (`src/story/performance.ts`). A scene's `lines` table in its stage file gives a line its camera (fixed, or gliding from one framing to another while the line is held), the speaker's gesture and mood, who they look at, and a beat that moves people (`walk` in `src/story/stage/prologue.ts`). A line with no entry plays on the shot the scene is already on. Scenes 0.02, 0.04 and 0.07 are staged this way; the director waits for every staged character, including Tomé’s four silent crew, before revealing the shot or starting its dialogue.
 
+## The Courier
+
+At 21:00 Nando calls Léo at Quiosque da Volta. At 22:00 Tomé and two Corujas walk up the promenade. Léo looks for Luana, then catches a light beneath his red bike. Three flashes of his life at home interrupt the exchange. Farofa reaches for his ball, Luana laughs on the balcony and Léo laughs back. The cut returns to the bike just before the explosion. Léo dies on the promenade.
+
+The narrator speaks once over black. Farofa spends the night in the compound run. At the pool Luana still wears Tomé’s chain. When he calls to her she answers quietly, then watches the water. Nando’s call, the face-to-face exchange and the party dialogue use the original cast recordings. Mouth openings are sampled from those performances every 40 ms.
+
 ## Play it
 
 Play opens the prologue for a new player. Returning in the same browser resumes the phone call, the apartment objective or the current scene. Each item Léo picks up stays tidied. Press F at the TV or choose **Play video game** from Tab to cut straight to Luana. The apartment prepares her full speaking rig before either action becomes available. If clutter remains, she catches him with the controller and calls him on it. Press F beside Farofa or choose **Pet Farofa** from Tab to earn **Good Boy**. The achievement banner and map show its status. Players can also earn it by throwing his ball in the Fetch ending. OpenGame receives the unlock when its achievement service is available. After scene 0.08, Dani leaves Léo beside his motorcycle on Rua Oswaldo Seabra and the save continues into the city. E mounts or dismounts, F inspects and talks, Tab opens the action wheel, P opens the phone and M opens the route map. Development links support `?freeroam` and `?story=<scene>`, including the retired Act I screenplay.
@@ -67,3 +73,33 @@ Léo works for the full R$100,000. At the Farol do Lido kerb, he checks ten band
 Léo offers Luana the ride down. She looks over at Tomé when she says he makes her laugh, then turns back to tell Léo to go home. The sound of the baile starts under the first black. Later that night she answers Tomé across his pool. Across town, the kitchen light spills onto the Santa Marta balcony. Hold on Léo and Farofa together.
 
 The Narrator speaks only over the two cuts to black. Space advances one line or silent shot. The results screen offers a replay and a fresh start at dawn.
+
+## Luana and Tomé: what the player must see (owner note, 2026-12-04)
+
+The owner played to the pool and could not tell why Luana goes to Tomé: "Look at me, I'm right here" was the only line.
+Her turn must be planted on the main path and said plainly at the end, not left to optional clues.
+
+**What happened.** Three months ago, while Léo worked nights, Luana met Tomé at a baile on Babilônia. He paid for the new
+roof tiles and had the "L." necklace made at the jeweller (C3). She broke it off for Léo, then didn't. The night his crew
+came she opened the door herself; Farofa was never part of her plan. She wants Alto da Coruja: a house that doesn't
+leak, and not being afraid. She still cares for Léo, which is why she steps between them.
+
+**Planted on the main path (every route):**
+1. Prologue: the heavy gold chain in the bag. Léo: "Where's this from?" Luana: "A gift. Don't start."
+2. Tomé's ransom call: Tomé says "Tell him, Lu." Luana, calm, not scared: "Just do what he says, Léo." After the call
+   Léo says to Nando: "She called him by his name."
+3. A message from Nando after the first lead is chosen: "People on the morro say Luana was at Tomé's baile in August.
+   I'm sorry, irmão."
+4. On the way to the pool on every route that reaches Alto da Coruja, a framed photo of Luana and Tomé (C11) where Léo
+   can't miss it; Léo picks it up: "August."
+
+**Said at the end (pool and helipad):**
+- Léo: "Lu. Come here. We're going home."
+- Luana: "Home? A roof that leaks?"
+- Léo: "He took you."
+- Luana: "He didn't take me, Léo. I opened the door. The tiles, the chain: he paid for all of it."
+- Léo: "And Farofa?"
+- Luana: "Farofa was never part of it. Take him."
+- Then, only if Léo raises the gun: "NO! Look at me. I'm right here."
+On the ransom route she says she's staying ("He makes me laugh, Léo. And nobody here is afraid."); on the police route
+the helipad has the same exchange before the kiss.

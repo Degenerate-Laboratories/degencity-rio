@@ -131,7 +131,8 @@ try{
   await page.waitForFunction(()=>window.__heat.health===100);
   assert.equal((await snapshot()).steps.runsDone,3);
   await go("Collect the takings");await expectJob("Escape the two");
-  await code("pay3");await go("Call Tomé");await expectJob("Pay Tomé");await approach(-4.8,6);await page.waitForTimeout(1300);await still("05-ransom-gate");await approach();
+  await code("pay3");await go("Call Tomé");await go("Ring the bell");await expectJob("Pick up the framed photo");await approach(0,.5);await use();
+  await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));await expectJob("Pay Tomé");await approach(-4.8,6);await page.waitForTimeout(1300);await still("05-ransom-gate");await approach();
   await use();await page.waitForFunction(()=>window.__campaign.ctx.state.ending==="ransom");
   assert.equal((await snapshot()).cash,40);assert.deepEqual(errors,[]);
   // Retain the original isolated checks for old saves, one-use earners and alternate gate travel.
@@ -167,7 +168,7 @@ try{
       balance=100000;phone("100,000 in cash");balance--;task();check(!c.state.flags.paymentMeeting,"Short payment accepted");
       balance=100040;phone("100,000 in cash");phone("Meet Tomé’s driver");task();
       route.update(c,3.1);check(c.state.flags.escortArrived&&c.state.minutes===248,"Escort handoff");
-      const gate=route.objective(c);use(gate);use(gate);check(balance===40&&c.state.ending==="ransom","Gate debit");
+      task();task();const gate=route.objective(c);use(gate);use(gate);check(balance===40&&c.state.ending==="ransom","Gate debit");
     }finally{route.dispose();clues.dispose();}
     return "Legacy deliveries, double-payment guards, optional evidence, collector, payroll, gold sale and escort passed";
   });

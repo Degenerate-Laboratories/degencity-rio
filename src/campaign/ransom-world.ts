@@ -149,13 +149,13 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
   }
   return {
     get hour(){return night?21.5:16.25;},
-    shot(id,t,voice){
+    shot(id,t,speaker,mouth){
       if(id!==beat){stage(id);beat=id;}
       if(id==="ransom-home"&&casaProps.dog&&!houseDog){
         houseDog=casaProps.dog;houseDogVisible=houseDog.visible;houseDog.visible=false;
       }
-      speaking=voice?.who==="Léo"?"leo":voice?.who==="Luana"?"luana":voice?.who==="Tomé"?"tome":"";
-      opening=voice?.opening??0;
+      speaking=speaker==="Léo"?"leo":speaker==="Luana"?"luana":speaker==="Tomé"?"tome":"";
+      opening=mouth??0;
       if(id==="ransom-speech"){
         const glance=t>2.5&&t<5.75;gaze=glance?"tome":"leo";
         const turn=T.MathUtils.smoothstep(t,2.5,3.1)-T.MathUtils.smoothstep(t,5.4,5.98);

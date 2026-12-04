@@ -2,51 +2,71 @@
   "cuts": [
     {
       "id": "deadline",
+      "pictureLocked": true,
+      "music": {
+        "id": "ending-deadline",
+        "src": "music/ending-deadline.ogg",
+        "scene": "deadline-later",
+        "at": 0
+      },
       "title": "Time runs out",
-      "duration": 26.8553,
-      "audio": "audio/deadline-d7d356b3f314e88f.ogg",
+      "duration": 52.9002,
+      "audio": "audio/deadline-copa.ogg",
       "lines": [
         {
           "who": "Nando",
           "text": "One hour, Léo. Check the money. If we go now we can still make the gate.",
           "start": 0.24,
-          "end": 4.88
+          "end": 4.88,
+          "mouth": "03799831668ba865334433210000000136a400aba876431100000000003118b33cba9899887766573055366305a8676520351167431000000000"
         },
         {
           "who": "Léo",
           "text": "I counted it three times, Nando.",
           "start": 5.12,
-          "end": 7.92
+          "end": 7.92,
+          "mouth": "000011111111011245002539aa98376000031275207614577531364033332222100000"
         },
         {
           "who": "Nando",
           "text": "Tell me where you are.",
           "start": 8.16,
-          "end": 9.9718
+          "end": 9.9718,
+          "mouth": "0000032358898bdd666876389554344554321100000000"
         },
         {
           "who": "Léo",
           "text": "Let me talk to Luana. One minute.",
-          "start": 11.7018,
-          "end": 14.2618
+          "start": 14.4518,
+          "end": 17.0118,
+          "mouth": "00034745a91054562014787d9aa9745311000000000000029c789b5320031000"
         },
         {
           "who": "Tomé",
           "text": "Time’s up, Léo.",
-          "start": 14.5018,
-          "end": 15.9297
+          "start": 17.2518,
+          "end": 18.6797,
+          "mouth": "0000134434436cfc20122333222110000000"
+        },
+        {
+          "who": "Narrator",
+          "text": "After they buried Léo, Nando hung his key by the door. It’s still there.",
+          "start": 34.6597,
+          "end": 40.4647
         },
         {
           "who": "Tomé",
           "text": "Lu! You know this one?",
-          "start": 21.6597,
-          "end": 23.6053
+          "start": 41.1547,
+          "end": 43.1003,
+          "mouth": "0022778ff6531000000000011423686266212579711000000"
         },
         {
           "who": "Luana",
           "text": "I know it.",
-          "start": 23.8453,
-          "end": 25.3653
+          "start": 43.3403,
+          "end": 44.8603,
+          "mouth": "001122358ba88bb87665310044321000000000"
         }
       ],
       "scenes": [
@@ -54,25 +74,114 @@
           "id": "deadline-clock",
           "start": 0.0,
           "end": 11.4618,
-          "action": "At a lit Copacabana kiosk Léo stops beside his red motorbike. His phone reads 21:00. He picks up when Nando rings. Nando hears a bus pass at Léo’s end and waits for the street name. Léo puts the phone in his pocket."
+          "action": "At a lit Copacabana kiosk Léo stops beside his red motorbike. His phone reads 21:00. He picks up when Nando rings. Nando hears a bus pass at Léo’s end and waits for the street name. Léo puts the phone in his pocket.",
+          "cards": [
+            {
+              "at": 0,
+              "text": "Copacabana · 21:00"
+            }
+          ],
+          "fadeOut": 0.5
+        },
+        {
+          "id": "deadline-ten",
+          "start": 11.4618,
+          "end": 13.0618,
+          "action": "An hour passes.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "22:00"
+            }
+          ]
         },
         {
           "id": "deadline-arrival",
-          "start": 11.4618,
-          "end": 17.4197,
-          "action": "At ten, a familiar shoe scuffs the courtyard tile. Léo looks up from his phone. Tomé has come himself. Two of his crew stop behind him. Léo sees no sign of Luana. He asks for her before Tomé can speak."
+          "start": 13.0618,
+          "end": 20.1697,
+          "action": "Tomé and two of his crew come up the wave pavement. Léo looks past them for Luana.",
+          "fadeIn": 0.32
+        },
+        {
+          "id": "deadline-look",
+          "start": 20.1697,
+          "end": 21.0697,
+          "action": "Léo looks down as the reflection catches his eye."
+        },
+        {
+          "id": "deadline-notice",
+          "start": 21.0697,
+          "end": 22.0197,
+          "action": "Léo catches an amber blink beneath the motorcycle."
+        },
+        {
+          "id": "deadline-memory",
+          "start": 22.0197,
+          "end": 25.3797,
+          "action": "For an instant he is home. Farofa wants his ball. Luana laughs on the balcony.",
+          "clip": {
+            "src": "clips/deadline-memory.mp4",
+            "at": 0,
+            "length": 3.36
+          }
+        },
+        {
+          "id": "deadline-return",
+          "start": 25.3797,
+          "end": 25.7597,
+          "action": "Back at the kiosk. The light beneath his bike."
         },
         {
           "id": "deadline-flash",
-          "start": 17.4197,
-          "end": 21.4197,
-          "action": "Léo opens his mouth. Light reaches his face before the sound does. The image goes white and cuts to black. The blast kills him. Over the black comes the bass from Tomé’s house."
+          "start": 25.7597,
+          "end": 29.7597,
+          "action": "The bike erupts. Léo is thrown clear of the fire.",
+          "clip": {
+            "src": "clips/deadline-blast.mp4",
+            "at": 0,
+            "length": 4
+          }
+        },
+        {
+          "id": "deadline-wreck",
+          "start": 29.7597,
+          "end": 34.2597,
+          "action": "Smoke rises from the burnt bike. Léo lies still as sirens approach.",
+          "fadeOut": 0.77
+        },
+        {
+          "id": "deadline-later",
+          "start": 34.2597,
+          "end": 40.9147,
+          "action": "On black, the narrator remembers Léo.",
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "Later that night…"
+            }
+          ]
         },
         {
           "id": "deadline-party",
-          "start": 21.4197,
-          "end": 26.8553,
-          "action": "At Tomé’s hillside home the DJ plays beneath a crowded balcony. Luana stands with the women at the near left edge of the blue pool. From across the water Tomé calls out when he recognizes the song. Luana answers so quietly only the woman beside her turns. Tomé is already dancing. Luana watches the water."
+          "start": 40.9147,
+          "end": 46.3503,
+          "action": "At Tomé’s hillside home the DJ plays beneath a crowded balcony. Luana stands with the women at the near left edge of the blue pool. From across the water Tomé calls out when he recognizes the song. Luana answers so quietly only the woman beside her turns. Tomé is already dancing. Luana watches the water.",
+          "fadeIn": 0.4
+        },
+        {
+          "id": "deadline-kennel",
+          "start": 46.3503,
+          "end": 48.7002,
+          "action": "Farofa waits inside the compound dog run."
+        },
+        {
+          "id": "deadline-last",
+          "start": 48.7002,
+          "end": 52.9002,
+          "action": "At the pool Luana wears the gold chain. She stays by Tomé, watching the water.",
+          "fadeOut": 0.9
         }
       ]
     },
@@ -254,13 +363,7 @@
           "start": 50.33708,
           "end": 52.99469,
           "action": "Black. The other side of town.",
-          "black": true,
-          "music": {
-            "id": "ending-ransom",
-            "at": 0,
-            "file": "ending-ransom.ogg",
-            "offset": 63.6
-          }
+          "black": true
         },
         {
           "id": "ransom-home",
@@ -270,7 +373,14 @@
           "fadeIn": 0.55,
           "fadeOut": 0.65
         }
-      ]
+      ],
+      "music": {
+        "id": "ending-ransom",
+        "src": "music/ending-ransom.ogg",
+        "scene": "ransom-kitchen",
+        "at": 0,
+        "offset": 63.6
+      }
     },
     {
       "id": "rival-kill",

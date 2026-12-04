@@ -66,6 +66,12 @@ Run `make check-rival-scenes PORT=4507 ARGS=--site` for the rival checkpoint lan
 
 ### Fetch at the gate
 
-On port 4517, press Play and enter `pay3` in the QA console. Call Tomé, approach the gate bell on foot, and pay him. For a film-only preview, open `/?ending=ransom` and press Play. The preview starts with its own temporary campaign. Space advances through the lines and action shots. The results menu can replay the cut or restart at dawn.
+On port 4517, press Play and enter `pay3` in the QA console. Call Tomé, ring the gate bell on foot, pick up the photograph at the pool stair, and return to the bell to pay him. For a film-only preview, open `/?ending=ransom` and press Play. The preview starts with its own temporary campaign. Space advances through the lines and action shots. The results menu can replay the cut or restart at dawn.
 
 With the game served on that port, `make check-ransom-ending` checks the debit, verifies decoded frames from the handover, the release and the embrace, captures the shots, steps through the replay and restarts. Set `RENDERER=webgl2` to check the fallback renderer. `BLOCK_CLIPS=1` exercises a missing insert. With `make preview PORT=4517` serving the production build, `OFFLINE=1` waits for installation and disconnects before payment.
+
+### Campaign score
+
+Start the dev server with `make dev PORT=4518` and run `make check-music`. Chrome decodes all nine stereo masters and exercises all four loop boundaries. The campaign path checks boarding, relief waves, a mid-raid reload, descent, landing, radio ducking, Settings mute, the last hour, daytime playback after a failed request and a call to Dani.
+
+For the offline check, serve the production build on the same port with `make preview PORT=4518` after stopping the dev server. Run `make check-music ARGS=--offline`. Chrome installs the game, disconnects, resumes in Copacabana on WebGL 2 and requests a cached byte range from every cue.

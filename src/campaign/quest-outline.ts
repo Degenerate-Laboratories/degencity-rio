@@ -23,7 +23,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["leads","Choose a lead","Police, Aurélio or independent work. Change leads on the phone until committed."],
     ["ridge","Scout Alto da Coruja","Go to Rua Mário de Carvalho in Babilônia. Leave the gate or stay for Tomé’s warning."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
   ]},
-  {name:"Optional evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},
+  {name:"Evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},
   {name:"Ferraz · Police",rows:[
     ["police","Bring Ferraz the evidence"],["police:search","Pinho’s search","Give a statement or walk out and close the police lead."],
     ["police:cell","Read the evidence hook"],["police:deal","Bastos’s deal","Hear Coronel Bastos at the bars, then accept his recorder or refuse and lose three hours."],
@@ -73,6 +73,7 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
     if(s.flags.gondolaChase||step>Step.Assault)return "police:terrace";
     if(step===Step.Convoy&&s.flags.airRaid)return "police:raid";
     if(step===Step.Assault&&s.flags.ridgeFront){
+      if(!s.flags.poolPhotoTaken&&(s.flags.tomeYielded||yardSecured(s.steps)))return "clue:11";
       if(s.flags.tomeYielded)return "police:terrace";
       return yardSecured(s.steps)?"police:boss":"police:yard";
     }
@@ -80,16 +81,18 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
   }
   if(s.track==="rival"){
     if(s.steps.rival===9){
-      if(s.flags.luanaFree&&s.flags.farofaFree)return "rival:face";
+      if(s.flags.luanaFree&&s.flags.farofaFree)return s.flags.poolPhotoTaken?"rival:face":"clue:11";
       if(s.flags.ridgeEast){
         if(!s.flags.farofaFree)return "rival:kennel";
         if(!yardSecured(s.steps))return "rival:yard";
+        if(!s.flags.poolPhotoTaken)return "clue:11";
         return s.flags.tomeKey?"rival:annex":"rival:boss";
       }
     }
     return rivalStages[s.steps.rival??0]??"rival:decision";
   }
   if(s.track==="money"){
+    if(s.flags.paymentMeeting&&s.flags.paymentVisit&&!s.flags.poolPhotoTaken)return "clue:11";
     if(s.flags.paymentMeeting||s.flags.ransomPaid)return "money:meeting";
     if(cash>=100000)return "buyback";
     const job=s.steps.moneyJob??0,parcel=runNumber(s)%dispatches.length+1;

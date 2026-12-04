@@ -5,9 +5,10 @@ const modeKey="rio-qa-tools";
 type TestModes={travel?:boolean;replay?:boolean;playtest?:boolean;god?:boolean};
 let modes:TestModes={};
 const visit=import.meta.env.DEV?new URLSearchParams(location.search).get("visit"):null;
-const ransomPreview=new URLSearchParams(location.search).get("ending")==="ransom";
-const visitId=ransomPreview?"money:departure":visit && ({babilonia:"visit:babilonia",corujas:"visit:corujas",suite:"visit:suite",portao:"visit:portao",bondinho:"visit:bondinho",delegacia:"police",equipe:"police:convoy"} as Record<string,string>)[visit];
-export const visitSave=visitId?()=>qaCheckpoint(visitId):undefined;
+const visitId=visit && ({babilonia:"visit:babilonia",corujas:"visit:corujas",suite:"visit:suite",portao:"visit:portao",bondinho:"visit:bondinho",delegacia:"police",equipe:"police:convoy"} as Record<string,string>)[visit];
+const previewEnding=new URLSearchParams(location.search).get("ending");
+const visitCheckpoint=previewEnding==="deadline"?"ending:courier":previewEnding==="ransom"?"money:departure":visitId;
+export const visitSave=visitCheckpoint?()=>qaCheckpoint(visitCheckpoint):undefined;
 export const QA_SAVE=visitSave?"rio-location-visit":"rio-qa-save";
 const qaOn="rio-qa-on",qaScene="rio-qa-scene",qaPending="rio-qa-pending";
 const session=(()=>{
