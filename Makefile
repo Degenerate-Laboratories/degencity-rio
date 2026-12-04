@@ -370,3 +370,7 @@ check-deadline:
 .PHONY: check-story-art
 check-story-art:
 	node scripts/check-story-art.mjs $(BASE) $(ARGS)
+
+.PHONY: check-story-repaints
+check-story-repaints:
+	node scripts/check-story-repaints.mjs "$(BASE)" "$(if $(filter command line,$(origin OUT)),$(OUT),artifacts/story-repaints)"
