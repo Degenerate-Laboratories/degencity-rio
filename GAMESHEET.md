@@ -21,4 +21,4 @@ Enter on Rua Joaquim Silva facing Lapa’s red stairway. The white Arcos da Lapa
 | Entry | The standalone game opens on the Copacabana artwork and in-game views of Lapa and Santa Marta, with a brief content notice and one Play Campaign action. The same artwork stays visible while the game loads. Desktop browser, local static game, WebGPU with WebGL 2 fallback. |
 | Future online | Public join/create, no login. Each player brings their own locally saved cash and weapons; what lies on the street and jobs under way belong to the room visit. The current world milestone runs solo. |
 
-[World build and handoff](docs/WORLD.md) · [Character pipeline](docs/CHARACTER-PIPELINE.md) · [Voice recording](docs/VOICE-RECORDING.md)
+[Endings bible](docs/ENDINGS.md) · [World build and handoff](docs/WORLD.md) · [Character pipeline](docs/CHARACTER-PIPELINE.md) · [Voice recording](docs/VOICE-RECORDING.md)
