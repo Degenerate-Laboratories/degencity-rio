@@ -260,3 +260,7 @@ check-campaign:
 	node scripts/check-campaign-money.mjs $(BASE)
 	node scripts/check-campaign-police.mjs $(BASE)
 	node scripts/check-campaign-rival.mjs $(BASE)
+
+.PHONY: check-raid
+check-raid:
+	node scripts/convoy-check.mjs "$(BASE)" $(ARGS)

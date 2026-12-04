@@ -26,12 +26,12 @@ export const questGroups:{name:string;rows:Row[]}[]=[
   {name:"Optional evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},
   {name:"Ferraz · Police",rows:[
     ["police","Bring Ferraz the evidence"],["police:search","Pinho’s search","Give a statement or walk out and close the police lead."],
-    ["police:cell","Read the evidence hook"],["police:deal","Ferraz’s deal","Take the recorder or refuse and lose three hours."],
+    ["police:cell","Read the evidence hook"],["police:deal","Ferraz’s deal","Meet Coronel Bastos, then accept Ferraz’s recorder or refuse and lose three hours."],
     ["march","Meet the march"],["police:listen1","Record the kiosk owners"],["police:listen2","Record the delegates"],
     ["police:phone","Ícaro’s folder","Copy the folder or leave his phone at the stage."],
     ["police:choice","Ferraz’s parcel","Frame Ícaro or warn him."],["police:report","Report to Pinho","Your evidence and choices determine whether the convoy accepts you."],
-    ["police:convoy","Meet the convoy","Join by 17:00 on Day 2 or lose the lead."],["police:follow","Ride up in the squad pickup"],
-    ["police:raid","Open the ridge gate"],["police:yard","Clear the courtyard"],
+    ["police:convoy","Board the raid helicopter","Join by 17:00 on Day 2 or lose the lead."],["police:follow","Watch the column from the door"],
+    ["police:raid","Cover the yard with the Batuque","Hold the trigger to spin up. Release to cool between bursts."],["police:yard","Clear the courtyard on foot"],
     ["police:boss","Confront Tomé on the terrace"],["police:terrace","Reach Luana on the terrace"],
   ]},
   {name:"Aurélio · Rival crew",rows:[
@@ -71,6 +71,7 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
   if(s.track==="police"){
     const step=s.steps.policeStep??0;
     if(s.flags.gondolaChase||step>Step.Assault)return "police:terrace";
+    if(step===Step.Convoy&&s.flags.airRaid)return "police:raid";
     if(step===Step.Assault&&s.flags.ridgeFront){
       if(s.flags.tomeYielded)return "police:terrace";
       return yardSecured(s.steps)?"police:boss":"police:yard";

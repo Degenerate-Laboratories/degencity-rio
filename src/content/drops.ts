@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'batuque-at-the-door', date: '2026-12-03', status: 'draft', order: 25, topic: 'Campaign',
+    title: 'The gate from the helicopter door',
+    hook: 'Pinho rides in the pickup. From the open helicopter door Léo can see the tank reach the gate and hear the Corujas call for help.',
+    image: { file: 'batuque-at-the-gate.jpg', alt: 'The mounted Batuque in the foreground as the tank flattens the compound gate below.' },
+    stack: ['Three.js', 'Blender', 'Campaign radio'],
+    how: ['Coronel Bastos gives the order to open fire. In Chrome the door gun cleared four waves of four hunters. The pilot landed at the helipad and Léo went on foot to meet Ferraz and Luana.'],
+    broke: ['Our first approach put the helicopter directly above the tank. The gun hid the breach. Moving the door camera to one side of the gate let us watch the tracks cross it.'],
+    links: [], thread: [],
+  },
+  {
     id: 'dopa-posto-seis', date: '2026-12-03', status: 'draft', order: 24, topic: 'World',
     title: 'A statement at Posto 6',
     hook: 'Ferraz takes the gold through the service window. Walk round the counter to find Pinho with a recorder and two chairs under the interview lamp.',

@@ -12,10 +12,8 @@ try{
   page.on("pageerror",e=>{errors.push(e.message);console.log("PAGE ERROR",e.message);});
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();};
   await page.goto(base);await play();
-  await page.keyboard.press("Slash");await page.keyboard.press("x");
-  const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
-  await field.fill("cop6");
-  await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
+  await page.locator("#map-button").click();await page.locator("#load-game").click();
+  await Promise.all([page.waitForEvent("domcontentloaded"),page.getByRole("button",{name:"Police · courtyard on foot"}).click()]);
   await play();
   await page.waitForFunction(()=>window.__campaign&&window.__guards?.size>5);
   await page.evaluate(()=>{

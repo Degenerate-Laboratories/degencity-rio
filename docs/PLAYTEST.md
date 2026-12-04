@@ -11,7 +11,8 @@ How the owner and Claude verify the campaign together, what the 3 December walk 
 5. **Copy report** puts the list on the clipboard as Markdown. Paste it to Claude.
 6. Inside a test session a code applies at once, without a page load: campaign jumps (`cop1`, `hill1`, `end1`…), modes, cash, the clock and weapons. Entering or leaving the test session and prologue scenes still load the page. `godmode` makes Léo take no damage, gives every weapon and keeps the rounds topped up. `scripts/code-check.mjs` checks both.
 7. **Map → Load game** lists the player's own saves and, in a test session, **Test starts**: saves made in advance at every mission of the three leads, the ridge and the deadline. **Save game** keeps a copy of the running game (twelve at most, in this browser). Loading inside the campaign is instant; from the prologue it loads the page. `scripts/save-check.mjs` checks a start, a save, a load and that a reload restores the place.
-8. Claude answers in `src/campaign/verify-notes.json`. An answer newer than a mark shows on that row as "Play it again" and turns the row amber.
+8. For the police raid, `cop5` starts at the helicopter door and `cop6` starts on the approach to the gate. In playtest, Space skips the current transmission or accelerates the drive. During the orbit it puts down the current defenders once the line queue is clear. To test the door gun itself, hold the primary mouse button and aim at the marked defenders. `make check-raid PORT=4505` drives the real mouse through the fight.
+9. Claude answers in `src/campaign/verify-notes.json`. An answer newer than a mark shows on that row as "Play it again" and turns the row amber.
 
 `node scripts/playtest-walk.mjs <url> <police|rival-kill|rival-spare|money|deadline> <out dir>` plays a route the same way and saves a still per step. Add `--watch` to let cutscene lines run at their own length.
 

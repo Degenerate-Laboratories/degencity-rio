@@ -7,7 +7,7 @@ const browser = await chromium.launch({channel:"chrome"});
 try {
   const page = await browser.newPage();
   const address = new URL("police-route-check.html", base).href;
-  await page.route(address, route => route.fulfill({contentType:"text/html", body:"<!doctype html><title>Police route check</title>"}));
+  await page.route(address, route => route.fulfill({contentType:"text/html", body:"<!doctype html><title>Police route check</title><canvas id=view></canvas>"}));
   await page.goto(address);
   const result = await page.evaluate(async () => {
     const {createPoliceRoute,Step} = await import("/src/campaign/police.ts");
@@ -18,7 +18,7 @@ try {
     const {compoundGate} = await import("/src/campaign/compound.ts");
     const {muster,stationDesk} = await import("/src/campaign/police-places.ts");
     const source = await (await fetch("/src/campaign/police-world.ts")).text();
-    const threeURL = source.match(/from\s*"([^"]*three_webgpu[^"]*)"/)?.[1];
+    const threeURL = source.match(/from\s*"([^"]*three[._]webgpu[^"]*)"/)?.[1];
     if (!threeURL) throw Error("Cannot locate the dev server's Three.js module");
     const {Scene} = await import(threeURL);
 
@@ -56,14 +56,14 @@ try {
     check(stars===3&&ctx.state.flags.policeClosed,"Leaving the desk closes the route with three stars");
     start();take();take();
     check(ctx.state.minutes===180&&ctx.state.flags.policeDetained,"Three hours in the cell");
-    take();take(true);
+    take();take();take(true);
     check(ctx.state.minutes===360&&ctx.state.flags.policeClosed&&!ctx.state.flags.policeDetained,"Refuse the deal and leave the cell");
-    start();for(let i=0;i<7;i++)take();
+    start();for(let i=0;i<8;i++)take();
     take(true);take(true);take();
     check(ctx.state.steps.policeTrust===2&&ctx.state.flags.policeClosed,"Refusing both requests leaves other routes open");
 
     start();ctx.state.flags.goldSold=true;
-    for(let i=0;i<7;i++)take();
+    for(let i=0;i<8;i++)take();
     check(!ctx.state.flags.goldGiven,"Sold gold cannot be given away again");
     const phone=route.objective(ctx), forward={x:Math.sin(phone.at.yaw),z:Math.cos(phone.at.yaw)};
     ctx.travel({x:phone.at.x+forward.x,z:phone.at.z+forward.z});phone.use(ctx);
@@ -80,33 +80,27 @@ try {
     start();ctx.state=readCampaign(JSON.parse(saved));
     check(ctx.state.clues.includes("C7"),"Cell clue persisted across a reload");
     take();check(ctx.state.minutes===2088,"Wait for the 17:00 Day 2 convoy");
-    ctx.travel(compoundGate);route.update(ctx,.1);
-    route.objective(ctx).use(ctx);
-    check(!ctx.state.flags.ridgeCommitted,"The gate waits for the convoy");
-    occupy(12);take();
-    check(ctx.state.flags.ridgeCommitted&&ctx.state.flags.policeAssault,"Reach the road end and join the raid");
-    ctx.state.flags.tomeYielded=true;take();occupy(26);
-    check(ctx.state.flags.gondolaChase&&!route.objective(ctx)&&!ctx.state.ending&&!shots.length,"Terrace hands control to the gondola");
-    ctx.state=readCampaign(JSON.parse(JSON.stringify(ctx.state)));
-    ctx.state.flags.gondolaDone=true;occupy(12);
-    check(shots.length===1&&ctx.state.ending==="The Yacht","Completed gondola leads directly to the yacht");
+    check(ctx.state.flags.convoyRiding&&ctx.state.flags.ridgeCommitted,"Boarding commits Léo to the door seat");
+    occupy(140);
+    check(ctx.state.flags.airRaid&&ctx.state.flags.gateCrushed&&ctx.raidTargets,"Tank enters before the orbit starts");
+    check(!route.objective(ctx),"The on-foot assault waits for the yard");
+    ctx.state.flags.airYardClear=true;occupy(7);
+    check(!ctx.state.flags.convoyRiding&&ctx.state.steps.policeStep===Step.Assault,"Landing returns control on foot");
+    ctx.state.flags.tomeYielded=true;take();
+    check(ctx.state.ending==="police","Reaching Luana starts the police ending");
     start();ctx.state=qaCheckpoint("police:raid").campaign;
-    check(ctx.state.minutes===2088&&ctx.state.steps.policeTrust>=5&&route.objective(ctx).label==="Open the ridge gate","Police raid jump starts Day 2 at the front gate");
+    check(ctx.state.minutes===2088&&ctx.state.steps.policeTrust>=5&&ctx.state.flags.raidGateStart,"Raid jump approaches the gate from the air");
     const yacht=qaCheckpoint("ending:yacht");
-    check(yacht.campaign.minutes===2088&&yacht.campaign.flags.gondolaDone&&yacht.campaign.steps.policeStep===Step.Party,"Yacht jump starts at the post-flight epilogue");
-    for(const track of ["police","rival","money"]){
-      const checkpoint=qaCheckpoint("gondola:"+track);
-      check(checkpoint.campaign.track===track&&checkpoint.campaign.flags.gondolaChase&&!checkpoint.campaign.flags.gondolaDone,"Cable jump starts "+track);
-    }
+    check(yacht.campaign.minutes===2088&&yacht.campaign.flags.gondolaDone&&yacht.campaign.steps.policeStep===Step.Party,"Yacht replay retains its legacy epilogue save");
     const rivals=createRivalRoute(),assault=qaCheckpoint("assault"),arrival=assault.campaign.lastPlace;
     check(assault.cash===5040&&assault.campaign.minutes===2268&&["x","z","yaw"].every(key=>arrival[key]===rivalArrival[key]),"Rival jump uses Day 2 van drop with earned cash and approach heading");
     const chair=qaCheckpoint("ending:chair");
-    ctx.state=chair.campaign;
-    check(ctx.state.minutes===2268&&chair.cash===245040&&rivals.objective(ctx).label.includes("Sit down"),"Chair jump starts after the gondola");
+    ctx.state=chair.campaign;rivals.update(ctx,0);
+    check(ctx.state.minutes===2268&&chair.cash===245040&&rivals.objective(ctx)?.label==="Confront Tomé","Chair jump still returns to the rival route");
     rivals.dispose();
     start();ctx.state=yacht.campaign;delete ctx.state.flags.gondolaDone;delete ctx.state.flags.gondolaChase;
-    ctx.state.steps.policeStep=Step.Betrayal;occupy(26);
-    check(shots.length===3&&ctx.state.ending==="The Yacht","Legacy terrace saves finish their existing cinematics");
+    ctx.state.steps.policeStep=Step.Betrayal;occupy(1);
+    check(ctx.state.ending==="police","Legacy terrace saves start the police ending");
     route.dispose();
     const way=region.route(muster,compoundGate);
     return {ending:ctx.state.ending,convoyRoadPoints:way.length,

@@ -14,8 +14,8 @@ const sections=[
     ["cop2","police:cell","Read the empty evidence hook in the holding cell."],
     ["cop3","march","Report to the drum truck at the march."],
     ["cop4","police:choice","Decide what to do with Ferraz’s parcel at the support van."],
-    ["cop5","police:convoy","Join the raid column on Rua Gustavo Sampaio and ride up in the squad pickup."],
-    ["cop6","police:raid","Meet the police at the compound gate and begin the raid."],
+    ["cop5","police:convoy","Board the helicopter above the raid column on Rua Gustavo Sampaio."],
+    ["cop6","police:raid","Watch the tank cross the gate and cover the yard with the door gun."],
   ]],
   ["Rival crew · The Chair", "Pick up Aurélio’s story at a specific job.", [
     ["gang1","rival","Meet Seu Aurélio at his bar."],

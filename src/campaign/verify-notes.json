@@ -16,12 +16,12 @@
     "note": "Tomé still says “Top of Estrada Mirante”. The compound is in Babilônia now; the line needs a new take."
   },
   "police:convoy": {
-    "date": "2026-12-04T01:00:00.000Z",
-    "note": "Rebuilt: the column forms on Rua Gustavo Sampaio in Leme. Léo rides in the bed of the squad pickup behind a tank and an armoured van, with Pinho and an officer on the benches and Ferraz on the radio. A yard camera shows the tank flattening the gate. About 110 s, Space speeds it up. The armoured van and pickup are still the game's own models; Meshy versions need the character drive."
+    "date": "2026-12-04T01:48:00.000Z",
+    "note": "Board the open helicopter door in Leme. The tank, two vans, squad pickup and patrol cars leave below Léo."
   },
   "police:follow": {
-    "date": "2026-12-04T01:00:00.000Z",
-    "note": "Rebuilt: the column forms on Rua Gustavo Sampaio in Leme. Léo rides in the bed of the squad pickup behind a tank and an armoured van, with Pinho and an officer on the benches and Ferraz on the radio. A yard camera shows the tank flattening the gate. About 110 s, Space speeds it up. The armoured van and pickup are still the game's own models; Meshy versions need the character drive."
+    "date": "2026-12-04T01:48:00.000Z",
+    "note": "Watch the tank reach the gate from the door seat. Bastos commands, Pinho rides in the pickup and the recorder picks up the Corujas."
   },
   "police:yard": {
     "date": "2026-12-03T21:12:00.000Z",
@@ -92,7 +92,11 @@
     "note": "Rebuilt: three scenes with camera cuts and about twice the lines. The counter, then the statement and search in the interview room with a clip of Pinho planting the packet, Ferraz at the door, \"Three hours later\", then the deal at the bars. New Ferraz and Pinho lines are captions until their voices record (the voice service was down)."
   },
   "police:deal": {
-    "date": "2026-12-04T01:30:00.000Z",
-    "note": "At the bars Ferraz now makes his pitch first: the Marcha Maré Cheia leaving Posto 4, Ícaro Salgueiro's blue folder, the shirt and the recorder, and what happens if Léo says no. Only then does Léo choose: take the recorder and shirt, or refuse and lose three hours. New Ferraz and Pinho lines are captions until their voice service records them."
+    "date": "2026-12-04T01:48:00.000Z",
+    "note": "Coronel Bastos introduces himself at the bars. Ferraz then explains the march, the blue folder and the price of refusing before Léo chooses."
+  },
+  "police:raid": {
+    "date": "2026-12-04T01:48:00.000Z",
+    "note": "Hold the trigger to spin up the Batuque. The helicopter circles while Léo clears the marked posts and four relief waves, then lands at the helipad."
   }
 }
