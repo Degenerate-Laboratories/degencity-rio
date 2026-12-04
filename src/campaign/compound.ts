@@ -1,4 +1,5 @@
 import {photoNote,photoPlace,photoShotSeconds,photoTable} from "./pool-photo";
+import {tieFarofa} from "./kennel-tether";
 import {swimmerSpots,waterline} from "./courtyard-water";
 import {parcelHeight,poolLanding,rearLanding} from "../world/coruja-site";
 import {suiteMarks,suiteLevel} from "./coruja-house";
@@ -110,6 +111,7 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
 export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
   let set:ReturnType<typeof makeRidgeSet>|undefined,luana:CastPerson|undefined,dog:T.Group|undefined;
   let mixer:T.AnimationMixer|undefined,dogTried=false,retryDog=0,alarm=false,clock=0,waves=0,lastWave=0;
+  let untieFarofa:(()=>void)|undefined;
   const bathers:CastPerson[]=[];
   const eastCrew:CastPerson[]=[];
   function stageEastCrew(ctx:CampaignContext){
@@ -241,6 +243,8 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       set.openDoors(!!(f.ridgeFront||f.paymentVisit),!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
       if(dog){
         dog.visible=!f.ransomPaid;
+        if(ctx.state.ending==="deadline" && !untieFarofa && mixer)untieFarofa=tieFarofa(dog,mixer);
+        else if(ctx.state.ending!=="deadline" && untieFarofa){untieFarofa();untieFarofa=undefined;}
         mixer?.update(dt);
         if(f.farofaFree){
           if(f.dogLeftChair && !dog.userData.departing){
@@ -332,7 +336,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         }else if(waves>1)ctx.say("Coruja lookout",waves%2?"More of ours on the road! Box him in!":"Boys on the lane! Push him to the pool!");
       }
     },
-    dispose(){clearPeople();mixer?.stopAllAction();mixer=undefined;dog=undefined;dogTried=false;
+    dispose(){clearPeople();untieFarofa?.();untieFarofa=undefined;mixer?.stopAllAction();mixer=undefined;dog=undefined;dogTried=false;
       if(activeSet===set)activeSet=undefined;
       set?.group.removeFromParent();set?.dispose();set=undefined;distant=true;
     },

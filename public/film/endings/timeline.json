@@ -10,7 +10,7 @@
         "at": 0
       },
       "title": "Time runs out",
-      "duration": 52.9002,
+      "duration": 73.4921,
       "audio": "audio/deadline-copa.ogg",
       "lines": [
         {
@@ -22,58 +22,64 @@
         },
         {
           "who": "Léo",
-          "text": "I counted it three times, Nando.",
+          "text": "It's not enough, Nando. I counted it three times.",
           "start": 5.12,
-          "end": 7.92,
-          "mouth": "000011111111011245002539aa98376000031275207614577531364033332222100000"
+          "end": 8.8,
+          "mouth": "000135b801a878a85eda333159ba8789721100000000000000010043456695681001229830831456641004342000"
         },
         {
           "who": "Nando",
           "text": "Tell me where you are.",
-          "start": 8.16,
-          "end": 9.9718,
+          "start": 9.04,
+          "end": 10.8518,
           "mouth": "0000032358898bdd666876389554344554321100000000"
         },
         {
           "who": "Léo",
           "text": "Let me talk to Luana. One minute.",
-          "start": 14.4518,
-          "end": 17.0118,
+          "start": 15.3318,
+          "end": 17.8918,
           "mouth": "00034745a91054562014787d9aa9745311000000000000029c789b5320031000"
         },
         {
           "who": "Tomé",
           "text": "Time’s up, Léo.",
-          "start": 17.2518,
-          "end": 18.6797,
+          "start": 18.1318,
+          "end": 19.5597,
           "mouth": "0000134434436cfc20122333222110000000"
         },
         {
           "who": "Narrator",
           "text": "After they buried Léo, Nando hung his key by the door. It’s still there.",
-          "start": 34.6597,
-          "end": 40.4647
+          "start": 50.2197,
+          "end": 56.0247
         },
         {
           "who": "Tomé",
           "text": "Lu! You know this one?",
-          "start": 41.1547,
-          "end": 43.1003,
+          "start": 56.7147,
+          "end": 58.6603,
           "mouth": "0022778ff6531000000000011423686266212579711000000"
         },
         {
           "who": "Luana",
           "text": "I know it.",
-          "start": 43.3403,
-          "end": 44.8603,
+          "start": 58.9003,
+          "end": 60.4203,
           "mouth": "001122358ba88bb87665310044321000000000"
+        },
+        {
+          "who": "Narrator",
+          "text": "Luana stayed on the hill. She never asked what happened at the kiosk.",
+          "start": 64.5002,
+          "end": 68.8421
         }
       ],
       "scenes": [
         {
           "id": "deadline-clock",
           "start": 0.0,
-          "end": 11.4618,
+          "end": 12.3418,
           "action": "At a lit Copacabana kiosk Léo stops beside his red motorbike. His phone reads 21:00. He picks up when Nando rings. Nando hears a bus pass at Léo’s end and waits for the street name. Léo puts the phone in his pocket.",
           "cards": [
             {
@@ -85,8 +91,8 @@
         },
         {
           "id": "deadline-ten",
-          "start": 11.4618,
-          "end": 13.0618,
+          "start": 12.3418,
+          "end": 13.9418,
           "action": "An hour passes.",
           "black": true,
           "cards": [
@@ -98,62 +104,62 @@
         },
         {
           "id": "deadline-arrival",
-          "start": 13.0618,
-          "end": 20.1697,
+          "start": 13.9418,
+          "end": 21.0497,
           "action": "Tomé and two of his crew come up the wave pavement. Léo looks past them for Luana.",
           "fadeIn": 0.32
         },
         {
           "id": "deadline-look",
-          "start": 20.1697,
-          "end": 21.0697,
+          "start": 21.0497,
+          "end": 21.9497,
           "action": "Léo looks down as the reflection catches his eye."
         },
         {
           "id": "deadline-notice",
-          "start": 21.0697,
-          "end": 22.0197,
-          "action": "Léo catches an amber blink beneath the motorcycle."
+          "start": 21.9497,
+          "end": 22.8997,
+          "action": "Léo catches an amber blink beneath the motorcycle.",
+          "fadeOut": 0.24
         },
         {
           "id": "deadline-memory",
-          "start": 22.0197,
-          "end": 25.3797,
-          "action": "For an instant he is home. Farofa wants his ball. Luana laughs on the balcony.",
+          "start": 22.8997,
+          "end": 39.0197,
+          "action": "At home on the balcony, Farofa plays with his ball while Luana and Léo laugh.",
           "clip": {
             "src": "clips/deadline-memory.mp4",
             "at": 0,
-            "length": 3.36
-          }
+            "length": 16.12
+          },
+          "fadeIn": 0.3,
+          "fadeOut": 0.32
         },
         {
           "id": "deadline-return",
-          "start": 25.3797,
-          "end": 25.7597,
-          "action": "Back at the kiosk. The light beneath his bike."
+          "start": 39.0197,
+          "end": 39.8197,
+          "action": "Back at the kiosk. The light beneath his bike.",
+          "fadeIn": 0.18,
+          "fadeOut": 0.18
         },
         {
           "id": "deadline-flash",
-          "start": 25.7597,
-          "end": 29.7597,
-          "action": "The bike erupts. Léo is thrown clear of the fire.",
+          "start": 39.8197,
+          "end": 49.8197,
+          "action": "The bike erupts and throws Léo onto the paving. Flames and smoke rise from the fallen bike.",
           "clip": {
             "src": "clips/deadline-blast.mp4",
             "at": 0,
-            "length": 4
-          }
-        },
-        {
-          "id": "deadline-wreck",
-          "start": 29.7597,
-          "end": 34.2597,
-          "action": "Smoke rises from the burnt bike. Léo lies still as sirens approach.",
-          "fadeOut": 0.77
+            "length": 10.0
+          },
+          "fadeIn": 0.28,
+          "fadeOut": 0.34
         },
         {
           "id": "deadline-later",
-          "start": 34.2597,
-          "end": 40.9147,
+          "start": 49.8197,
+          "end": 56.4747,
           "action": "On black, the narrator remembers Léo.",
           "black": true,
           "cards": [
@@ -165,22 +171,31 @@
         },
         {
           "id": "deadline-party",
-          "start": 40.9147,
-          "end": 46.3503,
+          "start": 56.4747,
+          "end": 61.9102,
           "action": "At Tomé’s hillside home the DJ plays beneath a crowded balcony. Luana stands with the women at the near left edge of the blue pool. From across the water Tomé calls out when he recognizes the song. Luana answers so quietly only the woman beside her turns. Tomé is already dancing. Luana watches the water.",
           "fadeIn": 0.4
         },
         {
           "id": "deadline-kennel",
-          "start": 46.3503,
-          "end": 48.7002,
-          "action": "Farofa waits inside the compound dog run."
+          "start": 61.9102,
+          "end": 64.2602,
+          "action": "Farofa waits tethered beside the kennel, ears down.",
+          "fadeOut": 0.35
+        },
+        {
+          "id": "deadline-fate",
+          "start": 64.2602,
+          "end": 69.2921,
+          "action": "On black, the narrator remembers Luana.",
+          "black": true
         },
         {
           "id": "deadline-last",
-          "start": 48.7002,
-          "end": 52.9002,
+          "start": 69.2921,
+          "end": 73.4921,
           "action": "At the pool Luana wears the gold chain. She stays by Tomé, watching the water.",
+          "fadeIn": 0.35,
           "fadeOut": 0.9
         }
       ]
