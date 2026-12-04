@@ -12,7 +12,7 @@ const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal",
 mkdirSync(out,{recursive:true});
 const errors=[];
 async function run(id){
-  const page=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:broken?"block":"allow"});
+  const page=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:broken&&!offline?"block":"allow"});
   page.setDefaultTimeout(90000);
   // Read the actual media clock so the dog close-up is captured during the whimper.
   await page.addInitScript(()=>{
@@ -25,7 +25,7 @@ async function run(id){
   });
   page.on("pageerror",error=>errors.push(error.message));
   await page.routeWebSocket("**/*",()=>{});
-  if(broken)await page.route(/\/(pool-(fall|lower)|rival-supper)\.mp4$/,r=>r.abort());
+  if(broken&&!offline)await page.route(/\/(pool-(fall|lower)|rival-supper)\.mp4$/,r=>r.abort());
   const cut=cuts.find(c=>c.id===id), aftermath=cut.scenes.filter(s=>!s.id.startsWith("rival-pool-")), seen=new Set(), lines=new Set(), scenes=new Set();
   const chairStart=cut.scenes.find(s=>s.id==="rival-chair")?.start??0;
   const clips={},records=[];
@@ -84,6 +84,22 @@ async function run(id){
   await page.goto(base,{waitUntil:"commit"});await play();
   if(offline){
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:240000});
+    if(broken){
+      // Damage only the three installed inserts in this fresh Chrome test context.
+      const damaged=await page.evaluate(async()=>{
+        const files=[];
+        for(const name of await caches.keys()){
+          const cache=await caches.open(name);
+          for(const request of await cache.keys()){
+            if(!/\/(pool-fall|pool-lower|rival-supper)\.mp4$/.test(request.url))continue;
+            await cache.put(request,new Response("invalid video",{headers:{"Content-Type":"video/mp4"}}));
+            files.push(new URL(request.url).pathname);
+          }
+        }
+        return files;
+      });
+      assert.equal(damaged.length,3,"Expected all three rival clips in the installed game");
+    }
     await page.context().setOffline(true);await page.reload();await play();
   }
   await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);await play();
