@@ -43,6 +43,10 @@ const VOICES: Record<string, EngineVoice> = {
   muscle: { cyl: 1.95, harmonics: [[0.5, 0.85, "sawtooth"], [0.75, 0.38, "triangle"], [1, 0.5, "sawtooth"], [1.5, 0.26, "square"]],
     drive: 4.2, formant: [165, 2.4, 9], cut: [150, 1150, 2.5], rasp: [180, 680, 0.3], chug: 0.38, turbo: 0,
     fireOrder: [0, 0.125, 0.375, 0.625], horn: { a: 330, b: 440, type: "square", level: 0.2 } },
+  // Onça: the muscle V8, but blown — the bus's prominent turbo whistle spooling early over the cross-plane lope.
+  oncaturbo: { cyl: 1.95, harmonics: [[0.5, 0.85, "sawtooth"], [0.75, 0.38, "triangle"], [1, 0.5, "sawtooth"], [1.5, 0.26, "square"]],
+    drive: 4.2, formant: [165, 2.4, 9], cut: [150, 1150, 2.5], rasp: [180, 680, 0.3], chug: 0.38, turbo: 0.055,
+    fireOrder: [0, 0.125, 0.375, 0.625], horn: { a: 330, b: 440, type: "square", level: 0.2 } },
   // Sport 6-cylinder: smooth, balanced midrange growl.
   sport: { cyl: 2.7, harmonics: [[0.5, 0.4, "triangle"], [1, 0.55, "sawtooth"], [1.5, 0.28, "triangle"], [2, 0.2, "sawtooth"]],
     drive: 2.2, formant: [480, 1.6, 5], cut: [260, 1750, 1.4], rasp: [340, 1200, 0.18], chug: 0.15, turbo: 0.015,
@@ -72,7 +76,7 @@ const VOICES: Record<string, EngineVoice> = {
 const VEHICLE_VOICE: Record<string, keyof typeof VOICES> = {
   trovao: "hyper", formula: "hyper", relampago: "hyper",
   vibora: "exotic", rubi: "exotic",
-  brasa: "muscle", onca: "muscle", cunha: "muscle",
+  brasa: "muscle", onca: "oncaturbo", cunha: "muscle",
   mare: "sport", viatura: "sport",
   hatch: "econo", sedan: "street", van: "utility", blindado: "utility",
   bus: "diesel", cavalo: "diesel", carreta: "diesel", bau: "diesel", bombeiro: "diesel", tanque: "diesel",
@@ -249,7 +253,7 @@ export class GymAudio {
     e.raspGain.gain.setTargetAtTime(voice.rasp[2] * (0.18 + load * 0.82) * (0.4 + revs * 0.6) * this.running, now, 0.045);
 
     this.turbo!.osc.frequency.setTargetAtTime(1600 + revs * 4600, now, 0.12);
-    const turboThreshold = voice === VOICES.diesel ? 0.22 : 0.38;
+    const turboThreshold = voice.turbo >= 0.045 ? 0.22 : 0.38;   // heavily-boosted voices (diesel, onça) spool early
     this.turbo!.gain.gain.setTargetAtTime(voice.turbo * load * Math.max(0, revs - turboThreshold) * this.running, now, load ? 0.22 : 0.04);
     this.wind!.gain.gain.setTargetAtTime(Math.min(0.35, (car.speed / 90) ** 2 * 0.4) * this.running, now, 0.1);
     this.wind!.filter.frequency.setTargetAtTime(300 + car.speed * 14, now, 0.1);
@@ -271,7 +275,7 @@ export class GymAudio {
         // gear-change snick.
         if (car.gear !== prev.gear) this.shift();
         // backfire pop — car.backfire spikes on an upshift; crackle only for the aggressive petrol voices.
-        if (car.backfire > 0.6 && prev.backfire <= 0.6 && (voice === VOICES.muscle || voice === VOICES.exotic || voice === VOICES.hyper || voice === VOICES.sport)) this.backfire();
+        if (car.backfire > 0.6 && prev.backfire <= 0.6 && (voice === VOICES.muscle || voice === VOICES.oncaturbo || voice === VOICES.exotic || voice === VOICES.hyper || voice === VOICES.sport)) this.backfire();
         // turbo blow-off when lifting off boost.
         if (voice.turbo > 0 && prev.throttle > 0.55 && load < 0.15 && revs > 0.4) this.blowOff(0.8);
       }
