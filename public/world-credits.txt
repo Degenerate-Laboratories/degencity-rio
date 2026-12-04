@@ -207,3 +207,9 @@ Sources: owner-supplied minign.blend and Minigun.rar (Minigun.obj with Minigun.m
 Licence: owner-supplied, licence to be confirmed.
 Game files: src/client/assets/batuque-door.glb and src/client/assets/batuque-hand.glb.
 Adapted in Blender and compressed with meshoptimizer gltfpack.
+
+Rival campaign cast — Seu Aurélio, the boteco hand, flanelinha and motoboy, Luz, Sabiá and Dona Bete.
+Original fictional character sheets generated with Qwen-Image-2512 on the owner's hardware and approved for DegenCity Rio.
+Meshy 7.1 generated each textured model from its approved front view on a paid API plan. Private output owned by the customer, for commercial game use subject to input rights.
+Blender facial rigs and the project's baked humanoid motion are included in src/client/assets/crowd/{aurelio,crew-boteco,crew-flanelinha,crew-motoboy,luz,sabia,dona-bete}.rioped and the matching .face.rioped files.
+https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models
