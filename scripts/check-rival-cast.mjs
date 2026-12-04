@@ -51,17 +51,64 @@ try{
     await page.evaluate(()=>window.__campaign.skipLine(false));
   }
   if(!before)assert.ok(faceAttempts>=2,"speaking rig retried after an interrupted fetch");
-  for(const [id,step,name,old] of [["rival:envelope",1,"luz","beach-grandma"],["rival:radio",2,"sabia","city-boteco"],["rival:tickets",4,"dona-bete","bia"]]){
-    await enter(id,step);
-    const yaw=await page.evaluate(()=>window.__campaign.objective().at.yaw);
-    await travel(2.25*Math.sin(yaw),2.25*Math.cos(yaw),-yaw);
-    await visible([before?old:name]);await still(name);
-    if(!before){
-      await travel(Math.sin(yaw)*.85,Math.cos(yaw)*.85,-yaw);
-      await page.evaluate(()=>{const c=window.__campaign;c.objective().use(c.ctx);});
-      if(name!=="luz")await page.getByRole("button",{name:name==="sabia"?"Tune to 92":"Stamp the ochre 13",exact:true}).click();
-      await page.waitForFunction(id=>[...window.__castPeople].some(p=>p.id===id&&p.actor?.vrm?.expressionManager?.getValue("aa")>.16),name);
-      await still(name+"-speaking");
+  async function stand(site,x,z,lookX,lookZ){
+    await page.evaluate(async([site,x,z,lookX,lookZ])=>{
+      const sites=await import("/src/world/copa-workplaces.ts");
+      const mark=(x,z)=>sites.workplaceMark(sites[site],x,z,site);
+      const at=mark(x,z),to=mark(lookX,lookZ);
+      window.__campaign.ctx.travel(at,Math.atan2(to.x-at.x,at.z-to.z));
+    },[site,x,z,lookX,lookZ]);
+    // The cast renderer and player camera update on the frame after travel.
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  }
+  async function speak(role,skin,speaker,choice){
+    await page.waitForFunction(([role,skin])=>{
+      const p=window.__venues.rooms.who(role);
+      return p?.id===skin&&p.visible&&p.actor?.root.visible&&p.face;
+    },[role,skin]);
+    const label=await page.evaluate(()=>window.__campaign.objective().label);
+    await page.keyboard.press("f");
+    const action=page.locator("dialog[open]").getByRole("button",{name:label,exact:true});
+    if(await action.count())await action.click();
+    if(choice)await page.getByRole("button",{name:choice,exact:true}).click();
+    await page.waitForFunction(([role,speaker])=>
+      document.querySelector("#subtitles").textContent.startsWith(speaker.toUpperCase()+" · ")&&
+      window.__venues.rooms.who(role)?.actor?.vrm?.expressionManager?.getValue("aa")>.16,[role,speaker]);
+    await still(skin+"-speaking");
+  }
+  for(const shop of [
+    {id:"rival:envelope",step:1,role:"luz",skin:"luz",speaker:"Luz",old:"beach-grandma",site:"lidoSite",
+      street:[8,18,1,3],counter:[6.6,-3.45,6.6,-5.99]},
+    {id:"rival:radio",step:2,role:"sabia",skin:"sabia",speaker:"Sabiá",old:"city-boteco",site:"sabiaSite",
+      street:[2.65,15,0,0],counter:[.42,.55,.45,-1.78],choice:"Tune to 92"},
+    {id:"rival:tickets",step:4,role:"bete",skin:"dona-bete",speaker:"Dona Bete",old:"bia",site:"beteSite",
+      street:[-.35,14,-3,0],counter:[-2.55,.55,-2.55,-1.78],choice:"Stamp the ochre 13"},
+  ]){
+    await enter(shop.id,shop.step);
+    if(before){
+      const yaw=await page.evaluate(()=>window.__campaign.objective().at.yaw);
+      await travel(2.25*Math.sin(yaw),2.25*Math.cos(yaw),-yaw);
+      await visible([shop.old]);await still(shop.skin);continue;
+    }
+    await stand(shop.site,...shop.street);
+    await page.waitForFunction(role=>window.__venues.rooms.who(role)?.visible,shop.role);
+    await still(shop.skin+"-street");
+    await stand(shop.site,...shop.counter);await visible([shop.skin]);
+    assert.ok(await page.evaluate(()=>{
+      const p=window.__campaign.ctx.player;return window.__venues.rooms.inside(p.x,p.z);
+    }),shop.skin+" inside the workplace");
+    await still(shop.skin+"-inside");
+    await speak(shop.role,shop.skin,shop.speaker,shop.choice);
+    if(shop.role==="luz"||shop.role==="sabia"){
+      await page.evaluate(()=>window.__campaign.skipLine(false));
+      await page.waitForFunction(()=>!window.__campaign.talking);
+      if(shop.role==="luz"){
+        await stand("lunchKiosk",.69,.82,1.66,-.45);
+        await speak("courier","crew-motoboy","Courier");
+      }else{
+        await stand("lidoSite",-5.4,14.25,-4.85,12.42);
+        await speak("farolRunner","crew-boteco","Gil do Farol");
+      }
     }
   }
   await code("gang2",5);await travel(.65,-6.8,3.04);await visible([leader]);await still("tunnel");
@@ -71,16 +118,24 @@ try{
     const riders=await page.evaluate(()=>[...window.__castPeople].filter(p=>p.id==="coruja-rider"&&p.kind==="coruja").length);
     assert.equal(riders,0,"the ambush starts on reaching the SUV");
   }
-  await enter("rival:vans",8);await travel(5,-2.2,-1.63);
+  await enter("rival:vans",8);
+  if(before)await travel(5,-2.2,-1.63);
+  else await stand("beteSite",9.5,15,1.2,1);
   await visible(before?["city-boteco","city-motoboy","local-flanelinha"]:["crew-boteco","crew-motoboy","crew-flanelinha"]);
   await still("vans");
   if(!before){
-    await travel(-2.1,-5.1,-2.53);await still("vans-front");
+    const regulars=["crew-boteco","crew-motoboy","crew-flanelinha","sabia","luz",leader];
+    const muster=()=>page.evaluate(()=>[...window.__castPeople].filter(p=>p.visible&&p.kind==="rival ally").map(p=>p.id).sort());
+    await visible(regulars);
+    assert.deepEqual(await muster(),regulars.sort(),"five crew and Aurélio at the loading door");
+    await stand("beteSite",1.9,10.15,3,4.65);await still("vans-front");
     await travel(85,0,0);
     await page.waitForFunction(()=>![...window.__castPeople].some(p=>p.kind==="rival ally"&&p.id==="crew-boteco"));
     await page.evaluate(()=>{window.__campaign.ctx.state.flags.rivalSix=true;});
-    await travel(-2.1,-5.1,-2.53);
+    await stand("beteSite",1.9,10.15,3,4.65);
     await visible(["crew-boteco","crew-motoboy","crew-flanelinha","sabia","luz","dona-bete",leader]);
+    assert.deepEqual(await muster(),[...regulars,"dona-bete"].sort(),"six crew and Aurélio at the loading door");
+    assert.ok(await page.evaluate(()=>!window.__venues.rooms.who("bete")),"Bete leaves her press for the sixth place at the van");
     await still("vans-six");
   }
   await enter("assault",9);

@@ -56,7 +56,7 @@ The story director loads the speaking rigs and the other people staged for a sce
 
 Aurélio, the boteco hand, flanelinha, motoboy, Luz, Sabiá and Dona Bete each ship a street skin, a speaking skin and ten baked distance poses. The venue staff play their own errand lines. Luz works the kitchen pass at Farol do Lido, Gil receives the radio at the kerb, and the courier takes the tins at Quiosque da Volta. Sabiá and Bete work at their benches on Nossa Senhora de Copacabana and Aires Saldanha. Crew called to Bete’s loading bay leave their counters for the muster. The bar, tunnel rescue and ledger cameras use Aurélio’s speaking rig. The three errand keepers use theirs across their counters. Each speaking rig has five vowel shapes, both eyelids and five expressions. During these conversations the mouth follows the level of the playing recording. Muted lines use a timed mouth motion.
 
-Run `make check-rival-cast PORT=4511` against the dev server for the counter, close-up, three errands, tunnel, van muster and east stair. The check interrupts one close-up download, exercises both muster sizes, and samples the walk and expression bindings on each speaking rig.
+Run `make check-rival-cast PORT=4511` against the dev server for the counter, close-up, three errands, tunnel, van muster and east stair. The check captures each storefront from the street and each keeper speaking across the counter. It also checks the courier and Gil against their subtitles, interrupts one close-up download, exercises both muster sizes and samples the walk and expression bindings on each speaking rig.
 
 ## Coronel Bastos · December 3
 

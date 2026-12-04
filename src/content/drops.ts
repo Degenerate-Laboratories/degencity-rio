@@ -34,7 +34,7 @@ export const drops: Drop[] = [
     title: 'The faces behind the blue ledger',
     hook: 'Aurélio wears a striped sage polo behind the bar. His errands lead to Luz in a paprika apron, Sabiá in workshop olive and Dona Bete in a blue smock marked with printer’s ink.',
     stack: ['Meshy', 'Blender', 'Three.js'],
-    how: ['We fitted speech and blink shapes to seven characters. In Chrome we watched Aurélio tell the story of the missing cup, then met the same crew at the vans.'],
+    how: ['We fitted speech and blink shapes to seven characters. In Chrome we watched Aurélio tell the story of the missing cup, then met the same crew at the vans. Bete stays at her press for the five-person muster and joins the others at her loading door when Aurélio promises a sixth seat.'],
     broke: ['One of the motoboy’s eyes showed through the skin in the first Blender fit. We reduced the eyeball radius and checked his closed lids and three-quarter view again.'],
     links: [], thread: [],
   },
