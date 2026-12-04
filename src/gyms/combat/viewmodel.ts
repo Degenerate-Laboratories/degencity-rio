@@ -63,6 +63,7 @@ export class ViewModel {
   private readonly slideRest: number;
   private readonly magRest = new THREE.Vector3();
   private readonly handRest = new THREE.Vector3();
+  private readonly upperRest = new THREE.Vector3();
   private readonly sightY: number;
   private readonly reach: [number, number];
   private readonly flip = new Spring(420, 0.52, 2);
@@ -90,6 +91,7 @@ export class ViewModel {
     this.slideRest = this.slide.position.z;
     this.magRest.copy(this.magazine.position);
     this.handRest.copy(this.hand.position);
+    this.upperRest.copy(this.upper.position);
     model.traverse(node => {
       const mesh = node as THREE.Mesh;
       if (!mesh.isMesh) return;
@@ -145,8 +147,8 @@ export class ViewModel {
       if (weapons[id].blade) {
         // Lift and turn the blade out of the camera axis so the knife belly and
         // cleaver cheek are visible beside the gripping hand.
-        tool.rotation.set(0.92, -0.65, -0.20, "YXZ");
-        tool.position.set(0.009, 0.027, -0.016);
+        tool.rotation.set(0.84, -0.54, 0.90, "YXZ");
+        tool.position.set(0.009, 0.014, -0.016);
       }
       this.pose.add(tool);
       this.tools.set(id, tool);
@@ -256,8 +258,15 @@ export class ViewModel {
     // Offsets are metres along the pistol's own axes, so the hand follows the grip however the gun is canted.
     const drop = key(p, [[0.06, 0], [0.18, -0.035], [0.32, -0.15], [0.44, -0.3], [0.5, -0.3], [0.62, -0.1], [0.68, -0.035], [0.74, -0.035], [0.88, 0]]);
     const pull = key(p, [[0.06, 0], [0.18, 0.01], [0.32, 0.035], [0.5, 0.08], [0.62, 0.025], [0.68, 0.01], [0.88, 0]]);
+    // The left palm moves from the pistol clasp to the underside of the fore-end.
+    // As the hand returns for a reload, blend the support shoulder to its authored pose.
+    const support = separateHip ? 1 - r : 0;
+    const forward = Math.min(0.22, weapons[this.weapon].length * 0.29) * support;
     this.frame(this.hand.parent!, q).invert();
-    this.hand.position.copy(this.handRest).add(v.set(0, drop, pull).multiplyScalar(2).applyQuaternion(q));
+    const palmLift = this.weapon === "launcher" ? 0.072 : 0.103;
+    this.hand.position.copy(this.handRest).add(v.set(-0.002 * support, drop + palmLift * support, pull - forward).multiplyScalar(2).applyQuaternion(q));
+    this.frame(this.upper.parent!, q).invert();
+    this.upper.position.copy(this.upperRest).add(v.set(0.036 * support, 0, -forward * 0.68).multiplyScalar(2).applyQuaternion(q));
     const carried = p >= 0.18 && p < 0.68;
     this.magazine.position.copy(this.magRest);
     if (carried) { this.magazine.position.y += (drop + 0.035) * 2; this.magazine.position.z += (pull - 0.01) * 2; }
@@ -272,7 +281,7 @@ export class ViewModel {
     this.upper.quaternion.copy(this.restUpper);
     this.fore.quaternion.copy(this.restFore);
     this.root.updateMatrixWorld(true);
-    if (s.reloading) this.reachHand();
+    if (s.reloading || support > 0) this.reachHand();
   }
 
   /** Two-bone solve that keeps the support arm attached to its hand wherever the reload takes it. */

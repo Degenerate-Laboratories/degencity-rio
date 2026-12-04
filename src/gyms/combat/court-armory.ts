@@ -3,6 +3,7 @@ import { gunzipSync } from "three/addons/libs/fflate.module.js";
 import packed from "./court-armory.rio64?raw";
 import regions from "./weapon-regions.json";
 import { armorySurface, coatTint, finishUV, type Finish } from "./weapon-finishes";
+import { fitPistolInlay } from "./weapon-inlays";
 import { createHuntingOptic } from "./weapon-optic";
 import { weapons, type WeaponId } from "./weapons";
 
@@ -124,6 +125,7 @@ function decodeArmory(data: DataView) {
         model.add(mesh);
       }
     }
+    if (grade) fitPistolInlay(model, id, profile.length);
     if (id === "marksman") model.add(createHuntingOptic(profile.length));
     const muzzle = new THREE.Object3D();
     muzzle.name = "court-muzzle";

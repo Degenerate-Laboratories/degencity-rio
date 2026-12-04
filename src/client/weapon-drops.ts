@@ -13,14 +13,17 @@ export function createWeaponDrops(scene:T.Scene,take:(weapon:WeaponId)=>void){
   const seen=new WeakSet<CastPerson>(),drops:Drop[]=[];
   const glow=new T.MeshBasicMaterial({color:0xffc64a,transparent:true,opacity:.35,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});
   const ringShape=new T.RingGeometry(.22,.5,28).rotateX(-Math.PI/2);
-  const at=new T.Vector3();
+  const at=new T.Vector3(), bounds=new T.Box3();
   function remove(i:number){const d=drops[i];d.root.removeFromParent();d.ring.removeFromParent();drops.splice(i,1);}
   function place(weapon:WeaponId,ground:{x:number;y:number;z:number},angle:number){
     if(drops.length>=MAX)remove(0);
     const {x,y,z}=ground;
-    const root=new T.Group();root.add(createWeaponArt(weapon));root.position.set(x,y+.12,z);root.rotation.set(0,angle,Math.PI/2);
+    const root=new T.Group(),art=createWeaponArt(weapon);root.add(art);root.rotation.set(0,angle,Math.PI/2);
+    const contact=bounds.setFromObject(root).min.y;
+    root.position.set(x,y-contact+.002,z);
     const ring=new T.Mesh(ringShape,glow);ring.position.set(x,y+.03,z);
     scene.add(root,ring);drops.push({weapon,root,ring,age:0,spin:Math.random()*6});
+    return art;
   }
   return {
     place,
