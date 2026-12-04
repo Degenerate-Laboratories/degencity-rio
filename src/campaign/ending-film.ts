@@ -25,7 +25,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
   overlay.dataset.state = "loading";
   overlay.setAttribute("aria-label", "Campaign ending");
   overlay.innerHTML = `<canvas aria-hidden="true"></canvas><video muted playsinline hidden></video>
-    <div class="ef-card" hidden></div><div class="ef-action" hidden></div>
+    <div class="ef-black" hidden></div><div class="ef-card" hidden></div><div class="ef-action" hidden></div>
     <div class="ef-status" role="status">Preparing ending…</div>
     <div class="ef-caption" hidden><b></b><span></span></div>
     <footer><button type="button" data-control="play" disabled>Play ending</button>
@@ -33,6 +33,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     <button type="button" data-control="leave">Skip ending</button></footer>`;
   const el = <T extends HTMLElement>(selector: string) => overlay.querySelector<T>(selector)!;
   const canvas = el<HTMLCanvasElement>("canvas"), video = el<HTMLVideoElement>("video");
+  const black = el<HTMLDivElement>(".ef-black");
   const status = el(".ef-status"), card = el(".ef-card"), action = el(".ef-action"), caption = el(".ef-caption");
   const speaker = el(".ef-caption b"), words = el(".ef-caption span");
   const play = el<HTMLButtonElement>('[data-control="play"]');
@@ -111,24 +112,35 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; v
     }
     const clip = s.clip;
     let waitingForClip=false;
-    if (clip && !rejectedClips.has(clip.src) && local >= clip.at && local < clip.at + clip.length) {
+    // The police mix leaves silence on either side of each insert for the transition.
+    const fade = clip && id==="police" ? Math.max(0, Math.min(.35, clip.at, s.end-s.start-clip.at-clip.length)) : 0;
+    const clipEnd = clip ? clip.at + clip.length : 0;
+    const finishing = fade>0 && clipStarted && !video.ended;
+    if (clip && !rejectedClips.has(clip.src) && local >= clip.at && (local < clipEnd || finishing)) {
       const target=local-clip.at;
       if(video.currentTime!==clipLastTime){
         clipLastTime=video.currentTime;clipProgressAt=performance.now();
       }
       if(running && video.readyState>=2 && video.paused && !video.ended){
-        if(!clipStarted && target>.2)video.currentTime=target;
+        if(!fade && !clipStarted && target>.2)video.currentTime=target;
         void video.play().catch(error=>{if(error.name!=="AbortError")rejectedClips.add(clip.src);});
       }
       // Hold the mix on the cue until Chrome presents the take. A stalled decoder
       // gets four seconds before the corresponding live camera takes over.
-      waitingForClip=!video.ended&&(!clipStarted||video.readyState<2||target-video.currentTime>.25);
+      waitingForClip=!video.ended&&(!clipStarted||video.readyState<2||target-video.currentTime>.25 || (fade>0 && local>=clipEnd-.12));
       if(waitingForClip && performance.now()-clipProgressAt>4000){
         rejectedClips.add(clip.src);waitingForClip=false;video.pause();visibleClip(false);
       }else visibleClip(clipStarted&&!video.seeking);
     } else {
       if (!video.paused) video.pause();
       if (clipVisible) visibleClip(false);
+    }
+    black.hidden = !fade || !clip || rejectedClips.has(clip.src);
+    if (!black.hidden && clip) {
+      const opacity = local < clip.at ? local / fade
+        : !video.ended ? Math.max(1-video.currentTime/fade, 1-(clip.length-video.currentTime)/fade)
+        : 1-Math.max(0,local-clipEnd)/fade;
+      black.style.opacity=String(Math.min(1,Math.max(0,opacity)));
     }
     if(clip&&rejectedClips.has(clip.src)&&local>=clip.at&&local<clip.at+clip.length)action.hidden=false;
     const line = cut.lines.find(l => t >= l.start && t < l.end);
