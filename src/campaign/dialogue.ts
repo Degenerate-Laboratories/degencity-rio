@@ -29,7 +29,7 @@ export const incoming = [
     ["Keep Dani out of it","Ferraz","Loyalty. Good. Stick with that answer when someone else asks."]]},
   {who:"Seu Aurélio",track:"rival",ring:"Léo. Listen to the room a second. Hear those dominoes?",replies:[
     ["Ask who’s winning","Seu Aurélio","Dona Bete. Forty years at the same table and they still think she'll blink."],
-    ["Ask about the ridge","Seu Aurélio","From a distance that's one house. Up close it's a dozen people who've each got a reason to stay. Remember that."]]},
+    ["Ask about Alto da Coruja","Seu Aurélio","From a distance that's one house. Up close it's a dozen people who've each got a reason to stay. Remember that."]]},
   {who:"Duda",track:"money",ring:"Got a minute, patrão? I’m adding up your end.",replies:[
     ["Ask how much a dispatch pays","Duda","Twenty-five thousand each. Four clean drops cover the whole hundred. You can mix in other work."],
     ["Ask about the final ride","Duda","When you’ve got it, ring Tomé. You can ride yourself or meet his driver. Leave enough time to reach the gate."]]},

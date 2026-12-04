@@ -1,4 +1,5 @@
 import {mark} from "./coruja-set";
+import {raidMusterStreet} from "./place-names";
 import type { Place } from "./types";
 
 export const policeStation: Place = { name: "DOPA · Posto 6", x: -739, z: 6412 };
@@ -7,7 +8,7 @@ export const interview: Place = { name: "DOPA · sala de depoimento", x: policeS
 export const cell: Place = { name: "Holding cell", x: -736.2, z: 6410 };
 export const stationExit: Place = { name: "DOPA · entrance", x: -739, z: 6418.4 };
 // The raid column forms on Rua Gustavo Sampaio in Leme, at the foot of Babilônia: 1.26 km by road to the compound gate.
-export const muster: Place = { name: "Rua Gustavo Sampaio · the raid column", x: 637, z: 5401 };
+export const muster: Place = { name: raidMusterStreet+" · the raid column", x: 637, z: 5401 };
 export const policePad: Place = mark(27,-12,"Alto da Coruja helipad");
 
 // Surveyed from the local avenue centerline. The march occupies the seaside

@@ -31,7 +31,7 @@ try{
     const result=await page.evaluate(async driving=>{
       const {gateBell}=await import("/src/world/coruja-site.ts");
       const {stationKerb,stationPath,stationLanding,stationBoarding}=await import("/src/world/praia-vermelha.ts");
-      const {baseStationHeight}=await import("/src/world/bondinho.ts");
+      const {baseStationHeight,cableSpans}=await import("/src/world/bondinho.ts");
       const point=([x,z])=>({x,z}),r=__region;
       const route=r.route(point(gateBell),point(stationBoarding));
       if(!route.length||Math.hypot(route[0][0]-gateBell[0],route[0][1]-gateBell[1])>.2||
@@ -103,7 +103,25 @@ try{
           if(!c.state.canExit)throw Error("Unable to park and exit at the station kerb");
         }
       }finally{__traffic.group.visible=true;__traffic.blocks=trafficBlocks;__traffic.near=trafficNear;for(const code of keys)key(code,false);}
-      if(!driving&&baseStationHeight(c.state.x,c.state.z)===undefined)throw Error("Did not walk onto the station deck");
+      if(!driving){
+        const {x,z}=c.state,base=cableSpans.find(span=>span.id==="way/29189291");
+        const deck=base.stationDeck(x,z);
+        if(deck===undefined||Math.abs(c.footHeight-deck)>.17)throw Error("Did not walk onto the rebuilt platform");
+        const {Raycaster,Vector3}=await import("/node_modules/three/build/three.core.js");
+        const tiles=__scene.getObjectByName("Bondinho · Praia Vermelha · boarding aprons");
+        const ray=new Raycaster(new Vector3(x,deck+.3,z),new Vector3(0,-1,0),0,.6);
+        if(!ray.intersectObject(tiles,false).some(hit=>Math.abs(hit.point.y-deck)<.02))
+          throw Error("Missing visible boarding floor under the player");
+        // Sample the route up the steps, across the seam, and onto the island.
+        for(const [start,end] of [[stationPath,stationLanding],[stationLanding,stationBoarding]]){
+          let previous=baseStationHeight(...start);
+          for(let i=1;i<=100;i++){
+            const y=baseStationHeight(start[0]+(end[0]-start[0])*i/100,start[1]+(end[1]-start[1])*i/100);
+            if(y===undefined||previous===undefined||Math.abs(y-previous)>.18)throw Error(`Station approach height changed from ${previous} to ${y} at sample ${i} from ${start}`);
+            previous=y;
+          }
+        }
+      }
       return {metres:Math.round(metres),place:document.querySelector("#place").textContent,
         pasteur:streets.has("Avenida Pasteur"),princesa:streets.has("Avenida Princesa Isabel"),urca:places.has("Urca")};
     },driving);
@@ -111,7 +129,15 @@ try{
     assert.match(result.place,/Praia Vermelha/);
     assert.ok(result.pasteur&&result.princesa&&result.urca,"Missing mapped street or bairro on the HUD");
     await page.screenshot({path:out+(driving?"/kerb.jpg":"/deck.jpg")});
-    if(driving)assert.ok(await page.evaluate(()=>__controller.dismount()),"Could not get out at the entrance");
+    if(driving){
+      assert.ok(await page.evaluate(()=>__controller.dismount()),"Could not get out at the entrance");
+      await page.evaluate(async()=>{
+        const {stationKerb:[x,z],stationLanding}=await import("/src/world/praia-vermelha.ts");
+        __campaign.ctx.travel({x,z},Math.atan2(stationLanding[0]-x,z-stationLanding[1]));
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      });
+      await page.screenshot({path:out+"/station-entrance.jpg"});
+    }
   }
   async function ground(label,at){
     await page.waitForFunction(([x,z])=>Math.hypot(__controller.state.x-x,__controller.state.z-z)<.6,at);

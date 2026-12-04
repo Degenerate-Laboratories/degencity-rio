@@ -3,6 +3,7 @@ import type { CampaignContext, MissionAction, MissionRoute, Place } from "./type
 import { compoundObjective, terrace } from "./compound";
 import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
 import { createPoliceWorld } from "./police-world";
+import { raidMusterNote } from "./place-names";
 
 export const policeMusterMinutes = 24*60 + 17*60 - (6*60+12);
 export const enum Step { Report, Search, Cell, Deal, Truck, ListenOne, ListenTwo, Phone, Choice, ReportBack, Muster, Convoy, Assault, Flight, Party, Betrayal }
@@ -68,6 +69,7 @@ export function createPoliceRoute(): MissionRoute {
     }
     ctx.say("Ferraz","Rua Gustavo Sampaio, in Leme. Seventeen hundred on day two. My column leaves on the minute.");
     ctx.say("Nando","Gustavo Sampaio is in Notes. Early is good. Late is alone.");
+    (ctx.state.notes??={})["Raid muster"]=raidMusterNote;
     logDecision(ctx.state,"police:report","Convoy invitation");advance(ctx,Step.Muster);
   }
   function objective(ctx:CampaignContext):MissionAction|undefined {
@@ -122,17 +124,27 @@ export function createPoliceRoute(): MissionRoute {
         c.say("Pinho","Chief wants to talk. Come to the bars.");
         advance(c,Step.Deal);
       });
-      case Step.Deal:return action(cell,"Take Ferraz’s recorder and red shirt",c=>{
-        logDecision(c.state,"police:deal","Accepted the recorder");
+      // ponytail: the pitch plays at the bars first; the take/refuse choice opens only after it (flag dealHeard).
+      case Step.Deal:if(!ctx.state.flags.dealHeard)return action(cell,"Go to the bars · hear Ferraz out",c=>{
+        c.state.flags.dealHeard=true;
         cut(c,"cell-ferraz");
         c.say("Ferraz","Forty grams. That’s eight years, Léo, if I write it down.");
         cut(c,"cell-leo");
         c.say("Léo","You won’t write it down. You want something.");
         cut(c,"cell-ferraz");
-        c.say("Ferraz","Beach-kiosk licences. Forty people with red shirts and a drum truck. Ícaro keeps a folder. I want to know what’s in it.");
+        c.say("Ferraz","Tomorrow the kiosk owners march from Posto 4. The Marcha Maré Cheia. Forty people in red shirts behind a drum truck, shouting about licences.");
+        c.say("Ferraz","Their organiser, Ícaro Salgueiro, keeps a blue folder. Who paid, who collected, which Sundays. I want to know what’s in it before the newspapers do.");
         c.say("Ferraz","Wear the shirt, walk with them, keep the recorder running. Bring me the folder and the packet goes back in the drawer. Then we go up that hill together.");
         cut(c,"cell-leo");
-        c.say("Léo","You can keep the shirt when I’m done. I want my family.");
+        c.say("Léo","And if I say no?");
+        cut(c,"cell-ferraz");
+        c.say("Ferraz","Then you stay a man with forty grams in his pocket, and Tomé keeps the girl. Think it over.");
+        release(c);
+      });
+      return action(cell,"Take Ferraz’s recorder and red shirt",c=>{
+        logDecision(c.state,"police:deal","Accepted the recorder");
+        cut(c,"cell-leo");
+        c.say("Léo","Give me the shirt. You can have it back when I’m done. I want my family.");
         release(c,()=>{c.state.flags.policeDetained=false;c.travel(stationExit,0);});
         advance(c,Step.Truck);
       });
@@ -196,7 +208,7 @@ export function createPoliceRoute(): MissionRoute {
         logDecision(c.state,"police:search","Walked out");c.wanted?.(3);c.say("Pinho","Walking out? We’ll find you before you find her.");
         c.say("Nando","Then forget Ferraz. I’ve still got Aurélio’s number.");closeFile(c);
       })];
-      case Step.Deal:return [action(cell,"Refuse the deal · lose three more hours",c=>{
+      case Step.Deal:return !ctx.state.flags.dealHeard?[]:[action(cell,"Refuse the deal · lose three more hours",c=>{
         logDecision(c.state,"police:deal","Refused the deal");c.state.minutes+=180;c.say("Léo","Keep the recorder. If this is your idea of help, open the door.");
         c.say("Pinho","Three hours later and still a comedian. Out.");closeFile(c);c.travel(stationExit);
       })];

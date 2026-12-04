@@ -4,7 +4,11 @@ import {region} from "./regional";
 import {peaks} from "./regional-landscape-height";
 import {stationKerb,stationPath} from "./praia-vermelha";
 import {VenueKit} from "./venue-kit";
-import {stationStair,bondinhoProgress,cableSpans,mountainSpan} from "./bondinho";
+import {stationStair} from "./bondinho";
+import {createStations} from "./bondinho-stations";
+import {createCabins} from "./bondinho-cabins";
+import {createRopes} from "./bondinho-ropes";
+import {pbrSurface} from "./surfaces";
 
 type V=[number,number,number];
 /** Original, distant silhouettes for the public Corcovado and Sugarloaf sights. */
@@ -52,20 +56,8 @@ function corcovado(staticArt:Sculpture){
   staticArt.part(new T.SphereGeometry(1,11,8),shade,[x,h+35,z],[0,0,-.07],[1.48,2.95,1.57]);
   staticArt.part(new T.SphereGeometry(1,7,5),robe,[x+.32,h+34.6,z],[0,0,0],[1.5,1.89,1.29]);
 }
-function gondola(material:T.Material){
-  const p=new Sculpture();
-  p.block([0,.24,0],[3.3,.46,5.2],0x788b98);
-  p.block([0,.61,0],[3.14,.65,4.98],0x648887);
-  for(const x of [-1.49,1.49])p.block([x,1.12,0],[.09,.09,5.04],0x98aba7);
-  for(const z of [-2.45,2.45])p.block([0,1.12,z],[3.14,.09,.09],0x98aba7);
-  p.block([0,2.24,0],[3.36,.28,5.24],0xe3e2d2);
-  for(const x of [-1.53,1.53])for(const z of [-2.4,-.8,.8,2.4])p.block([x,1.35,z],[.11,1.8,.13],0xceccbe);
-  p.bar([-.9,2.38,0],[0,5.35,0],.11,0x64645f);p.bar([.9,2.38,0],[0,5.35,0],.11,0x64645f);
-  return p.mesh(material,"Bondinho · original observation cabin");
-}
-
 function baseEntrance(){
-  const {startX,startZ,width,lower,upper,length,riseLength,count,run,yaw}=stationStair;
+  const {startX,startZ,width,lower,upper,length,riseLength,count,run}=stationStair;
   const k=new VenueKit();
   // Local +z runs from the public footpath up to the boarding floor.
   function slab(z:number,d:number,top:number){
@@ -82,50 +74,40 @@ function baseEntrance(){
       k.beam(0x52716a,[x,y,riseLength*f],[x,y+.98,riseLength*f],.036);
     }
   }
-  // A sign on the outer canopy beam faces the visitor coming from the kerb.
-  const stairs=k.finish({x:startX,y:0,z:startZ,yaw});
-  const fascia=new VenueKit();
-  fascia.box(0x266558,0,0,0,10.4,.93,.2);
-  fascia.label("BONDINHO  ·  PRAIA VERMELHA",0,0,.11,10.25,.88,"#255b50");
-  const base=cableSpans.find(s=>s.id==="way/29189291")!;
-  const board=fascia.finish({x:base.a[0]+base.ux*10.4,y:base.fromY+6.43,z:base.a[1]+base.uz*10.4,yaw:base.yaw});
-  return {stairs,board};
+  const stairs=k.finish({x:startX,y:0,z:startZ,yaw:0});
+  // Treads stay parallel to the boarding island as the flight approaches it obliquely.
+  stairs.group.matrixAutoUpdate=false;
+  stairs.group.matrix.set(stationStair.sideX,0,stationStair.ux,startX, 0,1,0,0,
+    stationStair.sideZ,0,stationStair.uz,startZ, 0,0,0,1);
+  return stairs;
 }
 export function createRegionalLandmarks(group:T.Group){
   const material=new T.MeshLambertMaterial({vertexColors:true});
-  const {stairs,board}=baseEntrance();group.add(stairs.group,board.group);
+  const stairs=baseEntrance();group.add(stairs.group);
   const built=new Sculpture();corcovado(built);
   const [kx,kz]=stationKerb,[px,pz]=stationPath;
   const forecourtY=stationStair.lower;
   built.block([(kx+px)/2,forecourtY-.17,(kz+pz)/2],[stationStair.width,.34,Math.hypot(px-kx,pz-kz)+.3],
     0xd1c4a8,Math.atan2(px-kx,pz-kz));
-  const cars:{mesh:T.Mesh,span:typeof mountainSpan,phase:number,offset:number}[]=[];
-  cableSpans.forEach((span,i)=>{
-    const {a,b,ux,uz,nx,nz,yaw,cable:line}=span;
-    for(const [endX,endZ,high] of [[a[0],a[1],span.fromY+5.4],[b[0],b[1],span.toY+5.4]]){
-      const depth=span.id==="way/29189291"&&endX===a[0]?7.5:3.4;
-      built.block([endX,high-5.4-depth/2,endZ],[14,depth,20.3],0xb2aaa0,yaw);
-      built.block([endX,high+1.1,endZ],[14.4,.6,20.8],0x92b2af,yaw);
-      for(const side of [-1,1])for(const along of [-1,1]){
-        const x=endX+nx*6*side+ux*7.5*along,z=endZ+nz*6*side+uz*7.5*along;
-        built.bar([x,region.terrainHeight(x,z)-.4,z],[x,high+1,z],.35,0x6c7372);
-      }
+  const metal=pbrSurface("worn_corrugated_iron",0xffffff,.055);
+  // Painted sheet and aluminium retain the rolled metal roughness under their enamel.
+  metal.map?.dispose();metal.map=null;metal.vertexColors=true;metal.metalness=.28;metal.roughness=.76;
+  const glass=new T.MeshStandardMaterial({color:0xa3d7db,metalness:.23,roughness:.16,opacity:.20,
+    transparent:true,side:T.DoubleSide,depthWrite:false});
+  glass.forceSinglePass=true;
+  const teak=pbrSurface("teak_veneer",0xf5e0c2,.3);teak.vertexColors=true;
+  const cabins=createCabins(group,metal,glass,teak),ropes=createRopes();group.add(ropes);
+  const stone=pbrSurface("plaster_stone_wall_02",0xf1e8d4,.54),tiles=pbrSurface("terrazzo_tiles",0xeae3d7,.34);
+  stone.vertexColors=tiles.vertexColors=true;
+  const stations=createStations(group,metal,stone,tiles);
+  const solid=built.mesh(material,"Corcovado · public skyline");group.add(solid);
+  return {update(time:number,x:number,z:number){cabins.update(time,x,z);stations.focus(x,z);},dispose(){
+    stairs.dispose();stations.dispose();cabins.dispose();ropes.removeFromParent();ropes.geometry.dispose();ropes.material.dispose();ropes.dispose();
+    solid.removeFromParent();solid.geometry.dispose();solid.dispose();
+    for(const m of [metal,teak,stone,tiles]){
+      for(const texture of new Set([m.map,m.normalMap,m.roughnessMap,m.aoMap]))texture?.dispose();
+      m.dispose();
     }
-    for(const offset of [-3.4,3.4]){
-      for(let j=0;j<14;j++)built.bar(line(j/14,offset),line((j+1)/14,offset),.075,0x424b4b);
-      const mesh=gondola(material);mesh.rotation.y=yaw;group.add(mesh);
-      cars.push({mesh,span,phase:i*.64+(offset<0?0:Math.PI),offset});
-    }
-  });
-  const solid=built.mesh(material,"Corcovado and Parque Bondinho · public skyline");group.add(solid);
-  return {update(time:number){
-    for(const car of cars){
-      const passenger=car.span===mountainSpan?bondinhoProgress():undefined;
-      const t=passenger===undefined?(1-Math.cos(time*.000098+car.phase))*.49+.01:car.offset>0?passenger:1-passenger;
-      const p=car.span.cabin(t,car.offset);car.mesh.position.set(p.x,p.y,p.z);
-    }
-  },dispose(){
-    for(const m of [solid,...cars.map(c=>c.mesh)]){m.removeFromParent();m.geometry.dispose();m.dispose();}
-    stairs.dispose();board.dispose();material.dispose();
+    material.dispose();glass.dispose();
   }};
 }

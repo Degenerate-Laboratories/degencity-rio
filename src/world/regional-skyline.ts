@@ -1,3 +1,4 @@
+import {replacesStationBuilding} from "./bondinho";
 import {overlapsCorujaLot} from "./coruja-site";
 import {inBabiloniaSurvey} from "./babilonia-relief";
 import {decodeRelief} from "./regional-landscape";
@@ -6,7 +7,7 @@ import cityFile from "./data/regional-skyline.bin?url";
 import reliefFile from "./data/regional-relief.bin?url";
 import { dissolving, facadeMaterial, facadeTexture } from "./city-materials";
 import {region} from "./regional";
-import {getDistrict,insideShape,type DistrictId,type Point} from "./geography";
+import {getDistrict,type DistrictId,type Point} from "./geography";
 
 function positionMesh(xyz:number[],rgb:number[],material:T.Material,name:string,uv?:number[]){
   const g=new T.BufferGeometry();
@@ -30,9 +31,7 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
       const y=view.getInt16(cursor,true),top=view.getInt16(cursor+2,true),style=view.getUint8(cursor+4),size=view.getUint8(cursor+5);
       cursor+=6;const ring:Point[]=[];
       for(let i=0;i<size;i++){ring.push([view.getInt16(cursor,true),view.getInt16(cursor+2,true)]);cursor+=4;}
-      // The base station replaces mapped shell 94053123. The skyline stores
-      // outlines without IDs, so identify its lot by a point inside that shell.
-      if(overlapsCorujaLot(ring)||key==="3_11"&&insideShape(1235,4492,[ring]))continue;
+      if(overlapsCorujaLot(ring)||replacesStationBuilding(ring))continue;
       // The massing was baked on the surveyed ground. Stand it on the ground the near city now uses.
       let drop=0;
       if(inBabiloniaSurvey(...ring[0])){

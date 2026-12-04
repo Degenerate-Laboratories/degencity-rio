@@ -10,10 +10,12 @@ How the owner and Claude verify the campaign together, what the 3 December walk 
 4. **M → Quest progression** is the checklist: every prologue scene, mission, clue and ending with ✓, ✗ and a note. Marks are kept in this browser (`rio-checklist`) across reloads, new games and test sessions. Any row can be replayed from there.
 5. **Copy report** puts the list on the clipboard as Markdown. Paste it to Claude.
 6. Inside a test session a code applies at once, without a page load: campaign jumps (`cop1`, `hill1`, `end1`…), modes, cash, the clock and weapons. Entering or leaving the test session and prologue scenes still load the page. `godmode` makes Léo take no damage, gives every weapon and keeps the rounds topped up. `scripts/code-check.mjs` checks both.
-7. **Map → Load game** lists the player's own saves and, in a test session, **Test starts**: saves made in advance at every mission of the three leads, the ridge and the deadline. **Save game** keeps a copy of the running game (twelve at most, in this browser). Loading inside the campaign is instant; from the prologue it loads the page. `scripts/save-check.mjs` checks a start, a save, a load and that a reload restores the place.
+7. **Map → Load game** lists the player's own saves and, in a test session, **Test starts**: saves made in advance at every mission of the three leads, Alto da Coruja and the deadline. **Save game** keeps a copy of the running game (twelve at most, in this browser). Loading inside the campaign is instant; from the prologue it loads the page. `scripts/save-check.mjs` checks a start, a save, a load and that a reload restores the place.
 8. Claude answers in `src/campaign/verify-notes.json`. An answer newer than a mark shows on that row as "Play it again" and turns the row amber.
 
 `node scripts/playtest-walk.mjs <url> <police|rival-kill|rival-spare|money|deadline> <out dir>` plays a route the same way and saves a still per step. Add `--watch` to let cutscene lines run at their own length.
+
+`make check-geography PORT=4503` checks the street names, ransom call, convoy route and Bondinho on the running dev server. It saves stills in `artifacts/geography-check`.
 
 ## What the walk found, 3 December
 
@@ -23,10 +25,10 @@ All five endings were reached from the balcony with Space, with no page errors. 
 | --- | --- |
 | Prologue 0.01 to 0.08 | The finished part of the game: voiced, faces move, cameras cut, in the real house. It is the bar for the rest. |
 | Dawn, visor, leads | Works. Mission lines share one queue with phone calls, so a ringing phone holds every line behind it. |
-| Duda, the money | Four identical parcel runs make the R$ 100,000. Tomé's call still sends Léo to Estrada Mirante. |
-| Ferraz, the police | The DOPA station holds up. The march is a crowd to walk through with three "press F" stops. The muster is still at Paineiras, 3.6 km from the compound. |
+| Duda, the money | Four identical parcel runs make the R$ 100,000. Tomé’s call directs Léo to the front gate on Rua Mário de Carvalho. |
+| Ferraz, the police | The DOPA station holds up. The march is a crowd to walk through with three "press F" stops. The column forms on Rua Gustavo Sampaio in Leme, 1.26 km by road from the compound. |
 | Aurélio, the rival crew | Four errands between kerbside props. The bar is a counter on a verge. The ambush is a box for an SUV and two riders who stand still. |
-| Alto da Coruja | Moved to Babilônia on 3 December. Names and voiced lines around it still say Estrada Mirante, Paineiras and Oswaldo Seabra. Gate and stair lamps now light the approach. The east arrival and C9 share the mapped lane at the head of the wicket stair. The table arrival stands clear of the chair. |
+| Alto da Coruja | Moved to Morro da Babilônia in Leme on 3 December. The front gate is on Rua Mário de Carvalho. The updated captions need new voice takes. Gate and stair lamps light both approaches. The east arrival and C9 share the mapped lane at the wicket stair. The table arrival stands clear of the chair. |
 | Combat | Every gunman is a fixed post that fires on a timer with a dice roll. Nobody moves, takes cover or flinches. Tomé is 600 health on a rail. Allies and police are not in the fight. |
 | Endings | On 3 December all five were films in a second renderer on stand-in sets, started by a menu. They replay what the player just did, then cut to a results menu. The police ending has since moved into the world (below); the cable-car clip, the only Beast clip in the game, went with it. |
 | Left in the code, unplugged | The earlier endings played in the world: the terrace betrayal, helicopter and yacht (`police-world.ts`), Fetch at home (`fetch.ts`), the courier ride (`courier.ts`). |
@@ -34,8 +36,8 @@ All five endings were reached from the balcony with Space, with no page errors. 
 
 ## Order of work
 
-1. **Done 3 December.** Playtest mode, checklist, scripted walk. The fictional cable-car stations file was deleted (nothing used it).
+1. **Done 3 December.** Playtest mode, checklist, scripted walk. The Bondinho remains available for development sightseeing on the Morro da Urca to Pão de Açúcar leg. Its first leg begins at Praia Vermelha.
 2. **Endings in the world.** One ending first, shown and accepted before the others: the police route. **Built 3 December, awaiting the owner’s notes:** the route ends on the terrace, and the ending plays with the game’s camera at the compound helipad, in the real DOPA cell and on the yacht at Marina da Glória, on the existing voiced mix. No cable car. The film player takes a world stage per ending (`MissionRoute.film`), so the others move one at a time. Then ransom (ends at home with Farofa), the rival choice played as a scene at the pool with the montage after it, and the deadline.
 3. **Combat.** **First pass built 3 December** (`coruja-crew.ts`, checked by `scripts/combat-check.mjs`): a gunman fires, then ducks or runs to a new angle within 9 m of his post; a hit staggers him and moves him; he comes looking when he loses sight of Léo; men on roofs hold their perch; Tomé moves the same way. **Second pass, same day:** they fire every 1.7 s, chase out to 14 m from their post and go looking after 1.5 s out of sight; the alarm brings four waves of four hunters, from the gate road and the east lane, who keep closing on Léo. Anyone armed who goes down drops his carbine: walking over it gives the gun, or two magazines if Léo has it. Still to do: cover points per post, Tomé as a fight with phases, allies and police who shoot.
-4. **The middle.** One geography for the compound in names, routes and voiced lines. The bar, the ambush and the parcel runs brought up to the station's level.
+4. **The middle.** The compound and raid names are aligned in captions, Notes, HUD and docs. Re-record the changed lines. The bar, the ambush and the parcel runs brought up to the station's level.
 5. **Beast clips.** Action beats only, from frames of the real scenes once step 2 has them.

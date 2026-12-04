@@ -1,3 +1,4 @@
+import {replacesStationBuilding} from "./bondinho";
 import {overlapsCorujaLot} from "./coruja-site";
 import {stationPathId} from "./praia-vermelha";
 import {inBabilonia} from "./babilonia";
@@ -198,7 +199,7 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
   for(const [index,[id,sourceHeight,...packed]] of rows.entries()){
     const rings=packed.map(row=>{const p:Point[]=[];for(let k=0;k+1<row.length;k+=2)p.push([ox+row[k]/2,oz+row[k+1]/2]);return p;});
     const outline=rings[0];if(!outline || outline.length<3)continue;
-    if(overlapsCorujaLot(outline))continue;
+    if(overlapsCorujaLot(outline)||replacesStationBuilding(outline))continue;
     // A race start forecourt is an open lot: nothing stands on it.
     if(region.pads.some(p=>!p.level&&outline.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3))||opened.has(String(id)))continue;
     solids.push(rings);
@@ -308,7 +309,7 @@ export async function createRegionalCity(){
     }
     if(hillside)hillside.group.visible=nearby;
     const cx=Math.floor(x/region.cellSize),cz=Math.floor(z/region.cellSize),key=cx+"_"+cz;
-    if(dead)return;dissolve();landmarks.update(performance.now());skyline.focus(x,z);focusTerrain(x,z);
+    if(dead)return;dissolve();landmarks.update(performance.now(),x,z);skyline.focus(x,z);focusTerrain(x,z);
     if(key===last){ground();return;} last=key;woodland.focus(x,z);boulevard.focus(x,z);
     const keep=new Set<string>();
     for(let rz=cz-2;rz<=cz+2;rz++)for(let rx=cx-2;rx<=cx+2;rx++)keep.add(rx+"_"+rz);

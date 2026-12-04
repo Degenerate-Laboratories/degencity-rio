@@ -1,5 +1,5 @@
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
-import {inBabilonia as inMirante} from "../world/babilonia";
+import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
@@ -13,6 +13,8 @@ import {districtNames,type DistrictId} from "../world/geography";
 import {gateBell,siteDistance} from "../world/coruja-site";
 import {stationAddress,stationKerb} from "../world/praia-vermelha";
 import {atStationEntrance,baseStationHeight,mountainStationName} from "../world/bondinho";
+import {compoundLocation,raidMusterStreet} from "../campaign/place-names";
+import {muster} from "../campaign/police-places";
 import {region} from "../world/regional";
 import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
@@ -303,7 +305,13 @@ function track(x:number,z:number) {
   }
   district=here??region.nearestDistrict(x,z);
   canvas.dataset.district=district;
-  el("place").textContent=(siteDistance(x,z)<1||compoundHeight(x,z)!==undefined?"Alto da Coruja · Babilônia, Leme":undefined)??mountainStationName(x,z)??(missions?.sightseeing?"Bondinho · Urca – Pão de Açúcar":inMirante(x,z)?"Morro da Babilônia · Leme":Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":(!here&&region.bairro(x,z))||districtNames[district]);
+  const onMusterStreet=Math.hypot(x-muster.x,z-muster.z)<80&&region.roadName(x,z)===raidMusterStreet;
+  const atCompound=siteDistance(x,z)<1||compoundHeight(x,z)!==undefined;
+  const neighbourhood=(!here&&region.bairro(x,z))||districtNames[district];
+  el("place").textContent=atCompound?compoundLocation:mountainStationName(x,z)??(
+    missions?.sightseeing?"Bondinho · Morro da Urca – Pão de Açúcar":
+    inBabilonia(x,z)?"Morro da Babilônia · Leme":onMusterStreet?"Leme":
+    Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":neighbourhood);
 }
 
 function restartStreet() {
@@ -639,7 +647,7 @@ function select(id: MapStop) {
 }
 const transitPlaces=[
   {x:stationKerb[0],z:stationKerb[1],name:"Bondinho · Praia Vermelha"},
-  {x:gateBell[0],z:gateBell[1],name:"Alto da Coruja · Babilônia"},
+  {x:gateBell[0],z:gateBell[1],name:compoundLocation},
 ];
 let transitPreview:Place|undefined;
 function campaignMap(){
@@ -670,7 +678,7 @@ function campaignMap(){
   }
   el("district-name").textContent=transitPreview?.name??active?.at.name??"Rio";
   el("district-copy").textContent=transitPreview===transitPlaces[0]?stationAddress+" · walk from the kerb to the station stair.":
-    transitPreview?"Gate entrance off Rua Doutor Vitorino.":active?.label??"Check the phone for leads.";
+    transitPreview?"Rua Mário de Carvalho · approach the gate from Rua Doutor Vitorino.":active?.label??"Check the phone for leads.";
   arrive.disabled=false;arrive.textContent="Back to Rio";
   const pins=leads.map((l,i)=>({...l.at,color:i===0?"#ffd23f":"#97d8ce",size:i===0?6:3}));
   pins.push(...stops.map(at=>({...at,color:"#63bcff",size:5})));
@@ -919,7 +927,7 @@ async function boot() {
     repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
       else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
   scene.add(venues.group);
-  jobs=createJobs(scene,{campaignTarget:()=>{if(!missions)return undefined;if(missionShot)return null;const a=missions.objective();return a?{at:a.at,text:a.label,color:0xe9c55a}:null;},ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
+  jobs=createJobs(scene,{campaignTarget:()=>{if(!missions)return undefined;if(missionShot)return null;const a=missions.objective();return a?{at:a.at,text:a.label,color:0xe9c55a,worldMarker:!missions.sightseeing}:null;},ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
     gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&(!!fleet?.current.skin&&!fleet.current.personal),health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.hide()??false,saved:keep,look:()=>save.look||"leo",camera});
   jobs.armaria=venues.spots.gun;jobs.paint=venues.spots.paint;jobs.dress();
   const start=region.spawn("lapa");details.stream(start.x,start.z);

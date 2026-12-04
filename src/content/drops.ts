@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'riding-the-bondinho', date: '2026-12-03', status: 'draft', order: 25, topic: 'World',
+    title: 'Across to Pão de Açúcar',
+    hook: 'From the boarding island on Morro da Urca you can see through the cabin to the summit. Two rows of wheels carry it up the ropes while the timber floor stays level.',
+    image: { file: 'bondinho-platform.jpg', alt: 'A glazed red and ivory cable car at Morro da Urca, with the upper line rising to Sugarloaf.' },
+    stack: ['Three.js', 'OpenStreetMap', 'IPP terrain survey'],
+    how: ['The hillside between the two mapped lines has separate arrival and departure platforms. Each sits on a stone abutment with a railed entrance ramp. We walked the ramps at both ends of the upper crossing and rode back.'],
+    broke: ['The first passenger check put the camera down among the trees. The walking controller was reading the hill under the cabin. It now reads the moving floor, keeping the standing eye 1.65 metres above it throughout the crossing.'],
+    links: [], thread: [],
+  },
+  {
     id: 'dopa-posto-seis', date: '2026-12-03', status: 'draft', order: 24, topic: 'World',
     title: 'A statement at Posto 6',
     hook: 'Ferraz takes the gold through the service window. Walk round the counter to find Pinho with a recorder and two chairs under the interview lamp.',

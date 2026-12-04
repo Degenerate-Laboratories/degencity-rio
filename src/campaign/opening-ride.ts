@@ -1,3 +1,4 @@
+import {compoundLocationNote} from "./place-names";
 import type {CampaignContext} from "./types";
 
 /** The phone owns the ring and pickup. Merely scheduling a call never speaks its lines. */
@@ -29,10 +30,10 @@ export function rideCall(ctx:CampaignContext,beat:number,withNando=true) {
       if(withNando)ctx.say("Mãe","Three plates, then. I can hear that boy smiling. Love you, filho.");
     }};
     case 2:return {who:"Dani",listen(){
-      ctx.say("Dani","Remember the owl banner over Vila do Mirante? That's Tomé's place. Alto da Coruja. A whole crew between the road and that gate.");
-      ctx.say("Léo","I can see that thing from our balcony. Every morning I stand there with my coffee.");
+      ctx.say("Dani","Remember the owl banner up in Babilônia? That's Tomé's place. Alto da Coruja. A whole crew between the road and that gate.");
+      ctx.say("Léo","I know that banner. I’ve seen it plenty of times on my way through Leme.");
       ctx.say("Dani","Then you know which hill. I'll put it on your map. If you go up there, call me when you're back down, yeah?");
-      (ctx.state.notes??={})["Alto da Coruja"]="Tomé’s courtyard home is inside Babilônia in Leme. Look for the owl banner over the street entrance. The approach is marked on the map.";
+      (ctx.state.notes??={})["Alto da Coruja"]=compoundLocationNote;
     }};
   }
 }
@@ -77,7 +78,7 @@ export function nandoChat(ctx:CampaignContext,topic:"dog"|"mum"|"hill"|"leads"|"
   case "hill":
     ctx.state.flags.hillRide=true;
     ctx.say("Léo","You ever been up that hill?");
-    ctx.say("Nando","Played keeper against a kid from Vila do Mirante. He could take a corner straight into the net. His uncle drives deliveries up there. That's how I know about that gate.");
+    ctx.say("Nando","Played keeper against a kid from Babilônia. He could take a corner straight into the net. His uncle drives deliveries up there. That's how I know about that gate.");
     ctx.say("Léo","I keep thinking I could just ride in and bring them home.");
     ctx.say("Nando","If you want a look, I'm coming with you. If you want my honest opinion, let's get a name first.");
     break;

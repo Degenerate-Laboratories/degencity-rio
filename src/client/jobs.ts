@@ -48,7 +48,7 @@ export function createJobs(scene:T.Scene,hooks:{
   look():string;
   /** The view, for the pointer at the top of it. */
   camera:T.PerspectiveCamera;
-  campaignTarget?():{at:Spot;text:string;color:number}|null|undefined;
+  campaignTarget?():{at:Spot;text:string;color:number;worldMarker?:boolean}|null|undefined;
 }){
   const group=new T.Group();group.name="Street work";scene.add(group);
   // Progress lives in the soft account's save, which main.ts writes shortly after each change.
@@ -126,7 +126,7 @@ export function createJobs(scene:T.Scene,hooks:{
   const shopSpot=(id:string)=>stands.find(s=>s.shop.id===id)?.counter;
 
   /** Where to go now, its colour and the HUD's instruction. */
-  function target(s:Player):{at:Spot;color:number;text:string}|undefined{
+  function target(s:Player):{at:Spot;color:number;text:string;worldMarker?:boolean}|undefined{
     const mission=hooks.campaignTarget?.();
     if(mission!==undefined)return mission??undefined;
     const j=job();
@@ -243,7 +243,7 @@ export function createJobs(scene:T.Scene,hooks:{
         if("boost" in t&&hooks.stolen()&&s.mode==="drive"&&near(s,t.boost.to,8)&&s.speedKmh<8)advance("back",`Car delivered · go back to ${giverOf(j).name}`);
       }
       const t=target(s);
-      marker.visible=!!t;chevrons.count=0;
+      marker.visible=!!t && t.worldMarker!==false;chevrons.count=0;
       if(!t){route=[];routeTo=undefined;pointer.visible=false;return;}
       light.color.setHex(t.color);floor.color.setHex(t.color);chevronMat.color.setHex(t.color);
       marker.position.set(t.at.x,hooks.ground(t.at.x,t.at.z),t.at.z);

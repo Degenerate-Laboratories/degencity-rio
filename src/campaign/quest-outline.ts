@@ -21,7 +21,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
   {name:"At dawn",rows:[
     ["dawn","Meet Nando","Léo drives or Nando takes the bars."],["crash","Inspect the cracked visor"],
     ["leads","Choose a lead","Police, Aurélio or independent work. Change leads on the phone until committed."],
-    ["ridge","Scout Alto da Coruja","Leave the gate or stay for Tomé’s warning."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
+    ["ridge","Scout Alto da Coruja","Go to Rua Mário de Carvalho in Babilônia. Leave the gate or stay for Tomé’s warning."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
   ]},
   {name:"Optional evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},
   {name:"Ferraz · Police",rows:[
@@ -30,8 +30,8 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["march","Meet the march"],["police:listen1","Record the kiosk owners"],["police:listen2","Record the delegates"],
     ["police:phone","Ícaro’s folder","Copy the folder or leave his phone at the stage."],
     ["police:choice","Ferraz’s parcel","Frame Ícaro or warn him."],["police:report","Report to Pinho","Your evidence and choices determine whether the convoy accepts you."],
-    ["police:convoy","Meet the convoy","Join by 17:00 on Day 2 or lose the lead."],["police:follow","Ride up in the squad pickup"],
-    ["police:raid","Open the ridge gate"],["police:yard","Clear the courtyard"],
+    ["police:convoy","Meet the convoy","Join on Rua Gustavo Sampaio in Leme by 17:00 on Day 2 or lose the lead."],["police:follow","Ride up in the squad pickup"],
+    ["police:raid","Open the Alto da Coruja gate"],["police:yard","Clear the courtyard"],
     ["police:boss","Confront Tomé on the terrace"],["police:terrace","Reach Luana on the terrace"],
   ]},
   {name:"Aurélio · Rival crew",rows:[
