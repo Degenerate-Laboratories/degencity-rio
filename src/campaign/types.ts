@@ -39,7 +39,7 @@ export interface CampaignContext {
   makeCall?(who:string,speak:()=>void):void;
   clue(id:string,note:string):void;
   finish(ending:Ending):void;
-  choose(title:string,items:{label:string;pick():void}[],about:string):void;
+  choose(title:string,items:{label:string;pick():void}[],about:string,required?:boolean):void;
   readonly scenePending?:boolean;
   holdShot?(seconds:number):void;
   save():void;

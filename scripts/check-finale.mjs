@@ -53,7 +53,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
     if(stages.at(-1)!==s.stage)stages.push(s.stage);
     if(s.pool&&!s.ending){assert.equal(s.guards,0,"Tomé must never be a combatant in the standoff");}
     if(s.pool&&!s.waiting&&s.line.includes("You climbed")&&!checkedDamage){
-      checkedDamage=true;
+      checkedDamage=true;seen.add("tome");await still("tome");
       const health=await page.evaluate(()=>{
         const p=[...window.__castPeople].find(a=>a.kind==="finale"&&a.id==="tome");
         const before=p.health,at=p.root.position.clone();at.y+=1;
@@ -76,6 +76,8 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
       await still(s.clip);
     }
     if(s.decision){
+      await page.keyboard.press("Space");await page.keyboard.press("Escape");
+      assert.ok(await page.getByRole("button",{name:/Don’t kill Tomé/}).isVisible(),"the two outcomes await an explicit choice");
       await still("choice");
       await page.getByRole("button",{name:ending==="rival-kill"?/Shove Luana/:/Don’t kill Tomé/}).click();continue;
     }

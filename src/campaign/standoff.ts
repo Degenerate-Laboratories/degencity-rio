@@ -95,7 +95,7 @@ export function standoffDirector(){
       c.choose("Luana steps between you",[
         {label:"Don’t kill Tomé · go home with Farofa",pick(){outcome(false);}},
         {label:"Shove Luana and fire",pick(){outcome(true);}},
-      ],"Farofa waits at Léo’s side.");
+      ],"Farofa waits at Léo’s side.",true);
     }
     function outcome(fire:boolean){
       c.state.steps.poolOutcome=fire?2:1;c.save();

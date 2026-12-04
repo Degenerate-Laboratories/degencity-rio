@@ -83,9 +83,9 @@ export function startCampaign(h:Hooks) {
       if(h.shotWaiting?.()){talking=0;say(who,text);}else speak(who,text);
     },
     clue(id,text){if(state().clues.includes(id))return;state().clues.push(id);note(id,text);h.notice("Clue found · "+id+" · Tab for Notes");h.write();},
-    choose(title,items,about){
+    choose(title,items,about,required){
       const id=questStage(state(),h.cash());
-      show(title,items.map(item=>({label:item.label,pick(){logDecision(state(),id,item.label);close();item.pick();}})),about);
+      show(title,items.map(item=>({label:item.label,pick(){logDecision(state(),id,item.label);close();item.pick();}})),about,required);
     },
     finish(ending){
       if(state().ending)return;
@@ -95,7 +95,7 @@ export function startCampaign(h:Hooks) {
     },
   };
   const close=()=>menu.close();
-  function show(title:string,items:MenuItem[],about?:string){h.pause(true);menu.show(title,items,about);}
+  function show(title:string,items:MenuItem[],about?:string,required=false){h.pause(true);menu.show(title,items,about,required);}
   function showEnding(){
     const ending=state().ending;
     if(!ending||closeFilm)return;

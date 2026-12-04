@@ -183,5 +183,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       return {...existing,kit:[...kit,{id:weapon,ammo,reserve:ammo*4}]};
     }
   }
+  if((campaign.flags.rivalAssault||campaign.flags.policeAssault)&&Math.hypot(at.x-terrace.x,at.z-terrace.z)<45)
+    campaign.bikePlace={x:compoundGate.x+2.4,z:compoundGate.z+4,yaw:0};
   return {campaign:{...campaign,lastPlace:at},cash,kit};
 }
