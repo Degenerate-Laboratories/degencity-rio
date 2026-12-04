@@ -171,6 +171,9 @@ async function run(id){
   for(const scene of aftermath)assert.ok(records.some(r=>r.scene===scene.id),"Missing still for "+scene.id);
   for(const l of cut.lines.filter(l=>l.start>=aftermath[0].start))assert.ok(trace.lines.includes(l.text),"Missing line: "+l.text);
   for(const phrase of ["We’re going home","roof that leaks","I opened the door","Farofa was never part"])assert.ok([...seen].some(key=>key.includes(phrase)),phrase);
+  const fate=records.filter(r=>r.card?.startsWith("LÉO")||r.card?.startsWith("LUANA")).map(r=>r.card);
+  const luana=id==="rival-kill"?"LUANA · She stayed with whoever held the chair.":"LUANA · She stayed on the hill with Tomé.";
+  assert.deepEqual([...new Set(fate)],[cut.scenes.at(-1).cards[0].text,luana],"Expected Léo’s fate followed by Luana’s");
   if(!broken){for(const clip of id==="rival-kill"?["pool-fall.mp4","rival-supper.mp4"]:["pool-lower.mp4"])assert.ok(trace.presented[clip]?.seconds>7.1&&trace.presented[clip].frames>=12,clip+" did not present seven seconds at its cue");}
   else assert.ok([...seen].some(key=>key.startsWith("fallback-")),"missing written fallback");
   await page.reload();await play();

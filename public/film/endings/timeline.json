@@ -155,8 +155,8 @@
     {
       "id": "rival-kill",
       "title": "The Chair",
-      "duration": 140.3642,
-      "audio": "audio/rival-kill-406592c1b7eb3a67.ogg",
+      "duration": 143.3642,
+      "audio": "audio/rival-kill-18c0edc7c4f84bc4.ogg",
       "lines": [
         {
           "who": "Seu Aurélio",
@@ -445,23 +445,27 @@
         {
           "id": "rival-black-fate",
           "start": 137.3642,
-          "action": "Léo’s fate.",
+          "action": "Léo and Luana’s fates.",
           "cards": [
             {
               "at": 0,
               "text": "LÉO  ·  He kept both crews. He lost his friends."
+            },
+            {
+              "at": 3,
+              "text": "LUANA · She stayed with whoever held the chair."
             }
           ],
           "black": true,
-          "end": 140.3642
+          "end": 143.3642
         }
       ]
     },
     {
       "id": "rival-spare",
       "title": "Home with Farofa",
-      "duration": 37.9162,
-      "audio": "audio/rival-spare-b81c27901deca0dc.ogg",
+      "duration": 40.9162,
+      "audio": "audio/rival-spare-0bad6bd7f1ec2110.ogg",
       "lines": [
         {
           "who": "Luana",
@@ -550,9 +554,13 @@
             {
               "at": 3.4,
               "text": "LÉO  ·  Home in Santa Marta, with Farofa."
+            },
+            {
+              "at": 6.4,
+              "text": "LUANA · She stayed on the hill with Tomé."
             }
           ],
-          "end": 37.9162
+          "end": 40.9162
         }
       ]
     },
