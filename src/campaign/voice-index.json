@@ -35,9 +35,9 @@
   "450bd2566824f311.ogg",
   6.81
  ],
- "Dani|Remember the owl banner over Vila do Mirante? That's Tomé's place. Alto da Coruja. A whole crew between the road and that gate.": [
-  "75486eeb2234cde7.ogg",
-  9.91
+ "Dani|Remember the owl banner up in Babilônia? That's Tomé's place. Alto da Coruja. A whole crew between the road and that gate.": [
+  "ddfc44ce6551de64.ogg",
+  9.41
  ],
  "Dani|Remember when Lu taught Farofa to fetch?": [
   "45665ad918ddc8a8.ogg",
@@ -139,10 +139,6 @@
   "80221904ce4a9f74.ogg",
   5.01
  ],
- "Ferraz|Beach-kiosk licences. Forty people with red shirts and a drum truck. Ícaro keeps a folder. I want to know what’s in it.": [
-  "a5b9e71940873869.ogg",
-  8.51
- ],
  "Ferraz|Capitão Ferraz. Who else has seen that chain?": [
   "9dd4772a6291bea2.ogg",
   3.21
@@ -151,22 +147,6 @@
   "30b5111654b2b546.ogg",
   5.01
  ],
- "Ferraz|Paineiras. Seventeen hundred on day two. My convoy leaves on the minute.": [
-  "64d162c7a66e8dea.ogg",
-  5.51
- ],
- "Ferraz|Pinho, take our friend’s keys. He’s earned a ride with us.": [
-  "2345e5611c8de9d6.ogg",
-  4.51
- ],
- "Ferraz|Sit down, Léo. You carried that box all the way here? Put it on my desk. Pinho, get him some water.": [
-  "09c56604f285fb91.ogg",
-  7.61
- ],
- "Ferraz|To Maré Branca. Another Sunday in paradise!": [
-  "a2a2ac2794566b23.ogg",
-  3.71
- ],
  "Ferraz|You heard a crowd singing. I asked for evidence. Find another way up that hill.": [
   "0581055cafb93646.ogg",
   5.81
@@ -174,10 +154,6 @@
  "Kiosk owner|My licence says paid. My neighbour’s says paid. The man who collected both? Never wore a city badge.": [
   "d7df8ae30435f261.ogg",
   8.81
- ],
- "Luana|Count those chairs, amor. He gave you five men, not a hill. If Aurélio gets up before you do, it's his name on that gate.": [
-  "b246065f373f87d4.ogg",
-  8.61
  ],
  "Luana|Don't come alone, Léo. Promise me that at least.": [
   "e4f119f86cc78016.ogg",
@@ -191,25 +167,29 @@
   "8540ae153c6a3e58.ogg",
   5.81
  ],
- "Luana|You still think the necklace came out of a car, Léo?": [
-  "a38dce3bd1c3563f.ogg",
-  3.11
- ],
  "Luz|Recebido, meu filho. That covers a hundred lunches. Aurélio owes you fifteen hundred. My radio’s with Sabiá upstairs.": [
   "afa28917a32ff48b.ogg",
   8.81
+ ],
+ "Léo|And Luana?": [
+  "3ac8c8ed54dd6994.ogg",
+  0.97
  ],
  "Léo|And if I pay? Who's paying me a hundred grand by tomorrow?": [
   "7183c39dff8bed23.ogg",
   3.91
  ],
+ "Léo|And if I say no?": [
+  "0a6a05c5800cd3da.ogg",
+  1.69
+ ],
  "Léo|Cabo Jair. Evidence 7714. Signed out by Ferraz. There's nothing on the hook.": [
   "d4b4f6ea1d3205cd.ogg",
   6.81
  ],
- "Léo|Come on, Farofa. Upstairs.": [
-  "270f8523b104bb75.ogg",
-  2.33
+ "Léo|Capitão. You watched me walk in with nothing but that box.": [
+  "540465b1a6d7d25a.ogg",
+  4.01
  ],
  "Léo|Farofa! Easy, menino. I kept your bit of the sofa.": [
   "9fff184df1f45e1f.ogg",
@@ -223,25 +203,37 @@
   "c78178ab7b9ddbc6.ogg",
   4.91
  ],
+ "Léo|Give me the shirt. You can have it back when I’m done. I want my family.": [
+  "1e83daa973c4048a.ogg",
+  4.81
+ ],
+ "Léo|He came to mine. Then this was in her bag.": [
+  "785d351c6ed1a091.ogg",
+  3.41
+ ],
+ "Léo|He dropped his key and ran! Luana first. Then we go after him.": [
+  "08b752ed5793ca72.ogg",
+  4.81
+ ],
  "Léo|He still tries to get in. Sits there with one paw hanging out.": [
   "4df42ac4c6205e39.ogg",
   4.21
- ],
- "Léo|He's down. Farofa, here! There's a little brass key on his chain.": [
-  "a25ec3540fbeedd8.ogg",
-  4.71
  ],
  "Léo|Hold on. I can feel the last tumbler.": [
   "47fa61f31df72de4.ogg",
   2.97
  ],
- "Léo|I can see that thing from our balcony. Every morning I stand there with my coffee.": [
-  "8829273514e1ce79.ogg",
-  4.81
+ "Léo|I came here to report a kidnapping.": [
+  "1dd7de0023752ffb.ogg",
+  2.25
  ],
  "Léo|I keep thinking I could just ride in and bring them home.": [
   "3f589ca484f86404.ogg",
   3.31
+ ],
+ "Léo|I know that banner. I’ve seen it plenty of times on my way through Leme.": [
+  "36f1a57ec60fbf34.ogg",
+  4.21
  ],
  "Léo|I need to get off the bike for this.": [
   "0ac74b1cec27a9aa.ogg",
@@ -271,9 +263,9 @@
   "2005e3eb467696e8.ogg",
   3.91
  ],
- "Léo|I’m taking my own way to the ridge.": [
-  "c7c8ee2c0d817832.ogg",
-  2.09
+ "Léo|I’m taking my own way to Alto da Coruja.": [
+  "08a5a9fb06171ca8.ogg",
+  2.73
  ],
  "Léo|J.A. on the visor. Joalheria Atlântica on the box. He was carrying more than my charger, Nando.": [
   "94298bed5d3682b4.ogg",
@@ -299,16 +291,12 @@
   "131d6492781f9c78.ogg",
   3.61
  ],
- "Léo|Lu? The bike’s this way. Lu!": [
-  "d16747a1c2270888.ogg",
-  2.89
- ],
  "Léo|My bike, my money. Duda first.": [
   "84eaf6e638cf40dc.ogg",
   3.21
  ],
- "Léo|My girlfriend, my dog. Os Corujas took both last night. The gold came out of her bag.": [
-  "a72498bbf05a9b2f.ogg",
+ "Léo|My girlfriend, my dog. Os Corujas took both last night. Tomé himself came to the door.": [
+  "c8a5e1326bda3afe.ogg",
   6.81
  ],
  "Léo|Mãe. You're on speaker.": [
@@ -339,13 +327,13 @@
   "4e05ab44cbcdc94b.ogg",
   3.71
  ],
+ "Léo|Santa Marta, the top row. Luana. And Farofa, my dog.": [
+  "bf4c202b29503aff.ogg",
+  5.11
+ ],
  "Léo|Save us a plate, Mãe.": [
   "0ebc351b65ab3a54.ogg",
   1.69
- ],
- "Léo|Seu Aurélio. Leave your keys with the boys. They'll take you down the hill.": [
-  "f38167447464e2ce.ogg",
-  4.41
  ],
  "Léo|She remembers the tuning too.": [
   "39b0d84e9b4adea9.ogg",
@@ -355,13 +343,13 @@
   "d2211eca01def84b.ogg",
   2.97
  ],
- "Léo|Tell your driver I’m coming. Luana’s up there.": [
-  "014a8a8597ada093.ogg",
-  2.73
- ],
  "Léo|That's my hand. All right. I'll make the calls.": [
   "0b10a8a368b2eee8.ogg",
   3.31
+ ],
+ "Léo|That’s what I want you to ask him.": [
+  "e1f371b1f2589700.ogg",
+  2.09
  ],
  "Léo|The chain has a receipt somewhere. Let's see what the police say.": [
   "65c1d03e7f6284f7.ogg",
@@ -378,6 +366,10 @@
  "Léo|The safe opens from inside the office.": [
   "a35928d0fb5f75a8.ogg",
   2.81
+ ],
+ "Léo|The tank goes first?": [
+  "58a8ec29dc5c0b0a.ogg",
+  1.69
  ],
  "Léo|The whole avenue heard that alarm.": [
   "1a6b60d44b2a70e3.ogg",
@@ -407,17 +399,17 @@
   "1af7169f26a842c1.ogg",
   7.51
  ],
- "Léo|White wall. Owl on the water tower. I used to watch that flag from our balcony.": [
-  "a087a70519e4575d.ogg",
-  6.11
- ],
- "Léo|You can keep the shirt when I’m done. I want my family.": [
-  "3f31ca14938de922.ogg",
-  3.51
+ "Léo|White wall. Owl flag on the roof. I remember seeing it up in Babilônia.": [
+  "25e185c9d7c6a939.ogg",
+  5.21
  ],
  "Léo|You ever been up that hill?": [
   "9d44d3db78d9e7b2.ogg",
   1.61
+ ],
+ "Léo|You won’t write it down. You want something.": [
+  "8953399f7dd3dbed.ogg",
+  3.21
  ],
  "Léo|Your hand was in that pocket before mine!": [
   "00e15038a2f987a5.ogg",
@@ -491,6 +483,10 @@
   "00ce17f14453db8f.ogg",
   1.93
  ],
+ "Nando|Gustavo Sampaio is in Notes. Early is good. Late is alone.": [
+  "60cab6fa2abf6c23.ogg",
+  5.21
+ ],
  "Nando|Half this street knows your name. The other half knows how much you owe.": [
   "8816ad2ce2888bdc.ogg",
   4.31
@@ -547,10 +543,6 @@
   "52c24bc68f61d6e8.ogg",
   9.21
  ],
- "Nando|Léo? All I can hear is the music. Léo?": [
-  "9cb84b1372b6a941.ogg",
-  3.61
- ],
  "Nando|Morning, dona. I'm the one who hung them up. You can blame me.": [
   "6344692224212e82.ogg",
   4.01
@@ -571,13 +563,9 @@
   "5df8bf5085d614fc.ogg",
   4.71
  ],
- "Nando|Paineiras is in Notes. Early is good. Late is alone.": [
-  "5b46bad445e36274.ogg",
-  4.61
- ],
- "Nando|Played keeper against a kid from Vila do Mirante. He could take a corner straight into the net. His uncle drives deliveries up there. That's how I know about that gate.": [
-  "91690ec6db4ebdba.ogg",
-  9.71
+ "Nando|Played keeper against a kid from Babilônia. He could take a corner straight into the net. His uncle drives deliveries up there. That's how I know about that gate.": [
+  "71412877b6af9746.ogg",
+  9.41
  ],
  "Nando|Posto 6. Let the capitão do the talking. You'll learn more from what he forgets to ask.": [
   "80786fe607de8ddc.ogg",
@@ -598,10 +586,6 @@
  "Nando|Tell me you have a plan, irmão.": [
   "1b56192cc550e0dd.ogg",
   2.01
- ],
- "Nando|That dog ran after them, then came right back to you. Bring him home, irmão.": [
-  "144624bc7bb68bae.ogg",
-  5.01
  ],
  "Nando|That gate squeaks louder than my aunt’s TV. Easy, irmão.": [
   "e640c4e2a97c1a73.ogg",
@@ -655,25 +639,9 @@
   "7a16b989580dd631.ogg",
   3.11
  ],
- "Pinho|Funny place to keep forty grams, irmão. Inside a jacket you just told me was empty.": [
-  "127328fbf81c8ce5.ogg",
-  3.91
- ],
  "Pinho|Gate’s open. Ferraz wants Tomé on his feet.": [
   "93d4ea84425fa82b.ogg",
   2.89
- ],
- "Pinho|Gate’s open. Léo, the terrace! I’ve got the yard.": [
-  "879d1ca70440df5a.ogg",
-  3.41
- ],
- "Pinho|Give the driver a second. Those headlights are ours.": [
-  "e9e1f1f3c981f60f.ogg",
-  2.73
- ],
- "Pinho|Keys in. Follow the blue stripe up Estrada Mirante. Stay close enough to see the brake lights.": [
-  "573869fdba84d4f4.ogg",
-  5.81
  ],
  "Pinho|The convoy left. You had the time and the place.": [
   "d2c125c8bfd2b67d.ogg",
@@ -702,10 +670,6 @@
  "Rider|Here. The bell does work. He just likes to make you wait.": [
   "643cddf1363c9329.ogg",
   3.41
- ],
- "Rider|No fare. Boss covered it. You can watch the sea till the hairpin, then it’s all trees.": [
-  "fecd1f799a904ebb.ogg",
-  4.21
  ],
  "Rider|Park that and get in. I’m paid for one fare.": [
   "7880cbce56c9f816.ogg",
@@ -783,10 +747,6 @@
   "5e0c97af879fd7e1.ogg",
   7.21
  ],
- "Seu Aurélio|You brought me up this hill, Léo. Now you’ll have to live on it.": [
-  "a58f711d45f670ca.ogg",
-  3.41
- ],
  "Seu Aurélio|You can buy my lunch. You can't buy my people. First, take this envelope to Luz. She feeds everybody after the last bus.": [
   "7188951c925e2799.ogg",
   8.21
@@ -815,10 +775,6 @@
   "46e982cf23eaf64c.ogg",
   4.01
  ],
- "Tomé|Both packages buy fifty. Fifty in cash. Once you hand them over, they’re gone. You agree?": [
-  "59089dc80b27c09d.ogg",
-  6.81
- ],
  "Tomé|Can you hear me, Léo? Good. I want you to remember the number. One hundred thousand reais. Tomorrow night, ten o'clock.": [
   "0d0952379793caef.ogg",
   8.51
@@ -835,17 +791,13 @@
   "772dbc5af3af6ed3.ogg",
   2.89
  ],
- "Tomé|One hundred thousand. Once I count it, it stays with me. Say the word.": [
-  "e2391408e9d0894e.ogg",
-  5.71
+ "Tomé|Rua Mário de Carvalho, in Leme. Ring the gate bell. I count. My driver can take you, or you bring yourself.": [
+  "679d6365e474349a.ogg",
+  7.81
  ],
  "Tomé|This is your warning. Next time, you call.": [
   "58b449bd86a611cc.ogg",
   3.81
- ],
- "Tomé|Top of Estrada Mirante. Ring the gate bell. I count. My driver can take you, or you bring yourself.": [
-  "bea3e260ef538e41.ogg",
-  7.21
  ],
  "Tomé|Two owl eyes on the stamp. You’re working for me already. Don’t crush the corners.": [
   "0cbd2d2d0dec475b.ogg",

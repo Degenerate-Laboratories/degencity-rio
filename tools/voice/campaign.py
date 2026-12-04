@@ -18,7 +18,7 @@ ROLES={"Duda":"duda/A","Rider":"rafa/A","Ferraz":"ferraz/A","Pinho":"beto/A",
        "Seu Aurélio":"gilvan/A","Aurélio":"gilvan/A","Seu Moacir":"serginho/A",
        "Collector":"caixa/A","Coruja lookout":"caio/A","Kiosk owner":"marlene/A",
        "Luz":"marlene/A","Dona Bete":"joana/A","Sabiá":"caio/A","Marcher":"carol/A","Teo":"rafa/A","Ícaro":"davi/A","Ícaro’s voicemail":"bia/A"}
-def run(speakers):
+def run(speakers,partial=False):
     sheet=json.loads(story.SHEET.read_text())["cast"]
     voices={speaker.title():info["voice_id"] for speaker,info in sheet.items() if info.get("voice_id")}
     ride_cast=json.loads((story.VOICES/"campaign-audition"/"selected.json").read_text())
@@ -68,7 +68,10 @@ def run(speakers):
                 if item:index[item[0]]=item[1]
             except (Exception,SystemExit) as error:
                 print("Take failed",tasks[future]["who"],str(error)[:200],flush=True)
-    if len(index)!=len(rows):raise SystemExit(f"Only {len(index)} of {len(rows)} lines were recorded")
+    # ponytail: --partial publishes what recorded; the failed lines stay captions until a later full run.
+    if len(index)!=len(rows):
+        print(f"Only {len(index)} of {len(rows)} lines were recorded",flush=True)
+        if not partial:raise SystemExit(1)
     if speakers:
         print(f"{len(index)} / {len(rows)} selected lines staged. Run without --speaker to publish the complete index.",flush=True)
         return
@@ -77,5 +80,6 @@ def run(speakers):
     print(f"{len(index)} / {len(rows)} spoken lines",flush=True)
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--partial", action="store_true", help="Publish the index even if some takes failed; those lines stay captions.")
     parser.add_argument("--speaker", action="append", help="Prepare this speaker’s audio without replacing the campaign index.")
-    run(parser.parse_args().speaker)
+    args=parser.parse_args();run(args.speaker,args.partial)
