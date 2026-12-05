@@ -14,16 +14,17 @@ const approved = new Map([
   ["He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill.", "2b59fad0d2b0a86a58f3196ba64774f60c9096844253483e636ddfd65f03dccb"],
   ["Ferraz called the raid a success. Léo’s name didn’t make the report.", "760b34594ca4c7af727802ef742c61cb7071a8ad6dda7baed0af835c76a40bf2"],
   ["On the fifth, the envelope came just like always.", "fb2becf0c680113c53a7970029829fd57f06c3f00132702c14a6164b367f12a6"],
-  ["The hill never belonged to Tomé. It belonged to whoever sat in that chair.", "29dd05e0cf36d1c999c5bb02c3c18dde08dd0d71ef5c3aca4f12a0adbc9eadea"],
-  ["Luana waited for the last man to step back. Then she went to the chair.", "5c7072d64b82ea969659f90b9528d6109dc4083ccacfc128c619c5de4dc1e430"],
-  ["For six months the two crews brought their money to the same desk.", "13973f7ea6bd54632eb64451b5a9e67be11979c34665790fa7590817331ae668"],
-  ["Three places set. By morning there was nobody left to clear the table.", "f3b08b7639533e269c6cb151e0bc4a53bf02b4f22ceee923155415f10187361e"],
-  ["The following summer you could see half of Rio from Léo’s chair. Nobody came up to visit.", "7c8786a3bc6956971bdbbc4b0b71e641617dd701abeef637abd69e4d3efc1a85"],
-  ["Léo took Farofa back down the hill. He left the light on in Santa Marta.", "c29972396d5a72afb387abaa97a18b634fb5d6ec8a5a3d25d11e73cfc44bccbc"],
+  ["The hill never belonged to Tomé. It belonged to whoever sat in that chair.", "1d3784b8760d2cd820f44df0388cc50c1833a9c3c79e0e3450a02bcd036cc5c1"],
+  ["Luana waited for the last man to step back. Then she went to the chair.", "4bf4dcc39d46218b2025aee89d2f59bbf863349aa27e0398121c9d14215381f2"],
+  ["For six months the two crews brought their money to the same table.", "ae49ed248e9f21b56d3fca5935aed8bb98b853fd232a417ecccb3a4a7df26f4c"],
+  ["Three places set. By morning there was nobody left to clear the table.", "a1e5c8e028397536902f6666f09fd2f56853ea4bb9a1f1dff90a63152455e6e6"],
+  ["The following summer you could see half of Rio from Léo’s chair. Nobody came up to visit.", "f2dbb30883a338efdfde7e8fd3047732b8bff4687e1c71a006990f1ada51510b"],
+  ["He went up that hill for a dog.", "64aae4f4f61d8e8e8f1ddbdd8198e77e034b510110239ba922a100e91fd2fc2b"],
+  ["A hill can be taken with a gun. It is kept with a table.", "6e142686b4a6b550a409cf09a5d2f6b593a5f8e38a76a08dcc1356be3a467ecf"],
 ]);
 const root = join(process.argv[2] ?? "public", "film/endings");
 const {cuts} = JSON.parse(readFileSync(join(root, "timeline.json"), "utf8"));
-for (const [id, count] of Object.entries({deadline: 2, ransom: 2, police: 2, "rival-kill": 5, "rival-spare": 1})) {
+for (const [id, count] of Object.entries({deadline: 2, ransom: 2, police: 2, "rival-kill": 5, "rival-spare": 2})) {
   const cut = cuts.find(item => item.id === id);
   assert.ok(cut, id);
   const rows = cut.lines.filter(line => line.who === "Narrator");
@@ -42,8 +43,10 @@ for (const [id, count] of Object.entries({deadline: 2, ransom: 2, police: 2, "ri
     } else assert.ok(scene.black, `Narration must play entirely over black at ${id} ${line.start}`);
     if (scene.id === "rival-black-months") assert.equal(scene.cards?.[0]?.text, "SIX MONTHS LATER");
     if (scene.id === "rival-black-summer") assert.equal(scene.cards?.[0]?.text, "THE FOLLOWING SUMMER");
-    if (scene.cards?.length) {
-      assert.ok(scene.cards.some(card => scene.start + card.at <= line.start &&
+    // A time card holds through its narration. The LÉO and LUANA fate cards come when the Narrator has finished, or with him.
+    const timeCards = (scene.cards ?? []).filter(card => !/^(LÉO|LUANA)\b/.test(card.text));
+    if (timeCards.length) {
+      assert.ok(timeCards.some(card => scene.start + card.at <= line.start &&
         scene.start + card.at + (card.length ?? 3) >= line.end), scene.id + " card ends during narration");
     }
     const digest = createHash("sha256");
