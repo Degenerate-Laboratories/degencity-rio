@@ -15,10 +15,10 @@ const VOICE_KEYS = ["hyper", "exotic", "muscle", "oncaturbo", "sport", "street",
 // pulls in world code). If a car's mapping changes there, change it here too. Unlisted → "street".
 const CAR_VOICE: Record<string, (typeof VOICE_KEYS)[number]> = {
   trovao: "hyper", formula: "hyper", relampago: "hyper",
-  vibora: "exotic", rubi: "exotic", jaguar: "exotic",
+  vibora: "exotic", rubi: "exotic", jaguar: "exotic", imperial: "exotic",
   brasa: "muscle", onca: "oncaturbo", cunha: "muscle",
   mare: "sport", viatura: "sport", copa: "sport",
-  hatch: "econo", rua: "econo",
+  hatch: "econo", rua: "econo", ninho: "econo",
   sedan: "street", barca: "street",
   van: "utility", blindado: "utility", perua: "utility",
   bus: "diesel", cavalo: "diesel", carreta: "diesel", bau: "diesel", bombeiro: "diesel", tanque: "diesel",
@@ -61,7 +61,7 @@ export function createEngineBench(host: HTMLElement, signal: AbortSignal): { dis
     </div>
     <div class="copa-zoo-engine-row">
       <label>Throttle <output data-engine-out="throttle">—</output></label>
-      <input type="range" data-engine-throttle min="0" max="1" value="0" step="0.01">
+      <input type="range" data-engine-throttle min="0" max="1" value="0.75" step="0.01">
     </div>
     ${TUNABLES.map(t => `
     <div class="copa-zoo-engine-row">

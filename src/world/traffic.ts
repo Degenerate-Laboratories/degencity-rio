@@ -44,6 +44,24 @@ const cap=42;
 // greatest braking. Responders accelerate harder.
 const headway=1.5,standstill=2,accelerate=1.4,comfort=2,hardest=6.9;
 const patience=8,reroute=25,retire=45,sight=90;
+// Ambient traffic spawns within a travel-biased ellipse rather than a circle: reaching this far ahead along the heading,
+// pulled in to `streamBehind` behind it, with `streamBase` the symmetric spawn reach when there is no heading (on foot).
+// Cars despawn `streamSlack` m past the spawn reach for their bearing (the old 245/315 band, preserved at low speed), so
+// nothing churns at the edge. The car budget (`cap`) is unchanged — this just relocates cars forward, for free.
+// streamBase/Slack match today's 245 spawn / 315 despawn exactly; Ahead/Behind are feel + perf values — eyeball on kokoro.
+const streamAhead=520,streamBehind=130,streamBase=245,streamSlack=70;
+// The bias only matters at speed: below `streamFrom` km/h traffic stays the symmetric `streamBase` circle (city driving
+// and on foot are unchanged), easing to the full forward ellipse by `streamFull` km/h, so it never snaps on/off.
+const streamFrom=100,streamFull=150;
+// At speed, no car spawns inside the forward view cone out to this fraction of the forward reach: fast highway traffic
+// then appears far off (tiny) and approaches, instead of popping in at mid-distance ahead. Below streamFrom it is the
+// plain 90 m sight cone. Lower this if the road ahead looks too empty; raise it if cars still pop in close.
+const streamHideFrac=.72;
+// saidafrente ("get out of the way") cheat: while on, ambient traffic is kept out of the player's forward view cone —
+// no forward spawns, and cars already ahead between clearNear and clearFar metres are retired — so the road opens up.
+// clearCone is the cone as cos of its half-angle (.5 = ±60°, matching the spawn cone). clearNear keeps a car you are
+// about to pass from vanishing in your face; clearFar is how far ahead the clearing reaches.
+const clearCone=.5,clearNear=60,clearFar=320;
 // A knocked car takes up a lane again only within this many metres of it and this many radians of its direction.
 const rejoinReach=2,rejoinYaw=.6;
 // Below this speed in km/h the player's car counts as standing still, and responders stop for it too.
@@ -94,17 +112,48 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
   let state=1, nextId=0, time=0, nextCheck=0, turns=0, retired=0;
   let originX=Infinity, originZ=Infinity;
   // Where the camera is and the way it looks, refreshed each update.
-  let eyeX=observer.x, eyeZ=observer.z, lookX=0, lookZ=0;
+  let eyeX=observer.x, eyeZ=observer.z, lookX=0, lookZ=0, speedKmh=0, clearAheadOn=false;
   function random(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;}
   /** In the player's sight: within 90 m of the camera and inside its view cone. */
   function inSight(x:number,z:number){
     const dx=x-eyeX,dz=z-eyeZ,d=Math.hypot(dx,dz);
     return d<sight && (!lookX&&!lookZ || dx*lookX+dz*lookZ>.5*d);
   }
+  /** How far ambient traffic is kept in the bearing of (x,z) from the camera. At speed it is a travel-biased ellipse —
+   * far ahead of the heading, short behind — easing in from `streamBase` as the player passes `streamFrom` km/h, so the
+   * fixed car budget renders where a fast driver is looking. Below that speed, or on foot, it is the plain `streamBase`. */
+  function streamRadius(x:number,z:number){
+    const bias=clamp((speedKmh-streamFrom)/(streamFull-streamFrom),0,1);
+    if(!bias||(!lookX&&!lookZ))return streamBase;
+    const dx=x-eyeX,dz=z-eyeZ,d=Math.hypot(dx,dz);
+    const f=d<1e-3?1:(dx*lookX+dz*lookZ)/d;
+    const ellipse=streamBehind+(streamAhead-streamBehind)*(f*.5+.5);
+    return streamBase+(ellipse-streamBase)*bias;
+  }
+  /** Whether a spawn point is too visible to appear at. The near view cone always blocks it; at speed the forward cone
+   * blocks it out to `streamHideFrac` of the forward reach, so fast highway traffic enters view far off, not mid-screen. */
+  function spawnBlocked(x:number,z:number){
+    if(inSight(x,z))return true;
+    if(!lookX&&!lookZ)return false;
+    const dx=x-eyeX,dz=z-eyeZ,d=Math.hypot(dx,dz);
+    if(d<1e-3)return true;
+    const f=(dx*lookX+dz*lookZ)/d;
+    const bias=clamp((speedKmh-streamFrom)/(streamFull-streamFrom),0,1);
+    return f>.5 && d<sight+(streamAhead*streamHideFrac-sight)*bias;
+  }
+  /** Whether a point lies in the player's forward view cone — the region the saidafrente cheat keeps clear. */
+  function forwardCone(x:number,z:number){
+    if(!lookX&&!lookZ)return false;
+    const dx=x-eyeX,dz=z-eyeZ,d=Math.hypot(dx,dz);
+    return d>1e-3 && (dx*lookX+dz*lookZ)/d>clearCone;
+  }
 
   function populate(view:Observer,first:boolean){
-    const lanes=network.nearby(view.x,view.z,245);
+    const lanes=network.nearby(view.x,view.z,streamAhead);
     const options:{lane:Lane;d:number;x:number;z:number;score:number}[]=[];
+    // At speed the budget must land on the road ahead, not on peripheral cars that whip past: rank forward candidates
+    // (in the view cone) first and push side/rear ones back. Zero below streamFrom, so city/first-fill are unchanged.
+    const bias=clamp(((view.speedKmh??0)-streamFrom)/(streamFull-streamFrom),0,1);
     for(const lane of lanes){
       if(lane.length<4 || !lane.end.exits.length)continue;
       const near=clamp((view.x-lane.x)*lane.dx+(view.z-lane.z)*lane.dz,0,lane.length);
@@ -116,10 +165,11 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
         const x=lane.x+lane.dx*d,z=lane.z+lane.dz*d;
         const distance=Math.hypot(x-view.x,z-view.z);
         // After the first fill a car appears only where the player cannot see it arrive.
-        if(distance<(first?8:58)||distance>245||!first&&inSight(x,z))continue;
+        if(distance<(first?8:58)||distance>streamRadius(x,z)||!first&&spawnBlocked(x,z)||clearAheadOn&&forwardCone(x,z))continue;
         if(view.carX!==undefined && Math.hypot(x-view.carX,z-(view.carZ??0))<8)continue;
         // A bias for through streets still leaves traffic in residential lanes.
-        const score=distance*(.58+random()*.7)+(lane.road.kind==="service"?45:0);
+        let score=distance*(.58+random()*.7)+(lane.road.kind==="service"?45:0);
+        if(bias>0){const f=((x-view.x)*lookX+(z-view.z)*lookZ)/(distance||1);score*=f>.5?1-.8*bias:1+1.5*bias;}
         options.push({lane,d,x,z,score});
       }
     }
@@ -396,7 +446,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
   return {group:art.group,reset,
     update(dt:number,view:Observer,walkers:readonly Pedestrian[]=[],eye?:Eye) {
       if(!Number.isFinite(dt)||dt<=0)return;
-      const elapsed=Math.min(.12,dt);time+=elapsed;
+      const elapsed=Math.min(.12,dt);time+=elapsed;speedKmh=view.speedKmh??0;
       if(eye){
         const e=eye.matrixWorld.elements,length=Math.hypot(e[8],e[10])||1;
         eyeX=eye.position.x;eyeZ=eye.position.z;lookX=-e[8]/length;lookZ=-e[10]/length;
@@ -422,7 +472,9 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
       }
       for(const car of cars){const seen=senses.get(car);if(seen)act(car,elapsed,seen,!!seen.gate&&claims.get(seen.gate)===car);}
       for(let i=cars.length-1;i>=0;i--){
-        const car=cars[i];if(car.done||Math.hypot(car.x-view.x,car.z-view.z)>315){car.done=true;for(const junction of car.leases)release(car,junction);cars.splice(i,1);}
+        const car=cars[i],dd=Math.hypot(car.x-view.x,car.z-view.z);
+        const clear=clearAheadOn&&dd>clearNear&&dd<clearFar&&forwardCone(car.x,car.z);
+        if(car.done||clear||dd>streamRadius(car.x,car.z)+streamSlack){car.done=true;for(const junction of car.leases)release(car,junction);cars.splice(i,1);}
       }
       const moved=Math.hypot(view.x-originX,view.z-originZ);
       if(time>=nextCheck || moved>44){
@@ -501,6 +553,8 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
       }
       return false;
     },
+    /** saidafrente cheat: toggle (or set) whether ambient traffic is kept out of the forward view cone. Returns the new state. */
+    clearTheWay(on?:boolean){clearAheadOn=on??!clearAheadOn;return clearAheadOn;},
     dispose(){cars.length=0;art.dispose();},
   };
 }
@@ -600,7 +654,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
   const art=createTrafficArt(cap+64);
   const cars:Rider[]=[];
   let state=1,nextId=0,time=0,nextCheck=0,turns=0,retired=0,leftMap=0;
-  let originX=Infinity,originZ=Infinity,eyeX=observer.x,eyeZ=observer.z,lookX=0,lookZ=0;
+  let originX=Infinity,originZ=Infinity,eyeX=observer.x,eyeZ=observer.z,lookX=0,lookZ=0,speedKmh=0,clearAheadOn=false;
   let graph:LaneGraph|undefined,control:Control|undefined,height:LaneHeight|undefined,zones:Zones|undefined;
   let pending:[WorldPose,WorldPose|undefined]|undefined=[observer,parked];
   // Filled once the graph is in.
@@ -613,6 +667,34 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
   function inSight(x:number,z:number){
     const dx=x-eyeX,dz=z-eyeZ,d=Math.hypot(dx,dz);
     return d<sight && (!lookX&&!lookZ || dx*lookX+dz*lookZ>.5*d);
+  }
+  /** How far ambient traffic is kept in the bearing of (x,z) from the camera. At speed it is a travel-biased ellipse —
+   * far ahead of the heading, short behind — easing in from `streamBase` as the player passes `streamFrom` km/h, so the
+   * fixed car budget renders where a fast driver is looking. Below that speed, or on foot, it is the plain `streamBase`. */
+  function streamRadius(x:number,z:number){
+    const bias=clamp((speedKmh-streamFrom)/(streamFull-streamFrom),0,1);
+    if(!bias||(!lookX&&!lookZ))return streamBase;
+    const dx=x-eyeX,dz=z-eyeZ,d=Math.hypot(dx,dz);
+    const f=d<1e-3?1:(dx*lookX+dz*lookZ)/d;
+    const ellipse=streamBehind+(streamAhead-streamBehind)*(f*.5+.5);
+    return streamBase+(ellipse-streamBase)*bias;
+  }
+  /** Whether a spawn point is too visible to appear at. The near view cone always blocks it; at speed the forward cone
+   * blocks it out to `streamHideFrac` of the forward reach, so fast highway traffic enters view far off, not mid-screen. */
+  function spawnBlocked(x:number,z:number){
+    if(inSight(x,z))return true;
+    if(!lookX&&!lookZ)return false;
+    const dx=x-eyeX,dz=z-eyeZ,d=Math.hypot(dx,dz);
+    if(d<1e-3)return true;
+    const f=(dx*lookX+dz*lookZ)/d;
+    const bias=clamp((speedKmh-streamFrom)/(streamFull-streamFrom),0,1);
+    return f>.5 && d<sight+(streamAhead*streamHideFrac-sight)*bias;
+  }
+  /** Whether a point lies in the player's forward view cone — the region the saidafrente cheat keeps clear. */
+  function forwardCone(x:number,z:number){
+    if(!lookX&&!lookZ)return false;
+    const dx=x-eyeX,dz=z-eyeZ,d=Math.hypot(dx,dz);
+    return d>1e-3 && (dx*lookX+dz*lookZ)/d>clearCone;
   }
 
   function setup(g:LaneGraph){
@@ -791,18 +873,23 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
 
   function populate(view:Observer,first:boolean){
     const options:{lane:number;s:number;x:number;z:number;score:number}[]=[];
+    // At speed the budget must land on the road ahead, not on peripheral cars that whip past: rank forward candidates
+    // (in the view cone) first and push side/rear ones back. Zero below streamFrom, so city/first-fill are unchanged.
+    const bias=clamp(((view.speedKmh??0)-streamFrom)/(streamFull-streamFrom),0,1);
     for(const lane of spawnLanes){
-      if(reach(lane,view.x,view.z)>245)continue;
+      if(reach(lane,view.x,view.z)>streamAhead)continue;
       const len=L.length[lane],samples=Math.min(6,Math.ceil(len/27));
       for(let i=0;i<samples;i++){
         const s=(.07+random()*.86)*len;
         if(s>len-spawnLine)continue;
         const {x,z}=graph!.lanePoint(lane,s),distance=Math.hypot(x-view.x,z-view.z);
         // After the first fill a car appears only where the player cannot see it arrive.
-        if(distance<(first?8:58)||distance>245||!first&&inSight(x,z))continue;
+        if(distance<(first?8:58)||distance>streamRadius(x,z)||!first&&spawnBlocked(x,z)||clearAheadOn&&forwardCone(x,z))continue;
         if(view.carX!==undefined&&Math.hypot(x-view.carX,z-(view.carZ??0))<8)continue;
         // A bias for through streets still leaves traffic in residential lanes.
-        options.push({lane,s,x,z,score:distance*(.58+random()*.7)+(roadOf(lane)?.kind==="service"?45:0)});
+        let score=distance*(.58+random()*.7)+(roadOf(lane)?.kind==="service"?45:0);
+        if(bias>0){const f=((x-view.x)*lookX+(z-view.z)*lookZ)/(distance||1);score*=f>.5?1-.8*bias:1+1.5*bias;}
+        options.push({lane,s,x,z,score});
       }
     }
     options.sort((a,b)=>a.score-b.score);
@@ -843,9 +930,16 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);stats();
   }
   function stats(){
+    // How far the live cars reach along / against the heading, and the current streaming limits, for the ?trafficdebug
+    // readout. Cheap over <=cap cars; harmless when the overlay is off.
+    let aheadMax=0,behindMax=0;
+    for(const c of cars){const along=(c.x-eyeX)*lookX+(c.z-eyeZ)*lookZ;if(along>aheadMax)aheadMax=along;else if(-along>behindMax)behindMax=-along;}
     Object.assign(art.group.userData,{activeCars:cars.length,movingCars:cars.filter(v=>v.speed>.4).length,
       buses:cars.filter(v=>v.type==="bus").length,bikes:cars.filter(v=>v.type==="bike").length,taxis:cars.filter(v=>v.taxi).length,
-      turns,retired,leftMap,nearest:cars.length?Math.min(...cars.map(c=>Math.hypot(originX-c.x,originZ-c.z))):0});
+      turns,retired,leftMap,nearest:cars.length?Math.min(...cars.map(c=>Math.hypot(originX-c.x,originZ-c.z))):0,
+      streamSpeedKmh:Math.round(speedKmh),reachAhead:Math.round(streamRadius(eyeX+lookX,eyeZ+lookZ)),
+      reachBehind:Math.round(streamRadius(eyeX-lookX,eyeZ-lookZ)),aheadMax:Math.round(aheadMax),behindMax:Math.round(behindMax),
+      hideAhead:Math.round(sight+(streamAhead*streamHideFrac-sight)*clamp((speedKmh-streamFrom)/(streamFull-streamFrom),0,1))});
   }
 
   // What every car saw this frame, so that each decides from the same picture of the road.
@@ -1361,7 +1455,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
   const api={group:art.group,reset,
     update(dt:number,view:Observer,walkers:readonly Pedestrian[]=[],eye?:Eye){
       if(!Number.isFinite(dt)||dt<=0)return;
-      const elapsed=Math.min(.12,dt);time+=elapsed;live.clock+=elapsed;
+      const elapsed=Math.min(.12,dt);time+=elapsed;live.clock+=elapsed;speedKmh=view.speedKmh??0;
       if(!graph)return;
       if(eye){
         const e=eye.matrixWorld.elements,length=Math.hypot(e[8],e[10])||1;
@@ -1409,7 +1503,9 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
       for(const [car,seen] of senses)act(car,elapsed,seen);
       for(let i=cars.length-1;i>=0;i--){
         const car=cars[i];
-        if(car.done||Math.hypot(car.x-view.x,car.z-view.z)>315){car.done=true;car.commits.length=0;cars.splice(i,1);}
+        const dd=Math.hypot(car.x-view.x,car.z-view.z);
+        const clear=clearAheadOn&&dd>clearNear&&dd<clearFar&&forwardCone(car.x,car.z);
+        if(car.done||clear||dd>streamRadius(car.x,car.z)+streamSlack){car.done=true;car.commits.length=0;cars.splice(i,1);}
       }
       const moved=Math.hypot(view.x-originX,view.z-originZ);
       if(time>=nextCheck||moved>44){
@@ -1499,6 +1595,8 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
       }
       return false;
     },
+    /** saidafrente cheat: toggle (or set) whether ambient traffic is kept out of the forward view cone. Returns the new state. */
+    clearTheWay(on?:boolean){clearAheadOn=on??!clearAheadOn;return clearAheadOn;},
     dispose(){cars.length=0;art.dispose();if(live.control===control)live.control=undefined;},
     debug:{
       get graph(){return graph!;},

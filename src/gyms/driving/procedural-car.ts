@@ -4,12 +4,19 @@
 import * as THREE from "three/webgpu";
 import type { CarSpec } from "../../drive/cars";
 import type { CarKit } from "./carview";
+import { buildImperial } from "./cars/imperial";
+import { buildCopa } from "./cars/copa";
+import { buildRua } from "./cars/rua";
+import { buildNinho } from "./cars/ninho";
+import { buildGarra } from "./cars/garra";
+import { buildBarca } from "./cars/barca";
+import { buildPerua } from "./cars/perua";
 import { JAGUAR, bikeModels, bodyMesh, bodyParts, designOf, detailMounts, glassMesh, lampMounts, proceduralModels, type CarDesign, type MeshData, type PartBox, type PartFlags } from "./car-geometry";
 
 export { proceduralModels, bikeModels };
 
 /** A wheel rim style the shop offers. */
-export type WheelStyle = "star" | "stock";
+export type WheelStyle = "star" | "stock" | "mesh" | "split" | "turbine";
 /** A per-car look layered over a model's base CarDesign: which optional parts are on, the rim style, the tail-lamp
  *  colour and the body paint. The race view and the shop preview both build from this; traffic ignores it for now. */
 export interface CarLook { parts?: Partial<PartFlags>; wheel?: WheelStyle; lamp?: number; paint?: number }
@@ -27,9 +34,164 @@ function geometry(data: MeshData): THREE.BufferGeometry {
   return geo;
 }
 
+/** The "mesh" rim: one multi-spoke wheel (the Imperial's) rolling about X with its face toward +X (CarView mirrors it for the left side). */
+function buildMeshWheel(spec: CarSpec): THREE.Object3D {
+  const R = spec.wheelR, w = 0.235, g = new THREE.Group();
+  const rubber = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.93 });
+  const alloy = new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: 0.28, metalness: 0.9 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.6, metalness: 0.4 });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x6d7076, roughness: 0.5, metalness: 0.8 });
+  // Tyre: a lathed profile with a round shoulder (x = radius, y = axial), then laid along X.
+  const rim = R * 0.68, h = w / 2;
+  const prof = [[rim, -h * 0.9], [R * 0.78, -h], [R * 0.93, -h * 0.97], [R * 0.995, -h * 0.72], [R, -h * 0.3], [R, h * 0.3], [R * 0.995, h * 0.72], [R * 0.93, h * 0.97], [R * 0.78, h], [rim, h * 0.9]];
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 32).rotateZ(-Math.PI / 2), rubber));
+  // Rim barrel (dark well) and outer lip.
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(rim, rim, w * 0.8, 32).rotateZ(Math.PI / 2), dark));
+  const face = h - 0.035;
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(rim * 0.98, 0.011, 8, 40).rotateY(Math.PI / 2), alloy);
+  lip.position.x = h * 0.92; g.add(lip);
+  // Brake disc and caliper behind the spokes.
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.5, 0.022, 28).rotateZ(Math.PI / 2), iron);
+  disc.position.x = h - 0.09; g.add(disc);
+  const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.17), new THREE.MeshStandardMaterial({ color: 0xa3141a, roughness: 0.4, metalness: 0.4 }));
+  caliper.position.set(h - 0.085, R * 0.4, 0.0); g.add(caliper);
+  // Ten slim spokes in five twin pairs, slightly dished; hub cap with five lugs.
+  const spokeLen = rim * 0.88 - R * 0.1;
+  for (let i = 0; i < 10; i++) {
+    const pair = Math.floor(i / 2), a = pair * Math.PI * 2 / 5 + (i % 2 ? 0.17 : -0.17);
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.022, spokeLen, 0.036), alloy);
+    const rad = R * 0.1 + spokeLen / 2;
+    spoke.position.set(face - 0.01 - (i % 2) * 0.004, Math.cos(a) * rad, Math.sin(a) * rad);
+    spoke.rotation.x = a; g.add(spoke);
+  }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.17, R * 0.17, 0.05, 24).rotateZ(Math.PI / 2), alloy);
+  hub.position.x = face; g.add(hub);
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+    const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 6).rotateZ(Math.PI / 2), dark);
+    lug.position.set(face + 0.027, Math.cos(a) * R * 0.11, Math.sin(a) * R * 0.11); g.add(lug);
+  }
+  return g;
+}
+
+/** Shared dished-alloy body for the 3D rims: lathed tyre, dark barrel well, outer lip, brake disc and red caliper.
+ *  Same conventions as buildMeshWheel: centred, rolling about X, face toward +X. Each style adds its spokes and hub. */
+function wheelBase(spec: CarSpec, lipColor = 0xb9bec6) {
+  const R = spec.wheelR, w = 0.235, h = w / 2, rim = R * 0.68, g = new THREE.Group();
+  const m = (color: number, roughness: number, metalness: number) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const mats = { rubber: m(0x111216, 0.93, 0), alloy: m(0xb9bec6, 0.28, 0.9), chrome: m(0xdfe3ea, 0.12, 1), dark: m(0x14161b, 0.6, 0.4), iron: m(0x6d7076, 0.5, 0.8), lip: m(lipColor, 0.2, 0.95) };
+  const prof = [[rim, -h * 0.9], [R * 0.78, -h], [R * 0.93, -h * 0.97], [R * 0.995, -h * 0.72], [R, -h * 0.3], [R, h * 0.3], [R * 0.995, h * 0.72], [R * 0.93, h * 0.97], [R * 0.78, h], [rim, h * 0.9]];
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 40).rotateZ(-Math.PI / 2), mats.rubber));
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(rim, rim, w * 0.8, 36).rotateZ(Math.PI / 2), mats.dark));
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(rim * 0.98, 0.013, 8, 44).rotateY(Math.PI / 2), mats.lip);
+  lip.position.x = h * 0.92; g.add(lip);
+  // A second, slimmer bead just inside the lip gives the barrel its stepped deep-dish edge.
+  const step = new THREE.Mesh(new THREE.TorusGeometry(rim * 0.9, 0.008, 6, 40).rotateY(Math.PI / 2), mats.alloy);
+  step.position.x = h * 0.7; g.add(step);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.5, 0.022, 32).rotateZ(Math.PI / 2), mats.iron);
+  disc.position.x = h - 0.09; g.add(disc);
+  const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.17), m(0xa3141a, 0.4, 0.4));
+  caliper.position.set(h - 0.085, R * 0.4, 0); g.add(caliper);
+  return { g, R, h, rim, face: h - 0.035, mats };
+}
+
+/** A flat-sided tapered spoke blank (3D, bevelled): runs along +Y from the origin, `w0` wide at the hub end and `w1` at
+ *  the rim end, `depth` thick along X. */
+function taperSpoke(len: number, w0: number, w1: number, depth: number): THREE.BufferGeometry {
+  const sh = new THREE.Shape();
+  sh.moveTo(-w0 / 2, 0); sh.lineTo(w0 / 2, 0); sh.lineTo(w1 / 2, len); sh.lineTo(-w1 / 2, len); sh.closePath();
+  return new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1, steps: 1 })
+    .translate(0, 0, -depth / 2).rotateY(Math.PI / 2);
+}
+
+/** A lugged hub: a stepped boss, a centre cap and five lug nuts around it. */
+function wheelHub(g: THREE.Group, x: number, R: number, boss: THREE.Material, cap: THREE.Material, lugMat: THREE.Material) {
+  const boss1 = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.2, R * 0.23, 0.05, 28).rotateZ(Math.PI / 2), boss);
+  boss1.position.x = x; g.add(boss1);
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.09, R * 0.1, 0.03, 20).rotateZ(Math.PI / 2), cap);
+  c.position.x = x + 0.035; g.add(c);
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5 + Math.PI / 5;
+    const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.024, 6).rotateZ(Math.PI / 2), lugMat);
+    lug.position.set(x + 0.03, Math.cos(a) * R * 0.15, Math.sin(a) * R * 0.15); g.add(lug);
+  }
+}
+
+/** The "star" rim: five chunky tapered 3D spokes that widen toward the lip, each with a dark inlay groove and dished
+ *  from a recessed hub out to the barrel: a muscle-car deep-dish alloy. */
+function buildStarWheel(spec: CarSpec): THREE.Object3D {
+  const { g, R, rim, face, mats } = wheelBase(spec);
+  const r0 = R * 0.13, len = rim * 0.93 - r0, dish = 0.055;
+  const tilt = Math.atan2(dish, len);
+  for (let i = 0; i < 5; i++) {
+    const a = i * Math.PI * 2 / 5;
+    const arm = new THREE.Group(); arm.rotation.x = a;
+    const spoke = new THREE.Mesh(taperSpoke(len, R * 0.11, R * 0.2, 0.04), mats.alloy);
+    spoke.position.set(face - dish - 0.005, r0, 0); spoke.rotation.z = -tilt; arm.add(spoke);
+    const groove = new THREE.Mesh(taperSpoke(len * 0.78, R * 0.035, R * 0.07, 0.046), mats.dark);
+    groove.position.set(face - dish + 0.002, r0 + len * 0.1, 0); groove.rotation.z = -tilt; arm.add(groove);
+    g.add(arm);
+  }
+  wheelHub(g, face - dish, R, mats.alloy, mats.chrome, mats.dark);
+  return g;
+}
+
+/** The "split" rim: a fine web of ten twin-spoke pairs in satin bronze, tied by a mid-ring, with a chrome lip. */
+function buildSplitWheel(spec: CarSpec): THREE.Object3D {
+  const bronze = 0xb07a3c;
+  const { g, R, rim, face, mats } = wheelBase(spec, 0xdfe3ea);
+  const gold = new THREE.MeshStandardMaterial({ color: bronze, roughness: 0.3, metalness: 0.92 });
+  const r0 = R * 0.12, len = rim * 0.92 - r0, dish = 0.03, tilt = Math.atan2(dish, len);
+  for (let i = 0; i < 20; i++) {
+    const a = Math.floor(i / 2) * Math.PI * 2 / 10 + (i % 2 ? 0.1 : -0.1);
+    const arm = new THREE.Group(); arm.rotation.x = a;
+    const spoke = new THREE.Mesh(taperSpoke(len, R * 0.05, R * 0.03, 0.022), gold);
+    spoke.position.set(face - dish - 0.012, r0, 0); spoke.rotation.z = -tilt; arm.add(spoke);
+    g.add(arm);
+  }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(rim * 0.55, 0.012, 8, 48).rotateY(Math.PI / 2), gold);
+  ring.position.x = face - dish * 0.5 - 0.012; g.add(ring);
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.22, R * 0.22, 0.03, 28).rotateZ(Math.PI / 2), mats.dark);
+  inner.position.x = face - dish - 0.025; g.add(inner);
+  wheelHub(g, face - dish, R, gold, mats.chrome, mats.chrome);
+  return g;
+}
+
+/** The "turbine" rim: nine curved blade spokes swept in one direction like a turbine, in gunmetal with a chrome lip,
+ *  over a dark dished back-plate so the blades read against depth. */
+function buildTurbineWheel(spec: CarSpec): THREE.Object3D {
+  const { g, R, rim, face, mats } = wheelBase(spec, 0xe8ebf0);
+  const gun = new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.25, metalness: 0.95 });
+  const dish = 0.04, n = 9, r0 = R * 0.12, r1 = rim * 0.94, swirl = 0.85;
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(rim * 0.95, R * 0.2, 0.02, 36).rotateZ(Math.PI / 2), mats.dark);
+  back.position.x = face - dish - 0.03; g.add(back);
+  // One blade outline: centre line sweeps `swirl` radians while the blade fans from slim at the hub to wide at the lip.
+  const left: THREE.Vector2[] = [], right: THREE.Vector2[] = [], steps = 10;
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps, rad = r0 + (r1 - r0) * t, th = swirl * t * t + 0.0, half = (R * 0.025 + R * 0.05 * t) / rad;
+    left.push(new THREE.Vector2(Math.sin(th - half) * rad, Math.cos(th - half) * rad));
+    right.push(new THREE.Vector2(Math.sin(th + half) * rad, Math.cos(th + half) * rad));
+  }
+  const sh = new THREE.Shape([...left, ...right.reverse()]);
+  const blade = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 1, steps: 1 })
+    .translate(0, 0, -0.02).rotateY(Math.PI / 2);
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(blade, gun);
+    m.rotation.x = i * Math.PI * 2 / n; m.position.x = face - dish; g.add(m);
+  }
+  const ringMesh = new THREE.Mesh(new THREE.TorusGeometry(rim * 0.94, 0.012, 8, 48).rotateY(Math.PI / 2), mats.chrome);
+  ringMesh.position.x = face - dish + 0.012; g.add(ringMesh);
+  wheelHub(g, face - dish, R, gun, mats.chrome, mats.dark);
+  return g;
+}
+
 /** One wheel: a dark tyre with a steel rim, centred on the origin and rolling about X. The rim is the chosen style —
- *  the deep-dish five-point star, or a plain lightened steel dish. */
-function buildWheel(spec: CarSpec, style: WheelStyle = "star"): THREE.Object3D {
+ *  a dished five-spoke star, a fine twin-spoke bronze web, a swirled turbine, the multi-spoke mesh, or a plain steel dish. */
+export function buildWheel(spec: CarSpec, style: WheelStyle = "star"): THREE.Object3D {
+  if (style === "mesh") return buildMeshWheel(spec);
+  if (style === "star") return buildStarWheel(spec);
+  if (style === "split") return buildSplitWheel(spec);
+  if (style === "turbine") return buildTurbineWheel(spec);
   const r = spec.wheelR, w = 0.235, wheel = new THREE.Group();
   const rubber = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.92, metalness: 0.0 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0ab, roughness: 0.3, metalness: 0.85 });
@@ -59,17 +221,6 @@ function buildWheel(spec: CarSpec, style: WheelStyle = "star"): THREE.Object3D {
       const hole = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.13, r * 0.13, 0.05, 20).rotateZ(Math.PI / 2), dark);
       hole.position.set(face + 0.02, Math.cos(a) * r * 0.46, Math.sin(a) * r * 0.46); wheel.add(hole);
     }
-  } else {
-    // Five-point star spokes, points reaching the rim lip.
-    const star = new THREE.Shape(), outer = r * 0.82, inner = r * 0.3;
-    for (let i = 0; i < 10; i++) {
-      const ang = i * Math.PI / 5 - Math.PI / 2, rad = i % 2 === 0 ? outer : inner;
-      const x = Math.cos(ang) * rad, y = Math.sin(ang) * rad;
-      i === 0 ? star.moveTo(x, y) : star.lineTo(x, y);
-    }
-    star.closePath();
-    const starMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, steps: 1 }).rotateY(Math.PI / 2), steel);
-    starMesh.position.x = face - 0.05; wheel.add(starMesh);
   }
   // Centre cap with five lug screws.
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.03, 24).rotateZ(Math.PI / 2), steel);
@@ -150,9 +301,17 @@ export function buildProceduralBike(_spec: CarSpec, look?: CarLook): CarKit {
   return { chassis: g };
 }
 
+/** Models fitted with the 10-spoke mesh rim (a shop "stock" choice still wins). */
+const MESH_WHEEL_MODELS = new Set(["copa", "jaguar", "garra"]);
+
 /** Build the painted shell, the glazing and one wheel for a code-modelled car (the Jaguar today). */
 export function buildProceduralCar(spec: CarSpec, look?: CarLook): CarKit {
   if (bikeModels.has(spec.model)) return buildProceduralBike(spec, look);
+  if (spec.model === "imperial") return buildImperial(spec, look);
+  if (spec.model === "ninho") return buildNinho(spec, look);
+  // The bespoke high-detail bodies (cars/*.ts); the generic CarDesign path below stays for the Jaguar.
+  const detailed = { copa: buildCopa, rua: buildRua, garra: buildGarra, barca: buildBarca, perua: buildPerua }[spec.model as "copa"];
+  if (detailed) return detailed(spec, look);
   const base: CarDesign = designOf(spec.model) ?? JAGUAR;
   // Layer the chosen parts over the model's defaults (the shop toggles them); leave the base untouched when no look.
   const design: CarDesign = look?.parts ? { ...base, parts: { ...base.parts, ...look.parts } } : base;
@@ -210,5 +369,5 @@ export function buildProceduralCar(spec: CarSpec, look?: CarLook): CarKit {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 12).rotateX(Math.PI / 2), chromeMat);
     pipe.position.set(m.x, m.y, m.z + 0.04); chassis.add(pipe);
   }
-  return { chassis, wheel: buildWheel(spec, look?.wheel) };
+  return { chassis, wheel: buildWheel(spec, MESH_WHEEL_MODELS.has(spec.model) && look?.wheel !== "stock" ? "mesh" : look?.wheel) };
 }

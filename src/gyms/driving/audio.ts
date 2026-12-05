@@ -53,8 +53,8 @@ export const VOICES: Record<string, EngineVoice> = {
     drive: 2.2, formant: [480, 1.6, 5], cut: [260, 1750, 1.4], rasp: [340, 1200, 0.18], chug: 0.15, turbo: 0.015,
     fireOrder: [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333], horn: { a: 450, b: 600, type: "square", level: 0.15 } },   // inline-6: six even firings — balanced growl
   // Ordinary 4-cylinder street car: soft, quiet, muffled commuter tone.
-  street: { cyl: 1.8, harmonics: [[0.5, 0.35, "triangle"], [1, 0.45, "triangle"], [2, 0.16, "sawtooth"]],
-    drive: 1.1, formant: [310, 1.0, 2], cut: [180, 760, 0.9], rasp: [220, 650, 0.09], chug: 0.12, turbo: 0,
+  street: { cyl: 2.2, harmonics: [[0.5, 0.15, "triangle"], [1, 0.4, "triangle"], [2, 0.32, "sawtooth"], [3, 0.26, "sawtooth"], [4, 0.2, "sawtooth"], [5, 0.16, "sawtooth"], [6, 0.11, "sawtooth"]],
+    drive: 2.4, formant: [360, 1.5, 6], cut: [300, 1900, 1.2], rasp: [300, 1100, 0.18], chug: 0.14, turbo: 0,
     fireOrder: [0, 0.25, 0.5, 0.75], horn: { a: 392, b: 494, type: "square", level: 0.15 } },   // inline-4: four even firings — soft commuter
   // Heavy diesel truck/bus: low rumbling sub + strong mechanical clatter + prominent turbo whistle.
   diesel: { cyl: 1.4, harmonics: [[0.5, 0.8, "sawtooth"], [1, 0.45, "square"], [1.5, 0.28, "sawtooth"]],
@@ -76,13 +76,13 @@ export const VOICES: Record<string, EngineVoice> = {
 
 export const VEHICLE_VOICE: Record<string, keyof typeof VOICES> = {
   trovao: "hyper", formula: "hyper", relampago: "hyper",
-  vibora: "exotic", rubi: "exotic", jaguar: "exotic",
+  vibora: "exotic", rubi: "exotic", jaguar: "exotic", imperial: "exotic",
   brasa: "muscle", onca: "oncaturbo", cunha: "muscle",
   mare: "sport", viatura: "sport",
   hatch: "econo", sedan: "street", van: "utility", blindado: "utility",
   bus: "diesel", cavalo: "diesel", carreta: "diesel", bau: "diesel", bombeiro: "diesel", tanque: "diesel",
   // Roster cars that previously fell through to the generic "street" commuter voice.
-  garra: "muscle", copa: "sport", rua: "econo", barca: "street", perua: "utility", tupa: "bike",
+  garra: "muscle", copa: "sport", rua: "econo", ninho: "econo", barca: "street", perua: "utility", tupa: "bike",
   bike: "bike",
 };
 

@@ -36,6 +36,8 @@ const wild={
   garra:{length:4.78,width:2.00,radius:.35,axles:2.843,track:1.68,height:1.33,mass:470},
   barca:{length:4.72,width:1.86,radius:.33,axles:2.82,track:1.60,height:1.40,mass:470},
   perua:{length:4.92,width:1.93,radius:.34,axles:2.96,track:1.64,height:1.85,mass:520},
+  imperial:{length:4.45,width:1.82,radius:.34,axles:2.62,track:1.56,height:1.42,mass:475},
+  ninho:{length:3.69,width:1.55,radius:.28,axles:2.36,track:1.30,height:1.43,mass:370},
   // Code-modelled motorbike (buildProceduralBike), spawned from the car shop. No track (two baked wheels).
   tupa:{length:2.5,width:0.62,radius:0.5,axles:1.84,height:1.32,mass:240},
   brasa:{length:4.76,width:1.87,radius:.343,axles:2.669,track:1.49,height:1.33,mass:440},

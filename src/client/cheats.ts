@@ -59,6 +59,7 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
     {code:"playtest",label:"Start at dawn with Space to advance"},
     {code:"toolazytodrive",label:"Press Space (Enter at the wheel) to skip the drive, nothing else"},
     {code:"carshop",label:"Open the car shop and spawn a car"},
+    {code:"saidafrente",label:"Clear the road ahead — traffic gets out of your way (toggle)"},
     {code:"ehtiro",label:"Hear the distant night gunfire now"},
     {code:"godmode",label:"Every weapon, unlimited ammo, no damage"},
     {code:"replaygod",label:"Replay any mission or ending"},

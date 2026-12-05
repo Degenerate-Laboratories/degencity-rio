@@ -168,17 +168,27 @@ export function createCitySound() {
     boom(at: Spot) { burst(at, 600, 1.4, 260, 1); burst(at, 600, 0.5, 1200, 0.4, "bandpass"); },
     /** The paint booth's spray guns: a long hiss with a hard edge as it starts. */
     spray(at: Spot) { burst(at, 40, 1.5, 2400, 0.45, "bandpass"); burst(at, 40, 1.1, 6500, 0.22, "highpass", 0.05); },
-    /** The player picks up cash: two quick bright blips over a rustle of notes. */
+    /** The player picks up cash: a cash register's "ka-ching" — a short drawer clack, then a bright metallic bell. */
     cash() {
       if (!ctx || !master) return;
       const now = ctx.currentTime;
-      [1319, 1976].forEach((f, i) => {
-        const o = ctx!.createOscillator(), gain = ctx!.createGain(), t = now + i * 0.07;
-        o.type = "triangle"; o.frequency.value = f;
-        gain.gain.setValueAtTime(0.001, t); gain.gain.linearRampToValueAtTime(0.16, t + 0.006); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-        o.connect(gain).connect(master!); o.start(t); o.stop(t + 0.15);
-      });
-      burst(listener, 10, 0.12, 3800, 0.22, "bandpass"); burst(listener, 10, 0.1, 5200, 0.16, "highpass", 0.08);
+      // "ka" — the drawer/lever clack: a quick mid clack over a low thunk.
+      burst(listener, 12, 0.05, 1500, 0.3, "bandpass"); burst(listener, 12, 0.03, 460, 0.2, "lowpass");
+      // "ching" — a struck counter bell: inharmonic partials rung, then a brighter shimmer tap.
+      const bell = (base: number, when: number, vol: number, len: number) => {
+        [1, 2.01, 2.78, 3.76, 5.42].forEach((ratio, i) => {
+          const o = ctx!.createOscillator(), gain = ctx!.createGain(), t = now + when;
+          o.type = i < 2 ? "triangle" : "sine";
+          o.frequency.value = base * ratio * (1 + (Math.random() * 2 - 1) * 0.004);
+          const peak = vol / (1 + i);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(peak, t + 0.004);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + len * (1 - i * 0.12));
+          o.connect(gain).connect(master!); o.start(t); o.stop(t + len + 0.05);
+        });
+      };
+      bell(1050, 0.03, 0.24, 0.6);   // the main ring
+      bell(1580, 0.12, 0.11, 0.38);  // the brighter "-ching" shimmer
     },
     /** Someone shouts. At most one voice at a time, and not more than about one a second. */
     shout(at: Spot, kind: Shout, group: ShoutGroup = kind === "cop" ? "police" : "street") {
