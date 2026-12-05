@@ -620,12 +620,20 @@ function frame(time: number) {
   last = time;
   const paused=!started || document.hidden || map.open || qaOpen;
   music.mute(paused || !ambience.enabled);
-  if (paused) { missions?.hushRing(); return; }   // a pause (map / QA / hidden tab) silences any incoming-call ring; it resumes on unpause
+  if (paused) {   // a pause (map / QA / hidden tab) silences all world audio; the next live frame restores it
+    missions?.hushRing(); citySound.hush(); nightGunfire.update(dt, 0, false);
+    ambience.update(false, false, 0); soundscape.mute();
+    trafficSound?.update(0, [], { x: 0, z: 0, yaw: 0 }, true); cityCar?.audio.park();
+    return;
+  }
   music.duck(!!missions?.inCall || hudView.inCall || el("subtitles").hasChildNodes());
   music.select(scoreCue());
   if(flight){
     const pos=flight.update(dt);track(pos.x,pos.z);details.update(dt);
-    citySound.rotor(pos);   // the pilot helicopter's own rotor thrum (this branch returns early, so drive it here)
+    // This branch returns early, so drive the city audio here: listen() restores the master (in case a hidden-tab
+    // pause hushed it mid-flight), then the pilot helicopter's own rotor thrum.
+    citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
+    citySound.rotor(pos);
     publicWalkers.update(dt,pos.x,pos.z);forest?.update(camera,dt);lighting.follow(camera,time);
     castRenderer.update(dt,camera,false);ocean.update(dt,camera);ocean.render(dt);return;
   }
