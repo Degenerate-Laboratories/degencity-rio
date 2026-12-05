@@ -31,3 +31,8 @@
 .raid-sight[data-state=observe] i,.raid-sight[data-state=observe] meter{display:none}
 .raid-sight[data-state=hot] output{color:var(--pink);border-color:var(--pink)}
 body:has(dialog[open]) .raid-sight{visibility:hidden}
+.raid-run{position:fixed;top:4%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;padding:.4rem .8rem;background:#16231ee8;border-radius:.2rem;color:#fff4d5;font:600 .88rem system-ui;pointer-events:none}
+.raid-run meter{width:9rem;accent-color:#eed17e}
+.raid-run[data-state=rockets]{box-shadow:0 0 0 2px #ff5a2a}
+.raid-run[data-state=low] span:first-child{color:#ffb383}
+body:has(dialog[open]) .raid-run{visibility:hidden}

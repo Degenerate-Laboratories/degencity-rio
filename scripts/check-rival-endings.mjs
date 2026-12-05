@@ -135,11 +135,13 @@ async function run(id){
   for(let i=0;i<8&&!await page.evaluate(()=>window.__campaign.ctx.state.flags.poolScene);i++){await page.keyboard.press("Space");await page.waitForTimeout(330);}
   await page.waitForFunction(()=>window.__campaign.ctx.state.flags.poolScene);
   let resumed=false;
+  const bedroom=[];
   const deadline=Date.now()+360000;
   while(Date.now()<deadline){
     const s=await page.evaluate(()=>{
       const pool=document.querySelector(".campaign-clip"),film=document.querySelector(".ending-film"),v=(pool??film)?.querySelector("video"),ctx=window.__campaign.ctx;
-      return {pool:!!pool,medium:film?.dataset.medium,scene:film?.dataset.scene,state:film?.dataset.state,
+      const room=window.__scene.getObjectByName("Bedroom confrontation")?.userData;
+      return {bedroom:room?.shot,elapsed:room?.elapsed,pool:!!pool,medium:film?.dataset.medium,scene:film?.dataset.scene,state:film?.dataset.state,
         black:film?.hasAttribute("data-black"),loading:!document.querySelector("#shot-loading").hidden,
         clip:v?.dataset.clip||v?.currentSrc?.split("/").pop(),videoShown:!!v&&!v.hidden&&(!film||film.dataset.medium==="clip"),frames:v?.getVideoPlaybackQuality().totalVideoFrames??0,seconds:v?.currentTime??0,
         card:pool?.querySelector("p:not([hidden])")?.textContent??film?.querySelector(".ef-card:not([hidden])")?.textContent,
@@ -149,16 +151,20 @@ async function run(id){
     if(s.watched){assert.equal(s.ending,id);break;}
     if(s.loading&&!s.black&&!s.scene){await page.waitForTimeout(110);continue;}
     const add=async(key)=>{if(!seen.has(key)){seen.add(key);await save(key);records.push({key,...s});console.log(id,key);}};
-    if(flags.includes("resume")&&!resumed&&s.pool&&s.seconds>.6){
+    if(flags.includes("resume")&&!resumed&&s.bedroom===(id==="rival-kill"?"fall":"lower")&&s.elapsed>.6){
       resumed=true;
       await page.reload();await play();
       await page.waitForFunction(()=>window.__campaign);
       assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.steps.poolOutcome),id==="rival-kill"?2:1);
-      console.log("Restored the chosen pool outcome after reload");
+      console.log("Restored the chosen bedroom outcome after reload");
       continue;
     }
-    if(s.pool||s.scene){
-      if(s.pool&&broken&&s.card)await add("fallback-"+s.card);
+    const beat={fall:1.8,lower:1.3,down:.8,leave:.8}[s.bedroom];
+    if(beat&&s.elapsed>=beat&&!s.loading&&!bedroom.includes(s.bedroom)){
+      bedroom.push(s.bedroom);await add("bedroom-"+s.bedroom);
+    }
+    assert.equal(s.pool,false,"No pool insert during the bedroom confrontation");
+    if(s.scene){
       if(s.clip&&s.videoShown&&s.frames>2&&s.seconds>.3){
         clips[s.clip]=Math.max(clips[s.clip]??0,s.seconds);
         if(s.seconds>1.1)await add(s.clip+"-playing");
@@ -182,11 +188,11 @@ async function run(id){
       await add("final-choice");await page.getByRole("button",{name:/Shove Luana/}).click();
     }else if(s.line){
       if(!seen.has(s.line)){await page.waitForTimeout(180);await add(s.line);}
-      await page.keyboard.press("Space");
+      if(!beat||s.elapsed>=beat)await page.keyboard.press("Space");
     }
     await page.waitForTimeout(115);
   }
-  if(flags.includes("resume"))assert.ok(resumed,"pool checkpoint was never reloaded");
+  if(flags.includes("resume"))assert.ok(resumed,"bedroom checkpoint was never reloaded");
   const trace=await page.evaluate(()=>({scenes:window.screenScenes,lines:window.screenLines,presented:window.presented,scoreStarts:window.scoreStarts,scorePeak:window.scorePeak,scoreLevels:window.scoreLevels}));
   const footage=await page.evaluate(()=>window.cueStills);
   for(const [key,data] of Object.entries(footage))writeFileSync(join(out,"cue-"+key+".jpg"),Buffer.from(data,"base64"));
@@ -206,7 +212,7 @@ async function run(id){
     },{file:cut.audio,from:call.end+.25,to:answer.start-.6});
     assert.ok(whimper.rms>.01&&whimper.to-whimper.from>1.8,"Expected Farofa’s recorded response between Léo’s lines");
   }
-  const receipt={id,mode,scenes:[...scenes],clips,records,trace,whimper};
+  const receipt={id,mode,scenes:[...scenes],bedroom,clips,records,trace,whimper};
   writeFileSync(join(out,id+".json"),JSON.stringify(receipt,null,2));
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.flags.endingWatched),true);
   assert.deepEqual(trace.scenes,aftermath.map(scene=>scene.id));
@@ -230,21 +236,31 @@ async function run(id){
   const fate=records.filter(r=>r.card?.startsWith("LÉO")||r.card?.startsWith("LUANA")).map(r=>r.card);
   const luana=id==="rival-kill"?"LUANA · She stayed with whoever held the chair.":"LUANA · She stayed on the hill with Tomé.";
   assert.deepEqual([...new Set(fate)],[cut.scenes.at(-1).cards[0].text,luana],"Expected Léo’s fate followed by Luana’s");
-  if(!broken){for(const clip of id==="rival-kill"?["pool-fall.mp4","rival-supper.mp4"]:["pool-lower.mp4"])assert.ok(trace.presented[clip]?.seconds>9.5&&trace.presented[clip].frames>=12,clip+" did not present the end of its ten-second take");}
-  else {
-    assert.ok(records.some(r=>r.pool&&r.card?.includes(id==="rival-kill"?"Tomé falls":"lower the gun")),"Missing pool fallback");
-    if(id==="rival-kill")assert.ok(records.some(r=>r.scene==="rival-betrayal"&&r.action?.includes("Aurélio and Valmir")),"Missing supper fallback");
+  assert.deepEqual(bedroom,id==="rival-kill"?["fall","down"]:["lower","leave"]);
+  if(id==="rival-kill"){
+    if(broken)assert.ok(records.some(r=>r.scene==="rival-betrayal"&&r.action?.includes("Aurélio and Valmir")),"Missing supper fallback");
+    else assert.ok(trace.presented["rival-supper.mp4"]?.seconds>9.5&&trace.presented["rival-supper.mp4"].frames>=12,
+      "Rival supper did not present the end of its ten-second take: "+JSON.stringify(trace.presented));
   }
   await page.reload();await play();
   await page.getByRole("button",{name:"Replay ending"}).click();await page.locator('.ending-film[data-state="playing"]').waitFor();
   assert.equal(await page.locator(".ending-film").getAttribute("data-scene"),cut.scenes[0].id);
-  if(broken)await page.locator(".ending-film .ef-action:not([hidden])").waitFor();
+  if(broken){
+    const action=page.locator(".ending-film .ef-action:not([hidden])");
+    await action.waitFor();
+    assert.match(await action.textContent(),id==="rival-kill"?/Tomé falls/:/lower the gun/);
+  }
   else await page.waitForFunction(()=>{
     const film=document.querySelector(".ending-film"),video=film?.querySelector("video");
     return film?.dataset.medium==="clip"&&video.currentTime>.6&&video.getVideoPlaybackQuality().totalVideoFrames>3;
   });
   await save("replay-pool");
   await page.locator('.ending-film[data-scene="'+cut.scenes[1].id+'"]').waitFor();
+  if(!broken){
+    const clip=id==="rival-kill"?"pool-fall.mp4":"pool-lower.mp4";
+    const rendered=await page.evaluate(clip=>window.presented[clip],clip);
+    assert.ok(rendered?.seconds>9.5&&rendered.frames>=12,clip+" reached the end on replay");
+  }
   if(id==="rival-spare")await page.getByText("I’m staying here with Tomé, Léo.",{exact:true}).waitFor();
   await save("replay-after-pool");
   await page.getByRole("button",{name:"Skip ending"}).click();

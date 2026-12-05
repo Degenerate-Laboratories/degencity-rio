@@ -142,7 +142,7 @@ export const leadPlaces:[number,string,Place][]=[
   [5,"Search Dani’s roof tank",tank],
   [6,"Read the ledger at Ferragem Riachuelo",hardware],
   [9,"Scout the east approach after dark",beco],
-  [11,"Pick up the framed photo at Tomé’s pool stair",photoPlace],
+  [11,"Inspect the framed photo on Tomé’s bedroom wall",photoPlace],
 ];
 export function clueLeads(ctx:CampaignContext){
   return leadPlaces.filter(([n])=>!has(ctx,"C"+n) && (n!==3||has(ctx,"C2")||ctx.state.flags.daniLead) &&

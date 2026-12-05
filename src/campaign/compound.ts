@@ -1,4 +1,4 @@
-import {photoNote,photoPlace,photoShotSeconds,photoTable} from "./pool-photo";
+import {photoNote,photoPlace} from "./pool-photo";
 import {tieFarofa} from "./kennel-tether";
 import {swimmerSpots,waterline} from "./courtyard-water";
 import {parcelHeight,poolLanding,rearLanding} from "../world/coruja-site";
@@ -51,16 +51,19 @@ const dist=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z
 function act(at:Place,label:string,use:(ctx:CampaignContext)=>void,radius=3):MissionAction{
   return {at,label,radius,use:ctx=>{if(ctx.player.mode==="foot"&&dist(ctx.player,at)<=radius&&!ctx.state.ending)use(ctx);}};
 }
-export const photoAction=act(photoPlace,"Pick up the framed photo",ctx=>{
+export const photoAction=act(photoPlace,"Inspect the framed photo on the wall",ctx=>{
   if(ctx.state.flags.poolPhotoTaken)return;
-  const set=showRidge(ctx.scene),y=set.deckY+poolLanding+photoTable.top;
-  set.photo.lift();
-  ctx.shot({x:photoPlace.x,y:y+.68,z:photoPlace.z-.09},
-    {x:photoPlace.x,y:y+.49,z:photoPlace.z-.64},photoShotSeconds,undefined,true);
+  const frame=showRidge(ctx.scene).photo.root;
+  const front=frame.getWorldDirection(new T.Vector3());
+  const focus=new T.Box3().setFromObject(frame).getCenter(new T.Vector3());
+  const eye=focus.clone().addScaledVector(front,1.08);eye.y+=.12;
+  ctx.shot(eye,focus,Infinity,undefined,true);
   ctx.state.flags.poolPhotoTaken=true;
   (ctx.state.notes??={}).C11=photoNote;
   ctx.clue("C11",photoNote);
-  (ctx.sayNow??ctx.say)("Léo","August.");
+  ctx.say("Léo","August.");
+  ctx.say("Léo","That was before the package. What is going on here?");
+  ctx.cue?.(done=>{ctx.endShot?.();done();});
   ctx.save();
 },1.85);
 const freeDog=act(kennel,"Lift the kennel latch",ctx=>{
@@ -225,7 +228,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       }
       if(!set && near<620)build(ctx);
       if(!set)return;
-      set.photo.update(!!f.poolPhotoTaken,dt);
+      set.photo.update(false,dt);
       set.group.visible=near<730;
       if(near>150){set.lightYard(0,0,false);if(!distant)clearPeople();distant=true;alarm=false;waves=0;return;}
       if(distant){people(ctx);distant=false;}

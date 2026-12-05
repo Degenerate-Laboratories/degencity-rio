@@ -1,5 +1,5 @@
-import {framedPhoto} from "./pool-photo";
-import {furnishCorujaHouse} from "./coruja-house";
+import {turned} from "../client/casa-kit";
+import {framedPhoto,photoMount} from "./pool-photo";
 import {buildCourtyard} from "./coruja-courtyard";
 import * as T from "three/webgpu";
 import { VenueKit } from "../world/venue-kit";
@@ -28,13 +28,17 @@ export function makeRidgeSet() {
   const k=new VenueKit();
   const tile=0xb55440,iron=0x435b56;
   const updateWater=buildCourtyard(k);
-  k.elevation=poolLanding;
-  k.wall(0x795741,-9,.45,-5,3,.9,1);
   k.elevation=officeLanding;
-  k.wall(0x87664e,5.6,.41,-4.3,2.8,.82,1.2);
-  k.box(0x385044,5.8,.88,-4.3,.57,.10,.42);
+  k.wall(0x87664e,5.6,.76,-4.3,1.74,.054,.82,"paint");
+  for(const x of [4.84,6.36])for(const z of [-4.60,-4.0])
+    k.box(0x644c3d,x,.37,z,.065,.74,.065,"paint");
+  k.box(0x765440,5.6,.66,-4.3,1.59,.145,.62,"paint");
+  k.box(0xb69d72,5.6,.66,-3.97,.14,.024,.04,"metal");
+  k.box(0x385044,5.8,.822,-4.3,.42,.067,.32,"paint");
   k.wall(0x455854,7.7,.75,-7,1.4,1.5,1.35,"metal");
-  k.box(0xc9c0a5,7.7,.77,-6.30,.63,.37,.04);
+  k.box(0x334540,7.7,.77,-6.30,1.19,1.25,.06,"metal");
+  k.part("column","metal",0xc6b8a2,7.54,.81,-6.25,.18,.07,.18,Math.PI/2);
+  k.box(0xb9afa2,7.98,.74,-6.235,.043,.27,.069,"metal");
   k.elevation=annexLanding;
   k.wall(0xe7d7b8,11.3,.36,-15.7,1.5,.72,2.1);
   k.wall(0x704938,16.5,.44,-16,1.4,.88,.62);
@@ -55,18 +59,23 @@ export function makeRidgeSet() {
   }
   // Floodlights over the lane, lanterns along the house and kennel. The nearest pair
   // of real lamps is selected below; the others keep their glass visible from afar.
-  const lamps:[[number,number,number],number][]=[
-    [[-34.4,4.6,29.4],0xffe0ae],[[35.7,3.6,8.3],0xffcc93],[[-30.9,3.3,11.7],0xffd7a0],
-    [[-24,4.1,20.4],0xffc783],[[-9.5,4.6,9],0xffce9b],[[23,3.45,12],0xfeba7a],
-    [[-3.35,4.0,-12],0xffcc86],[[6,3.12,-6.7],0xffe9ab],[[15,2.75,-15.7],0xffd998],
-    [[21,4.1,-8],0xffc386],[[-18.4,3.7,-20],0xffad66],
+  // Wall-face anchors in site metres, with the bracket turned out toward the walk.
+  const lamps=[
+    [-34,2.47,28.35,0,0xffe0ae],[35.78,parcelHeight(36,9)+1.76,9,-Math.PI/2,0xffcc93],
+    [-35.76,parcelHeight(-36,12)+1.84,12,Math.PI/2,0xffd7a0],[-20.1,2.60,22.05,Math.PI,0xffc783],
+    [29,kennelLanding+1.09,14.05,0,0xfeba7a],[6,officeLanding+2.76,-8.42,0,0xffe9ab],
+    [15,annexLanding+2.75,-16.87,0,0xffd998],[photoMount.x,poolLanding+photoMount.top+1.0,-26.38,0,0xffdfaa],
   ];
-  for(const [[x,y,z],hue] of lamps){
-    k.elevation=parcelHeight(x,z);
-    k.part("column","metal",iron,x,y*.5,z,.075,y,.075);
-    k.box(iron,x,y+.06,z,.6,.13,.42);k.box(hue,x,y-.075,z,.56,.13,.37,"light");
+  k.elevation=poolLanding;
+  k.box(0x674a38,photoMount.x,photoMount.top+.39,-26.364,.28,.055,.034,"paint");
+  k.elevation=0;
+  for(const [x,y,z,yaw,hue] of lamps){
+    const lamp=turned(k,x,z,yaw);
+    lamp.box(iron,x,y,z+.025,.16,.14,.056,"metal");
+    lamp.box(iron,x,y+.018,z+.11,.07,.045,.15,"metal");
+    lamp.box(iron,x,y,z+.21,.46,.095,.12,"metal");
+    lamp.box(hue,x,y-.055,z+.21,.398,.02,.098,"light");
   }
-  furnishCorujaHouse(k);
   k.elevation=kennelLanding;
   // The run has a permanent opening on the west; its hinged leaf opens once unlatched.
   for(const [x,z,w,d] of [[26,6,10,.1],[26,14,10,.1],[31,10,.1,8],[21,7,.1,2],[21,13,.1,2]]){
@@ -83,13 +92,21 @@ export function makeRidgeSet() {
   k.elevation=kennelLanding;
   k.label("CANIL",24,1.28,14.1,1.3,.40);
   k.elevation=officeLanding;
-  k.label("T. CORUJA",6,2.20,-1.72,1.5,.42);
+  k.label("T. CORUJA",7.0,1.60,1.435,.91,.25);
   k.elevation=poolLanding;
-  k.wall(0x805a39,-17,.77,-20.8,3.2,.21,1.35);
-  for(const x of [-17.9,-16.1])for(const z of [-22,-19.5]){
-    k.wall(0x6d4430,x,.45,z,.64,.17,.7);k.box(0x865942,x,.92,z+(z<-20?-.3:.3),.62,.84,.14);
-  }
-  k.part("column","glass",0x476b3b,-17,.99,-20.8,.12,.38,.12);
+  // A small dining setting occupies the northwest corner beyond the pool mitre.
+  const x=-18.45,z=-23.78;
+  k.wall(0x916d4f,x,.753,z,1.46,.055,.79,"paint");
+  for(const dx of [-.61,.61])for(const dz of [-.28,.28])
+    k.box(0x70513c,x+dx,.36,z+dz,.064,.72,.064,"paint");
+  k.box(0x78583e,x,.666,z,1.30,.12,.58,"paint");
+  const chair=x-.02,back=z-.68;
+  for(const dx of [-.18,.18])for(const dz of [-.18,.18])
+    k.box(iron,chair+dx,dz<0?.43:.215,back+dz,.039,dz<0?.86:.43,.039,"metal");
+  k.wall(0xa47d54,chair,.445,back,.43,.043,.43,"paint");
+  for(const h of [.66,.80])k.box(0xa47d54,chair,h,back-.18,.42,.084,.044,"paint");
+  k.part("column","glass",0x476b3b,x+.34,.89,z,.087,.22,.087);
+  k.part("column","glass",0x476b3b,x+.34,1.044,z,.039,.09,.039);
   // A continuous stepped path from the last district lane to the east wicket.
   k.elevation=0;
   // Cross the side lane and meet the edge of Rua Doutor Vitorino. The road
@@ -146,8 +163,8 @@ export function makeRidgeSet() {
     if(!dark){for(const light of lights)light.visible=false;lampX=Infinity;return;}
     if((x-lampX)**2+(z-lampZ)**2<2.25)return;
     lampX=x;lampZ=z;
-    const ranked=lamps.map(([[lx,y,lz],hue])=>({lx,y,lz,hue,d:(x-lx)**2+(z-lz)**2})).sort((a,b)=>a.d-b.d);
-    lights.forEach((light,i)=>{const p=ranked[i];light.position.set(p.lx,p.y+parcelHeight(p.lx,p.lz)-.27,p.lz);light.color.setHex(p.hue);light.intensity=52;light.visible=true;});
+    const ranked=lamps.map(([lx,y,lz,yaw,hue])=>({lx:lx+.21*Math.sin(yaw),y,lz:lz+.21*Math.cos(yaw),hue,d:(x-lx)**2+(z-lz)**2})).sort((a,b)=>a.d-b.d);
+    lights.forEach((light,i)=>{const p=ranked[i];light.position.set(p.lx,p.y-.09,p.lz);light.color.setHex(p.hue);light.intensity=p.hue===0xffdfaa?4:52;light.visible=true;});
   }
   function leaf(name:string,x:number,z:number,w:number,h:number,color:number){
     const p=new T.Group();p.name=name;p.position.set(x,parcelHeight(x,z),z);set.group.add(p);
@@ -156,7 +173,7 @@ export function makeRidgeSet() {
   }
   const front=leaf("Portão",-34,28,9,2.75,0x586762);
   const east=leaf("Wicket",36,4,4,1.78,0x735540);
-  const guest=leaf("Annex door",12.95,-11,2.1,2.5,0x6e4935);
+  const guest=leaf("Annex door",12.95,-11.58,2.1,2.5,0x6e4935);
   const latch=leaf("Kennel gate",21,8,4,1.28,0x4b625d);
   const states={front:false,east:false,guest:false,latch:false};
   function openDoors(frontOpen:boolean,eastOpen:boolean,guestOpen:boolean,latchOpen:boolean,frontDown=false){
@@ -173,7 +190,7 @@ export function makeRidgeSet() {
     const lx=x-ridge.x,lz=z-ridge.z;
     return (!states.front&&Math.abs(lx+29.5)<=4.5+r&&Math.abs(lz-28)<r+.08)
       ||(states.east ? Math.abs(lz-4)<r+.08&&Math.abs(lx-38)<=2+r : Math.abs(lx-36)<r+.08&&Math.abs(lz-6)<=2+r)
-      ||(states.guest ? Math.abs(lx-12.95)<r+.08&&Math.abs(lz+12.05)<=1.05+r : Math.abs(lx-14)<=1.05+r&&Math.abs(lz+11)<r+.08)
+      ||(states.guest ? Math.abs(lx-12.95)<r+.08&&Math.abs(lz+12.63)<=1.05+r : Math.abs(lx-14)<=1.05+r&&Math.abs(lz+11.58)<r+.08)
       ||(states.latch ? Math.abs(lz-8)<r+.08&&Math.abs(lx-19)<=2+r : Math.abs(lx-21)<r+.08&&Math.abs(lz-10)<=2+r);
   }
   return {...set,photo,updateWater,blocks,openDoors,deckY,lightYard,dispose(){

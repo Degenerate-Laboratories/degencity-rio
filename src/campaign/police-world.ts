@@ -1,4 +1,6 @@
 import {raidSquad} from "./raid-squad";
+import {raidRun} from "./raid-run";
+import {raidPickup,raidTank} from "./raid-art";
 import {helipadScene,onHelipad} from "./helipad";
 import {RaidStage} from "./raid-checkpoint";
 import * as T from "three/webgpu";
@@ -75,32 +77,24 @@ function rallyStage(){
 type VehicleKind="sound"|"support"|"armour"|"escort"|"tank"|"squad";
 function vehicleSet(ctx:CampaignContext, at:{x:number;z:number},kind:VehicleKind,yaw=0,passenger?:string):Prop {
   const art=exhibit();
+  if(kind==="tank"){
+    const tank=raidTank();
+    tank.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);tank.root.rotation.y=yaw;ctx.scene.add(tank.root);
+    return {group:tank.root,dispose(){tank.root.removeFromParent();tank.dispose();}};
+  }
   if(kind==="squad"){
     // Pinho and his partner ride facing in on the benches. +z is forward.
-    const glass=0x1d2a33,steel=0x1c2227;
-    art.box(navy,0,.62,0,1.9,.5,5.2);                       // chassis and sills
-    art.box(navy,0,1.45,1.35,1.86,1.15,2.1);                // cab
-    art.box(glass,0,1.62,.29,1.6,.5,.03);                   // cab rear window
-    art.box(glass,0,1.62,2.41,1.6,.5,.03);                  // windscreen
-    for(const x of [-.965,.965])art.box(0xd8dde0,x,.98,0,.02,.08,5.22); // the white stripe
-    art.box(0x536eb2,0,2.06,1.6,.75,.13,.23);               // light bar
-    art.box(0x2b2f33,0,.9,-1.25,1.8,.06,2.9);               // bed floor
-    for(const x of [-.93,.93])art.box(navy,x,1.22,-1.25,.06,.62,2.9);
-    art.box(navy,0,1.22,-2.68,1.9,.62,.06);                 // tailgate
-    for(const x of [-.66,.66])art.box(0x3a3f44,x,1.33,-1.25,.4,.07,2.6);
-    art.box(steel,0,2.15,.18,1.9,.06,.06);for(const x of [-.92,.92])art.box(steel,x,1.65,.18,.06,1,.06);
-    for(const [x,z] of [[-.9,1.55],[.9,1.55],[-.9,-1.6],[.9,-1.6]]){const w=art.cylinder(0x161616,x,.38,z,.38,.38,.28);w.rotation.z=Math.PI/2;}
-    for(const side of [-1,1]){const s=art.sign(side*.96,1.2,1.3,1.1,.22,"PATRULHA 12","#233f55","#f2f4f8");s.rotation.y=side*Math.PI/2;}
+    const pickup=raidPickup();art.root.add(pickup.root);
     // Passengers, so passing traffic does not count as running them over.
     const crew=([["police-1",-.66,-1.3,Math.PI/2],["police-2",.66,-.6,-Math.PI/2]] as const).map(([id,x,z,yaw],i)=>{
       const p=new CastPerson(id,"passenger",art.root,31+i*7);p.face=true;
       p.root.position.set(x,.82+sitLift,z);p.root.rotation.y=yaw;p.pose="seat";p.gesture="idle";return p;
     });
     art.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);art.root.rotation.y=yaw;ctx.scene.add(art.root);
-    return {group:art.root,dispose(){crew.forEach(p=>p.dispose());art.dispose();}};
+    return {group:art.root,dispose(){crew.forEach(p=>p.dispose());pickup.dispose();art.dispose();}};
   }
-  const vehicle=art.vehicle(kind==="armour"?"blindado":kind==="escort"?"viatura":kind==="tank"?"tanque":"van",
-    kind==="support"?0x4d7395:kind==="sound"?0xddc692:kind==="tank"?0x4d5a3c:navy);
+  const vehicle=art.vehicle(kind==="armour"?"blindado":kind==="escort"?"viatura":"van",
+    kind==="support"?0x4d7395:kind==="sound"?0xddc692:navy);
   vehicle.rotation.y=kind==="support"||kind==="sound"?Math.PI:0;
   if(kind==="sound"){
     for(const x of [-.67,.67]){
@@ -143,6 +137,7 @@ export function createPoliceWorld(){
   let aircraft:ReturnType<typeof raidHelicopter>|undefined;
   const airPos=new T.Vector3(),airFocus=new T.Vector3(),van=new T.Vector3();
   let squad:ReturnType<typeof raidSquad>|undefined;
+  let run:ReturnType<typeof raidRun>|undefined;
   let finalCast:CastPerson[]=[];
   let convoyPath:ReturnType<typeof motorPoolRoute>|undefined;
   let shoveIn=0;
@@ -278,8 +273,20 @@ export function createPoliceWorld(){
   }
   if(import.meta.env.DEV)Object.assign(globalThis,{__stationShot:stationShot,__stationMarks:marks}); // scripts/station-stills.mjs
   function clearConvoy(){
+    run?.dispose();run=undefined;
     column?.forEach(v=>v.dispose());column=undefined;
     aircraft?.dispose();aircraft=undefined;
+  }
+  /** The run is lost: a card says why, then the column starts again from the last place it was safe. */
+  function retreat(ctx:CampaignContext,why:"tank"|"residents"){
+    const s=ctx.state.steps,f=ctx.state.flags;
+    ctx.clip?.("",why==="tank"?"The tank burned on the hill. Bastos called off the raid.":"Too many residents were hit. Bastos pulled the column out.");
+    ctx.cue?.(done=>{
+      s.policeConvoyDistance=Math.max(columnStart,s.raidRunFrom??0);
+      delete s.raidTank;delete s.raidResidents;
+      for(const key of ["raidResidentLine","raidEscortLine","raidRocketLine","raidTankHalf","raidTankLow"])delete f[key];
+      clearConvoy();ctx.save();done();
+    });
   }
   function boardAt(){return helicopterDoor;}
   function raidInsert(c:CampaignContext,name:"gate"|"yard"){
@@ -298,7 +305,7 @@ export function createPoliceWorld(){
     const path=convoyPath!,f=ctx.state.flags;
     let m=Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
     if(f.raidGateStart){m=path.gate-20;delete f.raidGateStart;}
-    m=Math.min(path.length,m+dt*(m>path.gate-45?6:12));
+    m=Math.min(path.length,m+dt*(m>path.gate-45?6:run?.speed(m)??12));
     ctx.state.steps.policeConvoyDistance=m;
     if(m>=path.gate-4.6&&!f.gateCrushed&&!f.raidGateInsert){
       f.raidGateInsert=true;raidInsert(ctx,"gate");
@@ -312,7 +319,8 @@ export function createPoliceWorld(){
   }
   function fly(ctx:CampaignContext,m:number,dt:number,aboard:boolean){
     const path=convoyPath!,s=ctx.state.steps,f=ctx.state.flags;
-    const ahead=path.at(m-8),behind=path.at(m-43);
+    // Over the middle of the column and looking past the tank, steep enough to see into a street between towers.
+    const ahead=path.at(m+4),behind=path.at(m-30);
     const lift=T.MathUtils.smoothstep(m,columnStart,columnStart+48);
     const gateView=T.MathUtils.smoothstep(m,path.gate-40,path.length);
     const angle=(s.raidOrbit??0)*.10+.97;
@@ -320,7 +328,7 @@ export function createPoliceWorld(){
     const landing=f.airYardClear?Math.min(1,(s.raidDescent=(s.raidDescent??0)+(ctx.scenePending?0:dt))/6):0;
     const descent=T.MathUtils.smoothstep(landing,0,1);
     airPos.set(T.MathUtils.lerp(muster.x,behind.x+2*Math.cos(behind.yaw),lift),0,T.MathUtils.lerp(muster.z,behind.z-2*Math.sin(behind.yaw),lift));
-    airPos.y=ctx.ground(airPos.x,airPos.z)+1.36+lift*32;
+    airPos.y=ctx.ground(airPos.x,airPos.z)+1.36+lift*36;
     const ox=ridge.x+Math.cos(angle)*35,oz=ridge.z+8+Math.sin(angle)*32;
     const orbitY=Math.max(ctx.ground(ox,oz)+12,ctx.ground(ridge.x,ridge.z)+31);
     airPos.set(T.MathUtils.lerp(airPos.x,ox,gateView),T.MathUtils.lerp(airPos.y,orbitY,gateView),T.MathUtils.lerp(airPos.z,oz,gateView));
@@ -370,8 +378,14 @@ export function createPoliceWorld(){
         vehicle.group.name="DOPA column "+(i+1)+" "+kind;
         return vehicle;
       });
-      const m=aboard?riding(ctx,ctx.scenePending?0:dt):Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
-      column.forEach((v,i)=>{const p=convoyPath!.at(m-columnOrder[i][1]);v.group.position.set(p.x,ctx.ground(p.x,p.z),p.z);v.group.rotation.y=p.yaw;});
+      // Radio chatter does not stop a column under fire. A scene at the gate does, and so does losing the tank.
+      const before=Math.max(columnStart,ctx.state.steps.policeConvoyDistance??0);
+      const held=run?.failing||ctx.scenePending&&(!ctx.state.flags.raidGunFree||before>convoyPath.gate-45);
+      const m=aboard?riding(ctx,held?0:dt):before;
+      column.forEach((v,i)=>{
+        if(run?.wrecked(i))return;
+        const p=convoyPath!.at(m-columnOrder[i][1]);v.group.position.set(p.x,ctx.ground(p.x,p.z),p.z);v.group.rotation.y=p.yaw;
+      });
       if(aboard&&ctx.state.flags.gateCrushed){
         squad??=raidSquad(ctx);
         squad.yard(dt,[column[1].group.position,column[3].group.position]);
@@ -380,6 +394,18 @@ export function createPoliceWorld(){
         }
       }
       fly(ctx,m,dt,aboard);
+      if(aboard&&aircraft){
+        const f=ctx.state.flags;
+        // The door gun is Léo's from the moment the helicopter is over the column.
+        if(!f.raidGunFree&&m>columnStart+44){
+          f.raidGunFree=true;
+          ctx.say("Pilot","Léo, the Batuque’s yours. Yellow marks are Corujas. Everyone else lives here.","POLICE");
+        }
+        run??=raidRun(ctx,convoyPath,()=>column?.map(v=>v.group)??[],()=>aircraft?.hit());
+        aircraft.impact=at=>run?.impact(at);
+        run.update(held?0:dt,m,aircraft.eye,dt);
+        if(run.lost&&!ctx.scenePending)retreat(ctx,run.lost);
+      }
     }else if(column)clearConvoy();
     if(ctx.state.track==="police"&&ctx.state.steps.raidCheckpoint===RaidStage.Landed&&!ctx.state.flags.poolScene){
       squad??=raidSquad(ctx);squad.onFoot(dt);

@@ -11,6 +11,7 @@ import {inHouse} from "./clues";
 import {compoundGate,mark} from "./coruja-set";
 import {exhibit} from "./evidence-art";
 import {fetchDog,waitForDog} from "./fetch";
+import {farofa,type DogSound} from "./dog-foley";
 import type {CampaignContext,Point3} from "./types";
 import type {WorldStage} from "./ending-film";
 
@@ -18,6 +19,9 @@ type Mark=[number,number,number];
 const pool=mark(-4.1,-13.7,"Alto da Coruja · pool coping");
 const home=inHouse("Santa Marta · balcony",-.7,5.65);
 const street=lidoKerb;
+// What Farofa is heard doing as each beat of the film opens.
+const dogHeard:Record<string,[DogSound,number][]>={"ransom-pay":[["pant",.35]],"ransom-took":[["pant",.35]],"ransom-handover":[["woof",.6]],
+  "ransom-release":[["barks",.75]],"ransom-embrace":[["yips",.7],["pant",.45]],"ransom-goodbye":[["woof",.55]],"ransom-home":[["pant",.5],["content",.7]]};
 const gateDialogue=new Set(["ransom-offer","ransom-refusal","ransom-took","ransom-door","ransom-speech","ransom-goodbye"]);
 
 function cashBag(){
@@ -156,7 +160,7 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
   return {
     get hour(){return night?21.5:16.25;},
     shot(id,t,speaker,mouth){
-      if(id!==beat){stage(id);beat=id;}
+      if(id!==beat){stage(id);beat=id;for(const [sound,gain] of dogHeard[id]??[])farofa(sound,gain);}
       if(id==="ransom-home"&&casaProps.dog&&!houseDog){
         houseDog=casaProps.dog;houseDogVisible=houseDog.visible;houseDog.visible=false;
       }

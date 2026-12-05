@@ -13,6 +13,7 @@ try{
   await page.routeWebSocket(/ws:.*[?]token=/,()=>{});
   if(blockClips)await page.route("**/film/endings/clips/ransom-*.mp4",route=>route.abort("failed"));
   const errors=[];page.on("pageerror",err=>{errors.push(err.message);console.error(err);});
+  const dogClips=new Set();page.on("request",r=>{const m=r.url().match(/farofa-(\w+)\.ogg/);if(m)dogClips.add(m[1]);});
   await page.addInitScript(()=>{
     window.filmAudio=[];window.scoreProof=[];
     window.Audio=class extends Audio {
@@ -120,7 +121,7 @@ try{
   },{cut,blockClips});
   const enterAndPay=async()=>{
     await useObjective("Ring the bell");
-    await useObjective("Pick up the framed photo",.5);
+    await useObjective("Inspect the framed photo",.5);
     await page.waitForFunction(()=>window.__campaign.ctx.state.clues.includes("C11") && !document.querySelector("#hud[data-cinematic]"));
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),100040);
     await useObjective("Pay Tomé");
@@ -170,6 +171,7 @@ try{
   const visibleSeconds=await page.evaluate(()=>window.visibleSeconds);
   assert.ok(score.some(e=>e.event==="playing"&&e.scene==="ransom-kitchen"),"Score enters on the second black");
   assert.ok(score.some(e=>e.scene==="ransom-home"&&e.time>cut.music.offset+3&&e.volume>0),"The score carries onto the balcony");
+  assert.ok(dogClips.size>=4,"Farofa is heard through the handoff and the film: "+[...dogClips]);
   if(blockClips)assert.equal(videos.length,0,"Missing media must fall back to the matching world shot");
   else for(const s of cut.scenes.filter(s=>s.clip)){
     assert.ok(visibleSeconds[s.id]?.[9],s.id+" presented the last second");
