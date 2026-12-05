@@ -45,7 +45,9 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
       if(drive.car===car){view.capture();view.update(1, drive.sim.gunners[0], undefined, dt); }
       life.update(dt);
       audio.update(drive.car);
-      for (const e of drive.events) {
+      // Only sound the player car's own impacts while they are actually in it; a car left wedged in a crash
+      // state keeps emitting crash/wreck events every frame, which otherwise grinds on after you step out.
+      if (audio.running > 0) for (const e of drive.events) {
         if (e.type === "crash" && e.car === 0) audio.crash(Math.min(1, e.force / (spec.mass * 400)));
         else if (e.type === "break") audio.clatter(0.7);
         else if (e.type === "wreck") audio.crash(0.6);
