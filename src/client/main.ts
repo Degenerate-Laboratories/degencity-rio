@@ -620,7 +620,7 @@ function frame(time: number) {
   last = time;
   const paused=!started || document.hidden || map.open || qaOpen;
   music.mute(paused || !ambience.enabled);
-  if (paused) return;
+  if (paused) { missions?.hushRing(); return; }   // a pause (map / QA / hidden tab) silences any incoming-call ring; it resumes on unpause
   music.duck(!!missions?.inCall || hudView.inCall || el("subtitles").hasChildNodes());
   music.select(scoreCue());
   if(flight){

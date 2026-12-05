@@ -82,7 +82,7 @@ export function campaignCalls(h:Hooks){
   }
   window.addEventListener("keydown",dismiss,true);
   return {get ringing(){return ringing;},get connected(){return connected;},get busy(){return !!(ringing||connected);},
-    present,connect,answer,finish,interrupt,update,cancel,
+    present,connect,answer,finish,interrupt,update,cancel,hush(){silence();pulseIn=0;},
     schedule(id:string){h.state().flags[pending+id]=true;h.save();},
     recall(key:string){for(const flag in h.state().flags){
       if(connected||!flag.startsWith(pending)||!h.state().flags[flag])continue;
