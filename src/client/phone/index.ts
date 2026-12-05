@@ -36,7 +36,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
   // The phone in Léo's pocket: it sits in the corner of the HUD whenever the real one is down. P or a click opens it.
   const dock=element("button","phone-dock"),dockScreen=element("span","pd-screen"),dockTime=element("time"),dockBadge=element("b"),dockKey=element("span","pd-key");
   dock.type="button";dockScreen.append(element("i"),dockTime,element("u"),dockBadge);dock.append(dockScreen,dockKey);
-  dock.onclick=()=>h.toggle();hud.append(dock);
+  dock.onclick=()=>h.toggle();dockBadge.hidden=dock.hidden=true;hud.append(dock);
 
   const free=freshCampaign(),state=()=>h.missions()?.ctx.state??free,book=()=>phoneSave(state());
   let open=false,page:Page="messages",who="Nando",threadBack:Page="messages",callTimer=0,captionTimer=0;
@@ -376,6 +376,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
       lastClock=clock;time.textContent=dockTime.textContent=clock;
       const wallTime=view.querySelector(".ph-wall-time");if(wallTime)wallTime.textContent=clock;
     }
+    dock.hidden=!h.missions()&&!h.isFreeRoam();   // not in the prologue's scenes
     const ringing=!!h.missions()?.menuLabel().startsWith("Answer "),waiting=incoming(),label=ringing?"answer":"phone";
     if(dock.dataset.label!==label){dock.dataset.label=label;dock.classList.toggle("ring",ringing);dockKey.innerHTML="Press <kbd>P</kbd> · "+(ringing?"Answer":"Open phone");dock.setAttribute("aria-label",ringing?"Answer the phone (P)":"Open the phone (P)");}
     if(dockBadge.textContent!==String(waiting||"")){dockBadge.textContent=String(waiting||"");dockBadge.hidden=!waiting;}

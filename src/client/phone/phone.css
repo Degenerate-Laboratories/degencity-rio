@@ -216,6 +216,7 @@
   color:var(--paper);pointer-events:auto;cursor:pointer;transition:opacity .2s,transform .2s;
 }
 .phone-dock:hover:not(:disabled){background:none}
+.phone-dock[hidden],.phone-dock b[hidden]{display:none}
 #phone.up~.phone-dock{opacity:0;transform:translateY(40px);pointer-events:none}
 .phone-dock .pd-screen{
   position:relative;display:grid;align-content:start;justify-items:center;width:78px;height:156px;padding-top:34px;
