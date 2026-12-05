@@ -1122,6 +1122,7 @@ async function boot() {
         lastStars=stars;chaosStars=Math.max(chaosStars,stars);
       },
       down(){
+        dialogueVoice.stop();   // cut any line Léo was speaking (a phone call, mission chatter) the instant he goes down
         // Knocked down: a beat to take it in, then back to the district's start with a clean slate. The hospital
         // bills a tenth of the cash (R$ 100 at least, never more than there is) and every weapon is lost.
         // In Chaos mode the notice carries how long the player lasted, the most stars reached and the best time.
