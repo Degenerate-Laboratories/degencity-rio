@@ -58,6 +58,7 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
       if (peds > 0) audio.thud(Math.min(1.3, 0.75 + peds * 0.12));
     },
     get footprint(){return {...drive.car.spec,height:vehicleHeight(drive.car.spec.id)};},
+    get trauma(){return drive.car.trauma;},
     get pose() { const car=drive.car; return { x: car.pos.x, y: car.pos.y, z: car.pos.z, yaw: car.yaw, vx: car.vel.x, vz: car.vel.z, forwardSpeed: car.vLong }; },
   };
 }

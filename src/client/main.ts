@@ -310,6 +310,7 @@ let gunSeenWait=0;
 // The story's phone in Léo's hand, and what it puts on the Tab wheel.
 let fpPhone:ReturnType<typeof createFpPhone>|undefined,wheelActions:{id:string;name:string;pick():void}[]|undefined;
 let honkWait=2,nearShout=0,aimWait=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
+let prevCruise=false; // to toast when the C cruise/auto-pilot hold flips
 let graphics:ReturnType<typeof createGraphicsPanel>|undefined;
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let fleet:ReturnType<typeof createCityFleet>|undefined;
@@ -688,6 +689,7 @@ function frame(time: number) {
   if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
   citySound.muted=!ambience.enabled||map.open;
   nightGunfire.update(dt,lighting.clock.night,started&&!map.open&&!document.hidden&&ambience.enabled&&!story?.watching&&!missions?.busy);
+  if(controller&&controller.state.cruise!==prevCruise){prevCruise=controller.state.cruise;hudView.toast(prevCruise?`Cruise · ${Math.round(controller.state.speedKmh)} km/h`:"Cruise off");}
   citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
   citySound.party(venues?.party()??raceVenues?.nearVenue?.());
   citySound.sirens(heat?.unitList??[]);citySound.rotor(save.campaign?.flags.convoyRiding?camera.position:chopper?.position);
