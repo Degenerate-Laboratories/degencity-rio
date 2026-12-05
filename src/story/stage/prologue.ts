@@ -3,7 +3,6 @@ import {earnGoodBoy} from "../../client/good-boy";
 // Where the prologue happens: Léo and Luana's house at the top of Santa Marta (src/client/casa.ts) and the lane below
 // it. Places are in the house's own frame (x across the front, +z out over the balcony, the floor at 0) and turned
 // into world metres here.
-import {dawn} from "../../campaign/save";
 import { CastPerson, type Pose as Act } from "../../client/cast-person";
 import { casa, casaProps } from "../../client/interiors";
 import { cityOutput } from "../../client/audio-context";
@@ -25,8 +24,6 @@ const shot = (from: [number, number, number], to: [number, number, number], fov?
 });
 // The player's car, parked out of the way down the hill: the house has no road.
 const car: Pose = { x: -1431.6, z: 3862.5, yaw: 2.746 };
-// The lane under the house, heading downhill.
-const lane: Pose = dawn;
 const DUSK = 18, NIGHT = 23, SMALL_HOURS = 3.2, DAWN = 6.2;
 
 // The cast on their marks. A person is the house's for the scene that put them there and leaves with it. Each has a
@@ -498,16 +495,11 @@ export const prologueStage: Record<string, SceneStage> = {
         beat: () => { for (const person of taken) { person.dispose(); cast.delete(person); } taken = []; } },
     },
   },
-  // Dawn on the lane under the house, Dani beside him. The prologue ends on the goal and hands the city over.
+  // Dawn in the living room, Dani in the open front door. The prologue ends on the goal and hands the city over with
+  // Léo still at home (campaign/save.ts `home` is this mark): Nando rings from the lane and he walks down.
   "0.08": {
-    at: lane, car, hour: DAWN, weather: "cloudy",
-    enter: world => {
-      const dani = new CastPerson("dani", "story", world.scene);
-      dani.face = dani.forced = true;
-      dani.root.position.set(lane.x - .8, world.ground(lane.x - .8, lane.z + .6), lane.z + .6);
-      dani.root.rotation.y = Math.PI - lane.yaw;
-      cast.add(dani);
-    },
+    at: standing(.6, 3.3, Math.atan2(4.15 - .6, 4.4 - 3.3)), car, hour: DAWN, weather: "cloudy",
+    enter: () => { set(true, false)(); put("dani", 4.15, 4.9, Math.PI, "idle", {face:true}); },
     on: {
       "cast:lane": ctx => ctx.wait(.2),
       objective: async (ctx, row) => { ctx.ui.objective(row.strong); await ctx.wait(6); },

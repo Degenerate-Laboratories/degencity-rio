@@ -12,7 +12,7 @@ import {crewAtVans} from "../campaign/rival-places";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
 import {lostTill,stageDoor} from "../campaign/duda-dispatch";
 import {startCampaign} from "../campaign/play";
-import {dawn, deadline, freshCampaign} from "../campaign/save";
+import {dawn, deadline, freshCampaign, home, homeCar} from "../campaign/save";
 import type {Place, ShotAsset} from "../campaign/types";
 import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../campaign/compound";
 import "./preload";
@@ -127,7 +127,7 @@ const phone=createPhone(el("phone"),{
     controller.setActive(!on&&!map.open&&!qaOpen&&!flight&&!missions?.busy&&!missionShot&&!story?.watching);
     if(!on)canvas.focus();
   },
-  openMap,openCheats:()=>{openMap();mapView("cheats");},sound:()=>ambience.enabled,toggleSound:()=>el("sound").click(),
+  toggle:()=>togglePhone(),openMap,openCheats:()=>{openMap();mapView("cheats");el("cheat-code").focus();},sound:()=>ambience.enabled,toggleSound:()=>el("sound").click(),
   weather:()=>lighting.clock,setWeather:w=>lighting.setWeather(w),setHour:h=>lighting.setHour(h),
   caption:subtitle,
 });
@@ -229,7 +229,7 @@ function showArrival(){
   void tile.finally(()=>{if(stopArrival===close)close();});
 }
 function relocate(at:Place,yaw=dawn.yaw,bike=fleet?.bike??save.campaign?.bikePlace){
-  const foot={...at,yaw},car={x:at.x+22,z:at.z+18,yaw};
+  const foot={...at,yaw},car=Math.hypot(at.x-home.x,at.z-home.z)<15?homeCar:{x:at.x+22,z:at.z+18,yaw};   // the house has no road
   storyWorld().moveTo(foot,car);parkBike(bike);showArrival();
 }
 function beginMissions(resuming=false){
@@ -241,7 +241,7 @@ function beginMissions(resuming=false){
     wallet.cash=40;showCash(0);store();
   }
   const state=save.campaign;
-  if(resuming){const last=raidRecovery(state)??state.lastPlace??dawn;relocate(last,last.yaw,state.bikePlace);if(save.stars)heat?.restore(save.stars);}
+  if(resuming){const last=raidRecovery(state)??state.lastPlace??(state.opening==="bike"&&!state.flags.nandoRang?home:dawn);relocate(last,last.yaw,state.bikePlace);if(save.stars)heat?.restore(save.stars);}
   pillion??=openingPassenger(scene,region);
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
@@ -264,7 +264,7 @@ function beginMissions(resuming=false){
     ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
     pause:on=>{controller.setActive(!on&&!map.open&&!missionShot&&!phone.open);if(!on&&!phone.open)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
     restart:keepClues=>{if(qaActive)rewindEntries();const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
-      missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(dawn);parkBike();beginMissions();store();controller.setActive(true);},
+      missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(home,home.yaw);parkBike();beginMissions();store();controller.setActive(true);},
     openPhone:phone.enter,closePhone:phone.close,
     openProgress:()=>{openMap();mapView("quests");},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     mountedRound:(eye,dir,muzzle)=>gun?.mountedRound(eye,dir,muzzle),
@@ -942,7 +942,8 @@ window.addEventListener("keydown",event=>{
     return;
   }
   // Space is the on-foot jump and the driving handbrake, so the step/skip action is Enter in free play; scripted story scenes keep Space.
-  if(event.code!==(story?.quiet?"Space":"Enter"))return;
+  // On foot a tester's Space still steps as it did before the jump (this handler only runs with the playtest code).
+  if(event.code!=="Enter"&&!(event.code==="Space"&&(story?.quiet||controller.state.mode!=="drive")))return;
   if(story?.quiet){if(story.advance())take();return;}
   // The ending film takes its own Space. A menu or the phone wheel waits for a pick.
   if(missions?.busy||hudView.busy||venues?.busy||carShop.busy||(heat?.health??100)<=0)return;
@@ -971,7 +972,7 @@ window.addEventListener("keydown",event=>{
   if(!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
      missions?.busy||missions?.talking||missionShot||hudView.busy||venues?.busy||carShop.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
      (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]"))||
-     event.code!=="Enter")return;
+     event.code!=="Enter"&&!(event.code==="Space"&&controller.state.mode!=="drive"))return;
   const target=travelTarget();
   if(!target)return;
   event.preventDefault();event.stopImmediatePropagation();
