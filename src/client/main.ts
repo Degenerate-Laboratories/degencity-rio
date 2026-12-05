@@ -762,7 +762,8 @@ function campaignMap(){
     button.setAttribute("aria-pressed",String(i===0&&!transitPreview));
     button.onclick=()=>{transitPreview=undefined;l.select();campaignMap();};list.append(button);
   }
-  const stops=missionShot||story?.watching?[]:missions.travelStops();
+  // A regular game rides every trip. The toolazytodrive code brings the stops back.
+  const stops=!travelAssist||missionShot||story?.watching?[]:missions.travelStops();
   for(const [i,at] of stops.entries()){
       const button=document.createElement("button");button.dataset.lead=String(leads.length+i);
       button.textContent="Fast travel · "+at.name;

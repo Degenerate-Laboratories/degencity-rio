@@ -22,12 +22,15 @@ try{
   assert.ok(!(await page.locator("#hint").textContent()).includes("Skip"),"A regular game must not offer a skip.");
   assert.ok(Math.hypot(...(await position()).map((v,i)=>v-from[i]))<15,"Space moved Léo in a regular game.");
   assert.equal(await progress(),before);
-  console.log("Regular game: Space skips nothing.");
+  const stops=async()=>{await page.keyboard.press("KeyM");await page.locator("#map[open]").waitFor();const n=await page.locator("#places button",{hasText:"Fast travel"}).count();await page.keyboard.press("Escape");return n;};
+  assert.equal(await stops(),0,"A regular campaign map must not offer fast travel.");
+  console.log("Regular game: Space skips nothing and the map has no fast travel.");
   // The code: Space makes the trip. A second Space at the objective must not do the job.
   await page.keyboard.press("Slash");await page.keyboard.press("x");
   const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
   await field.fill("toolazytodrive");await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();
   await page.waitForFunction(()=>document.getElementById("hint").textContent.includes("Skip travel"));
+  assert.ok(await stops()>0,"The code should bring the map's fast travel stops back.");
   const start=await progress();
   await page.keyboard.press("Space");await page.waitForFunction(()=>{const {player}=__campaign.ctx,{at}=__campaign.objective();return Math.hypot(player.x-at.x,player.z-at.z)<4;});
   for(let i=0;i<3;i++){await page.keyboard.press("Space");await page.waitForTimeout(400);}

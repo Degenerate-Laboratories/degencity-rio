@@ -33,6 +33,7 @@ try{
   await page.keyboard.press("e");
   await page.getByRole("button",{name:/^I’ll drive/}).click();
   await page.waitForFunction(()=>__controller.state.mode==="drive");
+  await page.waitForTimeout(800); // no key repeats here: a W pressed while the menu closes is cleared with it
   await page.keyboard.down("w");
   await page.waitForFunction(()=>__controller.state.speedKmh>=8);
   await page.keyboard.up("w");await page.keyboard.down("Space");

@@ -9,7 +9,7 @@ const watch=process.argv.includes("--watch");
 mkdirSync(out,{recursive:true});
 // The first matching button is clicked when a menu opens. Anything else takes the first button.
 const picks=[
-  /^I’ll drive/,/^Skip the ride with Nando/,
+  /^I’ll drive/,
   route==="police"?/^Go to the police/:route.startsWith("rival")?/^Talk to the other gang/:/^Work for yourself/,
   /^Kill Tomé/,route==="rival-spare"?/^Spare Tomé/:/^Shove Luana and fire/,
 ];

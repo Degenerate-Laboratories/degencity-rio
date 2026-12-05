@@ -28,7 +28,7 @@ The police track reaches The Yacht, the Santa Marta crew reaches The Chair, and 
 | Stage door | Pick up the drum case on Constante Ramos. The pickup draws two stars. The receiver on Duvivier waits until every star clears. |
 | Last takings | Collect the ticket till on foot. Two Coruja hunters close in. Fight with the supplied sidearm or make a getaway, then return the till to Duda. A knockdown during the ambush sends the till back to the window. |
 
-The four jobs cycle if Léo spends some of the proceeds. Saves with an original stamped parcel still pay at the original address. Once the money is ready, call Tomé, then ride up or meet his driver at the assigned pickup for a twenty-game-minute transfer. The design estimates below predate the timed bike check.
+The four jobs cycle if Léo spends some of the proceeds. Saves with an original stamped parcel still pay at the original address. Once the money is ready, call Tomé, then ride up to the gate. Tomé’s driver no longer gives a lift (2026-12-05): every trip in a regular game is ridden. The design estimates below predate the timed bike check.
 
 
 ## Opening ride and early scouting
@@ -401,7 +401,7 @@ Name-check Ferraz, Pinho, Aurélio, Ícaro Salgueiro, Teo Brandão, Maré Cheia,
 4. **If time runs short, which route is staged cheapest?** Recommended: Route 2 (allies as a flag, a scripted Tomé kill); Routes 3 and 1 get full builds.
 5. **Where is the base?** Alto da Coruja is on Morro da Babilônia in Leme. See section 4.1.
 
-Campaign map fast travel starts after the visor. Selecting a lead unlocks its meeting place. The completed SUV encounter, police muster orders and first warning at Alto da Coruja open further stops. Travel uses the meeting drop-off with Léo’s bike and keeps the current objective. Settings → Cheat codes lists successfully entered codes for reuse on this browser across playthroughs.
+A regular game has no fast travel and no offer to skip a ride (2026-12-05); Léo rides every trip, and the dawn ride with Nando driving plays in real time. The `toolazytodrive` code brings the following stops back to the campaign map. Campaign map fast travel starts after the visor. Selecting a lead unlocks its meeting place. The completed SUV encounter, police muster orders and first warning at Alto da Coruja open further stops. Travel uses the meeting drop-off with Léo’s bike and keeps the current objective. Settings → Cheat codes lists successfully entered codes for reuse on this browser across playthroughs.
 
 ### Campaign score
 

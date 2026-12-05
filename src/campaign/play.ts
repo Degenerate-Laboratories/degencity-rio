@@ -171,13 +171,6 @@ export function startCampaign(h:Hooks) {
     if(!stop)return false;
     pendingHold=undefined;h.dropOff(stop);return true;
   }
-  function meetingRide(track:Track){
-    const at=firstContacts[track];
-    show("Getting to "+at.name,[
-      {label:"Skip the ride with Nando",note:"Arrive with your motorcycle. The meeting is yours to play.",pick(){logDecision(state(),"meetingRide","Ride with Nando");close();h.dropOff(at);}},
-      {label:"Make my own way",pick(){logDecision(state(),"meetingRide","Make my own way");h.write();close();}},
-    ]);
-  }
   function choices(){
     const items=leadChoices();
     if(items.length)show("Choose a lead",items,"Follow a different lead from this phone until you commit at Alto da Coruja.");
@@ -195,7 +188,6 @@ export function startCampaign(h:Hooks) {
           note("Nando · Luana in August",s.messages!["mission:baile"].lines[0]);
           h.write();
         }
-        if(!state().flags.firstMeetingOffered && dist(h.player,openingKerb)<35){state().flags.firstMeetingOffered=true;h.write();meetingRide(t);}
         say("Léo",t==="police"?"The chain has a receipt somewhere. Let's see what the police say.":t==="rival"?"Nando, give me Aurélio's name again. I want to hear what he asks for.":"My bike, my money. Duda first.");}
     }));
   }

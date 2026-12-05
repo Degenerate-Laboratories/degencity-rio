@@ -54,12 +54,14 @@ try {
     assert.equal(await phone.getByRole("button",{name}).isVisible(),true);
   }
   await phone.getByRole("button",{name:/^Go to the police/}).click();
-  await phone.getByRole("button",{name:/^Skip the ride with Nando/}).click();
-  await guided.waitForFunction(()=>__campaign.ctx.state.track==="police"&&__controller.state.mode==="foot"&&__controller.state.z>6000);
+  // The lead is chosen at the kerb and the trip to the station is Léo's to ride: no offer to skip it.
+  await guided.waitForFunction(()=>__campaign.ctx.state.track==="police");
+  assert.equal(await guided.getByRole("button",{name:/Skip the ride/}).count(),0);
   await guided.close();
 
   const manual=await start(/^I’ll drive/);
   const launch=await pose(manual);
+  await manual.waitForTimeout(800); // no key repeats here: a W pressed while the menu closes is cleared with it
   await manual.keyboard.down("w");
   await manual.waitForFunction(from=>__controller.state.speedKmh>14 && Math.hypot(__controller.state.x-from.x,__controller.state.z-from.z)>4,launch);
   await manual.keyboard.up("w");
