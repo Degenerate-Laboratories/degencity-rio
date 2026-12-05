@@ -43,9 +43,10 @@ for (const [id, count] of Object.entries({deadline: 2, ransom: 2, police: 2, "ri
     } else assert.ok(scene.black, `Narration must play entirely over black at ${id} ${line.start}`);
     if (scene.id === "rival-black-months") assert.equal(scene.cards?.[0]?.text, "SIX MONTHS LATER");
     if (scene.id === "rival-black-summer") assert.equal(scene.cards?.[0]?.text, "THE FOLLOWING SUMMER");
-    // The fate cards follow the Narrator's last line; every other card holds through its narration.
-    if (scene.cards?.length && scene.id !== "rival-black-fate") {
-      assert.ok(scene.cards.some(card => scene.start + card.at <= line.start &&
+    // A time card holds through its narration. The LÉO and LUANA fate cards come when the Narrator has finished, or with him.
+    const timeCards = (scene.cards ?? []).filter(card => !/^(LÉO|LUANA)\b/.test(card.text));
+    if (timeCards.length) {
+      assert.ok(timeCards.some(card => scene.start + card.at <= line.start &&
         scene.start + card.at + (card.length ?? 3) >= line.end), scene.id + " card ends during narration");
     }
     const digest = createHash("sha256");
