@@ -7,7 +7,7 @@ import type {CampaignContext, MissionAction} from "./types";
 export function ridgeWarning(){
   let wait=0,elapsed=0,stage=0,set:ReturnType<typeof exhibit>|undefined;
   const release=mark(-30,30.2,"Babilônia · outside the gate");
-  const eligible=(c:CampaignContext)=>!c.state.ending&&!c.state.flags.ridgeCommitted&&!c.state.flags.policeAssault&&!c.state.flags.rivalAssault&&!c.state.flags.ransomPaid&&!c.state.flags.paymentMeeting&&!c.state.flags.ridgeWarned&&!c.state.flags.policeDetained;
+  const eligible=(c:CampaignContext)=>!c.state.ending&&!c.state.flags.ridgeCommitted&&!c.state.flags.policeAssault&&!c.state.flags.rivalAssault&&!c.state.flags.rivalConvoy&&!c.state.flags.ransomPaid&&!c.state.flags.paymentMeeting&&!c.state.flags.ridgeWarned&&!c.state.flags.policeDetained;
   const gates=[compoundGate,eastGate];
   const distance=(c:CampaignContext)=>Math.min(...gates.map(g=>Math.hypot(g.x-c.player.x,g.z-c.player.z)));
   function submit(c:CampaignContext){

@@ -4,7 +4,7 @@ const fiveCrew=["crew-boteco","crew-motoboy","crew-flanelinha","sabia","luz"];
 const sixCrew=[...fiveCrew,"dona-bete"];
 const offDuty:readonly string[]=[];
 export function crewAtVans(state?:CampaignState):readonly string[]{
-  if(state?.track!=="rival"||state.steps.rival!==8||state.flags.rivalClosed||state.ending)return offDuty;
+  if(state?.track!=="rival"||state.steps.rival!==8||state.flags.rivalConvoy||state.flags.rivalClosed||state.ending)return offDuty;
   return state.flags.rivalSix?sixCrew:fiveCrew;
 }
 
