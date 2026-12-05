@@ -77,9 +77,10 @@ try{
     const p=[...__castPeople].find(p=>p.root.userData.rivalClimb&&p.kind==="resident"&&p.health>0&&p.visible);
     const at=p.root.position.clone().add({x:0,y:1,z:0});
     const killed=__injuries.hit(p,at,{x:1,y:0,z:0},3);
-    __campaign.rivalHit(p,at,killed);
+    __campaign.castHit(p,at,killed);
   });
   assert.equal((await state()).steps.rivalResidents??0,0,"grazing a resident counted");
+  await page.getByText("Residents killed 0 / 5",{exact:false}).waitFor();
   await page.evaluate(()=>{
     const c=__campaign.ctx;
     for(const p of __castPeople){
@@ -103,8 +104,8 @@ try{
       if(!p.root.userData.rivalClimb||p.kind!=="resident"||p.health<=0)continue;
       const at=p.root.position.clone().add({x:0,y:1,z:0});
       const killed=__injuries.hit(p,at,{x:1,y:0,z:0},200);
-      __campaign.rivalHit(p,at,killed);
-      __campaign.rivalHit(p,at,__injuries.hit(p,at,{x:1,y:0,z:0},200));
+      __campaign.castHit(p,at,killed);
+      __campaign.castHit(p,at,__injuries.hit(p,at,{x:1,y:0,z:0},200));
     }
   });
   await page.getByRole("dialog",{name:"Aurélio calls it off"}).waitFor();
@@ -135,6 +136,44 @@ try{
   assert.match(await page.evaluate(()=>__campaign.objective().label),/east wicket/i);
   await open("assault");
   assert.ok((await state()).flags.rivalAssault);
+  await page.getByText("Corujas · 70 left",{exact:true}).waitFor();
+
+  await open("rival:climb");
+  await page.evaluate(()=>{__heat.immortal=true;});
+  await page.waitForFunction(()=>__campaign.rivalClimb()?.inspect().residents.length>=4);
+  const joinedFoot=(await state()).recovery.foot;
+  await page.evaluate(()=>{
+    const nearby=[...__castPeople].filter(p=>p.root.userData.rivalClimb&&p.kind==="resident"&&p.health>0);
+    for(const p of nearby.slice(0,4)){
+      const at=p.root.position.clone().add({x:0,y:1,z:0});
+      __campaign.castHit(p,at,__injuries.hit(p,at,{x:1,y:0,z:0},200));
+    }
+  });
+  await page.getByText("Residents killed 4 / 5",{exact:false}).waitFor();
+  for(let i=0;i<24&&!(await state()).flags.rivalAssault;i++){
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(150);
+  }
+  await page.waitForFunction(()=>__rivalFight?.residents.ready);
+  assert.equal((await state()).steps.rivalResidents,4);
+  await page.getByText("Residents killed 4 / 5",{exact:false}).waitFor();
+  await page.getByText("Corujas · 70 left",{exact:true}).waitFor();
+  await page.evaluate(()=>{
+    const c=__campaign.ctx,f=__rivalFight,p=f.residents.people.find(r=>r.p.id.startsWith("bikini-")).p;
+    c.travel(f.eastGate,-Math.PI/2);
+    __campaign.objective().use(c);
+    const at=p.root.position.clone().add({x:0,y:1,z:0});
+    __campaign.castHit(p,at,__injuries.hit(p,at,{x:1,y:0,z:0},200));
+  });
+  await card("Aurélio calls it off");
+  const joinedRetry=await state();
+  restored(joinedRetry,joinedFoot);
+  assert.equal(joinedRetry.steps.rivalResidents,0);
+  assert.equal(joinedRetry.steps.rivalCorujas,70);
+  assert.equal(joinedRetry.steps.rivalPosts,0);
+  assert.ok(joinedRetry.flags.rivalClimbing&&!joinedRetry.flags.rivalAssault&&!joinedRetry.flags.ridgeEast);
+  await page.getByText("Residents killed 0 / 5",{exact:false}).waitFor();
+  await page.getByText(/Corujas · .* left/).waitFor({state:"hidden"});
 
   await open("rival:climb");
   await page.evaluate(()=>{__heat.immortal=true;});

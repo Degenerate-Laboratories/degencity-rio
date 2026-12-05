@@ -1,7 +1,8 @@
 import {mark} from "./coruja-set";
 import {raidMusterStreet} from "./place-names";
-import {Step} from "./police";
 import type { CampaignState, Place } from "./types";
+
+export const enum Step { Report, Search, Cell, Deal, Truck, ListenOne, ListenTwo, Phone, Choice, ReportBack, Muster, Convoy, Assault, Flight, Party, Betrayal }
 
 export const policeStation: Place = { name: "DOPA · Posto 6", x: -739, z: 6412 };
 export const stationDesk: Place = { name: "Ferraz’s desk", x: -741, z: 6414.2 };

@@ -18,7 +18,8 @@ import { courtWeaponNames, firearmSlots, weaponChoices, weapons, type WeaponId }
 import type { TrafficCar } from "../world/traffic";
 import type { Witness } from "./heat";
 import { dimensions } from "../world/traffic-fleet";
-import { stock } from "./venues";
+import {stock} from "../content/city-armory";
+import type {WeaponKit} from "../campaign/types";
 
 export interface GunWorld {
   drive: CityDrive;
@@ -174,7 +175,11 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         act = () => {
           if(!melee)body.applyImpulseAtPoint({x:d.x*(castBody?25:220),y:d.y*25+(castBody?6:40),z:d.z*(castBody?25:220)},point,true);
           if(fallen)world.injuries.hitPed(fallen,point,d,damage,blade,melee?blow:undefined);
-          else if(owner)world.injuries.hit(owner,point,d,damage,blade,melee?blow:undefined);
+          else if(owner){
+            const before=owner.health;
+            const killed=world.injuries.hit(owner,point,d,damage,blade,melee?blow:undefined);
+            if(owner.health<before)world.castHit?.(owner,point,killed);
+          }
         };
       }
     }
@@ -192,7 +197,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         const person=castHit.person,cop=(person.ped?.spawn.look??0)<0,first=!hurtOnce.has(person)||person.health>=100;
         if(!melee)hurtOnce.add(person);
         const health=person.health,killed=world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b);
-        if(person.health!==health)world.castHit?.(person,point,killed);
+        if(person.health<health)world.castHit?.(person,point,killed);
         if(killed){if(!cop&&person.kind!=="coruja")world.mayhem(first?14:6);}
         else if(melee && person.health>0)world.punched?.(person);
         else if(!melee && first && person.health>0 && person.kind!=="coruja")world.mayhem(cop?15:8,cop?"known":"any");
@@ -267,7 +272,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         fx.impact(shot.point,shot.normal,shot.surface);
         if(i===0)audio.impact(shot.surface,shot.point);
         result=shot.surface+" at "+shot.metres.toFixed(1)+" m";shot.act?.();
-        if(!w.blade&&shot.surface!=="body")world.roundImpact?.(shot.point);
+        if(!w.blade)world.roundImpact?.(shot.point);
       }
       // The venue system knows both faces of a partition. Continue once from just beyond it.
       if(id==="marksman" && shot.exit!==undefined) {
@@ -277,7 +282,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         if(beyond.struck){
           fx.impact(beyond.point,beyond.normal,beyond.surface);
           beyond.act?.();
-          if(beyond.surface!=="body")world.roundImpact?.(beyond.point);
+          world.roundImpact?.(beyond.point);
           result+=" → "+beyond.surface+" at "+(start+beyond.metres).toFixed(1)+" m";
         }
         o.addScaledVector(d,-start);
@@ -334,13 +339,14 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     },
     /** Spare magazines for a weapon already owned. */
     buyAmmo(id: WeaponId, mags: number) { const i=slot(id); if(owned.has(i))reserve[i]+=arms[i].magazine*mags; },
+    draw(id:WeaponId){equip(slot(id));},
     owns: (id: WeaponId) => owned.has(slot(id)),
     /** Knocked down: every weapon and round is lost. */
     strip() { landing=-1; equip(0); owned.clear(); owned.add(0); rounds.fill(0); reserve.fill(0); ammo=0; },
     /** What is owned, for the save: each weapon's magazine and spare rounds. */
     kit() { return [...owned].filter(i=>i).map(i=>({ id: arms[i].weapon!, ammo: i===held?ammo:rounds[i], reserve: reserve[i] })); },
     /** Back from the save: unknown ids are skipped, rounds clamped; the player starts with fists out. */
-    restore(kit: { id: string; ammo: number; reserve: number }[]) {
+    restore(kit:WeaponKit) {
       for(const k of kit){const i=slot(k.id as WeaponId);if(i<1)continue;owned.add(i);
         rounds[i]=Math.max(0,Math.min(arms[i].magazine+weapons[arms[i].weapon!].chamber,Math.round(+k.ammo||0)));reserve[i]=Math.max(0,Math.round(+k.reserve||0));}
     },

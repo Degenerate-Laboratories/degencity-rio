@@ -6,12 +6,12 @@ import {bedroomEntry,bedroomStair,landing,RaidStage} from "./raid-checkpoint";
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 import { compoundObjective, photoAction, yardSecured } from "./compound";
-import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
+import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan, Step } from "./police-places";
 import { createPoliceWorld } from "./police-world";
 import { raidMusterNote } from "./place-names";
 
 export const policeMusterMinutes = 24*60 + 17*60 - (6*60+12);
-export const enum Step { Report, Search, Cell, Deal, Truck, ListenOne, ListenTwo, Phone, Choice, ReportBack, Muster, Convoy, Assault, Flight, Party, Betrayal }
+export {Step} from "./police-places";
 const step = (ctx: CampaignContext) => ctx.state.steps.policeStep || Step.Report;
 const trust = (ctx: CampaignContext) => ctx.state.steps.policeTrust || 0;
 

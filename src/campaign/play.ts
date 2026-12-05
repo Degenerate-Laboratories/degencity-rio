@@ -14,7 +14,7 @@ import {campaignMenu, type MenuItem} from "./menu";
 import {incoming, type Ring} from "./dialogue";
 import {createCompound} from "./compound";
 import type {Point3,RadioChannel,RivalRecovery} from "./types";
-import {dropGuards} from "./coruja-crew";
+import {dropGuards,isRivalAssault} from "./coruja-crew";
 import {gondolaActive,gondolaFinale} from "./gondola";
 import {stationExit,muster} from "./police-places";
 import {aurelioBar,tunnel,createRivalRoute} from "./rival";
@@ -102,7 +102,8 @@ export function startCampaign(h:Hooks) {
   };
   const close=()=>menu.close();
   const current=state();
-  if(rivalMission(current)&&!current.rivalRecovery)seedRivalRecovery(current,h.armory?.kit()??[],h.cash(),eastApproach);
+  if(rivalMission(current)&&!current.rivalRecovery)
+    seedRivalRecovery(current,h.armory?.kit()??[],h.cash(),current.lastPlace??eastApproach);
   function rivalRetry(){
     const s=state(),residents=s.steps.rivalResidents>=climbTuning.residents;
     if(!rivalMission(s)||!residents&&!s.steps.rivalRetry)return false;
@@ -431,7 +432,7 @@ export function startCampaign(h:Hooks) {
   /** Playtest: do the marked step without the walk, the hold or the fight. False when there is nothing to do yet. */
   function assist(){
     const s=state();
-    if(s.ending||menu.open||closeFilm||scenePending())return false;
+    if(s.ending||menu.open||closeFilm||closeClip||scenePending())return false;
     if(s.track==="rival"&&rival.assist(ctx))return true;
     if(s.flags.airRaid && !s.flags.airYardClear)return !!s.flags.raidVanHit&&dropGuards(h.player.x,h.player.z,true);
     if(s.opening==="bike"){chooseDriver();return true;}
@@ -444,7 +445,8 @@ export function startCampaign(h:Hooks) {
     queued.length=lines; // the refusal the action just queued
     if(s.steps.safeSeconds!==undefined&&s.steps.safeSeconds<60){s.steps.safeSeconds=60;h.write();return true;}
     // Only a fight is won this way: a wait, such as the convoy reaching the gate, is left to arrive.
-    const fighting=s.flags.policeAssault||s.flags.rivalAssault||(s.track==="rival"&&s.steps.rival===6);
+    if(isRivalAssault(s))return compound.drop();
+    const fighting=s.flags.policeAssault||(s.track==="rival"&&s.steps.rival===6);
     return !!fighting&&dropGuards(h.player.x,h.player.z);
   }
   /** Playtest: answer the phone that is ringing, or cut to the next line. False when nobody is talking. */
@@ -463,17 +465,18 @@ export function startCampaign(h:Hooks) {
     },
     prompt(){const a=nearby();return state().opening==="bike"?undefined:a.length>1?"F · Talk / inspect":a[0]?"F · "+a[0].label:undefined;},
     menuLabel(){return calls.ringing?"Answer "+calls.ringing.who:"Phone & clues";},
-    fired(from:{x:number;y:number;z:number}){const s=state();if(s.opening==="routes"&&s.track&&!s.ending)routesById[s.track].fired?.(ctx,from);},
-    rivalRound(at:Point3){rival.round(at);},
+    fired(from:{x:number;y:number;z:number}){const s=state();if(s.opening==="routes"&&s.track&&!s.ending){compound.fired?.(ctx,from);routesById[s.track].fired?.(ctx,from);}},
+    roundImpact(at:Point3){rival.round(at);},
     rivalBlast(at:Point3){return rival.blast(ctx,at);},
-    rivalHit(person:CastPerson,at:Point3,killed:boolean){
-      if(!rivalMission(state()))return;
-      rival.castHit(person);
+    castHit(person:CastPerson,at:Point3,killed:boolean){
+      if(!rivalMission(state())||closeClip)return;
+      rival.castHit(person);compound.castHit(person,at,killed);
       if(killed&&person.kind==="resident")residentDown(ctx,at);
     },
     rivalDown(){
       if(!rivalMission(state()))return false;
-      state().steps.rivalRetry=1;h.write();return rivalRetry();
+      if(!state().steps.rivalRetry){state().steps.rivalRetry=1;h.write();}
+      return rivalRetry();
     },
     ...(import.meta.env.DEV?{rivalClimb:rival.inspectClimb}:{}),
     get ridingCableLine(){return gondolaActive(ctx);},

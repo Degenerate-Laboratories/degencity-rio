@@ -7,6 +7,7 @@ import {region} from "../world/regional";
 import {dimensions} from "../world/traffic-fleet";
 import {exhibit} from "./evidence-art";
 import {barricade,burntCar,raidLauncher,raidRocket} from "./raid-art";
+import {rivalTuning} from "./coruja-crew";
 import {raidEffects} from "./raid-fx";
 import type {CampaignContext,CampaignState,MissionAction,Point3,WeaponKit} from "./types";
 
@@ -116,14 +117,20 @@ export function saveRivalRecovery(s:CampaignState,kit:WeaponKit,cash:number,at:M
   s.rivalRecovery={foot:foot?snap:rivalRecovery?.foot??snap,last:snap};
 }
 
-// A prepared or older east-stair save has no original van inventory to recover.
+export function resetRivalClimb(s:CampaignState){
+  for(const key of ["ridgeEast","ridgeFront","gateCrushed","ridgeCommitted","ridgeCaptured","ridgeNoiseOff","ridgeSafe",
+    "gondolaChase","gondolaDone","rivalAssault","rivalAlarm","luanaFree","farofaFree","poolPhotoTaken","tomeKey","poolScene"])
+    delete s.flags[key];
+  for(const key of Object.keys(s.steps))if(/^(morro:|ridge-|safeSeconds|poolOutcome|rivalClimb|rivalCompoundStop|rivalRetry)/.test(key))delete s.steps[key];
+  delete s.rivalPeople;delete s.rivalGuards;
+  Object.assign(s.steps,{rival:9,rivalResidents:0,rivalCorujas:rivalTuning.crew,rivalPosts:0});
+  s.flags.rivalClimbing=true;
+}
+
+// A prepared or older save uses its current inventory for the synthetic foot checkpoint.
 export function seedRivalRecovery(s:CampaignState,kit:WeaponKit,cash:number,last:Mark){
   const {marks,guides,stops}=rivalMap(),foot=structuredClone(s);
-  for(const key of Object.keys(foot.flags)){
-    if(/^ridge|^gondola|^(rivalAssault|luanaFree|farofaFree|poolPhotoTaken|tomeKey|poolScene)$/.test(key))delete foot.flags[key];
-  }
-  for(const key of Object.keys(foot.steps))if(/^(morro:|ridge-|safeSeconds|poolOutcome|rivalClimb|rivalRetry)/.test(key))delete foot.steps[key];
-  foot.steps.rival=9;foot.steps.rivalResidents=0;foot.flags.rivalClimbing=true;
+  resetRivalClimb(foot);
   saveRivalRecovery(foot,kit,cash,marks[0],true);
   s.rivalRecovery=foot.rivalRecovery;
   const stop=s.steps.rivalClimbStop??0;

@@ -3,7 +3,8 @@ import {barCounter,barParking} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
 import {savedEnding} from "./ending-cuts";
 import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-names";
-import type { CampaignState } from "./types";
+import type { CampaignState, ResidentState, RivalGuardState } from "./types";
+import {weapons} from "../gyms/combat/weapons";
 
 export const dawn = {x:-1444.4,z:3429.18,yaw:.46,name:"Rua Oswaldo Seabra"};
 export const posto = {x:-580,z:6262,name:"Posto 6"};
@@ -22,6 +23,17 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   const entries=(n:unknown)=>Object.entries(n&&typeof n==="object"?n:{});
   for(const [k,b] of entries(v.flags))if(typeof b==="boolean")s.flags[k]=b;
   for(const [k,b] of entries(v.steps))if(typeof b==="number"&&Number.isFinite(b))s.steps[k]=b;
+  if(s.track==="rival"&&s.flags.rivalAssault){
+    const people=(p:ResidentState[]|undefined)=>Array.isArray(p)?p.slice(0,31).filter(r=>r&&[r.x,r.z,r.yaw,r.health].every(Number.isFinite))
+      .map(r=>({x:r.x,z:r.z,yaw:r.yaw,health:Math.max(0,Math.min(100,r.health)),sheltered:!!r.sheltered})):[];
+    s.rivalPeople=people(v.rivalPeople);
+    if(Array.isArray(v.rivalGuards))s.rivalGuards=v.rivalGuards.slice(0,18).filter((g:RivalGuardState)=>
+      g&&typeof g.key==="string"&&[g.x,g.y,g.z,g.yaw,g.health].every(Number.isFinite)&&g.health>0)
+      .map(({key,x,y,z,yaw,health})=>({key,x,y,z,yaw,health:Math.min(100,health)}));
+    // Older compound saves counted wounds. Start the shared kill count at zero for those saves.
+    if(s.steps.rivalResidentHits!==undefined)delete s.steps.rivalResidents;
+    delete s.steps.rivalResidentHits;delete s.flags.rivalAssaultFailed;
+  }
   if(s.track==="police"&&s.flags.convoyRiding&&Array.isArray(v.raidRadio)){
     s.raidRadio=v.raidRadio.filter(line=>line&&typeof line.who==="string"&&typeof line.text==="string"&&
       (line.channel==="POLICE"||line.channel==="CORUJAS"));
@@ -63,7 +75,7 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
       if(!snap||!Number.isFinite(snap.cash)||!Array.isArray(snap.kit))return;
       const campaign=readCampaign(snap.campaign,true);
       if(campaign?.track!=="rival"||!campaign.lastPlace)return;
-      const kit=snap.kit.filter(k=>k&&typeof k.id==="string"&&Number.isFinite(k.ammo)&&Number.isFinite(k.reserve));
+      const kit=snap.kit.filter(k=>k&&Object.hasOwn(weapons,k.id)&&Number.isFinite(k.ammo)&&Number.isFinite(k.reserve));
       return {campaign,cash:snap.cash,kit};
     };
     const foot=checkpoint(v.rivalRecovery?.foot),last=checkpoint(v.rivalRecovery?.last);

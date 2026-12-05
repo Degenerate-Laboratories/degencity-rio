@@ -1,5 +1,6 @@
 import {playGallery} from "./story-gallery";
 import {raidRecovery,RaidStage} from "../campaign/raid-checkpoint";
+import {isRivalAssault,rivalLeft} from "../campaign/coruja-crew";
 import {aurelioBar,nearBoteco} from "../campaign/rival-places";
 import {kerbParking,rivalParking} from "../campaign/motorcycle-parking";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
@@ -218,6 +219,7 @@ function beginMissions(resuming=false){
   }
   const state=save.campaign;
   if(resuming){const last=raidRecovery(state)??state.lastPlace??dawn;relocate(last,last.yaw,state.bikePlace);if(save.stars)heat?.restore(save.stars);}
+  if(isRivalAssault(state)&&rivalLeft(state)>0)gun?.draw("sidearm");
   pillion??=openingPassenger(scene,region);
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
@@ -255,7 +257,7 @@ function beginMissions(resuming=false){
     shout:(at,kind)=>citySound.shout(at,kind,"morro"),
     blastPerson:(person,at,dir)=>{injuries?.hit(person,at,dir,200);},
     recoverRival:snapshot=>{
-      weaponDrops?.clear();cashDrops?.clear();chopper?.clear();
+      injuries?.clear();weaponDrops?.clear();cashDrops?.clear();chopper?.clear();
       swapSave({...save.snapshot(),...snapshot,stars:0});
     },
     mountedRound:(eye,dir,muzzle)=>gun?.mountedRound(eye,dir,muzzle),
@@ -571,6 +573,7 @@ function scoreCue(){
     return s.flags.airRaid && s.steps.raidWaves>0 && !s.flags.airYardClear ? "raid-relief" : "raid-flight";
   }
   if(story?.quiet || missionShot || (missions?.busy && !missions.inCall))return;
+  if(s&&rivalMission(s))return !s.flags.rivalAssault||!s.flags.ridgeEast?"rival-climb":rivalLeft(s)>0?"rival-yard":undefined;
   if(s && s.minutes>=deadline-60 && s.minutes<deadline && !s.flags.ransomPaid && !s.flags.ridgeCommitted)return "last-hour";
   if(s?.flags.ridgeCommitted || s?.flags.rivalAssault || heat?.stars)return;
   const {x,z}=controller.state;
@@ -1057,13 +1060,11 @@ async function boot() {
   performance.mark("boot:before-gun");
   if(drive && injuries)gun=await createCityGun(scene,camera,canvas,{drive:drive.city,injuries,traffic,wreck:drive.life.wreck,boom:at=>{
     if(missions?.rivalBlast(at))return;
-    const residents=rivalMission(save.campaign)?[...people].filter(p=>p.kind==="resident"&&p.health>0):[];
-    const killed=injuries?.blast(at);
-    for(const p of residents)if(p.health<=0)missions?.rivalHit(p,at,true);
+    const killed=injuries?.blast(at,(p,here,down)=>missions?.castHit(p,here,down));
     drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);return killed;
   },solid:carBlocked,wallSpan:(ax,az,bx,bz)=>venues?.rooms.wallSpan(ax,az,bx,bz),magnify:value=>controller?.magnify(value),ground:groundHeight,
     mayhem:(n,who)=>{if(!rivalMission(save.campaign))heat?.report(n,who);},muted:()=>!ambience.enabled,
-    roundImpact:at=>missions?.rivalRound(at),castHit:(p,at,killed)=>missions?.rivalHit(p,at,killed),
+    roundImpact:at=>missions?.roundImpact(at),castHit:(p,at,killed)=>missions?.castHit(p,at,killed),
     air:chopper,fired:at=>{
       missions?.fired(at);
       roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");if(!rivalMission(save.campaign))heat?.gunfire(at);},

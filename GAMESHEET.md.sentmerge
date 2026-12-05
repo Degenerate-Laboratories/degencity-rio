@@ -1,0 +1,135 @@
+# DegenCity Rio
+
+**Playable campaign · Léo has until 22:00 on Day 2 to find Luana and Farofa.** Play resumes the apartment or city campaign from this browser’s checkpoint.
+In the apartment, every pickup is saved.
+Play the video game to bring Luana home immediately, or pet Farofa for the **Good Boy** achievement.
+At dawn Léo mounts his motorcycle on Rua Oswaldo Seabra.
+Either friend can drive to the visor at the first bend.
+That clue opens the three leads, with an optional ride straight to the first meeting.
+On the phone the player chooses a lead, reads Notes and calls contacts.
+[Campaign handoff](docs/CAMPAIGN-GAMEPLAN.md)
+
+**Quest progression.** Open **M → Quest progression** to follow the apartment, all three leads, optional evidence and five endings.
+The QA console can enable Space travel and clickable replay points in a per-tab copy of the campaign.
+The outline shows the active choice and alternatives already tested.
+**Save game** and **Load game** on the map keep and restore copies of the game in this browser.
+The `playtest` code starts the game again at dawn, past the accepted prologue: Space does each step, V and Z mark it working or broken, and the same map tab is the checklist of every scene, mission and ending.
+[Playtest and checklist](docs/PLAYTEST.md) · [Campaign testing](docs/CAMPAIGN-GAMEPLAN.md#qa-console)
+
+**Santa Marta prologue home · built 2026-12-01.** The game opens on a camera coming in over the favela at blue hour to Léo and Luana's four-room house and its balcony over the bay ([src/client/casa.ts](src/client/casa.ts)); tidying is optional and Farofa the dog has his corner.
+Léo answers Luana's call in first person at the rail, the Tab wheel offers things to do (phone, pet Farofa, a game on the TV, a quick shower), and every prologue line is voiced (owner-picked ElevenLabs voices).
+Os Corujas take Luana **and Farofa**; their boss Tomé is the main antagonist (heavy, bald, gold chains, an owl-print shirt).
+Dialogue scenes play in the engine as talking heads: the speakers' mouths follow their recordings, heads turn to whoever speaks, and each line has its camera ([docs/STORY.md](docs/STORY.md)).
+When Léo opens the bag, Luana is rinsing in the shower.
+She emerges in an ivory towel wearing the heavy gold chain.
+Two action beats (the door, the drag-off) are clips made from in-game frames (`public/film/cutscenes/`).
+Cold on 20 Mbps the opening shot is up at 15.8 s (was 20.4 s); under 10 s needs the street deck split by tile and the cars and gun built after the shot starts.
+See the [home brief](docs/CAMPAIGN-HOME-HANDOFF.md).
+
+Enter on Rua Joaquim Silva facing Lapa’s red stairway.
+The white Arcos da Lapa and its passing yellow bonde are a short walk north.
+Walk the first tiled flights toward Santa Teresa, explore Santa Marta’s mapped pedestrian lanes, or take a compact hatchback along Copacabana.
+Marina da Glória, a fictional hillside party estate and the public Santos Dumont forecourt give a writer distinct places to stage later scenes.
+
+**Ending sequences in editorial review.** Four route tabs cover the deadline, open-world ransom, rival and police outcomes.
+Sparing Tomé takes Léo and Farofa home to Santa Marta.
+Luana stays at the party with Tomé.
+If Léo fires, Aurélio pledges both crews to him.
+Six months later Léo takes his friends’ share.
+By the following summer Luana dresses at the mirror and Farofa whimpers beside the empty chair cushion.
+The campaign row below describes the playable version.
+[Final cut drafts](docs/CAMPAIGN-GAMEPLAN.md#proposed-final-cuts-for-editorial-review)
+
+| Decision | Current direction |
+| --- | --- |
+| World | A connected 9.3 km × 9.3 km Rio selection with a Lapa extension for the full aqueduct and public plaza.
+Keep the recognizable landmarks, street network and coastline.
+Where source geometry conflicts, give the player a continuous street, clear sidewalk and credible shore.
+The six detailed districts share this geometry with the connecting city.
+M offers a regional map, driving routes and fast travel to the districts, race starts, beach, arches and the five money venues.
+|
+| Play loop | Walk or drive between sights, share breakable roads with moving traffic, visit the beach and yacht, or restart at an arrival point.
+Wrecking the street earns stars; police, a fire engine, an armoured unit, a tank and from three stars a helicopter answer, and you lose them by staying out of sight.
+A day passes in 24 minutes, with changing weather.
+|
+| Money loop | Start with R$ 100 and bare hands.
+Box or rob people for cash (most fight back, with real boxing motion on both sides), pick up the green stacks the fallen drop and the guns of armed ones (a gun or its rounds), buy guns at Armaria Tiro Certo, run timed deliveries for Gerente Duda at Farol do Lido on the Lido beachfront, and lose stars at Pintura Rápida Copa once out of sight.
+Three venues are rooms you walk into: Farol do Lido sells a prato feito, Boate Vênus on Av.
+Atlântica takes tips at its stage and Clube Órion in Arpoador pours a dose at its bar; inside, the stars do not clear and the helicopter cannot see you, and police and brawlers follow through the door.
+Knocked down, the hospital takes a tenth of the cash (R$ 100 at least) and every weapon.
+Cash is fictional.
+A soft account in the browser (a random key in localStorage, no server, no login) keeps the cash, weapons and rounds between visits and into rooms; New game on the map starts over.
+|
+| Campaign | Morro da Babilônia uses mapped residential buildings.
+Alto da Coruja sits within that neighborhood.
+The finale and ending cameras reuse its gate, helipad, pool, upper house and office.
+It has a walkable upper bedroom for Tomé and Luana overlooking its pool courtyard.
+Exterior stairs join the bedroom to the yard.
+At DOPA Posto 6, Léo tells Ferraz the story at the glazed counter and gives Pinho a statement in the interview room, where Pinho plants a packet on him during the search (a clip).
+Three hours later Léo meets Coronel Bastos at the cell bars, where Bastos introduces himself as the raid commander and offers him the march job.
+Three playable leads after Posto 6.
+On the police lead Léo rides in the helicopter door above the six-vehicle column.
+Bastos commands over police radio, and Léo patches the march recorder into the Corujas’ channel.
+The mounted Batuque is his from the moment the helicopter is over the column, and the fight runs the whole 1.2 km to the gate.
+Coruja crews with yellow marks break cover along the Leme streets and at every corner of the morro.
+Their launcher men work on the tank and the patrol cars, and residents without marks share the same lanes.
+The raid is called off when the tank burns or when six residents are hit, and starts again from the muster, the foot of the morro or halfway up.
+Parked cars blow up, the tank shells the walls behind each crew and the column leaves burning wrecks and breached walls behind it.
+Once the tank flattens the gate, Léo turns the gun on four yard posts and one relief crew.
+Eight officers dismount from the vans and fight across the yard below the helicopter.
+After landing, Léo follows Pinho’s squad to the exterior bedroom stair and climbs to the upper room.
+Boarding, the foot of the morro, the halfway bend, the breached gate, landing, the bedroom approach and the completed confrontation each have a recovery point.
+On the helipad, Pinho cuffs Léo, Tomé pays Ferraz, Bastos leaves with the folder and Luana kisses Tomé.
+The ending cuts from Léo and Farofa in the DOPA cell to the couple on the yacht at Marina da Glória.
+Léo meets Aurélio at his boteco on Rua Jupira in Santa Marta and returns there for the blue ledger.
+In Copa he collects Luz’s lunch tins at Farol do Lido, feeds the couriers at a calçadão kiosk, tests Sabiá’s radio on Nossa Senhora and checks Bete’s raffle tickets on Aires Saldanha.
+<<<<<<< /var/folders/7j/sqyjkcqx24b0s4qv9dbs0yx80000gn/T/tmp5a36mbax/ours
+At Bete’s loading bay, Valmir sells the Lapa stock against a R$ 25,000 bar tab before the Day 2 vans depart at 20:00.
+Léo follows Aurélio’s crew from the foot of Morro da Babilônia up the road and around the compound to the east wicket.
+Coruja gunmen, launchers, parked cars and fleeing residents share the route.
+A knockdown restores the last recovery point and its kit.
+Five residents killed by Léo send the assault back to the foot with its starting kit.
+=======
+Her loading bay is the crew’s night muster.
+At the rival assault Léo arrives with his sidearm drawn and 95 rounds.
+He opens the east wicket, frees Farofa and clears all 70 Corujas.
+Relief comes in small groups from the compound and its approaches.
+Residents and Aurélio’s stair crew take shelter when the shooting starts.
+Three residents hit sends Léo back to the latest recovery point.
+>>>>>>> /var/folders/7j/sqyjkcqx24b0s4qv9dbs0yx80000gn/T/tmp5a36mbax/theirs
+Both leads meet Tomé, Luana and Farofa in the upper bedroom.
+Pinho takes Tomé into custody there on the police lead.
+With Aurélio’s crew, Léo chooses to fire or walk away with Farofa.
+The rival aftermath plays in the world.
+On the independent campaign lead, Duda pays R$ 25,000 each for a timed bell delivery, Beto’s short order, a drum case under police attention and a till claimed by Tomé’s crew.
+Tomé lets Léo through the gate to the bedroom stair before payment.
+All three routes can inspect the framed August photo on the bedroom wall.
+Paying R$ 100,000 back at the bell ends the independent lead.
+At 22:00 on Day 2, an uncommitted Léo faces Tomé at Quiosque da Volta.
+The cut returns to his Santa Marta home in a flash of memory, then to the blast that kills him.
+Farofa stays in the run at Alto da Coruja.
+Luana wears the chain at Tomé’s pool.
+The ransom film moves from the Farol kerb to the compound gate, the pool party and Léo’s Santa Marta balcony.
+The campaign has no cable-car scenes.
+The original Act I is available on the development server.
+[Missions, clues and endings](docs/CAMPAIGN-GAMEPLAN.md) |
+| Feel | Aim for a convincing street-level Rio, responsive racing-style handling and readable character reactions.
+Tune vehicle handling and combat movement in their own gyms.
+|
+| Characters | Nine creator-supplied cast sheets support the character pipeline and review.
+The review Zoo lists the whole cast, with Léo’s sheet and each person’s production step.
+Meshy and Blender prepare production candidates for VRM.
+Each cutscene waits for its featured characters to load before it reveals them or starts dialogue.
+Accepted dialogue, captions and Claire curves ship locally by chapter.
+|
+| Entry | The standalone game opens with a brief content notice, one Play Campaign action and a rotating gallery drawn from the current campaign.
+Completed endings add art that survives New Game.
+Each ending closes with short credits and a scored gallery.
+Desktop browser, local static game, WebGPU with WebGL 2 fallback.
+|
+| Future online | Public join/create, no login.
+Each player brings their own locally saved cash and weapons; what lies on the street and jobs under way belong to the room visit.
+The current world milestone runs solo.
+|
+
+[Endings bible](docs/ENDINGS.md) · [World build and handoff](docs/WORLD.md) · [Character pipeline](docs/CHARACTER-PIPELINE.md) · [Voice recording](docs/VOICE-RECORDING.md)

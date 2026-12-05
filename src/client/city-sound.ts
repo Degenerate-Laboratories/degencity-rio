@@ -14,7 +14,7 @@ const sirenVoice: Record<string, [number, number, number, OscillatorType]> = {
 
 export function createCitySound() {
   let ctx: AudioContext | undefined, master: GainNode | undefined, noise: AudioBuffer | undefined;
-  let listener = { x: 0, z: 0, yaw: 0 }, lastShout = 0;
+  let listener = { x: 0, z: 0, yaw: 0 }, lastShout = 0, lastMorroShout = 0;
   const sirens: { osc: OscillatorNode; lfo: OscillatorNode; depth: GainNode; gain: GainNode; pan: StereoPannerNode; type: string }[] = [];
   let rotor: { gain: GainNode; pan: StereoPannerNode } | undefined;
   // The takeover party's soundsystem: a kick-and-bass loop scheduled a beat ahead and placed like the sirens are.
@@ -180,13 +180,14 @@ export function createCitySound() {
       });
       burst(listener, 10, 0.12, 3800, 0.22, "bandpass"); burst(listener, 10, 0.1, 5200, 0.16, "highpass", 0.08);
     },
-    /** Someone shouts. At most one voice at a time, and not more than about one a second. */
+    /** Someone shouts. The morro can layer voices, about three starts a second. */
     shout(at: Spot, kind: Shout, group: ShoutGroup = kind === "cop" ? "police" : "street") {
       if (this.muted || !ctx || !master) return;
       const clips = recorded[group]?.[kind]?.length ? recorded[group]![kind]! : group==="morro"?[]:recorded.street?.[kind] ?? [];
       const { level, side } = place(at, 45), now = performance.now();
-      if (!clips.length || level < 0.05 || now - lastShout < 1100) return;
-      lastShout = now;
+      const morro=group==="morro";
+      if (!clips.length || level < 0.05 || now - (morro?lastMorroShout:lastShout) < (morro?330:1100)) return;
+      if(morro)lastMorroShout=now;else lastShout=now;
       const source = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
       source.buffer = clips[Math.floor(Math.random() * clips.length)]; source.playbackRate.value = 0.95 + Math.random() * 0.1;
       gain.gain.value = Math.min(1, 0.35 + level); pan.pan.value = side;

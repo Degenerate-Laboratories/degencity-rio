@@ -13,6 +13,7 @@ import {aurelioBar, rivalArrival, rivalMusterMinutes, tunnel} from "./rival";
 import {rivalMap,seedRivalRecovery} from "./rival-climb";
 import {compoundGate, tableArrival, terrace, vault, kennel, annex} from "./coruja-set";
 import {compoundGuardKeys} from "./compound";
+import {rivalTuning} from "./coruja-crew";
 import {fetchCorner} from "./fetch";
 import {policeMusterMinutes, Step as PoliceStep} from "./police";
 import type {Place,Track} from "./types";
@@ -64,13 +65,18 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       campaign.clues.push("C8");
       campaign.minutes=step===8?rivalMusterMinutes-60:rivalMusterMinutes;
     }
-    if(step===9){campaign.flags.rivalAssault=true;arm();}
+    if(step===9){
+      const ammo=weapons.sidearm.magazine;
+      campaign.flags.rivalAssault=true;
+      kit=[...kit.filter(item=>item?.id!=="sidearm"),{id:"sidearm",ammo,reserve:rivalTuning.rounds-ammo}];
+    }
   }
   function arm(){
     if(!kit.some(item=>item?.id==="sidearm"))kit=[...kit,{id:"sidearm",ammo:weapons.sidearm.magazine,reserve:80}];
   }
   function clearYard(){
     for(const key of compoundGuardKeys)campaign.steps[key]=0;
+    if(campaign.track==="rival")campaign.steps.rivalCorujas=0;
     Object.assign(campaign.flags,{ridgeCommitted:true,tomeKey:true,ridgeNoiseOff:true});
   }
   function collectedPhoto(){
@@ -141,11 +147,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "rival:kennel":case "rival:yard":case "rival:boss":case "rival:annex":
       rival(id==="rival:boss"?bedroomMeet:id==="rival:annex"?poolDoor:kennel,9);
       Object.assign(campaign.flags,{ridgeCommitted:true,ridgeEast:true,farofaFree:id!=="rival:kennel"});
-      if(id==="rival:boss"||id==="rival:annex"){
-        for(const name of ["bell","cars","yard","hall"])campaign.steps["ridge-"+name]=0;
-        collectedPhoto();
-      }
-      if(id==="rival:annex")clearYard();
+      if(id==="rival:boss"||id==="rival:annex"){clearYard();collectedPhoto();}
       break;
     case "rival:face":case "rival:decision":
       rival(bedroomMeet,9);clearYard();collectedPhoto();
@@ -218,6 +220,6 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   if((campaign.flags.rivalAssault||campaign.flags.policeAssault)&&Math.hypot(at.x-terrace.x,at.z-terrace.z)<45)
     campaign.bikePlace={x:compoundGate.x+2.4,z:compoundGate.z+4,yaw:0};
   if(!campaign.ending&&(campaign.flags.rivalClimbing||campaign.flags.rivalAssault))
-    seedRivalRecovery(campaign,kit,cash,campaign.flags.rivalClimbing?at:rivalArrival);
+    seedRivalRecovery(campaign,kit,cash,at);
   return {campaign:{...campaign,lastPlace:at},cash,kit};
 }

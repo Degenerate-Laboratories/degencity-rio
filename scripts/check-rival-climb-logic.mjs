@@ -11,7 +11,7 @@ const result=await build({
     resolveId(id){if(id==="virtual:climb-logic")return "\0"+id;},
     load(id){
       if(id==="\0virtual:climb-logic")return `
-        export {roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery} from "/src/campaign/rival-climb.ts";
+        export {roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery,seedRivalRecovery} from "/src/campaign/rival-climb.ts";
         export {readCampaign,freshCampaign} from "/src/campaign/save.ts";
       `;
     },
@@ -23,7 +23,7 @@ const code=chunk.code.replaceAll(/(from\s*|import\s*)["'](three[^"']*)["']/g,(_,
 let logic;
 try{logic=await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));}
 catch(error){throw new Error("Could not load the climb checks: "+error.message.slice(0,240));}
-const {roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery,readCampaign,freshCampaign}=logic;
+const {roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery,seedRivalRecovery,readCampaign,freshCampaign}=logic;
 const bend=roadLine([{x:0,z:0},{x:0,z:10},{x:0,z:10},{x:10,z:10}]);
 assert.equal(bend.length,20);
 assert.deepEqual(bend.nearest({x:4,z:9}),{m:14,off:1});
@@ -63,5 +63,24 @@ assert.equal(copy.rivalRecovery.last.campaign.steps["morro:0:0"],0);
 assert.equal(copy.rivalRecovery.last.campaign.steps.rivalClimbStop,1);
 assert.equal(copy.rivalRecovery.last.kit[0].reserve,3);
 assert.equal(copy.rivalRecovery.last.cash,500);
+const yard={...freshCampaign(),opening:"routes",track:"rival",flags:{rivalAssault:true,ridgeEast:true,farofaFree:true},
+  steps:{rival:9,rivalResidents:4,rivalCorujas:35,rivalPosts:9,rivalCompoundStop:2,"morro:0:0":0},
+  rivalGuards:[{key:"ridge-tower",x:1,y:2,z:3,yaw:4,health:66}],
+  rivalPeople:[{x:2,z:3,yaw:4,health:0,sheltered:true}]};
+seedRivalRecovery(yard,kit,500,marks[3]);
+yard.steps.rivalCorujas=20;yard.rivalGuards[0].health=1;yard.rivalPeople[0].x=7;
+const {foot,last}=readCampaign(JSON.parse(JSON.stringify(yard))).rivalRecovery;
+assert.equal(foot.campaign.steps.rivalCorujas,70);
+assert.equal(foot.campaign.steps.rivalPosts,0);
+assert.equal(foot.campaign.steps.rivalResidents,0);
+assert.equal(foot.campaign.steps["morro:0:0"],undefined);
+assert.equal(foot.campaign.rivalPeople,undefined);
+assert.equal(foot.campaign.rivalGuards,undefined);
+assert.ok(foot.campaign.flags.rivalClimbing&&!foot.campaign.flags.ridgeEast&&!foot.campaign.flags.farofaFree);
+assert.equal(last.campaign.steps.rivalCorujas,35);
+assert.equal(last.campaign.steps.rivalPosts,9);
+assert.equal(last.campaign.steps.rivalResidents,4);
+assert.equal(last.campaign.rivalGuards[0].health,66);
+assert.deepEqual(last.campaign.rivalPeople[0],{x:2,z:3,yaw:4,health:0,sheltered:true});
 state.track="police";state.steps.rivalResidents=0;residentDown(ctx,at);assert.equal(state.steps.rivalResidents,0);
-console.log(`rival climb logic ok · ${top.toFixed(1)} m road · ${(path.length-top).toFixed(1)} m lane · ${sites.length} sites · recovery and five-resident limit`);
+console.log(`rival climb logic ok · ${top.toFixed(1)} m road · ${(path.length-top).toFixed(1)} m lane · ${sites.length} sites · climb and compound recovery · five-resident limit`);

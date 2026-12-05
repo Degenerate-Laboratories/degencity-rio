@@ -1,15 +1,17 @@
 // Shared by the playable campaign routes. Positions are city metres, as in the map.
 import type { Scene } from "three/webgpu";
-export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
-export type {EndingCutId as Ending} from "./ending-film";
+import type { WeaponId } from "../gyms/combat/weapons";
 import type {WorldStage,EndingCutId as Ending} from "./ending-film";
-import type {WeaponId} from "../gyms/combat/weapons";
 import type {Shout} from "../content/city-dialogue";
+export type {EndingCutId as Ending} from "./ending-film";
+export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
 export type RadioChannel = "POLICE" | "CORUJAS";
 export type Point3 = {x:number;y:number;z:number};
 export type Track = "police" | "rival" | "money";
 export type ShotAsset = () => "ready" | "loading" | "failed";
 export type WeaponKit = {id:string;ammo:number;reserve:number}[];
+export type ResidentState={x:number;z:number;yaw:number;health:number;sheltered:boolean};
+export type RivalGuardState={key:string;x:number;y:number;z:number;yaw:number;health:number};
 export type RivalRecovery = {campaign:Omit<CampaignState,"rivalRecovery">;cash:number;kit:WeaponKit};
 export interface CampaignState {
   rivalRecovery?:{foot:RivalRecovery;last:RivalRecovery};
@@ -26,6 +28,8 @@ export interface CampaignState {
   messages?: Record<string,{who:string;subject:string;lines:string[]}>;
   bikePlace?: {x:number;z:number;yaw:number};
   lastPlace?: Place & {yaw:number};
+  rivalPeople?:ResidentState[];
+  rivalGuards?:RivalGuardState[];
 }
 export interface CampaignContext {
   state: CampaignState;

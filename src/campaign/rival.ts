@@ -6,8 +6,8 @@ import {eastApproach} from "../world/coruja-site";
 import {tableArrival} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
-import { compoundObjective, photoAction, dinner, yardSecured } from "./compound";
-import { makeGuard,clearGuards } from "./coruja-crew";
+import { compoundObjective, photoAction, dinner } from "./compound";
+import { makeGuard,clearGuards,rivalLeft } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place, Point3 } from "./types";
 
 import {crewAtVans,aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
@@ -16,8 +16,8 @@ import {exhibit} from "./evidence-art";
 import {rivalScenes} from "./rival-scenes";
 import {beteSite,copaErrandNote,kitchen,lidoKerb,lunchQueue,printer,radio,vanMusterNote,vans,workplaceMark} from "../world/copa-workplaces";
 import {seatLift,boreYaw,besideLining,tunnelMark,driverDoor,driverSeat,riderPosts,stalledSUV,tunnel} from "./rival-ambush";
-import {climbTuning,rivalClimb,rivalMap,saveRivalRecovery} from "./rival-climb";
-import {stock} from "../client/venues";
+import {climbTuning,rivalClimb,rivalMap,resetRivalClimb,saveRivalRecovery} from "./rival-climb";
+import {ammoPrice,stock} from "../content/city-armory";
 
 export {aurelioBar,tunnel};
 // Campaign starts Day 1 at 06:12.
@@ -92,7 +92,7 @@ export function createRivalRoute() {
       ...stock.flatMap(({id,name,price})=>{
         const owned=gun.owns(id);
         if(owned&&id==="knife")return [];
-        const cost=owned?Math.round(price*.012)*10:price;
+        const cost=owned?ammoPrice(price):price;
         return [{label:`${name}${owned?" · 2 magazines":""} · ${money(cost)}`,pick(){
           const fromTab=Math.min(cost,c.state.steps.rivalVanTab??climbTuning.tab);
           if(cost>fromTab&&!c.spend(cost-fromTab)){c.notice("You’re short on cash.");shop(c);return;}
@@ -105,7 +105,7 @@ export function createRivalRoute() {
       {label:"Leave the van",pick(){}},
     ],`Bar tab ${money(tab)} left · ${money(c.cash())} cash`);
   }
-  const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&(yardSecured(c.state.steps)||c.state.flags.tomeKey));
+  const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&rivalLeft(c.state)===0);
   const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
@@ -113,7 +113,7 @@ export function createRivalRoute() {
     if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
     logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
     const s=ctx.state,foot=rivalMap().marks[0];
-    s.minutes=rivalMusterMinutes;s.flags.rivalClimbing=true;s.steps.rivalResidents=0;
+    s.minutes=rivalMusterMinutes;resetRivalClimb(s);
     delete s.flags.corujasPinned;delete s.steps.trackedClue;
     if(!ctx.armory?.kit().length)ctx.arm?.();
     for(const ally of allies.splice(0))ally.dispose();
