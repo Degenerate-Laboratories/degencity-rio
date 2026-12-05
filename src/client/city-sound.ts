@@ -75,6 +75,9 @@ export function createCitySound() {
       rotor = { gain, pan };
       void loadVoices(ctx);
     },
+    /** Silence every city sound at once — sirens, party, rotor and any one-shots all route through the master.
+     *  For a pause: the next listen() on an unpaused frame restores the level. */
+    hush() { if (master && ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.05); },
     /** Each frame: where the camera is and which way it faces. */
     listen(x: number, z: number, yaw: number) {
       listener = { x, z, yaw };
