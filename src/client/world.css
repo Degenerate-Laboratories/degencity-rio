@@ -86,6 +86,7 @@ dialog::backdrop{background:#090807b3}
 #controls-panel dt kbd{margin:0 .15em .15em 0}
 #controls-panel dd{margin:0}
 #controls-panel a,#credits-panel a{color:var(--gold);overflow-wrap:anywhere}
+.world-credits{margin-top:.5rem;max-height:46vh;overflow:auto;font-size:.74rem;line-height:1.5;opacity:.82;overflow-wrap:anywhere}
 
 #hud{position:absolute;inset:0;pointer-events:none}
 .hud-feed{position:absolute;top:24px;left:24px;display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;max-width:min(44vw,28rem)}
@@ -138,7 +139,9 @@ dialog::backdrop{background:#090807b3}
 @keyframes in{from{opacity:0;transform:translateX(-14px)}}
 #hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#ff4f6daa);transition:opacity .45s}
 #speedo{position:absolute;right:136px;bottom:26px;width:132px}
-#speedo .dial{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--panel) 78%,transparent 80% 100%),conic-gradient(from 225deg,var(--gold) calc(var(--v,0)*270deg),var(--line) 0 270deg,transparent 0)}
+#speedo em{display:block;text-align:center;margin-bottom:6px;font:400 .82rem/1.2 var(--display);color:var(--gold);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:.7px #000;paint-order:stroke fill;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+#speedo em:empty{display:none}
+#speedo .dial{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,color-mix(in srgb,var(--panel) 55%,transparent) 78%,transparent 80% 100%),conic-gradient(from 225deg,color-mix(in srgb,var(--gold) 80%,transparent) calc(var(--v,0)*270deg),color-mix(in srgb,var(--line) 55%,transparent) 0 270deg,transparent 0)}
 #speedo b{font:400 2.5rem/1 var(--display)}
 #speedo span{font:400 .75rem/1.3 var(--display);color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
 #speedo i{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font:400 .9rem/1 var(--display);color:var(--gold)}
@@ -183,6 +186,34 @@ dialog::backdrop{background:#090807b3}
 .flight-controls,.playtest-note{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--panel);color:var(--paper);border-left:3px solid var(--gold);padding:.5rem .85rem;text-align:center;pointer-events:none}
 .flight-controls{bottom:1.4rem}
 .playtest-note{top:4.2rem;z-index:60;font-size:.95rem}
+/* Helicopter HUD: instrument readouts over a grouped controls strip. */
+.heli-hud{position:fixed;left:50%;bottom:1.1rem;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;color:var(--paper);z-index:55}
+.heli-wrap{display:flex;gap:14px;align-items:flex-end}
+.heli-inst{display:flex;flex-direction:column;align-items:center;gap:6px;padding:.5rem .7rem;background:color-mix(in srgb,var(--panel) 72%,transparent);border:1px solid var(--line);border-top:2px solid var(--gold);min-width:118px}
+.heli-ctl{display:flex;flex-direction:column;align-items:center;gap:.15rem;font:400 .68rem/1.4 var(--body);color:var(--muted)}
+.heli-ctl span{display:inline-flex;align-items:center;gap:.25rem;white-space:nowrap}
+.heli-ctl kbd,.heli-foot kbd{margin:0}
+.alt-gauge{position:relative;display:grid;place-items:center;width:84px;height:92px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 30%,transparent);overflow:hidden}
+.alt-fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,color-mix(in srgb,var(--gold) 55%,transparent),color-mix(in srgb,var(--gold) 12%,transparent));transition:height .12s linear}
+.alt-gauge b{position:relative;font:400 1.7rem/1 var(--display);font-variant-numeric:tabular-nums}
+.alt-gauge small{position:relative}
+.alt-gauge small,.cmp small,.alt-vs small{font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.alt-vs{display:flex;align-items:baseline;gap:.3rem}
+.alt-vs i{font-style:normal;font-size:.85rem;color:var(--muted)}
+.alt-vs i[data-dir=up]{color:#56d364}
+.alt-vs i[data-dir=down]{color:var(--pink)}
+.alt-vs b{font:400 1rem/1 var(--display);font-variant-numeric:tabular-nums}
+.cmp{display:flex;flex-direction:column;align-items:center;gap:2px}
+.cmp svg{width:84px;height:84px}
+.cmp-ring{fill:color-mix(in srgb,var(--ink) 30%,transparent);stroke:var(--line);stroke-width:2}
+.cmp text{fill:var(--muted);font:400 11px/1 var(--display);text-anchor:middle;dominant-baseline:middle}
+.cmp-n{fill:var(--gold)}
+.cmp-arrow{fill:var(--gold)}
+.cmp b{font:400 1.2rem/1 var(--display);font-variant-numeric:tabular-nums}
+.heli-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem .8rem;padding:.3rem .7rem;background:color-mix(in srgb,var(--panel) 58%,transparent);border:1px solid var(--line);font:400 .72rem/1.4 var(--body);color:var(--muted)}
+.heli-foot span{display:inline-flex;align-items:center;gap:.28rem;white-space:nowrap}
+.heli-hint{margin:0;color:var(--gold);font:400 .82rem/1.3 var(--body)}
+.heli-hint[hidden]{display:none}
 
 @media(max-width:650px){
   #map{width:calc(100% - 24px);height:calc(100dvh - 32px);box-shadow:4px 4px var(--pink)}

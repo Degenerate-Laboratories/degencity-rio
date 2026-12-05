@@ -74,7 +74,9 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     if(current.skin){
       const c=current.car,p=current.skin,rot=c.body.rotation();
       rotation.setFromQuaternion(quat.set(rot.x,rot.y,rot.z,rot.w));
-      Object.assign(p,{x:c.pos.x,y:c.pos.y-.5,z:c.pos.z,yaw:c.yaw,pitch:-rotation.x,roll:-rotation.z,
+      // A car's body leans out of a turn; a bike leans into it — the opposite roll. (Rider and bike share this one value.)
+      const twoWheel=p.type==="bike"||bikeModels.has(p.type);
+      Object.assign(p,{x:c.pos.x,y:c.pos.y-.5,z:c.pos.z,yaw:c.yaw,pitch:-rotation.x,roll:twoWheel?rotation.z:-rotation.z,
         braking:c.brakeLight>.1,reversing:c.vLong< -0.5&&c.input.brake>0.3,steer:c.steer,wheelAngle:c.wheels[0].spin});
     }
     // Every owned car with a detailed body keeps its CarView (race-car.ts) while driven, parked or left behind, so it is
