@@ -260,6 +260,37 @@
   color: #fff9ed;
 }
 
+.copa-zoo-source-filter {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+}
+
+.copa-zoo-source-filter[hidden] {
+  display: none;
+}
+
+.copa-zoo-source-filter button {
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--zoo-line);
+  border-radius: 0.2rem;
+  padding: 0.3rem 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.copa-zoo-source-filter button:hover {
+  border-color: var(--zoo-accent);
+}
+
+.copa-zoo-source-filter button[aria-pressed="true"] {
+  background: var(--zoo-accent);
+  border-color: var(--zoo-accent);
+  color: #fff9ed;
+}
+
 .copa-zoo-assets {
   display: grid;
   gap: 0.35rem;
@@ -376,6 +407,106 @@
   border-radius: 50%;
   background: var(--zoo-accent);
   box-shadow: 0 0 0 1px var(--zoo-accent);
+}
+
+.copa-zoo-engine {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.copa-zoo-engine[hidden] {
+  display: none;
+}
+
+.copa-zoo-engine-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.copa-zoo-engine-head label,
+.copa-zoo-engine-row label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.copa-zoo-engine select {
+  font: inherit;
+  padding: 0.2rem 0.3rem;
+}
+
+.copa-zoo-engine output {
+  color: var(--zoo-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.copa-zoo-engine-row {
+  display: flex;
+  flex-direction: column;
+}
+
+.copa-zoo-engine input[type="range"] {
+  appearance: none;
+  background: var(--zoo-line);
+  border-radius: 1rem;
+  width: 100%;
+  height: 0.3rem;
+  margin: 0.35rem 0 0.1rem;
+  cursor: pointer;
+}
+
+.copa-zoo-engine input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--zoo-paper);
+  border-radius: 50%;
+  background: var(--zoo-accent);
+  box-shadow: 0 0 0 1px var(--zoo-accent);
+}
+
+.copa-zoo-engine input[type="range"]::-moz-range-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--zoo-paper);
+  border-radius: 50%;
+  background: var(--zoo-accent);
+  box-shadow: 0 0 0 1px var(--zoo-accent);
+}
+
+.copa-zoo-engine-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+
+.copa-zoo-engine button {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--zoo-line);
+  border-radius: 0.4rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.copa-zoo-engine button:hover {
+  border-color: var(--zoo-accent);
+}
+
+.copa-zoo-engine [data-engine-play] {
+  background: var(--zoo-accent);
+  color: var(--zoo-paper);
+  border-color: var(--zoo-accent);
 }
 
 .copa-zoo-ticks {
