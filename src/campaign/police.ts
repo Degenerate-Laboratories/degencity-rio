@@ -78,7 +78,7 @@ export function createPoliceRoute(): MissionRoute {
     }
     if(m>gate*.45&&!f.convoyRadio){
       f.convoyRadio=true;
-      c.say("Coronel Bastos","Column, this is Bastos. Hold fire until the tank opens the gate.","POLICE");
+      c.say("Coronel Bastos","Column, this is Bastos. Guns free. Keep them off my tank until it opens that gate.","POLICE");
       c.say("Ferraz","I’ve got the window seat in the first van. Save me the walk up those stairs.","POLICE");
       c.say("Van driver","Both vans with you, Coronel. I’ve got Pinho in the mirror.","POLICE");
     }

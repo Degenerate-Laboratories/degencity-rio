@@ -1,0 +1,373 @@
+// The column's run from Leme up Morro da Babilônia to the compound gate, fought from the helicopter door.
+// Coruja crews hold the corners: riflemen fire on the helicopter, and men with rocket launchers work on the tank.
+// Residents are in the same lanes. Léo loses the run if the tank burns or if he hits too many residents.
+// All numbers here are game tuning for the fictional raid.
+import * as T from "three/webgpu";
+import {CastPerson,civilianId} from "../client/cast-person";
+import {exhibit} from "./evidence-art";
+import {raidEffects} from "./raid-fx";
+import type {CampaignContext,Point3} from "./types";
+
+type Path={length:number;gate:number;at(d:number):{x:number;z:number;yaw:number}};
+type Spot={x:number;z:number};
+export const runTuning={
+  /** Where the first crew waits, and where the lanes of the morro begin, in metres along the route. */
+  firstContact:395,foot:850,halfway:1030,
+  /** Metres between crews on the Leme streets and on the morro. */
+  streetGap:58,morroGap:24,
+  /** Column speed in metres per second. */
+  streetSpeed:9,morroSpeed:5.2,
+  /** What one rocket takes off the tank's armour, of 100. */
+  rocket:7,
+  /** Rockets a patrol car takes. */
+  escort:2,
+  /** Residents Léo may hit before Bastos calls the raid off. */
+  residents:6,
+  /** A crew opens fire once it can see the tank this close, and gives up this far behind it. */
+  engage:70,behind:42,
+};
+const gangSkins=["coruja-rider","coruja-young","coruja-big","coruja-rider","coruja-young","coruja-lieutenant"];
+const carPaint=[0xb8433a,0x3f6a8f,0xd8d2c4,0x2f3b34,0xd9a441,0x6d6f73,0x8a2f52];
+const markerShape=new T.ConeGeometry(.36,.62,4).rotateZ(Math.PI);
+const markerInk=new T.MeshBasicMaterial({color:0xffcf71,toneMapped:false}),alarmInk=new T.MeshBasicMaterial({color:0xff5a2a,toneMapped:false});
+const tubeShape=new T.CylinderGeometry(.055,.075,1.25,8).rotateX(Math.PI/2),tubeInk=new T.MeshStandardMaterial({color:0x3d4a35,roughness:.7});
+const rocketShape=new T.ConeGeometry(.09,.7,8).rotateX(Math.PI/2),rocketInk=new T.MeshBasicMaterial({color:0xffe2a6,toneMapped:false});
+const charred=new T.MeshStandardMaterial({color:0x17140f,roughness:1});
+
+type Gang={p:CastPerson;marker:T.Mesh;tube?:T.Mesh;rpg:boolean;wait:number;aiming:number;dead:boolean;spot:Spot;out:number;moving:boolean};
+type Resident={p:CastPerson;home:Spot;along:Spot;walk:number;turn:number;scared:number;down:boolean};
+type Car={art:ReturnType<typeof exhibit>;at:T.Vector3;health:number;blown:boolean;lift:number;vy:number;roll:number;spin:number;fuse:number};
+type Site={m:number;index:number;gang:Gang[];residents:Resident[];cars:Car[];built:boolean;shelled:number;seen:boolean;look:number};
+type Rocket={mesh:T.Mesh;p:T.Vector3;v:T.Vector3;target:number;miss?:T.Vector3;smoke:number;life:number};
+
+export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],shake:()=>void){
+  const fx=raidEffects(ctx.scene),t=runTuning,steps=ctx.state.steps,flags=ctx.state.flags;
+  const sites:Site[]=[],rockets:Rocket[]=[],wrecked=new Set<number>(),escortHealth=new Map<number,number>();
+  const blocked=(x:number,z:number,r=.35)=>!!ctx.streetBlocked?.(x,z,r);
+  // A fixed scatter per site, so a restart meets the same ambush.
+  let seed=1;
+  const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+  const pick=(a:number,b:number)=>a+rnd()*(b-a);
+  // Crews wait a little past each corner and at even gaps between.
+  {
+    const marks:number[]=[];
+    let last=path.at(t.firstContact).yaw;
+    for(let m=t.firstContact;m<path.gate-30;m+=4){
+      const yaw=path.at(m).yaw,turn=Math.abs(Math.atan2(Math.sin(yaw-last),Math.cos(yaw-last)));
+      if(turn>.55)marks.push(m+9);
+      last=yaw;
+    }
+    for(let m=t.firstContact;m<path.gate-30;m+=m<t.foot?t.streetGap:t.morroGap)marks.push(m);
+    marks.sort((a,b)=>a-b);
+    let previous=-99;
+    for(const m of marks)if(m-previous>=13&&m<path.gate-26){sites.push({m,index:sites.length,gang:[],residents:[],cars:[],built:false,shelled:0,seen:false,look:0});previous=m;}
+  }
+  /** A clear place beside the road at `m`: `side` -1 or 1, as far out as `reach` if the building line allows. */
+  function beside(m:number,side:number,reach:number):Spot|undefined{
+    const p=path.at(m),rx=Math.cos(p.yaw)*side,rz=-Math.sin(p.yaw)*side;
+    let clear=0;
+    for(let k=2.6;k<=reach+1;k+=.5){if(blocked(p.x+rx*k,p.z+rz*k,.4))break;clear=k;}
+    const out=Math.min(reach,clear-.6);
+    return out>=2.6?{x:p.x+rx*out,z:p.z+rz*out}:undefined;
+  }
+  /** The wall behind a roadside spot: the first blocked point going out from the road. */
+  function wall(m:number,side:number){
+    const p=path.at(m),rx=Math.cos(p.yaw)*side,rz=-Math.sin(p.yaw)*side;
+    for(let k=3;k<26;k+=.4)if(blocked(p.x+rx*k,p.z+rz*k,.2))return {x:p.x+rx*k,z:p.z+rz*k,normal:{x:-rx,z:-rz}};
+  }
+  function build(site:Site){
+    site.built=true;seed=site.index*7919+17;
+    const morro=site.m>=t.foot,crew=morro?4+Math.floor(rnd()*3):2+Math.floor(rnd()*2),launchers=morro?1+Math.floor(rnd()*2):site.index%2;
+    for(let i=0;i<crew;i++){
+      const at=beside(site.m+pick(-7,7),i%2?1:-1,pick(3.2,7.5))??beside(site.m+pick(-7,7),i%2?-1:1,pick(3.2,7.5));
+      if(!at)continue;
+      const rpg=i<launchers,p=new CastPerson(gangSkins[(site.index+i)%gangSkins.length],"coruja",ctx.scene,site.index*13+i*5+1);
+      // He waits out of sight against the wall behind his spot and breaks cover when the tank comes into the street.
+      const road=path.at(site.m),ox=at.x-road.x,oz=at.z-road.z,o=Math.hypot(ox,oz)||1;
+      let door=at;
+      for(let k=1;k<=7;k+=.5){const x=at.x+ox/o*k,z=at.z+oz/o*k;if(blocked(x,z,.35))break;door={x,z};}
+      p.root.position.set(door.x,ctx.ground(door.x,door.z),door.z);p.root.visible=false;p.gesture="rifleAim";
+      const marker=new T.Mesh(markerShape,markerInk);marker.name="raid-marker";marker.position.y=2.7;marker.visible=false;p.root.add(marker);
+      let tube:T.Mesh|undefined;
+      if(rpg){tube=new T.Mesh(tubeShape,tubeInk);tube.position.set(.2,1.52,.12);p.root.add(tube);}
+      site.gang.push({p,marker,tube,rpg,wait:rpg?pick(.5,1.5):pick(.4,1.6),aiming:0,dead:false,spot:at,out:rpg?pick(.4,2.8):pick(0,1.8),moving:true});
+    }
+    const neighbours=morro?3+Math.floor(rnd()*2):1+Math.floor(rnd()*2);
+    for(let i=0;i<neighbours;i++){
+      const along=site.m+pick(-13,13),at=beside(along,rnd()<.5?1:-1,pick(3,6.5));
+      // Nobody stands in a crew's line: a resident keeps a few metres from every gunman.
+      if(!at||site.gang.some(g=>Math.hypot(g.p.root.position.x-at.x,g.p.root.position.z-at.z)<3.6))continue;
+      const p=new CastPerson(civilianId(site.index*31+i*17+3),"resident",ctx.scene,site.index*11+i*3+2);
+      const yaw=path.at(along).yaw;
+      p.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);p.root.rotation.y=yaw+pick(-2,2);
+      site.residents.push({p,home:at,along:{x:Math.sin(yaw),z:Math.cos(yaw)},walk:rnd()<.5?pick(2,5):0,turn:pick(0,6),scared:0,down:false});
+    }
+    for(let n=morro?1:2;n>0;n--){
+      const side=rnd()<.5?1:-1,at=beside(site.m+pick(-9,9),side,3.4);
+      if(at&&!site.residents.some(r=>Math.hypot(r.home.x-at.x,r.home.z-at.z)<2.5)&&!site.cars.some(c=>Math.hypot(c.at.x-at.x,c.at.z-at.z)<5.5)){
+        const art=exhibit(),kind=(["hatch","sedan","van"] as const)[Math.floor(rnd()*3)];
+        art.vehicle(kind,carPaint[Math.floor(rnd()*carPaint.length)]);
+        const pos=new T.Vector3(at.x,ctx.ground(at.x,at.z),at.z);
+        art.root.position.copy(pos);art.root.rotation.y=path.at(site.m).yaw+(rnd()<.5?Math.PI:0);ctx.scene.add(art.root);
+        site.cars.push({art,at:pos,health:16,blown:false,lift:0,vy:0,roll:0,spin:0,fuse:0});
+      }
+    }
+  }
+  function clear(site:Site){
+    for(const g of site.gang)g.p.dispose();
+    for(const r of site.residents)r.p.dispose();
+    for(const c of site.cars)c.art.dispose();
+    site.gang.length=site.residents.length=site.cars.length=0;
+  }
+  let hurt=steps.raidResidents??0,failed:"tank"|"residents"|undefined,since=0,kills=0;
+  const armour=()=>steps.raidTank??100;
+  function fail(reason:"tank"|"residents"){
+    if(failed)return;
+    failed=reason;since=0;
+    if(reason==="tank"){
+      const tank=column()[0];
+      if(tank){const at=tank.position.clone();at.y+=1.4;fx.explode(at,2,tank.position.y);fx.burn(at,90,1.8);char(tank);ctx.blastFx?.(at,true);}
+    }
+  }
+  function char(vehicle:T.Object3D){
+    vehicle.traverse(o=>{const mesh=o as T.Mesh;if(mesh.isMesh&&mesh.name!=="raid-marker")mesh.material=charred;});
+  }
+  function resident(count:number,at:Point3){
+    if(!count||failed)return;
+    hurt+=count;steps.raidResidents=hurt;
+    for(const s of sites)for(const r of s.residents)if(Math.hypot(r.home.x-at.x,r.home.z-at.z)<40)r.scared=Math.max(r.scared,9);
+    ctx.notice(hurt>=t.residents?"Too many residents hit":"Resident hit · "+hurt+" of "+t.residents);
+    if(!flags.raidResidentLine){flags.raidResidentLine=true;ctx.say("Pinho","That was a resident, Léo! Yellow marks only!","POLICE");}
+    ctx.save();
+    if(hurt>=t.residents)fail("residents");
+  }
+  /** Something blows up at `at`. `mine` is Léo's doing: residents caught in it count against him. */
+  function blast(at:Point3,size:number,mine:boolean,ground=ctx.ground(at.x,at.z)){
+    fx.explode(at,size,ground);ctx.blastFx?.(at,size>1.2);
+    const reach=4.2*size;
+    for(const s of sites){
+      if(!s.built)continue;
+      for(const g of s.gang)if(!g.dead&&Math.hypot(g.p.root.position.x-at.x,g.p.root.position.z-at.z)<reach)g.p.health=0;
+      let caught=0;
+      for(const r of s.residents){
+        const d=Math.hypot(r.p.root.position.x-at.x,r.p.root.position.z-at.z);
+        if(d<40)r.scared=Math.max(r.scared,10);
+        if(mine&&!r.down&&d<reach*.8){r.p.health=0;caught++;}
+      }
+      resident(caught,at);
+      for(const c of s.cars)if(!c.blown&&c.at.distanceTo(at as T.Vector3)<reach+1.5)c.fuse=c.fuse||.28+Math.random()*.3;
+    }
+  }
+  function blow(car:Car,mine:boolean){
+    car.blown=true;car.vy=7.5;car.spin=(Math.random()-.5)*3.4;
+    char(car.art.root);
+    const at={x:car.at.x,y:car.at.y+.8,z:car.at.z};
+    blast(at,1.6,mine,car.at.y);fx.burn(at,75,1.25);
+  }
+  function wreckEscort(i:number){
+    const v=column()[i];
+    if(!v||wrecked.has(i))return;
+    wrecked.add(i);char(v);
+    const at={x:v.position.x,y:v.position.y+.8,z:v.position.z};
+    blast(at,1.6,false,v.position.y);fx.burn(at,80,1.3);
+    // Thrown to the kerb, so the cars behind have a way past.
+    for(const side of [1,-1]){
+      const x=v.position.x+Math.cos(v.rotation.y)*side*3.4,z=v.position.z-Math.sin(v.rotation.y)*side*3.4;
+      if(!blocked(x,z,1)){v.position.x=x;v.position.z=z;v.rotation.y+=side*.7;v.rotation.z=.16*side;break;}
+    }
+    ctx.notice("Patrol car lost");
+    if(!flags.raidEscortLine){flags.raidEscortLine=true;ctx.say("Pinho","We just lost a car! Léo, the rockets!","POLICE");}
+  }
+  function struck(i:number,at:T.Vector3){
+    blast(at,.9,false);shake();
+    if(i===0){
+      const left=Math.max(0,armour()-t.rocket);
+      steps.raidTank=left;
+      if(left<=50&&!flags.raidTankHalf){flags.raidTankHalf=true;ctx.say("Tank driver","Rockets on the hull. Armour’s at half.","POLICE");}
+      if(left<=22&&!flags.raidTankLow){flags.raidTankLow=true;ctx.say("Tank driver","One more and we burn! Get them off me!","POLICE");}
+      ctx.save();
+      if(left<=0)fail("tank");
+    }else if(i>=4){
+      const left=(escortHealth.get(i)??t.escort)-1;escortHealth.set(i,left);
+      if(left<=0)wreckEscort(i);
+    }
+  }
+  const aim=new T.Vector3(),from=new T.Vector3(),to=new T.Vector3();
+  function target(i:number,out:T.Vector3){
+    const v=column()[i]??column()[0];
+    return out.copy(v.position).setY(v.position.y+(i?1.1:1.7));
+  }
+  function launch(g:Gang){
+    const at=g.p.root.position,escorts=[4,5].filter(i=>!wrecked.has(i)&&column()[i]);
+    const i=escorts.length&&Math.random()<.24?escorts[Math.floor(Math.random()*escorts.length)]:0;
+    const mesh=new T.Mesh(rocketShape,rocketInk);ctx.scene.add(mesh);
+    const r:Rocket={mesh,p:new T.Vector3(at.x,at.y+1.55,at.z),v:new T.Vector3(),target:i,smoke:0,life:5};
+    target(i,aim);
+    if(Math.random()>.8){
+      // A miss goes long and lands in the street behind.
+      r.miss=aim.clone().add(new T.Vector3((Math.random()-.5)*14,0,(Math.random()-.5)*14));r.miss.y=ctx.ground(r.miss.x,r.miss.z)+.3;
+    }
+    r.v.copy(r.miss??aim).sub(r.p).normalize().multiplyScalar(36);
+    rockets.push(r);
+    fx.muzzle({x:at.x,y:at.y+1.55,z:at.z},{x:-r.v.x/36,y:.1,z:-r.v.z/36},.8); // back-blast
+    ctx.incoming?.({x:at.x,y:at.y+1.55,z:at.z},{x:r.p.x+r.v.x*.2,y:r.p.y+r.v.y*.2,z:r.p.z+r.v.z*.2});
+    if(!flags.raidRocketLine){flags.raidRocketLine=true;ctx.say("Tank driver","Rocket! They’ve got launchers on the corners!","POLICE");}
+  }
+  let cannon=3.5,recoil=0;
+  /** The tank answers the nearest crew ahead with its main gun and opens the wall behind them. */
+  function shell(m:number){
+    const tank=column()[0];
+    const site=sites.find(s=>s.seen&&s.m>m+16&&s.shelled<3&&s.gang.some(g=>!g.dead));
+    if(!tank||!site)return false;
+    const side=(site.shelled+site.index)%2?1:-1,hit=wall(site.m+(Math.random()-.5)*9,side)??wall(site.m,-side);
+    if(!hit)return false;
+    site.shelled++;
+    const yaw=tank.rotation.y;
+    from.set(tank.position.x+Math.sin(yaw)*4.6,tank.position.y+2.25,tank.position.z+Math.cos(yaw)*4.6);
+    to.set(hit.x,ctx.ground(hit.x+hit.normal.x*1.5,hit.z+hit.normal.z*1.5)+1.75,hit.z);
+    const d=to.clone().sub(from).normalize();
+    fx.muzzle(from,d,1.5);ctx.incoming?.(from,to);recoil=.35;
+    fx.breach(to,hit.normal,3.1+Math.random()*.9);
+    blast({x:to.x+hit.normal.x*.8,y:to.y,z:to.z+hit.normal.z*.8},1,false,to.y-1.75);
+    if(Math.random()<.4)fx.burn({x:to.x+hit.normal.x,y:to.y-1.6,z:to.z+hit.normal.z},45,.8);
+    return true;
+  }
+  const hud=document.createElement("div");hud.className="raid-run";hud.hidden=true;
+  const tankLabel=document.createElement("span"),tankMeter=document.createElement("meter"),homes=document.createElement("span");
+  tankMeter.min=0;tankMeter.max=100;tankMeter.low=30;tankMeter.high=60;tankMeter.optimum=100;tankMeter.setAttribute("aria-label","Tank armour");
+  tankLabel.textContent="Tank";hud.append(tankLabel,tankMeter,homes);document.body.append(hud);
+  let live=0,launchers=0;
+  /** `m` is how far the tank's nose has come; `eye` is the door gun. `dt` is 0 while a scene holds the column. */
+  function update(dt:number,m:number,eye:Point3,frame:number){
+    fx.update(frame,ctx.ground);
+    if(failed){since+=frame;return;}
+    // Two places to start again from: the foot of the morro and halfway up it. The tank is whole at each.
+    if(m>=t.foot&&(steps.raidRunFrom??0)<t.foot-30){
+      steps.raidRunFrom=t.foot-30;ctx.say("Pilot","Morro ahead. They’ll be on every corner.","POLICE");ctx.save();
+    }
+    if(m>=t.halfway+12&&(steps.raidRunFrom??0)<t.halfway&&armour()>0){steps.raidRunFrom=t.halfway;ctx.save();}
+    const fighting=m<path.gate-10;
+    live=launchers=0;
+    for(const site of sites){
+      const ahead=site.m-m;
+      if(!site.built){if(ahead<135&&ahead>-t.behind&&fighting)build(site);else continue;}
+      if(ahead<-150){if(site.gang.length||site.cars.length||site.residents.length)clear(site);continue;}
+      // A crew round a corner starts its clock when the tank comes into its street, not before.
+      if(!site.seen&&ahead<t.engage&&(site.look-=frame)<=0){
+        site.look=.25;
+        const a=path.at(site.m),b=path.at(m),span=Math.hypot(a.x-b.x,a.z-b.z);
+        site.seen=true;
+        for(let d=4;d<span-4;d+=2.5)if(blocked(a.x+(b.x-a.x)*d/span,a.z+(b.z-a.z)*d/span,.2)){site.seen=false;break;}
+      }
+      const engaged=fighting&&site.seen&&ahead>-t.behind;
+      for(const g of site.gang){
+        const p=g.p,at=p.root.position;
+        if(g.dead)continue;
+        if(p.health<=0){g.dead=true;p.pose="ko";p.gesture=undefined;g.marker.visible=false;if(g.tube)g.tube.visible=false;kills++;continue;}
+        if(g.out>0){if(engaged)g.out-=dt;if(g.out>0)continue;p.root.visible=true;}
+        const range=Math.hypot(eye.x-at.x,eye.y-at.y,eye.z-at.z);
+        g.marker.visible=ahead>-t.behind;g.marker.scale.setScalar(Math.min(2.8,Math.max(1,range/38)));
+        g.marker.material=markerInk;
+        if(!engaged){p.pose="idle";p.gesture="rifleAim";continue;}
+        live++;if(g.rpg)launchers++;
+        if(g.moving){
+          const gx=g.spot.x-at.x,gz=g.spot.z-at.z,far=Math.hypot(gx,gz),step=dt*4.6;
+          if(far>step){at.x+=gx/far*step;at.z+=gz/far*step;at.y=ctx.ground(at.x,at.z);p.root.rotation.y=Math.atan2(gx,gz);p.pose="runGun";p.gesture=undefined;continue;}
+          g.moving=false;
+        }
+        g.wait-=dt;
+        if(g.rpg){
+          target(0,aim);p.root.rotation.y=Math.atan2(aim.x-at.x,aim.z-at.z);
+          if(g.aiming>0){
+            // The launcher is up: his mark flashes red until the rocket goes.
+            g.aiming-=dt;p.pose="aim";p.gesture="rifleAim";
+            g.marker.material=Math.floor(g.aiming*9)%2?markerInk:alarmInk;g.marker.scale.multiplyScalar(1.5);
+            if(g.aiming<=0){launch(g);g.wait=pick(5,7.5);p.pose="kneel";p.gesture=undefined;}
+          }else if(g.wait<=0)g.aiming=1.9;
+          else if(g.wait>1.2){p.pose="kneel";p.gesture=undefined;}
+        }else{
+          p.root.rotation.y=Math.atan2(eye.x-at.x,eye.z-at.z);
+          p.pose="aim";p.gesture="rifleAim";
+          if(g.wait<=0){
+            g.wait=pick(1.2,2.6);p.pose="fire";p.gesture="rifleFire";
+            const high=Math.random()<.6,near=Math.random()<.34;
+            if(high)to.set(eye.x+(near?0:pick(-3,3)),eye.y+(near?0:pick(-2,2)),eye.z+(near?0:pick(-3,3)));
+            else target(1+Math.floor(Math.random()*3),to);
+            ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},to);
+            if(high&&near)shake();
+          }
+        }
+      }
+      for(const r of site.residents){
+        const p=r.p,at=p.root.position;
+        if(r.down)continue;
+        if(p.health<=0){r.down=true;p.pose="ko";p.gesture=undefined;continue;}
+        if(live&&engaged)r.scared=Math.max(r.scared,2);
+        if(r.scared>0){
+          // Shooting in the lane: run for the wall, then get down.
+          r.scared-=dt;
+          const away=Math.hypot(at.x-r.home.x,at.z-r.home.z);
+          if(away<5&&r.turn>=0){
+            const sx=at.x+r.along.x*dt*4.2*(r.turn%2<1?1:-1),sz=at.z+r.along.z*dt*4.2*(r.turn%2<1?1:-1);
+            if(!blocked(sx,sz,.3)){at.x=sx;at.z=sz;at.y=ctx.ground(sx,sz);p.pose="jog";p.root.rotation.y=Math.atan2(sx-r.home.x,sz-r.home.z);continue;}
+          }
+          p.pose="cower";continue;
+        }
+        if(r.walk){
+          r.turn+=dt*.22;
+          const swing=Math.sin(r.turn)*r.walk,x=r.home.x+r.along.x*swing,z=r.home.z+r.along.z*swing;
+          if(!blocked(x,z,.3)){p.root.rotation.y=Math.atan2(r.along.x,r.along.z)+(Math.cos(r.turn)<0?Math.PI:0);at.set(x,ctx.ground(x,z),z);p.pose="walk";p.speed=.9;continue;}
+        }
+        p.pose="idle";
+      }
+      for(const c of site.cars){
+        if(c.fuse>0&&!c.blown&&(c.fuse-=frame)<=0)blow(c,false);
+        if(!c.blown||c.lift<0)continue;
+        // The blast throws the shell up; it comes down on its side and stays there.
+        c.vy-=20*frame;c.lift+=c.vy*frame;c.roll+=c.spin*frame;
+        if(c.lift<=0&&c.vy<0){c.lift=-1;c.art.root.position.y=c.at.y+.12;c.art.root.rotation.z=Math.max(-.5,Math.min(.5,c.roll));}
+        else{c.art.root.position.y=c.at.y+c.lift;c.art.root.rotation.z=c.roll;c.art.root.rotation.x=c.roll*.4;}
+      }
+    }
+    for(let i=rockets.length-1;i>=0;i--){
+      const r=rockets[i];
+      const goal=r.miss??target(r.target,aim);
+      if(!r.miss)r.v.copy(goal).sub(r.p).normalize().multiplyScalar(36);
+      r.p.addScaledVector(r.v,dt);r.life-=dt;
+      r.mesh.position.copy(r.p);r.mesh.lookAt(r.p.x+r.v.x,r.p.y+r.v.y,r.p.z+r.v.z);
+      if((r.smoke-=dt)<=0){r.smoke=.035;fx.trail(r.p,.8);}
+      if(r.p.distanceTo(goal)<1.6||r.life<=0){
+        if(r.miss)blast(r.p,1,false);else struck(r.target,r.p);
+        r.mesh.removeFromParent();rockets.splice(i,1);
+      }
+    }
+    const tank=column()[0];
+    if(recoil>0&&tank){recoil-=frame;tank.position.y+=Math.sin(recoil*30)*.03;}
+    if(fighting&&m>t.firstContact-60&&(cannon-=dt)<=0)cannon=shell(m)?pick(3.2,5.2):.8;
+    hud.hidden=false;
+    tankMeter.value=armour();
+    homes.textContent="Residents hit "+hurt+" / "+t.residents+(launchers?"  ·  "+launchers+" launcher"+(launchers>1?"s":"")+" up":"");
+    hud.dataset.state=launchers?"rockets":armour()<=30?"low":"";
+  }
+  /** A round from the door gun landed at `at`. */
+  function impact(at:Point3&{bystanders:number}){
+    resident(at.bystanders,at);
+    for(const s of sites)for(const c of s.cars){
+      if(c.blown||Math.hypot(c.at.x-at.x,c.at.z-at.z)>2.7||Math.abs(at.y-c.at.y-.8)>2.6)continue;
+      if(--c.health<=0)blow(c,true);
+      else if(c.health===7)fx.burn({x:c.at.x,y:c.at.y+.9,z:c.at.z},6,.5); // it catches before it goes
+    }
+  }
+  const api={update,impact,
+    speed:(m:number)=>m<t.firstContact-40?12:m<t.foot?t.streetSpeed:t.morroSpeed,
+    wrecked:(i:number)=>wrecked.has(i),
+    /** Set a moment after the run is lost, once the player has seen why. */
+    get lost(){return failed&&since>2.6?failed:undefined;},
+    get failing(){return !!failed;},
+    get live(){return live;},
+    get kills(){return kills;},
+    get sites(){return sites;},
+    dispose(){for(const s of sites)clear(s);for(const r of rockets)r.mesh.removeFromParent();rockets.length=0;hud.remove();fx.dispose();}};
+  if(import.meta.env.DEV)Object.assign(globalThis,{__raidRun:api}); // read by scripts/check-raid-run.mjs
+  return api;
+}

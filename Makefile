@@ -282,6 +282,11 @@ check-campaign:
 check-raid:
 	node scripts/convoy-check.mjs "$(BASE)" $(ARGS)
 
+# The run to the gate from the helicopter door. ARGS="<still prefix> [--from <metres>] [--human|--passive] [--stills]".
+.PHONY: check-raid-run
+check-raid-run:
+	node scripts/check-raid-run.mjs "$(BASE)" $(ARGS)
+
 .PHONY: check-coruja-transit
 check-coruja-transit:
 	node scripts/check-coruja-transit.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT))

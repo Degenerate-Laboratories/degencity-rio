@@ -112,6 +112,10 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "march":police(marchStart,PoliceStep.Truck);break;
     case "police:choice":police(supportVan,PoliceStep.Choice);campaign.steps.policeTrust=5;break;
     case "police:convoy":police({...helicopterDoor,z:helicopterDoor.z+3},PoliceStep.Muster);break;
+    case "police:morro":
+      police(compoundGate,PoliceStep.Convoy);
+      Object.assign(campaign.flags,{convoyRiding:true,ridgeCommitted:true,raidScanner:true,raidGunFree:true});
+      campaign.steps.policeConvoyDistance=campaign.steps.raidRunFrom=820;break;
     case "police:raid":
       police(compoundGate,PoliceStep.Convoy);
       Object.assign(campaign.flags,{convoyRiding:true,raidGateStart:true,ridgeCommitted:true,raidScanner:true,convoyRadio:true,convoyGate:true});break;

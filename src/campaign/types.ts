@@ -53,7 +53,10 @@ export interface CampaignContext {
   arm?():void;
   soundEnabled?():boolean;
   raidTargets?:{eye:Point3;van:Point3;hit():void;officerHit?():Point3|undefined};
-  mountedRound?(eye:Point3,direction:Point3,muzzle:Point3):void;
+  /** One round from the door gun: where it landed and how many bystanders it hit. */
+  mountedRound?(eye:Point3,direction:Point3,muzzle:Point3):(Point3&{bystanders:number})|undefined;
+  /** An explosion's sound and the street's reaction to it. `physical` also throws nearby street furniture and walkers. */
+  blastFx?(at:Point3,physical:boolean):void;
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
   endShot?():void;
   compoundDog?:ShotAsset;
