@@ -1,5 +1,6 @@
 // Shared by the playable campaign routes. Positions are city metres, as in the map.
 import type { Scene } from "three/webgpu";
+import type { WeaponId } from "../gyms/combat/weapons";
 export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
 export type {EndingCutId as Ending} from "./ending-film";
 import type {WorldStage,EndingCutId as Ending} from "./ending-film";
@@ -7,6 +8,13 @@ export type RadioChannel = "POLICE" | "CORUJAS";
 export type Point3 = {x:number;y:number;z:number};
 export type Track = "police" | "rival" | "money";
 export type ShotAsset = () => "ready" | "loading" | "failed";
+export type AssaultKit={id:WeaponId;ammo:number;reserve:number}[];
+export type ResidentState={x:number;z:number;yaw:number;health:number;sheltered:boolean};
+export type RivalRecovery={
+  stage:1|2|3;at:Place&{yaw:number};left:number;posts:number;hits:number;hitMask:number;minutes:number;
+  east:boolean;front:boolean;crushed:boolean;dog:boolean;alarm:boolean;quiet:boolean;committed:boolean;stars:number;
+  people:ResidentState[];kit?:AssaultKit;
+};
 export interface CampaignState {
   raidRadio?:{who:string;text:string;channel:RadioChannel}[];
   opening: "bike" | "crash" | "briefing" | "routes";
@@ -21,6 +29,8 @@ export interface CampaignState {
   messages?: Record<string,{who:string;subject:string;lines:string[]}>;
   bikePlace?: {x:number;z:number;yaw:number};
   lastPlace?: Place & {yaw:number};
+  rivalRecovery?:RivalRecovery;
+  rivalPeople?:ResidentState[];
 }
 export interface CampaignContext {
   state: CampaignState;
@@ -51,6 +61,8 @@ export interface CampaignContext {
   stars?():number;
   streetBlocked?(x:number,z:number,r:number):boolean;
   arm?():void;
+  assaultSidearm?(rounds:number):void;
+  assaultKit?():AssaultKit;
   soundEnabled?():boolean;
   raidTargets?:{eye:Point3;van:Point3;hit():void;officerHit?():Point3|undefined};
   /** One round from the door gun: where it landed and how many bystanders it hit. */

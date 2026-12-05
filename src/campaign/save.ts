@@ -3,7 +3,8 @@ import {barCounter,barParking} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
 import {savedEnding} from "./ending-cuts";
 import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-names";
-import type { CampaignState } from "./types";
+import type { CampaignState, ResidentState } from "./types";
+import {weapons} from "../gyms/combat/weapons";
 
 export const dawn = {x:-1444.4,z:3429.18,yaw:.46,name:"Rua Oswaldo Seabra"};
 export const posto = {x:-580,z:6262,name:"Posto 6"};
@@ -22,6 +23,20 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   const entries=(n:unknown)=>Object.entries(n&&typeof n==="object"?n:{});
   for(const [k,b] of entries(v.flags))if(typeof b==="boolean")s.flags[k]=b;
   for(const [k,b] of entries(v.steps))if(typeof b==="number"&&Number.isFinite(b))s.steps[k]=b;
+  if(s.track==="rival"&&s.flags.rivalAssault){
+    const people=(p:ResidentState[]|undefined)=>Array.isArray(p)?p.slice(0,31).filter(r=>r&&[r.x,r.z,r.yaw,r.health].every(Number.isFinite))
+      .map(r=>({x:r.x,z:r.z,yaw:r.yaw,health:Math.max(0,Math.min(100,r.health)),sheltered:!!r.sheltered})):[];
+    s.rivalPeople=people(v.rivalPeople);
+    const r=v.rivalRecovery;
+    if(r?.at&&(r.stage===1||r.stage===2||r.stage===3)&&[r.left,r.posts,r.hits,r.hitMask,r.minutes,r.at.x,r.at.z,r.at.yaw].every(Number.isFinite)){
+      s.rivalRecovery={stage:r.stage,left:r.left,posts:r.posts,hits:r.hits,hitMask:r.hitMask,minutes:r.minutes,
+        at:{x:r.at.x,z:r.at.z,yaw:r.at.yaw,name:typeof r.at.name==="string"?r.at.name:"Alto da Coruja"},
+        east:!!r.east,front:!!r.front,crushed:!!r.crushed,dog:!!r.dog,alarm:!!r.alarm,quiet:!!r.quiet,committed:!!r.committed,
+        stars:Number.isFinite(r.stars)?Math.max(0,Math.min(5,r.stars)):0,people:people(r.people),
+        kit:Array.isArray(r.kit)?r.kit.filter(k=>k&&Object.hasOwn(weapons,k.id)&&Number.isFinite(k.ammo)&&Number.isFinite(k.reserve))
+          .map(k=>({id:k.id,ammo:k.ammo,reserve:k.reserve})):undefined};
+    }
+  }
   if(s.track==="police"&&s.flags.convoyRiding&&Array.isArray(v.raidRadio)){
     s.raidRadio=v.raidRadio.filter(line=>line&&typeof line.who==="string"&&typeof line.text==="string"&&
       (line.channel==="POLICE"||line.channel==="CORUJAS"));

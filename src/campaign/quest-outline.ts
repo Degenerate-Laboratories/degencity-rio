@@ -5,6 +5,7 @@ import {deadline} from "./save";
 import {leadPlaces} from "./clues";
 import {Step} from "./police";
 import {yardSecured} from "./compound";
+import {rivalLeft} from "./coruja-crew";
 
 export const policeStages=["police","police:search","police:cell","police:deal","march","police:listen1","police:listen2","police:phone","police:choice","police:report","police:convoy","police:follow","police:raid"];
 export const rivalStages=["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:decision"];
@@ -84,7 +85,7 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
       if(s.flags.luanaFree&&s.flags.farofaFree)return s.flags.poolPhotoTaken?"rival:boss":"clue:11";
       if(s.flags.ridgeEast){
         if(!s.flags.farofaFree)return "rival:kennel";
-        if(!yardSecured(s.steps))return "rival:yard";
+        if(rivalLeft(s)>0)return "rival:yard";
         return s.flags.poolPhotoTaken?"rival:boss":"clue:11";
       }
     }

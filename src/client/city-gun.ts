@@ -40,6 +40,8 @@ export interface GunWorld {
   air?: { hit(o: V3, d: V3, reach: number): number | undefined; damage(): void };
   /** A round has been fired from here: the street reacts. */
   fired?(at: V3): void;
+  /** The player's strike damaged a cast member protected by the current mission. */
+  playerHit?(person:CastPerson):boolean;
   /** A punch landed on someone still standing: they answer it. */
   punched?(person: CastPerson): void;
 }
@@ -172,7 +174,11 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         act = () => {
           if(!melee)body.applyImpulseAtPoint({x:d.x*(castBody?25:220),y:d.y*25+(castBody?6:40),z:d.z*(castBody?25:220)},point,true);
           if(fallen)world.injuries.hitPed(fallen,point,d,damage,blade,melee?blow:undefined);
-          else if(owner)world.injuries.hit(owner,point,d,damage,blade,melee?blow:undefined);
+          else if(owner){
+            const before=owner.health;
+            world.injuries.hit(owner,point,d,damage,blade,melee?blow:undefined);
+            if(owner.health<before)world.playerHit?.(owner);
+          }
         };
       }
     }
@@ -189,9 +195,12 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         // A person hurt is 8 the first time and 14 in all once killed; an officer hurt is 15 (heat counts one down).
         const person=castHit.person,cop=(person.ped?.spawn.look??0)<0,first=!hurtOnce.has(person)||person.health>=100;
         if(!melee)hurtOnce.add(person);
-        if(world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b)){if(!cop&&person.kind!=="coruja")world.mayhem(first?14:6);}
+        const before=person.health;
+        const killed=world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b);
+        const protectedHit=person.health<before&&world.playerHit?.(person);
+        if(killed){if(!protectedHit&&!cop&&person.kind!=="coruja")world.mayhem(first?14:6);}
         else if(melee && person.health>0)world.punched?.(person);
-        else if(!melee && first && person.health>0 && person.kind!=="coruja")world.mayhem(cop?15:8,cop?"known":"any");
+        else if(!protectedHit&&!melee && first && person.health>0 && person.kind!=="coruja")world.mayhem(cop?15:8,cop?"known":"any");
         guarded=!!b?.blocked;
       };
     }
@@ -328,6 +337,12 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     },
     /** Spare magazines for a weapon already owned. */
     buyAmmo(id: WeaponId, mags: number) { const i=slot(id); if(owned.has(i))reserve[i]+=arms[i].magazine*mags; },
+    draw(id:WeaponId){equip(slot(id));},
+    issue(id:WeaponId,total:number){
+      const i=slot(id),loaded=Math.min(arms[i].magazine,total);
+      owned.add(i);reserve[i]=total-loaded;rounds[i]=loaded;
+      if(i===held)ammo=loaded;else equip(i);
+    },
     owns: (id: WeaponId) => owned.has(slot(id)),
     /** Knocked down: every weapon and round is lost. */
     strip() { landing=-1; equip(0); owned.clear(); owned.add(0); rounds.fill(0); reserve.fill(0); ammo=0; },

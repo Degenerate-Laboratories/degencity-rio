@@ -7,8 +7,8 @@ import {eastApproach} from "../world/coruja-site";
 import {tableArrival} from "./coruja-set";
 import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
-import { compoundObjective, photoAction, dinner, yardSecured } from "./compound";
-import { makeGuard,clearGuards } from "./coruja-crew";
+import { compoundObjective, photoAction, dinner } from "./compound";
+import { makeGuard,clearGuards,rivalLeft,rivalTuning } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 
 import {crewAtVans,aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
@@ -81,7 +81,7 @@ export function createRivalRoute():MissionRoute {
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
   const leadLook="aurelio";
   const bedroom=standoffDirector();
-  const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&(yardSecured(c.state.steps)||c.state.flags.tomeKey));
+  const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&rivalLeft(c.state)===0);
   const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
@@ -145,7 +145,7 @@ export function createRivalRoute():MissionRoute {
       case 8:return at(step,vans,c.state.minutes<rivalMusterMinutes?"Meet the vans at Bete’s loading bay · wait until 20:00 Day 2":"Join Aurélio at Bete’s loading bay",ctx=>{
         if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
         logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
-        ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalAssault=true;ctx.arm?.();
+        ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalAssault=true;ctx.assaultSidearm?.(rivalTuning.rounds);
         ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
         next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
       },2.8);

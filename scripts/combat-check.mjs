@@ -18,7 +18,8 @@ try{
   await page.waitForFunction(()=>window.__campaign&&window.__guards?.size>5);
   await page.evaluate(()=>{
     const c=window.__campaign.ctx,bell=[...window.__guards].find(g=>g.post.key==="ridge-bell").post;
-    Object.assign(c.state.flags,{policeAssault:true,ridgeFront:true,ridgeCommitted:true});
+    c.state.track="police";
+    Object.assign(c.state.flags,{rivalAssault:false,policeAssault:true,ridgeFront:true,ridgeCommitted:true});
     c.travel({x:bell.x+2,z:bell.z+3.6,name:"inside the gate"},Math.PI); // the fight starts once Léo is inside the walls
   });
   const sample=()=>page.evaluate(()=>[...window.__guards].filter(g=>g.p.health>0).map(g=>({key:g.post.key,roof:!!g.post.height,hunt:!!g.post.hunt,pose:g.p.pose,

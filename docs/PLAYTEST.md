@@ -49,7 +49,7 @@ Run `make check-rival-scenes PORT=4507` against the running dev server for gang1
 
 1. **Done 3 December.** Playtest mode, checklist, scripted walk. The Bondinho remains available for development sightseeing on the Morro da Urca to Pão de Açúcar leg. Its first leg begins at Praia Vermelha.
 2. **Endings in the world.** One ending first, shown and accepted before the others: the police route. **Built 3 December, awaiting the owner’s notes:** the playable confrontation ends in the upper bedroom, and the ending plays with the game’s camera at the compound helipad, in the real DOPA cell and on the yacht at Marina da Glória, on the existing voiced mix. No cable car. The film player takes a world stage per ending (`MissionRoute.film`), so the others move one at a time. Then ransom (ends at home with Farofa), the rival choice played as a scene in the bedroom with the montage after it, and the deadline.
-3. **Combat.** **First pass built 3 December** (`coruja-crew.ts`, checked by `scripts/combat-check.mjs`): a gunman fires, then ducks or runs to a new angle within 9 m of his post; a hit staggers him and moves him; he comes looking when he loses sight of Léo; men on roofs hold their perch; Tomé moves the same way. **Second pass, same day:** they fire every 1.7 s, chase out to 14 m from their post and go looking after 1.5 s out of sight; the alarm brings four waves of four hunters, from the gate road and the east lane, who keep closing on Léo. Anyone armed who goes down drops his carbine: walking over it gives the gun, or two magazines if Léo has it. Still to do: cover points per post, Tomé as a fight with phases, allies and police who shoot.
+3. **Rival assault.** The east wicket opens a 70-Coruja fight with at most 18 gunmen active. The crew walks the compound grid, takes firing angles near cover and brings in relief from concealed approaches. Three gunmen at a time can land 8-point hits after an aim wind-up. Léo arrives with his sidearm drawn and 95 rounds, and downed Corujas drop carbines. Three residents hit restarts the fight at the east stair, the freed kennel or the halfway mark. The police orbit and its four posts and one relief wave use their existing rules.
 4. **The middle.** The compound and raid names are aligned in captions, Notes, HUD and docs. Re-record the changed lines. The bar, the ambush and the parcel runs brought up to the station's level.
 5. **Beast clips.** Action beats only, from frames of the real scenes once step 2 has them.
 
@@ -63,6 +63,8 @@ With the dev server on 4508, run `make check-campaign-money PORT=4508`. Chrome p
 A separate motorcycle timing on the 1.94 km turn-by-turn path took 119.5 seconds from mounting to hand-in with traffic bodies disabled. A centreline driver in live traffic stalled behind a vehicle. First-time player timings across all four jobs remain open. The installed production game also resumed an accepted parcel after an offline reload and paid R$ 25,000 at the handoff.
 
 Run `make check-rival-scenes PORT=4507 ARGS=--site` for the rival checkpoint landings, motorcycle clearances, the map and Space arrivals and the night rooms. Add `--gl` to the arguments for the WebGL 2 fallback.
+
+With the dev server running, use `make check-rival-fight PORT=4507` for the six 40-second pursuit stands, the wicket-to-pool walk, time-to-down, cover, ammo pickups, civilian failure and Space completion. Add `ARGS=--fallback` for WebGL 2. Run `node scripts/check-crew-nav.mjs` for the grid and path checks without a browser.
 
 ### Fetch at the gate
 

@@ -428,3 +428,7 @@ check-ending-likeness:
 check-raid-art: PORT = 4533
 check-raid-art:
 	node scripts/check-raid-art.mjs "$(BASE)" $(ARGS)
+
+.PHONY: check-rival-fight
+check-rival-fight:
+	node scripts/check-rival-fight.mjs "$(BASE)" $(ARGS)

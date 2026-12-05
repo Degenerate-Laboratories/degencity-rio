@@ -1,4 +1,5 @@
 import type {GallerySave} from "./story-stages";
+import type {CastPerson} from "../client/cast-person";
 import {compoundLocation} from "./place-names";
 import {questStage,endingNames as endingTitles} from "./quest-outline";
 import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRoute, Place, Track } from "./types";
@@ -14,7 +15,7 @@ import {campaignMenu, type MenuItem} from "./menu";
 import {incoming, type Ring} from "./dialogue";
 import {createCompound} from "./compound";
 import type {RadioChannel} from "./types";
-import {dropGuards} from "./coruja-crew";
+import {dropGuards,isRivalAssault,rivalLeft} from "./coruja-crew";
 import {gondolaActive,gondolaFinale} from "./gondola";
 import {stationExit,muster} from "./police-places";
 import {aurelioBar,tunnel,createRivalRoute} from "./rival";
@@ -32,6 +33,7 @@ type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save">
   gallerySave():GallerySave; current():CampaignState; write():void; caption(who:string,text:string,channel?:RadioChannel):number;
   dropOff(at:Place):void; bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
   openMap():void; openProgress?():void; cityContacts():MenuItem[]; quiet():boolean; shotWaiting?():boolean;
+  retryAssault?():void;
 };
 const dist=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function startCampaign(h:Hooks) {
@@ -40,7 +42,7 @@ export function startCampaign(h:Hooks) {
   type Line={who:string;text:string;channel?:RadioChannel;run?:undefined}|{run:(done:()=>void)=>void};
   const queued:Line[]=[...(h.current().raidRadio??[])],phoneLines:Line[]=[];
   let spoken:Line|undefined;
-  let holding=false,closeClip:(()=>void)|undefined; // a cue in progress, and the clip on screen
+  let holding=false,disposed=false,closeClip:(()=>void)|undefined; // a cue in progress, and the clip on screen
   let recordingCall=false,waitingReply=false,reactingToRansom=false;
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
     locked:()=>menu.open||h.quiet(),notice:h.notice,clearVoice(){phoneLines.length=0;waitingReply=false;talking=0;h.caption("","");}});
@@ -317,6 +319,16 @@ export function startCampaign(h:Hooks) {
     else show("What do you do?",items.map(a=>({label:a.label,pick(){close();useAction(a);}})));
     return true;
   }
+  function failAssault(residents:boolean){
+    const s=state();
+    if(!h.retryAssault||!isRivalAssault(s)||!rivalLeft(s)||s.flags.rivalAssaultFailed||s.ending||s.flags.gondolaChase)return false;
+    s.flags.rivalAssaultFailed=true;h.write();calls.interrupt();pendingHold=undefined;
+    queued.length=0;phoneLines.length=0;talking=0;h.caption("","");h.pause(true);
+    closeClip=playClip("",residents?"ASSAULT FAILED · Too many residents hit":"ASSAULT FAILED · Léo was knocked down",{
+      muted:true,onDone(){closeClip=undefined;if(!disposed)h.retryAssault?.();},
+    });
+    return true;
+  }
   function update(dt:number,elapsed=dt){
     if(h.quiet())return;
     const s=state();
@@ -359,7 +371,7 @@ export function startCampaign(h:Hooks) {
         }
       }
     }
-    if(menu.open)return;
+    if(menu.open||s.flags.rivalAssaultFailed)return;
     if(gondolaActive(ctx)){gondola.update(ctx,dt);return;}
     if(s.flags.ransomPaid){ctx.finish("ransom");return;}
     if(s.flags.courierRide){ctx.finish("deadline");return;}
@@ -417,6 +429,7 @@ export function startCampaign(h:Hooks) {
     queued.length=lines; // the refusal the action just queued
     if(s.steps.safeSeconds!==undefined&&s.steps.safeSeconds<60){s.steps.safeSeconds=60;h.write();return true;}
     // Only a fight is won this way: a wait, such as the convoy reaching the gate, is left to arrive.
+    if(isRivalAssault(s))return compound.drop();
     const fighting=s.flags.policeAssault||s.flags.rivalAssault||(s.track==="rival"&&s.steps.rival===6);
     return !!fighting&&dropGuards(h.player.x,h.player.z);
   }
@@ -427,7 +440,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||!scenePending())return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {get inCall(){return calls.busy;},ctx,update,phone,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {get inCall(){return calls.busy;},ctx,update,phone,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open||!!state().flags.rivalAssaultFailed;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;
@@ -435,7 +448,13 @@ export function startCampaign(h:Hooks) {
     },
     prompt(){const a=nearby();return state().opening==="bike"?undefined:a.length>1?"F · Talk / inspect":a[0]?"F · "+a[0].label:undefined;},
     menuLabel(){return calls.ringing?"Answer "+calls.ringing.who:"Phone & clues";},
-    fired(from:{x:number;y:number;z:number}){const s=state();if(s.opening==="routes"&&s.track&&!s.ending)routesById[s.track].fired?.(ctx,from);},
+    fired(from:{x:number;y:number;z:number}){const s=state();if(s.opening==="routes"&&s.track&&!s.ending){compound.fired?.(ctx,from);routesById[s.track].fired?.(ctx,from);}},
+    hit(person:CastPerson){
+      const resident=compound.hit(person);
+      if(resident&&compound.residentFail())failAssault(true);
+      return resident;
+    },
+    rivalDown:()=>failAssault(false),
     get ridingCableLine(){return gondolaActive(ctx);},
     get sightseeing(){return gondola.sightseeing;},
     gondolaWalk:gondola.canWalk,
@@ -445,6 +464,6 @@ export function startCampaign(h:Hooks) {
       const deck=gondola.heightAt(x,z);if(deck!==undefined)return deck;
       for(const s of systems){const y=s.heightAt?.(x,z,from);if(y!==undefined)return y;}
     },
-    dispose(){closeFilm?.();closeFilm=undefined;closeClip?.();h.caption("","");gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
+    dispose(){disposed=true;closeFilm?.();closeFilm=undefined;closeClip?.();h.caption("","");gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
   };
 }

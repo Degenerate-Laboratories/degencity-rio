@@ -9,7 +9,12 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import dogUrl from "../client/assets/home/dog.glb?url";
 import { CastPerson } from "../client/cast-person";
 import { ridge, mark, makeRidgeSet, compoundGate,eastGate,terrace,kennel,annex,vault,gen,dinner } from "./coruja-set";
-import { airDefender, makeGuard, clearGuards, type GuardPost } from "./coruja-crew";
+import { airDefender, makeGuard, clearGuards, isRivalAssault, rivalLeft, rivalTuning, type GuardPost } from "./coruja-crew";
+import { crewNav, type CrewNav } from "./crew-nav";
+import { landing, poolDoor } from "./raid-checkpoint";
+import { rivalAssault } from "./rival-assault";
+import { compoundResidents } from "./compound-residents";
+import { eastApproach } from "../world/coruja-site";
 import type {CampaignContext,MissionAction,MissionRoute,Place,ShotAsset} from "./types";
 
 export { compoundGate,eastGate,terrace,dinner } from "./coruja-set";
@@ -84,7 +89,8 @@ const openSafe=act(vault,"Open the office safe",ctx=>{
   ctx.state.flags.ridgeSafe=true;ctx.earn(240000);ctx.say("Léo","Two hundred and forty thousand. And there’s the rest of Moacir’s gold.");ctx.save();
 });
 const openEast=act(eastGate,"Unhook the east wicket",ctx=>{
-  ctx.state.flags.ridgeEast=true;ctx.say("Nando","That gate squeaks louder than my aunt’s TV. Easy, irmão.");ctx.save();
+  ctx.state.flags.ridgeEast=true;if(isRivalAssault(ctx.state))ctx.state.flags.ridgeCommitted=true;
+  ctx.say("Nando","That gate squeaks louder than my aunt’s TV. Easy, irmão.");ctx.save();
 },4);
 const openFront=act(compoundGate,"Open the Alto da Coruja gate",ctx=>{
   ctx.state.flags.ridgeFront=true;ctx.say("Pinho","Gate’s open. Ferraz wants Tomé on his feet.");ctx.save();
@@ -100,7 +106,7 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
   if(rival&&!f.ridgeEast)return openEast;
   if(police&&!f.ridgeFront)return openFront;
   if(rival&&!f.farofaFree)return freeDog;
-  if(!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
+  if(rival?rivalLeft(ctx.state)>0:!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
   if(!f.poolPhotoTaken)return photoAction;
   if(rival&&!f.luanaFree)return freeGirl;
   if(rival&&!f.ridgeSafe){
@@ -109,29 +115,15 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
       ? {...openSafe,label:"Hold the office · "+Math.ceil(60-elapsed)+" s on the lock"}:openSafe;
   }
 }
-export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
+export function createCompound(){
   let set:ReturnType<typeof makeRidgeSet>|undefined,luana:CastPerson|undefined,dog:T.Group|undefined;
   let mixer:T.AnimationMixer|undefined,dogTried=false,retryDog=0,alarm=false,clock=0,waves=0,lastWave=0;
   let untieFarofa:(()=>void)|undefined;
   const bathers:CastPerson[]=[];
-  const eastCrew:CastPerson[]=[];
-  function stageEastCrew(ctx:CampaignContext){
-    if(!ctx.state.flags.rivalAssault||ctx.state.track!=="rival"||ctx.state.ending){
-      for(const ally of eastCrew)ally.dispose();
-      eastCrew.length=0;
-      return;
-    }
-    if(eastCrew.length)return;
-    for(const [skin,x,z,yaw] of [["crew-boteco",37.6,6.42,.95],["crew-motoboy",40.7,4.05,-2.75],["crew-flanelinha",39.55,5.72,2.8]] as const){
-      const ally=new CastPerson(skin,"rival ally",ctx.scene,19+eastCrew.length);
-      const at=mark(x,z,"East stair");
-      ally.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);
-      ally.root.rotation.y=yaw;ally.gesture="look";eastCrew.push(ally);
-    }
-  }
   let swimTime=0;
   const guards:ReturnType<typeof makeGuard>[]=[];
-  let distant=true;
+  let distant=true,nav:CrewNav|undefined,fight:ReturnType<typeof rivalAssault>|undefined;
+  let residents:ReturnType<typeof compoundResidents>|undefined;
   function build(ctx:CampaignContext){
     set=showRidge(ctx.scene);
   }
@@ -145,7 +137,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
   }
   function people(ctx:CampaignContext) {
     const f=ctx.state.flags;
-    for(const row of posts)guards.push(makeGuard(ctx,post(...row)));
+    if(!isRivalAssault(ctx.state))for(const row of posts)guards.push(makeGuard(ctx,post(...row)));
     if(!f.policeAssault&&!f.rivalAssault&&!f.tomeKey){
       guards.push(makeGuard(ctx,{...post("tome","tome",-1,-16.1,0),boss:true}));
     }
@@ -196,9 +188,15 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       if(ctx.state.steps[role.key]!==0)guards.push(makeGuard(ctx,role));
     }
   }
-  function clearPeople(){for(const ally of eastCrew.splice(0))ally.dispose();for(const b of bathers)b.dispose();bathers.length=0;clearGuards(guards);luana?.dispose();luana=undefined;}
-  return {
+  function clearFight(){residents?.dispose();residents=undefined;fight?.dispose();fight=undefined;nav=undefined;
+    if(import.meta.env.DEV)Object.assign(globalThis,{__rivalFight:undefined});}
+  function clearPeople(){clearFight();for(const b of bathers)b.dispose();bathers.length=0;clearGuards(guards);luana?.dispose();luana=undefined;}
+  const route:MissionRoute & {dogStatus:ShotAsset;drop():boolean;hit(person:CastPerson):boolean;residentFail():boolean}={
     dogStatus:loadHound,
+    drop:()=>fight?.drop()??false,
+    hit:person=>residents?.hit(person)??false,
+    residentFail:()=>residents?.failed()??false,
+    fired(ctx){if(fight?.left&&!ctx.state.flags.rivalAssaultFailed)ctx.state.flags.rivalAlarm=true;},
     objective:compoundObjective,
     actions(ctx){
       if(ctx.state.opening!=="routes"||ctx.state.ending||ctx.state.flags.gondolaChase||ctx.state.flags.gondolaDone)return [];
@@ -230,13 +228,28 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       set.photo.update(false,dt);
       set.group.visible=near<730;
       if(near>150){set.lightYard(0,0,false);if(!distant)clearPeople();distant=true;alarm=false;waves=0;return;}
+      const rival=isRivalAssault(ctx.state);
+      if(fight&&fight.state!==ctx.state){clearFight();alarm=false;}
+      const rivalOnSite=rival&&(!!fight||rivalLeft(ctx.state)>0)&&!ctx.state.ending&&!f.gondolaChase&&!f.gondolaDone;
+      if(rivalOnSite&&!fight){
+        clearGuards(guards);
+        nav=crewNav(ridge,ctx.ground,(x,z,r)=>compoundBlocks(x,z,r)||!!ctx.streetBlocked?.(x,z,r));
+        const marks=posts.map(row=>post(...row));
+        fight=rivalAssault(ctx,nav,marks);
+        residents=compoundResidents(ctx,nav,marks,fight.hud);
+        if(!ctx.state.rivalRecovery)residents.checkpoint(1,eastApproach);
+        if(import.meta.env.DEV)Object.assign(globalThis,{__rivalFight:{nav,fight,residents,eastGate,kennel,poolDoor,landing,ridge,
+          yard:fightMark,front:mark(-28,20,"Inside the front gate"),office:mark(4,-5,"Office")}});
+      }else if(!rivalOnSite&&fight){
+        clearFight();
+        if(!rival&&!distant)for(const row of posts)guards.push(makeGuard(ctx,post(...row)));
+      }
       if(distant){people(ctx);distant=false;}
-      stageEastCrew(ctx);
       loadHound();
       const occupied=!alarm&&!f.policeAssault&&!f.rivalAssault;
       poolGuests(ctx,dt,occupied);set.updateWater(dt,occupied);clock+=dt;
       const h=ctx.filmHour??((ctx.state.minutes+372)/60)%24;
-      set.lightYard(ctx.player.x-ridge.x,ctx.player.z-ridge.z,near<72&&(h>=17||h<7));
+      set.lightYard(ctx.player.x-ridge.x,ctx.player.z-ridge.z,near<72&&(h>=17||h<7||rival&&(alarm||f.rivalAlarm)));
       const progress=ctx.state.steps.safeSeconds;
       if(progress!==undefined && progress<60 && f.rivalAssault && !f.ridgeSafe && bySafe(ctx)){
         ctx.state.steps.safeSeconds=Math.min(60,progress+dt);
@@ -245,6 +258,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       // After cancelling inside, the gate lets Léo walk out and closes behind him.
       if(f.paymentVisit&&!f.paymentMeeting&&ctx.player.z>=compoundGate.z)delete f.paymentVisit;
       set.openDoors(!!(f.ridgeFront||f.paymentVisit||ctx.state.ending==="ransom"),!!f.ridgeEast,!!f.luanaFree,!!f.farofaFree,!!f.gateCrushed);
+      nav?.tick(+!!f.ridgeEast+2*+!!f.ridgeFront+4*+!!f.gateCrushed+8*+!!f.farofaFree+16*+!!f.luanaFree);
       if(dog){
         dog.visible=!f.ransomPaid&&!f.poolScene;
         if(ctx.state.ending==="deadline" && !untieFarofa && mixer)untieFarofa=tieFarofa(dog,mixer);
@@ -277,17 +291,29 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         else if(!f.luanaFree){luana.gesture=undefined;luana.pose="cower";luana.root.position.set(annex.x,ctx.ground(annex.x,annex.z),annex.z-4.4);}
         if(f.luanaFree){luana.gesture=undefined;luana.pose="idle";luana.root.position.set(dinner.x+1,ctx.ground(dinner.x,dinner.z),dinner.z-.9);}
       }
-      const rival=f.rivalAssault&&ctx.state.track==="rival",police=f.policeAssault&&ctx.state.track==="police";
+      const police=f.policeAssault&&ctx.state.track==="police";
       const assault=rival||police;
       const within=Math.abs(ctx.player.x-ridge.x)<35.9&&Math.abs(ctx.player.z-ridge.z)<27.8;
       const air=!!f.airRaid&&!!ctx.raidTargets;
       const invited=f.paymentVisit&&f.paymentMeeting&&ctx.state.track==="money";
-      const secured=assault&&yardSecured(ctx.state.steps);
+      const secured=rival?rivalLeft(ctx.state)===0:police&&yardSecured(ctx.state.steps);
       if(rival&&secured&&!f.tomeKey){f.tomeKey=true;ctx.save();}
-      const live=!f.poolScene&&(!secured||air)&&(air||within&&!f.convoyRiding&&!invited)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
+      const live=!f.poolScene&&(!secured||air)&&(air||(rival?f.ridgeEast&&!f.rivalAssaultFailed:within)&&!f.convoyRiding&&!invited)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
       // Rehydrate only surviving hunters when a player resumes in the orbit.
       if(air)while(waves<(ctx.state.steps.raidWaves??0)){spawnWave(ctx,waves++);lastWave=clock;}
-      let raised=false;
+      let raised=fight?.update(dt,!!live,within)??false;
+      if(fight&&residents){
+        if(fight.shooting)f.rivalAlarm=true;
+        residents.update(dt,!!f.rivalAlarm,[...fight.live.keys()].map(g=>g.p.root.position),!fight.spawned);
+        const r=ctx.state.rivalRecovery!;
+        if(!f.rivalAssaultFailed){
+          if(r.stage<2&&f.ridgeEast&&f.farofaFree)residents.checkpoint(2,{...kennel,yaw:-Math.PI/2});
+          if(r.stage<3&&fight.left<=rivalTuning.crew/2&&fight.left>0){
+            const {x,z,heading}=ctx.player;
+            residents.checkpoint(3,{x,z,yaw:heading,name:"Alto da Coruja · halfway"});
+          }else if(r.stage===1&&residents.ready&&!r.people.length&&!f.rivalAlarm){r.people=residents.snapshot();ctx.save();}
+        }
+      }
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];
         if(g.post.boss&&assault){g.dispose();guards.splice(i,1);continue;}
@@ -327,7 +353,7 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
         }else if(!air)ctx.say("Coruja lookout",f.ridgeNoiseOff?"I see somebody in the yard!":"Alarme! Movement in the yard!");
       }
       // One four-person relief van in the police orbit. Existing saves can already have further waves in the yard.
-      if(alarm&&(air||!f.ridgeNoiseOff)&&live&&(!air||!ctx.scenePending)&&waves<(air?1:4)&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
+      if(!rival&&alarm&&(air||!f.ridgeNoiseOff)&&live&&(!air||!ctx.scenePending)&&waves<(air?1:4)&&!f.airYardClear&&(clock-lastWave>(air?12:18)||!air&&!waves)){
         spawnWave(ctx,waves++);lastWave=clock;
         if(air){
           ctx.state.steps.raidWaves=waves;
@@ -341,4 +367,5 @@ export function createCompound():MissionRoute & {dogStatus:ShotAsset}{
       set?.group.removeFromParent();set?.dispose();set=undefined;distant=true;
     },
   };
+  return route;
 }
