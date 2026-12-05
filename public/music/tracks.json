@@ -100,5 +100,29 @@
     "loopPoints": null,
     "length": 105.024,
     "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "rival-climb",
+    "title": "Up the ladeira",
+    "file": "rival-climb.ogg",
+    "mood": "action, relentless",
+    "loopPoints": [
+      0,
+      66.67725
+    ],
+    "length": 66.67725,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-05 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "rival-yard",
+    "title": "Inside the walls",
+    "file": "rival-yard.ogg",
+    "mood": "action, peak",
+    "loopPoints": [
+      0,
+      63.34275
+    ],
+    "length": 63.34275,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-05 • commercial indie-game use under https://elevenlabs.io/music-terms"
   }
 ]

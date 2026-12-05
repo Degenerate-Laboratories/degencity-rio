@@ -6,3 +6,7 @@ File: dog_barking_mono.wav, downloaded 2026-12-01, cut into two clips, faded, ra
 
 Farofa's motorcycle phone call uses both bark excerpts from the same CC0 recording.
 DegenCity Rio edited and mixed the barks with original cloth and two voiced whimpers.
+
+Farofa's happy sounds (farofa-barks, farofa-yips, farofa-pant, farofa-play, farofa-woof, farofa-content .ogg)
+Source: generated for DegenCity Rio with the ElevenLabs sound-generation API, 5 December 2026, from written prompts.
+Loudness-normalised and encoded as mono Opus with ffmpeg. Prompts and masters are in the project's private authoring record.

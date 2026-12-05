@@ -179,7 +179,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
     if(reload){assert.deepEqual(resumed,[1,2,3,4,5]);assert.ok(died);}
     else{
       let cursor=-1;
-      for(const phrase of ["Feet on the step","I can see your shoes","scanner fits","blue pickup","Hold fire","window seat","Both vans","away from the gate","Gate down","Gate’s open","I’ll circle","Fire from the yard","My windscreen","Yard’s clear","Boots down","closer look on foot","August.","yard’s gone quiet","You climbed","Easy, menino","right here","Call your captain"]){
+      for(const phrase of ["Feet on the step","I can see your shoes","scanner fits","blue pickup","Guns free","window seat","Both vans","away from the gate","Gate down","Gate’s open","I’ll circle","Fire from the yard","My windscreen","Yard’s clear","Boots down","closer look on foot","August.","yard’s gone quiet","You climbed","Easy, menino","right here","Call your captain"]){
         const next=lines.findIndex((line,i)=>i>cursor&&line.includes(phrase));assert.ok(next>cursor,"Missing/out of order: "+phrase);cursor=next;
       }
     }

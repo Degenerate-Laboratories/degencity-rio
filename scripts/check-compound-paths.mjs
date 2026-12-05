@@ -17,7 +17,7 @@ async function open(id){
   await page.routeWebSocket("**/*",()=>{});
   const url=new URL(base);url.searchParams.set("review",id);
   if(fallback)url.searchParams.set("renderer","webgl2");
-  await page.goto(url);await page.waitForURL(u=>!u.searchParams.has("review"));
+  await page.goto(url.href);await page.waitForURL(u=>!u.searchParams.has("review"));
   await page.locator("#view[data-ready=true]").waitFor();await page.locator("#play").click();
   await page.waitForFunction(()=>window.__campaign&&window.__scene.getObjectByName("Alto da Coruja"));
   assert.equal(await page.locator("#view").getAttribute("data-renderer"),fallback?"WebGL 2":"WebGPU");
@@ -74,7 +74,7 @@ try{
     };
     return {
       yard:yardPaths.map((p,i)=>sample("Officer "+(i+1),p)),
-      escort:sample("Four officers in single file",escortPath),
+      escort:sample("Four officers in single file",escortPath()),
       entry:sample("Player stair", [bedroomStair,bedroomEntry].map(mark)),
       meeting:sample("Bedroom entry to conversation", [bedroomEntry,bedroomMeet].map(mark)),
       fault:sample("Deliberate pool crossing",[[1058,4986],[1074,4986]]),

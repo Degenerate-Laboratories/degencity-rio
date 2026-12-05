@@ -104,7 +104,7 @@ leak, and not being afraid. She still cares for Léo, which is why she steps bet
 3. A message from Nando after the first lead is chosen: "People on the morro say Luana was at Tomé's baile in August.
    I'm sorry, irmão."
 4. In Tomé and Luana’s bedroom on every route that reaches Alto da Coruja, a framed photo of the two of them (C11) hangs
-   on the wall. Léo inspects the frame and says "August."
+   on the wall. Léo inspects the frame and says "August. That was before the package. What is going on here?"
 
 **Said in the bedroom on the rival route:**
 - Léo: "Lu. Come here. We're going home."

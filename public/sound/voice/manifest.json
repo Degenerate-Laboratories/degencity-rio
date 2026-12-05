@@ -1,1 +1,65 @@
-{}
+{
+ "morro": {
+  "run": [
+   "morro-run-1.ogg",
+   "morro-run-2.ogg",
+   "morro-run-3.ogg",
+   "morro-run-4.ogg",
+   "morro-run-5.ogg",
+   "morro-run-6.ogg",
+   "morro-run-scream-woman.ogg",
+   "morro-run-scream-crowd.ogg"
+  ],
+  "hide": [
+   "morro-hide-1.ogg",
+   "morro-hide-2.ogg",
+   "morro-hide-3.ogg",
+   "morro-hide-4.ogg"
+  ],
+  "cower": [
+   "morro-cower-1.ogg",
+   "morro-cower-2.ogg",
+   "morro-cower-3.ogg",
+   "morro-cower-4.ogg",
+   "morro-cower-sob-woman.ogg"
+  ],
+  "beg": [
+   "morro-beg-1.ogg",
+   "morro-beg-2.ogg",
+   "morro-beg-3.ogg",
+   "morro-beg-4.ogg",
+   "morro-beg-5.ogg"
+  ],
+  "hit": [
+   "morro-hit-1.ogg",
+   "morro-hit-2.ogg",
+   "morro-hit-3.ogg",
+   "morro-hit-4.ogg",
+   "morro-hit-cry-man.ogg"
+  ],
+  "gun": [
+   "morro-gun-1.ogg",
+   "morro-gun-2.ogg",
+   "morro-gun-3.ogg",
+   "morro-gun-4.ogg"
+  ],
+  "body": [
+   "morro-body-1.ogg",
+   "morro-body-2.ogg",
+   "morro-body-3.ogg"
+  ],
+  "taunt": [
+   "morro-taunt-1.ogg",
+   "morro-taunt-2.ogg",
+   "morro-taunt-3.ogg",
+   "morro-taunt-4.ogg",
+   "morro-taunt-5.ogg",
+   "morro-taunt-6.ogg"
+  ],
+  "launcher": [
+   "morro-launcher-1.ogg",
+   "morro-launcher-2.ogg",
+   "morro-launcher-3.ogg"
+  ]
+ }
+}
