@@ -85,7 +85,7 @@ dialog::backdrop{background:#090807b3}
 #controls-panel dl div{display:grid;grid-template-columns:minmax(11rem,16rem) 1fr;gap:.3rem 1rem;align-items:baseline}
 #controls-panel dt kbd{margin:0 .15em .15em 0}
 #controls-panel dd{margin:0}
-#controls-panel a{color:var(--gold);overflow-wrap:anywhere}
+#controls-panel a,#credits-panel a{color:var(--gold);overflow-wrap:anywhere}
 
 #hud{position:absolute;inset:0;pointer-events:none}
 .hud-feed{position:absolute;top:24px;left:24px;display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;max-width:min(44vw,28rem)}
