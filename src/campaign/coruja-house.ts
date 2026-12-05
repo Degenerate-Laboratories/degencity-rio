@@ -1,10 +1,9 @@
-import {photoTable} from "./pool-photo";
+import {Skins,type surfaces} from "../client/casa-kit";
 import {poolLanding,rearLanding} from "../world/coruja-site";
 // The west house has one accessible upper level. Its lower storey is a closed
 // foundation, so the bedroom, balcony and exterior staircase share a floor query.
 import * as T from "three/webgpu";
 import {VenueKit} from "../world/venue-kit";
-import {streetTexture} from "../world/street-detail-materials";
 
 export const suiteLevel=4.32;
 export const suiteMarks={
@@ -40,108 +39,120 @@ function mural(k:VenueKit,x:number,y:number,z:number){
   mesh.name="Painted courtyard owl";
 }
 
-export function furnishCorujaHouse(k:VenueKit){
+export function furnishCorujaHouse(k:VenueKit,skin:Skins,m:ReturnType<typeof surfaces>){
   k.elevation=poolLanding;
+  skin.elevation=poolLanding;
   const y=suiteLevel;
   const deck=(x:number,z:number,w:number,d:number,top:number,color:number)=>{
     k.box(color,x,top-.085,z,w,.17,d);k.floor(x,z,w,d,top);
   };
-  const plaster=new T.MeshStandardMaterial({map:streetTexture("concrete"),color:0xeccba5,roughness:.95});
-  const render=k.custom(new T.BoxGeometry(14.2,y-.12,13.9),plaster,-28,(y-.12)/2,-19.6);
-  render.name="West house · retained lower storey";
+  skin.block(m.cream,-28,0,-19.6,14.2,y-.12,13.9);
   deck(-28,-19.6,14.3,14,y,ivory);
-  deck(-20.1,-19.6,1.65,14,y,0xbda88c);
-  // Laid terracotta inside, narrow timber boards on the covered veranda.
-  for(let row=0;row<15;row++)for(let col=0;col<15;col++){
-    const shade=[0xd0b698,0xcdaf91,0xc3a68a,0xd8c0a4][(row*7+col*3+row*col)%4];
-    k.box(shade,-34.59+col*.926,y+.009,-26.02+row*.908,.915,.016,.898);
-  }
-  for(let j=0;j<9;j++)k.box(j%2?0xa37b5a:0xb28d69,-20.84+j*.18,y+.013,-19.6,.172,.021,13.7);
-  // Solid upper perimeter and balcony, with a clear stair landing at the south.
-  k.wall(ochre,-35, y+2.25,-19.6,.24,4.5,14);
-  k.wall(ochre,-28,y+2.25,-26.5,14.15,4.5,.24);
-  k.wall(ochre,-29.45,y+2.25,-12.7,11.1,4.5,.24);
-  k.wall(ochre,-21.3,y+2.25,-12.7,1,4.5,.24);
+  deck(-20.23,-19.6,1.24,14,y,0xbda88c);
+  skin.floor(m.ceramic,-35.0,-26.55,-20.9,-12.6,y+.012);
+  for(let j=0;j<7;j++)k.box(j%2?0xa37b5a:0xb28d69,-20.76+j*.175,y+.013,-19.6,.169,.021,13.7);
+  // Cream limewash above an ochre dado. The break in the south wall aligns with both rails.
+  const sx=-22.75,sz=-12.6,steps=24,run=.35,width=2.66;
+  const upperWall=(x:number,z:number,w:number,d:number)=>{
+    skin.block(m.ochre,x,y,z,w,.91,d);
+    skin.block(m.cream,x,y+.91,z,w,3.59,d);k.block(x,z,w,d);
+    k.box(wood,x,y+.105,z,w+.025,.20,d+.025,"paint");
+    k.box(ivory,x,y+.925,z,w+.032,.048,d+.032);
+  };
+  upperWall(-35,-19.6,.24,14);upperWall(-28,-26.5,14.15,.24);
+  const left=sx-width/2,right=sx+width/2;
+  upperWall((-35+left)/2,-12.7,left+35,.24);upperWall((right-20.8)/2,-12.7,-20.8-right,.24);
   k.box(0xcebd98,-27.2,y+4.52,-19.5,16.8,.24,14.9);
   for(let z=-26.4;z<-12.1;z+=1.65)k.box(wood,-27.2,y+4.35,z,16.4,.15,.13);
   for(const z of [-26.4,-22,-17.2,-12.7]){
     k.box(wood,-20.85,y+2.17,z,.16,4.34,.16);
-    for(const side of [-1,1])for(let j=0;j<3;j++){
-      k.part("rounded","mineral",j%2?0xe4d6ae:0xf5e9ce,-20.93+j*.038,y+2.12,z+side*(.08+j*.07),.12,4.1,.12);
-    }
+    k.box(ivory,-20.85,y+.13,z,.23,.26,.23);
+    k.box(ivory,-20.85,y+4.18,z,.24,.22,.24);
   }
-  k.block(-19.31,-19.6,.11,13.9);
-  k.box(ochre,-19.31,y+.14,-19.6,.17,.28,13.9);
-  k.box(wood,-19.25,y+.66,-19.55,.11,.085,13.9);
-  // The parapet has open rails above a low rendered curb.
-  for(const z of [-26.45,-12.7])k.wall(wood,-20.07,y+.51,z,1.55,1.02,.10);
-  // Posts and rails share the collision strip along the gallery edge.
+  const railX=-19.68;
+  k.wall(ochre,railX,y+.14,-19.6,.14,.28,13.9);
+  for(const z of [-26.45,-12.7]){
+    k.block(-20.27,z,1.24,.10);
+    for(const h of [.48,.75,1.14])k.box(wood,-20.27,y+h,z,1.24,.064,.09,"paint");
+  }
   for(const z of [-26.4,-24.1,-21.8,-19.5,-17.2,-14.9,-12.7])
-    k.box(wood,-19.25,y+.61,z,.13,1.22,.14);
-  k.box(brass,-19.25,y+1.17,-19.55,.16,.09,13.9);
-  // Exterior stair rises from the yard directly into the south door of the suite.
-  const sx=-22.75,sz=-12.65,steps=24,run=.35,width=2.05;
+    k.box(wood,railX,y+.58,z,.105,1.16,.11,"paint");
+  for(const h of [.48,.75])k.box(teal,railX,y+h,-19.55,.046,.052,13.86,"paint");
+  k.box(wood,railX,y+1.14,-19.55,.13,.08,13.94,"paint");
+  // Poured risers and honed stone treads. Each cap is the surface under the player's foot.
   for(let i=0;i<steps;i++){
     const top=y*(steps-i)/steps,z=sz+(i+.5)*run;
-    k.box(i%3?0xc6bfa9:0xbdb4a1,sx,top/2,z,width,top,run+.004);k.floor(sx,z,width,run+.008,top);
+    skin.block(m.cement,sx,0,z,width,top-.036,run);
+    skin.block(m.ceramic,sx,top-.036,z+.011,width+.024,.036,run+.022,m.cement);
+    k.floor(sx,z,width,run+.001,top);
   }
   for(const side of [-1,1]){
-    const x=sx+side*(width/2+.03);
-    for(let i=0;i<=steps;i+=4){const z=sz+i*run,h=y*(1-i/steps);k.beam(wood,[x,h,z],[x,h+.95,z],.045);}
-    k.beam(wood,[x,y+.95,sz],[x,.95,sz+steps*run],.053);
-    k.block(x,sz+steps*run/2,.08,steps*run);
+    const x=sx+side*(width/2-.055);
+    for(let i=0;i<steps;i+=4){
+      const z=sz+(i+.5)*run,h=y*(1-i/steps);
+      k.box(0x48544e,x,h+.024,z,.13,.048,.13,"metal");
+      k.beam(teal,[x,h,z],[x,h+.94,z],.027);
+    }
+    for(const [h,r,color] of [[.51,.018,teal],[.97,.041,wood]])
+      k.beam(color,[x,y+h,sz+.5*run],[x,y/steps+h,sz+(steps-.5)*run],r);
+    const end=sz+(steps-.5)*run;
+    k.beam(teal,[x,y/steps,end],[x,y/steps+.97,end],.027);
+    k.block(x,sz+steps*run/2,.082,steps*run);
   }
-  // A side table beside the last tread keeps the foot of the staircase clear.
-  const {x:tx,z:tz,top}=photoTable;
-  k.wall(wood,tx,top-.04,tz,.93,.08,.52,"paint");
-  for(const dx of [-.38,.38])for(const dz of [-.19,.19])
-    k.box(wood,tx+dx,(top-.08)/2,tz+dz,.055,top-.08,.055,"paint");
-  // A broad four-poster faces the pool. Leave a playable aisle at its foot.
-  k.wall(wood,-31.85,y+.24,-22.6,4.8,.48,4.5);
-  k.part("rounded","mineral",0xe6dac2,-31.85,y+.56,-22.6,4.7,.43,4.38);
-  k.part("rounded","mineral",0x467779,-31.1,y+.80,-22.6,2.96,.15,4.3);
-  const quilt=new T.PlaneGeometry(3.18,4.45,40,50);
+  // A freestanding casal bed, with a turned-down quilt and recessed feet.
+  const bx=-33.52,bz=-22.6;
+  for(const dx of [-.86,.86])for(const dz of [-.79,.79])
+    k.box(wood,bx+dx,y+.12,bz+dz,.12,.24,.12,"paint");
+  k.wall(wood,bx,y+.29,bz,2.18,.20,1.98,"paint");
+  k.part("rounded","mineral",0xe6dac2,bx,y+.49,bz,2.10,.24,1.91);
+  const quilt=new T.PlaneGeometry(1.64,2.00,26,34);
   quilt.rotateX(-Math.PI/2);
   const points=quilt.getAttribute("position"),woven:number[]=[];
   for(let i=0;i<points.count;i++){
     const x=points.getX(i),z=points.getZ(i);
     const fold=.021*Math.sin(x*9+z*2)+.013*Math.cos(z*10+x*3);
-    const hem=Math.max(0,Math.abs(z)-2.03)*1.45+Math.max(0,x-1.42)*1.7;
+    const hem=Math.max(0,Math.abs(z)-.95)*3.3+Math.max(0,x-.75)*1.7;
     points.setY(i,fold-hem);
     const thread=Math.cos(z*31+x*.25)>.5?.77:1;
-    const edge=Math.abs(z)>1.73&&Math.abs(z)<1.94;
+    const edge=Math.abs(z)>.74&&Math.abs(z)<.83;
     const col=new T.Color(edge?0xc7aa78:0x467b7a).multiplyScalar(thread);
     woven.push(col.r,col.g,col.b);
   }
   quilt.computeVertexNormals();quilt.setAttribute("color",new T.Float32BufferAttribute(woven,3));
-  k.custom(quilt,new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide}),-30.98,y+.91,-22.6);
-  for(const z of [-24,-23.35,-22.7,-22.05,-21.4]){
-    k.box(wood,-34.80,y+2.15,z,.10,2.95,.58);
-    for(let j=0;j<4;j++)k.box(brass,-34.73,y+1.18+j*.59,z,.04,.055,.46);
+  k.custom(quilt,new T.MeshStandardMaterial({vertexColors:true,roughness:.97,side:T.DoubleSide}),bx+.30,y+.657,bz);
+  k.box(wood,bx-1.05,y+.70,bz,.10,1.08,2.04,"paint");
+  for(const z of [bz-.94,bz+.94]){
+    for(const x of [bx-1.05,bx+1.05])k.part("column","metal",brass,x,y+1.08,z,.053,2.16,.053);
+    k.box(wood,bx,y+2.16,z,2.16,.065,.065,"paint");
   }
-  k.box(wood,-34.15,y+1.05,-22.6,.16,2.05,4.6);
-  for(const z of [-24.66,-20.54]){
-    for(const x of [-34.14,-29.55])k.part("column","metal",brass,x,y+1.62,z,.09,3.24,.09);
-    k.box(wood,-31.85,y+3.23,z,4.75,.12,.12);
+  for(const x of [bx-1.05,bx+1.05])k.box(wood,x,y+2.16,bz,.065,.065,1.89,"paint");
+  for(const z of [bz-.46,bz+.46])k.part("rounded","mineral",ivory,bx-.72,y+.68,z,.48,.16,.78);
+  for(const z of [bz-1.4,bz+1.4]){
+    k.box(0x4d3c32,bx-.84,y+.058,z,.42,.116,.45,"paint");
+    k.wall(wood,bx-.84,y+.34,z,.50,.51,.54,"paint");
+    k.box(0x966c4b,bx-.58,y+.41,z,.026,.205,.48,"paint");
+    k.box(brass,bx-.55,y+.43,z,.035,.025,.10,"metal");
+    k.part("column","metal",brass,bx-.84,y+.72,z,.05,.28,.05);
+    k.part("column","light",0xffdea3,bx-.84,y+.92,z,.27,.20,.27);
   }
-  for(const x of [-34.14,-29.55])k.box(wood,x,y+3.23,-22.6,.12,.12,4.22);
-  for(const z of [-23.6,-21.62])k.part("rounded","mineral",ivory,-33.53,y+.86,z,.79,.26,1.72);
-  for(const z of [-25.4,-19.8]){
-    k.wall(wood,-33.6,y+.47,z,1.12,.94,.8);
-    k.part("column","metal",brass,-33.65,y+1.15,z,.17,.45,.17);
-    k.part("column","light",0xffdea3,-33.65,y+1.48,z,.54,.39,.54);
-  }
-  k.box(0x884c41,-26.5,y+.032,-19.4,4.4,.026,6.15);
-  k.box(0xd1a264,-26.5,y+.048,-19.4,4.08,.012,5.83);
-  k.box(0x965e4e,-26.5,y+.056,-19.4,3.88,.009,5.61);
-  for(let i=0;i<5;i++)k.part("box","mineral",0xaf7d58,-26.5,y+.064,-21.35+i*.97,.62,.01,.62,0,.785);
-  // Reading nook and writing table against the rear wall.
-  k.wall(wood,-32.1,y+.74,-14.35,3.4,.17,1.03);
-  for(const x of [-33.5,-30.7])k.box(wood,x,y+.36,-14.35,.15,.72,.87);
-  k.box(0x5c7e78,-32.7,y+.87,-14.3,.66,.10,.42);
-  k.part("rounded","mineral",0xddbe93,-27.2,y+.45,-24.8,2.4,.68,1.1);
-  k.box(teal,-27.2,y+.93,-25.25,2.43,.62,.19);
-  for(const [x,z,s] of [[-20.05,-26,1.1],[-24.9,-13.5,.92],[-16.2,-25.8,1.6],[10.6,-25.8,1.8]])k.plant(x,x<-19?y:.04,z,s,Math.round(-x*7));
+  // A woven rug, a writing desk and a settee with a visible frame under its cushions.
+  k.box(0x884c41,-28.4,y+.020,-20.3,3.10,.014,4.36);
+  k.box(0xd1a264,-28.4,y+.029,-20.3,2.92,.006,4.18);
+  k.box(0x965e4e,-28.4,y+.035,-20.3,2.78,.005,4.04);
+  for(let i=0;i<4;i++)k.part("box","mineral",0xaf7d58,-28.4,y+.041,-21.8+i,.48,.005,.48,0,.785);
+  k.wall(wood,-32.1,y+.75,-14.35,1.48,.055,.69,"paint");
+  for(const x of [-32.75,-31.45])for(const z of [-14.61,-14.09])k.box(wood,x,y+.36,z,.055,.72,.055,"paint");
+  k.box(wood,-32.1,y+.65,-14.35,1.33,.15,.55,"paint");
+  k.box(brass,-32.1,y+.65,-14.64,.12,.024,.032,"metal");
+  k.box(0x5c7e78,-32.46,y+.802,-14.32,.32,.049,.23);
+  const seatX=-28.1,seatZ=-25.74;
+  for(const dx of [-.83,.83])for(const dz of [-.28,.28])
+    k.box(wood,seatX+dx,y+.165,seatZ+dz,.065,.33,.065,"paint");
+  k.wall(wood,seatX,y+.31,seatZ,1.85,.12,.74,"paint");
+  for(const dx of [-.435,.435])k.part("rounded","mineral",0xb9a07c,seatX+dx,y+.44,seatZ,.85,.16,.67);
+  k.part("box","paint",teal,seatX,y+.66,seatZ-.32,1.84,.59,.09,-.10);
+  for(const [x,z,s] of [[-20.4,-26, .72],[-16.2,-26.6,1],[10.6,-26.6,1]])
+    k.plant(x,x<-19?y:.04,z,s,Math.round(-x*7));
   // Painted shutters and a stone sill break up the lower facade facing the pool.
   for(const z of [-24.1,-20.1,-16.1]){
     k.box(0xe6d5b4,-20.82,2.16,z,.18,1.81,2.16);
@@ -153,13 +164,13 @@ export function furnishCorujaHouse(k:VenueKit){
   }
   // Narrow poolside houses share party walls but differ in roof height, windows
   // and balcony finish. Their upper galleries face south towards the water.
-  k.elevation=rearLanding;
+  k.elevation=rearLanding;skin.elevation=rearLanding;
   for(const [i,x] of [-15.2,-7.6,0,7.6,15.2].entries()){
     const stories=[2,3,2,3,2][i],h=stories*2.8,front=-27.72;
-    const paint=[0xc19a65,0xae7156,0x99a78c,0xb88959,0xbdb5a5][i];
+    const paint=[m.ochre,m.brick,m.aqua,m.rose,m.cream][i];
     const foundation=rearLanding-poolLanding;
-    k.box(0xa69983,x,-foundation/2,-30.3,7.53,foundation,5.12);
-    k.box(paint,x,h/2,-30.3,7.53,h,5.12);k.block(x,-30.3,7.5,5.12);
+    skin.block(m.cement,x,-foundation,-30.3,7.53,foundation,5.12);
+    skin.block(paint,x,0,-30.3,7.53,h,5.12);k.block(x,-30.3,7.5,5.12);
     for(let j=1;j<stories;j++){
       const fy=j*2.8;
       k.box(0xbcb09c,x,fy-.1,front+.43,7.72,.22,1.15);
@@ -189,16 +200,23 @@ export function furnishCorujaHouse(k:VenueKit){
   k.elevation=poolLanding;
   mural(k,-7.6,1.76,-27.71);
   // Pool table in the covered games alcove at the water's east end.
-  const bx=15.1,bz=-22;
-  for(const x of [bx-1.1,bx+1.1])for(const z of [bz-.53,bz+.53])k.box(wood,x,.39,z,.18,.78,.19);
-  k.wall(wood,bx,.83,bz,3.05,.19,1.69);k.box(0x28695c,bx,.936,bz,2.84,.045,1.49);
-  for(const x of [bx-1.38,bx,bx+1.38])for(const z of [bz-.69,bz+.69])k.part("column","paint",0x242623,x,.963,z,.11,.015,.11);
-  for(let i=0;i<5;i++)k.part("ball","paint",[ivory,brass,tileRed,teal,wood][i],bx-.9+i*.35,.996,bz+.24*Math.cos(i*2),.076,.076,.076);
-  // Chaise lounges, slatted backs, cotton cushions and pool coping.
-  for(const x of [-2.9,.25,3.4]){
-    k.wall(wood,x,.23,-17.45,.91,.19,1.85);
-    k.part("rounded","mineral",ivory,x,.38,-17.49,.86,.14,1.8);
-    k.part("box","paint",teal,x,.64,-16.75,.87,.12,.85,-.67);
+  const gx=15.1,gz=-22;
+  for(const x of [gx-1.1,gx+1.1])for(const z of [gz-.53,gz+.53])k.box(wood,x,.39,z,.18,.78,.19);
+  k.wall(wood,gx,.83,gz,3.05,.19,1.69);k.box(0x28695c,gx,.936,gz,2.84,.045,1.49);
+  for(const sign of [-1,1]){
+    for(const dx of [-.70,.70])k.box(wood,gx+dx,.966,gz+sign*.775,1.27,.093,.13,"paint");
+    k.box(wood,gx+sign*1.45,.966,gz,.13,.093,1.40,"paint");
   }
+  for(const x of [gx-1.38,gx,gx+1.38])for(const z of [gz-.69,gz+.69])k.part("column","paint",0x242623,x,.963,z,.11,.015,.11);
+  for(let i=0;i<5;i++)k.part("ball","paint",[ivory,brass,tileRed,teal,wood][i],gx-.9+i*.35,.996,gz+.24*Math.cos(i*2),.076,.076,.076);
+  // A single iroko chaise stays on the level north terrace, outside the escort line.
+  const x=4.3,z=-21.35;
+  for(const dx of [-.31,.31])for(const dz of [-.78,.78])
+    k.box(wood,x+dx,.17,z+dz,.075,.34,.075,"paint");
+  k.wall(wood,x,.30,z,.79,.11,1.96,"paint");
+  for(let j=0;j<8;j++)k.box(0xb18c64,x,.37,z-.85+j*.127,.75,.038,.108,"paint");
+  k.part("rounded","mineral",ivory,x,.416,z-.37,.71,.10,1.16);
+  k.part("box","paint",wood,x,.58,z+.53,.77,.075,.87,-.51);
+  k.part("rounded","mineral",teal,x,.63,z+.50,.70,.103,.85,-.51);
 }
 const tileRed=0xae5841;

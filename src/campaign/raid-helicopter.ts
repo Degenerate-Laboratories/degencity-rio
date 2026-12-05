@@ -23,7 +23,8 @@ export function raidHelicopter(ctx: CampaignContext) {
     rotor = model.getObjectByName("rotor");
   }).catch(() => {});
   const mount = new T.Mesh(new T.CylinderGeometry(.065,.10,.62,12),frame.parts[2]);
-  mount.position.set(1.24,-.38,-.09);body.add(mount);
+  mount.position.set(1.64,-.38,-.09);body.add(mount);
+  const arm=new T.Mesh(new T.BoxGeometry(.56,.07,.09),frame.parts[2]);arm.position.set(1.40,-.64,-.09);body.add(arm);
   const flash = new T.Mesh(new T.OctahedronGeometry(.13), new T.MeshBasicMaterial({color:0xffd59b,toneMapped:false}));
   flash.position.z=-1.34;cradle.add(flash);flash.visible=false;
   const brassMat=new T.MeshStandardMaterial({color:0xd5a740,metalness:.7,roughness:.35});
@@ -71,19 +72,19 @@ export function raidHelicopter(ctx: CampaignContext) {
     time+=dt;frame.rotorBlur(aboard?1:0);frame.rotor.rotation.y+=dt*(aboard?35:1.5);frame.tail.rotation.x+=dt*(aboard?47:2);
     frame.beacons.forEach((b,i)=>{b.visible=Math.floor(time*4+i)%2===0;});
     body.updateMatrixWorld();
-    body.localToWorld(from.set(.94,.62,.17));
+    body.localToWorld(from.set(1.34,.62,.17));
     const basePitch=Math.atan2(focus.y-from.y,Math.hypot(dx,dz));
     const yaw=facing+(aboard?az:0),pitch=clamp(aboard?basePitch+elevation:-.12,-1.43,.28);
     dir.set(Math.cos(pitch)*Math.cos(yaw),Math.sin(pitch),-Math.cos(pitch)*Math.sin(yaw));
     right.set(-dir.z,0,dir.x).normalize();
-    body.localToWorld(cradle.position.set(1.24,-.08,-.09));
+    body.localToWorld(cradle.position.set(1.64,-.08,-.09));
     // The sight converges on the centre dot. Pivot the gun on the pedestal under the door.
     to.copy(from).addScaledVector(dir,48);
     cradle.rotation.set(pitch,yaw-Math.PI/2,0,"YXZ");
     if(!aboard)return;
     if(!seat){seat=true;panel.hidden=false;c.shot(from,to,1e6,undefined,true);}
     c.carryPassenger?.(from,yaw);
-    const fighting=c.state.flags.airRaid&&c.state.flags.raidVanHit&&!c.state.flags.airYardClear;
+    const fighting=!!c.state.flags.raidGunFree&&!c.state.flags.airYardClear;
     const held=trigger&&fighting&&canAim()&&!hot;
     spin=T.MathUtils.damp(spin,held?1:0,held?5:3,dt);
     if(spin>.04 && c.soundEnabled?.() && canAim()){
@@ -106,7 +107,8 @@ export function raidHelicopter(ctx: CampaignContext) {
       cradle.localToWorld(muzzle.set(0,0,-1.32));
       while(cooldown<=0 && !hot){
         cooldown+=.043;
-        c.mountedRound?.(from,dir,muzzle);
+        const landed=c.mountedRound?.(from,dir,muzzle);
+        if(landed)api.impact?.(landed);
         const e=brass[shell++%brass.length];e.life=.56;e.mesh.visible=true;
         e.mesh.position.copy(cradle.position);e.v.copy(right).multiplyScalar(1.3+Math.random()).addScaledVector(dir,.2);e.v.y=.65;
         flash.visible=true;heat=Math.min(1,heat+.012);hot=heat>=1;kick=Math.max(.32,kick);
@@ -120,15 +122,19 @@ export function raidHelicopter(ctx: CampaignContext) {
     }
     if(kick)to.y+=Math.sin(time*95)*kick*.7;
     meter.value=heat;
-    const line=c.state.flags.airYardClear?"Yard clear · landing":!fighting?"Observe the column":hot?"Overheated · cooling":held&&spin<.82?"Spinning up":held?"Firing":"Mouse aim · hold to fire";
+    const line=c.state.flags.airYardClear?"Yard clear · landing":!fighting?"Observe the column":hot?"Overheated · cooling":held&&spin<.82?"Spinning up":held?"Firing":c.state.flags.airRaid?"Mouse aim · hold to fire":"Protect the tank · hold to fire";
     status.data=line+"  "; panel.dataset.state=hot?"hot":fighting?"live":"observe";
   }
-  return {update,eye:from,restoreView(){seat=false;},blocks:(x:number,z:number,r:number)=>!seat&&frame.blocksWalker(x,z,r),roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){if(!seat)frame.roadUsers(out);},hit(){kick=1;},dispose(){
+  const api={update,eye:from,
+    /** Told where each round landed and how many bystanders it hit. */
+    impact:undefined as ((at:{x:number;y:number;z:number;bystanders:number})=>void)|undefined,
+    restoreView(){seat=false;},blocks:(x:number,z:number,r:number)=>!seat&&frame.blocksWalker(x,z,r),roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){if(!seat)frame.roadUsers(out);},hit(){kick=1;},dispose(){
     disposed=true;stopMotor();events.abort();panel.remove();
     if(seat&&document.pointerLockElement===canvas)document.exitPointerLock();
     for(const e of brass)e.mesh.removeFromParent();shellGeo.dispose();brassMat.dispose();
-    flash.geometry.dispose();flash.material.dispose();
+    flash.geometry.dispose();flash.material.dispose();arm.geometry.dispose();
     cradle.removeFromParent();body.removeFromParent();
     frame.dispose();
   }};
+  return api;
 }

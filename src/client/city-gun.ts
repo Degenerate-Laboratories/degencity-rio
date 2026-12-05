@@ -355,11 +355,10 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       fx.tracer(muzzle,shot.point,true);
       audio.volume=world.muted()?0:.72;
       audio.playerShot(w.tone);
-      if(shot.struck){
-        shot.act?.();
-        fx.impact(shot.point,shot.normal,shot.surface,3);
-        world.injuries.raidImpact(shot.point,d);
-      }
+      if(!shot.struck)return;
+      shot.act?.();
+      fx.impact(shot.point,shot.normal,shot.surface,3);
+      return {x:shot.point.x,y:shot.point.y,z:shot.point.z,bystanders:world.injuries.raidImpact(shot.point,d)};
     },
     /** One strike now, landing at once, as `shoot`. */
     punch(target?: V3) { throwStrike(); return punch(target); },

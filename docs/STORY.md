@@ -12,7 +12,7 @@ The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDO
 
 **Talking heads.** A story actor can have a separate wardrobe mesh while retaining their speaker ID. Luana’s towel and pendant use the full facial rig throughout her bathroom scenes. Dialogue scenes play in the engine (owner's decision, 2026-12-02; it replaces the video close-ups). A story person who speaks on screen is put on stage with `face` and loads `<id>.face.rioped`, the same body with mouth, blink and emotion shapes (`make stage-faces`). Each line's recording is solved once to mouth curves (`tools/voice/faces.py`, Audio2Face-3D Claire) and packed into `public/sound/story/faces.u8` and `faces.json` (`make story-faces`); the speaker's mouth follows the recording's own clock. Everyone with a face blinks and turns head and eyes to the speaker (`src/story/performance.ts`). A scene's `lines` table in its stage file gives a line its camera (fixed, or gliding from one framing to another while the line is held), the speaker's gesture and mood, who they look at, and a beat that moves people (`walk` in `src/story/stage/prologue.ts`). A line with no entry plays on the shot the scene is already on. Scenes 0.02, 0.04 and 0.07 are staged this way; the director waits for every staged character, including Tomé’s four silent crew, before revealing the shot or starting its dialogue.
 
-**At the pool.** The police and rival standoffs use the gallery at Alto da Coruja. Léo, Tomé and Luana have separate camera marks. Their face rigs follow their bundled recordings and the listeners turn toward the speaker. Pinho’s radio call at the helipad leads into the police approach. The release, cuffs and two rival outcomes are silent action inserts sourced from these pool cameras. Pinho takes Tomé to the helipad. The rival decision leads directly into the selected aftermath.
+**In the bedroom.** The police and rival standoffs take place in Tomé and Luana’s upper bedroom at Alto da Coruja. On the police route, the radio call on the pad sends Léo with Pinho’s squad to the exterior stair. Léo climbs to the room and reads the August photo on the wall. Léo, Tomé and Luana have their own camera moves and their face rigs follow the bundled voices. Luana stepping free, Pinho cuffing Tomé and both rival outcomes play in the room. The police exit leads to the helipad ending. The rival choice leads directly into the selected aftermath. On the money route Léo visits the bedroom for the photo, then returns to the gate bell to pay.
 
 **On the helipad.** Pinho cuffs Léo in front of Bastos. Tomé passes Ferraz a plain manila envelope marked “F. – dia 5”. Ferraz thumbs the banknotes at its mouth and pockets it. He tells Léo whose hill the column just cleared. Bastos leaves with Ícaro’s blue folder. Luana looks at the necklace Tomé gave her in August, admits she loves him and returns his kiss. Ferraz sends Léo and Farofa to the van. The holding cell and the couple dancing on the yacht close the route. The nine spoken beats use the cast recordings over live cameras. Five silent inserts carry the physical action. A live shot returns to Léo’s face with his hands behind his back, and Farofa walks on the lead to the van before the cut to the cell.
 
@@ -103,10 +103,10 @@ leak, and not being afraid. She still cares for Léo, which is why she steps bet
    Léo says to Nando: "She called him by his name."
 3. A message from Nando after the first lead is chosen: "People on the morro say Luana was at Tomé's baile in August.
    I'm sorry, irmão."
-4. On the way to the pool on every route that reaches Alto da Coruja, a framed photo of Luana and Tomé (C11) where Léo
-   can't miss it; Léo picks it up: "August."
+4. In Tomé and Luana’s bedroom on every route that reaches Alto da Coruja, a framed photo of the two of them (C11) hangs
+   on the wall. Léo inspects the frame and says "August. That was before the package. What is going on here?"
 
-**Said at the end (pool and helipad):**
+**Said in the bedroom on the rival route:**
 - Léo: "Lu. Come here. We're going home."
 - Luana: "Home? A roof that leaks?"
 - Léo: "He took you."

@@ -5,10 +5,10 @@ import {chromium} from "@playwright/test";
 
 const [base="http://127.0.0.1:4510",out="test-results/betrayal",mode="online"]=process.argv.slice(2);
 const photoAt={
-  "raid-gate":6.7,"raid-yard":7.7,"pool-release":9.2,"pool-cuffs":9.1,
+  "raid-gate":6.7,"raid-yard":7.7,
   "police-cuffs":8.9,"police-payment":7.6,"police-boarding":9.1,"police-kiss":6.7,"police-away":9.4,
 };
-const expected=["raid-gate","raid-yard","pool-release","pool-cuffs","police-cuffs","police-payment","police-boarding","police-kiss","police-away"];
+const expected=["raid-gate","raid-yard","police-cuffs","police-payment","police-boarding","police-kiss","police-away"];
 mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 try{
@@ -101,13 +101,14 @@ try{
     }
     await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);await play();
     await code("cop5");await page.waitForFunction(()=>window.__campaign?.objective()?.label.includes("helicopter"));
-    const takes=new Set(),cameras=new Set(),deadline=Date.now()+480000;
+    const takes=new Set(),cameras=new Set(),bedroom=[],deadline=Date.now()+480000;
     let reachedYacht=false,lastStage,column,sceneSince=0,previousScene;
     while(Date.now()<deadline){
       const s=await page.evaluate(()=>{
         const film=document.querySelector("dialog.ending-film"),campaign=window.__campaign;
         const video=document.querySelector("dialog.campaign-clip video, dialog.ending-film video:not([hidden])");
-        return {name:video?.currentSrc?.split("/").pop()?.replace(/\.mp4$/,""),media:video?.currentTime,
+        const room=window.__scene.getObjectByName("Bedroom confrontation")?.userData;
+        return {bedroom:room?.shot,elapsed:room?.elapsed,name:video?.currentSrc?.split("/").pop()?.replace(/\.mp4$/,""),media:video?.currentTime,
           pending:campaign.ctx.scenePending,distance:campaign.ctx.state.steps.policeConvoyDistance,stage:campaign.ctx.state.steps.raidCheckpoint,ending:campaign.ctx.state.ending,complete:campaign.ctx.state.flags.endingWatched,
           film:film?.dataset.scene,loading:!document.querySelector("#shot-loading").hidden,
           dialog:!!document.querySelector("dialog.campaign-clip"),line:document.querySelector("#subtitles").textContent,
@@ -145,6 +146,11 @@ try{
       if(s.name&&s.media>(photoAt[s.name]??.75)&&!takes.has(s.name)){
         await page.screenshot({path:out+"/"+s.name+".jpg",quality:90});takes.add(s.name);
       }
+      const beat={release:1.65,cuffs:1.7,custody:1}[s.bedroom];
+      if(beat&&s.elapsed>=beat&&!s.loading&&!bedroom.includes(s.bedroom)){
+        await page.screenshot({path:out+"/bedroom-"+s.bedroom+".jpg",quality:90});
+        bedroom.push(s.bedroom);
+      }
       if(s.film){
         if(!s.loading&&!cameras.has(s.film)&&Date.now()-sceneSince>550&&(!expected.includes(s.film)||takes.has(s.film))){
           const path=out+"/camera-"+s.film+".jpg";
@@ -154,7 +160,7 @@ try{
         }
         reachedYacht ||= s.film==="police-yacht";
       }else if(reachedYacht&&s.complete)break;
-      else if(!s.dialog&&!s.loading&&!s.ending){
+      else if(!beat&&!s.dialog&&!s.loading&&!s.ending){
         // Only step after checking again on the page. A key landing after a cut would skip the take.
         const safe=await page.evaluate(()=>!document.querySelector("dialog[open]")&&document.querySelector("#shot-loading").hidden);
         if(safe)await page.keyboard.press("Space");
@@ -165,9 +171,10 @@ try{
     for(const [name,jpg] of Object.entries(stills))if(!takes.has(name)){
       writeFileSync(out+"/"+name+".jpg",Buffer.from(jpg,"base64"));takes.add(name);
     }
-    writeFileSync(out+"/playback.json",JSON.stringify({chrome:browser.version(),mode,column,evidence,cameras:[...cameras],errors},null,2));
+    writeFileSync(out+"/playback.json",JSON.stringify({chrome:browser.version(),mode,column,evidence,bedroom,cameras:[...cameras],errors},null,2));
     assert.ok(column,"observed the moving column from the helicopter");
     assert.ok(reachedYacht,"played through the yacht");
+    assert.deepEqual(bedroom,["release","cuffs","custody"]);
     assert.deepEqual(Object.keys(evidence),expected);
     for(const name of expected){
       const v=evidence[name];

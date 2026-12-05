@@ -264,6 +264,7 @@ function beginMissions(resuming=false){
     openPhone:phone.enter,closePhone:phone.close,
     openProgress:()=>{openMap();mapView("quests");},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     mountedRound:(eye,dir,muzzle)=>gun?.mountedRound(eye,dir,muzzle),
+    blastFx:(at,physical)=>{citySound.boom(at);if(physical)cityCar?.life.boom(at);roadPanic(at,70,12);},
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!phone.open);},
     shotWaiting:()=>!!missionShot?.waiting,

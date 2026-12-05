@@ -7,7 +7,7 @@ BASE ?= http://127.0.0.1:$(PORT)
 .PHONY: help install check check-cheats check-worldgen review build build-review build-public preview preview-review dev start
 
 help:
-	@echo "make install | check | start | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs"
+	@echo "make install | check | start | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs | check-compound-paths"
 
 install:
 	npm ci
@@ -290,6 +290,16 @@ check-campaign:
 check-raid:
 	node scripts/convoy-check.mjs "$(BASE)" $(ARGS)
 
+# The run to the gate from the helicopter door. ARGS="<still prefix> [--from <metres>] [--human|--passive] [--stills]".
+.PHONY: check-raid-run
+check-raid-run:
+	node scripts/check-raid-run.mjs "$(BASE)" $(ARGS)
+
+.PHONY: check-compound-paths
+check-compound-paths: OUT = test-results/bedroom
+check-compound-paths:
+	node scripts/check-compound-paths.mjs "$(BASE)" "$(OUT)" $(ARGS)
+
 .PHONY: check-coruja-transit
 check-coruja-transit:
 	node scripts/check-coruja-transit.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT))
@@ -452,3 +462,8 @@ check-campaign-phone check-campaign-ride check-opening-drivers:
 playtest-walk: OUT = test-results/playtest-walk
 playtest-walk:
 	node scripts/playtest-walk.mjs "$(BASE)" "$(or $(ROUTE),money)" "$(OUT)" $(ARGS)
+
+.PHONY: check-raid-art
+check-raid-art: PORT = 4533
+check-raid-art:
+	node scripts/check-raid-art.mjs "$(BASE)" $(ARGS)

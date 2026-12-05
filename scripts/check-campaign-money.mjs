@@ -131,7 +131,7 @@ try{
   await page.waitForFunction(()=>window.__heat.health===100);
   assert.equal((await snapshot()).steps.runsDone,3);
   await go("Collect the takings");await expectJob("Escape the two");
-  await code("pay3");await go("Call Tomé");await go("Ring the bell");await expectJob("Pick up the framed photo");await approach(0,.5);await use();
+  await code("pay3");await go("Call Tomé");await go("Ring the bell");await expectJob("Inspect the framed photo");await approach(0,.5);await use();
   await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));await expectJob("Pay Tomé");await approach(-4.8,6);await page.waitForTimeout(1300);await still("05-ransom-gate");await approach();
   await use();await page.waitForFunction(()=>window.__campaign.ctx.state.ending==="ransom");
   assert.equal((await snapshot()).cash,40);assert.deepEqual(errors,[]);

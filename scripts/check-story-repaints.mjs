@@ -93,7 +93,7 @@ try {
   await checkpoint("pay3");
   await interact("Call Tomé");
   await interact("Ring the bell");
-  await interact("Pick up the framed photo", 0.5);
+  await interact("Inspect the framed photo", 0.5);
   await page.locator("#subtitles").filter({ hasText: "LÉO · August." }).waitFor();
   await page.waitForTimeout(550);
   await still("compound-photo-pickup");

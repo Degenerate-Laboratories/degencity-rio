@@ -3,6 +3,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import dogURL from "../client/assets/home/dog.glb?url";
+import {farofa,type DogSound} from "./dog-foley";
 import {CastPerson} from "../client/cast-person";
 import {casa, casaProps} from "../client/casa";
 import {exhibit} from "./evidence-art";
@@ -71,7 +72,10 @@ export function fetchEnding(gate:Place){
   function update(ctx:CampaignContext,dt:number){
     const phase=ctx.state.steps.fetchPhase??0;
     if(phase!==lastPhase){clear();lastPhase=phase;elapsed=0;if(phase===1)roadScene(ctx);if(phase===3)homeScene(ctx);}
+    // Farofa is a happy dog: he is heard at each thing he does.
+    const heard=(at:number,sound:DogSound,gain?:number)=>{if(elapsed<at&&elapsed+dt>=at)farofa(sound,gain);};
     if(phase===1){
+      heard(.15,"barks");heard(1.9,"yips");heard(2.9,"pant",.5);
       elapsed+=dt;
       if(dog){
         const t=Math.min(1,elapsed/2.3);
@@ -85,6 +89,7 @@ export function fetchEnding(gate:Place){
     }else if(phase===4&&ctx.state.flags.gondolaDone){
       ctx.state.steps.fetchPhase=2;ctx.save();
     }else if(phase===3){
+      heard(.05,"pant",.5);heard(1,"play");heard(3.05,"woof");heard(4.2,"yips",.6);heard(5.05,"content");
       elapsed+=dt;const t=Math.min(1,Math.max(0,(elapsed-.9)/.96));
       const wrist=leo?.actor?.bone("rightHand");
       if(elapsed<.90&&wrist&&casaProps.root)casaProps.root.worldToLocal(wrist.getWorldPosition(handStart));

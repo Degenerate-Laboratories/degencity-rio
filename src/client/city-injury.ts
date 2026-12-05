@@ -100,6 +100,8 @@ export class CityInjury {
   }
 }
 
+/** People the door gun can hit by mistake during the raid. */
+const raidBystander=new Set(["street","promenade","resident","district"]);
 export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x:number,z:number,from:number)=>number,solid:(x:number,z:number,r:number)=>boolean, nearCars:(x:number,z:number,r:number)=>(TrafficCar & {velocity?:V3})[]){
   const [organs]=await Promise.all([loadModel("davi-organs"),loadInterior("davi")]);
   const collision=(ax:number,ay:number,az:number,bx:number,by:number,bz:number,out:SolidHit)=>{
@@ -232,12 +234,22 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       return person?{person,distance:best,scale:zone[role],role}:undefined;
     },
     // Arcade impact radius keeps distant yard figures hittable from a moving seat.
+    // A bystander is only hit by a round that lands on him. Returns how many were.
     raidImpact(at:V3,dir:V3){
+      let bystanders=0;
       for(const person of people){
-        if(person.kind!=="coruja" || person.id==="tome" || person.health<=0 || !person.root.visible)continue;
+        if(person.health<=0)continue;
+        if(person.kind!=="coruja"){
+          if(!raidBystander.has(person.kind) || !person.visible || (person.ped?.spawn.look??0)<0)continue;
+          center.copy(person.position);center.y+=.9;
+          if(center.distanceToSquared(at)<1.25**2){hit(person,center,dir,150);bystanders++;}
+          continue;
+        }
+        if(person.id==="tome" || !person.root.visible)continue;
         center.copy(person.root.position);center.y+=.9;
         if(center.distanceToSquared(at)<4.5**2)hit(person,center,dir,150);
       }
+      return bystanders;
     },
     /** Returns how many it killed, officers aside. */
     blast(at:V3){
