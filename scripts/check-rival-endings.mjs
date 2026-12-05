@@ -289,7 +289,7 @@ async function run(id){
   console.log("Score",firstScore);
   const fate=records.filter(r=>r.card?.startsWith("LÉO")||r.card?.startsWith("LUANA")).map(r=>r.card);
   const expectedFates=kill?["LÉO · He kept both crews. He lost his friends.","LUANA · She stayed with whoever held the chair."]:
-    ["LÉO · boss of two hills, never eats alone.","LUANA · left that night with the chain."];
+    ["LÉO · Boss of two hills. He never eats alone.","LUANA · She left that night with the chain."];
   assert.deepEqual([...new Set(fate)],expectedFates,"Expected Léo’s fate followed by Luana’s");
   assert.deepEqual(bedroom,kill?["fall","down"]:["lower","shout","leave"]);
   if(kill)assert.equal(records.find(r=>r.key==="Farofa-first-flinch").medium,"world","The betrayal uses the film stage");
