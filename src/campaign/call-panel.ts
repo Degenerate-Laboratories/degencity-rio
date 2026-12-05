@@ -9,7 +9,8 @@ export function callPanel(answer:()=>void,decline:()=>void) {
   const pick=document.createElement("button"),dismiss=document.createElement("button");
   pick.type=dismiss.type="button";pick.textContent="Answer · P";dismiss.textContent="Decline · J";
   pick.onclick=answer;dismiss.onclick=decline;buttons.className="call-actions";buttons.append(pick,dismiss);
-  (document.getElementById("hud")??document.body).append(panel);
+  const toasts=document.getElementById("toasts");
+  if(toasts)toasts.before(panel);else (document.getElementById("hud")??document.body).append(panel);
   return {
     show(name:string,phase:"ringing"|"connected",voiceMessage=false){
       panel.hidden=false;panel.dataset.phase=phase;

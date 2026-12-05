@@ -51,7 +51,7 @@ try {
     }
     assert(result.wounds>0 && result.cuts>0 && result.organs>0 && result.blood<1 && result.emitting>0,id);
   }
-  await page.keyboard.press("m");await page.locator("#restart").click();assert.equal(await page.evaluate(()=>window.__injuries.stats().length),0);
+  await page.keyboard.press("m");await page.locator("#game-tab").click();await page.locator("#restart").click();assert.equal(await page.evaluate(()=>window.__injuries.stats().length),0);
   assert.equal(await page.evaluate(()=>window.__injuries.fx.film.stats().wetCells),0);
   await page.evaluate(()=>window.__heat.hurt(30));
   await page.waitForFunction(()=>window.__injuries.stats().some(s=>s.kind==="player" && s.wounds && s.blood<1));

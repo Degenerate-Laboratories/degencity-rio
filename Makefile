@@ -413,3 +413,22 @@ check-prologue-door-art:
 check-ending-likeness: OUT = test-results/ending-likeness
 check-ending-likeness:
 	python3 scripts/check-ending-likeness.py "$(OUT)" $(ARGS)
+
+.PHONY: check-cheats-menu check-quest-tools check-campaign-qa check-save check-quest-jumps check-codes
+check-cheats-menu:
+	node scripts/check-cheats-menu.mjs $(BASE)
+
+check-quest-tools:
+	node scripts/check-quest-tools.mjs $(BASE) $(ARGS)
+
+check-campaign-qa:
+	node scripts/check-campaign-qa.mjs $(BASE)
+
+check-save:
+	node scripts/save-check.mjs $(BASE)
+
+check-quest-jumps:
+	node scripts/check-quest-jumps.mjs $(BASE) $(ARGS)
+
+check-codes:
+	node scripts/code-check.mjs $(BASE)

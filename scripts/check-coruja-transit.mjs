@@ -181,7 +181,7 @@ try{
   for(const [name,at] of [["hill1",[1048,5037.2]],["police:yard",[1103,4984]],["cop6",bell],["gang5",east],["pay4",bell],["pay5",bell],["end1",[1077,4982]]]){
     if(name==="police:yard"){
       await page.locator("#map-button").click();
-      await page.locator("#load-game").click();
+      await page.locator("#game-tab").click();await page.locator("#load-game").click();
       await page.getByRole("button",{name:"Police · helipad landing"}).click();
     }else await code(name);
     if(name==="cop6"){

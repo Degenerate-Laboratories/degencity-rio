@@ -156,7 +156,7 @@ export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<bo
   const dialog=document.createElement("dialog");dialog.className="campaign-phone";dialog.setAttribute("aria-label","QA console");
   const form=document.createElement("form"),title=document.createElement("h2"),field=document.createElement("input"),result=document.createElement("p"),go=document.createElement("button");
   title.textContent="QA console";field.type="text";field.spellcheck=false;field.autocomplete="off";field.setAttribute("aria-label","Test code");
-  result.setAttribute("role","status");go.textContent="Run code";form.append(title,field,go,result);dialog.append(form);document.body.append(dialog);
+  result.setAttribute("role","status");go.textContent="Run code";go.className="primary-action";form.append(title,field,go,result);dialog.append(form);document.body.append(dialog);
   dialog.addEventListener("close",close);
   form.addEventListener("submit",async event=>{
     event.preventDefault();go.disabled=true;
