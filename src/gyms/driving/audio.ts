@@ -47,7 +47,7 @@ const VOICES: Record<string, EngineVoice> = {
 
 const VEHICLE_VOICE: Record<string, keyof typeof VOICES> = {
   trovao: "hyper", formula: "hyper", relampago: "hyper",
-  vibora: "exotic", rubi: "exotic",
+  vibora: "exotic", rubi: "exotic", jaguar: "exotic",
   brasa: "muscle", onca: "muscle", cunha: "muscle",
   mare: "sport", viatura: "sport",
   hatch: "street", sedan: "street", van: "street", blindado: "street",

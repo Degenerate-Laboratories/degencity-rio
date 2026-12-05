@@ -39,7 +39,7 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
       const c=current.car,p=current.skin,rot=c.body.rotation();
       rotation.setFromQuaternion(quat.set(rot.x,rot.y,rot.z,rot.w));
       Object.assign(p,{x:c.pos.x,y:c.pos.y-.5,z:c.pos.z,yaw:c.yaw,pitch:-rotation.x,roll:-rotation.z,
-        braking:c.brakeLight>.1,steer:c.steer,wheelAngle:c.wheels[0].spin});
+        braking:c.brakeLight>.1,reversing:c.vLong< -0.5&&c.input.brake>0.3,steer:c.steer,wheelAngle:c.wheels[0].spin});
     }
     const visible=owned.filter(o=>o.skin && Math.hypot(o.skin.x-x,o.skin.z-z)<400)
       .sort((a,b)=>Math.hypot(a.skin!.x-x,a.skin!.z-z)-Math.hypot(b.skin!.x-x,b.skin!.z-z)).slice(0,64);
