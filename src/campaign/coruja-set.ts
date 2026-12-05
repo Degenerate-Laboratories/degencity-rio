@@ -29,10 +29,16 @@ export function makeRidgeSet() {
   const tile=0xb55440,iron=0x435b56;
   const updateWater=buildCourtyard(k);
   k.elevation=officeLanding;
-  k.wall(0x87664e,5.6,.41,-4.3,2.8,.82,1.2);
-  k.box(0x385044,5.8,.88,-4.3,.57,.10,.42);
+  k.wall(0x87664e,5.6,.76,-4.3,1.74,.054,.82,"paint");
+  for(const x of [4.84,6.36])for(const z of [-4.60,-4.0])
+    k.box(0x644c3d,x,.37,z,.065,.74,.065,"paint");
+  k.box(0x765440,5.6,.66,-4.3,1.59,.145,.62,"paint");
+  k.box(0xb69d72,5.6,.66,-3.97,.14,.024,.04,"metal");
+  k.box(0x385044,5.8,.822,-4.3,.42,.067,.32,"paint");
   k.wall(0x455854,7.7,.75,-7,1.4,1.5,1.35,"metal");
-  k.box(0xc9c0a5,7.7,.77,-6.30,.63,.37,.04);
+  k.box(0x334540,7.7,.77,-6.30,1.19,1.25,.06,"metal");
+  k.part("column","metal",0xc6b8a2,7.54,.81,-6.25,.18,.07,.18,Math.PI/2);
+  k.box(0xb9afa2,7.98,.74,-6.235,.043,.27,.069,"metal");
   k.elevation=annexLanding;
   k.wall(0xe7d7b8,11.3,.36,-15.7,1.5,.72,2.1);
   k.wall(0x704938,16.5,.44,-16,1.4,.88,.62);
@@ -86,7 +92,7 @@ export function makeRidgeSet() {
   k.elevation=kennelLanding;
   k.label("CANIL",24,1.28,14.1,1.3,.40);
   k.elevation=officeLanding;
-  k.label("T. CORUJA",6,2.20,-1.72,1.5,.42);
+  k.label("T. CORUJA",7.0,1.60,1.435,.91,.25);
   k.elevation=poolLanding;
   // A small dining setting occupies the northwest corner beyond the pool mitre.
   const x=-18.45,z=-23.78;
