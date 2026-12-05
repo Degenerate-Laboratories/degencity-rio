@@ -798,7 +798,7 @@ for (const dest of landmarks) {
   button.dataset.id = dest.id; button.textContent = dest.name;
   button.onclick = () => select(dest.id); el("places").append(button);
 }
-const pauseTabs=["streets","quests","cheats","game","controls"] as const;
+const pauseTabs=["streets","quests","cheats","game","controls","credits"] as const;
 const refreshCheats=installCheatsMenu(el("cheats-panel"),resume);
 function mapView(view:typeof pauseTabs[number],note?:string){
   for(const id of pauseTabs){
