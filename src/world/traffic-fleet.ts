@@ -1,4 +1,4 @@
-import {proceduralModels} from "../gyms/driving/car-geometry";
+import {bikeModels,proceduralModels} from "../gyms/driving/car-geometry";
 export type BodyType="hatch"|"sedan"|"van"|"bus"|"bike"|WildType;
 export interface TrafficPose {
   x:number; y:number; z:number; yaw:number; pitch:number; roll:number; steer:number; wheelAngle:number;
@@ -34,6 +34,10 @@ const wild={
   copa:{length:4.40,width:1.90,radius:.335,axles:2.616,track:1.60,height:1.26,mass:445},
   rua:{length:4.15,width:1.78,radius:.32,axles:2.468,track:1.50,height:1.24,mass:400},
   garra:{length:4.78,width:2.00,radius:.35,axles:2.843,track:1.68,height:1.33,mass:470},
+  barca:{length:4.72,width:1.86,radius:.33,axles:2.82,track:1.60,height:1.40,mass:470},
+  perua:{length:4.92,width:1.93,radius:.34,axles:2.96,track:1.64,height:1.85,mass:520},
+  // Code-modelled motorbike (buildProceduralBike), spawned from the car shop. No track (two baked wheels).
+  tupa:{length:2.5,width:0.62,radius:0.5,axles:1.84,height:1.32,mass:240},
   brasa:{length:4.76,width:1.87,radius:.343,axles:2.669,track:1.49,height:1.33,mass:440},
   mare:{length:5.0,width:2.28,radius:.379,axles:2.983,track:1.844,height:1.48,mass:480},
   cavalo:{length:6.0,width:2.92,radius:.55,axles:3.6,height:3.85,mass:7500},
@@ -58,7 +62,7 @@ export const dimensions:Record<BodyType,Body>={
 export const vehicleHeight=(id:string)=>dimensions[id as BodyType]?.height??(id==="trovao"?1.16:1.3);
 /** Driver seat offset relative to `car.pos` (0.5 m above road) for the `"sit"` clip so heads stay below the roof. */
 export function driverSeat(id:string){
-  if(id==="bike")return {x:0,y:-.18,z:.1};
+  if(id==="bike"||bikeModels.has(id))return {x:0,y:-.18,z:.1};
   const roof=vehicleHeight(id);
   return {x:id==="formula"?0:-.32,y:Math.min(roof-.14,1.32)-1.72,z:.1};
 }
