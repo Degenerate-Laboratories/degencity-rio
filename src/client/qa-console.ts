@@ -140,8 +140,11 @@ function go(pending:object){
   }
   reloadTest(pending);
 }
+/** Runs a code as if it were typed into the console. False when it is not a code. It may reload the page. */
+export let runCode:(code:string)=>Promise<boolean>=async()=>false;
 export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object,apply?:(save?:object)=>boolean){
   applyNow=apply;
+  runCode=code=>command(code,fly,snapshot);
   // Dev review links: ?review=<test start id> (see testStarts / qaCheckpoint) opens that point in a playtest session.
   // ponytail: one reload into the test save; the param is dropped so a refresh keeps playing instead of restarting.
   const review=import.meta.env.DEV?new URLSearchParams(location.search).get("review"):null;

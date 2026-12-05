@@ -1,0 +1,16 @@
+/* Shared look of the landing page, for every in-game menu, the HUD and the phone. */
+@font-face{font-family:Anton;src:url("../../blog/fonts/anton.woff2") format("woff2");font-display:swap}
+:root{
+  --ink:#090807;      /* page black */
+  --panel:#11100e;    /* menu surface */
+  --panel-2:#1c1a16;  /* raised surface */
+  --line:#37322b;     /* hairlines and tracks */
+  --paper:#fff7e8;    /* primary text */
+  --muted:#c9c0b3;    /* secondary text */
+  --gold:#ffc21a;     /* primary action, current item */
+  --gold-hi:#ffdb58;  /* hover */
+  --pink:#ff4f6d;     /* hard shadow, danger, accent */
+  --green:#8ff59c;    /* cash */
+  --display:Anton,Impact,"Arial Narrow",sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
