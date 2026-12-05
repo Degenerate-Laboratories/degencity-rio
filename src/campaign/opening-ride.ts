@@ -9,8 +9,9 @@ export function rideCall(ctx:CampaignContext,beat:number,withNando=true) {
       ctx.say("Léo","I've got forty in my pocket. You heard me. Forty. Let me hear her.");
       ctx.say("Tomé","You can spend tonight telling me what you haven't got, or you can use it to find my money. Luana, your man's on the phone.");
       ctx.say("Luana","Léo? I'm here. Please listen. Farofa, no! Leave his collar alone!");
-      ctx.say("Farofa","[A scuffle. Farofa barks, then whimpers.]");
-      ctx.say("Léo","Lu? Put her back on. That noise was my dog.");
+      ctx.say("Farofa","[A scuffle. Farofa barks and snarls. A boot lands. He yelps, then whimpers.]");
+      ctx.say("Luana","No! Don't hurt him! Please, he's only a dog! Please!");
+      ctx.say("Léo","Hey! Don't you touch him! That's my dog! I'll get your money, just don't hurt my dog!");
       ctx.say("Tomé","He doesn't like me much. She asked for water for him before she'd take a glass herself. We'll take good care of her. I promise.");
       ctx.say("Luana","Tomé, give him some water.");
       ctx.say("Tomé","Tell him, Lu.");

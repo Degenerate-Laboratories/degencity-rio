@@ -21,6 +21,17 @@ ROLES={"Duda":"duda/A","Rider":"rafa/A","Ferraz":"ferraz/A","Pinho":"beto/A",
        # 2026-12-03, cast by the lead at the owner's "hit them all now"; swap here and re-run to recast.
        "Coronel Bastos":"duda/A","Pilot":"taxi/A","Tank driver":"faisca/A","Van driver":"serginho/A","Beto":"disque/A",
        "Courier":"caio/A","Gil do Farol":"gilvan/A"}
+# Lines that need acting are recorded with eleven_v3 and audio tags; the caption stays as the game writes it.
+# Keyed by speaker and the start of the line.
+ACTED={("Luana","Léo? I'm here"):"[breathless] {}",("Luana","Don't come alone"):"[breathless] {}",
+       ("Luana","No! Don't hurt him!"):"[screaming, panicked, crying] No! Don't hurt him! [sobbing] Please, he's only a dog! [crying] Please!",
+       ("Léo","Hey! Don't you touch him!"):"[shouting, furious] Hey! Don't you touch him! That's my dog! [desperate, voice breaking] I'll get your money, just don't hurt my dog!",
+       ("Tomé","He doesn't like me much."):"[amused, mocking] He doesn't like me much. [chuckles] She asked for water for him before she'd take a glass herself. [slow, dripping with sarcasm] We'll take good care of her. [menacing whisper] I promise."}
+def request(who,text):
+    req={"text":text,"model_id":story.SPEECH,"seed":71,"language_code":"en"}
+    for (speaker,start),acted in ACTED.items():
+        if who==speaker and text.startswith(start):req.update(model_id="eleven_v3",text=acted.format(text))
+    return req
 def run(speakers,partial=False):
     sheet=json.loads(story.SHEET.read_text())["cast"]
     voices={speaker.title():info["voice_id"] for speaker,info in sheet.items() if info.get("voice_id")}
@@ -40,9 +51,7 @@ def run(speakers,partial=False):
     def record(row):
         who,text=row["who"],row["text"]
         if who not in voices:return
-        req={"text":text,"model_id":story.SPEECH,"seed":71,"language_code":"en"}
-        if who=="Luana" and row["text"].startswith(("Léo? I'm here","Don't come alone")):
-            req.update(model_id="eleven_v3",text="[breathless] "+text)
+        req=request(who,text)
         pioneer=who in ROLES
         if pioneer:req={"text":text,"voice_id":voices[who]}
         stamp=hashlib.sha256(json.dumps([voices[who],req],sort_keys=True).encode()).hexdigest()[:16]

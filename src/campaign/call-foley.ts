@@ -1,7 +1,7 @@
 import farofaCall from "./assets/farofa-call.mp3?inline";
 
-// Both barks, the cloth and the two whimpers travel with the campaign code, even offline.
-export const farofaSeconds=2.6;
+// The barking, the boot, the yelp and the whimper travel with the campaign code, even offline.
+export const farofaSeconds=5.6;
 let decoded:Promise<AudioBuffer>|undefined;
 
 export function farofaBuffer(ctx:AudioContext) {
