@@ -797,7 +797,7 @@ function openMap() {
   if (!started || map.open || flight) return;
   encounters.stop();hudView.close();venues?.close();
   controller.setActive(false);
-  ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);
+  ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);cityCar?.audio.park();
   el("map-tabs").hidden=!campaign;mapView(false);
   map.showModal(); if(missions){campaignMap();return;} select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
 }

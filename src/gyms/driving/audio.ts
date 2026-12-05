@@ -141,6 +141,10 @@ export class GymAudio {
    *  — player and rivals, with distance — so it sets this false to keep ownership and avoid a double hit. */
   ownEvents = true;
 
+  /** Silence the engine at once (opening the map): update() only runs while driving, so the running fade never
+   * reaches it mid-throttle. Cuts the master gain directly; start()/update() restore it on resume. */
+  park() { this.running = 0; if (this.master) this.master.gain.value = 0; }
+
   /** Start after a click, as browsers require. The city passes its shared context and limiter; the gym page passes neither. */
   async start(car: Car, shared?: AudioContext, out?: AudioNode) {
     if (this.ctx) return;
