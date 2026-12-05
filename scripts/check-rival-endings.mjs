@@ -1,4 +1,4 @@
-// make check-rival-endings [BASE=http://127.0.0.1:4520] ARGS="offline resume" (also run with "offline fallback").
+// make check-rival-endings [BASE=http://127.0.0.1:4520] ARGS="offline resume" (also run with "offline fallback" and "spare late-spare").
 import assert from "node:assert/strict";
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
@@ -8,10 +8,31 @@ const [out="test-results/rival/after", ...flags]=process.argv.slice(2);
 const mode=flags.join(" ")||"play";
 const base=process.env.BASE || "http://127.0.0.1:4520", broken=flags.includes("fallback"),offline=flags.includes("offline");
 const cuts=JSON.parse(readFileSync("public/film/endings/timeline.json","utf8")).cuts;
+const titles={"rival-spare":"The long table","rival-kill":"The chair"};
+const expected={
+  "rival-spare":["black-hill","spare-yard","black-months","spare-party","black-summer","spare-table","black-years","spare-feast","black-fate"],
+  "rival-kill":["pool-fall","yard","black-chair","inherits","black-luana","shoulder","black-months","money","supper","decision","betrayal","black-table","takeover","black-summer","mirror","chair","black-fate"],
+};
+const chairCounts={
+  "rival-spare-yard":5,"rival-spare-table":7,"rival-spare-feast":12,
+  "rival-inherits":6,"rival-shoulder":6,"rival-money":4,"rival-supper":4,"rival-decision":4,
+  "rival-betrayal":3,"rival-takeover":3,"rival-mirror":2,"rival-chair":2,
+};
+const spareOrder=[
+  "You live, Tomé. The hill is mine. From tonight you collect for me.","You’d leave me breathing?","Dead men don’t pay.",
+  "Léo. Amor, listen to me.","You opened the door! Fora! Off my hill, tonight!","And where do I go?","Anywhere I’m not paying for.",
+];
+for(const [id,names] of Object.entries(expected)){
+  const cut=cuts.find(c=>c.id===id);
+  assert.deepEqual(cut.scenes.map(s=>s.id),names.map(name=>"rival-"+name),titles[id]+" scene order");
+  assert.equal(cut.title.toLowerCase(),titles[id].toLowerCase());
+  assert.deepEqual(cut.scenes.filter(s=>s.clip).map(s=>s.clip.src),id==="rival-kill"?["../cutscenes/pool-fall.mp4"]:[]);
+}
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 mkdirSync(out,{recursive:true});
 const errors=[];
 async function run(id){
+  const kill=id==="rival-kill",lateSpare=!kill&&flags.includes("late-spare");
   const page=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:broken&&!offline?"block":"allow"});
   page.setDefaultTimeout(90000);
   // Read the actual media clock so the dog close-up is captured during the whimper.
@@ -47,9 +68,9 @@ async function run(id){
   });
   page.on("pageerror",error=>errors.push(error.message));
   await page.routeWebSocket("**/*",()=>{});
-  if(broken&&!offline)await page.route(/\/(pool-(fall|lower)|rival-supper)\.mp4$/,r=>r.abort());
-  const cut=cuts.find(c=>c.id===id), aftermath=cut.scenes.filter(s=>!s.id.startsWith("rival-pool-")), seen=new Set(), lines=new Set(), scenes=new Set();
-  const chairStart=cut.scenes.find(s=>s.id==="rival-chair")?.start??0;
+  if(kill&&broken&&!offline)await page.route(/\/pool-fall\.mp4$/,r=>r.abort());
+  const cut=cuts.find(c=>c.id===id), seen=new Set(), scenes=new Set();
+  const byId=new Map(cut.scenes.map(s=>[s.id,s]));
   const clips={},records=[];
   const cdp=await page.context().newCDPSession(page);
   const save=async key=>{
@@ -68,9 +89,7 @@ async function run(id){
   await page.addInitScript(()=>{
     window.presented={};window.screenLines=[];window.screenScenes=[];window.cueStills={};
     const targets={
-      "pool-fall.mp4":[["fires",4.04],["buckles",4.66],["falling",5.65],["down",7.45]],
-      "pool-lower.mp4":[["aim",.6],["lowering",2.65],["gun-down",4.5],["Luana-turns",5.8],["Tome-exhales",8.6]],
-      "rival-supper.mp4":[["table",1],["first-shot",2.875],["second-shot",3.58],["Aurelio",5.4],["Valmir",6.85],["glasses",9.55]]
+      "pool-fall.mp4":[["fires",4.04],["buckles",4.66],["falling",5.65],["down",7.45]]
     };
     const watch=()=>{
       const film=document.querySelector(".ending-film");
@@ -106,21 +125,21 @@ async function run(id){
   await page.goto(base,{waitUntil:"commit"});await play();
   if(offline){
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:240000});
-    if(broken){
-      // Damage only the three installed inserts in this fresh Chrome test context.
+    if(kill&&broken){
+      // Damage the retained insert in this fresh Chrome test context.
       const damaged=await page.evaluate(async()=>{
         const files=[];
         for(const name of await caches.keys()){
           const cache=await caches.open(name);
           for(const request of await cache.keys()){
-            if(!/\/(pool-fall|pool-lower|rival-supper)\.mp4$/.test(request.url))continue;
+            if(!/\/pool-fall\.mp4$/.test(request.url))continue;
             await cache.put(request,new Response("invalid video",{headers:{"Content-Type":"video/mp4"}}));
             files.push(new URL(request.url).pathname);
           }
         }
         return files;
       });
-      assert.equal(damaged.length,3,"Expected all three rival clips in the installed game");
+      assert.equal(damaged.length,1,"Expected the retained rival clip in the installed game");
     }
     await page.context().setOffline(true);
     const reachable=()=>page.evaluate(()=>fetch("./",{method:"HEAD",cache:"no-store"}).then(()=>true,()=>false));
@@ -141,25 +160,31 @@ async function run(id){
     const s=await page.evaluate(()=>{
       const pool=document.querySelector(".campaign-clip"),film=document.querySelector(".ending-film"),v=(pool??film)?.querySelector("video"),ctx=window.__campaign.ctx;
       const room=window.__scene.getObjectByName("Bedroom confrontation")?.userData;
+      const table=window.__scene.getObjectByName("Rival long table");
+      const camera=window.__scene.getObjectByName("Rival film props")?.userData.camera;
+      const dog=window.__scene.getObjectByName("Rival film Farofa");
       return {bedroom:room?.shot,elapsed:room?.elapsed,pool:!!pool,medium:film?.dataset.medium,scene:film?.dataset.scene,state:film?.dataset.state,
+        chairs:table?.visible?table.children.filter(o=>o.visible&&o.name==="Rival dining chair").length:0,
+        camera,dog:dog?.visible?dog.position.toArray():undefined,
         black:film?.hasAttribute("data-black"),loading:!document.querySelector("#shot-loading").hidden,
         clip:v?.dataset.clip||v?.currentSrc?.split("/").pop(),videoShown:!!v&&!v.hidden&&(!film||film.dataset.medium==="clip"),frames:v?.getVideoPlaybackQuality().totalVideoFrames??0,seconds:v?.currentTime??0,
         card:pool?.querySelector("p:not([hidden])")?.textContent??film?.querySelector(".ef-card:not([hidden])")?.textContent,
-        action:film?.querySelector(".ef-action:not([hidden])")?.textContent,line:film?.querySelector(".ef-caption:not([hidden]) span")?.textContent??document.querySelector("#subtitles").textContent,
+        action:film?.querySelector(".ef-action:not([hidden])")?.textContent,
+        line:film?.querySelector(".ef-caption:not([hidden]) span")?.textContent??document.querySelector("#subtitles").textContent.replace(/^[^·]+ · /,""),
         mixTime:window.endingMix?.currentTime??0,ending:ctx.state.ending,watched:ctx.state.flags.endingWatched};
     });
     if(s.watched){assert.equal(s.ending,id);break;}
     if(s.loading&&!s.black&&!s.scene){await page.waitForTimeout(110);continue;}
     const add=async(key)=>{if(!seen.has(key)){seen.add(key);await save(key);records.push({key,...s});console.log(id,key);}};
-    if(flags.includes("resume")&&!resumed&&s.bedroom===(id==="rival-kill"?"fall":"lower")&&s.elapsed>.6){
+    if(flags.includes("resume")&&!resumed&&s.bedroom===(kill?"fall":"lower")&&s.elapsed>.6){
       resumed=true;
       await page.reload();await play();
       await page.waitForFunction(()=>window.__campaign);
-      assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.steps.poolOutcome),id==="rival-kill"?2:1);
+      assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.steps.poolOutcome),kill?2:1);
       console.log("Restored the chosen bedroom outcome after reload");
       continue;
     }
-    const beat={fall:1.8,lower:1.3,down:.8,leave:.8}[s.bedroom];
+    const beat={fall:1.8,lower:1.3,down:.8,shout:.45,leave:4.45}[s.bedroom];
     if(beat&&s.elapsed>=beat&&!s.loading&&!bedroom.includes(s.bedroom)){
       bedroom.push(s.bedroom);await add("bedroom-"+s.bedroom);
     }
@@ -175,17 +200,34 @@ async function run(id){
         scenes.add(s.scene);
         if(s.card)await add("card-"+s.card);
         if(s.loading&& !s.black){await page.waitForTimeout(100);continue;}
-        if(s.line){lines.add(s.line);await add(s.scene+"-"+s.line);}
-        else if(s.mixTime>(aftermath.find(shot=>shot.id===s.scene)?.start??0)+.55)await add(s.scene);
+        const shot=byId.get(s.scene),t=s.mixTime-shot.start;
+        if(s.line)await add(s.scene+"-"+s.line);
+        else if(t>.55)await add(s.scene);
         if(s.action&&broken)await add("fallback-"+s.scene);
-        const chairTime=s.mixTime-chairStart;
-        if(s.scene==="rival-chair"&&chairTime>=5.3&&chairTime<7.8)await add("Farofa-sits");
-        if(s.scene==="rival-chair"&&chairTime>=10&&chairTime<14)await add("held-last-shot");
+        if(s.scene==="rival-spare-yard"&&t>=8.55&&t<10)await add("Farofa-on-the-chair");
+        if(s.scene==="rival-spare-party"){
+          if(t>=1.2&&t<2.6)await add("Tomé-walks-up");
+          if(t>=7.8&&t<8.7)await add("envelope-handoff");
+          if(t>=14.6&&t<15.8)await add("Tomé-leaves");
+        }
+        if(s.scene==="rival-betrayal"){
+          if(t>=2.68&&t<3.32)await add("Farofa-first-flinch");
+          if(t>=3.32&&t<3.97)await add("Farofa-second-flinch");
+          if(t>=7.3&&t<8.85)await add("Farofa-backs-to-door");
+        }
+        if(s.scene==="rival-chair"&&t>=5.3&&t<6.65)await add("Farofa-sits");
+        if(s.scene==="rival-chair"&&t>=10&&t<14||s.scene==="rival-spare-feast"&&t>=10&&t<shot.end-shot.start-.25)await add("held-last-shot");
       }
     }else if(await page.getByRole("button",{name:"Raise the gun",exact:true}).isVisible()){
-      await add("first-choice");await page.getByRole("button",{name:id==="rival-kill"?"Raise the gun":"Go home with Farofa",exact:true}).click();
-    }else if(await page.getByRole("button",{name:/Shove Luana/}).isVisible()){
-      await add("final-choice");await page.getByRole("button",{name:/Shove Luana/}).click();
+      await page.getByRole("button",{name:"Let Tomé live",exact:true}).waitFor();
+      await page.keyboard.press("Space");
+      assert.ok(await page.getByRole("button",{name:"Raise the gun",exact:true}).isVisible(),"Space chose a bedroom outcome");
+      await add("first-choice");await page.getByRole("button",{name:kill||lateSpare?"Raise the gun":"Let Tomé live",exact:true}).click();
+    }else if(await page.getByRole("button",{name:"Shove Luana and fire",exact:true}).isVisible()){
+      await page.getByRole("button",{name:"Let Tomé live",exact:true}).waitFor();
+      await page.keyboard.press("Space");
+      assert.ok(await page.getByRole("button",{name:"Shove Luana and fire",exact:true}).isVisible(),"Space chose the final outcome");
+      await add("final-choice");await page.getByRole("button",{name:kill?"Shove Luana and fire":"Let Tomé live",exact:true}).click();
     }else if(s.line){
       if(!seen.has(s.line)){await page.waitForTimeout(180);await add(s.line);}
       if(!beat||s.elapsed>=beat)await page.keyboard.press("Space");
@@ -195,7 +237,6 @@ async function run(id){
   if(flags.includes("resume"))assert.ok(resumed,"bedroom checkpoint was never reloaded");
   const trace=await page.evaluate(()=>({scenes:window.screenScenes,lines:window.screenLines,presented:window.presented,scoreStarts:window.scoreStarts,scorePeak:window.scorePeak,scoreLevels:window.scoreLevels}));
   const footage=await page.evaluate(()=>window.cueStills);
-  for(const [key,data] of Object.entries(footage))writeFileSync(join(out,"cue-"+key+".jpg"),Buffer.from(data,"base64"));
   let whimper;
   if(id==="rival-kill"){
     const call=cut.lines.find(l=>l.text.startsWith("Come on, Farofa."));
@@ -215,10 +256,23 @@ async function run(id){
   const receipt={id,mode,scenes:[...scenes],bedroom,clips,records,trace,whimper};
   writeFileSync(join(out,id+".json"),JSON.stringify(receipt,null,2));
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.flags.endingWatched),true);
+  const aftermath=kill&&trace.scenes[0]==="rival-yard"?cut.scenes.slice(1):cut.scenes;
   assert.deepEqual(trace.scenes,aftermath.map(scene=>scene.id));
   for(const scene of aftermath)assert.ok(records.some(r=>r.scene===scene.id),"Missing still for "+scene.id);
   for(const l of cut.lines.filter(l=>l.start>=aftermath[0].start))assert.ok(trace.lines.includes(l.text),"Missing line: "+l.text);
   for(const phrase of ["We’re going home","roof that leaks","I opened the door","Farofa was never part"])assert.ok([...seen].some(key=>key.includes(phrase)),phrase);
+  assert.equal(seen.has("final-choice"),kill||lateSpare);
+  if(!kill)assert.deepEqual([...seen].filter(key=>spareOrder.includes(key)),spareOrder);
+  for(const [scene,count] of Object.entries(chairCounts).filter(([id])=>byId.has(id))){
+    assert.ok(records.some(r=>r.scene===scene&&r.chairs===count),scene+" chair count");
+  }
+  for(const key of kill?["Farofa-first-flinch","Farofa-second-flinch","Farofa-backs-to-door","Farofa-sits","held-last-shot"]:
+    ["Farofa-on-the-chair","Tomé-walks-up","envelope-handoff","Tomé-leaves","held-last-shot"]){
+    const frame=records.find(r=>r.key===key);
+    assert.ok(frame,key+" was not captured");
+    if(key.startsWith("Farofa"))assert.ok(frame.dog,key+" has no dog on stage");
+    if(key==="held-last-shot")assert.equal(frame.camera,"table");
+  }
   const cue=cut.scenes.find(s=>s.id===cut.music.scene),firstScore=trace.scoreStarts[0];
   assert.ok(cue?.black&&cut.lines.some(l=>l.who==="Narrator"&&l.start>=cue.start&&l.start<cue.end));
   assert.equal(firstScore?.file,"ending-"+id+".ogg");
@@ -234,35 +288,31 @@ async function run(id){
   if(offline)assert.equal(firstScore.networkReachable,false,"Chrome reached the server during the score cue");
   console.log("Score",firstScore);
   const fate=records.filter(r=>r.card?.startsWith("LÉO")||r.card?.startsWith("LUANA")).map(r=>r.card);
-  const luana=id==="rival-kill"?"LUANA · She stayed with whoever held the chair.":"LUANA · She stayed on the hill with Tomé.";
-  assert.deepEqual([...new Set(fate)],[cut.scenes.at(-1).cards[0].text,luana],"Expected Léo’s fate followed by Luana’s");
-  assert.deepEqual(bedroom,id==="rival-kill"?["fall","down"]:["lower","leave"]);
-  if(id==="rival-kill"){
-    if(broken)assert.ok(records.some(r=>r.scene==="rival-betrayal"&&r.action?.includes("Aurélio and Valmir")),"Missing supper fallback");
-    else assert.ok(trace.presented["rival-supper.mp4"]?.seconds>9.5&&trace.presented["rival-supper.mp4"].frames>=12,
-      "Rival supper did not present the end of its ten-second take: "+JSON.stringify(trace.presented));
-  }
+  const expectedFates=kill?["LÉO · He kept both crews. He lost his friends.","LUANA · She stayed with whoever held the chair."]:
+    ["LÉO · Boss of two hills. He never eats alone.","LUANA · She left that night with the chain."];
+  assert.deepEqual([...new Set(fate)],expectedFates,"Expected Léo’s fate followed by Luana’s");
+  assert.deepEqual(bedroom,kill?["fall","down"]:["lower","shout","leave"]);
+  if(kill)assert.equal(records.find(r=>r.key==="Farofa-first-flinch").medium,"world","The betrayal uses the film stage");
   await page.reload();await play();
+  await page.getByRole("heading",{name:titles[id],exact:true}).waitFor();
   await page.getByRole("button",{name:"Replay ending"}).click();await page.locator('.ending-film[data-state="playing"]').waitFor();
   assert.equal(await page.locator(".ending-film").getAttribute("data-scene"),cut.scenes[0].id);
-  if(broken){
+  if(kill&&broken){
     const action=page.locator(".ending-film .ef-action:not([hidden])");
-    await action.waitFor();
-    assert.match(await action.textContent(),id==="rival-kill"?/Tomé falls/:/lower the gun/);
-  }
-  else await page.waitForFunction(()=>{
+    await action.waitFor();assert.match(await action.textContent(),/Tomé falls/);
+  }else if(kill)await page.waitForFunction(()=>{
     const film=document.querySelector(".ending-film"),video=film?.querySelector("video");
     return film?.dataset.medium==="clip"&&video.currentTime>.6&&video.getVideoPlaybackQuality().totalVideoFrames>3;
   });
-  await save("replay-pool");
+  await save("replay-first");
   await page.locator('.ending-film[data-scene="'+cut.scenes[1].id+'"]').waitFor();
-  if(!broken){
-    const clip=id==="rival-kill"?"pool-fall.mp4":"pool-lower.mp4";
-    const rendered=await page.evaluate(clip=>window.presented[clip],clip);
-    assert.ok(rendered?.seconds>9.5&&rendered.frames>=12,clip+" reached the end on replay");
+  if(kill&&!broken){
+    const rendered=await page.evaluate(()=>window.presented["pool-fall.mp4"]);
+    assert.ok(rendered?.seconds>9.5&&rendered.frames>=12,"pool-fall.mp4 reached the end on replay");
+    const stills=await page.evaluate(()=>window.cueStills);
+    for(const [key,data] of Object.entries({...footage,...stills}))writeFileSync(join(out,"cue-"+key+".jpg"),Buffer.from(data,"base64"));
   }
-  if(id==="rival-spare")await page.getByText("I’m staying here with Tomé, Léo.",{exact:true}).waitFor();
-  await save("replay-after-pool");
+  await save("replay-second");
   await page.getByRole("button",{name:"Skip ending"}).click();
   await page.getByRole("button",{name:"Skip credits",exact:true}).click();
   await page.getByRole("button",{name:"Start again at dawn"}).click();

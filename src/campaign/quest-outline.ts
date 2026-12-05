@@ -10,7 +10,7 @@ export const policeStages=["police","police:search","police:cell","police:deal",
 export const rivalStages=["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:decision"];
 export const moneyStages=["dispatch","money:delivery","money:collector","money:envelope","money:pickup","money:gold"];
 export const endingNames:Record<Ending,string>={
-  deadline:"Time runs out",ransom:"The ransom",police:"The police","rival-spare":"Home with Farofa","rival-kill":"The chair",
+  deadline:"Time runs out",ransom:"The ransom",police:"The police","rival-spare":"The long table","rival-kill":"The chair",
 };
 type Row = readonly [id:string,title:string,options?:string];
 export const questGroups:{name:string;rows:Row[]}[]=[
@@ -40,7 +40,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["rival:rescue","Rescue Aurélio","Save him before the riders finish the ambush or lose his lead."],["rival:ledger","Read the ledger at the Santa Marta bar"],
     ["rival:vans","Meet the vans at Bete’s loading bay","Bring five allies or trade Dani’s packages for a sixth. The vans leave at 20:00 on Day 2."],
     ["assault","Open the east gate"],["rival:kennel","Free Farofa"],["rival:yard","Clear the courtyard"],["rival:boss","Face Tomé on the terrace"],
-["rival:decision","Luana steps between you","Spare Tomé and take Farofa home, or fire and take the chair."],
+["rival:decision","Luana steps between you","Let Tomé live and take the hill, or fire and take the chair."],
   ]},
   {name:"Duda · Independent",rows:[
     ...dispatches.flatMap((job,i):Row[]=>[
@@ -53,7 +53,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
   ]},
   {name:"Endings",rows:(Object.entries(endingNames) as [Ending,string][]).map(([id,title])=>["film:"+id,title,{
     deadline:"Reach 22:00 on Day 2 before committing.",ransom:"Pay Tomé at the gate.",police:"Reach Luana on the terrace.",
-    "rival-spare":"Spare Tomé.","rival-kill":"Shove Luana and fire.",
+    "rival-spare":"Let Tomé live","rival-kill":"Shove Luana and fire",
   }[id]])},
 ];
 

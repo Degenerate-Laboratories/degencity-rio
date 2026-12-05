@@ -104,6 +104,16 @@ story:
 story-voices:
 	python3 tools/voice/story.py
 
+# The morro's street shouts (ElevenLabs stock voices and sound effects). Records only what is missing.
+.PHONY: shout-voices
+shout-voices:
+	cd tools/voice && python3 shouts.py
+
+# The two rival ending films: records new lines in the cast voices, mixes both cuts and writes them to the timeline.
+.PHONY: rival-table
+rival-table:
+	python3 tools/ending-review/rival-table.py $(ARGS)
+
 .PHONY: check-voices
 check-voices:
 	node tools/voice/check.mjs
@@ -411,6 +421,10 @@ check-rival-endings: PORT = 4520
 check-rival-endings: OUT = test-results/rival/after
 check-rival-endings:
 	BASE="$(BASE)" node scripts/check-rival-endings.mjs "$(OUT)" $(ARGS)
+
+.PHONY: check-rival-stage
+check-rival-stage:
+	node scripts/check-rival-stage.mjs $(ARGS)
 
 .PHONY: check-story-art
 check-story-art:

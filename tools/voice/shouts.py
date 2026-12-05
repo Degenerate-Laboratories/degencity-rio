@@ -60,10 +60,10 @@ def plain(text):
     return re.sub(r"[^a-z ]", "", unicodedata.normalize("NFD", text.lower()).encode("ascii", "ignore").decode())
 
 
-def heard(master):
+def heard(master, language="pt"):
     """What the transcriber makes of a take."""
     boundary = uuid.uuid4().hex
-    body = b"".join([f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in (("model_id", "scribe_v1"), ("language_code", "pt"))]
+    body = b"".join([f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in (("model_id", "scribe_v1"), ("language_code", language))]
                     + [f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="take.mp3"\r\nContent-Type: audio/mpeg\r\n\r\n'.encode(), master.read_bytes(), f"\r\n--{boundary}--\r\n".encode()])
     request = urllib.request.Request(API + "/speech-to-text", body, {"xi-api-key": key(), "content-type": f"multipart/form-data; boundary={boundary}"})
     with urllib.request.urlopen(request, timeout=180) as reply:

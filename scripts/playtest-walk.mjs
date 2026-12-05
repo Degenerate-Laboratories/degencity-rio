@@ -11,7 +11,7 @@ mkdirSync(out,{recursive:true});
 const picks=[
   /^I’ll drive/,
   route==="police"?/^Go to the police/:route.startsWith("rival")?/^Talk to the other gang/:/^Work for yourself/,
-  /^Kill Tomé/,route==="rival-spare"?/^Spare Tomé/:/^Shove Luana and fire/,
+  route==="rival-spare"?/^Let Tomé live$/:/^Raise the gun$/, /^Shove Luana and fire$/,
 ];
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 const log=[],errors=[];
