@@ -10,7 +10,8 @@ const world=([x,z]:Point):Point=>[ridge.x+x,ridge.z+z];
 export const raidPathRadius=.38;
 // Stay behind the annex and office, cross below the basin, then stop at
 // the bottom tread. The officers lead in single file through the bends.
-export const escortPath:Point[]=[[landing.x,landing.z],
+// A function: raid-checkpoint is still loading when this module is first read (police.ts imports both in a cycle).
+export const escortPath=():Point[]=>[[landing.x,landing.z],
   ...([[21,-9.8],[-3.65,-9.8],[-3.65,-3.55]] as Point[]).map(world),[bedroomStair.x,bedroomStair.z]];
 const cover:Point[]=[[-16.8,12.2],[-14.5,12.2],[-11.8,12.2],[-18.7,12.6],
   [-13.6,18.55],[-10.6,17.5],[-24.8,17.4],[-27.0,16.1]];
@@ -106,10 +107,11 @@ export function raidSquad(c:CampaignContext){
     return {x:at.x,y:at.y+1.1,z:at.z};
   }
   let escortDistance=4.2;
+  const escort=escortPath();
   function onFoot(dt:number){
     let nearest=Infinity,playerDistance=0,length=0;
-    for(let i=1;i<escortPath.length;i++){
-      const [ax,az]=escortPath[i-1],[bx,bz]=escortPath[i];
+    for(let i=1;i<escort.length;i++){
+      const [ax,az]=escort[i-1],[bx,bz]=escort[i];
       const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
       const fraction=Math.min(1,Math.max(0,((c.player.x-ax)*dx+(c.player.z-az)*dz)/(len*len)));
       const distance=Math.hypot(c.player.x-ax-dx*fraction,c.player.z-az-dz*fraction);
@@ -120,7 +122,7 @@ export function raidSquad(c:CampaignContext){
     if(moving)escortDistance=Math.min(target,escortDistance+dt*(catchingUp?3.9:2.2));
     for(let i=0;i<4;i++){
       const p=member(i);p.root.visible=true;p.gesture=undefined;
-      const arrived=along(p,escortPath,escortDistance-i*1.05,dt,!escorting);
+      const arrived=along(p,escort,escortDistance-i*1.05,dt,!escorting);
       p.pose=arrived||!moving?"aim":catchingUp?"runGun":"walk";
     }
     escorting=true;

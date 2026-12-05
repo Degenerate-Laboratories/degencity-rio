@@ -7,9 +7,9 @@
   "a7e48b8b11309802.ogg",
   8.01
  ],
- "Coronel Bastos|Column, this is Bastos. Hold fire until the tank opens the gate.": [
-  "eb0fd1a90faa903a.ogg",
-  4.51
+ "Coronel Bastos|Column, this is Bastos. Guns free. Keep them off my tank until it opens that gate.": [
+  "3f4a3a5f1fcdaf90.ogg",
+  6.11
  ],
  "Coronel Bastos|Coronel Bastos. I run the raid, Léo. Ferraz says you can give me a reason to go up that hill.": [
   "d9afdf26717c6103.ogg",
@@ -42,10 +42,6 @@
  "Coruja lookout|Alarme! Movement in the yard!": [
   "4ed261423d78c15d.ogg",
   2.25
- ],
- "Coruja lookout|Another four off the road. Nobody answers from the bell.": [
-  "636dd6eb2e9c8d79.ogg",
-  3.21
  ],
  "Coruja lookout|Back down the road. The gate stays shut. Hands up if you're staying.": [
   "bb5e49891476e02e.ogg",
@@ -263,10 +259,6 @@
   "d7df8ae30435f261.ogg",
   8.81
  ],
- "Luana|Just do what he says, Léo.": [
-  "24c722aabda578d7.ogg",
-  2.09
- ],
  "Luana|Farofa was never part of it. Take him.": [
   "112065880c91b27b.ogg",
   3.11
@@ -282,6 +274,10 @@
  "Luana|I’m staying here with Tomé, Léo.": [
   "f79660e8a999ea26.ogg",
   2.17
+ ],
+ "Luana|Just do what he says, Léo.": [
+  "24c722aabda578d7.ogg",
+  2.09
  ],
  "Luana|Look at me. I’m right here.": [
   "8baf7082f34b016d.ogg",
@@ -366,10 +362,6 @@
  "Léo|He came to mine. Then this was in her bag.": [
   "785d351c6ed1a091.ogg",
   3.41
- ],
- "Léo|He dropped his key and ran! Luana first. Then we go after him.": [
-  "08b752ed5793ca72.ogg",
-  4.81
  ],
  "Léo|He still tries to get in. Sits there with one paw hanging out.": [
   "4df42ac4c6205e39.ogg",
@@ -538,6 +530,10 @@
  "Léo|Ten. Beto! I can see the other two under your arm!": [
   "757b7fc9e9d7d58d.ogg",
   4.01
+ ],
+ "Léo|That was before the package. What is going on here?": [
+  "1bf96112eaa56d3e.ogg",
+  3.31
  ],
  "Léo|That's my hand. All right. I'll make the calls.": [
   "0b10a8a368b2eee8.ogg",
@@ -807,6 +803,14 @@
   "b9568ece6bd59788.ogg",
   2.57
  ],
+ "Pilot|Léo, the Batuque’s yours. Yellow marks are Corujas. Everyone else lives here.": [
+  "313d83e61d375f44.ogg",
+  4.81
+ ],
+ "Pilot|Morro ahead. They’ll be on every corner.": [
+  "5f949b35c6e4cc87.ogg",
+  2.41
+ ],
  "Pilot|Yard’s clear. I’m putting you on the pad.": [
   "c383d5b1df2d41c5.ogg",
   2.57
@@ -847,10 +851,6 @@
   "e06aff861eb2aef0.ogg",
   3.41
  ],
- "Pinho|More coming out of the east lane. I count four.": [
-  "ec2d3875e9cf56c9.ogg",
-  3.61
- ],
  "Pinho|Name, address, what they took. Slowly. I type with two fingers.": [
   "95894fce7f2e91cf.ogg",
   5.81
@@ -858,6 +858,10 @@
  "Pinho|Stand up. Arms out. Everybody gets searched. It’s not personal.": [
   "8f26393827fa6dd3.ogg",
   4.41
+ ],
+ "Pinho|That was a resident, Léo! Yellow marks only!": [
+  "d83f66d7ec6b554b.ogg",
+  3.71
  ],
  "Pinho|The convoy left. You had the time and the place.": [
   "d2c125c8bfd2b67d.ogg",
@@ -883,6 +887,10 @@
   "547ef310fa45d196.ogg",
   2.89
  ],
+ "Pinho|We just lost a car! Léo, the rockets!": [
+  "9f35f593770a9d40.ogg",
+  2.73
+ ],
  "Pinho|We still have your statement, Léo!": [
   "7d2de203e24f0742.ogg",
   1.61
@@ -902,10 +910,6 @@
  "Rider|Park that and get in. I’m paid for one fare.": [
   "7880cbce56c9f816.ogg",
   3.41
- ],
- "Rider|You can look from the pool stair before you pay. The money changes hands here at the bell.": [
-  "d84e69ba344f1d8e.ogg",
-  4.71
  ],
  "Sabiá|Hear that whistle? Luz serves twice as fast at half time. Take it back on wheels or I’ll be soldering it again.": [
   "01c37f22d7b915a2.ogg",
@@ -1015,6 +1019,18 @@
   "a1a435e5837ad96e.ogg",
   1.61
  ],
+ "Tank driver|One more and we burn! Get them off me!": [
+  "71685f3c077e478c.ogg",
+  2.25
+ ],
+ "Tank driver|Rocket! They’ve got launchers on the corners!": [
+  "b5847e9be2347bc9.ogg",
+  2.73
+ ],
+ "Tank driver|Rockets on the hull. Armour’s at half.": [
+  "9703649f577444e0.ogg",
+  2.25
+ ],
  "Teo|He came to talk about rent! Let him finish his speech. His menina is right here!": [
   "99b8202e5940ab84.ogg",
   4.01
@@ -1050,10 +1066,6 @@
  "Tomé|He doesn't like me much. She asked for water for him before she'd take a glass herself. We'll take good care of her. I promise.": [
   "48110ff6f96b9d5f.ogg",
   8.41
- ],
- "Tomé|Last crew, you’re all I’ve got. Somebody answer me.": [
-  "bf6d9539e62269f6.ogg",
-  4.21
  ],
  "Tomé|Leave your motor outside. Come to the bell.": [
   "772dbc5af3af6ed3.ogg",
