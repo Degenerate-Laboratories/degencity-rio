@@ -902,7 +902,7 @@ export const drops: Drop[] = [
     topic: 'Campaign',
     title: 'A solo campaign in a static page',
     hook: 'We cut online play for the jam and rebuilt DegenCity Rio as a solo campaign against a clock. It is still a static page with no account and no server.',
-    image: { file: 'phone-home-apps.jpg', alt: 'The in-game phone open over a street, showing Messages, Contacts, Rota, Map, Cheats and Sound.', caption: 'Léo’s phone in the 5 December build.' },
+    image: { file: 'phone-home-apps.jpg', alt: 'The in-game phone open over a street, showing Messages, Contacts, Rota, Map, the cheat code entry and Sound.', caption: 'Léo’s phone in the 5 December build.' },
     play: { label: 'Play the campaign', href: '/play/' },
     stack: ['Three.js WebGPU', 'TypeScript', 'localStorage'],
     how: [
