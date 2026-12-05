@@ -56,6 +56,8 @@ export class Car {
 
   private readonly world: World;
   readonly spec: CarSpec;
+  /** The car-shop look (wheels, parts, lamp, paint) the detailed view should wear, when it was chosen there. */
+  look?: import("../gyms/driving/procedural-car").CarLook;
 
   constructor(world: World, spec: CarSpec, pose: Pose) {
     this.world = world; this.spec = spec;
@@ -69,6 +71,10 @@ export class Car {
       .setDensity(0).setFriction(0.25).setRestitution(0.15)
       .setCollisionGroups(groups(CAR, GROUND | WALL | CAR | PROP | BODY))
       .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(m * 30), this.body);
+    // A taller, slightly narrower bumper wall above the slab, so low-slung traffic like bikes is hit at its middle, not vaulted.
+    world.createCollider(RAPIER.ColliderDesc.cuboid(s.width / 2 - 0.1, 0.35, s.length / 2 - 0.15).setTranslation(0, 0.55, 0)
+      .setDensity(0).setFriction(0.1).setRestitution(0)
+      .setCollisionGroups(groups(CAR, GROUND | WALL | CAR | PROP | BODY)), this.body);
     const a = s.wheelbase * (1 - s.weightFrontBias), b = s.wheelbase - a, y = travel - sag + s.wheelR - restHeight;
     const wheel = (side: -1 | 1, z: number, front: boolean): Wheel => ({
       local: { x: side * s.wheelTrack / 2, y, z }, front, side, flat: false, flatFor: 0, contact: false, compression: sag, load: m * 9.81 / 4, spin: 0, skid: 0,
@@ -134,13 +140,14 @@ export class Car {
       return 0;
     }
     const fd = s.finalDrive ?? finalDrive;
-    const ratio = gears[this.gear - 1] * fd;
+    const ratios = s.gears ?? gears;
+    const ratio = ratios[this.gear - 1] * fd;
     const target = Math.max(850, Math.abs(this.vLong) / (2 * Math.PI * s.wheelR) * 60 * ratio);
     this.rpm = lerp(this.rpm, target, 1 - Math.exp(-9 * dt));
     if (I.throttle < 0.05 && this.speed < 2) this.rpm = lerp(this.rpm, 950, 1 - Math.exp(-6 * dt));
     this.shiftT -= dt;
     if (this.shiftT <= 0) {
-      if (this.rpm > s.redline * 0.965 && this.gear < gears.length) { this.gear++; this.shiftT = 0.16; this.backfire = 1; }
+      if (this.rpm > s.redline * 0.965 && this.gear < ratios.length) { this.gear++; this.shiftT = 0.16; this.backfire = 1; }
       else if (this.rpm < s.redline * 0.44 && this.gear > 1) { this.gear--; this.shiftT = 0.12; }
     }
     let torque = this.torqueAt(this.rpm) * ratio * I.throttle * (this.shiftT > 0 ? 0 : 1) * 0.92;
@@ -154,7 +161,7 @@ export class Car {
       } else if (this.vLong < -1.8) {
         const rev01 = clamp((-this.vLong - 1.8) / 14, 0, 1);
         const fade = clamp((-this.vLong - 1.8) / 1.2, 0, 1);
-        torque = s.torque * gears[0] * fd * (0.08 + 0.14 * rev01) * fade;
+        torque = s.torque * ratios[0] * fd * (0.08 + 0.14 * rev01) * fade;
       }
     }
     return torque / s.wheelR;

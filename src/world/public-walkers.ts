@@ -11,6 +11,15 @@ import type {Point} from "./geography";
 
 type Person={offset:number;speed:number;side:number;color:number;scale:number;phase:number;path:WalkPath;beach:boolean;resident:boolean};
 const palette=[0x758f80,0xa66e54,0xabb5aa,0x667e91,0xb99562,0x974f53,0x426775,0xeddfc5];
+// Public walkers rig within a travel-biased reach at speed, like the ambient traffic: farther ahead so they fade in down
+// the road instead of popping in beside you, shorter behind. walkBase is the plain radius in metres (unchanged city
+// behaviour); the ellipse runs walkBehind..walkAhead by heading; the bias eases in between walkFrom and walkFull km/h and
+// is zero below walkFrom, so slow/city walking is untouched.
+const walkBase=105,walkAhead=190,walkBehind=60,walkFrom=100,walkFull=150;
+// At speed a walker is only *newly* rigged far out in the forward cone — beyond walkHideFrac of the forward reach and
+// inside the cone (walkCone = cos of its half-angle, .5 = ±60°) — so it fades in down the road. Once rigged it is kept
+// while still in reach as it nears, so nothing pops in close, and nothing vanishes right in front either.
+const walkCone=.5,walkHideFrac=.62;
 
 function position(p:Person,time:number) {
   const len=p.path.length;
@@ -60,7 +69,7 @@ export function createPublicWalkers() {
   const live=new Map<Person,CastPerson>();
   const positions:T.Vector3[]=[];
   let time=0,untilChoice=0;
-  return {group,positions,update(dt:number,x:number,z:number){
+  return {group,positions,update(dt:number,x:number,z:number,lookX=0,lookZ=0,speedKmh=0){
     time+=dt;untilChoice-=dt;
     if(untilChoice<=0){
       untilChoice=.45;
@@ -69,9 +78,24 @@ export function createPublicWalkers() {
       for(let i=col-1;i<=col+1;i++)for(let j=row-1;j<=row+1;j++) {
         for(const person of bins.get(i+","+j)??[])candidates.add(person);
       }
+      // Travel-biased reach: a walker counts as "near" out to a heading-dependent radius (far ahead, short behind) at
+      // speed, and forward walkers sort first, so they fade in down the road instead of popping in beside you.
+      const bias=Math.max(0,Math.min(1,(speedKmh-walkFrom)/(walkFull-walkFrom)));
+      const reachOf=(dx:number,dz:number,dist:number)=>{
+        if(bias<=0||(!lookX&&!lookZ)||dist<1e-3)return walkBase;
+        const f=(dx*lookX+dz*lookZ)/dist,ellipse=walkBehind+(walkAhead-walkBehind)*(f*.5+.5);
+        return walkBase+(ellipse-walkBase)*bias;
+      };
+      // A new rig may appear only far out in the forward cone (fade-in); an already-live walker is kept while in reach as
+      // it nears, so nothing pops in — or vanishes — up close. Below walkFrom there is no cone and every in-reach walker
+      // counts, exactly as before.
       const near=Array.from(candidates,person=>{
-        const p=position(person,time);return {person,d:siteDistance(p.x,p.z)<.7?Infinity:(p.x-x)**2+(p.z-z)**2};
-      }).filter(v=>v.d<105**2).sort((a,b)=>a.d-b.d).slice(0,inBabilonia(x,z)?20:7).map(v=>v.person);
+        const p=position(person,time);
+        if(siteDistance(p.x,p.z)<.7)return {person,key:Infinity,ok:false};
+        const dx=p.x-x,dz=p.z-z,dist=Math.hypot(dx,dz),reach=reachOf(dx,dz,dist);
+        const forwardNear=bias>0&&(!!lookX||!!lookZ)&&dist>1e-3&&(dx*lookX+dz*lookZ)/dist>walkCone&&dist<reach*walkHideFrac;
+        return {person,key:dist,ok:dist<reach&&(live.has(person)||!forwardNear)};
+      }).filter(v=>v.ok).sort((a,b)=>a.key-b.key).slice(0,inBabilonia(x,z)?20:7).map(v=>v.person);
       for(const [p,actor] of live)if(!near.includes(p)){if(!actor.adopted)actor.dispose();live.delete(p);}
       for(const p of near)if(!live.has(p)) {
         // On the sand, under a third the bikini cast.

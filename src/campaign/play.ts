@@ -291,7 +291,7 @@ export function startCampaign(h:Hooks) {
     if(gondolaActive(ctx))return gondola.objective(ctx);
     if(!ignoreRidgePin&&s.flags.corujasPinned&&!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&s.opening!=="bike")
       return {at:compoundGate,label:"Scout Alto da Coruja",radius:7,use(){s.flags.corujasPinned=false;h.write();}};
-    if(s.opening==="bike")return {at:h.bike()??dawn,label:h.ridingBike()?"Choose who drives":"Get on Léo’s motorcycle",radius:3,use(){if(h.ridingBike())chooseDriver();else h.notice("E · Get on the motorcycle");}};
+    if(s.opening==="bike")return {at:h.bike()??dawn,label:h.ridingBike()?"Choose who drives":dist(h.player,h.bike()??dawn)>25?"Go down to Nando at the motorcycle":"Get on Léo’s motorcycle",radius:3,use(){if(h.ridingBike())chooseDriver();else h.notice("E · Get on the motorcycle");}};
     if(s.opening==="crash")return {at:currentClue(),label:"Inspect the cracked visor and box",radius:7,use:findVisor};
     if(s.opening==="briefing"&&!s.flags.ransomHeard)return {at:{...h.player,name:"Tomé’s call"},label:"Listen to Tomé’s ransom call",radius:3,use:hearRansom};
     if(s.opening==="briefing")return {at:{...h.player,name:"Nando’s leads"},label:"Hear Nando’s three leads",radius:3,use:()=>{if(!s.flags.ransomReactionDue)brief();}};
@@ -436,7 +436,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||!scenePending())return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {get inCall(){return calls.busy;},ctx,update,phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {get inCall(){return calls.busy;},ctx,update,hushRing(){calls.hush();},phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;

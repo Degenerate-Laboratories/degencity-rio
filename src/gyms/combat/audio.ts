@@ -114,6 +114,12 @@ export class GymAudio {
     this.play("p226_player_near", 0.95, undefined, 0.4, tone, 0.04);
     this.punch(0.35);
   }
+  /** The same report heard from blocks away: the city's own (world) shot, quiet and with a long reverb tail so it
+   *  rings off the buildings. Pair it with a high `dull` on the engine for the muffled, distant character. */
+  far(tone = 1, gain = 0.5, send = 0.85) {
+    this.play("p226_world", gain, undefined, send, tone, 0.05);
+    this.punch(gain * 0.45);
+  }
   rifleShot() {
     this.play("p226_player_near", .92, undefined, .45, .73, .025);
     this.play("p226_world", .66, undefined, .62, .58, .025, .035);

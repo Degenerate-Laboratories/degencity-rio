@@ -10,6 +10,9 @@ import sedan from "./traffic-assets/sedan.glb?url";
 import van from "./traffic-assets/van.glb?url";
 import bus from "./traffic-assets/bus.glb?url";
 import bike from "./traffic-assets/bike.glb?url";
+import {MeshStandardNodeMaterial} from "three/webgpu";
+import {color as colorNode,mix as mixNode} from "three/tsl";
+import {lampGlow} from "./city-materials";
 import {dimensions,prepared,type BodyType} from "./traffic-fleet";
 import {designOf,bodyMesh,bodyParts,bikeModels,detailMounts,glassMesh,lampMounts,proceduralModels,type MeshData,type PartBox} from "../gyms/driving/car-geometry";
 import {buildProceduralBike} from "../gyms/driving/procedural-car";
@@ -62,7 +65,7 @@ async function surfaces(url:string,turn:Matrix4) {
   scene.traverse(n=>{const m=n as Mesh<BufferGeometry,MeshStandardMaterial>;if(m.isMesh)m.geometry.dispose();});
   return parts;
 }
-// A code-modelled motorbike (the Braba): build the shop's bike group and bucket its meshes like a prepared body — the
+// A code-modelled motorbike (the Cavalaque): build the shop's bike group and bucket its meshes like a prepared body — the
 // `paint_*` material becomes paintable coachwork, the rest bakes its colour into trim. Its two wheels are part of the
 // frame, so there are no separate spinning wheels (no pivots).
 async function proceduralBikeParts(kind:BodyType):Promise<ModelPart[]> {
@@ -103,9 +106,12 @@ function proceduralPart(data:MeshData,turn:Matrix4,r:number,g:number,b:number):B
   geo.applyMatrix4(turn);
   return geo;
 }
-const lampHead=new MeshStandardMaterial({color:0xfff1d6,emissive:0xfff1d6,emissiveIntensity:1.1,roughness:.25});
-// A dark resting tail (dim red); traffic-art lays a bright brake bar over it when the driver brakes.
-const lampTail=new MeshStandardMaterial({color:0x5a0d06,emissive:0xff2410,emissiveIntensity:.18,roughness:.3});
+// Lamps follow the day clock (lampGlow): barely lit by day, full glow after dark.
+const lampHead=new MeshStandardNodeMaterial({color:0xfff1d6,roughness:.25});
+lampHead.emissiveNode=colorNode(0xfff1d6).mul(mixNode(.12,2.2,lampGlow));
+// A dark resting tail (dim red by day, glowing red at night); traffic-art lays a bright brake bar over it when the driver brakes.
+const lampTail=new MeshStandardNodeMaterial({color:0x5a0d06,roughness:.3});
+lampTail.emissiveNode=colorNode(0xff2410).mul(mixNode(.18,1.1,lampGlow));
 const lampHousing=new MeshStandardMaterial({color:0x0d0e11,roughness:.5,metalness:.4});
 const chrome=new MeshStandardMaterial({color:0xc9ccd2,roughness:.25,metalness:.95});
 const plateMat=new MeshStandardMaterial({color:0xdfe3e8,roughness:.6,metalness:.1});
@@ -142,7 +148,7 @@ function proceduralWheel(radius:number):BufferGeometry {
   return mergeGeometries(pieces.map(g=>g.index?g.toNonIndexed():g))!;
 }
 /** A merged box cluster (dark housings or a lit lens) as one part, turned to face +Z like the body. */
-function lampPart(boxes:[number,number,number,number,number,number][],material:MeshStandardMaterial,turn:Matrix4,role:string):ModelPart {
+function lampPart(boxes:[number,number,number,number,number,number][],material:Material,turn:Matrix4,role:string):ModelPart {
   const geos=boxes.map(([bw,bh,bd,x,y,z])=>{const g=new BoxGeometry(bw,bh,bd);g.translate(x,y,z);g.deleteAttribute("uv");return g;});
   const geometry=mergeGeometries(geos)!;geometry.applyMatrix4(turn);
   return {geometry,material,local:new Matrix4(),role};

@@ -66,7 +66,7 @@ export function restartPlaytest(){
 }
 /** Saves made in advance at each mission, past the prologue, for the Load menu. They play in the test save. */
 export const testStarts:[string,string][]=[
-  ["dawn","Dawn · Nando at the motorcycle"],["crash","The visor at the first bend"],["leads","Choose a lead"],["ridge","Scout Alto da Coruja"],
+  ["dawn","Dawn · Nando rings the house"],["crash","The visor at the first bend"],["leads","Choose a lead"],["ridge","Scout Alto da Coruja"],
   ["police","Police · Ferraz at DOPA Posto 6"],["police:cell","Police · the holding cell"],["march","Police · the march"],
   ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · helicopter muster"],["police:morro","Police · door gun up the morro"],["police:raid","Police · door gun at the gate"],["police:yard","Police · helipad landing"],
   ["police:suite","Police · bedroom entry and August photo"],["police:boss","Police · bedroom confrontation"],

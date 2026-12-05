@@ -6,9 +6,9 @@
 
 /** Models built from this table rather than loaded from a GLB. The Jaguar is the template (every optional part on);
  *  the others simplify it. The car shop offers these and toggles each model's available parts. */
-export const proceduralModels = new Set<string>(["jaguar", "copa", "rua", "garra", "tupa", "perua", "barca"]);
+export const proceduralModels = new Set<string>(["jaguar", "copa", "rua", "ninho", "garra", "cavalaque", "perua", "barca", "imperial", "sombra"]);
 /** Of the procedural models, the ones that are motorbikes (a different builder: two baked wheels, a frame, no cabin). */
-export const bikeModels = new Set<string>(["tupa"]);
+export const bikeModels = new Set<string>(["cavalaque", "sombra"]);
 
 type BodyRow = [station: number, halfWidth: number, deck: number, shoulder: number, rocker: number];
 /**
@@ -97,6 +97,11 @@ export const RUA: CarDesign = variant(JAGUAR, {
   length: 4.15, width: 1.78,
   parts: { shutLines: true, doorHandles: true, wipers: true, frontGrille: true, mirrors: true, roofPanel: true },
 });
+// Ninho: a tiny, upright 1990s econobox (measured: 3.69 m long, 1.55 m wide, 13" wheels). Bespoke builder cars/ninho.ts.
+export const NINHO: CarDesign = {
+  ...variant(JAGUAR, { length: 3.69, width: 1.55, parts: { shutLines: true, doorHandles: true, frontGrille: true, mirrors: true, roofPanel: true } }),
+  axles: [[-1.18, 0.28, 0.17, 0.65], [1.18, 0.28, 0.17, 0.65]],
+};
 // Muscle: a wider, longer bruiser — full ground-effects kit, no wipers/fin by default.
 export const GARRA: CarDesign = variant(JAGUAR, {
   length: 4.78, width: 2.00,
@@ -107,7 +112,7 @@ export const GARRA: CarDesign = variant(JAGUAR, {
 // deck holds its height at the tail (a notchback) instead of tapering away. Upright greenhouse over a long cabin.
 export const BARCA: CarDesign = {
   length: 4.72, width: 1.86,
-  axles: [[-1.40, 0.33, 0.225, 0.80], [1.42, 0.33, 0.225, 0.80]],
+  axles: [[-1.41, 0.33, 0.225, 0.80], [1.41, 0.33, 0.225, 0.80]],
   arch: 0.05,
   body: [
     [-1.00, 0.80, 0.82, 0.74, 0.30],
@@ -131,7 +136,7 @@ export const BARCA: CarDesign = {
 // Its own table: deck sits far higher than any car and barely tapers, so the silhouette reads as a one-box van.
 export const PERUA: CarDesign = {
   length: 4.92, width: 1.93,
-  axles: [[-1.46, 0.34, 0.24, 0.82], [1.50, 0.34, 0.24, 0.82]],
+  axles: [[-1.48, 0.34, 0.24, 0.82], [1.48, 0.34, 0.24, 0.82]],
   arch: 0.05,
   body: [
     [-1.00, 0.84, 0.86, 0.80, 0.30],
@@ -153,7 +158,14 @@ export const PERUA: CarDesign = {
   parts: { shutLines: true, doorHandles: true, wipers: true, frontGrille: true, mirrors: true, roofPanel: true },
 };
 
-const designs: Record<string, CarDesign> = { jaguar: JAGUAR, copa: COPA, rua: RUA, garra: GARRA, barca: BARCA, perua: PERUA };
+// Imperial: the retro-JDM shooting brake. Its dedicated builder (cars/imperial.ts) draws the race/Zoo model; this measured
+// table (length, width, axles, tyre) is the shared chassis the traffic renderer falls back to.
+export const IMPERIAL: CarDesign = {
+  ...variant(JAGUAR, { length: 4.45, width: 1.82, parts: { shutLines: true, doorHandles: true, frontGrille: true, lowerGrille: true, mirrors: true, exhaust: true, roofPanel: true } }),
+  axles: [[-1.31, 0.34, 0.235, 0.78], [1.31, 0.34, 0.235, 0.78]],
+};
+
+const designs: Record<string, CarDesign> = { imperial: IMPERIAL, jaguar: JAGUAR, copa: COPA, rua: RUA, ninho: NINHO, garra: GARRA, barca: BARCA, perua: PERUA };
 export const designOf = (model: string): CarDesign | undefined => designs[model];
 
 /** Where the recessed lamps sit, metres, nose at −Z. A procedural car carries its own, like the GLB cars do. */

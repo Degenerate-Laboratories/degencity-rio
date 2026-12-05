@@ -20,7 +20,7 @@ export default defineConfig(({ mode, command }) => ({
     name: "rio-offline-world", apply: "build",
     async writeBundle(options) {
       const out = resolve(options.dir ?? "dist");
-      if (mode === "opengame") prepareOpenGame(out);
+      if (mode === "opengame") await prepareOpenGame(out);
       const entries: string[] = [];
       async function scan(relative: string) {
         for (const entry of await readdir(join(out,relative),{withFileTypes:true})) {

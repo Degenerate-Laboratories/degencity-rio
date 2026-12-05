@@ -3,7 +3,7 @@
 import type { Car } from "../../drive/car";
 import { isBeach } from "../../world/beach-ground";
 
-interface EngineVoice {
+export interface EngineVoice {
   /** Fundamental frequency multiplier per revolution (`rpm / 60 * cyl`). */
   cyl: number;
   /** Harmonic ratios, mix weights, and waveforms. */
@@ -30,14 +30,15 @@ interface EngineVoice {
 // cycle rate, so its spacing (even = smooth/scream, uneven = lope) shapes the exhaust beat. false = old steady pulse.
 const UNEVEN_FIRING = true;
 
-const VOICES: Record<string, EngineVoice> = {
-  // High-revving V10/V12 screamer: soaring pitch, bright 1.45 kHz intake formant, crisp upper harmonics.
-  hyper: { cyl: 4.3, harmonics: [[0.5, 0.25, "triangle"], [1, 0.55, "sawtooth"], [1.5, 0.38, "sawtooth"], [2, 0.34, "sawtooth"], [3, 0.16, "triangle"]],
-    drive: 2.5, formant: [1450, 1.8, 7], cut: [420, 3200, 1.6], rasp: [600, 2200, 0.2], chug: 0.1, turbo: 0.03,
+export const VOICES: Record<string, EngineVoice> = {
+  // High-revving V10: still pitched well above the muscle V8, but with real body — a sub-heavy harmonic
+  // stack, a lower 1 kHz formant and a darker top end tame the old high-rpm "fly" shriek.
+  hyper: { cyl: 3.2, harmonics: [[0.5, 0.5, "sawtooth"], [1, 0.55, "sawtooth"], [1.5, 0.3, "sawtooth"], [2, 0.2, "triangle"], [3, 0.08, "triangle"]],
+    drive: 2.5, formant: [1000, 1.6, 5], cut: [420, 2400, 1.4], rasp: [500, 1700, 0.16], chug: 0.1, turbo: 0.02,
     fireOrder: [0, 0.2, 0.4, 0.6, 0.8], horn: { a: 500, b: 680, type: "sawtooth", level: 0.15 } },   // V10: five even firings per bank-cycle — a smooth wail
   // Exotic flat-plane V8: tight midrange bite and turbo whistle.
-  exotic: { cyl: 3.3, harmonics: [[0.5, 0.35, "sawtooth"], [1, 0.52, "sawtooth"], [1.5, 0.35, "sawtooth"], [2, 0.24, "square"]],
-    drive: 3.0, formant: [720, 2.0, 6], cut: [320, 2300, 1.9], rasp: [420, 1500, 0.24], chug: 0.16, turbo: 0.035,
+  exotic: { cyl: 2.9, harmonics: [[0.5, 0.45, "sawtooth"], [1, 0.52, "sawtooth"], [1.5, 0.3, "sawtooth"], [2, 0.16, "triangle"]],
+    drive: 3.0, formant: [640, 1.8, 5], cut: [320, 1850, 1.6], rasp: [400, 1300, 0.18], chug: 0.16, turbo: 0.025,
     fireOrder: [0, 0.25, 0.5, 0.75], horn: { a: 470, b: 630, type: "sawtooth", level: 0.16 } },   // flat-plane V8: four even firings per bank — the tight scream
   // Classic cross-plane V8 muscle: heavy 0.5x sub + uneven 0.75x lope, chesty 165 Hz exhaust boom, zero turbo.
   muscle: { cyl: 1.95, harmonics: [[0.5, 0.85, "sawtooth"], [0.75, 0.38, "triangle"], [1, 0.5, "sawtooth"], [1.5, 0.26, "square"]],
@@ -52,8 +53,8 @@ const VOICES: Record<string, EngineVoice> = {
     drive: 2.2, formant: [480, 1.6, 5], cut: [260, 1750, 1.4], rasp: [340, 1200, 0.18], chug: 0.15, turbo: 0.015,
     fireOrder: [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333], horn: { a: 450, b: 600, type: "square", level: 0.15 } },   // inline-6: six even firings — balanced growl
   // Ordinary 4-cylinder street car: soft, quiet, muffled commuter tone.
-  street: { cyl: 1.8, harmonics: [[0.5, 0.35, "triangle"], [1, 0.45, "triangle"], [2, 0.16, "sawtooth"]],
-    drive: 1.1, formant: [310, 1.0, 2], cut: [180, 760, 0.9], rasp: [220, 650, 0.09], chug: 0.12, turbo: 0,
+  street: { cyl: 2.2, harmonics: [[0.5, 0.15, "triangle"], [1, 0.4, "triangle"], [2, 0.32, "sawtooth"], [3, 0.26, "sawtooth"], [4, 0.2, "sawtooth"], [5, 0.16, "sawtooth"], [6, 0.11, "sawtooth"]],
+    drive: 2.4, formant: [360, 1.5, 6], cut: [300, 1900, 1.2], rasp: [300, 1100, 0.18], chug: 0.14, turbo: 0,
     fireOrder: [0, 0.25, 0.5, 0.75], horn: { a: 392, b: 494, type: "square", level: 0.15 } },   // inline-4: four even firings — soft commuter
   // Heavy diesel truck/bus: low rumbling sub + strong mechanical clatter + prominent turbo whistle.
   diesel: { cyl: 1.4, harmonics: [[0.5, 0.8, "sawtooth"], [1, 0.45, "square"], [1.5, 0.28, "sawtooth"]],
@@ -73,17 +74,19 @@ const VOICES: Record<string, EngineVoice> = {
     fireOrder: [0, 0.25, 0.5, 0.75], horn: { a: 300, b: 380, type: "square", level: 0.17 } },   // bigger van honk
 };
 
-const VEHICLE_VOICE: Record<string, keyof typeof VOICES> = {
+export const VEHICLE_VOICE: Record<string, keyof typeof VOICES> = {
   trovao: "hyper", formula: "hyper", relampago: "hyper",
-  vibora: "exotic", rubi: "exotic", jaguar: "exotic",
+  vibora: "exotic", rubi: "exotic", jaguar: "exotic", imperial: "exotic",
   brasa: "muscle", onca: "oncaturbo", cunha: "muscle",
   mare: "sport", viatura: "sport",
   hatch: "econo", sedan: "street", van: "utility", blindado: "utility",
   bus: "diesel", cavalo: "diesel", carreta: "diesel", bau: "diesel", bombeiro: "diesel", tanque: "diesel",
+  // Roster cars that previously fell through to the generic "street" commuter voice.
+  garra: "muscle", copa: "sport", rua: "econo", ninho: "econo", barca: "street", perua: "utility", cavalaque: "bike", sombra: "bike",
   bike: "bike",
 };
 
-function voiceFor(id: string): EngineVoice {
+export function voiceFor(id: string): EngineVoice {
   return VOICES[VEHICLE_VOICE[id] ?? "street"];
 }
 
@@ -126,6 +129,9 @@ export class GymAudio {
   private hornOsc?: OscillatorNode[];
   private activeCar?: Car;
   private voice: EngineVoice = VOICES.hyper;
+  /** Bench audition override: when set, setCar uses this voice (a throwaway clone) instead of the car's mapped one,
+   * and skips the random jitter so single-parameter A/B comparison is clean. Leave undefined in normal play. */
+  voiceOverride?: EngineVoice;
   /** Per-car exhaust nudge (multipliers ~1), rolled in setCar so each car Léo drives varies a little. */
   private jitter = { drive: 1, formant: 1, cut: 1, chug: 1 };
   /** Previous frame's driving state, to fire one-shots (shift, backfire, blow-off, air-brake) on a transition. */
@@ -144,6 +150,9 @@ export class GymAudio {
   /** Silence the engine at once (opening the map): update() only runs while driving, so the running fade never
    * reaches it mid-throttle. Cuts the master gain directly; start()/update() restore it on resume. */
   park() { this.running = 0; if (this.master) this.master.gain.value = 0; }
+
+  /** Rebuild the engine voice on the active car — after a mid-session engine swap, since update() only rebuilds on a new Car. */
+  refreshVoice() { if (this.activeCar) this.setCar(this.activeCar); }
 
   /** Start after a click, as browsers require. The city passes its shared context and limiter; the gym page passes neither. */
   async start(car: Car, shared?: AudioContext, out?: AudioNode) {
@@ -177,10 +186,10 @@ export class GymAudio {
   /** Build the engine voice for a car: harmonic oscillators + firing pulse + exhaust rasp through waveshaper & dynamic filter. */
   setCar(car: Car) {
     this.activeCar = car;
-    const voice = this.voice = voiceFor(car.spec.id);
+    const voice = this.voice = this.voiceOverride ?? voiceFor(car.spec.id);
     // Per-car exhaust jitter: a small random nudge rolled once when Léo enters a car, so two of the same model
     // don't sound identical. Multipliers only — the shared VOICES preset is never mutated.
-    const nudge = (amt: number) => 1 + (Math.random() * 2 - 1) * amt;
+    const nudge = (amt: number) => this.voiceOverride ? 1 : 1 + (Math.random() * 2 - 1) * amt;
     const j = this.jitter = { drive: nudge(0.15), formant: nudge(0.06), cut: nudge(0.1), chug: nudge(0.2) };
     const ctx = this.ctx, master = this.master;
     if (!ctx || !master) return;

@@ -8,7 +8,7 @@ import {closingTime,collector,dispatches,originalDrops,vanStop} from "./duda-dis
 import {photoNote} from "./pool-photo";
 import {suiteMarks} from "./coruja-house";
 import {mark} from "./coruja-set";
-import {dawn, deadline, freshCampaign} from "./save";
+import {dawn, deadline, freshCampaign, home} from "./save";
 import {aurelioBar, rivalArrival, rivalMusterMinutes, tunnel} from "./rival";
 import {compoundGate, tableArrival, terrace, vault, kennel, annex} from "./coruja-set";
 import {compoundGuardKeys} from "./compound";
@@ -97,7 +97,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       Object.assign(campaign.flags,{ridgeFront:true,ridgeWarned:true,castVisit:true});campaign.minutes=199;break;
     case "visit:bondinho":
       policeAfterTerrace(terrace,PoliceStep.Assault);campaign.flags.cableVisit=true;campaign.minutes=218;break;
-    case "dawn":break;
+    case "dawn":at={...home};break;
     case "crash":campaign.opening="crash";at={...openingKerb,yaw:0};campaign.bikePlace={x:at.x-2,z:at.z-1,yaw:1.5};break;
     case "leads":route(openingKerb);break;
     case "police":police(stationExit,PoliceStep.Report);break;

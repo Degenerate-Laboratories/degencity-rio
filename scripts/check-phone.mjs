@@ -37,7 +37,7 @@ try{
     await page.mouse.move(15,15);
     await page.waitForTimeout(350);
     const bounds=await phone.boundingBox(),viewport=page.viewportSize();
-    assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=viewport.width&&bounds.y+bounds.height<=viewport.height);
+    assert.ok(bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=viewport.width&&bounds.y+bounds.height<=viewport.height,name+" "+JSON.stringify([bounds,viewport]));
     await page.screenshot({path:join(out,name+".png")});
   };
 

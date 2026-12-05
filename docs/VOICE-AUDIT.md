@@ -165,7 +165,8 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Léo | One velvet box, a little lighter. | Indexed |  |
 | Léo | She remembers the tuning too. | Indexed |  |
 | Léo | I've got forty in my pocket. You heard me. Forty. Let me hear her. | Indexed |  |
-| Léo | Lu? Put her back on. That noise was my dog. | Indexed |  |
+| Léo | Hey! Don't you touch him! That's my dog! I'll get your money, just don't hurt my dog! | Indexed |  |
+| Luana | No! Don't hurt him! Please, he's only a dog! Please! | Indexed |  |
 | Léo | Mãe. You're on speaker. | Indexed |  |
 | Léo | Save us a plate, Mãe. | Indexed |  |
 | Léo | I know that banner. I’ve seen it plenty of times on my way through Leme. | Indexed |  |
@@ -313,7 +314,7 @@ The 248 campaign lookup keys include the ride calls, scheduled mission calls, ph
 | Tomé | Count it again. Ring me when you have the whole price. | Indexed |  |
 | Tomé | Can you hear me, Léo? Good. I want you to remember the number. One hundred thousand reais. Tomorrow night, ten o'clock. | Indexed |  |
 | Tomé | You can spend tonight telling me what you haven't got, or you can use it to find my money. Luana, your man's on the phone. | Indexed |  |
-| Tomé | He doesn't like me much. She asked for water for him before she'd take a glass herself. We'll take good care of her. I promise. | Indexed |  |
+| Tomé | He doesn't like me much. She asked for water for him before she'd take a glass herself. We'll take good care of her. I promise. | Indexed | Re-recorded 2026-12-05 with a mocking read |
 | Tomé | When you've got the hundred thousand, call this number. I'll tell you where to meet. Until ten tomorrow, you have my word. | Indexed |  |
 | Tomé | Get away from the gate. You’ll hear me better from the yard. | Indexed |  |
 | Tomé | You rode all this way after she told you to stay away. Look at me, Léo. | Indexed |  |

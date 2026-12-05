@@ -22,13 +22,21 @@ const DROP_RADIUS = 75;
 /** At most this many following bodies at once. */
 const MAX_BODIES = 20;
 /** Closing speed in m/s under which a contact is a bump: the car keeps its lane and nothing is wrecked. */
-const BUMP_BELOW = 3;
+// Closing speed (m/s) below which a hit is a gentle bump that leaves the struck car on its lane, above which it comes
+// loose and can be shoved forward. Kept low so a same-speed rear-end still dislodges the car ahead (it rolls on with
+// its own momentum) instead of acting like an immovable wall. Feel value — raise it if traffic dislodges too easily.
+const BUMP_BELOW = 1.3;
 /** Closing speed in m/s from which a contact wrecks the car for good. Between the two it is knocked loose. */
 const WRECK_FROM = 7;
 /** Closing speed in m/s under which a touch does not even annoy the driver. */
 const ANNOY_FROM = 0.3;
 /** Seconds ahead the hit prediction looks: three fixed steps. */
 const LOOKAHEAD = 3 * STEP;
+/** Fast approaches look ahead by this many steps of the closing speed plus `LOOKAHEAD_PAD` metres, so a bike is loosened before the car reaches it. */
+const LOOKAHEAD_STEPS = 2.5;
+const LOOKAHEAD_PAD = 1;
+/** Kilograms-per-kilogram shove: m/s of sideways speed a loosened bike is kicked out of the car's path with. */
+const BIKE_SHOVE = 1.5;
 /** Metres of gap still counted as contact by the prediction. */
 const CONTACT_GAP = 0.05;
 /** Kilograms of each kind against the 3,800 kg race car. Kinds not named here use `MASS_OTHER`. */
@@ -85,6 +93,8 @@ export interface TrafficHooks {
 interface Box { x: number; z: number; fx: number; fz: number; hl: number; hw: number; vx: number; vz: number }
 interface Bound {
   car: TrafficCar; body: RigidBody; half: { x: number; y: number; z: number };
+  /** Metres from the car's ground point up to the bottom of its box. */
+  lift: number;
   mode: "follow" | "knock" | "wreck";
   /** Where a following body starts this frame and where it is to end, as position and rotation. */
   from: { p: T.Vector3; q: T.Quaternion }; to: { p: T.Vector3; q: T.Quaternion };
@@ -108,24 +118,26 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
   /** The body's centre and heading for a car's pose, `ahead` seconds along its lane at its speed. Level, so it stays inside the gun's box on a hill. */
   function poseOf(b: Bound, ahead: number, out: { p: T.Vector3; q: T.Quaternion }) {
     const t = b.car, fx = Math.sin(t.yaw), fz = -Math.cos(t.yaw), s = t.speed * ahead, r = yawQuat(t.yaw);
-    out.p.set(t.x + fx * s, t.y + 0.14 + b.half.y, t.z + fz * s);
+    out.p.set(t.x + fx * s, t.y + b.lift + b.half.y, t.z + fz * s);
     out.q.set(r.x, r.y, r.z, r.w);
   }
   /** Copy a loose body's pose back onto its car, which the city draws. */
   function readBack(b: Bound) {
     const t = b.body.translation(), r = b.body.rotation();
     euler.setFromQuaternion(q.set(r.x, r.y, r.z, r.w).multiply(flip), "YXZ");
-    Object.assign(b.car, { x: t.x, y: t.y - b.half.y - 0.14, z: t.z, yaw: Math.PI - euler.y, pitch: euler.x, roll: euler.z });
+    Object.assign(b.car, { x: t.x, y: t.y - b.half.y - b.lift, z: t.z, yaw: Math.PI - euler.y, pitch: euler.x, roll: euler.z });
   }
 
   function bind(t: TrafficCar) {
-    const d = dimensions[t.type], half = { x: d.width / 2 - INSET, y: d.height / 2 - 0.12, z: d.length / 2 - INSET };
-    const b: Bound = { car: t, body: undefined as unknown as RigidBody, half, mode: "follow", from: { p: new T.Vector3(), q: new T.Quaternion() },
+    const d = dimensions[t.type], bike = t.type === "bike";
+    // A bike's box is short and flush with the road, so the car's low slab meets it squarely and shoves it rather than vaulting it.
+    const half = { x: d.width / 2 - INSET, y: bike ? 0.28 : d.height / 2 - 0.12, z: d.length / 2 - INSET };
+    const b: Bound = { car: t, body: undefined as unknown as RigidBody, half, lift: bike ? 0.02 : 0.14, mode: "follow", from: { p: new T.Vector3(), q: new T.Quaternion() },
       to: { p: new T.Vector3(), q: new T.Quaternion() }, fault: false, rest: 0, since: 0, annoyed: -Infinity };
     poseOf(b, 0, b.to);
     b.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(b.to.p.x, b.to.p.y, b.to.p.z).setRotation(b.to.q)
       .setGravityScale(t.type === "bike" ? 1 : carTuning.gravity).setLinearDamping(0.35).setAngularDamping(0.5));
-    world.createCollider(RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setMass(massOf(t)).setFriction(0.7).setRestitution(0.2)
+    world.createCollider(RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setMass(massOf(t)).setFriction(bike ? 0.15 : 0.7).setRestitution(bike ? 0 : 0.2)
       .setCollisionGroups(groups(CAR | SLAB, GROUND | WALL | CAR | PROP | BODY | SLAB)), b.body);
     bound.set(t, b);
     return b;
@@ -146,6 +158,11 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       b.body.enableCcd(true);
       b.body.setLinvel({ x: fx * speed, y: 0, z: fz * speed }, true);
       b.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      // A bike is kicked sideways out of the wheel path, away from the race car's line.
+      if (t.type === "bike") {
+        const c = drive.car, side = (t.x - c.pos.x) * c.right.x + (t.z - c.pos.z) * c.right.z, k = (side < 0 ? -1 : 1) * massOf(t) * BIKE_SHOVE;
+        b.body.applyImpulse({ x: c.right.x * k, y: 0, z: c.right.z * k }, true);
+      }
       b.slab = sim.addMovingGround(b.half.x + SLAB_MARGIN, b.half.z + SLAB_MARGIN, true);
       placeSlab(b, 0);
       loose.push(b);
@@ -223,9 +240,11 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       const t = b.car, d = dimensions[t.type], fx = Math.sin(t.yaw), fz = -Math.cos(t.yaw), spots = t.type === "bike" ? [0] : [-d.length * 0.27, d.length * 0.27];
       const box: Box = { x: p.x, z: p.z, fx, fz, hl: b.half.z, hw: b.half.x, vx: fx * t.speed, vz: fz * t.speed };
       let struck = false;
-      if (spots.some(o => sweeps(c, p.x + fx * o, t.y, p.z + fz * o, d.width * 0.6, d.height, LOOKAHEAD))) {
+      // Fast approaches look further ahead (never under the fixed lookahead); gentle taps keep it, so they stay bumps.
+      const rel = Math.hypot(c.vel.x - box.vx, c.vel.z - box.vz), look = rel >= BUMP_BELOW ? Math.max(LOOKAHEAD, (rel * STEP * LOOKAHEAD_STEPS + LOOKAHEAD_PAD) / rel) : LOOKAHEAD;
+      if (spots.some(o => sweeps(c, p.x + fx * o, t.y, p.z + fz * o, d.width * 0.6, d.height, look))) {
         const { gap, closing, own } = approach(race, box);
-        if (gap - Math.max(0, closing) * LOOKAHEAD < CONTACT_GAP) { struck = strike(b, closing, own > closing * FAULT_SHARE || own >= FAULT_DRIVE); if (!struck) drive.held(); }
+        if (gap - Math.max(0, closing) * look < CONTACT_GAP) { struck = strike(b, closing, own > closing * FAULT_SHARE || own >= FAULT_DRIVE); if (!struck) drive.held(); }
       }
       for (const { l, box: other } of knocked) {
         if (struck || Math.abs(l.car.y - t.y) > 2.6 || (other.x - p.x) ** 2 + (other.z - p.z) ** 2 > 100) continue;

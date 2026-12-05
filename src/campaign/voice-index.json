@@ -289,11 +289,15 @@
  ],
  "Luana|Léo? I'm here. Please listen. Farofa, no! Leave his collar alone!": [
   "67bbe68a699f9303.ogg",
-  6.81
+  7.16
  ],
  "Luana|NO! Look at me. I’m right here.": [
   "c95058a94c8bab53.ogg",
   2.97
+ ],
+ "Luana|No! Don't hurt him! Please, he's only a dog! Please!": [
+  "b3dc4531faa90e0e.ogg",
+  7.21
  ],
  "Luana|The champagne? He gave it to me. Put that key away, Léo. We've still got company.": [
   "8540ae153c6a3e58.ogg",
@@ -301,7 +305,7 @@
  ],
  "Luana|Tomé, give him some water.": [
   "25c5766c7423525b.ogg",
-  2.33
+  2.58
  ],
  "Luz|Beans for a week. Here, take these tins across Atlântica to Quiosque da Volta. The riders get six minutes for lunch.": [
   "98291f6202124a1e.ogg",
@@ -382,6 +386,10 @@
  "Léo|He took you.": [
   "cee681ea06c501de.ogg",
   1.13
+ ],
+ "Léo|Hey! Don't you touch him! That's my dog! I'll get your money, just don't hurt my dog!": [
+  "12a6df7740745ffa.ogg",
+  6.21
  ],
  "Léo|Hold on. I can feel the last tumbler.": [
   "47fa61f31df72de4.ogg",
@@ -470,10 +478,6 @@
  "Léo|Lu. Come here. We’re going home.": [
   "831f17edc9df81a3.ogg",
   2.65
- ],
- "Léo|Lu? Put her back on. That noise was my dog.": [
-  "131d6492781f9c78.ogg",
-  3.61
  ],
  "Léo|Luana. Move.": [
   "be0374f2e58b7d29.ogg",
@@ -1065,7 +1069,7 @@
  ],
  "Tomé|Can you hear me, Léo? Good. I want you to remember the number. One hundred thousand reais. Tomorrow night, ten o'clock.": [
   "0d0952379793caef.ogg",
-  8.51
+  8.81
  ],
  "Tomé|Count it again. Ring me when you have the whole price.": [
   "6efd329bd682b13b.ogg",
@@ -1080,8 +1084,8 @@
   3.41
  ],
  "Tomé|He doesn't like me much. She asked for water for him before she'd take a glass herself. We'll take good care of her. I promise.": [
-  "48110ff6f96b9d5f.ogg",
-  8.41
+  "e0292d417499905f.ogg",
+  10.81
  ],
  "Tomé|Leave your motor outside. Come to the bell.": [
   "772dbc5af3af6ed3.ogg",
@@ -1109,7 +1113,7 @@
  ],
  "Tomé|You can spend tonight telling me what you haven't got, or you can use it to find my money. Luana, your man's on the phone.": [
   "8a31d0391ee818e6.ogg",
-  8.01
+  8.31
  ],
  "Tomé|You climbed my hill. Now look me in the eye.": [
   "b6ba7bbdf2e251c3.ogg",
