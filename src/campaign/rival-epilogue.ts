@@ -427,7 +427,7 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
         {h:.49*leap+1.20*leap*(1-leap),sit:smooth(t,8.55,9)});
     }
     if(id==="rival-spare-party"){
-      const walk=smooth(t,.1,3.15),leave=smooth(t,11.5,14),s=walk-leave;
+      const walk=smooth(t,.1,3.15),leave=smooth(t,14,16.5),s=walk-leave; // he goes once "Sim, chefe" is said
       const x=lerp(5.3,1.02,s),z=lerp(-2.25,-.24,s);
       move("Tomé",x,z,leave>0?2.02:-1.15,walk<1||leave>0?"walk":"idle",x>2?-.075:0);
     }

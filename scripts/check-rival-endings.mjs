@@ -26,7 +26,7 @@ for(const [id,names] of Object.entries(expected)){
   const cut=cuts.find(c=>c.id===id);
   assert.deepEqual(cut.scenes.map(s=>s.id),names.map(name=>"rival-"+name),titles[id]+" scene order");
   assert.equal(cut.title.toLowerCase(),titles[id].toLowerCase());
-  assert.deepEqual(cut.scenes.filter(s=>s.clip).map(s=>s.clip.src),id==="rival-kill"?["clips/pool-fall.mp4"]:[]);
+  assert.deepEqual(cut.scenes.filter(s=>s.clip).map(s=>s.clip.src),id==="rival-kill"?["../cutscenes/pool-fall.mp4"]:[]);
 }
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 mkdirSync(out,{recursive:true});
@@ -208,7 +208,7 @@ async function run(id){
         if(s.scene==="rival-spare-party"){
           if(t>=1.2&&t<2.6)await add("Tomé-walks-up");
           if(t>=7.8&&t<8.7)await add("envelope-handoff");
-          if(t>=12.1&&t<13.3)await add("Tomé-leaves");
+          if(t>=14.6&&t<15.8)await add("Tomé-leaves");
         }
         if(s.scene==="rival-betrayal"){
           if(t>=2.68&&t<3.32)await add("Farofa-first-flinch");

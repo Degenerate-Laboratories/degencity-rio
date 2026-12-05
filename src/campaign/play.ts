@@ -122,7 +122,7 @@ export function startCampaign(h:Hooks) {
       worldFilm=set;
       const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}};
-      const startScene=afterPool&&rival?(ending==="rival-kill"?"rival-yard":"rival-black-home"):undefined;
+      const startScene=afterPool&&rival?(ending==="rival-kill"?"rival-yard":"rival-black-hill"):undefined;
       closeFilm=playEndingFilm(ending!,{world,previewScene,startScene,volume:h.soundEnabled?.()===false?0:1,
         gallerySave:h.gallerySave,onFilmEnd(played){
           if(played){state().flags.endingWatched=true;h.write();}

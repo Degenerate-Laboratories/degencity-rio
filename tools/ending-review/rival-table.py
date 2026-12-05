@@ -32,6 +32,7 @@ RATE = 48000
 N = "Narrator"
 # (speaker, caption, direction). A direction marks a line recorded here; without one the line is lifted from the shipped mix.
 # A scene: id, what the stage shows, lines, then seconds of picture before the first line, after the last, and options.
+# The leads and gaps follow the timed beats in src/campaign/rival-epilogue.ts (walks, the hand-over, Farofa, the mirror).
 CUTS = {
     "rival-spare": ("The Long Table", {"id": "ending-rival-spare", "src": "music/ending-rival-spare.ogg", "scene": "rival-black-hill", "at": 0}, [
         ("rival-black-hill", "The hill, that night.", [(N, "He went up that hill for a dog.", "measured")], 1.2, 1.6, {"black": True, "card": "ALTO DA CORUJA · THAT NIGHT"}),
@@ -42,7 +43,7 @@ CUTS = {
         ("rival-spare-party", "Léo holds the pool party. Tomé walks up with the week's envelope.", [
             ("Tomé", "Boss. Leme, Chapéu and the kiosks. It’s all there.", "respectful, a little out of breath"),
             ("Léo", "Half goes to Seu Aurélio’s boys. Then get a drink, Tomé.", "relaxed, generous, in charge"),
-            ("Tomé", "Sim, chefe.", "quietly, obedient")], 5, 2.8, {}),
+            ("Tomé", "Sim, chefe.", "quietly, obedient")], 3.3, 2.8, {}),  # he arrives at 3.15 and hands the envelope over at 8
         ("rival-black-summer", "A year on the hill.", [], 0, 4, {"black": True, "card": "THE FOLLOWING SUMMER"}),
         ("rival-spare-table", "Seven at the table. Nando arrives with his bag.", [
             ("Nando", "Irmão! You own a hill and I still ride the bus?", "calling out, laughing, teasing"),
@@ -64,26 +65,26 @@ CUTS = {
         ("rival-black-luana", "Luana crosses the terrace.", [(N, "Luana waited for the last man to step back. Then she went to the chair.", None)], .5, .9, {"black": True}),
         ("rival-shoulder", "Luana puts her hand on Léo's shoulder at the chair.", [
             ("Luana", "Up here I can sleep with the window open.", None),
-            ("Léo", "If it was still him in this chair, you’d be standing there just the same.", None)], 1.8, 1.6, {}),
+            ("Léo", "If it was still him in this chair, you’d be standing there just the same.", None)], 2.7, 1.6, {}),  # she reaches the chair at 2.65
         ("rival-black-months", "Six months of collections.", [(N, "For six months the two crews brought their money to the same table.", "measured")], .6, 1.1, {"black": True, "card": "SIX MONTHS LATER"}),
         ("rival-money", "Luana counts the two shares onto the table. Farofa has moved under the far end.", [("Luana", "Aurélio’s crew keeps half of what comes up that hill. I want more, Léo.", None)], 2, 2, {}),
         ("rival-supper", "Aurélio and Valmir come up to eat. Four at the table.", [("Seu Aurélio", "Valmir, slide over. He’s eating with us.", None)], 2, 1.4, {}),
         ("rival-decision", "Léo watches them eat.", [("Léo", "He fed me when I had nothing. And now I want his half, too.", None)], 1.4, 1.4, {}),
-        ("rival-betrayal", "Aurélio pours three glasses. Under the table Farofa flinches twice and backs away to the door.", [], 0, 7.5, {"sounds": [("shot", 3.2), ("shot", 4.35)]}),
+        ("rival-betrayal", "Aurélio pours three glasses. Under the table Farofa flinches twice and backs away to the door.", [], 0, 9, {"sounds": [("shot", 2.85), ("shot", 3.55)]}),  # Farofa flinches at 2.875 and 3.58
         ("rival-black-table", "The table, the next morning.", [(N, "Three places set. By morning there was nobody left to clear the table.", None)], .7, 1.2, {"black": True}),
         ("rival-takeover", "Two empty chairs and spilled glasses. Léo calls Nando.", [
             ("Léo", "They ate at my table yesterday.", "quietly, disbelieving"),
             ("Nando", "Six months, Léo. Now you remember my number?", None),
             ("Nando", "Aurélio and Valmir went up that hill with you. Tell me you didn’t kill them.", None),
             ("Léo", "I did, Nando.", None),
-            ("Nando", "Then what are you calling me for?", None)], 1.6, 2.6, {}),
+            ("Nando", "Then what are you calling me for?", None)], 1.6, 2.6, {"gap": 1}),  # the phone is at his ear from 4.4
         ("rival-black-summer", "A year alone on the hill.", [(N, "The following summer you could see half of Rio from Léo’s chair. Nobody came up to visit.", None)], .7, 1.2, {"black": True, "card": "THE FOLLOWING SUMMER"}),
         ("rival-mirror", "Two at the long table, far apart, her end covered in opened gifts. Then Luana at the mirror. Farofa lies by the door.", [
             ("Luana", "The boat next, Léo. I want the boat.", "cold, bored, not looking up"),
-            ("Luana", "Léo? Come do this clasp for me.", None)], 2.2, 2.6, {"gap": 2.4}),
+            ("Luana", "Léo? Come do this clasp for me.", None)], 1, 2.6, {"gap": 3.1}),  # she stands at 4.35 and is at the mirror by 6.75
         ("rival-chair", "Léo alone at the head of the empty table. Farofa will not come up.", [
             ("Léo", "Come on, Farofa. There’s room up here.", None),
-            ("Léo", "All right, boy. Stay there.", None)], 2.4, 5.5, {"gap": 3.4, "between": "whimper"}),
+            ("Léo", "All right, boy. Stay there.", None)], .7, 5.5, {"gap": 3.4, "between": "whimper"}),  # he pats the chair from 0.85; the door shot runs 3.1 to 6.65
         ("rival-black-fate", "Léo and Luana’s fates.", [], 0, 6, {"black": True, "fates": ["LÉO  ·  He kept both crews. He lost his friends.", "LUANA · She stayed with whoever held the chair."]}),
     ]),
 }
@@ -241,7 +242,7 @@ def main(plan):
                     samples = gained(samples, target - level(samples))
                 if n:
                     if more.get("between") == "whimper":
-                        lay(pcm(kill_mix, *WHIMPER), clock + .7)
+                        lay(pcm(kill_mix, *WHIMPER), clock + .2)
                     clock += more.get("gap", .55)
                 lay(samples, clock)
                 end = clock + len(samples) / RATE

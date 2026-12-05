@@ -16,11 +16,11 @@ const approved = new Map([
   ["On the fifth, the envelope came just like always.", "fb2becf0c680113c53a7970029829fd57f06c3f00132702c14a6164b367f12a6"],
   ["The hill never belonged to Tomé. It belonged to whoever sat in that chair.", "1d3784b8760d2cd820f44df0388cc50c1833a9c3c79e0e3450a02bcd036cc5c1"],
   ["Luana waited for the last man to step back. Then she went to the chair.", "4bf4dcc39d46218b2025aee89d2f59bbf863349aa27e0398121c9d14215381f2"],
-  ["For six months the two crews brought their money to the same table.", "ae49ed248e9f21b56d3fca5935aed8bb98b853fd232a417ecccb3a4a7df26f4c"],
-  ["Three places set. By morning there was nobody left to clear the table.", "a1e5c8e028397536902f6666f09fd2f56853ea4bb9a1f1dff90a63152455e6e6"],
-  ["The following summer you could see half of Rio from Léo’s chair. Nobody came up to visit.", "f2dbb30883a338efdfde7e8fd3047732b8bff4687e1c71a006990f1ada51510b"],
+  ["For six months the two crews brought their money to the same table.", "41522675f86d6646f8a52eabeaf42b45ae3cf939ace20d019506025a1f563d3c"],
+  ["Three places set. By morning there was nobody left to clear the table.", "611b49eb490fbc11e439dd60eddf45566e1029b49a9ece690e9a987501aa7e2f"],
+  ["The following summer you could see half of Rio from Léo’s chair. Nobody came up to visit.", "5e80a1d8fdae749696e242e29aad26c99c8ba6c1b81074bb48176110d2809b7c"],
   ["He went up that hill for a dog.", "64aae4f4f61d8e8e8f1ddbdd8198e77e034b510110239ba922a100e91fd2fc2b"],
-  ["A hill can be taken with a gun. It is kept with a table.", "6e142686b4a6b550a409cf09a5d2f6b593a5f8e38a76a08dcc1356be3a467ecf"],
+  ["A hill can be taken with a gun. It is kept with a table.", "efd490e99428c293281abbf16c8c6445e57f876bcd6232acd8718a80464ad648"],
 ]);
 const root = join(process.argv[2] ?? "public", "film/endings");
 const {cuts} = JSON.parse(readFileSync(join(root, "timeline.json"), "utf8"));
