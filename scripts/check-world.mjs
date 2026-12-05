@@ -76,7 +76,7 @@ try {
   finally {await page.keyboard.up("KeyW");}
   const drive={state:await state(),speed:await page.locator("#car-state").textContent()};
   await captureFrame("driving");
-  await openMap();await page.locator("#restart").click();
+  await openMap();await page.locator("#game-tab").click();await page.locator("#restart").click();
   await page.locator("#view[data-mode=foot]").waitFor();
   const restarted=await state();
   assert.equal(restarted.x,districts.copa.x);assert.equal(restarted.z,districts.copa.z);

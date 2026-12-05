@@ -25,12 +25,12 @@ export function openSaves(hooks:{load(data:object):void;starts?:[string,string][
     const slots=read();
     if(!slots.length){const p=document.createElement("p");p.textContent="No saves yet. Save game on the map makes one.";dialog.append(p);}
     for(const slot of slots){
-      const row=document.createElement("div");row.style.display="flex";row.style.gap=".4rem";
+      const row=document.createElement("div");row.className="save-slot";
       const load=document.createElement("button"),drop=document.createElement("button");
       load.textContent=`${slot.name} · ${new Date(slot.when).toLocaleString([], {dateStyle:"short",timeStyle:"short"})}`;
       load.onclick=()=>{dialog.close();hooks.load(slot.data);};
-      drop.textContent="Delete";drop.style.width="auto";drop.setAttribute("aria-label","Delete "+slot.name);
-      drop.onclick=()=>{write(read().filter(s=>s.id!==slot.id));render();};
+      drop.textContent="Delete";drop.setAttribute("aria-label","Delete "+slot.name);
+      drop.onclick=()=>{write(read().filter(s=>s.id!==slot.id));render();dialog.querySelector("button")?.focus();};
       row.append(load,drop);dialog.append(row);
     }
     if(hooks.starts&&hooks.start){

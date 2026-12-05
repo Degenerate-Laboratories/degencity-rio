@@ -102,7 +102,7 @@ async function run(){
   if(process.argv.includes("--offline-errands")){
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:180000});
     await code("gang1",0);
-    await page.keyboard.press("m");await page.locator("#load-game").click();
+    await page.keyboard.press("m");await page.locator("#game-tab").click();await page.locator("#load-game").click();
     await page.getByRole("button",{name:"Rival · Bete’s print shop on Aires Saldanha",exact:true}).click();
     await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===4);
     await arrive(0,0,-1.3354);await see("bete");

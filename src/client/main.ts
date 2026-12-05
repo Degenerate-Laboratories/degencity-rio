@@ -25,6 +25,7 @@ import {region} from "../world/regional";
 import {BORE} from "../world/road-grade";
 import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
+import {installCheatsMenu} from "./cheats-menu";
 import {rewindEntries,resetQuestHistory} from "./quest-replay";
 import {installQAConsole,qaActive,qaStart,travelAssist,replayEnabled,playtest,godMode,testStarts,startAt} from "./qa-console";
 import {openSaves,saveSlot} from "./save-slots";
@@ -248,7 +249,7 @@ function beginMissions(resuming=false){
         if(el("subtitles").firstChild?.textContent===caption)subtitle("");
       },Math.max(3800,spoken+400));
     }})),
-    openMap,openProgress:()=>{openMap();mapView(true);},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
+    openMap,openProgress:()=>{openMap();mapView("quests");},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     mountedRound:(eye,dir,muzzle)=>gun?.mountedRound(eye,dir,muzzle),
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(true);},
@@ -537,7 +538,7 @@ function swapSave(next:object){
 el("save-game").onclick=()=>{
   store();
   const where=el("place").textContent||"Rio",job=missions?.objective()?.label;
-  hudView.toast(saveSlot(job?`${where} · ${job}`:where,save.snapshot())?"Game saved":"This browser refused the save");
+  el("slot-status").textContent=saveSlot(job?`${where} · ${job}`:where,save.snapshot())?"Game saved":"This browser refused the save";
 };
 let loading=false; // a loaded save is on its way in: the page going must not write the old game over it
 el("load-game").onclick=()=>openSaves({
@@ -705,6 +706,7 @@ let transitPreview:Place|undefined;
 function campaignMap(){
   if(!missions)return;
   const list=el("places"),leads=missions.mapLeads(),active=leads[0],s=controller.state;
+  const focus=list.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.lead:undefined;
   list.querySelectorAll("[data-lead]").forEach(b=>b.remove());
   for(const b of list.querySelectorAll<HTMLElement>("[data-id]"))b.hidden=true;
   for(const [i,l] of leads.entries()){
@@ -737,26 +739,33 @@ function campaignMap(){
   const target=transitPreview??active?.at;
   if(transitPreview)pins.push({...transitPreview,color:"#ffbd61",size:6});
   drawRegionMap(el<HTMLCanvasElement>("street-plan"),s,undefined,target?region.route(s,target):[],pins,"#ffbd61",true);
+  if(focus)(list.querySelector<HTMLButtonElement>(`[data-lead="${focus}"]`)??arrive).focus();
 }
 for (const dest of landmarks) {
   const button = document.createElement("button");
   button.dataset.id = dest.id; button.textContent = dest.name;
   button.onclick = () => select(dest.id); el("places").append(button);
 }
-function mapView(quests:boolean,note?:string){
-  for(const [id,selected] of [["quests",quests],["streets",!quests]] as const){
-    const tab=el(id+"-tab");tab.setAttribute("aria-selected",String(selected));tab.tabIndex=selected?0:-1;
+const pauseTabs=["streets","quests","cheats","game","controls"] as const;
+const refreshCheats=installCheatsMenu(el("cheats-panel"),resume);
+function mapView(view:typeof pauseTabs[number],note?:string){
+  for(const id of pauseTabs){
+    const selected=id===view,tab=el(id+"-tab");
+    tab.setAttribute("aria-selected",String(selected));tab.tabIndex=selected?0:-1;
     el(id+"-panel").hidden=!selected;
   }
-  if(quests)drawQuestMap(el("quests-panel"),save.campaign,wallet.cash,save.prologue,missions?.objective()?.label,note);
+  el(view+"-panel").scrollTop=0;
+  if(view==="quests")drawQuestMap(el("quests-panel"),save.campaign,wallet.cash,save.prologue,missions?.objective()?.label,note);
+  if(view==="cheats")refreshCheats();
 }
-for(const id of ["quests","streets"]){
-  el(id+"-tab").onclick=()=>mapView(id==="quests");
+for(const [index,id] of pauseTabs.entries()){
+  el(id+"-tab").onclick=()=>mapView(id);
   el(id+"-tab").onkeydown=event=>{
     if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
     event.preventDefault();
-    const quests=event.key==="Home"?false:event.key==="End"?true:id==="streets";
-    mapView(quests);el(quests?"quests-tab":"streets-tab").focus();
+    const last=pauseTabs.length-1;
+    const next=pauseTabs[event.key==="Home"?0:event.key==="End"?last:(index+(event.key==="ArrowLeft"?last:1))%pauseTabs.length];
+    mapView(next);el(next+"-tab").focus();
   };
 }
 function openMap() {
@@ -764,7 +773,7 @@ function openMap() {
   encounters.stop();hudView.close();venues?.close();
   controller.setActive(false);
   ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);
-  el("map-tabs").hidden=!campaign;mapView(false);
+  el("slot-status").textContent="";mapView("streets");
   map.showModal(); if(missions){campaignMap();return;} select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
 }
 function resume() { if (map.open) map.close(); }
@@ -835,7 +844,7 @@ window.addEventListener("keydown",event=>{
     const id=document.body.dataset.storyScene??questStage(save.campaign,wallet.cash,save.prologue?.scene);
     take();
     if(event.code==="KeyV"){setMark(id,"ok");playtestNote("✓ Working · "+stepTitle(id));}
-    else{setMark(id,"bad");openMap();mapView(true,id);}
+    else{setMark(id,"bad");openMap();mapView("quests",id);}
     return;
   }
   if(event.code!=="Space")return;
@@ -893,9 +902,11 @@ window.addEventListener("keydown",event => {
     const s=controller.state,live=!story?.quiet && (heat?.health??100)>0;
     if (!(live && (missions?.interact() || jobs?.use(s) || venues?.use(s))) && s.mode==="foot" && (encounters.near(s.x,s.z) || !(live && mugging?.start()))) void encounters.speak(s.x,s.z);
   }
-  if (event.code === "KeyB" && controller.state.mode==="drive") cityCar?.audio.horn(true);
+  if (!map.open && event.code === "KeyB" && controller.state.mode==="drive") cityCar?.audio.horn(true);
   if (event.code === "KeyQ" && !map.open && !story?.quiet) gun?.equip(0);
   if (event.code === "KeyM" || event.code === "Escape") {
+    if(event.defaultPrevented || (map.open&&!map.contains(document.activeElement)) ||
+       (event.code==="KeyM"&&event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,[contenteditable=true]")))return;
     event.preventDefault();
     if (map.open) resume(); else openMap();
   }

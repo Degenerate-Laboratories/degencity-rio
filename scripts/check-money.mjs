@@ -369,7 +369,7 @@ console.log("     followed", followed.map(f => f.z).join(" "));
 fail(!!chaser && followed.some(f => f.z > 11.1) && last.z < 7.6 && last.off < 2 && last.mood === "brawling" && last.state === "walk", `a brawler follows the player in through the door and the curtain (${JSON.stringify(last)})`);
 await page.evaluate(() => globalThis.__heat.immortal = false);
 await page.keyboard.press("KeyM"); await page.waitForTimeout(400);
-await page.click("#restart"); await page.waitForTimeout(1500);
+await page.locator("#game-tab").click(); await page.click("#restart"); await page.waitForTimeout(1500);
 const restarted = await page.evaluate(() => ({ mode: globalThis.__controller.state.mode, brawling: globalThis.__street.peds.filter(p => p.mood === "brawling").length, map: document.getElementById("map").open }));
 fail(!await inside() && restarted.mode === "foot" && !restarted.brawling && !restarted.map, `Restart from inside the club: back outside, on foot, the fight over (${JSON.stringify(restarted)})`);
 
@@ -472,7 +472,7 @@ for (const [id, [venue, dx, dz, district, spot, prompt]] of Object.entries(stops
   fail((await hint()).includes(prompt), `there the hint reads "${await hint()}"`);
 }
 // Restart in the lounge, the last stop: back outside its door.
-await page.keyboard.press("KeyM"); await page.waitForTimeout(400); await page.click("#restart"); await page.waitForTimeout(1500);
+await page.keyboard.press("KeyM"); await page.waitForTimeout(400); await page.locator("#game-tab").click(); await page.click("#restart"); await page.waitForTimeout(1500);
 const orionDoor = await local("Clube Órion", 3.8, 13.7), redo = await page.evaluate(d => { const s = globalThis.__controller.state; return +Math.hypot(s.x - d.x, s.z - d.z).toFixed(1); }, orionDoor);
 fail(!await inside() && redo < 15, `Restart at the lounge puts the player back outside its door (${redo} m)`);
 
@@ -505,7 +505,7 @@ fail(after.cash === before - owed && !after.owns, `a reload while knocked down s
 await page.evaluate(() => globalThis.__gun.grant("sidearm"));
 // New game: the first click asks, the second starts over.
 await page.keyboard.press("KeyM"); await page.waitForTimeout(400);
-await page.click("#new-game"); await page.waitForTimeout(200);
+await page.click("#game-tab"); await page.click("#new-game"); await page.waitForTimeout(200);
 const asked = await page.evaluate(() => globalThis.__money.wallet.cash);
 await page.click("#new-game"); await page.waitForTimeout(400);
 const fresh = await page.evaluate(() => ({ cash: globalThis.__money.wallet.cash, owns: globalThis.__gun.owns("sidearm"), saved: JSON.parse(localStorage.getItem("rio-save")) }));

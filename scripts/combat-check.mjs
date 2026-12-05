@@ -12,7 +12,7 @@ try{
   page.on("pageerror",e=>{errors.push(e.message);console.log("PAGE ERROR",e.message);});
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();};
   await page.goto(base);await play();
-  await page.locator("#map-button").click();await page.locator("#load-game").click();
+  await page.locator("#map-button").click();await page.locator("#game-tab").click();await page.locator("#load-game").click();
   await Promise.all([page.waitForEvent("domcontentloaded"),page.getByRole("button",{name:"Rival · the east gate"}).click()]);
   await play();
   await page.waitForFunction(()=>window.__campaign&&window.__guards?.size>5);

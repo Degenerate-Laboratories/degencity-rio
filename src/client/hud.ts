@@ -164,7 +164,7 @@ export function createHud(hooks: HudHooks) {
   // the phone and, while it is up, the arrows, Enter, Backspace and Esc.
   let started = false;
   window.addEventListener("keydown", event => {
-    if (document.querySelector(".campaign-phone[open]")) return;
+    if (document.querySelector("dialog[open]") || (event.target instanceof HTMLElement && event.target.closest("#graphics"))) return;
     if (!started || event.altKey || event.metaKey || event.ctrlKey) return;
     const take = () => { event.preventDefault(); event.stopImmediatePropagation(); };
     if (event.code === "Tab") { take(); if (!event.repeat) openWheel(true); return; }

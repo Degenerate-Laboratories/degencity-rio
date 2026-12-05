@@ -222,7 +222,7 @@ try {
     await page.goto(url.href,{waitUntil:"domcontentloaded"});
     await play();
     await page.locator("#map-button").click();
-    await page.locator("#load-game").click();
+    await page.locator("#game-tab").click();await page.locator("#load-game").click();
     await Promise.all([page.waitForEvent("domcontentloaded"),
       page.getByRole("button",{name:"Police · courtyard on foot"}).click()]);
     await play();

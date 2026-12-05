@@ -47,7 +47,7 @@ try{
     const x=v.x+Math.cos(v.yaw)*1.6,z=v.z+Math.sin(v.yaw)*1.6;
     f.find(x,v.y,z)?.enter();return {hidden:!v.node.visible,selected:f.current.skin?.type};
   });assert.deepEqual(parked,{hidden:true,selected:"sedan"});
-  await page.keyboard.press("m");await page.locator("#restart").click();
+  await page.keyboard.press("m");await page.locator("#game-tab").click();await page.locator("#restart").click();
   assert.equal(await page.evaluate(()=>window.__fleet.current.skin),undefined);
   const result=await page.evaluate(async()=>{
     const c=window.__raceCar,ctrl=window.__controller,scene=window.__camera.parent;
