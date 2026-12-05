@@ -13,6 +13,7 @@ import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
 import {lostTill,stageDoor} from "../campaign/duda-dispatch";
 import {startCampaign} from "../campaign/play";
 import {dawn, deadline, freshCampaign, home, homeCar} from "../campaign/save";
+import {castCard,dressCaption} from "../campaign/cast-cards";
 import type {Place, ShotAsset} from "../campaign/types";
 import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../campaign/compound";
 import "./preload";
@@ -110,7 +111,7 @@ function bringCar() {
 }
 // A spoken line on screen: the Portuguese, and its English subtitle under it, with its recorded clip if there is one.
 // Returns the clip's length in ms, so the caller can hold the caption until the line is said.
-function subtitle(pt:string,en?:string){const s=el("subtitles");s.textContent=pt;if(en){const e=document.createElement("small");e.textContent=en;s.append(e);}return dialogueVoice.say(pt);}
+function subtitle(pt:string,en?:string){const s=el("subtitles");dressCaption(s);s.textContent=pt;if(en){const e=document.createElement("small");e.textContent=en;s.append(e);}return dialogueVoice.say(pt);}
 // Phone contacts. Fictional people and services; the cast's own numbers go to voicemail until the writer gives them lines.
 const contacts:Service[]=[
   {name:"Beto’s Garage",role:"Garage · brings your car",at:{...stopPose("paint-shop"),name:"Pintura Rápida Copa"},call:()=>controller.state.mode==="drive"?garageReplies.driving:bringCar()?garageReplies.delivered:garageReplies.blocked},
@@ -253,7 +254,7 @@ function beginMissions(resuming=false){
       return ()=>world.removeCollider(collider,false);
     },
     ground:(x,z)=>groundHeightAt(x,z),cash:()=>wallet.cash,earn:n=>wallet.earn(n),spend:n=>wallet.spend(n),write:store,
-    notice:text=>hudView.toast(text.replace("Phone → Notes","Messages")),caption:(who,text,channel)=>{el("subtitles").textContent=text?(channel?"["+channel+"] ":"")+who.toUpperCase()+" · "+text:"";return playCampaignVoice(who,text,ambience.enabled);},
+    notice:text=>hudView.toast(text.replace("Phone → Notes","Messages")),caption:(who,text,channel)=>{const box=el("subtitles");box.textContent=text?(channel?"["+channel+"] ":"")+castCard(who).name.toUpperCase()+" · "+text:"";dressCaption(box,text?who:undefined);return playCampaignVoice(who,text,ambience.enabled);},
     bike:()=>fleet?.bike?{x:fleet.bike.x,z:fleet.bike.z,name:"Léo’s motorcycle"}:undefined,
     dropOff(at){
       const parked=state.track==="rival"||nearBoteco(at.x,at.z)?rivalParking(at,state.steps.rival??0):kerbParking(at);
@@ -293,7 +294,7 @@ const music=createMusicBus();
 const ambience = new Ambience(),soundscape=createSoundscape(),citySound=createCitySound(),dialogueVoice=createDialogueVoice(()=>!ambience.enabled),nightGunfire=createNightGunfire();
 // Made on the Play gesture, so no audio context exists before one.
 let trafficSound:ReturnType<typeof createTrafficSound>|undefined;
-const encounters = new Encounters(scene,text=>{ el("subtitles").textContent=text; });
+const encounters = new Encounters(scene,text=>{ dressCaption(el("subtitles"));el("subtitles").textContent=text; });
 let renderer: T.WebGPURenderer;
 let controller: ReturnType<typeof createWorldController>;
 let details:ReturnType<typeof createDistrictScenes>, regional:Awaited<ReturnType<typeof createRegionalCity>>;
@@ -658,7 +659,8 @@ function frame(time: number) {
     trafficSound?.update(0, [], { x: 0, z: 0, yaw: 0 }, true); cityCar?.audio.park();
     return;
   }
-  music.duck(!!missions?.inCall || hudView.inCall || el("subtitles").hasChildNodes());
+  const talking=!!missions?.inCall || hudView.inCall || el("subtitles").hasChildNodes();
+  music.duck(talking);
   music.select(scoreCue());
   if(flight){
     const pos=flight.update(dt);track(pos.x,pos.z);details.update(dt);
@@ -744,7 +746,7 @@ function frame(time: number) {
   }
   fauna.update(dt,x,z);encounters.update(dt);
   lighting.tick(dt,camera);
-  if(cityCar){cityCar.view.night=lighting.clock.night;cityCar.audio.running=controller.state.mode==="drive"||story?.focus?1:0;cityCar.audio.muted=!ambience.enabled;}
+  if(cityCar){cityCar.view.night=lighting.clock.night;cityCar.audio.running=controller.state.mode==="drive"||story?.focus?1:0;cityCar.audio.muted=!ambience.enabled;cityCar.audio.duck=talking;}
   // A story ride plays the race car's engine voice from the story car's speed.
   if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
   citySound.muted=!ambience.enabled||map.open;
@@ -753,7 +755,7 @@ function frame(time: number) {
   citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
   citySound.party(venues?.party()??raceVenues?.nearVenue?.());
   citySound.sirens(heat?.unitList??[]);citySound.rotor(save.campaign?.flags.convoyRiding?camera.position:chopper?.position);
-  trafficSound?.update(dt,traffic.near(camera.position.x,camera.position.z,150),{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0])},!ambience.enabled||map.open);
+  trafficSound?.update(dt,traffic.near(camera.position.x,camera.position.z,150),{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0])},!ambience.enabled||map.open,talking);
   if(time-lastHud>150 || lastHud<0) {hud(time);lastHud=time;}
   trafficDebug?.update(time);
   worldTime+=dt;aqueduct.update(worldTime);harbour.update(worldTime,x,z);

@@ -36,3 +36,12 @@ body:has(dialog[open]) .raid-sight{visibility:hidden}
 .raid-run[data-state=rockets]{box-shadow:0 0 0 2px #ff5a2a}
 .raid-run[data-state=low] span:first-child{color:#ffb383}
 body:has(dialog[open]) .raid-run{visibility:hidden}
+
+/* A caller with a portrait: the face in place of the handset, and who they are under the name. */
+.campaign-call:has(.call-icon.face){grid-template-columns:3.4rem minmax(0,1fr)}
+.campaign-call .call-icon.face{width:3.4rem;height:3.4rem;background:var(--panel-2) center/cover no-repeat;border-color:var(--gold)}
+.campaign-call em{display:block;margin-top:.12rem;font-style:normal;font-size:.72rem;color:var(--muted)}
+/* A spoken line with a known speaker: portrait on the left, their title above the line. */
+#subtitles[data-title]:not(:empty)::before{content:attr(data-title);display:block;margin-bottom:.1rem;font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--gold)}
+#subtitles[data-title]:not(:empty){text-align:left}
+#subtitles[style*="--face"]:not(:empty){min-height:3.9rem;padding-left:4.7rem;background-image:var(--face);background-repeat:no-repeat;background-position:.5rem 50%;background-size:3.4rem 3.4rem}

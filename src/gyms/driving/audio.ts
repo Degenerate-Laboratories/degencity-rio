@@ -141,6 +141,9 @@ export class GymAudio {
   /** Last frame's `running`, to crank the starter when the driver actually gets in (0 → 1). */
   private prevRunning = 0;
   muted = false;
+  /** Someone is talking (a call, a spoken line): the whole car drops to about a quarter so the voice reads. */
+  duck = false;
+  private level = 0.8;
   /** Engine, wind and tyres fade out with this (0 when the driver has left the car); one-shots are unaffected. */
   running = 1;
   /** update() fires the gear/backfire/blow-off one-shots itself (the city path). The race gym fires them per car
@@ -251,7 +254,8 @@ export class GymAudio {
     if (!ctx || !this.engine) return;
     if (car !== this.activeCar) this.setCar(car);
     const voice = this.voice;
-    this.master!.gain.value = this.muted ? 0 : 0.8;
+    this.level += ((this.duck ? 0.2 : 0.8) - this.level) * 0.1;   // eased over about a third of a second
+    this.master!.gain.value = this.muted ? 0 : this.level;
     const now = ctx.currentTime, load = car.input.throttle, revs = Math.max(0, Math.min(1.2, car.rpm / Math.max(1, car.spec.redline)));
     const e = this.engine, j = this.jitter;
     e.gain.gain.setTargetAtTime((0.15 + load * 0.28 + (car.nosActive ? 0.1 : 0)) * this.running, now, 0.05);

@@ -22,15 +22,14 @@ export function rideCall(ctx:CampaignContext,beat:number,withNando=true) {
     case 1:return {who:"Mãe",listen(){
       ctx.state.flags.lunchCall=true;
       ctx.say("Mãe","Leonardo, have you taken up swimming in your good trousers? They're dripping on the lady downstairs.");
-      ctx.say("Léo","Mãe. You're on speaker.");
+      ctx.say("Léo","Mom, I'm busy. You're on speaker.");
       if(withNando){
         ctx.say("Nando","Morning, dona. I'm the one who hung them up. You can blame me.");
         ctx.say("Mãe","Nando! In that case bring them in before it rains. Léo, is Luana coming for lunch? I made her beans the way she likes.");
       }else{
         ctx.say("Mãe","I was joking about the trousers. Come for lunch, son. Bring Luana. I made enough.");
       }
-      ctx.say("Léo","Save us a plate, Mãe.");
-      if(withNando)ctx.say("Mãe","Three plates, then. I can hear that boy smiling. Love you, filho.");
+      ctx.say("Léo","Sorry, Mom, we're busy today. Rain check. I'll talk to you later, I've got to go.");
     }};
     case 2:return {who:"Dani",listen(){
       ctx.say("Dani","Remember the owl banner up in Babilônia? That's Tomé's place. Alto da Coruja. A whole crew between the road and that gate.");
@@ -74,7 +73,7 @@ export function nandoChat(ctx:CampaignContext,topic:"dog"|"mum"|"hill"|"leads"|"
     break;
   case "mum":
     ctx.state.flags.platesRide=true;
-    ctx.say("Nando","Three plates. Last time your mum said that I went home with six tubs and a whole pineapple.");
+    ctx.say("Nando","Lunch at your mom's. Last time I went home with six tubs and a whole pineapple.");
     ctx.say("Léo","She's been asking for those tubs back, you know.");
     ctx.say("Nando","Ah. We'll have to go together, then. I can't face her alone.");
     break;
@@ -92,7 +91,7 @@ export function nandoChat(ctx:CampaignContext,topic:"dog"|"mum"|"hill"|"leads"|"
     ctx.say("Nando","Duda at Farol do Lido pays cash per run. We can do the sums together. Whichever door you pick, you still get to call me.");
     break;
   case "home":
-    ctx.say("Nando","Hey. When Lu calls again, tell her about the plates. That's the kind of thing I'd want to hear from home.");
+    ctx.say("Nando","Hey. When Lu calls again, tell her your mom cooked for her. That's the kind of thing I'd want to hear from home.");
     ctx.say("Léo","I'll tell her you owe my mother a pineapple.");
     ctx.say("Nando","Now you sound like yourself again.");
     break;
