@@ -906,7 +906,7 @@ export const drops: Drop[] = [
     play: { label: 'Play the campaign', href: '/play/' },
     stack: ['Three.js WebGPU', 'TypeScript', 'localStorage'],
     how: [
-      'At dawn either Léo or Nando can drive to the visor. Inspect it and the box to open the three leads. We put the leads, calls and evidence in the phone. If a call goes unanswered, you can find it in Notes.',
+      'At dawn either Léo or Nando can drive to the visor. Inspect it and the box to open the three leads. Léo’s phone holds the rest. Messages takes typed texts, Contacts grows with the story and sets a waypoint, and Rota shows the current step, the evidence and the deadline. A missed call lands in the caller’s thread.',
       'Ferraz takes Léo’s report at DOPA Posto 6. Aurélio meets him at his bar on Rua Jupira. Duda gives him work at Farol do Lido, where four R$ 25,000 dispatches can cover the ransom. The police and ransom routes each have an ending, Aurélio’s route has two, and the deadline has its own.',
       'We removed online play for the OpenGame jam entry. The static game runs solo, and the campaign checkpoint, clock and wallet stay in this browser.',
     ],
@@ -916,7 +916,7 @@ export const drops: Drop[] = [
     links: [{ label: 'The opening scene in Santa Marta', href: '/devblog/faces-in-santa-marta/' }, { label: 'How we staged the endings', href: '/devblog/five-endings-in-the-city/' }],
     thread: [
       { text: `Léo has until 22:00 on Day 2 to find Luana and Farofa. A visor at the first bend opens three leads. See Ferraz at Posto 6, meet Aurélio on Rua Jupira, or work for Duda at Farol do Lido. The campaign has five endings. ${site}/devblog/one-deadline-three-leads/ #opengamejam`, media: 'campaign-visor.jpg' },
-      { text: `Either Léo or Nando can drive to the first clue. After that, the phone keeps the leads and calls together. Miss a call and it goes into Notes. We removed online play for the OpenGame jam entry. The campaign and its save live in your browser.` },
+      { text: `Either Léo or Nando can drive to the first clue. After that, the phone keeps the leads and calls together. Miss a call and it lands in that caller’s Messages thread. We removed online play for the OpenGame jam entry. The campaign and its save live in your browser.` },
     ],
   },
   {
@@ -982,7 +982,7 @@ export const drops: Drop[] = [
     play: { label: 'Open the campaign', href: '/play/' },
     stack: ['Playwright', 'Chrome', 'localStorage'],
     how: [
-      'The Cheats tab is coming to the pause menu. For now, press / then X to enter a code. We use cop5 for helicopter boarding and end2 for The Chair. The playtest code starts at dawn in a test save for this tab. Use back0 to return to your regular campaign.',
+      'Cheats are a tab in the pause menu. Press M, open Cheats, and click a code or type one. We use cop5 for helicopter boarding and end2 for The Chair. The playtest code starts at dawn in a test save for this tab. Use back0 to return to your regular campaign.',
       'Space can answer a call, advance a line, travel to the objective or do the next step. Choices still wait for a click. V marks the current step working. Z marks it broken and opens its note. Open M → Quest progression for the checklist of scenes, missions, clues and endings. You can replay a row or copy the report, and the marks survive a reload.',
       'Our 3 December headless Chrome walks saved a still at each step. The police, both rival, ransom and deadline runs reached their results menus with no page errors. We used Space to assist the runs and moved the clock forward for the deadline check.',
     ],
@@ -993,7 +993,7 @@ export const drops: Drop[] = [
     links: [{ label: 'How we staged the five endings', href: '/devblog/five-endings-in-the-city/' }],
     thread: [
       { text: `To test our campaign, playtest starts at dawn in a separate save. Space does the next step, V marks it working, and Z marks it broken with a note on the map’s Quest progression checklist. ${site}/devblog/walking-five-endings/ #opengamejam`, media: 'playtest-helicopter-checkpoint.jpg' },
-      { text: `Jump codes get us to one checkpoint at a time. Try cop5 for the helicopter boarding or end2 for The Chair. The Cheats tab is coming to the pause menu. For now, press / then X to enter a code.` },
+      { text: `Jump codes get us to one checkpoint at a time. Try cop5 for the helicopter boarding or end2 for The Chair. Cheats are a tab in the pause menu now. Press M, open Cheats and pick a code.` },
       { text: `Our first fight shortcut cleared the yard before the convoy reached the gate. It now waits for the assault to start. Our 3 December headless Chrome walks took a still per step and reached all five results menus with no page errors.` },
     ],
   },

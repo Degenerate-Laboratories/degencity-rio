@@ -30,7 +30,7 @@ try {
   const label=await ring();assert.match(label,/^Answer /);
   const badge=page.locator(".campaign-call");
   assert.equal(await badge.getAttribute('data-phase'),'ringing');
-  assert.equal(await badge.locator('strong').innerText(),label.slice(7));
+  assert.equal(await badge.locator('strong').textContent(),label.slice(7));
   await page.keyboard.down('Tab');await page.getByRole('button',{name:label,exact:true}).click({force:true});await page.keyboard.up('Tab');
   assert.equal(await badge.getAttribute('data-phase'),'connected');
   assert.equal(await phone.locator('div button').count(),2);
@@ -54,7 +54,7 @@ try {
     __campaign.ctx.offerCall('convoy-left','Pinho','The convoy','The convoy left. You had the time and the place.');
     for(let i=0;i<20&&__campaign.menuLabel()!=='Answer Pinho';i++)__campaign.update(1,1);
   });
-  assert.equal(await badge.locator('strong').innerText(),'Pinho');await page.keyboard.press('j');
+  assert.equal(await badge.locator('strong').textContent(),'Pinho');await page.keyboard.press('j');
   await page.reload();await page.locator('canvas[data-ready="true"]').first().waitFor();
   if(await page.locator('#play').isVisible())await page.locator('#play').click();
   await page.waitForFunction(()=>globalThis.__campaign?.ctx.state.flags['phonePending:mission:convoy-left']);
