@@ -57,7 +57,7 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
   ]},
   {name:"Tools",about:"Change the pace, try a helicopter or return to your regular game.",items:[
     {code:"playtest",label:"Start at dawn with Space to advance"},
-    {code:"ultra fast travel",label:"Press Space to reach your objective"},
+    {code:"toolazytodrive",label:"Press Space to skip the drive, nothing else"},
     {code:"godmode",label:"Every weapon, unlimited ammo, no damage"},
     {code:"replaygod",label:"Replay any mission or ending"},
     {code:"heli1",label:"Board a helicopter here"},

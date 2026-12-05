@@ -23,6 +23,11 @@ check:
 check-cheats:
 	node scripts/check-cheats.mjs
 
+# A regular game skips nothing; the toolazytodrive code skips the trip only (dev server on BASE).
+.PHONY: check-skips
+check-skips:
+	node scripts/check-skips.mjs $(BASE)/
+
 check-worldgen:
 	npm run check:worldgen
 
