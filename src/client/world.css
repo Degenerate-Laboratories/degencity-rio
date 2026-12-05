@@ -183,6 +183,17 @@ dialog::backdrop{background:#090807b3}
 .flight-controls,.playtest-note{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--panel);color:var(--paper);border-left:3px solid var(--gold);padding:.5rem .85rem;text-align:center;pointer-events:none}
 .flight-controls{bottom:1.4rem}
 .playtest-note{top:4.2rem;z-index:60;font-size:.95rem}
+/* Helicopter HUD: instrument readouts over a grouped controls strip. */
+.heli-hud{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;color:var(--paper);z-index:55}
+.heli-read{display:flex;gap:9px}
+.heli-read>div{display:grid;place-items:center;min-width:86px;padding:.35rem .7rem;background:color-mix(in srgb,var(--panel) 72%,transparent);border:1px solid var(--line);border-top:2px solid var(--gold)}
+.heli-read b{font:400 1.75rem/1 var(--display);font-variant-numeric:tabular-nums}
+.heli-read span{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.heli-keys{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem .9rem;max-width:min(92vw,54rem);padding:.4rem .75rem;background:color-mix(in srgb,var(--panel) 58%,transparent);border:1px solid var(--line);font:400 .74rem/1.5 var(--body)}
+.heli-keys span{display:inline-flex;align-items:center;gap:.28rem;white-space:nowrap;color:var(--muted)}
+.heli-keys kbd{margin:0}
+.heli-hint{margin:0;color:var(--gold);font:400 .82rem/1.3 var(--body)}
+.heli-hint[hidden]{display:none}
 
 @media(max-width:650px){
   #map{width:calc(100% - 24px);height:calc(100dvh - 32px);box-shadow:4px 4px var(--pink)}

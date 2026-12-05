@@ -18,7 +18,23 @@ export function reviewHelicopter(scene:T.Scene,camera:T.PerspectiveCamera,model:
   body.name="Map review helicopter";position.set(origin.x,floor(origin.x,origin.z),origin.z);
   scene.add(body);
   const fov=camera.fov;camera.fov=76;camera.updateProjectionMatrix();
-  const overlay=document.createElement("output");overlay.className="flight-controls";document.body.append(overlay);
+  // Helicopter HUD: instrument readouts (altitude, ground speed, vertical speed) over a grouped controls strip.
+  const hud=document.createElement("div");hud.className="heli-hud";
+  hud.innerHTML=`<div class="heli-read">`
+    +`<div><b data-alt>0</b><span>m · alt</span></div>`
+    +`<div><b data-spd>0</b><span>km/h</span></div>`
+    +`<div><b data-vs>0</b><span>m/s · climb</span></div></div>`
+    +`<div class="heli-keys">`
+    +`<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Fly</span>`
+    +`<span><kbd>Mouse</kbd> Steer</span>`
+    +`<span><kbd>Q</kbd><kbd>E</kbd> Turn</span>`
+    +`<span><kbd>Space</kbd><kbd>C</kbd> Climb · descend</span>`
+    +`<span><kbd>Shift</kbd> Boost</span>`
+    +`<span><kbd>F</kbd> Exit</span>`
+    +`<span><kbd>Esc</kbd> Return</span></div>`
+    +`<p class="heli-hint" data-hint hidden></p>`;
+  document.body.append(hud);
+  const altEl=hud.querySelector("[data-alt]")!,spdEl=hud.querySelector("[data-spd]")!,vsEl=hud.querySelector("[data-vs]")!,hintEl=hud.querySelector("[data-hint]") as HTMLElement;
   let yaw=state.heading,pitch=-.16,hint="",reach=21,clock=0;
   const options={signal:events.signal,capture:true};
   window.addEventListener("keydown",e=>{
@@ -69,12 +85,15 @@ export function reviewHelicopter(scene:T.Scene,camera:T.PerspectiveCamera,model:
       reach=Math.min(clear,reach+(clear-reach)*(1-Math.exp(-dt*3)));
       camera.position.set(look[0]+unit[0]*reach,look[1]+unit[1]*reach,look[2]+unit[2]*reach);
       camera.lookAt(look[0]+direction[0]*10,look[1]+direction[1]*10,look[2]+direction[2]*10);
-      const label=hint+Math.round(position.y-floor(position.x,position.z))+" m · "+Math.round(Math.hypot(state.velocity[0],state.velocity[2])*3.6)+" km/h · WASD fly · Mouse steer · Q/E turn · Space/C rise/descend · Shift boost · F exit · Esc return";
-      if(overlay.textContent!==label)overlay.textContent=label;
+      const vs=Math.round(state.velocity[1]);
+      altEl.textContent=String(Math.round(position.y-floor(position.x,position.z)));
+      spdEl.textContent=String(Math.round(Math.hypot(state.velocity[0],state.velocity[2])*3.6));
+      vsEl.textContent=(vs>0?"+":"")+vs;
+      if((hintEl.textContent||"")!==hint){hintEl.textContent=hint;hintEl.hidden=!hint;}
       return position;
     },
     dispose(){
-      events.abort();overlay.remove();body.removeFromParent();camera.fov=fov;camera.updateProjectionMatrix();
+      events.abort();hud.remove();body.removeFromParent();camera.fov=fov;camera.updateProjectionMatrix();
       frame.dispose();
     }
   };
