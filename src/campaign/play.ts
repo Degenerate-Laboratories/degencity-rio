@@ -436,7 +436,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||!scenePending())return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {get inCall(){return calls.busy;},ctx,update,phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {get inCall(){return calls.busy;},ctx,update,hushRing(){calls.hush();},phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;
