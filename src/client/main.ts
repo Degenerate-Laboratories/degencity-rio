@@ -24,6 +24,9 @@ import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
 import {rewindEntries,resetQuestHistory} from "./quest-replay";
 import {installQAConsole,qaActive,qaStart,travelAssist,replayEnabled,playtest,godMode,testStarts,startAt} from "./qa-console";
+import {createCarShop} from "./car-shop";
+import {bikeModels} from "../gyms/driving/procedural-car";
+import {createNightGunfire} from "./night-gunfire";
 import {openSaves,saveSlot} from "./save-slots";
 import {setMark,stepTitle} from "./checklist";
 import {questStage} from "../campaign/quest-outline";
@@ -246,7 +249,7 @@ const play = el<HTMLButtonElement>("play");
 const arrive = el<HTMLButtonElement>("arrive");
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(68,1,.12,21000);
-const ambience = new Ambience(),soundscape=createSoundscape(),citySound=createCitySound(),dialogueVoice=createDialogueVoice(()=>!ambience.enabled);
+const ambience = new Ambience(),soundscape=createSoundscape(),citySound=createCitySound(),dialogueVoice=createDialogueVoice(()=>!ambience.enabled),nightGunfire=createNightGunfire();
 // Made on the Play gesture, so no audio context exists before one.
 let trafficSound:ReturnType<typeof createTrafficSound>|undefined;
 const encounters = new Encounters(scene,text=>{ el("subtitles").textContent=text; });
@@ -379,7 +382,7 @@ function hud(time: number) {
   }
   canvas.dataset.mode = s.mode;
   const live=!story?.quiet && (heat?.health??100)>0,venue=live?missions?.prompt()??jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
-  el("hint").textContent = nandoAtBars() ? "E  ·  Ask Nando to pull over" : venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"?"E  ·  Dismount":"E  ·  Leave car") : "") :
+  el("hint").textContent = nandoAtBars() ? "E  ·  Ask Nando to pull over" : venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"||bikeModels.has(fleet?.current.car.spec.id??"")?"E  ·  Dismount":"E  ·  Leave car") : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "");
   if(travelAssist&&!missionShot&&!story?.quiet&&travelTarget())el("hint").textContent="Space · Skip travel";
   if(playtest&&!missionShot&&!story?.quiet&&missions&&!missions.busy){
@@ -481,6 +484,19 @@ async function flyReview(){
   });
   return true;
 }
+// The car shop (opened by the `carshop` QA code): configure a procedural car on a turntable, then spawn it.
+const carShop=createCarShop({
+  spawn:(model,paintColor)=>{
+    if(!started||!fleet)return false;
+    const s=controller.state,ok=fleet.spawn(model,{x:s.x,y:groundHeightAt(s.x,s.z),z:s.z,yaw:s.heading});
+    if(ok){const skin=fleet.current.skin;if(skin)skin.paint=paintColor;controller.ride();}
+    return ok;
+  },
+  setPaused:on=>{
+    if(on){if(started)controller?.setActive(false);return;}
+    if(started){controller?.setActive(!flight&&!story?.watching&&!missions?.busy&&!map.open&&!missionShot);canvas.focus();}
+  },
+});
 const openCheats=installQAConsole(()=>{
   qaOpen=true;
   if(document.pointerLockElement)document.exitPointerLock();
@@ -497,6 +513,18 @@ const openCheats=installQAConsole(()=>{
   if(!started)return false;
   godKit();store();
   return true;
+},type=>{
+  // Spawn code: a fresh car or bike at Léo's feet, facing his heading, and he drives off in it.
+  if(!started||!fleet)return false;
+  const s=controller.state,ok=fleet.spawn(type,{x:s.x,y:groundHeightAt(s.x,s.z),z:s.z,yaw:s.heading});
+  if(ok)controller.ride();
+  return ok;
+},name=>{
+  // Action code: a live in-world sound fired on demand. gunfire = a burst of the distant night gunfire, any hour.
+  if(!started)return false;
+  if(name==="gunfire"){nightGunfire.fire();return true;}
+  if(name==="carshop"){carShop.open(true);return true;}
+  return false;
 });
 /** Puts a campaign save in place of the running one, without a page load. False when the game is not in the campaign. */
 function swapSave(next:object){
@@ -555,7 +583,7 @@ function frame(time: number) {
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
   if(godMode&&gun)for(const a of arms)if(a.weapon&&a.magazine&&(gun.weapons().find(w=>w.id===a.id)?.reserve??0)<a.magazine)gun.buyAmmo(a.weapon,3); // god mode: never dry
   fpPhone?.update(dt);gun?.fists.bandage(onFoot&&!missionShot&&!gun.held&&!!save.campaign?.flags.ridgeBandage);
-  gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !missions?.sightseeing && !hudView.busy && !venues?.busy);
+  gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !missions?.sightseeing && !hudView.busy && !venues?.busy && !carShop.busy);
   if(player){
     const drive=!onFoot && cityCar;
     player.root.visible=!story?.quiet;
@@ -614,6 +642,7 @@ function frame(time: number) {
   // A story ride plays the race car's engine voice from the story car's speed.
   if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
   citySound.muted=!ambience.enabled||map.open;
+  nightGunfire.update(dt,lighting.clock.night,started&&!map.open&&!document.hidden&&ambience.enabled&&!story?.watching&&!missions?.busy);
   citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
   citySound.party(venues?.party()??raceVenues?.nearVenue?.());
   citySound.sirens(heat?.unitList??[]);citySound.rotor(save.campaign?.flags.convoyRiding?camera.position:chopper?.position);
@@ -792,7 +821,7 @@ window.addEventListener("keydown",event=>{
   if(event.code!=="Space")return;
   if(story?.quiet){if(story.advance())take();return;}
   // The ending film takes its own Space. A menu or the phone wheel waits for a pick.
-  if(missions?.busy||hudView.busy||venues?.busy||(heat?.health??100)<=0)return;
+  if(missions?.busy||hudView.busy||venues?.busy||carShop.busy||(heat?.health??100)<=0)return;
   if(encounters.skip()){take();return;}
   if(!missions)return;
   if(missionShot){
@@ -811,7 +840,7 @@ window.addEventListener("keydown",event=>{
 },true);
 window.addEventListener("keydown",event=>{
   if(event.code!=="Space"||!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
-     missions?.busy||missionShot||hudView.busy||venues?.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
+     missions?.busy||missionShot||hudView.busy||venues?.busy||carShop.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
      (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
   const target=travelTarget();
   if(!target)return;
@@ -904,7 +933,7 @@ function storyWorld():StoryWorld {
 }
 play.onclick = () => {
   if (failed) { location.reload(); return; }
-  try { ambience.start();soundscape.resume();citySound.start();dialogueVoice.start();trafficSound??=createTrafficSound();if(cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput()); } catch { ambience.enabled = false; }
+  try { ambience.start();soundscape.resume();citySound.start();dialogueVoice.start();nightGunfire.start();trafficSound??=createTrafficSound();if(cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput()); } catch { ambience.enabled = false; }
   begin();
 };
 

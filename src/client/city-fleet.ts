@@ -93,7 +93,15 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     take(bike,0,undefined,true);
     return true;
   }
-  return {find,update,mountPersonal,parkBike(p:{x:number;y:number;z:number;yaw:number}){
+  function spawn(type:string,at:{x:number;y:number;z:number;yaw:number}){
+    // A QA shortcut: drop a fresh traffic body (hatch/sedan/van/bus/bike) at a point and drive it.
+    if(!(type in dimensions))return false;
+    const paints=[0xb23f2b,0x2b4fb2,0x1c1c1c,0xe6e6e6,0xd9a441,0x3a7d44];
+    take({x:at.x,y:at.y,z:at.z,yaw:at.yaw,type:type as TrafficPose["type"],taxi:false,
+      paint:paints[Math.floor(Math.random()*paints.length)],pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0},0);
+    return true;
+  }
+  return {find,update,mountPersonal,spawn,parkBike(p:{x:number;y:number;z:number;yaw:number}){
     parkedBike={...p,type:"bike",taxi:false,paint:0xb23f2b,driverTaken:true,pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0};
   },get bike(){return parkedBike??owned.find(o=>o.personal)?.skin;},get current(){return current;},reset(){
     drive.selectCar(starter.car);current=starter;parkedBike=undefined;
