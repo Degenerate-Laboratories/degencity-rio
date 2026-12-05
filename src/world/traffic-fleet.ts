@@ -29,6 +29,11 @@ const wild={
   // Modelled in code, not from a GLB (src/gyms/driving/car-geometry.ts). prepared() excludes it so the traffic
   // renderer builds it procedurally instead of reaching for a wild/jaguar.glb that does not exist.
   jaguar:{length:4.64,width:1.95,radius:.345,axles:2.76,track:1.64,height:1.295,mass:460},
+  // Code-modelled simplifications of the Jaguar template (car-geometry.ts), offered in the car shop. Not in wildMix:
+  // they turn up only when the player spawns one, so prepared() builds them procedurally like the Jaguar.
+  copa:{length:4.40,width:1.90,radius:.335,axles:2.616,track:1.60,height:1.26,mass:445},
+  rua:{length:4.15,width:1.78,radius:.32,axles:2.468,track:1.50,height:1.24,mass:400},
+  garra:{length:4.78,width:2.00,radius:.35,axles:2.843,track:1.68,height:1.33,mass:470},
   brasa:{length:4.76,width:1.87,radius:.343,axles:2.669,track:1.49,height:1.33,mass:440},
   mare:{length:5.0,width:2.28,radius:.379,axles:2.983,track:1.844,height:1.48,mass:480},
   cavalo:{length:6.0,width:2.92,radius:.55,axles:3.6,height:3.85,mass:7500},

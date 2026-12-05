@@ -1,0 +1,47 @@
+// What the car shop offers and what each item costs. Prices are a display figure only — nothing is taken from the
+// wallet (see car-shop.ts). Each procedural model lists the accessories it can wear; the Jaguar template wears them
+// all, the simpler cars a subset. Flags map to car-geometry's PartFlags; wheel/lamp map to procedural-car's CarLook.
+import type { PartFlags } from "../gyms/driving/car-geometry";
+import type { WheelStyle } from "../gyms/driving/procedural-car";
+
+export const SHOP_MODELS = ["jaguar", "garra", "copa", "rua"] as const;
+export type ShopModel = typeof SHOP_MODELS[number];
+
+/** The optional parts the shop toggles, each with a display price, richest-looking first. */
+export const ACCESSORIES: { flag: keyof PartFlags; label: string; price: number }[] = [
+  { flag: "rearSpoiler", label: "Rear spoiler", price: 1800 },
+  { flag: "rearDiffuser", label: "Rear diffuser", price: 1500 },
+  { flag: "sideSkirts", label: "Side skirts", price: 1200 },
+  { flag: "exhaust", label: "Twin exhaust tips", price: 900 },
+  { flag: "lowerGrille", label: "Front splitter", price: 700 },
+  { flag: "roofPanel", label: "Hard roof panel", price: 600 },
+  { flag: "sharkFin", label: "Shark-fin antenna", price: 400 },
+  { flag: "mirrors", label: "Sport mirrors", price: 350 },
+  { flag: "frontGrille", label: "Front grille", price: 300 },
+  { flag: "shutLines", label: "Panel trim", price: 200 },
+  { flag: "doorHandles", label: "Chrome handles", price: 150 },
+  { flag: "wipers", label: "Wipers", price: 120 },
+];
+
+/** Rim styles (car-geometry builds both). */
+export const WHEELS: { id: WheelStyle; label: string; price: number }[] = [
+  { id: "star", label: "Deep-dish star", price: 2400 },
+  { id: "stock", label: "Steel hubcap", price: 0 },
+];
+
+/** Tail-lamp lens colours. */
+export const LAMPS: { id: number; label: string; price: number }[] = [
+  { id: 0xff2410, label: "Red", price: 0 },
+  { id: 0xff6a00, label: "Amber", price: 250 },
+  { id: 0xf4f6ff, label: "White", price: 350 },
+  { id: 0xff1060, label: "Pink", price: 350 },
+];
+
+const ALL = ACCESSORIES.map(a => a.flag);
+/** Base price + the accessory flags each model is allowed to wear. */
+export const MODEL_INFO: Record<ShopModel, { basePrice: number; parts: (keyof PartFlags)[] }> = {
+  jaguar: { basePrice: 42000, parts: ALL },
+  garra: { basePrice: 38000, parts: ALL },
+  copa: { basePrice: 28000, parts: ALL },
+  rua: { basePrice: 16000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin", "exhaust"] },
+};

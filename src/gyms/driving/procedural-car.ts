@@ -4,9 +4,20 @@
 import * as THREE from "three/webgpu";
 import type { CarSpec } from "../../drive/cars";
 import type { CarKit } from "./carview";
-import { JAGUAR, bodyMesh, bodyParts, detailMounts, glassMesh, lampMounts, proceduralModels, type MeshData, type PartBox } from "./car-geometry";
+import { JAGUAR, bodyMesh, bodyParts, designOf, detailMounts, glassMesh, lampMounts, proceduralModels, type CarDesign, type MeshData, type PartBox, type PartFlags } from "./car-geometry";
 
 export { proceduralModels };
+
+/** A wheel rim style the shop offers. */
+export type WheelStyle = "star" | "stock";
+/** A per-car look layered over a model's base CarDesign: which optional parts are on, the rim style, the tail-lamp
+ *  colour and the body paint. The race view and the shop preview both build from this; traffic ignores it for now. */
+export interface CarLook { parts?: Partial<PartFlags>; wheel?: WheelStyle; lamp?: number; paint?: number }
+
+/** A dark resting colour for a lit lens: the emissive colour scaled down so the unlit lamp reads as deep, not black. */
+function dim(hex: number, f = 0.28) {
+  return (Math.round((hex >> 16 & 255) * f) << 16) | (Math.round((hex >> 8 & 255) * f) << 8) | Math.round((hex & 255) * f);
+}
 
 function geometry(data: MeshData): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
@@ -16,27 +27,40 @@ function geometry(data: MeshData): THREE.BufferGeometry {
   return geo;
 }
 
-/** One wheel: a dark tyre with a steel rim and five spokes, centred on the origin and rolling about X. */
-function buildWheel(spec: CarSpec): THREE.Object3D {
+/** One wheel: a dark tyre with a steel rim, centred on the origin and rolling about X. The rim is the chosen style —
+ *  the deep-dish five-point star, or a plain lightened steel dish. */
+function buildWheel(spec: CarSpec, style: WheelStyle = "star"): THREE.Object3D {
   const r = spec.wheelR, w = 0.235, wheel = new THREE.Group();
   const rubber = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.92, metalness: 0.0 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0ab, roughness: 0.3, metalness: 0.85 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.6, metalness: 0.4 });
   wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24).rotateZ(Math.PI / 2), rubber));
   const face = w / 2 + 0.001;
-  // A dark recessed face behind the star spokes.
+  // A dark recessed face behind the rim.
   const back = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.02, 28).rotateZ(Math.PI / 2), dark);
   back.position.x = face - 0.015; wheel.add(back);
-  // Five-point star spokes, points reaching the rim lip.
-  const star = new THREE.Shape(), outer = r * 0.82, inner = r * 0.3;
-  for (let i = 0; i < 10; i++) {
-    const ang = i * Math.PI / 5 - Math.PI / 2, rad = i % 2 === 0 ? outer : inner;
-    const x = Math.cos(ang) * rad, y = Math.sin(ang) * rad;
-    i === 0 ? star.moveTo(x, y) : star.lineTo(x, y);
+  if (style === "stock") {
+    // A plain steel dish with five dark lightening holes — reads as a hubcap. Sat proud of the tyre cap (x≈face+0.015
+    // outer) so the tyre's own end face does not hide it; the holes punch through its front.
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r * 0.78, 0.04, 28).rotateZ(Math.PI / 2), steel);
+    dish.position.x = face + 0.005; wheel.add(dish);
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 2 / 5;
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.13, r * 0.13, 0.05, 12).rotateZ(Math.PI / 2), dark);
+      hole.position.set(face + 0.02, Math.cos(a) * r * 0.46, Math.sin(a) * r * 0.46); wheel.add(hole);
+    }
+  } else {
+    // Five-point star spokes, points reaching the rim lip.
+    const star = new THREE.Shape(), outer = r * 0.82, inner = r * 0.3;
+    for (let i = 0; i < 10; i++) {
+      const ang = i * Math.PI / 5 - Math.PI / 2, rad = i % 2 === 0 ? outer : inner;
+      const x = Math.cos(ang) * rad, y = Math.sin(ang) * rad;
+      i === 0 ? star.moveTo(x, y) : star.lineTo(x, y);
+    }
+    star.closePath();
+    const starMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.05, bevelEnabled: false }).rotateY(Math.PI / 2), steel);
+    starMesh.position.x = face - 0.02; wheel.add(starMesh);
   }
-  star.closePath();
-  const starMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.05, bevelEnabled: false }).rotateY(Math.PI / 2), steel);
-  starMesh.position.x = face - 0.02; wheel.add(starMesh);
   // Centre cap with five lug screws.
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.03, 16).rotateZ(Math.PI / 2), steel);
   cap.position.x = face + 0.05; wheel.add(cap);
@@ -55,9 +79,12 @@ function buildWheel(spec: CarSpec): THREE.Object3D {
 }
 
 /** Build the painted shell, the glazing and one wheel for a code-modelled car (the Jaguar today). */
-export function buildProceduralCar(spec: CarSpec): CarKit {
-  const design = JAGUAR, chassis = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ name: "paint_body", color: 0x1c2026, roughness: 0.35, metalness: 0.6 });
+export function buildProceduralCar(spec: CarSpec, look?: CarLook): CarKit {
+  const base: CarDesign = designOf(spec.model) ?? JAGUAR;
+  // Layer the chosen parts over the model's defaults (the shop toggles them); leave the base untouched when no look.
+  const design: CarDesign = look?.parts ? { ...base, parts: { ...base.parts, ...look.parts } } : base;
+  const chassis = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({ name: "paint_body", color: look?.paint ?? 0x1c2026, roughness: 0.35, metalness: 0.6 });
   const glass = new THREE.MeshStandardMaterial({ name: "glass_cabin", color: 0x0c0f16, roughness: 0.05, metalness: 0.9 });
   const trim = new THREE.MeshStandardMaterial({ name: "trim", color: 0x0d0e11, roughness: 0.5, metalness: 0.4 });
   const plateMat = new THREE.MeshStandardMaterial({ name: "plate", color: 0xdfe3e8, roughness: 0.6, metalness: 0.1 });
@@ -77,7 +104,8 @@ export function buildProceduralCar(spec: CarSpec): CarKit {
   // Recessed lamps the car carries itself: a dark housing with a lit lens. CarView adds the glow flares over them.
   const headLens = new THREE.MeshStandardMaterial({ name: "lamp-head", color: 0xfff1d6, emissive: 0xfff1d6, emissiveIntensity: 1.1, roughness: 0.25 });
   // Base is a dark resting tail (dim red); CarView drives emissiveIntensity up under braking so the bar visibly glows.
-  const tailLens = new THREE.MeshStandardMaterial({ name: "lamp-tail", color: 0x5a0d06, emissive: 0xff2410, emissiveIntensity: 0.18, roughness: 0.3 });
+  const tailColor = look?.lamp ?? 0xff2410;
+  const tailLens = new THREE.MeshStandardMaterial({ name: "lamp-tail", color: dim(tailColor), emissive: tailColor, emissiveIntensity: 0.18, roughness: 0.3 });
   const mounts = lampMounts(design);
   for (const m of mounts.head) {
     const housing = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.06), trim); housing.position.set(m.x, m.y, m.z); chassis.add(housing);
@@ -109,5 +137,5 @@ export function buildProceduralCar(spec: CarSpec): CarKit {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 12).rotateX(Math.PI / 2), chromeMat);
     pipe.position.set(m.x, m.y, m.z + 0.04); chassis.add(pipe);
   }
-  return { chassis, wheel: buildWheel(spec) };
+  return { chassis, wheel: buildWheel(spec, look?.wheel) };
 }

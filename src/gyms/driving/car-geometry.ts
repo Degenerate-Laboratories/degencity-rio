@@ -4,8 +4,9 @@
 // normal / index arrays so each renderer wraps them in its own BufferGeometry. Convention matches tools/cars: metres,
 // nose at -Z, wheels on y = 0, origin midway between the axles.
 
-/** Models built from this table rather than loaded from a GLB. */
-export const proceduralModels = new Set<string>(["jaguar"]);
+/** Models built from this table rather than loaded from a GLB. The Jaguar is the template (every optional part on);
+ *  the others simplify it. The car shop offers these and toggles each model's available parts. */
+export const proceduralModels = new Set<string>(["jaguar", "copa", "rua", "garra"]);
 
 type BodyRow = [station: number, halfWidth: number, deck: number, shoulder: number, rocker: number];
 /**
@@ -66,7 +67,42 @@ export const JAGUAR: CarDesign = {
   },
 };
 
-export const designOf = (model: string): CarDesign | undefined => (model === "jaguar" ? JAGUAR : undefined);
+/**
+ * A simplified model from the template: the same fastback profile scaled to a new length/width, with its own set of
+ * parts turned on. Only widths (halfWidth, track, cabin half, lamp mounts via width) and axle positions scale; the
+ * profile heights stay, so the loft never inverts. A new model is this plus a reduced `parts` set.
+ */
+function variant(base: CarDesign, over: { length?: number; width?: number; parts: PartFlags }): CarDesign {
+  const ls = (over.length ?? base.length) / base.length, ws = (over.width ?? base.width) / base.width;
+  return {
+    length: over.length ?? base.length,
+    width: over.width ?? base.width,
+    arch: base.arch,
+    axles: base.axles.map(([z, r, w, t]) => [z * ls, r, w, t * ws]) as CarDesign["axles"],
+    body: base.body.map(([st, hw, dk, sh, rk]) => [st, hw * ws, dk, sh, rk]) as BodyRow[],
+    cabin: { ...base.cabin, half: base.cabin.half * ws },
+    parts: over.parts,
+  };
+}
+
+// Coupe: a shorter, sporty two-door — aero kit minus the full splitter/skirts.
+export const COPA: CarDesign = variant(JAGUAR, {
+  length: 4.40, width: 1.90,
+  parts: { shutLines: true, doorHandles: true, frontGrille: true, lowerGrille: true, mirrors: true, exhaust: true, roofPanel: true, rearSpoiler: true, sharkFin: true },
+});
+// Street: a compact everyday car — the plain loadout, no aero.
+export const RUA: CarDesign = variant(JAGUAR, {
+  length: 4.15, width: 1.78,
+  parts: { shutLines: true, doorHandles: true, wipers: true, frontGrille: true, mirrors: true, roofPanel: true },
+});
+// Muscle: a wider, longer bruiser — full ground-effects kit, no wipers/fin by default.
+export const GARRA: CarDesign = variant(JAGUAR, {
+  length: 4.78, width: 2.00,
+  parts: { shutLines: true, doorHandles: true, frontGrille: true, lowerGrille: true, exhaust: true, mirrors: true, roofPanel: true, sideSkirts: true, rearDiffuser: true, rearSpoiler: true },
+});
+
+const designs: Record<string, CarDesign> = { jaguar: JAGUAR, copa: COPA, rua: RUA, garra: GARRA };
+export const designOf = (model: string): CarDesign | undefined => designs[model];
 
 /** Where the recessed lamps sit, metres, nose at −Z. A procedural car carries its own, like the GLB cars do. */
 export function lampMounts(d: CarDesign) {

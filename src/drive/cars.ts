@@ -52,6 +52,19 @@ export const cars: CarSpec[] = [
     length: 4.64, width: 1.95, wheelR: 0.345, wheelTrack: 1.64, wheelbase: 2.76, mass: 1660, topSpeed: 91, torque: 1120, brakeForce: 21500, weightFrontBias: 0.51,
     gripFront: 1.38, gripRear: 1.5, steerLock: 0.56, driftAngle: 0.126, stability: 1.78, driftDamp: 3.0, redline: 7300, downforce: 1.6,
     colors: [0x0f5c3a, 0x101318, 0xf2f4f8, 0xd8c04a, 0xb02a1a, 0x39e6ff] },
+  // Code-modelled simplifications of the Jaguar template (model → car-geometry.ts, offered in the car shop).
+  { ...base, id: "copa", name: "Copa", cls: "B · Coupé", model: "copa",
+    length: 4.40, width: 1.90, wheelR: 0.335, wheelTrack: 1.60, wheelbase: 2.616, mass: 1480, topSpeed: 87, torque: 1000, brakeForce: 20000, weightFrontBias: 0.5,
+    gripFront: 1.34, gripRear: 1.46, steerLock: 0.57, driftAngle: 0.13, stability: 1.72, driftDamp: 3.0, redline: 7200, downforce: 1.4,
+    colors: [0x2a66c4, 0x101318, 0xf2f4f8, 0xffb020, 0xd8121a, 0x3dff9e] },
+  { ...base, id: "rua", name: "Rua", cls: "C · Compact", model: "rua",
+    length: 4.15, width: 1.78, wheelR: 0.32, wheelTrack: 1.50, wheelbase: 2.468, mass: 1320, topSpeed: 78, torque: 820, brakeForce: 17500, weightFrontBias: 0.58,
+    gripFront: 1.22, gripRear: 1.3, steerLock: 0.58, driftAngle: 0.14, stability: 1.55, driftDamp: 2.7, redline: 6600, downforce: 1.0,
+    colors: [0xd0d4d8, 0x1b2026, 0xb44532, 0x3a7d44, 0xf2c230, 0x355a7a] },
+  { ...base, id: "garra", name: "Garra", cls: "A · Muscle", model: "garra",
+    length: 4.78, width: 2.00, wheelR: 0.35, wheelTrack: 1.68, wheelbase: 2.843, mass: 1720, topSpeed: 89, torque: 1150, brakeForce: 21000, weightFrontBias: 0.53,
+    gripFront: 1.3, gripRear: 1.46, steerLock: 0.54, driftAngle: 0.136, stability: 1.64, driftDamp: 2.8, redline: 6900, downforce: 1.3,
+    colors: [0x8c1622, 0x101318, 0xffb020, 0xf2f4f8, 0x39e6ff, 0x2b2f36] },
 ];
 
 /**
