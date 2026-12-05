@@ -82,7 +82,7 @@ export const VEHICLE_VOICE: Record<string, keyof typeof VOICES> = {
   hatch: "econo", sedan: "street", van: "utility", blindado: "utility",
   bus: "diesel", cavalo: "diesel", carreta: "diesel", bau: "diesel", bombeiro: "diesel", tanque: "diesel",
   // Roster cars that previously fell through to the generic "street" commuter voice.
-  garra: "muscle", copa: "sport", rua: "econo", ninho: "econo", barca: "street", perua: "utility", tupa: "bike",
+  garra: "muscle", copa: "sport", rua: "econo", ninho: "econo", barca: "street", perua: "utility", cavalaque: "bike", sombra: "bike",
   bike: "bike",
 };
 

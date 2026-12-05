@@ -67,7 +67,7 @@ From `VEHICLE_VOICE` in `audio.ts`. **Any car id not listed falls back to `stree
 | `rua` | Rua | C · Compact | `econo` |
 | `barca` | Barca | D · Sedan | `street` |
 | `perua` | Perua | V · Van | `utility` |
-| `tupa` | Braba | M · Street bike | `bike` |
+| `cavalaque` | Cavalaque | M · Street bike | `bike` |
 
 City/traffic + race ids also mapped: `formula`,`relampago`→`hyper`; `rubi`→`exotic`; `cunha`→`muscle`;
 `viatura`→`sport`; `hatch`→`econo`; `sedan`→`street`; `van`,`blindado`→`utility`;

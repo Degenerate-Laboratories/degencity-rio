@@ -39,7 +39,8 @@ const wild={
   imperial:{length:4.45,width:1.82,radius:.34,axles:2.62,track:1.56,height:1.42,mass:475},
   ninho:{length:3.69,width:1.55,radius:.28,axles:2.36,track:1.30,height:1.43,mass:370},
   // Code-modelled motorbike (buildProceduralBike), spawned from the car shop. No track (two baked wheels).
-  tupa:{length:2.5,width:0.62,radius:0.5,axles:1.84,height:1.32,mass:240},
+  cavalaque:{length:2.9,width:0.78,radius:0.5,axles:2.15,height:1.22,mass:260},
+  sombra:{length:2.45,width:0.84,radius:0.4,axles:1.9,height:1.14,mass:290},
   brasa:{length:4.76,width:1.87,radius:.343,axles:2.669,track:1.49,height:1.33,mass:440},
   mare:{length:5.0,width:2.28,radius:.379,axles:2.983,track:1.844,height:1.48,mass:480},
   cavalo:{length:6.0,width:2.92,radius:.55,axles:3.6,height:3.85,mass:7500},

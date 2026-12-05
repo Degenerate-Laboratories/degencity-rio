@@ -22,7 +22,7 @@ const CAR_VOICE: Record<string, (typeof VOICE_KEYS)[number]> = {
   sedan: "street", barca: "street",
   van: "utility", blindado: "utility", perua: "utility",
   bus: "diesel", cavalo: "diesel", carreta: "diesel", bau: "diesel", bombeiro: "diesel", tanque: "diesel",
-  garra: "muscle", tupa: "bike", bike: "bike",
+  garra: "muscle", cavalaque: "bike", sombra: "bike", bike: "bike",
 };
 
 // Audition redline for the mock car. revs = rpm / redline drives the cut, rasp and turbo behaviour.

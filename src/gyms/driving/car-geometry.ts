@@ -6,9 +6,9 @@
 
 /** Models built from this table rather than loaded from a GLB. The Jaguar is the template (every optional part on);
  *  the others simplify it. The car shop offers these and toggles each model's available parts. */
-export const proceduralModels = new Set<string>(["jaguar", "copa", "rua", "ninho", "garra", "tupa", "perua", "barca", "imperial"]);
+export const proceduralModels = new Set<string>(["jaguar", "copa", "rua", "ninho", "garra", "cavalaque", "perua", "barca", "imperial", "sombra"]);
 /** Of the procedural models, the ones that are motorbikes (a different builder: two baked wheels, a frame, no cabin). */
-export const bikeModels = new Set<string>(["tupa"]);
+export const bikeModels = new Set<string>(["cavalaque", "sombra"]);
 
 type BodyRow = [station: number, halfWidth: number, deck: number, shoulder: number, rocker: number];
 /**

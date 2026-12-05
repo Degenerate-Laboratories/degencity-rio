@@ -64,6 +64,7 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
     {code:"godmode",label:"Every weapon, unlimited ammo, no damage"},
     {code:"replaygod",label:"Replay any mission or ending"},
     {code:"heli1",label:"Board a helicopter here"},
+    {code:"flybaby",label:"Launch the plane flyover"},
     {code:"cash1",label:"Set your wallet to R$100,040"},
     {code:"late1",label:"Jump to eight minutes before the deadline"},
     {code:"back0",label:"Return to your regular game"},

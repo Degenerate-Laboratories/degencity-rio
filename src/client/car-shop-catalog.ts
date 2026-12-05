@@ -4,13 +4,13 @@
 import type { PartFlags } from "../gyms/driving/car-geometry";
 import type { WheelStyle } from "../gyms/driving/procedural-car";
 
-export const SHOP_MODELS = ["jaguar", "imperial", "garra", "copa", "rua", "ninho", "barca", "perua", "tupa"] as const;
+export const SHOP_MODELS = ["jaguar", "imperial", "garra", "copa", "rua", "ninho", "barca", "perua", "cavalaque", "sombra"] as const;
 export type ShopModel = typeof SHOP_MODELS[number];
 
 /** Wizard step 1: pick a class, then a model inside it. One template per class today; more models slot in here. */
 export const CLASSES: { id: string; label: string; models: ShopModel[] }[] = [
   { id: "van", label: "Van", models: ["perua"] },
-  { id: "bike", label: "Bike", models: ["tupa"] },
+  { id: "bike", label: "Bike", models: ["cavalaque", "sombra"] },
   { id: "sedan", label: "Sedan", models: ["barca"] },
   { id: "hatch", label: "Hatch", models: ["rua", "ninho"] },
   { id: "coupe", label: "Coupé", models: ["copa"] },
@@ -63,6 +63,8 @@ export const MODEL_INFO: Record<ShopModel, { basePrice: number; parts: (keyof Pa
   ninho: { basePrice: 14000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin"] },
   barca: { basePrice: 22000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "lowerGrille", "mirrors", "roofPanel", "exhaust", "sharkFin"] },
   perua: { basePrice: 26000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin"] },
-  // The Braba is a bike: no car accessories (its own kit comes later). Paint + tail-lamp colour still apply.
-  tupa: { basePrice: 24000, parts: [] },
+  // The Cavalaque is a bike: no car accessories (its own kit comes later). Paint + tail-lamp colour still apply.
+  cavalaque: { basePrice: 24000, parts: [] },
+  // The Sombra: a naked muscle cruiser, same story (paint + tail-lamp only).
+  sombra: { basePrice: 27000, parts: [] },
 };

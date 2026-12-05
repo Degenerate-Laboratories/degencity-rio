@@ -1,6 +1,6 @@
 // Every vehicle the game renders from a GLB, assembled for the Zoo's "GLB models" list: the detailed hero cars
 // (body + wheels), the traffic and wild fleet (assembled exactly as the city traffic renders them), and the marina
-// boats and the helicopter. The procedural-only cars (Jaguar, Copa, Rua, Garra, Barca, Perua, Braba) are built from
+// boats and the helicopter. The procedural-only cars (Jaguar, Copa, Rua, Garra, Barca, Perua, Cavalaque) are built from
 // code and live under the "Procedural" source instead, so they are not repeated here.
 import { Color, Group, Mesh, MeshStandardMaterial } from "three/webgpu";
 import { loadGlb, carUrl } from "../gyms/driving/assets";
@@ -79,7 +79,7 @@ const heroCars = heroModels
   .map((model) => cars.find((spec) => spec.model === model))
   .filter((spec): spec is CarSpec => Boolean(spec));
 
-// GLB-backed traffic and wild bodies (the procedural ones — jaguar/copa/rua/garra/barca/perua/tupa — are under
+// GLB-backed traffic and wild bodies (the procedural ones — jaguar/copa/rua/garra/barca/perua/cavalaque — are under
 // the Procedural source; brasa/mare/onca/vibora show their detailed hero-car GLBs above, not the traffic copies).
 const trafficKinds: [BodyType, string][] = [
   ["hatch", "Hatch"], ["sedan", "Sedan"], ["van", "Van"], ["bus", "Bus"], ["bike", "Moto"],
