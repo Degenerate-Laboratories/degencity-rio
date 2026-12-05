@@ -154,14 +154,15 @@ export function createHud(hooks: HudHooks) {
       shownWeapon = key; weapon.hidden = !card;
       if (card) weapon.innerHTML = `${svg(card.icon ?? card.id)}<div><b>${card.magazine ? card.ammo : ""}</b><small>${card.magazine ? "/ " + (card.reserve ?? card.magazine) + " · " + card.name : card.name}</small></div>`;
     },
-    /** Speed, gear and nitro while driving; nothing on foot. */
-    speed(kmh: number | undefined, gear: string, nitro: number) {
+    /** Speed, gear, nitro and the vehicle name while driving; nothing on foot. */
+    speed(kmh: number | undefined, gear: string, nitro: number, name = "") {
       speedo.hidden = kmh === undefined || hooks.phone.open;
       if (kmh === undefined) return;
       speedo.style.setProperty("--v", String(Math.min(1, kmh / 320)));
       speedo.style.setProperty("--nos", String(nitro));
       speedo.querySelector("b")!.textContent = String(Math.round(kmh));
       speedo.querySelector("i")!.textContent = gear;
+      speedo.querySelector("em")!.textContent = name;
     },
     clock(hour: number, weather: Weather) {
       clock.textContent = `${phoneTime(hour)} · ${weatherName[weather]}`;

@@ -19,7 +19,7 @@ export const carTuning = {
   flatSeconds: 25,
 };
 
-const gears = [3.35, 2.28, 1.68, 1.29, 1.02, 0.84];
+const gears = [3.9, 2.28, 1.68, 1.29, 1.02, 0.84];
 const finalDrive = 3.55, reverseMax = 8;
 const travel = 0.3, sag = 0.1, restHeight = 0.5;
 

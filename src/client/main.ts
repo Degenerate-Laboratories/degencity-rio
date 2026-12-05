@@ -403,7 +403,7 @@ function hud(time: number) {
   el("aim").hidden = driving || !!missions?.sightseeing || !gun?.firearm;
   el("cash").hidden = !!story?.quiet;
   const car=cityCar?.city.car;
-  hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:0);
+  hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:0,driving?car?.spec.name??"":"");
   const held=gun?.weapons()[gun.held];
   hudView.weapon(!driving&&held?held:undefined);
   hudView.clock(lighting.clock.hour,lighting.clock.weather);
