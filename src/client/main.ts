@@ -412,11 +412,13 @@ function hud(time: number) {
   const live=!story?.quiet && (heat?.health??100)>0,venue=live?missions?.prompt()??jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
   el("hint").textContent = nandoAtBars() ? "E  ·  Ask Nando to pull over" : venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"||bikeModels.has(fleet?.current.car.spec.id??"")?"E  ·  Dismount":"E  ·  Leave car") : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : "");
-  if(travelAssist&&!missionShot&&!story?.quiet&&travelTarget())el("hint").textContent="Space · Skip travel";
+  // Driving overloads Space onto the handbrake, so the QA skip/travel prompt moves to Enter while at the wheel.
+  const skipKey=driving?"Enter":"Space";
+  if(travelAssist&&!missionShot&&!story?.quiet&&travelTarget())el("hint").textContent=skipKey+" · Skip travel";
   if(playtest&&!missionShot&&!story?.quiet&&missions&&!missions.busy){
     const next=missions.objective();
-    if(missions.talking)el("hint").textContent=missions.menuLabel().startsWith("Answer")?"Space · "+missions.menuLabel():"Space · Next line";
-    else if(next&&!travelTarget())el("hint").textContent="Space · "+next.label;
+    if(missions.talking)el("hint").textContent=missions.menuLabel().startsWith("Answer")?skipKey+" · "+missions.menuLabel():skipKey+" · Next line";
+    else if(next&&!travelTarget())el("hint").textContent=skipKey+" · "+next.label;
   }
   drawRegionMap(el<HTMLCanvasElement>("radar"),s,undefined,target?jobs!.route:[],cellRadar,target?"#"+target.color.toString(16).padStart(6,"0"):undefined);
   canvas.dataset.traffic=String(traffic.group.userData.activeCars);
@@ -870,7 +872,8 @@ window.addEventListener("keydown",event=>{
     else{setMark(id,"bad");openMap();mapView(true,id);}
     return;
   }
-  if(event.code!=="Space")return;
+  // Free driving overloads Space onto the handbrake, so the step/skip action moves to Enter; scripted story scenes keep Space.
+  if(event.code!==(controller.state.mode==="drive"&&!story?.quiet?"Enter":"Space"))return;
   if(story?.quiet){if(story.advance())take();return;}
   // The ending film takes its own Space. A menu or the phone wheel waits for a pick.
   if(missions?.busy||hudView.busy||venues?.busy||carShop.busy||(heat?.health??100)<=0)return;
@@ -896,9 +899,10 @@ window.addEventListener("keydown",event=>{
   store();
 },true);
 window.addEventListener("keydown",event=>{
-  if(event.code!=="Space"||!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
+  if(!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
      missions?.busy||missions?.talking||missionShot||hudView.busy||venues?.busy||carShop.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
-     (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]")))return;
+     (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]"))||
+     event.code!==(controller.state.mode==="drive"?"Enter":"Space"))return;
   const target=travelTarget();
   if(!target)return;
   event.preventDefault();event.stopImmediatePropagation();
