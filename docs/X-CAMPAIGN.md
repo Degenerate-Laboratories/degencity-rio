@@ -21,13 +21,13 @@ One thread a day, mid-afternoon Brasília, recap first so the later threads have
 | Mon 8 Dec | `the-police-follow-you-in` | venus-follow.mp4 | Walk-in venues |
 | Tue 9 Dec | `saved-in-your-browser` | map-venues.mp4 | Soft account and fast travel |
 | later | `ten-runners-at-lapa`, `rio-cast-body-damage`, `combat-frame-pacing` | (need media) | Combat gym drafts, now behind the city work |
-| unscheduled | `one-deadline-three-leads` | campaign-visor.jpg | Campaign overview and the move to solo |
-| unscheduled | `faces-in-santa-marta` | santa-marta-balcony-call.jpg | The prologue and recorded dialogue in the engine |
-| unscheduled | `five-endings-in-the-city` | marina-ending-yacht.jpg | The endings move onto the playable map |
-| unscheduled | `walking-five-endings` | playtest-helicopter-checkpoint.jpg | Jump codes, checklist and headless walks |
+| unscheduled | `one-deadline-three-leads` | phone-home-apps.jpg | The move to solo, the phone as quest log, the removed shortcuts |
+| unscheduled | `faces-in-santa-marta` | santa-marta-balcony-call.jpg | Recorded dialogue and baked mouth shapes in the engine |
+| unscheduled | `five-endings-in-the-city` | gloria-berth.jpg | Cutscenes move onto the playable map |
+| unscheduled | `walking-five-endings` | cheats-tools.jpg | Jump codes, checklist and headless walks |
 
 Rules carried from the drops file: each post is one paragraph (no line breaks), no `word.word` outside real links,
-links count as 23 characters, #opengamejam on the lead post. Every thread is a draft until the owner approves it.
+links count as 23 characters, #opengamejam on the lead post. Posts and threads say how the game is built and what broke: no plot, no character fates, no ending content. Every thread is a draft until the owner approves it.
 Nothing here is posted automatically.
 
 Approved by the owner on 30 Nov 2026: the threads of the six 30 Nov posts (first-gameplay-reel through
