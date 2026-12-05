@@ -80,7 +80,7 @@ and adds two steps: Luana asks for more a second time, and Farofa is further fro
 **What needs making.** New recordings in the cast voices: every line of the spare film (Léo, Luana, Tomé, Aurélio,
 Nando, the Narrator) and the three new takes in the kill film (the Narrator's "same table", Luana's "The boat next", Léo's "They ate at my table"). A new `ending-rival-spare` track: the old one, "Home again", is quiet
 relief and the new ending is a feast. New story art for the spare ending (the pool party tribute, the full table) in
-place of `ending-rival-spare-home`. The betrayal clip `rival-supper.mp4` shows the boteco table and leaves the kill cut.
+place of `ending-rival-spare-home`. The betrayal clip `rival-supper.mp4` showed the boteco table; it left the kill cut and was removed from the build on 2026-12-05.
 
 The police van fades to black. The Narrator reads the outcome of Ferraz’s report as the police score begins over “DOPA POSTO 6 · THAT NIGHT.” The cell camera moves toward Léo and Farofa through the corridor, and the grille cuts to Maré Branca’s stern rail. “MARINA DA GLÓRIA · SUNDAY” introduces Ferraz’s toast. After the two fate cards and the Narrator’s last line, the camera holds on Luana and Tomé.
 

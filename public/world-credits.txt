@@ -261,14 +261,13 @@ Original instrumental generated with ElevenLabs Music v2.5, Creator plan, 4 Dece
 Licensed for qualifying indie-game synchronization under https://elevenlabs.io/music-terms
 
 Rival endings — dialogue and Farofa’s whimper
-The Léo, Luana and Nando performances use the project’s selected ElevenLabs cast. Seu Aurélio uses his selected Pioneer voice. George, the ElevenLabs premade voice, performs all six Narrator lines. Recorded 4 December 2026 under the project-authorized ElevenLabs subscription. https://elevenlabs.io/terms-of-use
-Game files: public/film/endings/audio/rival-kill-aaa1cf89e05de4e6.ogg, public/film/endings/audio/rival-spare-aa3530eb32e28aed.ogg.
-“Whining Dog.flac” by qubodup is a field recording of a dog in Berlin, recorded with a Zoom H2. An excerpt plays in public/film/endings/audio/rival-kill-aaa1cf89e05de4e6.ogg after Léo invites Farofa up.
+The Léo, Luana, Tomé and Nando performances use the project’s selected ElevenLabs cast. Seu Aurélio uses his selected Pioneer voice. George, the ElevenLabs premade voice, performs all seven Narrator lines. Recorded 4 and 5 December 2026 under the project-authorized ElevenLabs subscription. The gunshots and the table’s laughter were made with the ElevenLabs sound-generation API on 5 December 2026. https://elevenlabs.io/terms-of-use
+Game files: public/film/endings/audio/rival-kill-7b54455e61ccf230.ogg, public/film/endings/audio/rival-spare-de636f4ac0ead436.ogg.
+“Whining Dog.flac” by qubodup is a field recording of a dog in Berlin, recorded with a Zoom H2. An excerpt plays in public/film/endings/audio/rival-kill-7b54455e61ccf230.ogg after Léo invites Farofa up.
 Source: https://freesound.org/people/qubodup/sounds/184808/
 Licence: Creative Commons CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/
-The two rival pool inserts use Sulphur-3 motion from the game’s pool deck and cast. Files: public/film/cutscenes/pool-fall.mp4 and pool-lower.mp4. Tomé’s breath was synthesized by DegenCity Rio for the spare take.
+The rival pool insert uses Sulphur-3 motion from the game’s pool deck and cast. File: public/film/cutscenes/pool-fall.mp4.
 The shot heard at the pool uses p226_world.ogg from The Free Firearm Sound Library by buddingmonkey, CC0. Source: https://github.com/buddingmonkey/FreeFirearmsSFXLibrary
-The Bar do Aurélio insert uses the same Beast process, game cast, patio and licensed sidearm sound. File: public/film/endings/clips/rival-supper.mp4.
 
 Story gallery (art/story/*.webp)
 Original DegenCity Rio artwork. Stills of the fictional cast and locations captured in-game in Chrome, then painted with Qwen-Image-Edit-2509 on the owner's Beast renderer, 4 December 2026. Some edits used the LightX2V Lightning adapter. The owner authorized capture, generation and inclusion in the game.
