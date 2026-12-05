@@ -1014,7 +1014,17 @@ window.addEventListener("keyup",event => { if(event.code==="KeyF")missions?.canc
 document.addEventListener("visibilitychange",() => { if (document.hidden) { music.mute(true);openMap(); if (ready) store(); } });
 el<HTMLCanvasElement>("street-plan").onclick=event=>{if(missions){const i=hitMapPin(el<HTMLCanvasElement>("street-plan"),event);if(i>=0){const lead=missions.mapLeads()[i];if(lead){lead.select();campaignMap();}else el("places").querySelector<HTMLButtonElement>('[data-lead="'+i+'"]')?.focus();}return;}const id=hitStop(el("street-plan"),event);if(id)select(id);};
 const credits = el("credits");
-credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). <a href="https://degencity.ai/play/geography/rio-map.zip" download>Download the Rio map data (degencity.ai/play/geography/rio-map.zip)</a> · <a href="./world-credits.txt" target="_blank" rel="noopener">World credits and licenses</a>.';
+credits.innerHTML = 'Geography © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL).<br><a href="https://degencity.ai/play/geography/rio-map.zip" download>Download the Rio map data (degencity.ai/play/geography/rio-map.zip)</a>';
+// The full world credits and licenses, shown inline (replacing the link) so players can read every
+// source and licence without leaving the game. Fetched from public/ so the text stays the single source.
+void fetch("./world-credits.txt").then(response => response.ok ? response.text() : "").then(text => {
+  if (!text) return;
+  const block = document.createElement("div");
+  block.className = "world-credits";
+  block.style.whiteSpace = "pre-wrap";
+  block.textContent = text;
+  credits.append(document.createElement("br"), block);
+}).catch(() => { /* credits are optional reading; a failed fetch just leaves the attribution line */ });
 
 function begin() {
   requested = true;
