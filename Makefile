@@ -7,7 +7,7 @@ BASE ?= http://127.0.0.1:$(PORT)
 .PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev start
 
 help:
-	@echo "make install | check | start | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs"
+	@echo "make install | check | start | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs | check-compound-paths"
 
 install:
 	npm ci
@@ -281,6 +281,11 @@ check-campaign:
 .PHONY: check-raid
 check-raid:
 	node scripts/convoy-check.mjs "$(BASE)" $(ARGS)
+
+.PHONY: check-compound-paths
+check-compound-paths: OUT = test-results/bedroom
+check-compound-paths:
+	node scripts/check-compound-paths.mjs "$(BASE)" "$(OUT)" $(ARGS)
 
 .PHONY: check-coruja-transit
 check-coruja-transit:

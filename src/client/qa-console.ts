@@ -69,6 +69,7 @@ export const testStarts:[string,string][]=[
   ["dawn","Dawn · Nando at the motorcycle"],["crash","The visor at the first bend"],["leads","Choose a lead"],["ridge","Scout Alto da Coruja"],
   ["police","Police · Ferraz at DOPA Posto 6"],["police:cell","Police · the holding cell"],["march","Police · the march"],
   ["police:choice","Police · Ferraz’s parcel"],["police:convoy","Police · helicopter muster"],["police:raid","Police · door gun at the gate"],["police:yard","Police · helipad landing"],
+  ["police:suite","Police · bedroom entry and August photo"],["police:boss","Police · bedroom confrontation"],
   ["rival","Rival · Aurélio’s Santa Marta bar"],["rival:envelope","Rival · Luz at Farol do Lido"],
   ["rival:radio","Rival · Rádios Sabiá on Nossa Senhora"],["rival:return","Rival · Farol delivery kerb"],
   ["rival:tickets","Rival · Bete’s print shop on Aires Saldanha"],["rival:suv","Rival · the stalled SUV"],["rival:ledger","Rival · the blue ledger"],

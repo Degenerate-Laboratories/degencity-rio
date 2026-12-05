@@ -120,7 +120,7 @@ try{
   },{cut,blockClips});
   const enterAndPay=async()=>{
     await useObjective("Ring the bell");
-    await useObjective("Pick up the framed photo",.5);
+    await useObjective("Inspect the framed photo",.5);
     await page.waitForFunction(()=>window.__campaign.ctx.state.clues.includes("C11") && !document.querySelector("#hud[data-cinematic]"));
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),100040);
     await useObjective("Pay Tomé");

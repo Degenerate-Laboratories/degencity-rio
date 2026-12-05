@@ -106,13 +106,13 @@ function escortAction(ctx:CampaignContext):MissionAction{
 }
 function gateAction(ctx:CampaignContext):MissionAction{
   if(ctx.state.flags.paymentVisit&&!ctx.state.flags.poolPhotoTaken)return photoAction;
-  const label=ctx.state.flags.poolPhotoTaken?"Pay Tomé · R$ 100,000":"Ring the bell · enter the pool courtyard";
+  const label=ctx.state.flags.poolPhotoTaken?"Pay Tomé · R$ 100,000":"Ring the bell · visit the upper bedroom";
   return {at:compoundGate,radius:5,label,use:c=>{
     if(!available(c)||!c.state.flags.paymentMeeting)return;
     if(c.player.mode!=="foot"){c.say("Tomé","Leave your motor outside. Come to the bell.");return;}
     if(!c.state.flags.poolPhotoTaken&&c.cash()>=price){
       c.state.flags.paymentVisit=true;
-      c.say("Rider","You can look from the pool stair before you pay. The money changes hands here at the bell.");
+      c.notice("Take the exterior stair to the bedroom. Return to this bell to pay.");
       c.save();return;
     }
     if(!c.spend(price)){

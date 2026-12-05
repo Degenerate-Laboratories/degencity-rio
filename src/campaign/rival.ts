@@ -80,7 +80,7 @@ export function createRivalRoute():MissionRoute {
   const allies:CastPerson[]=[];
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
   const leadLook="aurelio";
-  const pool=standoffDirector();
+  const bedroom=standoffDirector();
   const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&(yardSecured(c.state.steps)||c.state.flags.tomeKey));
   const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
@@ -151,8 +151,8 @@ export function createRivalRoute():MissionRoute {
       },2.8);
       case 9:
         if(!ready(c))return compoundObjective(c);
-        return c.state.flags.poolPhotoTaken?pool.action:photoAction;
-      case 10:return pool.action;
+        return c.state.flags.poolPhotoTaken?bedroom.action:photoAction;
+      case 10:return bedroom.action;
     }
   }
   function addSet(c:CampaignContext,place:Place,kind:Parameters<typeof propKit>[2],show:boolean){
@@ -200,7 +200,7 @@ export function createRivalRoute():MissionRoute {
     update(c,dt){
       const step=n(c),f=c.state.flags;
       const active=c.state.track==="rival"&&!f.rivalClosed&&!c.state.ending;
-      if(active&&(step===10||step===9&&ready(c)&&c.state.flags.poolPhotoTaken))pool.approach(c);
+      if(active&&(step===10||step===9&&ready(c)&&c.state.flags.poolPhotoTaken))bedroom.approach(c);
       if(active && step>=11){c.finish("rival-kill");return;}
       if(active && (f.gondolaChase||f.gondolaDone)){
         f.gondolaChase=false;f.gondolaDone=false;
@@ -260,7 +260,7 @@ export function createRivalRoute():MissionRoute {
     },
     blocks(x,z,r){for(const v of venues.values())if(v.group.visible&&v.blocks(x,z,r))return true;return false;},
     heightAt(x,z){for(const set of venues.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}},
-    dispose(){pool.dispose();scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
+    dispose(){bedroom.dispose();scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
       for(const set of venues.values()){set.group.removeFromParent();set.dispose();}venues.clear();
     },
   };

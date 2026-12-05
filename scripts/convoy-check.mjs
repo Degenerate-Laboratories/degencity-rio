@@ -106,11 +106,11 @@ try{
   });
   console.log(JSON.stringify(result));assert.equal(result.waves,1);assert.equal(result.huntersDown,4);
   assert.ok(result.gate&&result.vanHit&&result.clear&&result.assault&&result.onFoot);
-  assert.equal(result.objective,"Pick up the framed photo");assert.ok(Math.hypot(result.x-1105,result.z-4984)<4,"landed at the helipad");
+  assert.equal(result.objective,"Follow Pinho to the bedroom stair");assert.ok(Math.hypot(result.x-1105,result.z-4984)<4,"landed at the helipad");
   await shot("landing");
   const endBy=Date.now()+90000;
   while(!await page.evaluate(()=>window.__campaign.ctx.state.ending)){
-    assert.ok(Date.now()<endBy,"terrace handoff did not start the ending");
+    assert.ok(Date.now()<endBy,"bedroom handoff did not start the ending");
     await page.keyboard.press("Space");await page.waitForTimeout(250);
   }
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.ending),"police");
