@@ -1,9 +1,10 @@
+import {furnishCorujaHouse} from "./coruja-house";
 import {fillPool,poolRim} from "./courtyard-water";
 import {parcelHeight,poolLanding,officeLanding,annexLanding} from "../world/coruja-site";
 // Built in site metres. The street enters through the south arch, the loggia
 // turns onto the water, and the west stair rises to the bedroom gallery.
 import * as T from "three/webgpu";
-import {Skins,surfaces,wall as cutWall,waterTank,dish,washing,wire,rebar,woodChair,turned,crate} from "../client/casa-kit";
+import {Skins,surfaces,wall as cutWall,waterTank,dish,washing,wire,rebar,woodChair,turned} from "../client/casa-kit";
 import {VenueKit,random} from "../world/venue-kit";
 import {streetTexture} from "../world/street-detail-materials";
 import {surfaceColor} from "../world/surfaces";
@@ -38,7 +39,7 @@ function foliage(k:VenueKit,x:number,y:number,z:number,scale:number,seed:number)
         Math.cos(angle)*out-Math.sin(angle)*w);
     };
     const color=new T.Color().setHSL(.24+rand()*.05,.29+rand()*.18,.22+rand()*.13);
-    k.beam(0x66754b,[x,y,z],[x,y+base,z],scale*.023,"leaf");
+    if(!i)k.beam(0x66754b,[x,y,z],[x,y+base,z],scale*.023,"leaf");
     for(let j=0;j<12;j++){
       const a=j/12,b=(j+1)/12;
       for(const sign of [-1,1]){
@@ -51,17 +52,17 @@ function foliage(k:VenueKit,x:number,y:number,z:number,scale:number,seed:number)
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(xyz,3));g.setAttribute("color",new T.Float32BufferAttribute(rgb,3));g.computeVertexNormals();
   k.custom(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.82}),x,y,z).castShadow=true;
 }
-function arch(k:VenueKit,x:number,y:number,z:number,span:number,shoulder:number,top:number,thick:number,material:T.Material){
+function arch(k:VenueKit,x:number,y:number,z:number,span:number,shoulder:number,top:number,thick:number,material:T.Material,first=true,pierOffset=0){
   const r=span/2,shape=new T.Shape();
   shape.moveTo(-r,top);shape.lineTo(-r,shoulder);
   shape.absellipse(0,shoulder,r,r*.72,Math.PI,0,true,0);
   shape.lineTo(r,top);shape.closePath();
   const g=new T.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:22});
   const m=k.custom(g,material,x,y,z-thick/2);m.castShadow=true;
-  for(const s of [-1,1]){
-    k.wall(cream,x+s*r,y+shoulder*.5,z,.40,shoulder,thick+.06);
-    k.box(0xa28f76,x+s*r,y+.17,z,.55,.34,thick+.15);
-    k.box(cream,x+s*r,y+shoulder-.07,z,.57,.14,thick+.22);
+  for(const s of first?[-1,1]:[1]){
+    k.box(cream,x+s*r,y+shoulder*.5,z+pierOffset,.40,shoulder,thick+.06);
+    k.wall(0xa28f76,x+s*r,y+.17,z+pierOffset,.55,.34,thick+.15);
+    k.box(cream,x+s*r,y+shoulder-.07,z+pierOffset,.57,.14,thick+.22);
   }
 }
 function windows(k:VenueKit,x:number,y:number,z:number,w=1.45){
@@ -101,21 +102,46 @@ function stackedHouse(k:VenueKit,skin:Skins,m:Materials,x:number,z:number,w:numb
 }
 
 function basin(k:VenueKit,m:Materials){
-  // Timber sun deck, a polygonal pool outline, individually laid coping and
-  // a shallow entry shelf. Water sits below the edge, away from the old terrace.
   const ring=poolRim,update=fillPool(k,m.ceramic);
+  // Offset the outline at its mitres, so adjacent runs meet even at the clipped corners.
+  const normal=(a:number[],b:number[])=>{
+    const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+    return [dz/len,-dx/len];
+  };
+  const mitres=ring.map((p,i)=>{
+    const a=normal(ring[(i+ring.length-1)%ring.length],p),b=normal(p,ring[(i+1)%ring.length]);
+    const dot=1+a[0]*b[0]+a[1]*b[1];return [(a[0]+b[0])/dot,(a[1]+b[1])/dot];
+  });
+  const xyz:number[]=[],uv:number[]=[],colors:number[]=[];
+  const profile=[[-.16,.08],[-.16,.168],[-.14,.19],[.20,.19],[.22,.171],[.22,.076]];
   for(let i=0;i<ring.length;i++){
-    const [x,z]=ring[i],[ex,ez]=ring[(i+1)%ring.length],dx=ex-x,dz=ez-z,len=Math.hypot(dx,dz),n=Math.ceil(len/.78);
+    const next=(i+1)%ring.length,[x,z]=ring[i],[ex,ez]=ring[next],len=Math.hypot(ex-x,ez-z),n=Math.ceil(len/.72);
     for(let j=0;j<n;j++){
-      const f=(j+.5)/n,bx=x+dx*f,bz=z+dz*f;
-      k.part("box","mineral",j%5?0xd5c6a7:0xc4b59c,bx,.265,bz,len/n-.011,.17,.43,0,-Math.atan2(dz,dx));
+      const shade=new T.Color([0xe0d0af,0xe5d9c3,0xddceb8,0xe3d4bd][(i+j)%4]);
+      for(let p=0;p<profile.length-1;p++)for(const [end,side] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){
+        const t=(j+end)/n+(end?-.004:.004)/len,[offset,y]=profile[p+side];
+        const px=x+(ex-x)*t+offset*((1-t)*mitres[i][0]+t*mitres[next][0]);
+        const pz=z+(ez-z)*t+offset*((1-t)*mitres[i][1]+t*mitres[next][1]);
+        xyz.push(px,y,pz);uv.push((len*t)/2.4,(offset+y)/2.4);colors.push(shade.r,shade.g,shade.b);
+      }
     }
   }
-  for(const x of [-14.8,-14.18]){
-    k.beam(0xafb8b2,[x,.2,-20.7],[x,.98,-20.7],.044);
-    k.beam(0xafb8b2,[x,.98,-20.7],[x,.98,-19.95],.044);
-    k.beam(0xafb8b2,[x,.98,-19.95],[x,.16,-19.95],.044);
+  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+  geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+  geo.computeVertexNormals();
+  const stone=new T.MeshStandardMaterial({map:m.cement.map,vertexColors:true,roughness:.76});
+  k.custom(geo,stone).name="Honed coping with eased drip edge";
+  // Bent stainless ladder anchored through the south coping, with three submerged rungs.
+  for(const x of [-10.6,-10.06]){
+    k.part("column","metal",0x929e9b,x,.201,-4.62,.112,.022,.112);
+    k.beam(0xb2bfbd,[x,.20,-4.62],[x,.63,-4.62],.027);
+    for(let i=0;i<8;i++){
+      const bend=(j:number):[number,number,number]=>[x,.63+.24*Math.sin(j*Math.PI/8),-4.86+.24*Math.cos(j*Math.PI/8)];
+      k.beam(0xb2bfbd,bend(i),bend(i+1),.027);
+    }
+    k.beam(0xb2bfbd,[x,.63,-5.10],[x,-1.04,-5.10],.027);
   }
+  for(const h of [-.18,-.48,-.78])k.box(0x879796,-10.33,h,-5.10,.54,.036,.095,"metal");
   // Pool and terrain live on a common platform; wading depth is outside the player route.
   for(let z=-21.9;z< -4.8;z+=.32){
     const crosses:number[]=[];
@@ -188,7 +214,7 @@ export function buildCourtyard(k:VenueKit){
   level(0);
   arch(k,-29.5,0,28,9.0,2.9,6.5,.64,m.ochre);earthRoof(k,-29.5,6.49,28,10.05,2.0);
   stackedHouse(k,skin,m,-18.4,24.8,10.4,5.5,6.15,m.aqua,12);
-  stackedHouse(k,skin,m,-6.0,23.9,12.4,7.1,8.85,m.brick,7);
+  stackedHouse(k,skin,m,-6.0,24.16,12.4,6.58,8.85,m.brick,7);
   level(parcelHeight(5,25));
   stackedHouse(k,skin,m,5.0,24.8,9.15,5.6,5.85,m.rose,8);
   stackedHouse(k,skin,m,19.3,22.7,9.4,7.3,8.6,m.ochre,9);
@@ -200,22 +226,26 @@ export function buildCourtyard(k:VenueKit){
   // Open three-bay gallery with an interior office tucked into its eastern end.
   level(officeLanding);
   const inner={skins:skin,coat:m.cream},outer={skins:skin,coat:m.ochre};
-  cutWall(k,"x",-8.84,3.4,10,.24,3.65,[],outer,inner);
-  cutWall(k,"z",3.4,-8.84,1.3,.24,3.65,[[-5.9,-3.6,0,2.7]],inner,outer);
-  cutWall(k,"z",10,-8.84,1.3,.24,3.65,[[-5,-2.9,1,2.7]],inner,outer);
+  cutWall(k,"x",-8.54,3.4,10,.24,3.65,[],outer,inner);
+  cutWall(k,"z",3.4,-8.54,1.3,.24,3.65,[[-5.9,-3.6,0,2.7]],inner,outer);
+  cutWall(k,"z",10,-8.54,1.3,.24,3.65,[[-5,-2.9,1,2.7]],inner,outer);
   cutWall(k,"x",1.3,3.4,10,.24,3.65,[[4.4,6.4,0,2.7],[7.6,9.1,.95,2.5]],outer,inner);
-  skin.floor(m.ceramic,3.4,-8.84,10,1.3,.035);
-  for(let i=0;i<3;i++)arch(k,1.4+i*4.15,0,4.2,4.15,2.35,4.12,.49,m.ochre);
+  skin.floor(m.ceramic,3.4,-8.54,10,1.3,.035);
+  for(let i=0;i<3;i++)arch(k,1.4+i*4.15,0,4.2,4.15,2.35,4.12,.49,m.ochre,i===0);
   skin.block(m.laje,5.55,4.10,-.85,12.85,.23,10.8,m.cement);
   stackedHouse(k,skin,m,17.0,-2.0,8.2,6.4,6.1,m.aqua,21);
   earthRoof(k,5.55,4.4,-.85,13.55,10.85);
-  for(const x of [1.65,5.7,9.75]){k.box(timber,x,3.45,-4.4,.16,1.38,.16);k.box(0xffffbb,x,3.04,3.96,.21,.26,.18,"light");}
-  skin.room(m.edge,3.6,-8.62,9.8,1.08,.044,3.62,.58);
+  for(const x of [1.4,5.55,9.7]){
+    k.beam(iron,[x,3.59,2.76],[x,4.10,2.76],.014);
+    k.part("column","paint",iron,x,3.57,2.76,.32,.072,.32);
+    k.part("ball","light",0xffe6ae,x,3.49,2.76,.225,.165,.225);
+  }
+  skin.room(m.edge,3.6,-8.32,9.8,1.08,.044,3.62,.58);
   // Guest annex with exposed masonry above the painted lower gallery.
   level(annexLanding);
   cutWall(k,"x",-17,10,18,.26,3.3,[],outer,inner);
-  for(const x of [10,18])cutWall(k,"z",x,-17,-11,.26,3.3,[],outer,inner);
-  cutWall(k,"x",-11,10,18,.25,3.3,[[12.95,15.05,0,2.5],[10.7,12.0,.9,2.3]],outer,inner);
+  for(const x of [10,18])cutWall(k,"z",x,-17,-11.58,.26,3.3,[],outer,inner);
+  cutWall(k,"x",-11.58,10,18,.25,3.3,[[12.95,15.05,0,2.5],[10.7,12.0,.9,2.3]],outer,inner);
   skin.block(m.laje,14,3.29,-14,8.5,.22,6.6,m.cement);
   skin.block(m.brick,14,3.54,-14.7,7.8,2.7,4.4,m.cement);
   windows(k,12.15,4.92,-12.43);windows(k,15.8,4.92,-12.43);
@@ -223,28 +253,31 @@ export function buildCourtyard(k:VenueKit){
   // Shaded, furnished kitchen veranda opposite the pool.
   level(poolLanding);
   for(const x of [-18.1,-13.65,-9.2,-4.75,-.3,4.15,8.6,13.05])
-    arch(k,x,0,-24.75,4.45,2.18,4.25,.42,m.cream);
+    arch(k,x,0,-24.75,4.45,2.18,4.25,.42,m.cream,x===-18.1,-.18);
   earthRoof(k,-2.5,4.22,-26.05,36.4,3.35);
   const updateWater=basin(k,m);
-  const beds=[[-18.25,-9.7,1.32,5.6],[-18.7,-23.4,1.65,2.6],[.8,-23.5,3.0,1.34],
-    [20,-20.5,2.4,5.0],[-14,10.1,6.4,1.5],[19,12.7,2.45,4.0]];
-  for(const [i,[x,z,w,d]] of beds.entries()){
-    level(parcelHeight(x,z));
-    skin.block(stone,x,-.46,z,w,.89,d,m.cement);k.block(x,z,w,d);
-    for(let j=-1;j<=1;j++)foliage(k,x+(w>d?j*w*.27:0),.42,z+(d>w?j*d*.28:0),1.55+.4*Math.cos(i+j),i*8+j);
-  }
-  // Botequim furniture and a lunch counter in the shade.
+  // A single planted seat defines the edge of the lower yard beside the four squad marks.
+  const px=-14.75,pz=9.72;
+  level(parcelHeight(px,pz));skin.block(stone,px,-.6,pz,6.5,1.28,.90,m.cement);
+  k.block(px,pz,6.60,.98);
+  skin.block(m.cream,px,.68,pz,6.60,.084,.98,m.cement);
+  k.box(0x604c37,px,.769,pz,6.12,.025,.55);
+  for(const [i,dx] of [-2.24,0,2.24].entries())foliage(k,px+dx,.77,pz,.82,i+31);
+  // Recessed counter and stools under the veranda leave its pool-facing walk open.
   level(poolLanding);
-  skin.block(m.azulejo,6.2,0,-26.65,6.4,.99,.70,m.cement);
-  for(const x of [2.6,7.7,11.2]){
-    k.part("column","metal",iron,x,.36,-23.3,.13,.72,.13);
-    k.part("column","paint",timber,x,.75,-23.3,1.13,.10,1.13);
-    for(const a of [-1,1])woodChair(turned(k,x+a*.84,-23.3,-a*Math.PI/2),x+a*.84,-23.3);
-  }
+  skin.block(m.azulejo,5.7,0,-26.78,4.35,.91,.64,m.cement);
+  skin.block(m.cement,5.7,.91,-26.74,4.45,.058,.77,m.cement);k.block(5.7,-26.74,4.45,.77);
+  for(const x of [4.45,6.95]){woodChair(turned(k,x,-26.01,Math.PI),x,-26.01);k.block(x,-26.01,.41,.41);}
   level(0);
   for(const x of [-23,-7,9,24])wire(k,[x,parcelHeight(x,25)+7.1,25],[x+9,parcelHeight(x+9,3)+6.25,3],1.05,.016);
-  level(parcelHeight(-11,19.7));
-  crate(k,-11,19.7,0,0x925343);crate(k,-10.5,19.5,0,0x54765b);
-  level(0);skin.flush(k,true);
+  // A louvred timber service chest replaces the drinks crates beside the upper pair's marks.
+  const cx=-10.64,cz=18.8;
+  level(parcelHeight(cx,cz));
+  skin.block(m.cement,cx,-.52,cz,2.46,.65,.60,m.cement);
+  k.wall(timber,cx,.49,cz,2.52,.72,.65,"paint");
+  for(const dx of [-.61,.61])for(let j=0;j<5;j++)
+    k.part("box","paint",0x986e4e,cx+dx,.25+j*.108,cz+.337,1.12,.082,.052,.14);
+  k.box(iron,cx,.882,cz,2.62,.065,.72,"metal");
+  level(0);furnishCorujaHouse(k,skin,m);level(0);skin.flush(k,true);
   return updateWater;
 }
