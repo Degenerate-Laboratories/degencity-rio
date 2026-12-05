@@ -50,6 +50,44 @@ Legend: ✅ Rio already covers this · 🆕 candidate new preset · 🇧🇷 on-
 | `diesel` | inline-6 | `[0, 0.167, 0.333, 0.5, 0.667, 0.833]` |
 | `bike` | inline-4 sportbike | `[0, 0.25, 0.5, 0.75]` |
 
+## Car → voice (what each roster car sounds like)
+
+From `VEHICLE_VOICE` in `audio.ts`. **Any car id not listed falls back to `street`** (the soft commuter).
+
+| Car id | Name | Class | Voice |
+| --- | --- | --- | --- |
+| `trovao` | Trovão | S · Hyper | `hyper` |
+| `vibora` | Víbora | A · Exotic | `exotic` |
+| `jaguar` | Jaguar | A · Grand tourer | `exotic` |
+| `onca` | Onça | A · Grand tourer | `oncaturbo` |
+| `brasa` | Brasa | A · Muscle | `muscle` |
+| `garra` | Garra | A · Muscle | `muscle` |
+| `mare` | Maré | B · Sports | `sport` |
+| `copa` | Copa | B · Coupé | `sport` |
+| `rua` | Rua | C · Compact | `econo` |
+| `barca` | Barca | D · Sedan | `street` |
+| `perua` | Perua | V · Van | `utility` |
+| `tupa` | Braba | M · Street bike | `bike` |
+
+City/traffic + race ids also mapped: `formula`,`relampago`→`hyper`; `rubi`→`exotic`; `cunha`→`muscle`;
+`viatura`→`sport`; `hatch`→`econo`; `sedan`→`street`; `van`,`blindado`→`utility`;
+`bus`,`cavalo`,`carreta`,`bau`,`bombeiro`,`tanque`→`diesel`; `bike`→`bike`.
+
+## Bassier vs shriller — tuning guide
+
+Audition and dial these live on the **Zoo page** (select a Vehicle → the Engine panel): sweep rpm/throttle,
+move the sliders, then "Copy voice JSON" to paste the tuned numbers back into a `VOICES` entry.
+
+| Param | Toward **bass / thunder** | Toward **treble / shriek** |
+| --- | --- | --- |
+| `cyl` | lower (~2–3) — a deeper fundamental at the same rpm | higher (4+) — e.g. the old `hyper` 4.3 "fly" |
+| harmonics `0.5×`/`1×` weight | raise the sub-harmonic — chestier, heavier | thin it out; lean on `2×`/`3×` saws |
+| `formant` Hz | 150–400 — an exhaust boom in the body | 1.2–2 kHz — a harsh intake bite |
+| `cut` redline Hz | lower the ceiling — darker, muffled top end | higher — lets the upper partials through |
+| `turbo` | lower/zero — drop the whine | higher — adds the small, shrill whistle |
+
+Also: `fireOrder` uneven spacing = lope/burble (character, not pitch); `drive` = waveshaper grit.
+
 ## Candidate new presets, ranked for Rio
 
 1. 🇧🇷 **boxer** — VW Fusca/Kombi flat-4 putter (`subaru_ej25_uh`), mild uneven `[0, 0.28, 0.5, 0.78]`.
