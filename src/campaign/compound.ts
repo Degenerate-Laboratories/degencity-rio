@@ -62,6 +62,7 @@ export const photoAction=act(photoPlace,"Inspect the framed photo on the wall",c
   (ctx.state.notes??={}).C11=photoNote;
   ctx.clue("C11",photoNote);
   ctx.say("Léo","August.");
+  ctx.say("Léo","That was before the package. What is going on here?");
   ctx.cue?.(done=>{ctx.endShot?.();done();});
   ctx.save();
 },1.85);
