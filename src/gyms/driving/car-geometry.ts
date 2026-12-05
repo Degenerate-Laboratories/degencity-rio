@@ -6,7 +6,9 @@
 
 /** Models built from this table rather than loaded from a GLB. The Jaguar is the template (every optional part on);
  *  the others simplify it. The car shop offers these and toggles each model's available parts. */
-export const proceduralModels = new Set<string>(["jaguar", "copa", "rua", "garra"]);
+export const proceduralModels = new Set<string>(["jaguar", "copa", "rua", "garra", "tupa", "perua", "barca"]);
+/** Of the procedural models, the ones that are motorbikes (a different builder: two baked wheels, a frame, no cabin). */
+export const bikeModels = new Set<string>(["tupa"]);
 
 type BodyRow = [station: number, halfWidth: number, deck: number, shoulder: number, rocker: number];
 /**
@@ -101,7 +103,57 @@ export const GARRA: CarDesign = variant(JAGUAR, {
   parts: { shutLines: true, doorHandles: true, frontGrille: true, lowerGrille: true, exhaust: true, mirrors: true, roofPanel: true, sideSkirts: true, rearDiffuser: true, rearSpoiler: true },
 });
 
-const designs: Record<string, CarDesign> = { jaguar: JAGUAR, copa: COPA, rua: RUA, garra: GARRA };
+// Barca: a three-box sedan — a distinct body table (not a scaled fastback), so the beltline stays flat and the trunk
+// deck holds its height at the tail (a notchback) instead of tapering away. Upright greenhouse over a long cabin.
+export const BARCA: CarDesign = {
+  length: 4.72, width: 1.86,
+  axles: [[-1.40, 0.33, 0.225, 0.80], [1.42, 0.33, 0.225, 0.80]],
+  arch: 0.05,
+  body: [
+    [-1.00, 0.80, 0.82, 0.74, 0.30],
+    [-0.90, 0.90, 0.875, 0.80, 0.27],
+    [-0.78, 0.95, 0.915, 0.84, 0.25],
+    [-0.52, 0.965, 0.925, 0.845, 0.24],
+    [-0.26, 0.965, 0.925, 0.84, 0.235],
+    [0.08, 0.965, 0.92, 0.835, 0.235],
+    [0.38, 0.96, 0.91, 0.83, 0.235],
+    [0.60, 0.945, 0.90, 0.82, 0.24],
+    [0.80, 0.90, 0.88, 0.79, 0.25],
+    [0.92, 0.84, 0.86, 0.74, 0.27],
+    [1.00, 0.77, 0.83, 0.70, 0.30],
+  ],
+  // A wide, flat, fairly long roof (half near the belt width) so the greenhouse reads as an upright three-box cabin,
+  // not a peaked sports roof. belt sits high; the roof plateau runs most of the cabin.
+  cabin: { back: -0.80, front: 0.54, rearTop: -0.46, frontTop: 0.06, roof: 1.40, half: 0.78, belt: 0.89 },
+  parts: { shutLines: true, doorHandles: true, wipers: true, frontGrille: true, mirrors: true, roofPanel: true, exhaust: true },
+};
+// Perua: a tall boxy van/MPV — a short hood, a high flat body deck and a long upright greenhouse carried well back.
+// Its own table: deck sits far higher than any car and barely tapers, so the silhouette reads as a one-box van.
+export const PERUA: CarDesign = {
+  length: 4.92, width: 1.93,
+  axles: [[-1.46, 0.34, 0.24, 0.82], [1.50, 0.34, 0.24, 0.82]],
+  arch: 0.05,
+  body: [
+    [-1.00, 0.84, 0.86, 0.80, 0.30],
+    [-0.88, 0.94, 0.90, 0.85, 0.27],
+    [-0.74, 0.98, 0.92, 0.87, 0.25],
+    [-0.45, 0.99, 0.93, 0.88, 0.24],
+    [-0.15, 0.99, 0.93, 0.88, 0.235],
+    [0.20, 0.99, 0.93, 0.88, 0.235],
+    [0.50, 0.985, 0.925, 0.875, 0.24],
+    [0.70, 0.975, 0.92, 0.865, 0.25],
+    [0.86, 0.95, 0.905, 0.84, 0.26],
+    [0.95, 0.90, 0.885, 0.80, 0.28],
+    [1.00, 0.85, 0.86, 0.76, 0.30],
+  ],
+  // A true one-box greenhouse: belt low, roof high and WIDE (half ≈ belt width → near-vertical sides, flat wide roof),
+  // the flat plateau carried right out to the tail (short rear window) with only a short raked windshield up front.
+  // Roof panel and glass run almost the whole length — that tall boxy, nearly full-length glasshouse reads as a van.
+  cabin: { back: -2.05, front: 1.40, rearTop: -1.95, frontTop: 0.70, roof: 1.68, half: 0.90, belt: 0.88 },
+  parts: { shutLines: true, doorHandles: true, wipers: true, frontGrille: true, mirrors: true, roofPanel: true },
+};
+
+const designs: Record<string, CarDesign> = { jaguar: JAGUAR, copa: COPA, rua: RUA, garra: GARRA, barca: BARCA, perua: PERUA };
 export const designOf = (model: string): CarDesign | undefined => designs[model];
 
 /** Where the recessed lamps sit, metres, nose at −Z. A procedural car carries its own, like the GLB cars do. */

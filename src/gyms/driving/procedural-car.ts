@@ -4,9 +4,9 @@
 import * as THREE from "three/webgpu";
 import type { CarSpec } from "../../drive/cars";
 import type { CarKit } from "./carview";
-import { JAGUAR, bodyMesh, bodyParts, designOf, detailMounts, glassMesh, lampMounts, proceduralModels, type CarDesign, type MeshData, type PartBox, type PartFlags } from "./car-geometry";
+import { JAGUAR, bikeModels, bodyMesh, bodyParts, designOf, detailMounts, glassMesh, lampMounts, proceduralModels, type CarDesign, type MeshData, type PartBox, type PartFlags } from "./car-geometry";
 
-export { proceduralModels };
+export { proceduralModels, bikeModels };
 
 /** A wheel rim style the shop offers. */
 export type WheelStyle = "star" | "stock";
@@ -78,8 +78,71 @@ function buildWheel(spec: CarSpec, style: WheelStyle = "star"): THREE.Object3D {
   return wheel;
 }
 
+/**
+ * A low cyberpunk street bike (the Braba), code-modelled like the cars so the shop can show and paint it: one big
+ * enclosed front wheel, a smaller rear under a cowl, an angular painted fairing/tank, a stepped seat with a raised
+ * back, fork, bars and lamps. The two wheels are baked into the chassis (no separate steered wheel), so the preview
+ * renders it as one group. The painted parts take the "paint_body" material, so the shop's paint applies as on a car.
+ */
+export function buildProceduralBike(_spec: CarSpec, look?: CarLook): CarKit {
+  const g = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({ name: "paint_body", color: look?.paint ?? 0xc62828, roughness: 0.3, metalness: 0.5 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x17191f, roughness: 0.5, metalness: 0.5 });
+  const tyre = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.95 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, roughness: 0.2, metalness: 0.95 });
+  const accent = new THREE.MeshStandardMaterial({ color: 0xedc75a, roughness: 0.4 });
+  const lampC = look?.lamp ?? 0xff2410;
+  const lamp = new THREE.MeshStandardMaterial({ color: dim(lampC, 0.4), emissive: lampC, emissiveIntensity: 0.6 });
+  // The headlight is always a warm white; only the tail light takes the shop's tail-lamp colour.
+  const head = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xfff1d6, emissiveIntensity: 0.6 });
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rot?: [number, number, number]) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rot) m.rotation.set(rot[0], rot[1], rot[2]); g.add(m);
+  };
+  const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
+  const wheel = (r: number, w: number) => new THREE.CylinderGeometry(r, r, w, 24).rotateZ(Math.PI / 2);
+  const disc = (r: number, w: number) => new THREE.CylinderGeometry(r, r, w, 16).rotateZ(Math.PI / 2);
+
+  // Long, low stance: a big front wheel set well ahead, a small rear tucked behind.
+  const Rf = 0.55, fz = -0.92, Rr = 0.33, rz = 0.92;
+
+  // Front wheel: tyre, dark inner, chrome hub + rim ring, a clean painted half-fender over the top, "07" plate.
+  add(wheel(Rf, 0.14), tyre, 0, Rf, fz);
+  add(disc(Rf * 0.58, 0.15), dark, 0, Rf, fz);
+  add(disc(Rf * 0.2, 0.19), chrome, 0, Rf, fz);
+  add(new THREE.TorusGeometry(Rf * 0.86, 0.028, 8, 30), chrome, 0.075, Rf, fz, [0, Math.PI / 2, 0]);
+  add(new THREE.TorusGeometry(Rf + 0.05, 0.09, 10, 26, Math.PI * 1.05), paint, 0, Rf, fz, [0, Math.PI / 2, -0.25]);
+  add(box(0.012, 0.22, 0.15), accent, 0.08, Rf + 0.04, fz);
+
+  // Rear wheel: tyre, dark inner, chrome hub.
+  add(wheel(Rr, 0.15), tyre, 0, Rr, rz);
+  add(disc(Rr * 0.58, 0.16), dark, 0, Rr, rz);
+  add(disc(Rr * 0.2, 0.18), chrome, 0, Rr, rz);
+
+  // Body: one long low spine down the middle, a tank hump, a front fairing wedge to the fork, a rear cowl, a hazard.
+  add(box(0.24, 0.16, 1.7), paint, 0, 0.46, 0.0, [-0.03, 0, 0]);
+  add(box(0.28, 0.17, 0.72), paint, 0, 0.58, -0.08);
+  add(box(0.26, 0.6, 0.5), paint, 0, 0.42, -0.5, [0.55, 0, 0]);
+  add(box(0.26, 0.4, 0.78), paint, 0, Rr + 0.2, rz - 0.02);
+  add(new THREE.CircleGeometry(0.065, 3), accent, 0, 0.67, -0.2, [-Math.PI / 2 + 0.25, Math.PI, 0]);
+
+  // Fork stanchions, handlebar + grips, headlight.
+  for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.028, 0.028, 0.82, 10), chrome, s * 0.09, 0.5, -0.62, [0.62, 0, 0]);
+  add(box(0.52, 0.05, 0.06), dark, 0, 0.74, -0.52);
+  for (const s of [-1, 1]) add(box(0.06, 0.05, 0.18), dark, s * 0.25, 0.72, -0.6);
+  add(box(0.16, 0.1, 0.06), head, 0, 0.56, -1.12);
+
+  // Low seat + a tall angled backrest (the bike's signature), tail light, a low exhaust on the right.
+  add(box(0.26, 0.08, 0.5), dark, 0, 0.5, 0.42);
+  add(box(0.3, 0.5, 0.11), paint, 0, 0.78, 0.8, [-0.18, 0, 0]);
+  add(box(0.16, 0.06, 0.05), lamp, 0, 0.5, 1.26);
+  add(new THREE.CylinderGeometry(0.038, 0.042, 0.7, 12), chrome, 0.16, 0.44, 0.35, [Math.PI / 2 - 0.08, 0, 0]);
+
+  return { chassis: g };
+}
+
 /** Build the painted shell, the glazing and one wheel for a code-modelled car (the Jaguar today). */
 export function buildProceduralCar(spec: CarSpec, look?: CarLook): CarKit {
+  if (bikeModels.has(spec.model)) return buildProceduralBike(spec, look);
   const base: CarDesign = designOf(spec.model) ?? JAGUAR;
   // Layer the chosen parts over the model's defaults (the shop toggles them); leave the base untouched when no look.
   const design: CarDesign = look?.parts ? { ...base, parts: { ...base.parts, ...look.parts } } : base;

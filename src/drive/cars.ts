@@ -65,6 +65,20 @@ export const cars: CarSpec[] = [
     length: 4.78, width: 2.00, wheelR: 0.35, wheelTrack: 1.68, wheelbase: 2.843, mass: 1720, topSpeed: 89, torque: 1150, brakeForce: 21000, weightFrontBias: 0.53,
     gripFront: 1.3, gripRear: 1.46, steerLock: 0.54, driftAngle: 0.136, stability: 1.64, driftDamp: 2.8, redline: 6900, downforce: 1.3,
     colors: [0x8c1622, 0x101318, 0xffb020, 0xf2f4f8, 0x39e6ff, 0x2b2f36] },
+  // Code-modelled three-box sedan and tall van (model → car-geometry.ts BARCA/PERUA), offered in the car shop.
+  { ...base, id: "barca", name: "Barca", cls: "D · Sedan", model: "barca",
+    length: 4.72, width: 1.86, wheelR: 0.33, wheelTrack: 1.60, wheelbase: 2.82, mass: 1560, topSpeed: 82, torque: 920, brakeForce: 19000, weightFrontBias: 0.54,
+    gripFront: 1.26, gripRear: 1.36, steerLock: 0.55, driftAngle: 0.138, stability: 1.6, driftDamp: 2.7, redline: 6700, downforce: 1.1,
+    colors: [0x1b2a3a, 0x101318, 0xf2f4f8, 0x7a1f1f, 0x355a7a, 0xc9b26b] },
+  { ...base, id: "perua", name: "Perua", cls: "V · Van", model: "perua",
+    length: 4.92, width: 1.93, wheelR: 0.34, wheelTrack: 1.64, wheelbase: 2.96, mass: 1850, topSpeed: 74, torque: 980, brakeForce: 18500, weightFrontBias: 0.56,
+    gripFront: 1.18, gripRear: 1.26, steerLock: 0.56, driftAngle: 0.145, stability: 1.5, driftDamp: 2.6, redline: 6200, downforce: 0.9,
+    colors: [0xd0d4d8, 0x1b2026, 0x2f6f4e, 0x7a1f1f, 0x355a7a, 0xe0a33a] },
+  // Code-modelled motorbike (model → buildProceduralBike), a low cyberpunk street bike offered in the shop.
+  { ...base, id: "tupa", name: "Braba", cls: "M · Street bike", model: "tupa",
+    length: 2.5, width: 0.5, wheelR: 0.52, wheelTrack: 0.0, wheelbase: 1.58, mass: 240, topSpeed: 92, torque: 420, brakeForce: 9000, weightFrontBias: 0.49,
+    gripFront: 1.2, gripRear: 1.3, steerLock: 0.62, driftAngle: 0.15, stability: 1.4, driftDamp: 2.5, redline: 9000, downforce: 0.6,
+    colors: [0xc62828, 0x101318, 0xf2f4f8, 0xedc75a, 0x1b6ca8, 0x2b2f36] },
 ];
 
 /**
