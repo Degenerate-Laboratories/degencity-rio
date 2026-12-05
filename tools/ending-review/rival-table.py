@@ -53,7 +53,7 @@ CUTS = {
             ("Seu Aurélio", "To the roof that doesn’t leak!", ""),
             ("Léo", "To the table. May it never get smaller.", "warm, raising a toast")], 2.6, 10.9, {"after": ("laughter", .15)}),  # the hold runs to the score's last chord
         ("rival-black-fate", "Léo and Luana’s fates.", [(N, "A hill can be taken with a gun. It is kept with a table.", "measured")], 1, 6.4,
-         {"black": True, "fates": ["LÉO  ·  Boss of two hills. He never eats alone.", "LUANA · She left that night with the chain."]}),
+         {"black": True, "fates": ["LÉO · Boss of two hills. He never eats alone.", "LUANA · She left that night with the chain."]}),
     ]),
     "rival-kill": ("The Chair", {"id": "ending-rival-kill", "src": "music/ending-rival-kill.ogg", "scene": "rival-black-table", "at": 0}, [
         ("rival-pool-fall", "Léo fires. Tomé falls.", [], 0, 10, {"clip": "../cutscenes/pool-fall.mp4"}),
@@ -85,7 +85,7 @@ CUTS = {
         ("rival-chair", "Léo alone at the head of the empty table. Farofa will not come up.", [
             ("Léo", "Come on, Farofa. There’s room up here.", None),
             ("Léo", "All right, boy. Stay there.", None)], .7, 5.5, {"gap": 3.4, "between": "whimper"}),  # he pats the chair from 0.85; the door shot runs 3.1 to 6.65
-        ("rival-black-fate", "Léo and Luana’s fates.", [], 0, 6, {"black": True, "fates": ["LÉO  ·  He kept both crews. He lost his friends.", "LUANA · She stayed with whoever held the chair."]}),
+        ("rival-black-fate", "Léo and Luana’s fates.", [], 0, 6, {"black": True, "fates": ["LÉO · He kept both crews. He lost his friends.", "LUANA · She stayed with whoever held the chair."]}),
     ]),
 }
 EFFECTS = {  # name -> (seconds, sound-effects prompt, dB against the lines)
