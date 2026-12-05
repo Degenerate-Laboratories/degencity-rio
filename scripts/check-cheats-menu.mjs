@@ -21,7 +21,8 @@ try{
   };
   await page.goto(process.argv[2]??"http://127.0.0.1:4422/");
   await play();await page.keyboard.press("m");
-  await page.keyboard.press("Tab");
+  // Tab reaches the tab bar within a few presses (Resume comes first when the dialog itself took the focus).
+  for(let i=0;i<3&&await page.evaluate(()=>document.activeElement.id)!=="streets-tab";i++)await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(()=>document.activeElement.id),"streets-tab");
   await page.keyboard.press("ArrowRight");await page.keyboard.press("ArrowRight");
   assert.equal(await page.locator("#cheats-tab").getAttribute("aria-selected"),"true");
