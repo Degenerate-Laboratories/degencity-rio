@@ -240,7 +240,7 @@ async function run(id){
   if(id==="rival-kill"){
     if(broken)assert.ok(records.some(r=>r.scene==="rival-betrayal"&&r.action?.includes("Aurélio and Valmir")),"Missing supper fallback");
     else assert.ok(trace.presented["rival-supper.mp4"]?.seconds>9.5&&trace.presented["rival-supper.mp4"].frames>=12,
-      "Rival supper did not present the end of its ten-second take");
+      "Rival supper did not present the end of its ten-second take: "+JSON.stringify(trace.presented));
   }
   await page.reload();await play();
   await page.getByRole("button",{name:"Replay ending"}).click();await page.locator('.ending-film[data-state="playing"]').waitFor();

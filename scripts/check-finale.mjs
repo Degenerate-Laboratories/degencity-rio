@@ -188,7 +188,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
   if(!reload)assert.deepEqual(opened,start==="police:convoy"?["raid-gate.mp4","raid-yard.mp4"]:[]);
   const beats=ending==="rival-kill"?["threat","choice","threat","fall","down"]:
     ending==="rival-spare"?["choice","lower","luana","leave"]:start==="police:terrace"?[]:["release","cuffs","custody"];
-  assert.deepEqual(bedroom.filter(shot=>beats.includes(shot)),beats,"Live bedroom action beats");
+  assert.deepEqual(bedroom.filter(shot=>beats.includes(shot)),beats,"Live bedroom action beats, saw "+bedroom);
   if(start!=="police:terrace")assert.ok(bedroom.includes("arrival")||start==="rival:decision","Missed the bedroom arrival");
   const played=await page.evaluate(()=>window.finalePlayed);
   if(!brokenClip&&!reload)assert.deepEqual([...new Set(played)],opened);
