@@ -18,6 +18,11 @@ try {
   if(await page.locator('#play').isVisible())await page.locator('#play').click();
   await page.waitForFunction(()=>globalThis.__campaign?.ctx.state.opening==='routes');
   const phone=page.locator('.campaign-phone[open]');
+  const handset=page.locator("#phone.up");
+  const openThread=async name=>{
+    await page.keyboard.press("p");
+    await handset.getByRole("button",{name:new RegExp("^"+name+"(?: |$)")}).click();
+  };
   const ring=()=>page.evaluate(()=>{
     for(let i=0;i<200&&!__campaign.menuLabel().startsWith('Answer ');i++)__campaign.update(1,1);
     return __campaign.menuLabel();
@@ -31,17 +36,18 @@ try {
   assert.equal(await phone.locator('div button').count(),2);
   await phone.locator('div button').first().click();
   await page.waitForFunction(()=>Object.keys(__campaign.ctx.state.notes).some(k=>k.startsWith('Last call · ')));
-  assert.match(await ring(),/^Answer /);
+  const missed=await ring();assert.match(missed,/^Answer /);
   await page.evaluate(()=>{for(let i=0;i<19;i++)__campaign.update(1,1);});
-  await page.keyboard.press('p');await phone.getByRole('button',{name:'Notes and clues'}).click();
-  assert.ok(await phone.getByRole('button',{name:/Missed call/}).count());
-  await phone.getByRole('button',{name:'Back to Rio'}).click();
-  await page.keyboard.press('p');await phone.getByRole('button',{name:'Map',exact:true}).click();
+  await openThread(missed.slice(7));
+  await handset.getByText(/^Missed call · /).first().waitFor();
+  await handset.getByRole("button",{name:"Home",exact:true}).click();
+  await handset.getByRole("button",{name:"Map",exact:true}).click();
   const pins=page.locator('#places [data-lead]');
   assert.ok(await pins.count()>1);await pins.filter({hasText:'Ask the jeweller about the empty box'}).click();assert.ok(await page.evaluate(()=>__campaign.ctx.state.steps.trackedClue>0));
   await page.locator('#resume').click();
-  await page.keyboard.press('p');await phone.getByRole('button',{name:'Choose a lead'}).click();
-  await phone.getByRole('button',{name:/Go to the police/}).click();
+  await openThread("Nando");
+  await handset.getByRole('button',{name:/Go to the police/}).click();
+  await page.keyboard.press("Escape");
   assert.equal(await page.evaluate(()=>__campaign.ctx.state.track),'police');
   // A saved police message survives a missed ring and a second visit after switching leads.
   await page.evaluate(()=>{
@@ -52,8 +58,9 @@ try {
   await page.reload();await page.locator('canvas[data-ready="true"]').first().waitFor();
   if(await page.locator('#play').isVisible())await page.locator('#play').click();
   await page.waitForFunction(()=>globalThis.__campaign?.ctx.state.flags['phonePending:mission:convoy-left']);
-  await page.keyboard.press('p');await phone.getByRole('button',{name:'Notes and clues'}).click();
-  await phone.getByRole('button',{name:/Missed call · Pinho/}).click();
+  await openThread("Pinho");
+  await handset.getByText(/^Missed call · Pinho/).waitFor();
+  await handset.getByRole('button',{name:'Return call',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('#subtitles')?.textContent.includes('The convoy left'));
   assert.equal(await badge.getAttribute('data-phase'),'connected');
   await page.evaluate(()=>{for(let i=0;i<18;i++)__campaign.update(1,1);});
@@ -65,5 +72,5 @@ try {
   assert.equal(await page.evaluate(()=>__money.wallet.cash),40);
   assert.deepEqual(await page.evaluate(()=>__campaign.ctx.state.clues),['C2']);
   assert.deepEqual(errors,[]);
-  console.log('Passed incoming Tab answer, missed call in Notes, map clue selection, switch leads, saved return call after reload, Courier, dawn restart and retained evidence.');
+  console.log('Passed incoming Tab answer, missed call in Messages, map clue selection, switch leads, saved return call after reload, Courier, dawn restart and retained evidence.');
 }finally{await browser.close();}

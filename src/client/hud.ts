@@ -2,25 +2,17 @@
 // notices, a red edge when hurt, the weapon wheel (hold Tab) and the phone (P). Plain DOM over the canvas.
 import type { Weather } from "./light";
 import { reais } from "./money";
+import {phoneTime} from "./phone/inbox";
 
 export interface WeaponCard { id: string; name: string; icon?: string; ammo?: number; magazine?: number; reserve?: number; locked?: boolean }
-export interface Contact { name: string; note: string; call(): [pt: string, en: string] }
 export interface HudHooks {
   weapons(): WeaponCard[];
   /** Things to do, shown on the wheel in place of the weapons while a scene offers them. */
   actions?(): (WeaponCard & { pick(): void })[] | undefined;
   current(): number;
   equip(index: number): void;
-  contacts: Contact[];
-  openMap(): void;
-  campaignPhone?():boolean;
-  sound(): boolean;
-  toggleSound(): boolean;
-  weather(): { hour: number; weather: Weather; auto: boolean };
-  setWeather(w: Weather | "auto"): void;
-  setHour(h: number): void;
-  /** Captions for a phone call, shown where dialogue goes. Returns the recorded line's length in ms, if any. */
-  caption(text: string, en?: string): number | void;
+  phone: { readonly open:boolean; readonly inCall:boolean; close():void; key(event:KeyboardEvent):void; };
+  openPhone():void;
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -46,10 +38,9 @@ const svg = (id: string) => `<svg viewBox="0 0 48 36" aria-hidden="true">${icons
 
 export function createHud(hooks: HudHooks) {
   const stars = $("heat"), health = $("health"), weapon = $("weapon"), speedo = $("speedo"), toasts = $("toasts"), hurt = $("hurt"), clock = $("clock"), money = $("cash");
-  const wheel = $("wheel"), phone = $("phone"), screen = $("phone-screen");
+  const wheel = $("wheel");
   stars.innerHTML = "<i></i>".repeat(5);
   let wheelOpen = false, wheelX = 0, wheelY = 0, pick = -1, shownWeapon = "", lastHealth = 100;
-  let phoneOpen = false, page: "home" | "contacts" | "weather" | "call" = "home", focus = 0, calling: number | undefined;
 
   /** A short notice; `cash` shows it green, for money. */
   function toast(text: string, kind?: "cash") {
@@ -82,11 +73,12 @@ export function createHud(hooks: HudHooks) {
     wheel.style.setProperty("--n", String(n));
     wheel.style.setProperty("--a", pick < 0 ? "-999deg" : `${(pick-start) / n * 360 - 180 / n}deg`);
   }
-  function openWheel(open: boolean) {
+  function openWheel(open: boolean, commit = true) {
     if (open === wheelOpen) return;
     wheelOpen = open; wheel.hidden = !open;
     const acts = hooks.actions?.();
     if (open) { pick = acts ? -1 : hooks.current(); wheelPage=Math.max(0,Math.floor(pick/pageSize)); wheelX = wheelY = 0; drawWheel(); }
+    else if (!commit) return;
     else if (acts) acts[pick]?.pick();
     else if (pick >= 0 && !hooks.weapons()[pick]?.locked) hooks.equip(pick);
   }
@@ -104,87 +96,24 @@ export function createHud(hooks: HudHooks) {
     if (next !== pick) { pick = next; drawWheel(); }
   }, { capture: true });
 
-  // Phone: home screen of apps, a contact list that calls, and a weather and time app for the day clock.
-  const apps = [
-    { id: "contacts", name: "Contacts", glyph: "☎" }, { id: "map", name: "Map", glyph: "◎" },
-    { id: "weather", name: "Weather", glyph: "☂" }, { id: "sound", name: "Sound", glyph: "♪" },
-  ];
-  const skies: [string, Weather | "auto"][] = [["Clear", "clear"], ["Cloudy", "cloudy"], ["Rain", "rain"], ["Auto", "auto"]];
-  const hours: [string, number][] = [["Morning", 8], ["Afternoon", 15], ["Sunset", 18], ["Night", 22]];
-  const stamp = (hour: number) => `${String(Math.floor(hour)).padStart(2, "0")}:${String(Math.floor(hour % 1 * 60)).padStart(2, "0")}`;
-  function items() { return [...screen.querySelectorAll<HTMLElement>("[data-go]")]; }
-  function drawPhone() {
-    const w = hooks.weather();
-    $("phone-time").textContent = stamp(w.hour);
-    if (page === "home") {
-      screen.innerHTML = `<div class="big">${stamp(w.hour)}</div><div class="date">Rio · ${weatherName[w.weather]}</div><div class="apps">${apps.map(a =>
-        `<button data-go="${a.id}"><span>${a.glyph}</span>${a.id === "sound" ? (hooks.sound() ? "Sound on" : "Sound off") : a.name}</button>`).join("")}</div>`;
-    } else if (page === "contacts") {
-      screen.innerHTML = `<h4>Contacts</h4><div class="list">${hooks.contacts.map((c, i) =>
-        `<button data-go="call:${i}"><span class="face">${c.name[0]}</span><b>${c.name}</b><small>${c.note}</small></button>`).join("")}</div>`;
-    } else if (page === "weather") {
-      screen.innerHTML = `<h4>Weather</h4><div class="now">${weatherName[w.weather]}${w.auto ? " · auto" : ""}</div><div class="grid">${skies.map(([n, v]) =>
-        `<button data-go="sky:${v}" class="${(v === "auto" ? w.auto : !w.auto && w.weather === v) ? "on" : ""}">${n}</button>`).join("")}</div>
-        <h4>Time</h4><div class="grid">${hours.map(([n, h]) => `<button data-go="hour:${h}">${n}</button>`).join("")}</div>`;
-    } else if (calling !== undefined) {
-      const c = hooks.contacts[calling];
-      screen.innerHTML = `<div class="calling"><span class="face ring">${c.name[0]}</span><b>${c.name}</b><small id="call-state">Calling…</small></div>`;
-    }
-    focus = Math.min(focus, Math.max(0, items().length - 1));
-    items().forEach((el, i) => el.classList.toggle("focus", i === focus));
-  }
-  function go(action: string) {
-    if (action === "contacts" || action === "weather") { page = action; focus = 0; }
-    else if (action === "map") { openPhone(false); hooks.openMap(); return; }
-    else if (action === "sound") hooks.toggleSound();
-    else if (action.startsWith("sky:")) hooks.setWeather(action.slice(4) as Weather | "auto");
-    else if (action.startsWith("hour:")) hooks.setHour(Number(action.slice(5)));
-    else if (action.startsWith("call:")) {
-      const index = calling = Number(action.slice(5)); page = "call"; drawPhone();
-      setTimeout(() => {
-        if (calling !== index || !phoneOpen) return;
-        const [line, en] = hooks.contacts[index].call();
-        const state = document.getElementById("call-state");
-        if (state) state.textContent = "Connected";
-        const said = hooks.caption(`${hooks.contacts[index].name}: ${line}`, en) || 0;
-        setTimeout(() => { hooks.caption(""); if (calling === index) { calling = undefined; page = "contacts"; if (phoneOpen) drawPhone(); } }, Math.max(3800, said + 400));
-      }, 1500);
-      return;
-    }
-    drawPhone();
-  }
-  function back() { if (page === "home") openPhone(false); else { page = "home"; calling = undefined; focus = 0; drawPhone(); } }
-  function openPhone(open: boolean) {
-    phoneOpen = open; phone.classList.toggle("up", open);
-    if (open) { page = "home"; focus = 0; calling = undefined; drawPhone(); if (document.pointerLockElement) document.exitPointerLock(); }
-  }
-  screen.addEventListener("click", event => { const el = (event.target as HTMLElement).closest<HTMLElement>("[data-go]"); if (el) go(el.dataset.go!); });
-
-  // Keys the HUD takes before the game sees them: Tab for the wheel, the number row and the scroll wheel for weapons, P for
-  // the phone and, while it is up, the arrows, Enter, Backspace and Esc.
+  // Capture the handset before QA, calls, and world controls see a key.
   let started = false;
   window.addEventListener("keydown", event => {
     if (document.querySelector("dialog[open]") || (event.target instanceof HTMLElement && event.target.closest("#graphics"))) return;
+    if (hooks.phone.open) {
+      if (event.code === "KeyJ" && !(document.activeElement instanceof HTMLInputElement)) return;
+      event.stopImmediatePropagation(); hooks.phone.key(event); return;
+    }
     if (!started || event.altKey || event.metaKey || event.ctrlKey) return;
     const take = () => { event.preventDefault(); event.stopImmediatePropagation(); };
     if (event.code === "Tab") { take(); if (!event.repeat) openWheel(true); return; }
     if(wheelOpen && ["ArrowLeft","ArrowRight"].includes(event.code)) {take();changeWheelPage(event.code==="ArrowLeft"?-1:1);return;}
-    if (/^Digit[0-9]$/.test(event.code) && !phoneOpen && !wheelOpen) { const i = Number(event.code.slice(5)) || 10; if (hooks.weapons()[i] && !hooks.weapons()[i].locked) hooks.equip(i); return; }
-    if (event.code === "KeyP") { take(); if (!event.repeat && !hooks.campaignPhone?.()) openPhone(!phoneOpen); return; }
-    if (!phoneOpen) return;
-    const list = items(), cols = page === "home" || page === "weather" ? 2 : 1;
-    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Backspace", "Escape"].includes(event.code)) take(); else return;
-    if (event.code === "Escape") openPhone(false);
-    else if (event.code === "Backspace") back();
-    else if (event.code === "Enter") { if (list[focus]) go(list[focus].dataset.go!); }
-    else {
-      const step = { ArrowUp: -cols, ArrowDown: cols, ArrowLeft: -1, ArrowRight: 1 }[event.code]!;
-      focus = (focus + step + list.length) % Math.max(1, list.length); list.forEach((el, i) => el.classList.toggle("focus", i === focus));
-    }
+    if (/^Digit[0-9]$/.test(event.code) && !wheelOpen) { const i = Number(event.code.slice(5)) || 10; if (hooks.weapons()[i] && !hooks.weapons()[i].locked) hooks.equip(i); return; }
+    if (event.code === "KeyP") { take(); if (!event.repeat) { openWheel(false,false); hooks.openPhone(); } }
   }, { capture: true });
   window.addEventListener("keyup", event => { if (event.code === "Tab") openWheel(false); }, { capture: true });
   window.addEventListener("wheel", event => {
-    if (!started || phoneOpen || !event.deltaY) return;
+    if (!started || hooks.phone.open || !event.deltaY) return;
     if(wheelOpen){changeWheelPage(Math.sign(event.deltaY));return;}
     if(!document.pointerLockElement)return;
     const list = hooks.weapons(), n = list.length;
@@ -198,10 +127,10 @@ export function createHud(hooks: HudHooks) {
     toast,
     /** Time slows while the wheel is open. */
     get slow() { return wheelOpen ? 0.25 : 1; },
-    get inCall() { return phoneOpen && calling!==undefined; },
-    get busy() { return wheelOpen || phoneOpen; },
+    get inCall() { return hooks.phone.inCall; },
+    get busy() { return wheelOpen || hooks.phone.open; },
     start() { started = true; },
-    close() { openWheel(false); openPhone(false); },
+    close() { openWheel(false); hooks.phone.close(); },
     /** Heat strip: lit stars, flashing while they search. */
     heat(count: number, searching: boolean) {
       [...stars.children].forEach((star, i) => star.classList.toggle("on", i < count));
@@ -227,7 +156,7 @@ export function createHud(hooks: HudHooks) {
     },
     /** Speed, gear and nitro while driving; nothing on foot. */
     speed(kmh: number | undefined, gear: string, nitro: number) {
-      speedo.hidden = kmh === undefined || phoneOpen;
+      speedo.hidden = kmh === undefined || hooks.phone.open;
       if (kmh === undefined) return;
       speedo.style.setProperty("--v", String(Math.min(1, kmh / 320)));
       speedo.style.setProperty("--nos", String(nitro));
@@ -235,8 +164,7 @@ export function createHud(hooks: HudHooks) {
       speedo.querySelector("i")!.textContent = gear;
     },
     clock(hour: number, weather: Weather) {
-      clock.textContent = `${stamp(hour)} · ${weatherName[weather]}`;
-      if (phoneOpen) $("phone-time").textContent = stamp(hour);
+      clock.textContent = `${phoneTime(hour)} · ${weatherName[weather]}`;
     },
   };
 }
