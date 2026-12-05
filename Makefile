@@ -413,3 +413,15 @@ check-prologue-door-art:
 check-ending-likeness: OUT = test-results/ending-likeness
 check-ending-likeness:
 	python3 scripts/check-ending-likeness.py "$(OUT)" $(ARGS)
+
+.PHONY: check-phone check-campaign-phone check-campaign-ride check-opening-drivers playtest-walk
+check-phone: OUT = artifacts/phone
+check-phone:
+	node scripts/check-phone.mjs "$(BASE)" "$(OUT)"
+
+check-campaign-phone check-campaign-ride check-opening-drivers:
+	node scripts/$@.mjs "$(BASE)"
+
+playtest-walk: OUT = test-results/playtest-walk
+playtest-walk:
+	node scripts/playtest-walk.mjs "$(BASE)" "$(or $(ROUTE),money)" "$(OUT)" $(ARGS)

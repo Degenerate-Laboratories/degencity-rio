@@ -19,9 +19,15 @@ export interface CampaignState {
   decisions?: Record<string,string>;
   notes?: Record<string,string>;
   messages?: Record<string,{who:string;subject:string;lines:string[]}>;
+  phone?: PhoneSave;
   bikePlace?: {x:number;z:number;yaw:number};
   lastPlace?: Place & {yaw:number};
 }
+export type PhoneText = {
+  order:number; text:string; kind:"sent"|"text"|"voice"|"missed"|"note"; title?:string; source?:string; read?:boolean;
+  reply?:{text:string; at:number};
+};
+export type PhoneSave = {order:number;threads:Record<string,PhoneText[]>;sources:Record<string,string>;waypoint?:Place};
 export interface CampaignContext {
   state: CampaignState;
   readonly filmHour?:number;
