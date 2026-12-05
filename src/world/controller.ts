@@ -15,6 +15,8 @@ export interface ControllerState {
   carHeading: number;
   canEnter: boolean;
   canExit: boolean;
+  /** Driving: the cruise / auto-pilot speed hold is engaged. */
+  cruise: boolean;
 }
 
 /**
@@ -27,13 +29,15 @@ export interface RaceCar {
   update(dt: number, blocked: (x: number, z: number, radius: number) => boolean, ground: (x: number, z: number, from?: number) => number): void;
   readonly footprint?:{width:number;length:number;height?:number};
   readonly pose: { x: number; y: number; z: number; yaw: number; vx: number; vz: number; forwardSpeed: number };
+  /** Crash shock, 0 (calm) → 1 (hard impact); spikes on a collision and decays. */
+  readonly trauma?: number;
 }
 
 const step = 1 / 90;
 const personRadius = 0.29;
 const keysUsed = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
-  "ShiftLeft", "ShiftRight", "Space", "KeyE", "KeyC", "KeyV",
+  "ShiftLeft", "ShiftRight", "Space", "KeyE", "KeyC", "KeyT",
 ]);
 
 function typingTarget(target: EventTarget | null) {
@@ -69,13 +73,13 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   let swimEye = eyeY; // where a swimmer's eyes are heading: up with buoyancy, down when diving
   const footLevel = () => eyeY - 1.65;
   let cameraYaw = foot.yaw;
-  let active = true, driving = false, crouched = false, frontView = false;
+  let active = true, driving = false, crouched = false, frontView = false, cruise = false, cruiseTarget = 0;
   const bigRig = () => (raceCar?.footprint?.length ?? 4.5) >= 6 || (raceCar?.footprint?.height ?? 1.45) >= 2.4;
   let accumulator = 0;
   let drag: number | null = null;
   let dragX = 0, dragY = 0;
   const state: ControllerState = {
-    mode: "foot", x: foot.x, z: foot.z, heading: foot.yaw, carX: car.x, carZ: car.z, carHeading: car.yaw, speedKmh: 0, canEnter: false, canExit: false,
+    mode: "foot", x: foot.x, z: foot.z, heading: foot.yaw, carX: car.x, carZ: car.z, carHeading: car.yaw, speedKmh: 0, canEnter: false, canExit: false, cruise: false,
   };
 
   function canStand(x: number, z: number) {
@@ -154,7 +158,13 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     keys.add(event.code);
     if (!event.repeat && event.code === "KeyE") interact();
     if (!event.repeat && event.code === "KeyC" && !driving) crouched = !crouched;
-    if (!event.repeat && event.code === "KeyV" && driving) frontView = !frontView;
+    if (!event.repeat && event.code === "KeyT" && driving) frontView = !frontView;   // camera view (was V; V now marks playtest steps)
+    // Cruise / auto-pilot: C holds the current speed while driving (crouch toggle on foot stays on line above).
+    if (!event.repeat && event.code === "KeyC" && driving) {
+      cruise = !cruise;
+      if (cruise && (raceCar?.pose.forwardSpeed ?? 1) < -0.3) cruise = false;   // don't hold a speed while reversing — it would drive forward into the target
+      cruiseTarget = cruise ? Math.hypot(car.vx, car.vz) : 0;
+    }
   }
   window.addEventListener("keydown", keydown, options);
   window.addEventListener("keyup", event => keys.delete(event.code), options);
@@ -230,9 +240,23 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     const horizontal = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
     if (driving) {
       const steer = Math.max(-1, Math.min(1, horizontal + rightArrow - leftArrow));
-      if (raceCar) raceCar.drive(driver ?? { throttle: +forward, brake: +reverse, steer, handbrake: +keys.has("Space"), nos: +(keys.has("ShiftLeft") || keys.has("ShiftRight")) });
-      else stepCar(car, {forward, reverse, steer, handbrake: keys.has("Space")}, road, step);
+      let throttle = +forward, brake = +reverse;
+      // Cruise / auto-pilot: hold the target speed. Braking or the handbrake disengages it; holding W bumps the target
+      // up to the new speed. A scripted driver override bypasses it entirely.
+      if (cruise && !driver) {
+        // A hard crash drops it too, so the car doesn't power itself back into the wreck it just hit.
+        if (reverse || keys.has("Space") || (raceCar?.trauma ?? 0) > 0.35 || (raceCar?.pose.forwardSpeed ?? 1) < -0.3) cruise = false;
+        else {
+          const speed = Math.hypot(car.vx, car.vz);
+          if (forward) { throttle = 1; cruiseTarget = Math.max(cruiseTarget, speed); }
+          else throttle = Math.max(0, Math.min(1, (cruiseTarget - speed) * 0.3));
+          brake = 0;
+        }
+      }
+      if (raceCar) raceCar.drive(driver ?? { throttle, brake, steer, handbrake: +keys.has("Space"), nos: +(keys.has("ShiftLeft") || keys.has("ShiftRight")) });
+      else stepCar(car, {forward: throttle > 0.01, reverse: brake > 0.01, steer, handbrake: keys.has("Space")}, road, step);
     } else {
+      cruise = false;
       foot.yaw += (rightArrow - leftArrow) * step * 1.85 / magnification;
       walk(Number(forward) - Number(reverse), horizontal);
     }
@@ -258,6 +282,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     state.carZ = car.z;
     state.carHeading = car.yaw;
     state.speedKmh = driving ? Math.hypot(car.vx, car.vz) * 3.6 : 0;
+    state.cruise = cruise;
     state.canEnter = !driving && (canEnterCar() || !!fleet?.find(foot.x,surface.groundHeight(foot.x,foot.z,footLevel()),foot.z));
     state.canExit = driving && !!exitPosition();
     const blend = dt === 0 ? 1 : 1 - Math.exp(-dt * 10);

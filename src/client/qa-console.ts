@@ -98,7 +98,7 @@ function usedCodes():string[] {
   } catch {return [];}
 }
 
-async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object) {
+async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object,spawn?:(type:string)=>boolean,action?:(name:string)=>boolean) {
   const normalized=code.trim().toUpperCase().replace(/\s+/g," ").replace(/^([A-Z]+)[\s-]+(\d{1,2})$/, "$1$2");
   const bytes=new TextEncoder().encode(normalized);
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
@@ -106,12 +106,24 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object)
   if(!id)return false;
   if(id==="helicopter"){
     if(!await fly())throw new Error("Press Play, then enter the helicopter code.");
-    try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
+    try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
+    return true;
+  }
+  if(id.startsWith("spawn:")){
+    // A fresh car or bike at Léo's position, and he is now driving it. No save change: it is a live in-world action.
+    if(!spawn||!spawn(id.slice(6)))throw new Error("Press Play, then enter a spawn code.");
+    try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
+    return true;
+  }
+  if(id.startsWith("action:")){
+    // A live in-world sound or effect fired on demand (no save change), e.g. the distant night gunfire.
+    if(!action||!action(id.slice(7)))throw new Error("Press Play, then enter this code.");
+    try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
     return true;
   }
   let pending:object;
   if(id==="playtest"){
-    try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
+    try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
     restartPlaytest();return true;
   }
   if(id==="travel-assist"||id==="quest-replay"||id==="god"){
@@ -123,7 +135,7 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object)
     const next=qaCheckpoint(id,old);if(!next)return false;
     pending={save:next,keepHistory:id==="cash"||id==="late"||id.startsWith("weapon:")};
   }
-  try {localStorage.setItem(historyKey,JSON.stringify([...new Set([...usedCodes(),normalized])]));} catch {}
+  try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
   go(pending);
   return true;
 }
@@ -142,9 +154,9 @@ function go(pending:object){
 }
 /** Runs a code as if it were typed into the console. False when it is not a code. It may reload the page. */
 export let runCode:(code:string)=>Promise<boolean>=async()=>false;
-export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object,apply?:(save?:object)=>boolean){
+export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<boolean>,snapshot:()=>object,apply?:(save?:object)=>boolean,spawn?:(type:string)=>boolean,action?:(name:string)=>boolean){
   applyNow=apply;
-  runCode=code=>command(code,fly,snapshot);
+  runCode=code=>command(code,fly,snapshot,spawn,action);
   // Dev review links: ?review=<test start id> (see testStarts / qaCheckpoint) opens that point in a playtest session.
   // ponytail: one reload into the test save; the param is dropped so a refresh keeps playing instead of restarting.
   const review=import.meta.env.DEV?new URLSearchParams(location.search).get("review"):null;
@@ -160,7 +172,7 @@ export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<bo
   dialog.addEventListener("close",close);
   form.addEventListener("submit",async event=>{
     event.preventDefault();go.disabled=true;
-    try{if(await command(field.value,fly,snapshot)){dialog.close();return;}result.textContent="Code not recognized.";}
+    try{if(await command(field.value,fly,snapshot,spawn,action)){dialog.close();return;}result.textContent="Code not recognized.";}
     catch(error){result.textContent=error instanceof Error&&error.message.startsWith("Press Play")?error.message:"Local test codes require HTTPS or localhost and browser storage.";}
     finally{go.disabled=false;field.select();}
   });

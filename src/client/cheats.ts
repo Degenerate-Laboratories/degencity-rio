@@ -57,7 +57,9 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
   ]},
   {name:"Tools",about:"Change the pace, try a helicopter or return to your regular game.",items:[
     {code:"playtest",label:"Start at dawn with Space to advance"},
-    {code:"toolazytodrive",label:"Press Space to skip the drive, nothing else"},
+    {code:"toolazytodrive",label:"Press Space (Enter at the wheel) to skip the drive, nothing else"},
+    {code:"carshop",label:"Open the car shop and spawn a car"},
+    {code:"ehtiro",label:"Hear the distant night gunfire now"},
     {code:"godmode",label:"Every weapon, unlimited ammo, no damage"},
     {code:"replaygod",label:"Replay any mission or ending"},
     {code:"heli1",label:"Board a helicopter here"},

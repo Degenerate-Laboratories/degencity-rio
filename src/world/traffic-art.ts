@@ -3,6 +3,7 @@ import {
   Object3D,PlaneGeometry,Quaternion,Sphere,SphereGeometry,SRGBColorSpace,Vector3,type BufferGeometry,type Material,
 } from "three";
 import {dimensions,prepared,responders,type BodyType,type TrafficPose} from "./traffic-fleet";
+import {proceduralModels} from "../gyms/driving/car-geometry";
 import {CastPerson} from "../client/cast-person";
 import {trafficModel} from "./traffic-model";
 
@@ -40,9 +41,10 @@ export function createTrafficArt(max:number) {
   const taxiLamp=new MeshStandardMaterial({color:0xf6d893,roughness:.36});
   const frontLamp=new MeshStandardMaterial({color:0xe6e5d7,emissive:0xfff0d3,emissiveIntensity:.29,roughness:.17});
   const stopLamp=new MeshBasicMaterial({color:0xff4027,toneMapped:false});
+  const reverseLamp=new MeshBasicMaterial({color:0xf4f6ff,toneMapped:false});
   const amber=new MeshBasicMaterial({color:0xffb036,toneMapped:false});
   const beacons=[new MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),new MeshBasicMaterial({color:0x2f6bff,toneMapped:false})];
-  ownedMaterials.push(paint,window,navy,taxiLamp,frontLamp,stopLamp,amber,shadow,...beacons);
+  ownedMaterials.push(paint,window,navy,taxiLamp,frontLamp,stopLamp,reverseLamp,amber,shadow,...beacons);
   let disposed=false;
 
   function batch(name:string,geo:BufferGeometry,mat:Material,at:Matrix4,filter:Batch["filter"],tint=false,wheel?:Vector3,front=false) {
@@ -72,6 +74,16 @@ export function createTrafficArt(max:number) {
     // A responding vehicle's roof beacons light in turn while it is on a call.
     if(responders.includes(kind))for(const [i,sign] of [-1,1].entries())
       batch(kind+" beacon",box,beacons[i],local(sign*width*.22,dimensions[kind].height+.07,length*.08,width*.3,.13,.2),v=>accepts(v)&&v.flash===i+1);
+    // Code-modelled bodies carry their own head/tail lamps, but their brake + reverse lamps must react to the driver.
+    // Traffic space: the body faces +Z, so the tail is at −Z; the tail bar sits at y≈0.6.
+    if(proceduralModels.has(kind)){
+      // Proud of the tail (the body rear sits at −length/2): the bright bar reads over the dark resting tail.
+      const tailZ=-(length/2+0.06);
+      batch(kind+" stop lamp",box,stopLamp,local(0,.6,tailZ,width*.56,.11,.05),v=>accepts(v)&&v.braking);
+      for(const sign of [-1,1])
+        batch(kind+" reverse lamp",box,reverseLamp,local(sign*width*.2,.49,tailZ,.13,.07,.05),v=>accepts(v)&&!!v.reversing);
+      continue;
+    }
     // Prepared bodies carry their own lamps.
     if(prepared(kind))continue;
     const lampY=bike?.93:bus?.86:van?.72:.57;
