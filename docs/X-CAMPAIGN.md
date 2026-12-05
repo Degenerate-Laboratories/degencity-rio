@@ -21,6 +21,10 @@ One thread a day, mid-afternoon Brasília, recap first so the later threads have
 | Mon 8 Dec | `the-police-follow-you-in` | venus-follow.mp4 | Walk-in venues |
 | Tue 9 Dec | `saved-in-your-browser` | map-venues.mp4 | Soft account and fast travel |
 | later | `ten-runners-at-lapa`, `rio-cast-body-damage`, `combat-frame-pacing` | (need media) | Combat gym drafts, now behind the city work |
+| unscheduled | `one-deadline-three-leads` | campaign-visor.jpg | Campaign overview and the move to solo |
+| unscheduled | `faces-in-santa-marta` | santa-marta-balcony-call.jpg | The prologue and recorded dialogue in the engine |
+| unscheduled | `five-endings-in-the-city` | marina-ending-yacht.jpg | The endings move onto the playable map |
+| unscheduled | `walking-five-endings` | playtest-helicopter-checkpoint.jpg | Jump codes, checklist and headless walks |
 
 Rules carried from the drops file: each post is one paragraph (no line breaks), no `word.word` outside real links,
 links count as 23 characters, #opengamejam on the lead post. Every thread is a draft until the owner approves it.
