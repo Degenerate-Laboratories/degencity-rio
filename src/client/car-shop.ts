@@ -15,7 +15,7 @@ const carOf = (id: string) => cars.find(c => c.id === id)!;
 
 export interface CarShopHooks {
   /** Drop the chosen model at the player and seat them in it, painted `paint`. True when it spawned. */
-  spawn(model: string, paint: number): boolean;
+  spawn(model: string, paint: number, look?: CarLook): boolean;
   /** Freeze the player's controls while the menu is up, and restore them on close. */
   setPaused(paused: boolean): void;
 }
@@ -99,6 +99,7 @@ export function createCarShop(hooks: CarShopHooks) {
         chip("acc", a.flag, a.label, parts.has(a.flag), a.price ? reais(a.price) : "free")).join("")}</div></div>` : ""}
       <div class="total"><span>Total</span><b>${reais(price())}</b></div>
       <button data-act="buy" class="buy">Buy &amp; Spawn</button>
+      <button data-act="spin" class="spin">${auto ? "⟳ Auto-spin: on" : "✋ Manual — drag to turn"}</button>
       <small>Price is a quote — nothing is charged · drag the car to spin · Esc closes</small>`;
   }
 
@@ -106,7 +107,8 @@ export function createCarShop(hooks: CarShopHooks) {
     const b = (event.target as HTMLElement).closest<HTMLElement>("[data-act]");
     if (!b) return;
     const act = b.dataset.act, val = b.dataset.val;
-    if (act === "buy") { hooks.spawn(model, paint); open(false); return; }
+    if (act === "buy") { hooks.spawn(model, paint, look()); open(false); return; }
+    if (act === "spin") { auto = !auto; draw(); opts.querySelector<HTMLElement>('[data-act="spin"]')?.focus(); return; }
     switch (act) {
       case "back": step = step === "custom" ? "model" : "class"; break;
       case "class": cls = val!; reset(classOf(val!).models[0]); step = "model"; break;
@@ -184,7 +186,7 @@ export function createCarShop(hooks: CarShopHooks) {
     requestAnimationFrame(frame);
   }
 
-  canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); if (auto) { auto = false; draw(); } });
   canvas.addEventListener("pointermove", e => { if (dragging) { spin += (e.clientX - lastX) * 0.01; lastX = e.clientX; } });
   canvas.addEventListener("pointerup", e => { dragging = false; try { canvas.releasePointerCapture(e.pointerId); } catch { /* */ } });
 

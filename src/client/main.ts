@@ -3,6 +3,8 @@ import {raidRecovery,RaidStage} from "../campaign/raid-checkpoint";
 import {aurelioBar,nearBoteco} from "../campaign/rival-places";
 import {kerbParking,rivalParking} from "../campaign/motorcycle-parking";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
+import {reviewPlane} from "./review-plane";
+import {loadPilotPlane} from "./flybaby";
 import {inBabilonia} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
@@ -84,6 +86,8 @@ import {deliveryReplies,garageReplies,hotlineReply,lawyerReplies,taxiReply,voice
 import {createCitySound} from "./city-sound";
 import {createDialogueVoice} from "./dialogue-voice";
 import {createTrafficSound} from "./traffic-sound";
+import {createTrafficDebug} from "./traffic-debug";
+import {createSpeedRush} from "./speed-rush";
 import {cityOutput,unlockAudio} from "./audio-context";
 import {createChopper} from "./chopper";
 import {createStory,type Story,type StoryWorld} from "../story";
@@ -326,6 +330,8 @@ let prevCruise=false; // to toast when the C cruise/auto-pilot hold flips
 let graphics:ReturnType<typeof createGraphicsPanel>|undefined;
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
 let fleet:ReturnType<typeof createCityFleet>|undefined;
+let trafficDebug:ReturnType<typeof createTrafficDebug>|undefined;
+let speedRush:ReturnType<typeof createSpeedRush>|undefined;
 let player:CastPerson|undefined;
 const playerHit=new T.Vector3(),playerDirection=new T.Vector3(),aimDirection=new T.Vector3();
 let castRenderer:Awaited<ReturnType<typeof createCastRenderer>>;
@@ -506,7 +512,7 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
   for(const {ped,bark} of street.barks.splice(0))citySound.shout(ped,bark,region.sandAt(ped.x,ped.z)>.3?"beach":"street");
 }
 
-let flight:ReturnType<typeof reviewHelicopter>|undefined;
+let flight:{update(dt:number):{x:number;z:number};dispose():void}|undefined;
 let qaOpen=false;
 async function flyReview(){
   if(!ready||!started)return false;
@@ -531,11 +537,34 @@ async function flyReview(){
   });
   return true;
 }
+async function flyPlane(){
+  if(!ready||!started)return false;
+  if(flight)return true;
+  const model=await loadPilotPlane();
+  if(map.open)resume();
+  controller.setActive(false);
+  const hidden=camera.children.filter(o=>o.visible&&!(o instanceof T.Light));
+  hidden.forEach(o=>o.visible=false);
+  const hudHidden=el("hud").hidden;
+  el("hud").hidden=true;
+  flight=reviewPlane(scene,camera,model,controller.state,
+    (x,z)=>Math.max(groundHeightAt(x,z),region.flightFloor(x,z),compoundRoof(x,z)??-Infinity),(x,z,yaw)=>{
+    if(story?.watching||missionShot||missions?.busy||controller.state.mode==="drive")return false;
+    if(region.isOcean(x,z)||!details.surface.canMove(x,z,.7,false)||compoundBlocks(x,z,.7)||missions?.blocks(x,z,.7))return false;
+    controller.carryPassenger({x,z,y:groundHeightAt(x,z)},yaw);return true;
+  },()=>{
+    flight?.dispose();flight=undefined;
+    hidden.forEach(o=>o.visible=true);el("hud").hidden=hudHidden;
+    controller.setActive(!story?.watching&&!missions?.busy&&!missionShot);
+    track(controller.state.x,controller.state.z);canvas.focus();last=0;
+  });
+  return true;
+}
 // The car shop (opened by the `carshop` QA code): configure a procedural car on a turntable, then spawn it.
 const carShop=createCarShop({
-  spawn:(model,paintColor)=>{
+  spawn:(model,paintColor,look)=>{
     if(!started||!fleet)return false;
-    const s=controller.state,ok=fleet.spawn(model,{x:s.x,y:groundHeightAt(s.x,s.z),z:s.z,yaw:s.heading});
+    const s=controller.state,ok=fleet.spawn(model,{x:s.x,y:groundHeightAt(s.x,s.z),z:s.z,yaw:s.heading},look);
     if(ok){const skin=fleet.current.skin;if(skin)skin.paint=paintColor;controller.ride();}
     return ok;
   },
@@ -571,6 +600,8 @@ const openCheats=installQAConsole(()=>{
   if(!started)return false;
   if(name==="gunfire"){nightGunfire.fire();return true;}
   if(name==="carshop"){carShop.open(true);return true;}
+  if(name==="saidafrente"){const on=traffic.clearTheWay();hudView.toast(on?"Sai da frente! Road ahead clears":"Traffic back to normal");return true;}
+  if(name==="flybaby"){void flyPlane();return true;}
   return false;
 });
 /** Puts a campaign save in place of the running one, without a page load. False when the game is not in the campaign. */
@@ -690,7 +721,9 @@ function frame(time: number) {
   if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
-  details.update(dt);publicWalkers.update(dt,x,z);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
+  const camE=camera.matrixWorld.elements,camL=Math.hypot(camE[8],camE[10])||1,focusSpeed=(focus as {speedKmh?:number}).speedKmh??0;
+  speedRush?.update(focusSpeed);
+  details.update(dt);publicWalkers.update(dt,x,z,-camE[8]/camL,-camE[10]/camL,focusSpeed);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);missions?.roadUsers(roadUsers);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
@@ -722,6 +755,7 @@ function frame(time: number) {
   citySound.sirens(heat?.unitList??[]);citySound.rotor(save.campaign?.flags.convoyRiding?camera.position:chopper?.position);
   trafficSound?.update(dt,traffic.near(camera.position.x,camera.position.z,150),{x:camera.position.x,z:camera.position.z,yaw:Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0])},!ambience.enabled||map.open);
   if(time-lastHud>150 || lastHud<0) {hud(time);lastHud=time;}
+  trafficDebug?.update(time);
   worldTime+=dt;aqueduct.update(worldTime);harbour.update(worldTime,x,z);
   lighting.follow(camera,time);
   canvas.dataset.ocean=ocean.update(dt,camera);
@@ -1072,7 +1106,7 @@ async function boot() {
     gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&(!!fleet?.current.skin&&!fleet.current.personal),health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.hide()??false,saved:keep,look:()=>save.look||"leo",camera});
   jobs.armaria=venues.spots.gun;jobs.paint=venues.spots.paint;jobs.dress();
   const start=region.spawn("lapa");details.stream(start.x,start.z);
-  traffic=createTraffic(region,{groundHeight:details.surface.groundHeight,canMove:(x,z,r,d)=>!aircraftStandOccupied(save.campaign,x,z)&&details.surface.canMove(x,z,r,d)},start,region.car("lapa"));scene.add(traffic.group);
+  traffic=createTraffic(region,{groundHeight:details.surface.groundHeight,canMove:(x,z,r,d)=>!aircraftStandOccupied(save.campaign,x,z)&&details.surface.canMove(x,z,r,d)},start,region.car("lapa"));scene.add(traffic.group);trafficDebug=createTrafficDebug(traffic);speedRush??=createSpeedRush();
   // The city car is one of the driving gym's race cars on real physics: /?car=<id> picks which, /?car=hatch keeps
   // the original hatchback with no physics world, street life, gun or heat.
   const wanted=new URLSearchParams(location.search).get("car")??"trovao",raceId=wanted==="hatch"?(campaign?"trovao":null):wanted;
@@ -1266,6 +1300,6 @@ window.addEventListener("pagehide",e => {
   if (e.persisted) return;
   encounters.clear();story?.dispose();missions?.dispose();pillion?.clear();
   streetLights?.dispose();
-  void renderer?.setAnimationLoop(null); flight?.dispose();controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
+  void renderer?.setAnimationLoop(null); flight?.dispose();controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); speedRush?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
   if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); music.dispose();ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();
 });

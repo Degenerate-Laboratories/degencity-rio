@@ -65,7 +65,7 @@ async function surfaces(url:string,turn:Matrix4) {
   scene.traverse(n=>{const m=n as Mesh<BufferGeometry,MeshStandardMaterial>;if(m.isMesh)m.geometry.dispose();});
   return parts;
 }
-// A code-modelled motorbike (the Braba): build the shop's bike group and bucket its meshes like a prepared body — the
+// A code-modelled motorbike (the Cavalaque): build the shop's bike group and bucket its meshes like a prepared body — the
 // `paint_*` material becomes paintable coachwork, the rest bakes its colour into trim. Its two wheels are part of the
 // frame, so there are no separate spinning wheels (no pivots).
 async function proceduralBikeParts(kind:BodyType):Promise<ModelPart[]> {

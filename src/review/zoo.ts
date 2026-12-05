@@ -41,7 +41,7 @@ const proceduralVehicles = cars.filter((spec) => proceduralModels.has(spec.model
 
 /** Assemble a procedural vehicle into one Group the zoo can frame and measure like a loaded model
  *  (body + cloned wheels per axle — the same recipe the car shop preview uses). */
-function buildProceduralVehicle(spec: CarSpec): Group {
+function buildProceduralVehicle(spec: CarSpec): { group: Group; setBrake?: (on: boolean) => void } {
   const group = new Group();
   const kit = buildProceduralCar(spec);
   const design = designOf(spec.model) ?? JAGUAR;
@@ -52,7 +52,7 @@ function buildProceduralVehicle(spec: CarSpec): Group {
     wheel.position.set(side * halfTrack, r, z);
     group.add(wheel);
   }
-  return group;
+  return { group, setBrake: (kit as { setBrake?: (on: boolean) => void }).setBrake };
 }
 
 const views = {
@@ -217,6 +217,13 @@ export function mountZoo(container: HTMLElement): () => void {
                 `<button type="button" data-zoo-damage="${percent}">${state}</button>`).join("")}
             </div>
           </div>
+          <div class="copa-zoo-wear" data-zoo-brake hidden>
+            <div class="copa-zoo-wear-heading"><span>Tail lamps</span><output data-zoo-brake-state>Running</output></div>
+            <div class="copa-zoo-presets" role="group" aria-label="Tail lamp state">
+              <button type="button" data-zoo-brake-set="0" aria-pressed="true">Running</button>
+              <button type="button" data-zoo-brake-set="1" aria-pressed="false">Braking</button>
+            </div>
+          </div>
           <div class="copa-zoo-engine" data-zoo-engine hidden></div>
         </div>
       </aside>
@@ -237,6 +244,15 @@ export function mountZoo(container: HTMLElement): () => void {
   const retry = container.querySelector<HTMLButtonElement>("[data-zoo-retry]")!;
   const wear = container.querySelector<HTMLElement>("[data-zoo-wear]")!;
   const engineHost = container.querySelector<HTMLElement>("[data-zoo-engine]")!;
+  const brakePanel = container.querySelector<HTMLElement>("[data-zoo-brake]")!;
+  const brakeState = container.querySelector<HTMLElement>("[data-zoo-brake-state]")!;
+  let setBrake: ((on: boolean) => void) | undefined;
+  const applyBrake = (on: boolean) => {
+    setBrake?.(on);
+    brakeState.textContent = on ? "Braking" : "Running";
+    brakePanel.querySelectorAll<HTMLButtonElement>("[data-zoo-brake-set]").forEach((b) =>
+      b.setAttribute("aria-pressed", String((b.dataset.zooBrakeSet === "1") === on)));
+  };
   const slider = container.querySelector<HTMLInputElement>("#copa-zoo-damage")!;
   const damageOutput = container.querySelector<HTMLOutputElement>("[data-zoo-damage-state]")!;
   const measurements = ["width", "height", "depth"].map((dimension) =>
@@ -268,6 +284,8 @@ export function mountZoo(container: HTMLElement): () => void {
   const size = new Vector3();
   const listeners = new AbortController();
   const { signal } = listeners;
+  brakePanel.querySelectorAll<HTMLButtonElement>("[data-zoo-brake-set]").forEach((b) =>
+    b.addEventListener("click", () => applyBrake(b.dataset.zooBrakeSet === "1"), { signal }));
   const engineBench = createEngineBench(engineHost, signal);
   let model: Group | undefined;
   let renderer: Renderer | undefined;
@@ -373,6 +391,8 @@ export function mountZoo(container: HTMLElement): () => void {
 
   function resetStage() {
     const request = ++currentLoad;
+    setBrake = undefined;
+    brakePanel.hidden = true;
     if (model) {
       scene.remove(model);
       disposeObjects(model);
@@ -566,7 +586,11 @@ export function mountZoo(container: HTMLElement): () => void {
       button.setAttribute("aria-pressed", String(button.dataset.zooProc === spec.id));
     });
     try {
-      adoptModel(buildProceduralVehicle(spec), request);
+      const built = buildProceduralVehicle(spec);
+      setBrake = built.setBrake;
+      brakePanel.hidden = !setBrake;
+      applyBrake(false);
+      adoptModel(built.group, request);
     } catch (error) {
       console.error("Procedural vehicle failed to build", error);
       rejectModel("The procedural vehicle could not be built.", request);

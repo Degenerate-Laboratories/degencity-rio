@@ -4,17 +4,18 @@
 import type { PartFlags } from "../gyms/driving/car-geometry";
 import type { WheelStyle } from "../gyms/driving/procedural-car";
 
-export const SHOP_MODELS = ["jaguar", "garra", "copa", "rua", "barca", "perua", "tupa"] as const;
+export const SHOP_MODELS = ["jaguar", "imperial", "garra", "copa", "rua", "ninho", "barca", "perua", "cavalaque", "sombra"] as const;
 export type ShopModel = typeof SHOP_MODELS[number];
 
 /** Wizard step 1: pick a class, then a model inside it. One template per class today; more models slot in here. */
 export const CLASSES: { id: string; label: string; models: ShopModel[] }[] = [
   { id: "van", label: "Van", models: ["perua"] },
-  { id: "bike", label: "Bike", models: ["tupa"] },
+  { id: "bike", label: "Bike", models: ["cavalaque", "sombra"] },
   { id: "sedan", label: "Sedan", models: ["barca"] },
-  { id: "hatch", label: "Hatch", models: ["rua"] },
+  { id: "hatch", label: "Hatch", models: ["rua", "ninho"] },
   { id: "coupe", label: "Coupé", models: ["copa"] },
   { id: "muscle", label: "Muscle", models: ["garra"] },
+  { id: "brake", label: "Shooting brake", models: ["imperial"] },
   { id: "gt", label: "GT", models: ["jaguar"] },
 ];
 
@@ -34,8 +35,11 @@ export const ACCESSORIES: { flag: keyof PartFlags; label: string; price: number 
   { flag: "wipers", label: "Wipers", price: 120 },
 ];
 
-/** Rim styles (car-geometry builds both). */
+/** Rim styles (procedural-car builds them). */
 export const WHEELS: { id: WheelStyle; label: string; price: number }[] = [
+  { id: "mesh", label: "Multi-spoke alloy", price: 3200 },
+  { id: "turbine", label: "Turbine blades", price: 3800 },
+  { id: "split", label: "Bronze twin-spoke", price: 3500 },
   { id: "star", label: "Deep-dish star", price: 2400 },
   { id: "stock", label: "Steel hubcap", price: 0 },
 ];
@@ -52,11 +56,15 @@ const ALL = ACCESSORIES.map(a => a.flag);
 /** Base price + the accessory flags each model is allowed to wear. */
 export const MODEL_INFO: Record<ShopModel, { basePrice: number; parts: (keyof PartFlags)[] }> = {
   jaguar: { basePrice: 42000, parts: ALL },
+  imperial: { basePrice: 36000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "lowerGrille", "mirrors", "roofPanel", "sharkFin", "exhaust", "rearSpoiler"] },
   garra: { basePrice: 38000, parts: ALL },
   copa: { basePrice: 28000, parts: ALL },
   rua: { basePrice: 16000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin", "exhaust"] },
+  ninho: { basePrice: 14000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin"] },
   barca: { basePrice: 22000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "lowerGrille", "mirrors", "roofPanel", "exhaust", "sharkFin"] },
   perua: { basePrice: 26000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin"] },
-  // The Braba is a bike: no car accessories (its own kit comes later). Paint + tail-lamp colour still apply.
-  tupa: { basePrice: 24000, parts: [] },
+  // The Cavalaque is a bike: no car accessories (its own kit comes later). Paint + tail-lamp colour still apply.
+  cavalaque: { basePrice: 24000, parts: [] },
+  // The Sombra: a naked muscle cruiser, same story (paint + tail-lamp only).
+  sombra: { basePrice: 27000, parts: [] },
 };
