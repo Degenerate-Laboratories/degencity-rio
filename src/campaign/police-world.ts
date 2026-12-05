@@ -1,5 +1,6 @@
 import {raidSquad} from "./raid-squad";
 import {raidRun} from "./raid-run";
+import {raidPickup,raidTank} from "./raid-art";
 import {helipadScene,onHelipad} from "./helipad";
 import {RaidStage} from "./raid-checkpoint";
 import * as T from "three/webgpu";
@@ -76,32 +77,24 @@ function rallyStage(){
 type VehicleKind="sound"|"support"|"armour"|"escort"|"tank"|"squad";
 function vehicleSet(ctx:CampaignContext, at:{x:number;z:number},kind:VehicleKind,yaw=0,passenger?:string):Prop {
   const art=exhibit();
+  if(kind==="tank"){
+    const tank=raidTank();
+    tank.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);tank.root.rotation.y=yaw;ctx.scene.add(tank.root);
+    return {group:tank.root,dispose(){tank.root.removeFromParent();tank.dispose();}};
+  }
   if(kind==="squad"){
     // Pinho and his partner ride facing in on the benches. +z is forward.
-    const glass=0x1d2a33,steel=0x1c2227;
-    art.box(navy,0,.62,0,1.9,.5,5.2);                       // chassis and sills
-    art.box(navy,0,1.45,1.35,1.86,1.15,2.1);                // cab
-    art.box(glass,0,1.62,.29,1.6,.5,.03);                   // cab rear window
-    art.box(glass,0,1.62,2.41,1.6,.5,.03);                  // windscreen
-    for(const x of [-.965,.965])art.box(0xd8dde0,x,.98,0,.02,.08,5.22); // the white stripe
-    art.box(0x536eb2,0,2.06,1.6,.75,.13,.23);               // light bar
-    art.box(0x2b2f33,0,.9,-1.25,1.8,.06,2.9);               // bed floor
-    for(const x of [-.93,.93])art.box(navy,x,1.22,-1.25,.06,.62,2.9);
-    art.box(navy,0,1.22,-2.68,1.9,.62,.06);                 // tailgate
-    for(const x of [-.66,.66])art.box(0x3a3f44,x,1.33,-1.25,.4,.07,2.6);
-    art.box(steel,0,2.15,.18,1.9,.06,.06);for(const x of [-.92,.92])art.box(steel,x,1.65,.18,.06,1,.06);
-    for(const [x,z] of [[-.9,1.55],[.9,1.55],[-.9,-1.6],[.9,-1.6]]){const w=art.cylinder(0x161616,x,.38,z,.38,.38,.28);w.rotation.z=Math.PI/2;}
-    for(const side of [-1,1]){const s=art.sign(side*.96,1.2,1.3,1.1,.22,"PATRULHA 12","#233f55","#f2f4f8");s.rotation.y=side*Math.PI/2;}
+    const pickup=raidPickup();art.root.add(pickup.root);
     // Passengers, so passing traffic does not count as running them over.
     const crew=([["police-1",-.66,-1.3,Math.PI/2],["police-2",.66,-.6,-Math.PI/2]] as const).map(([id,x,z,yaw],i)=>{
       const p=new CastPerson(id,"passenger",art.root,31+i*7);p.face=true;
       p.root.position.set(x,.82+sitLift,z);p.root.rotation.y=yaw;p.pose="seat";p.gesture="idle";return p;
     });
     art.root.position.set(at.x,ctx.ground(at.x,at.z),at.z);art.root.rotation.y=yaw;ctx.scene.add(art.root);
-    return {group:art.root,dispose(){crew.forEach(p=>p.dispose());art.dispose();}};
+    return {group:art.root,dispose(){crew.forEach(p=>p.dispose());pickup.dispose();art.dispose();}};
   }
-  const vehicle=art.vehicle(kind==="armour"?"blindado":kind==="escort"?"viatura":kind==="tank"?"tanque":"van",
-    kind==="support"?0x4d7395:kind==="sound"?0xddc692:kind==="tank"?0x4d5a3c:navy);
+  const vehicle=art.vehicle(kind==="armour"?"blindado":kind==="escort"?"viatura":"van",
+    kind==="support"?0x4d7395:kind==="sound"?0xddc692:navy);
   vehicle.rotation.y=kind==="support"||kind==="sound"?Math.PI:0;
   if(kind==="sound"){
     for(const x of [-.67,.67]){
