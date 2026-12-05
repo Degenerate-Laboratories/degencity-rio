@@ -404,6 +404,10 @@ check-rival-endings: OUT = test-results/rival/after
 check-rival-endings:
 	BASE="$(BASE)" node scripts/check-rival-endings.mjs "$(OUT)" $(ARGS)
 
+.PHONY: check-rival-stage
+check-rival-stage:
+	node scripts/check-rival-stage.mjs $(ARGS)
+
 .PHONY: check-story-art
 check-story-art:
 	node scripts/check-story-art.mjs $(BASE) $(ARGS)

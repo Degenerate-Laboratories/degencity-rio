@@ -18,6 +18,10 @@ How the owner and Claude verify the campaign together, what the 3 December walk 
 
 `node scripts/playtest-walk.mjs <url> <police|rival-kill|rival-spare|money|deadline> <out dir>` plays a route the same way and saves a still per step. Add `--watch` to let cutscene lines run at their own length.
 
+For the rival bedroom, choose **Let Tomé live** or **Raise the gun**. After Luana steps between Léo and Tomé, choose **Let Tomé live** or **Shove Luana and fire**. Space advances one line or beat and the menus wait for a click. The spare branch plays seven lines and holds for Luana to walk past Valmir before **The long table** begins.
+
+Run `make check-rival-stage ARGS=--brief` for a Node check against the owner’s scene list, or `make check-rival-stage` against the bundled timeline. In Chrome, `make check-rival-endings` saves the shared table, party handoff, Farofa’s retreat and final holds. Add `ARGS="spare late-spare"` to spare Tomé after raising the gun, `ARGS="offline resume"` on the installed static build to reload after choosing, or `ARGS="kill offline fallback"` to exercise the unavailable bedroom clip on replay.
+
 `make check-geography PORT=4503` checks the street names, ransom call, convoy route and Bondinho on the running dev server. It saves stills in `artifacts/geography-check`.
 
 ## What the walk found, 3 December
