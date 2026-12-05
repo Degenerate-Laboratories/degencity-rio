@@ -6,6 +6,7 @@ import {
   DataTexture,
   DirectionalLight,
   Fog,
+  Group,
   GridHelper,
   HemisphereLight,
   InstancedMesh,
@@ -18,17 +19,41 @@ import {
   Scene,
   Vector3,
 } from "three/webgpu";
-import type { Group, Object3D, Texture } from "three/webgpu";
+import type { Object3D, Texture } from "three/webgpu";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { modelCatalog, vehicleDamageThresholds } from "../content/review-models";
 import { getRealisticReviewAsset, loadRealisticReviewModel, setRealisticVehicleDamage } from "../content/realistic/models";
 import { loadReviewEnvironment } from "../content/realistic/lighting";
 import { createReviewRenderer, rendererLabel } from "./renderer";
+import { createEngineBench } from "./engine-bench";
+import { glbVehicles, type GlbVehicle } from "./glb-vehicles";
+import { cars, type CarSpec } from "../drive/cars";
+import { buildProceduralCar } from "../gyms/driving/procedural-car";
+import { designOf, proceduralModels, JAGUAR } from "../gyms/driving/car-geometry";
 import "./zoo.css";
 
 type Asset = (typeof modelCatalog)[number];
 type Renderer = Awaited<ReturnType<typeof createReviewRenderer>>;
 const reviewCatalog = modelCatalog.filter((entry) => getRealisticReviewAsset(entry.id));
+
+// The roster vehicles that have real procedural geometry (cars + the bike), built in-page from code.
+const proceduralVehicles = cars.filter((spec) => proceduralModels.has(spec.model));
+
+/** Assemble a procedural vehicle into one Group the zoo can frame and measure like a loaded model
+ *  (body + cloned wheels per axle — the same recipe the car shop preview uses). */
+function buildProceduralVehicle(spec: CarSpec): Group {
+  const group = new Group();
+  const kit = buildProceduralCar(spec);
+  const design = designOf(spec.model) ?? JAGUAR;
+  if (kit.chassis) group.add(kit.chassis);
+  if (kit.wheel) for (const [z, r, , halfTrack] of design.axles) for (const side of [-1, 1]) {
+    const wheel = kit.wheel.clone(true);
+    if (side < 0) wheel.scale.x *= -1;
+    wheel.position.set(side * halfTrack, r, z);
+    group.add(wheel);
+  }
+  return group;
+}
 
 const views = {
   oblique: new Vector3(0.82, 0.38, 1).normalize(),
@@ -127,6 +152,9 @@ export function mountZoo(container: HTMLElement): () => void {
   const initialAssetId = location.hash.split("/")[1];
   let selected: Asset | undefined = reviewCatalog.find((entry) => entry.id === initialAssetId) ?? reviewCatalog[0];
   let category = selected?.kind ?? "Character";
+  let vehicleSource: "glb" | "proc" = "glb";
+  let selectedProc: CarSpec | undefined;
+  let selectedGlb: string | undefined; // GLB-backed game vehicles live in the Vehicle/GLB list
 
   container.innerHTML = `
     <section class="copa-zoo" aria-label="Model zoo">
@@ -158,6 +186,10 @@ export function mountZoo(container: HTMLElement): () => void {
         <div class="copa-zoo-catalog">
           <h2>Collection</h2>
           <div class="copa-zoo-categories" role="group" aria-label="Model families"></div>
+          <div class="copa-zoo-source-filter" role="group" aria-label="Vehicle source" hidden>
+            <button type="button" data-zoo-source-filter="glb" aria-pressed="true">GLB models</button>
+            <button type="button" data-zoo-source-filter="proc" aria-pressed="false">Procedural</button>
+          </div>
           <div class="copa-zoo-assets" aria-label="Models"></div>
           <div class="copa-zoo-import">
             <label for="copa-zoo-file">Open a local GLB or VRM</label>
@@ -185,6 +217,7 @@ export function mountZoo(container: HTMLElement): () => void {
                 `<button type="button" data-zoo-damage="${percent}">${state}</button>`).join("")}
             </div>
           </div>
+          <div class="copa-zoo-engine" data-zoo-engine hidden></div>
         </div>
       </aside>
     </section>`;
@@ -192,6 +225,7 @@ export function mountZoo(container: HTMLElement): () => void {
   const stage = container.querySelector<HTMLElement>(".copa-zoo-viewport")!;
   const categoryList = container.querySelector<HTMLElement>(".copa-zoo-categories")!;
   const assets = container.querySelector<HTMLElement>(".copa-zoo-assets")!;
+  const sourceFilter = container.querySelector<HTMLElement>(".copa-zoo-source-filter")!;
   const heading = container.querySelector<HTMLElement>("[data-zoo-name]")!;
   const kindLabel = container.querySelector<HTMLElement>("[data-zoo-kind]")!;
   const description = container.querySelector<HTMLElement>("[data-zoo-description]")!;
@@ -202,6 +236,7 @@ export function mountZoo(container: HTMLElement): () => void {
   const status = container.querySelector<HTMLElement>("[data-zoo-status]")!;
   const retry = container.querySelector<HTMLButtonElement>("[data-zoo-retry]")!;
   const wear = container.querySelector<HTMLElement>("[data-zoo-wear]")!;
+  const engineHost = container.querySelector<HTMLElement>("[data-zoo-engine]")!;
   const slider = container.querySelector<HTMLInputElement>("#copa-zoo-damage")!;
   const damageOutput = container.querySelector<HTMLOutputElement>("[data-zoo-damage-state]")!;
   const measurements = ["width", "height", "depth"].map((dimension) =>
@@ -233,6 +268,7 @@ export function mountZoo(container: HTMLElement): () => void {
   const size = new Vector3();
   const listeners = new AbortController();
   const { signal } = listeners;
+  const engineBench = createEngineBench(engineHost, signal);
   let model: Group | undefined;
   let renderer: Renderer | undefined;
   let controls: OrbitControls | undefined;
@@ -393,6 +429,8 @@ export function mountZoo(container: HTMLElement): () => void {
     localFile = undefined;
     localInput.value = "";
     selected = entry;
+    selectedProc = undefined;
+    selectedGlb = undefined;
     heading.textContent = asset.name;
     heading.dataset.reviewContext = asset.name;
     kindLabel.textContent = entry.kind;
@@ -401,9 +439,13 @@ export function mountZoo(container: HTMLElement): () => void {
     source.textContent = asset.credit;
     source.href = asset.source;
     wear.hidden = entry.kind !== "Vehicle";
+    engineHost.hidden = entry.kind !== "Vehicle";
     setWear(wearByAsset.get(entry.id) ?? 0);
     assets.querySelectorAll<HTMLButtonElement>("[data-zoo-model]").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.zooModel === entry.id));
+    });
+    assets.querySelectorAll<HTMLButtonElement>("[data-zoo-glb]").forEach((button) => {
+      button.setAttribute("aria-pressed", "false");
     });
     void loadRealisticReviewModel(entry.id).then((nextModel) => {
       if (!nextModel) throw new Error(`Missing review asset: ${entry.id}`);
@@ -420,12 +462,15 @@ export function mountZoo(container: HTMLElement): () => void {
     const request = resetStage();
     localFile = file;
     selected = undefined;
+    selectedProc = undefined;
+    selectedGlb = undefined;
     heading.textContent = file.name;
     heading.dataset.reviewContext = "Local model";
     kindLabel.textContent = "Local model";
     description.textContent = "Neutral-pose inspection of the embedded mesh and materials. This file remains separate from the project collection.";
     source.hidden = true;
     wear.hidden = true;
+    engineHost.hidden = true;
     assets.querySelectorAll<HTMLButtonElement>("[data-zoo-model]").forEach((button) => {
       button.setAttribute("aria-pressed", "false");
     });
@@ -435,26 +480,128 @@ export function mountZoo(container: HTMLElement): () => void {
       .catch((error: unknown) => rejectModel(error instanceof Error ? error.message : "This file could not be previewed.", request));
   }
 
+  function assetButton(label: string, pressed: boolean, onPick: () => void) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copa-zoo-asset";
+    button.textContent = label;
+    button.setAttribute("aria-pressed", String(pressed));
+    button.addEventListener("click", onPick, { signal });
+    return button;
+  }
+
+  function renderAssets() {
+    sourceFilter.hidden = category !== "Vehicle";
+    if (category === "Vehicle" && vehicleSource === "proc") {
+      assets.replaceChildren(...proceduralVehicles.map((spec) => {
+        const button = assetButton(spec.name, spec.id === selectedProc?.id, () => {
+          if (spec.id !== selectedProc?.id) selectProcedural(spec);
+        });
+        button.dataset.zooProc = spec.id;
+        return button;
+      }));
+      if (proceduralVehicles[0] && !selectedProc) selectProcedural(proceduralVehicles[0]);
+      return;
+    }
+    const entries = reviewCatalog.filter((entry) => entry.kind === category);
+    const buttons = entries.map((entry) => {
+      const button = assetButton(getRealisticReviewAsset(entry.id)!.name, entry.id === selected?.id, () => {
+        if (entry.id !== selected?.id) selectAsset(entry);
+      });
+      button.dataset.zooModel = entry.id;
+      return button;
+    });
+    // The game's own GLB vehicles — hero cars, the traffic and wild fleet, boats and the helicopter — follow the
+    // reference models in the Vehicle / GLB list.
+    if (category === "Vehicle") for (const vehicle of glbVehicles) {
+      const button = assetButton(vehicle.name, vehicle.id === selectedGlb, () => {
+        if (vehicle.id !== selectedGlb) selectGlbVehicle(vehicle);
+      });
+      button.dataset.zooGlb = vehicle.id;
+      buttons.push(button);
+    }
+    assets.replaceChildren(...buttons);
+    // Auto-select the first reference asset when the category has no active selection. A selected GLB vehicle only
+    // counts as the active selection within the Vehicle category — switching to Characters/Buildings still loads
+    // their first asset.
+    if (entries[0] && selected?.kind !== category && !(category === "Vehicle" && selectedGlb)) selectAsset(entries[0]);
+  }
+
   function showCategory(nextCategory: Asset["kind"]) {
     category = nextCategory;
     categoryList.querySelectorAll<HTMLButtonElement>("button").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.zooCategory === category));
     });
+    renderAssets();
+  }
 
-    const entries = reviewCatalog.filter((entry) => entry.kind === category);
-    assets.replaceChildren(...entries.map((entry) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.zooModel = entry.id;
-      button.className = "copa-zoo-asset";
-      button.textContent = getRealisticReviewAsset(entry.id)!.name;
-      button.setAttribute("aria-pressed", String(entry.id === selected?.id));
-      button.addEventListener("click", () => {
-        if (entry.id !== selected?.id) selectAsset(entry);
-      }, { signal });
-      return button;
-    }));
-    if (entries[0] && selected?.kind !== category) selectAsset(entries[0]);
+  function setVehicleSource(next: "glb" | "proc") {
+    if (vehicleSource === next) return;
+    vehicleSource = next;
+    for (const button of sourceFilter.querySelectorAll<HTMLButtonElement>("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.zooSourceFilter === next));
+    }
+    selected = undefined;
+    selectedProc = undefined;
+    selectedGlb = undefined;
+    renderAssets();
+  }
+
+  function selectProcedural(spec: CarSpec) {
+    const request = resetStage();
+    localFile = undefined;
+    localInput.value = "";
+    selected = undefined;
+    selectedProc = spec;
+    selectedGlb = undefined;
+    heading.textContent = spec.name;
+    heading.dataset.reviewContext = spec.name;
+    kindLabel.textContent = "Procedural vehicle";
+    description.textContent = `${spec.cls} · procedural model “${spec.model}”, built in-page from code.`;
+    source.hidden = true;
+    wear.hidden = true;                 // the damage preview is a GLB-only feature
+    engineHost.hidden = false;
+    engineBench.selectVoiceForCar(spec.id);   // load this car's default in-game engine voice
+    assets.querySelectorAll<HTMLButtonElement>("[data-zoo-proc]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.zooProc === spec.id));
+    });
+    try {
+      adoptModel(buildProceduralVehicle(spec), request);
+    } catch (error) {
+      console.error("Procedural vehicle failed to build", error);
+      rejectModel("The procedural vehicle could not be built.", request);
+    }
+  }
+
+  function selectGlbVehicle(vehicle: GlbVehicle) {
+    const request = resetStage();
+    localFile = undefined;
+    localInput.value = "";
+    selected = undefined;
+    selectedProc = undefined;
+    selectedGlb = vehicle.id;
+    heading.textContent = vehicle.name;
+    heading.dataset.reviewContext = vehicle.name;
+    kindLabel.textContent = "GLB vehicle";
+    description.textContent = vehicle.voiceId
+      ? "In-game GLB model, assembled with its wheels as the game renders it."
+      : "In-game GLB model, shown with its authored materials.";
+    source.hidden = true;
+    wear.hidden = true;                 // damage preview is a realistic-reference feature
+    engineHost.hidden = !vehicle.voiceId;
+    if (vehicle.voiceId) engineBench.selectVoiceForCar(vehicle.voiceId);
+    assets.querySelectorAll<HTMLButtonElement>("[data-zoo-model]").forEach((button) => {
+      button.setAttribute("aria-pressed", "false");
+    });
+    assets.querySelectorAll<HTMLButtonElement>("[data-zoo-glb]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.zooGlb === vehicle.id));
+    });
+    vehicle.build()
+      .then((nextModel) => adoptModel(nextModel, request))
+      .catch((error: unknown) => {
+        console.error("GLB vehicle failed to build", vehicle.id, error);
+        rejectModel("This vehicle could not be built.", request);
+      });
   }
 
   function keyboardOrbit(event: KeyboardEvent) {
@@ -537,6 +684,9 @@ export function mountZoo(container: HTMLElement): () => void {
     categoryList.append(button);
   }
 
+  for (const button of sourceFilter.querySelectorAll<HTMLButtonElement>("button")) {
+    button.addEventListener("click", () => setVehicleSource(button.dataset.zooSourceFilter as "glb" | "proc"), { signal });
+  }
   cameraButtons.forEach((button) => {
     button.disabled = true;
     button.addEventListener("click", () => frame(button.dataset.zooView as View), { signal });
@@ -575,6 +725,7 @@ export function mountZoo(container: HTMLElement): () => void {
   return () => {
     closing = true;
     listeners.abort();
+    engineBench.dispose();
     resizeObserver.disconnect();
     releaseRenderer();
     disposeObjects(scene);

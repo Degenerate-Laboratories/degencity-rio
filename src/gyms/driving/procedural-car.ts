@@ -34,19 +34,29 @@ function buildWheel(spec: CarSpec, style: WheelStyle = "star"): THREE.Object3D {
   const rubber = new THREE.MeshStandardMaterial({ color: 0x14151a, roughness: 0.92, metalness: 0.0 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0ab, roughness: 0.3, metalness: 0.85 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.6, metalness: 0.4 });
-  wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 24).rotateZ(Math.PI / 2), rubber));
-  const face = w / 2 + 0.001;
-  // A dark recessed face behind the rim.
-  const back = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.9, r * 0.9, 0.02, 28).rotateZ(Math.PI / 2), dark);
-  back.position.x = face - 0.015; wheel.add(back);
+  const half = w / 2;
+  // Tyre: a lathed cross-section with rounded tread shoulders and a real sidewall, revolved 48 ways — not a
+  // hard-edged 24-sided cylinder — so it reads as rubber under close zoo inspection instead of a faceted drum.
+  const tyre = [
+    new THREE.Vector2(r * 0.66, -half), new THREE.Vector2(r * 0.92, -half),
+    new THREE.Vector2(r, -half * 0.66), new THREE.Vector2(r, half * 0.66),
+    new THREE.Vector2(r * 0.92, half), new THREE.Vector2(r * 0.66, half),
+  ];
+  wheel.add(new THREE.Mesh(new THREE.LatheGeometry(tyre, 48).rotateZ(Math.PI / 2), rubber));
+  // A steel rim barrel inside the tyre gives the wheel a real lip and depth instead of a flat face.
+  wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r * 0.82, w * 0.74, 48, 1, true).rotateZ(Math.PI / 2), steel));
+  const face = half + 0.001;
+  // A dark dished face set back behind the rim so the spokes read against depth.
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.82, r * 0.82, 0.02, 48).rotateZ(Math.PI / 2), dark);
+  back.position.x = face - 0.08; wheel.add(back);
   if (style === "stock") {
     // A plain steel dish with five dark lightening holes — reads as a hubcap. Sat proud of the tyre cap (x≈face+0.015
     // outer) so the tyre's own end face does not hide it; the holes punch through its front.
-    const dish = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r * 0.78, 0.04, 28).rotateZ(Math.PI / 2), steel);
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.8, r * 0.78, 0.04, 48).rotateZ(Math.PI / 2), steel);
     dish.position.x = face + 0.005; wheel.add(dish);
     for (let i = 0; i < 5; i++) {
       const a = i * Math.PI * 2 / 5;
-      const hole = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.13, r * 0.13, 0.05, 12).rotateZ(Math.PI / 2), dark);
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.13, r * 0.13, 0.05, 20).rotateZ(Math.PI / 2), dark);
       hole.position.set(face + 0.02, Math.cos(a) * r * 0.46, Math.sin(a) * r * 0.46); wheel.add(hole);
     }
   } else {
@@ -58,11 +68,11 @@ function buildWheel(spec: CarSpec, style: WheelStyle = "star"): THREE.Object3D {
       i === 0 ? star.moveTo(x, y) : star.lineTo(x, y);
     }
     star.closePath();
-    const starMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.05, bevelEnabled: false }).rotateY(Math.PI / 2), steel);
-    starMesh.position.x = face - 0.02; wheel.add(starMesh);
+    const starMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, steps: 1 }).rotateY(Math.PI / 2), steel);
+    starMesh.position.x = face - 0.05; wheel.add(starMesh);
   }
   // Centre cap with five lug screws.
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.03, 16).rotateZ(Math.PI / 2), steel);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.2, r * 0.2, 0.03, 24).rotateZ(Math.PI / 2), steel);
   cap.position.x = face + 0.05; wheel.add(cap);
   for (let i = 0; i < 5; i++) {
     const a = i * Math.PI * 2 / 5;
