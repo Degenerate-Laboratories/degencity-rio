@@ -3,11 +3,16 @@ import type { Scene } from "three/webgpu";
 export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
 export type {EndingCutId as Ending} from "./ending-film";
 import type {WorldStage,EndingCutId as Ending} from "./ending-film";
+import type {WeaponId} from "../gyms/combat/weapons";
+import type {Shout} from "../content/city-dialogue";
 export type RadioChannel = "POLICE" | "CORUJAS";
 export type Point3 = {x:number;y:number;z:number};
 export type Track = "police" | "rival" | "money";
 export type ShotAsset = () => "ready" | "loading" | "failed";
+export type WeaponKit = {id:string;ammo:number;reserve:number}[];
+export type RivalRecovery = {campaign:Omit<CampaignState,"rivalRecovery">;cash:number;kit:WeaponKit};
 export interface CampaignState {
+  rivalRecovery?:{foot:RivalRecovery;last:RivalRecovery};
   raidRadio?:{who:string;text:string;channel:RadioChannel}[];
   opening: "bike" | "crash" | "briefing" | "routes";
   track?: Track;
@@ -48,9 +53,13 @@ export interface CampaignContext {
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;
   hurt?(amount:number):void;
   wanted?(stars:number):void;
+  clearHeat?():void;
   stars?():number;
-  streetBlocked?(x:number,z:number,r:number):boolean;
+  streetBlocked?(x:number,z:number,r:number,y?:number):boolean;
   arm?():void;
+  armory?:{kit():WeaponKit;owns(id:WeaponId):boolean;grant(id:WeaponId):void;buyAmmo(id:WeaponId,mags:number):void};
+  shout?(at:Point3,kind:Shout):void;
+  blastPerson?(person:import("../client/cast-person").CastPerson,at:Point3,dir:Point3):void;
   soundEnabled?():boolean;
   raidTargets?:{eye:Point3;van:Point3;hit():void;officerHit?():Point3|undefined};
   /** One round from the door gun: where it landed and how many bystanders it hit. */
@@ -81,7 +90,7 @@ export interface MissionRoute {
   /** This route's ending, played in the world. */
   film?(ctx:CampaignContext):WorldStage;
   roadUsers?(out:{x:number;y:number;z:number}[]):void;
-  blocks?(x:number,z:number,r:number):boolean;
+  blocks?(x:number,z:number,r:number,y?:number):boolean;
   heightAt?(x:number,z:number,from?:number):number|undefined;
   dispose?():void;
 }

@@ -40,6 +40,8 @@ export interface GunWorld {
   air?: { hit(o: V3, d: V3, reach: number): number | undefined; damage(): void };
   /** A round has been fired from here: the street reacts. */
   fired?(at: V3): void;
+  roundImpact?(at:V3):void;
+  castHit?(person:CastPerson,at:V3,killed:boolean):void;
   /** A punch landed on someone still standing: they answer it. */
   punched?(person: CastPerson): void;
 }
@@ -189,7 +191,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         // A person hurt is 8 the first time and 14 in all once killed; an officer hurt is 15 (heat counts one down).
         const person=castHit.person,cop=(person.ped?.spawn.look??0)<0,first=!hurtOnce.has(person)||person.health>=100;
         if(!melee)hurtOnce.add(person);
-        if(world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b)){if(!cop&&person.kind!=="coruja")world.mayhem(first?14:6);}
+        const health=person.health,killed=world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b);
+        if(person.health!==health)world.castHit?.(person,point,killed);
+        if(killed){if(!cop&&person.kind!=="coruja")world.mayhem(first?14:6);}
         else if(melee && person.health>0)world.punched?.(person);
         else if(!melee && first && person.health>0 && person.kind!=="coruja")world.mayhem(cop?15:8,cop?"known":"any");
         guarded=!!b?.blocked;
@@ -263,6 +267,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         fx.impact(shot.point,shot.normal,shot.surface);
         if(i===0)audio.impact(shot.surface,shot.point);
         result=shot.surface+" at "+shot.metres.toFixed(1)+" m";shot.act?.();
+        if(!w.blade&&shot.surface!=="body")world.roundImpact?.(shot.point);
       }
       // The venue system knows both faces of a partition. Continue once from just beyond it.
       if(id==="marksman" && shot.exit!==undefined) {
@@ -272,6 +277,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
         if(beyond.struck){
           fx.impact(beyond.point,beyond.normal,beyond.surface);
           beyond.act?.();
+          if(beyond.surface!=="body")world.roundImpact?.(beyond.point);
           result+=" → "+beyond.surface+" at "+(start+beyond.metres).toFixed(1)+" m";
         }
         o.addScaledVector(d,-start);

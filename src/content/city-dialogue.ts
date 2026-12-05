@@ -36,9 +36,9 @@ export const deliveryOffers = {
 
 export const witnessReply: Reply = ["Alô, polícia? Tem um maluco aqui!", "Hello, police? There's a maniac here!"];
 
-export type Shout = "near" | "hit" | "gun" | "cop" | Bark;
+export type Shout = "near" | "hit" | "gun" | "cop" | "launcher" | "taunt" | Bark;
 /** Who is shouting: someone on the sand, anyone else on the street, or an officer. */
-export type ShoutGroup = "beach" | "street" | "police";
+export type ShoutGroup = "beach" | "street" | "police" | "morro";
 /** The lines to record (E9), by shout. */
 export const shoutLines: Record<Shout, string[]> = {
   near: ["Ei!", "Cuidado!", "Tá maluco?", "Olha o carro!", "Devagar!", "Opa!"],
@@ -51,6 +51,8 @@ export const shoutLines: Record<Shout, string[]> = {
   beg: ["Calma, calma!", "Não atira!", "Tô com as mãos pra cima!", "Não fiz nada!"],
   film: ["Tá gravando?", "Filma, filma!", "Olha isso!", "Vai viralizar…"],
   body: ["Chama a ambulância!", "Tem gente caída!", "Ele não tá respirando!"],
+  launcher: [],
+  taunt: [],
 };
 /** Lines a group says in place of the street's own. */
 export const groupShoutLines: Record<ShoutGroup, Partial<Record<Shout, string[]>>> = {
@@ -66,5 +68,14 @@ export const groupShoutLines: Record<ShoutGroup, Partial<Record<Shout, string[]>
   police: {
     body: ["Civil ferido!", "Manda o resgate!"],
     run: ["Cerca ele!", "Vai pela esquerda!"],
+  },
+  morro: {
+    run: ["Pra dentro! Corre!", "Sai do meio da rua!"],
+    hide: ["Aqui, atrás do carro!", "Entra, entra!"],
+    cower: ["Meu Deus, deixa isso passar…", "Fica abaixado!"],
+    beg: ["Não atira! Eu moro aqui!", "Tô passando! Não atira!"],
+    hit: ["Ai! Me ajuda!", "Socorro! Fui atingido!"],
+    launcher: ["Vai sair foguete! Abaixa!", "Foguete! Sai da frente!"],
+    taunt: ["Quero ver você subir!", "Tá perdido, rapaz?"],
   },
 };

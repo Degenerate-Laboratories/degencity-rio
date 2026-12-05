@@ -9,7 +9,7 @@ export const dawn = {x:-1444.4,z:3429.18,yaw:.46,name:"Rua Oswaldo Seabra"};
 export const posto = {x:-580,z:6262,name:"Posto 6"};
 export const deadline = 2388;
 export const freshCampaign = ():CampaignState => ({opening:"bike",flags:{},steps:{},clues:[],minutes:0,notes:{}});
-export function readCampaign(raw:unknown):CampaignState|undefined {
+export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   if(!raw||typeof raw!=="object")return;
   const v=raw as Partial<CampaignState>;
   if(!["bike","crash","briefing","routes"].includes(String(v.opening)))return;
@@ -58,6 +58,17 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   if(convoyWarning?.subject==="Paineiras")convoyWarning.subject="Gustavo Sampaio";
   if(v.lastPlace&&[v.lastPlace.x,v.lastPlace.z,v.lastPlace.yaw].every(Number.isFinite))s.lastPlace={...v.lastPlace};
   if(v.bikePlace&&[v.bikePlace.x,v.bikePlace.z,v.bikePlace.yaw].every(Number.isFinite))s.bikePlace={...v.bikePlace};
+  if(!nested&&s.track==="rival"&&!s.ending){
+    const checkpoint=(snap:NonNullable<CampaignState["rivalRecovery"]>["foot"]|undefined)=>{
+      if(!snap||!Number.isFinite(snap.cash)||!Array.isArray(snap.kit))return;
+      const campaign=readCampaign(snap.campaign,true);
+      if(campaign?.track!=="rival"||!campaign.lastPlace)return;
+      const kit=snap.kit.filter(k=>k&&typeof k.id==="string"&&Number.isFinite(k.ammo)&&Number.isFinite(k.reserve));
+      return {campaign,cash:snap.cash,kit};
+    };
+    const foot=checkpoint(v.rivalRecovery?.foot),last=checkpoint(v.rivalRecovery?.last);
+    if(foot&&last)s.rivalRecovery={foot,last};
+  }
   for(const p of [s.lastPlace,s.bikePlace]){
     if(!p)continue;
     // A rival checkpoint saved at the old counter, accounts desk or loading bay.

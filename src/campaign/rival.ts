@@ -1,6 +1,5 @@
 import {rivalEpilogue} from "./rival-epilogue";
 import {standoffDirector} from "./standoff";
-import {eastKerb} from "./motorcycle-parking";
 import {PointLight} from "three/webgpu";
 import {logDecision} from "./save";
 import {eastApproach} from "../world/coruja-site";
@@ -9,7 +8,7 @@ import { CastPerson } from "../client/cast-person";
 import { VenueKit } from "../world/venue-kit";
 import { compoundObjective, photoAction, dinner, yardSecured } from "./compound";
 import { makeGuard,clearGuards } from "./coruja-crew";
-import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
+import type { CampaignContext, MissionAction, MissionRoute, Place, Point3 } from "./types";
 
 import {crewAtVans,aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
 import {buildBoteco} from "./rival-boteco";
@@ -17,12 +16,15 @@ import {exhibit} from "./evidence-art";
 import {rivalScenes} from "./rival-scenes";
 import {beteSite,copaErrandNote,kitchen,lidoKerb,lunchQueue,printer,radio,vanMusterNote,vans,workplaceMark} from "../world/copa-workplaces";
 import {seatLift,boreYaw,besideLining,tunnelMark,driverDoor,driverSeat,riderPosts,stalledSUV,tunnel} from "./rival-ambush";
+import {climbTuning,rivalClimb,rivalMap,saveRivalRecovery} from "./rival-climb";
+import {stock} from "../client/venues";
 
 export {aurelioBar,tunnel};
 // Campaign starts Day 1 at 06:12.
 export const rivalMusterMinutes=24*60+20*60-(6*60+12);
 export const rivalArrival=eastApproach;
 const vansFrame={...vans,yaw:beteSite.yaw};
+const armoryLine="Valmir’s at the open van. I put twenty-five thousand on the bar’s tab. Get what you need before eight.";
 const gap=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 const n=(ctx:CampaignContext)=>ctx.state.steps.rival??0;
 const leader="Seu Aurélio";
@@ -72,7 +74,7 @@ function propKit(c:CampaignContext,place:Place,kind:"bar"|"suv"|"vans"){
   const set=k.finish({...place,y:ground,yaw:beteSite.yaw});set.group.add(art.root);
   return {...set,dispose(){art.dispose();set.dispose();}};
 }
-export function createRivalRoute():MissionRoute {
+export function createRivalRoute() {
   const venues=new Map<Place,ReturnType<typeof propKit>>(),riders:ReturnType<typeof makeGuard>[]=[];
   let aurelio:CastPerson|undefined,leaderHere:Place|undefined,leaderSeat=false;
   const scenes=rivalScenes();
@@ -81,10 +83,49 @@ export function createRivalRoute():MissionRoute {
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
   const leadLook="aurelio";
   const bedroom=standoffDirector();
+  let climb:ReturnType<typeof rivalClimb>|undefined;
+  const getClimb=(c:CampaignContext)=>climb??=rivalClimb(c);
+  function shop(c:CampaignContext){
+    const gun=c.armory;if(!gun)return;
+    const tab=c.state.steps.rivalVanTab??climbTuning.tab,money=(n:number)=>"R$ "+n.toLocaleString("pt-BR");
+    c.choose("Valmir’s van",[
+      ...stock.flatMap(({id,name,price})=>{
+        const owned=gun.owns(id);
+        if(owned&&id==="knife")return [];
+        const cost=owned?Math.round(price*.012)*10:price;
+        return [{label:`${name}${owned?" · 2 magazines":""} · ${money(cost)}`,pick(){
+          const fromTab=Math.min(cost,c.state.steps.rivalVanTab??climbTuning.tab);
+          if(cost>fromTab&&!c.spend(cost-fromTab)){c.notice("You’re short on cash.");shop(c);return;}
+          c.state.steps.rivalVanTab=(c.state.steps.rivalVanTab??climbTuning.tab)-fromTab;
+          if(owned)gun.buyAmmo(id,2);else gun.grant(id);
+          c.save();shop(c);
+        }}];
+      }),
+      {label:"Join Aurélio · depart at 20:00",pick:()=>board.use(c)},
+      {label:"Leave the van",pick(){}},
+    ],`Bar tab ${money(tab)} left · ${money(c.cash())} cash`);
+  }
   const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&(yardSecured(c.state.steps)||c.state.flags.tomeKey));
   const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
+  const board=at(8,vans,"Join Aurélio at Bete’s loading bay",ctx=>{
+    if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
+    logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
+    const s=ctx.state,foot=rivalMap().marks[0];
+    s.minutes=rivalMusterMinutes;s.flags.rivalClimbing=true;s.steps.rivalResidents=0;
+    delete s.flags.corujasPinned;delete s.steps.trackedClue;
+    if(!ctx.armory?.kit().length)ctx.arm?.();
+    for(const ally of allies.splice(0))ally.dispose();
+    aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
+    const bay=venues.get(vans);if(bay)bay.group.visible=false;
+    ctx.clearHeat?.();ctx.travel(foot,foot.yaw);
+    next(ctx,9,leader,"Up the road, then around the wall to the east wicket. Watch the houses. People live here.");
+    saveRivalRecovery(s,ctx.armory?.kit()??[],ctx.cash(),foot,true);
+  },2.8);
+  const armUp=at(8,vans,"Arm up at Valmir’s van before 20:00",c=>{
+    if(c.player.mode==="foot")shop(c);else c.notice("Get out to talk to Valmir.");
+  },2.8);
   function objective(c:CampaignContext):MissionAction|undefined {
     if(c.state.track!=="rival"||c.state.flags.rivalClosed||c.state.ending)return;
     const step=n(c);
@@ -141,15 +182,11 @@ export function createRivalRoute():MissionRoute {
       case 7:return at(step,ledgerDesk,"Read the blue ledger",c=>{
         c.clue("C8","Aurélio’s ledger lists F. on the fifth every month. His Sunday entries put Ferraz on Tomé’s yacht.");
         (c.state.notes??={})["Van muster"]=vanMusterNote;scenes.ledger(c);c.state.steps.rival=8;
+        c.say(leader,armoryLine);
       },1.2);
-      case 8:return at(step,vans,c.state.minutes<rivalMusterMinutes?"Meet the vans at Bete’s loading bay · wait until 20:00 Day 2":"Join Aurélio at Bete’s loading bay",ctx=>{
-        if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
-        logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
-        ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalAssault=true;ctx.arm?.();
-        ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
-        next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
-      },2.8);
+      case 8:return armUp;
       case 9:
+        if(c.state.flags.rivalClimbing)return getClimb(c).objective();
         if(!ready(c))return compoundObjective(c);
         return c.state.flags.poolPhotoTaken?bedroom.action:photoAction;
       case 10:return bedroom.action;
@@ -188,6 +225,7 @@ export function createRivalRoute():MissionRoute {
     actions(c){
       if(c.state.track!=="rival"||c.state.flags.rivalClosed||c.state.ending)return [];
       const step=n(c),extra:MissionAction[]=[];
+      if(step===8)extra.push(armUp);
       if(step<=1)extra.push(at(step,barMark(-2.8,-2.05,"Bar stools"),"Ask why the bar feeds the night shift",ctx=>ctx.say(leader,"I opened after the last bus once. Forty people came in hungry. I've been late closing ever since."),3));
       if(step===8&&c.state.clues.includes("C5")&&!c.state.flags.kilosSpent){
         extra.push(at(step,barCounter,c.state.flags.rivalKilosAsked?"Confirm · spend the two kilos for a sixth ally":"Ask about trading Dani’s two kilos",ctx=>{
@@ -200,6 +238,11 @@ export function createRivalRoute():MissionRoute {
     update(c,dt){
       const step=n(c),f=c.state.flags;
       const active=c.state.track==="rival"&&!f.rivalClosed&&!c.state.ending;
+      if(active&&f.rivalClimbing){
+        getClimb(c).update(dt);
+        if(f.rivalClimbing)return;
+      }
+      if(climb){climb.dispose();climb=undefined;}
       if(active&&(step===10||step===9&&ready(c)&&c.state.flags.poolPhotoTaken))bedroom.approach(c);
       if(active && step>=11){c.finish("rival-kill");return;}
       if(active && (f.gondolaChase||f.gondolaDone)){
@@ -207,7 +250,7 @@ export function createRivalRoute():MissionRoute {
         const yaw=Math.atan2(-1.3,.6);c.travel(tableArrival,yaw);
         c.state.lastPlace={...tableArrival,yaw};c.save();
       }
-      if(!c.state.ending&&!f.rivalClosed&&!f.rivalAssault&&c.state.minutes>rivalMusterMinutes){
+      if(!c.state.ending&&!f.rivalClosed&&!f.rivalAssault&&!f.rivalClimbing&&c.state.minutes>rivalMusterMinutes){
         closeRoute(c,"The vans left Bete’s loading bay on Aires Saldanha at eight.");
       }
       if(active&&step===6&&!f.lastRiderWarning&&c.state.minutes>(c.state.steps.rescueUntil??Infinity)-30){
@@ -224,7 +267,8 @@ export function createRivalRoute():MissionRoute {
       if(crewHere&&!allies.length){
         for(let i=0;i<crewSkins.length;i++){
           const ally=new CastPerson(crewSkins[i],"rival ally",c.scene,32+i);
-          const {x,z}=workplaceMark(vansFrame,.48+(i%3)*1.27,2.18+Math.floor(i/3)*1.36,"Crew");
+          const {x,z}=crewSkins[i]==="crew-motoboy"?workplaceMark(vansFrame,1.7,2.3,"Valmir"):
+            workplaceMark(vansFrame,.48+(i%3)*1.27,2.18+Math.floor(i/3)*1.36,"Crew");
           ally.root.position.set(x,c.ground(x,z),z);ally.root.rotation.y=Math.PI/2+i*.19;allies.push(ally);
         }
       }
@@ -247,7 +291,6 @@ export function createRivalRoute():MissionRoute {
         if(step===2)c.say("Nando","The whole bairro knows that radio. Last time it broke, people followed the score by listening to the neighbours shout.");
         if(step===5&&!f.tunnelCall){f.tunnelCall=true;c.offerCall?.("tunnel","Seu Aurélio","The tunnel","Léo! At the tunnel! They're on both sides of the car—");}
         if(step===7)c.say("Nando","Hey, did he really pick thirteen? Every raffle, same number. That's not luck. That's a subscription.");
-        if(step===9)c.say(leader,"Park at the end, rapaz. From here we walk. That dog knows you by the sound of your shoes.");
       }
     },
     roadUsers(out){
@@ -258,10 +301,23 @@ export function createRivalRoute():MissionRoute {
       for(const s of trafficStops)out.push({x:s.x,y:set.group.position.y,z:s.z});
       for(const r of riders)if(r.p.health>0)out.push(r.p.root.position);
     },
-    blocks(x,z,r){for(const v of venues.values())if(v.group.visible&&v.blocks(x,z,r))return true;return false;},
+    assist(c:CampaignContext){
+      if(c.state.flags.rivalClimbing)return getClimb(c).assist();
+      if(n(c)===8&&gap(c.player,vans)<=(board.radius??4)){board.use(c);return true;}
+      return false;
+    },
+    fired(c:CampaignContext){if(c.state.flags.rivalClimbing)climb?.fired();},
+    round(at:Point3){climb?.round(at);},
+    blast(c:CampaignContext,at:Point3){if(!climb||!c.state.flags.rivalClimbing)return false;climb.playerBlast(at);return true;},
+    castHit(person:CastPerson){climb?.castHit(person);},
+    inspectClimb:()=>climb,
+    blocks(x,z,r,y){for(const v of venues.values())if(v.group.visible&&v.blocks(x,z,r))return true;return climb?.blocks(x,z,r,y)??false;},
     heightAt(x,z){for(const set of venues.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}},
-    dispose(){bedroom.dispose();scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
+    dispose(){climb?.dispose();climb=undefined;bedroom.dispose();scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
       for(const set of venues.values()){set.group.removeFromParent();set.dispose();}venues.clear();
     },
+  } satisfies MissionRoute & {
+    assist(c:CampaignContext):boolean;round(at:Point3):void;blast(c:CampaignContext,at:Point3):boolean;
+    castHit(person:CastPerson):void;inspectClimb():typeof climb;
   };
 }

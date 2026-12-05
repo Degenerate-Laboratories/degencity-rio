@@ -10,6 +10,7 @@ import {suiteMarks} from "./coruja-house";
 import {mark} from "./coruja-set";
 import {dawn, deadline, freshCampaign} from "./save";
 import {aurelioBar, rivalArrival, rivalMusterMinutes, tunnel} from "./rival";
+import {rivalMap,seedRivalRecovery} from "./rival-climb";
 import {compoundGate, tableArrival, terrace, vault, kennel, annex} from "./coruja-set";
 import {compoundGuardKeys} from "./compound";
 import {fetchCorner} from "./fetch";
@@ -153,6 +154,12 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "rival:suv":rival(tunnel,5);arm();break;
     case "rival:ledger":rival(aurelioBar,7);arm();break;
     case "rival:vans":rival(vans,8);arm();break;
+    case "rival:climb":case "rival:climb-half":case "rival:climb-top":{
+      const stop=id==="rival:climb"?0:id==="rival:climb-half"?1:2,mark=rivalMap().marks[stop];
+      rival(mark,9);at=mark;
+      delete campaign.flags.rivalAssault;campaign.flags.rivalClimbing=true;campaign.steps.rivalClimbStop=stop;
+      break;
+    }
     case "assault":
       rival(rivalArrival,9);at.yaw=rivalArrival.yaw;break;
     case "ending:chair":
@@ -210,5 +217,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   }
   if((campaign.flags.rivalAssault||campaign.flags.policeAssault)&&Math.hypot(at.x-terrace.x,at.z-terrace.z)<45)
     campaign.bikePlace={x:compoundGate.x+2.4,z:compoundGate.z+4,yaw:0};
+  if(!campaign.ending&&(campaign.flags.rivalClimbing||campaign.flags.rivalAssault))
+    seedRivalRecovery(campaign,kit,cash,campaign.flags.rivalClimbing?at:rivalArrival);
   return {campaign:{...campaign,lastPlace:at},cash,kit};
 }

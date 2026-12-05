@@ -183,7 +183,7 @@ export function createCitySound() {
     /** Someone shouts. At most one voice at a time, and not more than about one a second. */
     shout(at: Spot, kind: Shout, group: ShoutGroup = kind === "cop" ? "police" : "street") {
       if (this.muted || !ctx || !master) return;
-      const clips = recorded[group]?.[kind]?.length ? recorded[group]![kind]! : recorded.street?.[kind] ?? [];
+      const clips = recorded[group]?.[kind]?.length ? recorded[group]![kind]! : group==="morro"?[]:recorded.street?.[kind] ?? [];
       const { level, side } = place(at, 45), now = performance.now();
       if (!clips.length || level < 0.05 || now - lastShout < 1100) return;
       lastShout = now;
