@@ -84,7 +84,7 @@ try {
   assert(impacts.hits[0]?.startsWith("body"));assert.equal(impacts.state,"ragdoll");assert.equal(impacts.ammo,4);
   await page.waitForFunction(()=>window.__injuries.stats().some(s=>s.wounds && s.blood<1),null,{timeout:30000});
   // Restart keeps the weapons bought and the rounds left in them.
-  await page.keyboard.press("m");await page.locator("#restart").click();
+  await page.keyboard.press("m");await page.locator("#game-tab").click();await page.locator("#restart").click();
   assert.deepEqual(await page.evaluate(()=>[window.__gun.weapons()[window.__gun.held].id,window.__gun.ammo]),["pump",4]);
   await page.keyboard.press("m");await page.locator("#places [data-id=beach]").click();await page.locator("#arrive").click();
   await page.waitForFunction(()=>document.querySelector("#view").dataset.district==="copa" && window.__streetLife.crowd.actors().length===10,null,{timeout:90000});

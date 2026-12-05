@@ -166,11 +166,11 @@ try{
       c.state.minutes=228;task();check(balance===45040&&stars===3,"Payroll payout or wanted level");
       phone("appraise");task();check(!c.state.flags.goldSold,"Gold sold before confirmation");task();check(balance===49040,"Gold payout");
       balance=100000;phone("100,000 in cash");balance--;task();check(!c.state.flags.paymentMeeting,"Short payment accepted");
-      balance=100040;phone("100,000 in cash");phone("Meet Tomé’s driver");task();
-      route.update(c,3.1);check(c.state.flags.escortArrived&&c.state.minutes===248,"Escort handoff");
+      balance=100040;phone("100,000 in cash");
+      check(!moneyPhoneActions(c).some(a=>/driver/i.test(a.label))&&!c.state.flags.escortRiding&&c.state.minutes===228,"Tomé’s driver must not offer a lift");
       task();task();const gate=route.objective(c);use(gate);use(gate);check(balance===40&&c.state.ending==="ransom","Gate debit");
     }finally{route.dispose();clues.dispose();}
-    return "Legacy deliveries, double-payment guards, optional evidence, collector, payroll, gold sale and escort passed";
+    return "Legacy deliveries, double-payment guards, optional evidence, collector, payroll, gold sale and the gate payment passed";
   });
   console.log(sideChecks);
   console.log("pay1–pay3 passed · four payouts, timed retry, chase reload, wanted refusal and clearance, hunters and gun drops, getaway reload, offline hand-in, ransom paid · no page errors");

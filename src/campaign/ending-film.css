@@ -1,64 +1,64 @@
 dialog.ending-film {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
   box-sizing: border-box; margin: 0; padding: 0; border: 0; overflow: hidden;
-  color: #fff8ea; background: #101419; font: 500 16px/1.4 system-ui, sans-serif;
+  color: var(--paper); background: var(--ink); font: 500 16px/1.4 var(--body);
 }
-.ending-film::backdrop { background: #101419; }
+.ending-film::backdrop { background: var(--ink); }
 .ending-film [hidden] { display: none !important; }
 .ending-film canvas, .ending-film video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.ending-film video { object-fit: contain; background: #0b0d10; }
-.ending-film footer { position: absolute; bottom: max(.9rem, env(safe-area-inset-bottom)); right: 1rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
-.ending-film button { font: inherit; padding: .4rem .72rem; border: 1px solid #fff5; border-radius: .25rem; color: #fff; background: #0d151bdc; cursor: pointer; }
-.ending-film button:focus-visible { outline: 3px solid #f5bb5c; outline-offset: 2px; }
-.ending-film button[aria-pressed="true"] { border-bottom-color: #f5bb5c; }
+.ending-film video { object-fit: contain; background: var(--ink); }
+.ending-film footer { position: absolute; bottom: max(.9rem, env(safe-area-inset-bottom)); right: 1rem; left: 1rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
+.ending-film button { font: 400 .9rem/1.2 var(--display); text-transform:uppercase; padding: .45rem .72rem; border: 1px solid var(--line); color: var(--paper); background: var(--panel); }
+.ending-film button[aria-pressed="true"] { color:var(--gold); border-color:var(--gold); }
+.ending-film button[data-control="play"]:enabled { color:var(--ink); background:var(--gold); border-color:var(--gold); box-shadow:3px 3px var(--pink); }
 .ef-status, .ef-action { position: absolute; inset: 40% 10% auto; margin: auto; text-align: center; font-size: clamp(18px, 3vw, 31px); text-shadow: 0 2px 6px #000; }
 .ef-action { max-width: 48rem; inset-block-start: 22%; font-size: clamp(16px, 2.2vw, 25px); }
-.ef-card { position: absolute; inset: 8% auto auto 6%; font-size: clamp(17px, 2.4vw, 28px); letter-spacing: .085em; text-shadow: 0 2px 6px #000; background: #1119; padding: .2em .5em; }
-.ef-caption { position: absolute; left: 50%; bottom: max(4.8rem, 10%); transform: translateX(-50%); width: max-content; max-width: 84%; box-sizing: border-box; padding: .42em .85em; background: #0a0c10e5; border-radius: .22em; text-align: center; font-size: clamp(17px, 2vw, 26px); }
-.ef-caption b { color: #ffd594; margin-right: .48em; }
+.ef-card { position: absolute; inset: 8% auto auto 6%; font-size: clamp(17px, 2.4vw, 28px); letter-spacing: .085em; text-shadow: 0 2px 6px #000; background: var(--panel); padding: .2em .5em; }
+.ef-caption { position: absolute; left: 50%; bottom: max(4.8rem, 10%); transform: translateX(-50%); width: max-content; max-width: 84%; box-sizing: border-box; padding: .42em .85em; background: var(--ink); text-align: center; font-size: clamp(17px, 2vw, 26px); }
+.ef-caption b { color: var(--gold); margin-right: .48em; }
 
-.ending-preview-complete { padding: 1rem; border: 0; border-radius: .35rem; background: #17212a; color: #f4ead9; }
-.ending-preview-complete::backdrop { background: #0c1016; }
-.ending-preview-complete button { color: inherit; background: #273640; margin: .3rem; padding: .65rem 1rem; font: 600 1rem system-ui; border: 1px solid #9e9d92; border-radius: .2rem; cursor: pointer; }
+.ending-preview-complete { width:min(32rem,calc(100% - 2rem)); padding:1.25rem; border:1px solid var(--gold); background:var(--panel); color:var(--paper); box-shadow:5px 5px var(--pink); }
+.ending-preview-complete::backdrop { background: var(--ink); }
+.ending-preview-complete button { margin:.3rem; font:400 1rem/1.2 var(--display); text-transform:uppercase; }
 .ending-film[data-medium="world"], .ending-film[data-medium="world"]::backdrop { background: transparent; }
 .ending-film[data-medium="world"] canvas { display: none; }
 dialog.campaign-clip { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  background: #000; color: #fff8ea; display: grid; place-items: center; outline: none; }
+  background: var(--ink); color: var(--paper); display: grid; place-items: center; outline: none; }
 .campaign-clip::backdrop { background: #000; }
 /* In and out through black, so a clip reads as a cut in the film and not a glitch. */
 dialog.campaign-clip, .campaign-clip::backdrop { animation: clip-in .35s ease-out; }
 dialog.campaign-clip.out, .campaign-clip.out::backdrop { opacity: 0; transition: opacity .35s ease-in; }
 @keyframes clip-in { from { opacity: 0; } }
 .campaign-clip video { width: 100%; height: 100%; object-fit: contain; }
-.campaign-clip p { font: 500 clamp(18px, 2.6vw, 30px)/1.4 system-ui, sans-serif; letter-spacing: .06em; max-width: 46rem; text-align: center; }
+.campaign-clip p { font: 500 clamp(18px, 2.6vw, 30px)/1.4 var(--body); letter-spacing: .06em; max-width: min(46rem,88vw); text-align: center; }
 
 .ef-fade { position:absolute; inset:0; pointer-events:none; background:#000; opacity:0; }
-.ending-film:is([data-ending="deadline"],[data-ending="ransom"]) .ef-card { inset:43% 0 auto; text-align:center; background:transparent; font-family:Georgia,serif; }
+.ending-film:is([data-ending="deadline"],[data-ending="ransom"]) .ef-card { inset:43% 0 auto; text-align:center; background:transparent; font-family:var(--body); }
 /* A fate card over a picture sits low on a dark band, clear of faces and the sky. */
-.ending-film:is([data-ending="deadline"],[data-ending="ransom"]):not([data-black]) .ef-card { inset:auto 0 24%; margin:0 auto; width:max-content; max-width:84%; background:#000b; padding:.35em .9em; }
+.ending-film:is([data-ending="deadline"],[data-ending="ransom"]):not([data-black]) .ef-card { inset:auto 0 24%; margin:0 auto; width:max-content; max-width:84%; background:var(--panel); padding:.35em .9em; }
 
 .ending-film[data-ending="police"] .ef-card {
   inset: 43% 6% auto; margin: 0 auto; max-width: 36em; text-align: center; text-wrap: balance;
-  font-family: Georgia, serif; background: transparent;
+  font-family:var(--body); background: transparent;
 }
 
 dialog.ending-credits {
   position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0;
-  padding:0; border:0; border-radius:0; overflow:hidden; background:#060606; color:#f7efdf;
+  padding:0; border:0; border-radius:0; overflow:hidden; background:var(--ink); color:var(--paper);
 }
 .ending-credits::backdrop { background:black; }
 .credits-card { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:1.1rem 1.1rem 3.5rem; animation:credits-card 8.5s ease both; }
 .credits-card img { width:min(32vw,30vh,16rem); height:auto; max-height:38vh; object-fit:contain; }
-.credits-card h2 { font:400 clamp(1.6rem,3.6vw,3.25rem)/1.1 Anton,Impact,sans-serif; margin:1.3rem 0 .8rem; }
-.credits-card p { color:#c7bfb4; margin:0; font:400 clamp(.85rem,1.4vw,1.15rem)/1.65 system-ui,sans-serif; }
+.credits-card h2 { font:400 clamp(1.6rem,3.6vw,3.25rem)/1.1 var(--display); color:var(--gold); text-transform:uppercase; margin:1.3rem 0 .8rem; }
+.credits-card p { color:var(--muted); margin:0; font:400 clamp(.85rem,1.4vw,1.15rem)/1.65 system-ui,sans-serif; }
 .ending-credits .story-gallery { position:absolute; inset:0; }
 .ending-credits .story-gallery img { object-fit:contain; animation:none; }
 .ending-credits.closing .story-gallery { opacity:0; transition:opacity .8s; }
 .ending-credits figcaption { padding-right:11rem; }
-.ending-credits button { position:absolute; right:1.2rem; bottom:1.1rem; background:#111b; color:#fff; border:1px solid #ddd7; }
+.ending-credits button { position:absolute; right:1.2rem; bottom:1.1rem; background:var(--gold); color:var(--ink); border:1px solid var(--gold); box-shadow:3px 3px var(--pink); font:400 1rem var(--display); text-transform:uppercase; }
 @keyframes credits-card { 0%,5%,100%{opacity:0} 18%,88%{opacity:1} }
-@media(prefers-reduced-motion:reduce){ .credits-card { animation:none; } .ending-credits.closing .story-gallery { transition:none; } }
-@media(max-width:600px){ .ending-credits figcaption { padding:3rem 1.2rem 4.2rem; } }
+@media(prefers-reduced-motion:reduce){  .credits-card,dialog.campaign-clip,.campaign-clip::backdrop { animation:none; } .ending-credits.closing .story-gallery,.campaign-clip.out,.campaign-clip.out::backdrop { transition:none; } }
+@media(max-width:600px){ .ending-credits figcaption { padding:3rem 1.2rem 4.2rem; } .ef-caption { bottom:max(6.5rem,14%); } }
 
 .ending-film .ef-preparing { position:absolute; inset:0; }
 

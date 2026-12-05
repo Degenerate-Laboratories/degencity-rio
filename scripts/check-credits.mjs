@@ -178,7 +178,7 @@ try {
     console.log("Offline ransom balcony reached credits, artwork and results. Watched ending saved.");
   }else{
     await page.locator("#map-button").click();
-    await page.locator("#save-game").click();
+    await page.locator("#game-tab").click();await page.locator("#save-game").click();
     async function checkTransfer(action,name){
       await page.evaluate(()=>{
         const fetch=window.fetch;
@@ -203,9 +203,10 @@ try {
     }
     await checkTransfer(()=>page.locator("#places button").filter({hasText:/Fast travel.*DOPA/i}).click(),"fast-travel");
     await page.locator("#map-button").click();
-    await page.locator("#load-game").click();
+    await page.locator("#game-tab").click();await page.locator("#load-game").click();
     await checkTransfer(()=>page.getByRole("dialog",{name:"Load game"}).locator("button").first().click(),"checkpoint");
     await page.locator("#map-button").click();
+    await page.locator("#game-tab").click();
     const wipe=page.locator("#new-game");
     await wipe.click();
     await Promise.all([page.waitForEvent("domcontentloaded"),wipe.click()]);

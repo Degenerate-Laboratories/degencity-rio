@@ -23,6 +23,7 @@
     } catch { /* Silent launch remains available. */ }
   }, true);
 </script>
+<link rel="stylesheet" href="/src/client/theme.css">
 <link rel="stylesheet" href="/src/client/world.css">
 <link rel="stylesheet" href="/src/client/entry.css">
 </head>
@@ -51,8 +52,10 @@
 </div>
 <div id="hud" hidden>
   <div id="hurt"></div>
-  <div class="location"><strong id="place"></strong><span id="street"></span><span id="clock"></span></div>
-  <div id="toasts" aria-live="polite"></div>
+  <div class="hud-feed">
+    <div class="location"><strong id="place"></strong><span id="street"></span><span id="clock"></span></div>
+    <div id="toasts" aria-live="polite"></div>
+  </div>
   <div id="travel"><button id="graphics-button" title="Settings (G)">Settings <kbd>G</kbd></button> <button id="map-button" title="Map and travel (M)">Map <kbd>M</kbd></button></div>
   <div class="status"><div id="cash"></div><div id="job" hidden></div><div id="weapon" hidden></div><div id="heat" aria-label="Police heat" hidden></div></div>
   <div class="nav"><canvas id="radar" width="192" height="146" aria-label="Local street map, north up"></canvas><div id="health" aria-label="Health"></div><div id="car-state"></div></div>
@@ -69,21 +72,65 @@
   </div>
   <div id="aim" hidden></div><div id="down" hidden><b>DERRUBADO</b></div>
   <div id="wheel" hidden></div><div id="shop" hidden></div>
-  <div id="phone" aria-label="Phone"><div class="bar"><span id="phone-time"></span><span>Rio ▮▮▮</span></div><div id="phone-screen"></div><div class="keys">↑↓←→ · Enter · ⌫ · P</div></div>
+  <div id="carshop" hidden><div class="carshop-stage"><canvas id="carshop-view"></canvas><div id="carshop-name"></div></div><div id="carshop-opts"></div></div>
+  <div id="phone" role="region" aria-label="Léo’s phone" inert></div>
   <div id="subtitles" aria-live="polite"></div><div id="hint"></div>
 </div>
 <dialog id="map" aria-labelledby="map-title"><div class="sheet">
-  <header><h2 id="map-title">Rio de Janeiro</h2><button id="resume">Resume</button></header>
-  <p id="save-status" role="status" hidden></p>
-  <p id="good-boy-entry" hidden></p>
-  <div id="map-tabs" role="tablist" aria-label="Map views" hidden>
+  <header class="pause-header">
+    <h2 id="map-title">Paused</h2>
+    <button id="resume" class="primary-action" autofocus>Resume <kbd aria-hidden="true">Esc</kbd></button>
+  </header>
+  <div id="map-tabs" role="tablist" aria-label="Pause menu">
     <button id="streets-tab" role="tab" aria-controls="streets-panel" aria-selected="true">Street map</button>
     <button id="quests-tab" role="tab" aria-controls="quests-panel" aria-selected="false" tabindex="-1">Quest progression</button>
+    <button id="cheats-tab" role="tab" aria-controls="cheats-panel" aria-selected="false" tabindex="-1">Cheats</button>
+    <button id="game-tab" role="tab" aria-controls="game-panel" aria-selected="false" tabindex="-1">Game</button>
+    <button id="controls-tab" role="tab" aria-controls="controls-panel" aria-selected="false" tabindex="-1">Controls &amp; credits</button>
+  </div>
+  <p id="save-status" role="status" hidden></p>
+  <p id="good-boy-entry" hidden></p>
+  <div id="streets-panel" role="tabpanel" aria-labelledby="streets-tab" class="sheet-body">
+    <nav id="places" aria-label="Travel to district"></nav>
+    <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive" class="primary-action">Travel here</button></div>
   </div>
   <div id="quests-panel" role="tabpanel" aria-labelledby="quests-tab" hidden></div>
-  <div id="streets-panel" role="tabpanel" aria-labelledby="streets-tab" class="sheet-body"><nav id="places" aria-label="Travel to district"></nav>
-  <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive">Travel here</button></div></div>
-  <footer><button id="restart">Restart district</button><button id="sound" aria-pressed="true">Sound on</button><label id="look-pick">Character <select id="look"></select></label><button id="save-game" title="Keep a copy of this game to load later.">Save game</button><button id="load-game">Load game</button><button id="new-game" title="Start over: R$ 100 and bare hands. Progress is kept only in this browser.">New game</button><button id="chaos" aria-pressed="false" title="The police hit hard and keep coming. How long can you last?">Chaos off</button><button id="water" aria-pressed="false" title="Full ocean, breakers and underwater effects. Reloads the game.">Advanced water off</button>
-  <details><summary>Controls &amp; credits</summary><p>WASD to move or drive. Mouse or arrow keys to look on foot. Shift to run, or nitro in a car. E beside a vehicle door to take the wheel. Stop and press E to get out. Space to handbrake. B to sound the horn. Click to fire, right button to aim down the sights, R to reload. With the Long Rifle aimed, scroll up for 16× or down for 8×. Hold Shift to steady the view. Hold Tab and move the mouse to select a weapon. Scroll or use the arrow keys to change pages. Keys 1–0 select the ten quick slots, Q puts the weapon away. F to rob the person in front of you, or at the gun shop, the club and the paint booth (in the car). P for the phone. M to open or close the map.</p><p id="credits"></p><p id="offline"></p></details></footer>
+  <div id="cheats-panel" role="tabpanel" aria-labelledby="cheats-tab" hidden>
+    <p>Campaign cheats use a separate test save. Your regular campaign is kept.</p>
+    <form id="cheat-form">
+      <label for="cheat-code">Enter a cheat code</label>
+      <input id="cheat-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="primary-action">Run code</button>
+      <p id="cheat-status" role="status"></p>
+    </form>
+    <div class="cheat-session"><ul id="cheat-modes" aria-label="Active cheat modes"></ul><button id="leave-cheats">Leave test save <kbd>back0</kbd></button></div>
+    <div id="cheat-groups"></div>
+  </div>
+  <div id="game-panel" role="tabpanel" aria-labelledby="game-tab" hidden>
+    <section aria-labelledby="progress-title"><h3 id="progress-title">Progress</h3><div class="game-actions">
+      <button id="save-game" class="primary-action" title="Keep a copy of this game to load later.">Save game</button>
+      <button id="load-game">Load game</button>
+      <button id="restart">Restart district</button>
+      <button id="new-game" title="Start over: R$ 100 and bare hands. Progress is kept only in this browser.">New game</button>
+    </div><p id="slot-status" role="status"></p></section>
+    <section aria-labelledby="options-title"><h3 id="options-title">Options</h3><div class="game-actions">
+      <button id="sound" aria-pressed="true">Sound on</button>
+      <button id="water" aria-pressed="false" title="Full ocean, breakers and underwater effects. Reloads the game.">Advanced water off</button>
+      <button id="chaos" aria-pressed="false" title="The police hit hard and keep coming. How long can you last?">Chaos off</button>
+      <label id="look-pick">Character <select id="look"></select></label>
+    </div></section>
+  </div>
+  <div id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
+    <section aria-labelledby="controls-title"><h3 id="controls-title">Controls</h3>
+      <dl>
+        <div><dt><kbd>W A S D</kbd> <kbd>Mouse / Arrows</kbd></dt><dd>Move or drive. Look around on foot.</dd></div>
+        <div><dt><kbd>Shift</kbd> <kbd>E</kbd> <kbd>Space</kbd> <kbd>B</kbd></dt><dd>Run or use nitro. Enter a vehicle beside the door, or exit when stopped. Handbrake. Horn.</dd></div>
+        <div><dt><kbd>Left / Right click</kbd> <kbd>R</kbd></dt><dd>Fire or aim. Reload. With the Long Rifle aimed, scroll up for 16× or down for 8×. Hold Shift to steady the view.</dd></div>
+        <div><dt><kbd>Tab</kbd> <kbd>1–0</kbd> <kbd>Q</kbd></dt><dd>Hold Tab and point to a weapon. Scroll or use the arrows to change pages. Select a quick slot or put the weapon away.</dd></div>
+        <div><dt><kbd>F</kbd> <kbd>P</kbd> <kbd>M / Esc</kbd></dt><dd>Rob the person in front of you or interact at a venue. Open the phone. Pause or resume.</dd></div>
+      </dl>
+    </section>
+    <section aria-labelledby="credits-title"><h3 id="credits-title">Credits</h3><p id="credits"></p><p id="offline"></p></section>
+  </div>
 </div></dialog>
 </main><script type="module" src="/src/client/loading.ts"></script></body></html>

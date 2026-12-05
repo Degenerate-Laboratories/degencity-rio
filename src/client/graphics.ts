@@ -13,7 +13,7 @@ function load():Settings{try{return {...defaults,...JSON.parse(localStorage.getI
 
 export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void,setMusicVolume:(value:number)=>void){
   const s=load(),panel=document.createElement("div"),fps=document.createElement("p");
-  panel.id="graphics";panel.hidden=true;
+  panel.id="graphics";panel.hidden=true;panel.setAttribute("role","region");panel.setAttribute("aria-label","Settings");
   const native=Math.max(1,devicePixelRatio);
   const rows:[keyof Settings,string,number,number,number,boolean?][]=[
     ["music","Music volume (%)",0,100,1],
@@ -61,8 +61,20 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
   panel.addEventListener("click",e=>{const act=(e.target as HTMLElement).dataset.act;
     if(act==="close")toggle(false);if(act==="reset"){Object.assign(s,defaults);apply();}});
   // Keys typed in the panel stay out of the game.
-  panel.addEventListener("keydown",e=>e.stopPropagation());
-  function toggle(open=panel.hidden){panel.hidden=!open;if(open)document.exitPointerLock?.();}
+  panel.addEventListener("keydown",e=>{
+    e.stopPropagation();
+    if(e.key==="Escape"||(e.code==="KeyG"&&!(e.target instanceof HTMLInputElement))){e.preventDefault();toggle(false);}
+  });
+  let previousFocus:HTMLElement|undefined;
+  function toggle(open=panel.hidden){
+    if(open===!panel.hidden)return;
+    panel.hidden=!open;
+    if(open){
+      previousFocus=document.activeElement instanceof HTMLElement?document.activeElement:undefined;
+      if(document.pointerLockElement)document.exitPointerLock();
+      panel.querySelector<HTMLButtonElement>('[data-act="close"]')!.focus();
+    }else previousFocus?.focus();
+  }
   window.addEventListener("keydown",e=>{if(e.code==="KeyG" && !e.repeat && !(e.target instanceof HTMLInputElement))toggle();});
   apply();
   let avg=16,shown=0;

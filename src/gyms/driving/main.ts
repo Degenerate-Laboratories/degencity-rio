@@ -109,6 +109,7 @@ async function boot() {
   const glows = [0xff2d78, 0x39e6ff, 0xffb020, 0x7a5cff];
   const views = field.map((car, i) => new CarView(car, kits[i], car.spec.colors[car === player ? 0 : 1 + (i % 4)], true, glows[i]));
   const life = new LifeView(sim.street), fx = new Effects(), camera = new ChaseCamera(stage.camera, sim.world), audio = new GymAudio();
+  audio.ownEvents = false;   // the gym fires shift/backfire/blow-off itself, per car (incl. rivals), below.
   stage.scene.add(...views.map(v => v.group), life.group, fx.group);
   void life.load();
 

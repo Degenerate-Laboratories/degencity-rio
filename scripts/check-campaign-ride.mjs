@@ -33,6 +33,7 @@ try{
   await page.keyboard.press("e");
   await page.getByRole("button",{name:/^I’ll drive/}).click();
   await page.waitForFunction(()=>__controller.state.mode==="drive");
+  await page.waitForTimeout(800); // no key repeats here: a W pressed while the menu closes is cleared with it
   await page.keyboard.down("w");
   await page.waitForFunction(()=>__controller.state.speedKmh>=8);
   await page.keyboard.up("w");await page.keyboard.down("Space");
@@ -48,9 +49,10 @@ try{
   await page.keyboard.press('j');
   assert.equal(await badge.isVisible(),false);
   await page.keyboard.press('p');
-  const phone=page.locator('.campaign-phone[open]');
-  await phone.getByRole('button',{name:'Notes and clues'}).click();
-  await phone.getByRole('button',{name:/Missed call · Tomé/}).click();
+  const phone=page.locator('#phone.up');
+  await phone.getByRole('button',{name:/^Tomé/}).click();
+  await phone.getByText(/^Missed call · Tomé/).waitFor();
+  await phone.getByRole('button',{name:'Return call',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector("#subtitles")?.textContent.includes("One hundred thousand reais"),null,{timeout:45000});
   assert.equal(await badge.getAttribute('data-phase'),'connected');
   if(captures)await page.screenshot({path:join(captures,'tome-connected.jpg'),quality:85});

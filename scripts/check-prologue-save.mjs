@@ -71,7 +71,7 @@ try {
   await frame.waitForFunction(() => document.body.dataset.storyScene === "0.02" && document.querySelector(".story-caption")?.textContent.includes("Farofa!"));
   assert.equal(await frame.evaluate(id => globalThis.__scene.getObjectByName(id).visible, restored.key),false);
   await page.keyboard.press("m");
-  await frame.locator("#new-game").click();
+  await frame.locator("#game-tab").click();await frame.locator("#new-game").click();
   await frame.locator("#new-game").click();
   await frame.waitForLoadState("load");
   await frame.locator("#view[data-ready=true]").waitFor({state:"attached"});

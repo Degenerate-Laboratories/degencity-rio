@@ -53,6 +53,7 @@ const sections=[
     ["replaygod","quest-replay","Open Map → Quest progression and replay any mission or ending."],
     ["heli1","helicopter","Board a helicopter above your current position. Space lifts off. C descends. F exits after landing. Esc returns to where you boarded."],
     ["back0","exit","Return to your regular campaign."],
+    ["ehtiro","action:gunfire","Fire a burst of the distant night gunfire right now, wherever you are, to hear it on demand."],
     ["cash1","cash","Set the test wallet to R$100,040."],
     ["late1","late","Move the current test campaign to eight game minutes before the deadline."],
   ]],
@@ -60,6 +61,9 @@ const sections=[
     ["gun1","weapon:sidearm","Sidearm."],["gun2","weapon:carbine","Carbine."],
     ["gun3","weapon:pump","Pump shotgun."],["gun4","weapon:compact","Compact firearm."],
     ["gun5","weapon:marksman","Marksman rifle."],["knife1","weapon:knife","Knife."],
+  ]],
+  ["Car shop", "Customise a code-modelled car, then spawn it. Replaces the old per-car spawn codes.", [
+    ["carshop","action:carshop","Open the car shop: pick a model, wheels, accessories, lamps and paint on a turntable, then spawn it."],
   ]],
 ];
 

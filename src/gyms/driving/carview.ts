@@ -6,6 +6,7 @@ import type { Car } from "../../drive/car";
 import type { CarSpec } from "../../drive/cars";
 import type { Gunner } from "../../drive/gunner";
 import { carUrl, loadGlb, paint } from "./assets";
+import { buildProceduralCar, proceduralModels } from "./procedural-car";
 
 export interface CarKit { chassis?: THREE.Object3D; wheel?: THREE.Object3D }
 const kits = new Map<string, Promise<CarKit>>();
@@ -17,9 +18,15 @@ const kits = new Map<string, Promise<CarKit>>();
 export function loadCarKit(spec: CarSpec): Promise<CarKit> {
   const cached = kits.get(spec.id);
   if (cached) return cached;
-  const body = carUrl(spec.model), rim = carUrl(spec.model + "_wheel");
-  const kit: Promise<CarKit> = !body ? Promise.resolve({}) : Promise.all([loadGlb(body), rim ? loadGlb(rim) : undefined])
-    .then(([chassis, wheel]) => ({ chassis, wheel })).catch(error => { console.warn(`Car model ${spec.model} failed to load`, error); return {}; });
+  let kit: Promise<CarKit>;
+  if (proceduralModels.has(spec.model)) {
+    // Built in code, not loaded from assets/cars — see procedural-car.ts.
+    kit = Promise.resolve(buildProceduralCar(spec));
+  } else {
+    const body = carUrl(spec.model), rim = carUrl(spec.model + "_wheel");
+    kit = !body ? Promise.resolve({}) : Promise.all([loadGlb(body), rim ? loadGlb(rim) : undefined])
+      .then(([chassis, wheel]) => ({ chassis, wheel })).catch(error => { console.warn(`Car model ${spec.model} failed to load`, error); return {}; });
+  }
   kits.set(spec.id, kit);
   return kit;
 }
@@ -61,6 +68,10 @@ export class CarView {
   private readonly heads: THREE.SpriteMaterial;
   private readonly tails: THREE.SpriteMaterial;
   private readonly backing: THREE.SpriteMaterial;
+  /** A code-modelled car's own tail-bar materials (named "lamp-tail"), brightened under braking. */
+  private readonly procBrake: THREE.MeshStandardMaterial[] = [];
+  /** A code-modelled car's own white reverse lamps (named "lamp-reverse"), lit only in reverse. */
+  private readonly procReverse: THREE.MeshStandardMaterial[] = [];
   /** 0 by day, 1 at night. The neon and the headlamp flares only show after dark. The gym leaves it lit. */
   night = 1;
   /** Seconds of exhaust flame left from a lift-off pop. */
@@ -95,6 +106,8 @@ export class CarView {
             Object.assign(material, { transparent: true, opacity: 0.5, roughness: 0.02, metalness: 0.9, envMapIntensity: 2.4, depthWrite: false });
             material.color.set(0x0c0f16);
           } else material.envMapIntensity = 1.4;
+          if (source.name === "lamp-tail") this.procBrake.push(material);
+          if (source.name === "lamp-reverse") this.procReverse.push(material);
           return material;
         });
         mesh.material = materials.length === 1 ? materials[0] : materials;
@@ -197,6 +210,10 @@ export class CarView {
     this.brake.opacity = Math.max(reversing ? 0 : car.brakeLight, 0.35 * this.night);
     this.tails.opacity = (reversing ? 0 : car.brakeLight) * 0.9 + 0.25 * this.night;
     this.backing.opacity = reversing ? 0.85 : 0;
+    // A code-modelled car's own tail bar: dim as a tail light, surging bright when braking (killed while reversing),
+    // and its white reverse lamps lit only when backing up.
+    for (const m of this.procBrake) m.emissiveIntensity = reversing ? 0.1 : 0.18 + car.brakeLight * 3.4;
+    for (const m of this.procReverse) m.emissiveIntensity = reversing ? 3 : 0;
     this.heads.opacity = 0.9 * this.night;
     this.popping = Math.max(0, this.popping - dt);
     this.flame.visible = car.nosActive || car.backfire > 0.3 || this.popping > 0;

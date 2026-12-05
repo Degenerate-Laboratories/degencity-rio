@@ -4,7 +4,7 @@
 # `make dev PORT=5191` and point checks at it with `make check-chaos BASE=http://127.0.0.1:5191`.
 PORT ?= 5173
 BASE ?= http://127.0.0.1:$(PORT)
-.PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev start
+.PHONY: help install check check-cheats check-worldgen review build build-review build-public preview preview-review dev start
 
 help:
 	@echo "make install | check | start | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs | check-compound-paths"
@@ -19,6 +19,14 @@ deps:
 
 check:
 	npm run check
+
+check-cheats:
+	node scripts/check-cheats.mjs
+
+# A regular game skips nothing; the toolazytodrive code skips the trip only (dev server on BASE).
+.PHONY: check-skips
+check-skips:
+	node scripts/check-skips.mjs $(BASE)/
 
 check-worldgen:
 	npm run check:worldgen
@@ -437,6 +445,37 @@ check-prologue-door-art:
 check-ending-likeness: OUT = test-results/ending-likeness
 check-ending-likeness:
 	python3 scripts/check-ending-likeness.py "$(OUT)" $(ARGS)
+
+.PHONY: check-cheats-menu check-quest-tools check-campaign-qa check-save check-quest-jumps check-codes
+check-cheats-menu:
+	node scripts/check-cheats-menu.mjs $(BASE)
+
+check-quest-tools:
+	node scripts/check-quest-tools.mjs $(BASE) $(ARGS)
+
+check-campaign-qa:
+	node scripts/check-campaign-qa.mjs $(BASE)
+
+check-save:
+	node scripts/save-check.mjs $(BASE)
+
+check-quest-jumps:
+	node scripts/check-quest-jumps.mjs $(BASE) $(ARGS)
+
+check-codes:
+	node scripts/code-check.mjs $(BASE)
+
+.PHONY: check-phone check-campaign-phone check-campaign-ride check-opening-drivers playtest-walk
+check-phone: OUT = artifacts/phone
+check-phone:
+	node scripts/check-phone.mjs "$(BASE)" "$(OUT)"
+
+check-campaign-phone check-campaign-ride check-opening-drivers:
+	node scripts/$@.mjs "$(BASE)"
+
+playtest-walk: OUT = test-results/playtest-walk
+playtest-walk:
+	node scripts/playtest-walk.mjs "$(BASE)" "$(or $(ROUTE),money)" "$(OUT)" $(ARGS)
 
 .PHONY: check-raid-art
 check-raid-art: PORT = 4533

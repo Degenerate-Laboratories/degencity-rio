@@ -20,7 +20,14 @@ const play=async()=>{
   await page.locator("#play").click();
 };
 const phone=page.locator(".campaign-phone[open]");
+const handset=page.locator("#phone.up");
 const pick=label=>phone.getByRole("button",{name:label,exact:typeof label==="string"}).click();
+const pickLead=async label=>{
+  await page.keyboard.press("p");
+  await handset.getByRole("button",{name:/^Nando/}).click();
+  await handset.getByRole("button",{name:label}).click();
+  if(await handset.isVisible())await page.keyboard.press("Escape");
+};
 const atObjective=()=>page.evaluate(()=>{const c=__campaign;c.ctx.travel(c.objective().at,0);});
 async function use(){
   const label=await page.evaluate(()=>__campaign.objective().label);
@@ -111,16 +118,16 @@ async function checkBeats(){
   await page.waitForFunction(()=>{__campaign.skipLine(false);return document.querySelector("dialog[open] h2")?.textContent==="Choose a lead";});
   for(const [route,choice] of [["rival",/Talk to the other gang/],["police",/Go to the police/],["money",/Work for yourself/]]){
     if(route!=="rival"){
-      await checkpoint("leads");await page.keyboard.press("p");await pick("Choose a lead");
+      await checkpoint("leads");await pickLead(choice);
     }
-    await pick(choice);
+    else await pick(choice);
     if(await phone.getByRole("button",{name:"Make my own way"}).isVisible())await pick("Make my own way");
     await subtitle(baile);await still("message-"+route);
     assert.equal(await page.evaluate(()=>__campaign.ctx.state.notes["Nando · Luana in August"]),baile);
   }
   // A second lead choice must leave the already delivered message read.
   await page.waitForFunction(()=>{__campaign.skipLine(false);return !__campaign.ctx.state.messages?.["mission:baile"];});
-  await page.keyboard.press("p");await pick("Choose a lead");await pick(/Go to the police/);
+  await pickLead(/Go to the police/);
   assert.equal(await page.evaluate(()=>__campaign.ctx.state.messages?.["mission:baile"]),undefined);
 
   for(const [route,id,next] of [["rival","rival:yard","Face Tomé"],["police","police:yard","Face Tomé"],["money","money:meeting","Pay Tomé"]]){
@@ -166,8 +173,10 @@ async function checkBeats(){
     await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
     await page.waitForFunction(()=>__scene.getObjectByName("Luana and Tomé · August").visible,null,{timeout:2000});
     if(route==="money"){
-      await page.keyboard.press("p");await pick("Notes and clues");await phone.getByRole("button",{name:/C11.*August/}).waitFor();await still("photo-notes");
-      await pick("Back to Rio");
+      await page.keyboard.press("p");await handset.getByRole("button",{name:/^Field notes/}).click();
+      await handset.getByText("C11",{exact:true}).waitFor();
+      await handset.getByText(/On Maré Branca in August/).waitFor();
+      await still("photo-notes");await page.keyboard.press("Escape");
       await page.reload();await play();await page.waitForFunction(()=>globalThis.__campaign?.ctx.state.flags.poolPhotoTaken);
       const cash=await page.evaluate(()=>__campaign.ctx.cash());
       await atObjective();await use();await page.waitForFunction(()=>__campaign.ctx.state.ending==="ransom");

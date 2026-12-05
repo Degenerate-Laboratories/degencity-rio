@@ -142,12 +142,18 @@ export function createRivalRoute():MissionRoute {
         c.clue("C8","Aurélio’s ledger lists F. on the fifth every month. His Sunday entries put Ferraz on Tomé’s yacht.");
         (c.state.notes??={})["Van muster"]=vanMusterNote;scenes.ledger(c);c.state.steps.rival=8;
       },1.2);
-      case 8:return at(step,vans,c.state.minutes<rivalMusterMinutes?"Meet the vans at Bete’s loading bay · wait until 20:00 Day 2":"Join Aurélio at Bete’s loading bay",ctx=>{
+      case 8:
+        // The vans leave and Léo rides to the east gate himself. The clock holds at the muster hour until he gets there.
+        if(c.state.flags.rivalConvoy)return at(step,rivalArrival,"Ride to the east gate · the vans have gone ahead",ctx=>{
+          delete ctx.state.flags.rivalConvoy;ctx.state.flags.rivalAssault=true;ctx.arm?.();
+          ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
+          next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
+        },12);
+        return at(step,vans,c.state.minutes<rivalMusterMinutes?"Meet the vans at Bete’s loading bay · wait until 20:00 Day 2":"Join Aurélio at Bete’s loading bay",ctx=>{
         if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
         logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
-        ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalAssault=true;ctx.arm?.();
-        ctx.travel(rivalArrival,rivalArrival.yaw,eastKerb);
-        next(ctx,9,leader,ctx.state.flags.rivalSix?"Six of us. The beco, on foot. I promised you'd be first through the gate.":"Five of us. The east gate. You go for that dog first, ouviram?");
+        ctx.state.minutes=rivalMusterMinutes;ctx.state.flags.rivalConvoy=true;
+        ctx.notice("The vans are rolling. Ride to the east gate at Alto da Coruja.");
       },2.8);
       case 9:
         if(!ready(c))return compoundObjective(c);
@@ -200,6 +206,7 @@ export function createRivalRoute():MissionRoute {
     update(c,dt){
       const step=n(c),f=c.state.flags;
       const active=c.state.track==="rival"&&!f.rivalClosed&&!c.state.ending;
+      if(active&&f.rivalConvoy)c.state.minutes=rivalMusterMinutes;
       if(active&&(step===10||step===9&&ready(c)&&c.state.flags.poolPhotoTaken))bedroom.approach(c);
       if(active && step>=11){c.finish("rival-kill");return;}
       if(active && (f.gondolaChase||f.gondolaDone)){
@@ -217,7 +224,7 @@ export function createRivalRoute():MissionRoute {
         closeRoute(c,"I heard from the bar. Aurélio didn't make it out.");
       }
       addSet(c,aurelioBar,"bar",true);
-      addSet(c,tunnel,"suv",!f.rivalClosed&&(step===5||step===6||scenes.rescuing));addSet(c,vans,"vans",!f.rivalClosed&&(step===8||step===9));
+      addSet(c,tunnel,"suv",!f.rivalClosed&&(step===5||step===6||scenes.rescuing));addSet(c,vans,"vans",!f.rivalClosed&&!f.rivalConvoy&&(step===8||step===9));
       const crewSkins=crewAtVans(c.state);
       const crewHere=crewSkins.length>0&&gap(c.player,vans)<70;
       if(!crewHere||allies.length!==crewSkins.length){for(const ally of allies.splice(0))ally.dispose();}

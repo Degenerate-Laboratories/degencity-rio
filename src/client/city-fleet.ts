@@ -2,10 +2,22 @@ import * as T from "three/webgpu";
 import {Car} from "../drive/car";
 import {cars,heavy,type CarSpec} from "../drive/cars";
 import {dimensions,type TrafficPose} from "../world/traffic-fleet";
+import {bikeModels} from "../gyms/driving/car-geometry";
 import type {Traffic} from "../world/traffic";
 import type {createRaceCar} from "./race-car";
 import type {createRaceVenues} from "../world/race-venues";
 
+// Slow-commuter tunes for ordinary street bodies that have no race spec of their own (they otherwise borrow the
+// hyper car's). topSpeed is m/s (×3.6 ≈ km/h); torqueMul eases the mass-scaled pull. Heavy rigs and bikes keep their
+// own caps below; anything not listed here uses `commuterDefault`.
+const commuterDefault={topSpeed:40,torqueMul:0.5,redline:6000};
+const streetTune:Record<string,{topSpeed:number;torqueMul:number;redline:number}>={
+  hatch:   {topSpeed:36,torqueMul:0.42,redline:6200},   // econo · small, buzzy, slowest
+  sedan:   {topSpeed:42,torqueMul:0.5 ,redline:6000},   // street · ordinary commuter
+  van:     {topSpeed:38,torqueMul:0.55,redline:5200},   // utility · torquey but slow
+  blindado:{topSpeed:33,torqueMul:0.6 ,redline:4800},   // armored pickup · heavy, slow
+  viatura: {topSpeed:52,torqueMul:0.65,redline:6800},   // police cruiser · quickest of the plain cars
+};
 type City=Awaited<ReturnType<typeof createRaceCar>>;
 type Venue=ReturnType<typeof createRaceVenues>["parkedCars"][number];
 interface Owned{car:Car;skin?:TrafficPose;personal?:boolean}
@@ -15,18 +27,29 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
   let parkedBike:TrafficPose|undefined;
   const rotation=new T.Euler(0,0,0,"YXZ"),quat=new T.Quaternion();
   function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec,personal=false){
-    const d=dimensions[skin.type],base=cars.find(c=>c.id===skin.type)??cars[0];
-    const mass=d.mass>2000?d.mass:Math.max(skin.type==="bike"?180:900,d.mass*2.7);
-    const scaled=heavy(base,mass/base.mass),heavyRig=d.mass>3000,topSpeed=heavyRig?27:base.topSpeed;
+    const d=dimensions[skin.type],perf=cars.find(c=>c.id===skin.type),base=perf??cars[0];
+    const isBike=skin.type==="bike"||bikeModels.has(skin.type);
+    const mass=d.mass>2000?d.mass:Math.max(isBike?180:900,d.mass*2.7);
+    const scaled=heavy(base,mass/base.mass),heavyRig=d.mass>3000;
+    // An ordinary street body (no tuned race spec of its own, not a heavy rig, not a bike) is a slow commuter — not the
+    // hyper car that the cars[0] fallback would otherwise lend it. Each street class has its own slow tune.
+    const tune=!perf&&!heavyRig&&!isBike?streetTune[skin.type]??commuterDefault:undefined;
+    const topSpeed=heavyRig?27:tune?tune.topSpeed:base.topSpeed;
     // Heavy trucks and buses cap at 27 m/s (~97 km/h); match redline and final drive so they shift through all 6 gears.
-    const redline=heavyRig?4200:scaled.redline;
+    const redline=heavyRig?4200:tune?tune.redline:scaled.redline;
     const finalDrive=heavyRig?(redline*.92*2*Math.PI*d.radius)/(60*topSpeed*.84):undefined;
-    const torque=finalDrive?scaled.torque*(3.55/finalDrive):scaled.torque;
+    const torque=finalDrive?scaled.torque*(3.55/finalDrive):tune?scaled.torque*tune.torqueMul:scaled.torque;
     const spec=raceSpec??{...scaled,id:skin.type,name:skin.type,length:d.length,width:d.width,
       wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive,torque};
-    if(skin.type==="bike"){
-      // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds.
-      Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8});
+    if(isBike){
+      // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds. A short final drive
+      // (vs the 3.55 car default) spreads the ratios so it runs up through four gears to its top speed instead of
+      // topping out in 2nd — its small wheel otherwise redlines 2nd right at the speed cap.
+      Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8,finalDrive:6.3});
+      // The Braba is a code-modelled hyperbike, not a commuter: ~450 km/h flat out. That needs taller gearing than the
+      // commuter's 6.3 (6th would otherwise redline near 320 km/h), big power, a slim frontal area to cut drag, and
+      // much stronger brakes to haul it down. The generic city bike above stays a 126 km/h commuter on finalDrive 6.3.
+      if(bikeModels.has(skin.type))Object.assign(spec,{torque:450,topSpeed:125,frontArea:0.6,finalDrive:4.3,brakeForce:mass*26});
     }
     const car=new Car(drive.sim.world,spec,skin);
     const entry={car,personal,skin:{...skin,driverTaken:true,flash:0}};
@@ -39,7 +62,7 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
       const c=current.car,p=current.skin,rot=c.body.rotation();
       rotation.setFromQuaternion(quat.set(rot.x,rot.y,rot.z,rot.w));
       Object.assign(p,{x:c.pos.x,y:c.pos.y-.5,z:c.pos.z,yaw:c.yaw,pitch:-rotation.x,roll:-rotation.z,
-        braking:c.brakeLight>.1,steer:c.steer,wheelAngle:c.wheels[0].spin});
+        braking:c.brakeLight>.1,reversing:c.vLong< -0.5&&c.input.brake>0.3,steer:c.steer,wheelAngle:c.wheels[0].spin});
     }
     const visible=owned.filter(o=>o.skin && Math.hypot(o.skin.x-x,o.skin.z-z)<400)
       .sort((a,b)=>Math.hypot(a.skin!.x-x,a.skin!.z-z)-Math.hypot(b.skin!.x-x,b.skin!.z-z)).slice(0,64);
@@ -93,7 +116,15 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     take(bike,0,undefined,true);
     return true;
   }
-  return {find,update,mountPersonal,parkBike(p:{x:number;y:number;z:number;yaw:number}){
+  function spawn(type:string,at:{x:number;y:number;z:number;yaw:number}){
+    // A QA shortcut: drop a fresh traffic body (hatch/sedan/van/bus/bike) at a point and drive it.
+    if(!(type in dimensions))return false;
+    const paints=[0xb23f2b,0x2b4fb2,0x1c1c1c,0xe6e6e6,0xd9a441,0x3a7d44];
+    take({x:at.x,y:at.y,z:at.z,yaw:at.yaw,type:type as TrafficPose["type"],taxi:false,
+      paint:paints[Math.floor(Math.random()*paints.length)],pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0},0);
+    return true;
+  }
+  return {find,update,mountPersonal,spawn,parkBike(p:{x:number;y:number;z:number;yaw:number}){
     parkedBike={...p,type:"bike",taxi:false,paint:0xb23f2b,driverTaken:true,pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0};
   },get bike(){return parkedBike??owned.find(o=>o.personal)?.skin;},get current(){return current;},reset(){
     drive.selectCar(starter.car);current=starter;parkedBike=undefined;
