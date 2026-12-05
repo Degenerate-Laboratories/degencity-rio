@@ -418,3 +418,8 @@ check-prologue-door-art:
 check-ending-likeness: OUT = test-results/ending-likeness
 check-ending-likeness:
 	python3 scripts/check-ending-likeness.py "$(OUT)" $(ARGS)
+
+.PHONY: check-raid-art
+check-raid-art: PORT = 4533
+check-raid-art:
+	node scripts/check-raid-art.mjs "$(BASE)" $(ARGS)
