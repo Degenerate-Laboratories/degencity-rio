@@ -71,14 +71,14 @@ and adds two steps: Luana asks for more a second time, and Farofa is further fro
 | `rival-decision` | The table | **Léo**: "He fed me when I had nothing. And now I want his half, too." |
 | `rival-betrayal` | The table | Aurélio pours three glasses. Stay on Farofa under the table: two shots, he flinches and backs away to the door. No picture of the killing. |
 | `rival-black-table` | Black | **Narrator**: "Three places set. By morning there was nobody left to clear the table." |
-| `rival-takeover` | The table | Two empty chairs, spilled glasses. **Léo**: "I ate at their table yesterday." He calls Nando. **Nando**: "Six months, Léo. Now you remember my number?" "Aurélio and Valmir went up that hill with you. Tell me you didn't kill them." **Léo**: "I did, Nando." **Nando**: "Then what are you calling me for?" |
+| `rival-takeover` | The table | Two empty chairs, spilled glasses. **Léo**: "They ate at my table yesterday." (new take: it said "I ate at their table") He calls Nando. **Nando**: "Six months, Léo. Now you remember my number?" "Aurélio and Valmir went up that hill with you. Tell me you didn't kill them." **Léo**: "I did, Nando." **Nando**: "Then what are you calling me for?" |
 | `rival-black-summer` | Black | **Narrator**: "The following summer you could see half of Rio from Léo's chair. Nobody came up to visit." Card: THE FOLLOWING SUMMER |
 | `rival-mirror` | The table, then the mirror | Two at the long table, far apart, her end covered in opened gifts. **Luana**: "The boat next, Léo. I want the boat." (new) Then from the mirror: "Léo? Come do this clasp for me." He stays where he is. Farofa lies by the door. |
 | `rival-chair` | The table, late night | Léo alone in the chair at the head of the empty table. He pats the chair beside him. **Léo**: "Come on, Farofa. There's room up here." Farofa whimpers and sits back down by the door. **Léo**: "All right, boy. Stay there." Hold. |
 | `rival-black-fate` | Black | Cards: LÉO · He kept both crews. He lost his friends. LUANA · She stayed with whoever held the chair. |
 
 **What needs making.** New recordings in the cast voices: every line of the spare film (Léo, Luana, Tomé, Aurélio,
-Nando, the Narrator) and the two new takes in the kill film (the Narrator's "same table", Luana's "The boat next"). A new `ending-rival-spare` track: the old one, "Home again", is quiet
+Nando, the Narrator) and the three new takes in the kill film (the Narrator's "same table", Luana's "The boat next", Léo's "They ate at my table"). A new `ending-rival-spare` track: the old one, "Home again", is quiet
 relief and the new ending is a feast. New story art for the spare ending (the pool party tribute, the full table) in
 place of `ending-rival-spare-home`. The betrayal clip `rival-supper.mp4` shows the boteco table and leaves the kill cut.
 

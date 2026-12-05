@@ -282,7 +282,7 @@ export function createCompound(){
       // The deadline film places these two by the pool. Their ordinary
       // terrace and annex marks are both visible from across the water.
       const deadlineParty=ctx.state.ending==="deadline";
-      const filmCast=deadlineParty||ctx.state.ending==="ransom";
+      const filmCast=deadlineParty||ctx.state.ending==="ransom"||!!ctx.state.ending?.startsWith("rival-"); // the rival films seat their own Tomé and Luana on this terrace
       const together=inSuite(ctx);
       if(luana){
         luana.root.visible=!f.poolScene&&!filmCast&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));

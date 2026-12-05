@@ -259,6 +259,10 @@
   "d7df8ae30435f261.ogg",
   8.81
  ],
+ "Luana|And where do I go?": [
+  "796d643bb58010fd.ogg",
+  1.77
+ ],
  "Luana|Farofa was never part of it. Take him.": [
   "112065880c91b27b.ogg",
   3.11
@@ -271,10 +275,6 @@
   "670885f0388cfe4b.ogg",
   2.41
  ],
- "Luana|I’m staying here with Tomé, Léo.": [
-  "f79660e8a999ea26.ogg",
-  2.17
- ],
  "Luana|Just do what he says, Léo.": [
   "24c722aabda578d7.ogg",
   2.09
@@ -282,6 +282,10 @@
  "Luana|Look at me. I’m right here.": [
   "8baf7082f34b016d.ogg",
   2.65
+ ],
+ "Luana|Léo. Amor, listen to me.": [
+  "24bd154893ae6b79.ogg",
+  2.81
  ],
  "Luana|Léo? I'm here. Please listen. Farofa, no! Leave his collar alone!": [
   "67bbe68a699f9303.ogg",
@@ -315,6 +319,10 @@
   "0a6a05c5800cd3da.ogg",
   1.69
  ],
+ "Léo|Anywhere I’m not paying for.": [
+  "ddfc5e38a018f53f.ogg",
+  2.09
+ ],
  "Léo|August.": [
   "93d02b07bb043c0d.ogg",
   0.89
@@ -334,6 +342,10 @@
  "Léo|Capitão. You watched me walk in with nothing but that box.": [
   "540465b1a6d7d25a.ogg",
   4.01
+ ],
+ "Léo|Dead men don’t pay.": [
+  "a29e2a4f0353fc92.ogg",
+  1.61
  ],
  "Léo|Farofa! Easy, menino. I kept your bit of the sofa.": [
   "9fff184df1f45e1f.ogg",
@@ -487,10 +499,6 @@
   "f4d8e048c05dd7b7.ogg",
   4.31
  ],
- "Léo|Okay. He lives. Come on, Farofa.": [
-  "8004a440abe9e4aa.ogg",
-  3.69
- ],
  "Léo|One lamp by the kennel, two at the gate. Farofa! Easy, garoto. I heard you.": [
   "774f8a6319ead85f.ogg",
   6.11
@@ -602,6 +610,14 @@
  "Léo|You ever been up that hill?": [
   "9d44d3db78d9e7b2.ogg",
   1.61
+ ],
+ "Léo|You live, Tomé. The hill is mine. From tonight you collect for me.": [
+  "3464870b354d343b.ogg",
+  5.21
+ ],
+ "Léo|You opened the door! Fora! Off my hill, tonight!": [
+  "93834afe6f357b54.ogg",
+  4.31
  ],
  "Léo|You won’t write it down. You want something.": [
   "8953399f7dd3dbed.ogg",
@@ -1110,6 +1126,10 @@
  "Tomé|You worked. Good.": [
   "5fe0fcab04243b58.ogg",
   1.77
+ ],
+ "Tomé|You’d leave me breathing?": [
+  "1d7679db4c38a761.ogg",
+  1.61
  ],
  "Van driver|Both vans with you, Coronel. I’ve got Pinho in the mirror.": [
   "95f4b9c66938f933.ogg",
