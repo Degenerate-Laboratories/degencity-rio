@@ -4,7 +4,7 @@
 # `make dev PORT=5191` and point checks at it with `make check-chaos BASE=http://127.0.0.1:5191`.
 PORT ?= 5173
 BASE ?= http://127.0.0.1:$(PORT)
-.PHONY: help install check check-worldgen review build build-review build-public preview preview-review dev start
+.PHONY: help install check check-cheats check-worldgen review build build-review build-public preview preview-review dev start
 
 help:
 	@echo "make install | check | start | dev | review | build | build-review | build-public | preview | preview-review | check-money | check-jobs"
@@ -19,6 +19,9 @@ deps:
 
 check:
 	npm run check
+
+check-cheats:
+	node scripts/check-cheats.mjs
 
 check-worldgen:
 	npm run check:worldgen
