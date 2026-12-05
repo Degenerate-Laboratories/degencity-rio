@@ -65,6 +65,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   let car = parkedCar(carSpawn);
   let foot = { ...spawn };
   let footVX = 0, footVZ = 0, footVY = 0;
+  // On-foot jump (matches the combat gym's foot sim: gravity 20, jump 6.2). footLift is metres of hop above the ground
+  // the walker is otherwise pinned to; liftVel is its vertical speed; jumpBuffer eases the press-timing by a few frames.
+  let footLift = 0, liftVel = 0, jumpBuffer = 0;
+  const JUMP_V = 6.2, JUMP_G = 20;
   let pitch = 0.035;
   let eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
   // Where roads are stacked, the car and the walker stay on the level they are already on.
@@ -158,6 +162,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     keys.add(event.code);
     if (!event.repeat && event.code === "KeyE") interact();
     if (!event.repeat && event.code === "KeyC" && !driving) crouched = !crouched;
+    if (!event.repeat && event.code === "Space" && !driving) jumpBuffer = 0.12;   // jump on foot; the hop fires in advance()
     if (!event.repeat && event.code === "KeyT" && driving) frontView = !frontView;   // camera view (was V; V now marks playtest steps)
     // Cruise / auto-pilot: C holds the current speed while driving (crouch toggle on foot stays on line above).
     if (!event.repeat && event.code === "KeyC" && driving) {
@@ -173,6 +178,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     drag = null;
     accumulator = 0;
     footVX = footVZ = 0;
+    footLift = liftVel = jumpBuffer = 0;
   }
   window.addEventListener("blur", neutralize, options);
   document.addEventListener("visibilitychange", () => { if (document.hidden) neutralize(); }, options);
@@ -258,6 +264,14 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     } else {
       cruise = false;
       foot.yaw += (rightArrow - leftArrow) * step * 1.85 / magnification;
+      // Jump: only off solid ground (over deep water Space is the swim-rise in walk). Buffer the press, launch when
+      // grounded and standing, then integrate the hop against gravity and settle back onto the ground.
+      jumpBuffer = Math.max(0, jumpBuffer - step);
+      if (-surface.groundHeight(foot.x, foot.z, footLevel()) <= swimDepth) {
+        const grounded = footLift <= 0 && liftVel <= 0;
+        if (grounded && jumpBuffer > 0 && !crouched) { liftVel = JUMP_V; jumpBuffer = 0; footLift = 1e-4; }
+        if (footLift > 0 || liftVel > 0) { liftVel -= JUMP_G * step; footLift = Math.max(0, footLift + liftVel * step); if (footLift === 0) liftVel = 0; }
+      } else { footLift = 0; liftVel = 0; }
       walk(Number(forward) - Number(reverse), horizontal);
     }
   }
@@ -324,7 +338,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       // Past chest depth the body floats and swims (see walk); the surface it floats up to is the live swell.
       const targetEye = ground < -swimDepth ? swimEye : ground + (crouched ? 1.12 : 1.65);
       eyeY += (targetEye - eyeY) * blend;
-      camera.position.set(foot.x, eyeY, foot.z);
+      camera.position.set(foot.x, eyeY + footLift, foot.z);   // the hop rides crisply on top of the smoothed ground-follow
       camera.rotation.set(pitch, -foot.yaw, 0, "YXZ");
     }
     const targetFov = driving ? baseFov + Math.min(8, Math.abs(car.forwardSpeed) * 0.26) : footFov;
@@ -361,7 +375,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     },
     carryPassenger(at:{x:number;y:number;z:number},yaw:number){
       foot.x=at.x;foot.z=at.z;foot.yaw=cameraYaw=yaw;eyeY=at.y+1.65;
-      footVX=footVZ=footVY=0;sync(0);
+      footVX=footVZ=footVY=0;footLift=liftVel=jumpBuffer=0;sync(0);
     },
     reset(nextSpawn: WorldPose, nextCar: WorldPose) {
       neutralize();
