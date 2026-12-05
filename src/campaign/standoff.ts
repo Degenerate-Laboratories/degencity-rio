@@ -2,100 +2,183 @@ import * as T from "three/webgpu";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {CastPerson} from "../client/cast-person";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
-import {fetchDog,waitForDog} from "./fetch";
-import {region} from "../world/regional";
-import {poolLanding} from "../world/coruja-site";
-import {ridge} from "./coruja-set";
 import {campaignPerformance} from "../story/performance";
+import {showRidge} from "./compound";
+import {suiteLevel} from "./coruja-house";
+import {ridge} from "./coruja-set";
+import {fetchDog,waitForDog} from "./fetch";
+import {bedroomMeet,RaidStage} from "./raid-checkpoint";
 import {syllable} from "./voice";
-import {poolDoor,RaidStage} from "./raid-checkpoint";
+import {poolLanding} from "../world/coruja-site";
 import type {CampaignContext,MissionAction} from "./types";
 
-export type PoolShot="arrival"|"tome"|"leo"|"luana"|"release"|"cuffs"|"choice"|"lower"|"fall"|"custody"|"down"|"leave";
-export function poolScene(c:CampaignContext){
+type BedroomShot="arrival"|"tome"|"leo"|"luana"|"release"|"cuffs"|"choice"|"threat"|"lower"|"fall"|"custody"|"down"|"leave";
+type Mark=[number,number,number];
+type Shot=[Mark,Mark,number,number];
+const cameras:Record<BedroomShot,Shot>={
+  arrival:[[-22.25,1.83,-14.55],[-25.65,1.19,-19.55],-.22,-.25],
+  tome:[[-25.95,1.60,-18.85],[-24.9,1.57,-21.45],.19,-.22],
+  luana:[[-22.45,1.58,-18.25],[-24,1.53,-20.45],-.17,-.21],
+  leo:[[-26.35,1.63,-17.92],[-25.3,1.57,-15.72],.17,.18],
+  release:[[-27.4,1.45,-16.65],[-23.75,1.05,-20.02],.27,-.27],
+  cuffs:[[-26.6,1.60,-18.3],[-24.28,1.24,-21.12],-.2,-.27],
+  custody:[[-26.08,1.56,-19.25],[-24.35,1.36,-21.18],.18,-.19],
+  choice:[[-27.72,1.57,-16.6],[-24.63,1.40,-19.15],.22,-.2],
+  threat:[[-27.33,1.64,-19.28],[-25.16,1.38,-17.4],.19,.17],
+  lower:[[-27.9,1.5,-19.6],[-25.2,1.15,-16.2],.22,.23],
+  fall:[[-27.85,1.68,-17.43],[-24.97,1.07,-20],.2,-.28],
+  down:[[-27.82,1.62,-18.55],[-25.5,.49,-21.37],.14,-.22],
+  leave:[[-26.64,1.55,-19.25],[-24.65,.93,-15.6],.18,.22],
+};
+
+function bedroomScene(c:CampaignContext){
+  const group=new T.Group();group.name="Bedroom confrontation";c.scene.add(group);
   const cast=new Map<string,CastPerson>();
-  const floor=region.corujaGrade+.19+poolLanding+.08;
-  const at=(x:number,y:number,z:number)=>({x:ridge.x+x,y:floor+y,z:ridge.z+z-4});
-  let dog:T.Object3D|undefined,mixer:T.AnimationMixer|undefined,alive=true,armed:CastPerson["actor"];
+  const floor=showRidge(c.scene).deckY+poolLanding+suiteLevel;
+  group.position.set(ridge.x,floor,ridge.z);
+  const at=([x,y,z]:Mark)=>new T.Vector3(ridge.x+x,floor+y,ridge.z+z);
+  const lamp=new T.PointLight(0xffdfbe,46,12,2);
+  lamp.position.set(-30.2,2.45,-19.8);group.add(lamp);
+  const fill=new T.PointLight(0xd5e4ff,31,9,2);
+  fill.position.set(-22,2.7,-17.4);group.add(fill);
+  let dog:T.Object3D|undefined,mixer:T.AnimationMixer|undefined,dogWalk:T.AnimationAction|undefined;
+  let alive=true,released=false,between=false,restrained=false;
   const dogStatus=waitForDog(async()=>{
     const asset=await fetchDog();if(!alive)return false;
-    dog=clone(asset.scene);c.scene.add(dog);dog.position.set(ridge.x-3.8,floor,ridge.z-19.7);dog.rotation.y=.4;
+    dog=clone(asset.scene);group.add(dog);dog.position.set(-23.95,.02,-17.5);dog.rotation.y=-.36;
     mixer=new T.AnimationMixer(dog);
     const idle=asset.animations.find(clip=>clip.name==="idle-breathing");
+    const walk=asset.animations.find(clip=>clip.name==="walk");
+    if(walk)dogWalk=mixer.clipAction(walk);
     if(idle)mixer.clipAction(idle).play();return true;
   });
-  const began=performance.now();
+  const guns=new Map<CastPerson,{actor:CastPerson["actor"];art:T.Object3D}>();
+  function sidearm(p:CastPerson,visible:boolean){
+    if(!p.actor)return;
+    let gun=guns.get(p);
+    if(visible&&gun?.actor!==p.actor){
+      const grip=new T.Group(),art=createWeaponArt("sidearm");
+      grip.add(art);p.actor.hold(grip);gun={actor:p.actor,art};guns.set(p,gun);
+    }
+    if(gun)gun.art.visible=visible;
+  }
   function put(id:string,x:number,z:number,yaw:number,gesture:string){
     let p=cast.get(id);
-    if(!p){p=new CastPerson(id,"finale",c.scene);p.face=p.forced=true;cast.set(id,p);}
-    p.root.position.set(ridge.x+x,floor,ridge.z+z-4);p.root.rotation.y=yaw;p.gesture=gesture;return p;
+    if(!p){p=new CastPerson(id,"finale",group);p.face=p.forced=true;cast.set(id,p);}
+    p.root.position.set(x,.02,z);p.root.rotation.set(0,yaw,0);p.gesture=gesture;return p;
   }
-  let released=false,gun:T.Object3D|undefined,leoGun:T.Object3D|undefined;
-  let leoArmed:CastPerson["actor"];
   const metal=new T.MeshStandardMaterial({color:0xa2abb2,metalness:.7,roughness:.32});
   const ring=new T.TorusGeometry(.044,.009,8,18);
   const cuffs=["leftHand","rightHand"].map(hand=>{
     const mesh=new T.Mesh(ring,metal);mesh.visible=false;c.scene.add(mesh);return {hand,mesh};
   });
-  function shot(name:PoolShot){
-    const standsClear=released||["cuffs","choice","lower","fall","custody","down","leave"].includes(name);
+  function shot(name:BedroomShot){
+    const police=c.state.track==="police";
+    const falling=name==="fall"||name==="down",arrest=name==="cuffs"||name==="custody";
+    const armed=!released&&!(falling||arrest||name==="lower"||name==="leave");
     if(name==="release")released=true;
-    const tome=put("tome",-3.1,-17.4,-.5,name==="custody"?"idle":name==="down"?"lie":name==="cuffs"?"handsUp":standsClear?"idle":"rifleAim");
-    put("luana",standsClear?-4.45:-3.48,standsClear?-15.75:-16.93,standsClear?2.7:-.42,"idle");
-    const raised=c.state.track==="rival"&&(name==="fall"||name==="choice"||name==="lower");
-    const leo=put("leo",-3.9,-13.7,2.94,raised?"rifleAim":"idle");
-    if(name==="cuffs"||name==="custody")put("police-1",name==="custody"?-2.6:-1.65,name==="custody"?-17.7:-15.25,-1.05,"idle");
-    const officer=cast.get("police-1");if(officer)officer.root.visible=name==="cuffs"||name==="custody";
-    const speaker=name==="leo"||name==="arrival"||name==="lower"||name==="fall"?"Léo":name==="luana"||name==="choice"?"Luana":"Tomé";
-    const actor=cast.get(speaker==="Léo"?"leo":speaker==="Luana"?"luana":"tome")!;
-    campaignPerformance([...cast.values()],actor,cast.get(actor.id==="leo"?"tome":"leo")!,()=>syllable(speaker));
-    const cams:Record<PoolShot,[number,number,number,number,number,number]>={
-      arrival:[-8.65,1.9,-12.1,-3.42,1.04,-15.95],
-      tome:[-2.43,1.61,-16.24,-3.1,1.58,-17.4],
-      luana:[-4.13,1.53,-15.68,-3.48,1.50,-16.93],
-      leo:[-4.62,1.65,-14.99,-3.90,1.58,-13.7],
-      release:[-6.5,1.38,-15.2,-3.35,1.07,-16.9],
-      cuffs:[-6.45,1.56,-15.45,-2.72,1.04,-16.5],
-      choice:[-6.95,1.52,-14.75,-3.58,1.3,-15.95],
-      lower:[-6.45,1.4,-14.7,-3.8,1.02,-15.2],
-      custody:[-4.55,1.58,-15.20,-2.92,1.19,-17.45],
-      down:[-7.8,1.84,-15.62,-3.3,.62,-16.65],
-      leave:[-7.2,1.57,-12.9,-3.95,.97,-15.45],
-      fall:[-6.95,1.52,-14.75,-3.58,1.12,-15.95],
-    };
-    const [x,y,z,tx,ty,tz]=name==="luana"&&c.state.track==="rival"&&c.state.steps.poolOutcome===1?[-5.97,1.57,-17.55,-3.92,1.37,-16.42]:cams[name];
-    if(name==="leave"||name==="down"||name==="lower"||name==="fall")released=true;
-    c.shot(at(x,y,z),at(tx,ty,tz),Infinity,()=>{
-      mixer?.setTime((performance.now()-began)/1000);
+    const tome=put("tome",-24.9,-21.45,-.07,arrest?"handsUp":armed?"rifleAim":"idle");
+    const lastLuana=name==="luana"&&c.state.steps.poolOutcome===1;
+    const luanaX=between?-24.95:released?-22.85:-24,luanaZ=between?-18.65:released?-18.8:-20.45;
+    const stepX=name==="choice"?-24.95:-22.85,stepZ=name==="choice"?-18.65:-18.8;
+    const luana=put("luana",luanaX,luanaZ,between?-.10:-.26,"idle");
+    if(name==="choice")between=true;
+    if(name==="lower"||name==="fall"){between=false;released=true;}
+    const raised=!police&&(name==="threat"||name==="choice"||name==="lower"||name==="fall");
+    const leo=put("leo",-25.3,-15.72,3.08,raised?"rifleAim":"idle");
+    const pinho=arrest?put("police-1",-23.55,-20.20,-2.64,"idle"):cast.get("police-1");
+    if(pinho)pinho.root.visible=arrest;
+    const speaker=name==="tome"?"Tomé":name==="luana"||name==="choice"?"Luana":"Léo";
+    const actor=speaker==="Tomé"?tome:speaker==="Luana"?luana:leo;
+    const bindWrists=!tome.perform;
+    campaignPerformance([...cast.values()],actor,actor===leo?(name==="arrival"||raised?tome:luana):leo,()=>syllable(speaker));
+    if(bindWrists){
+      const perform=tome.perform!;
+      tome.perform=(rig,dt)=>{perform(rig,dt);if(restrained)rig.cuffed("front");};
+    }
+    restrained=name==="custody";
+    if(name==="leave")dogWalk?.reset().play();
+    const [eye,target,dx,dz]=lastLuana
+      ?[[-24.72,1.57,-16.65],[-22.85,1.51,-18.8],-.15,-.14] as Shot:cameras[name];
+    const from=at(eye),to=at(target);
+    let began:number|undefined;
+    Object.assign(group.userData,{shot:name,elapsed:0});
+    c.shot(from,to,Infinity,()=>{
       const status=dogStatus();
-      if(tome.actor&&armed!==tome.actor){
-        armed=tome.actor;const grip=new T.Group();gun=createWeaponArt("sidearm");grip.add(gun);armed.hold(grip);
+      const loaded=[...cast.values()].every(p=>!p.root.visible||p.actor?.root.visible)&&status==="ready";
+      const now=performance.now();
+      if(loaded)began??=now;
+      const t=group.userData.elapsed=began===undefined?0:(now-began)/1000;
+      const move=(start:number,end:number)=>T.MathUtils.smoothstep(t,start,end);
+      const dolly=move(0,3);
+      from.x=ridge.x+eye[0]+dx*dolly;from.z=ridge.z+eye[2]+dz*dolly;
+      mixer?.setTime(t);
+      if(name==="release"){
+        const step=move(.18,1.55);
+        luana.root.position.x=T.MathUtils.lerp(-24,-22.85,step);
+        luana.root.position.z=T.MathUtils.lerp(-20.45,-18.8,step);
+        luana.root.rotation.y=step===0?-.26:step===1?-.45:.61;
+        luana.gesture=step>0&&step<1?"walk":"idle";
       }
-      if(gun)gun.visible=!standsClear;
-      if(raised&&leo.actor&&leoArmed!==leo.actor){
-        leoArmed=leo.actor;const grip=new T.Group();leoGun=createWeaponArt("sidearm");grip.add(leoGun);leoArmed.hold(grip);
+      if(name==="choice"||name==="fall"||name==="lower"){
+        const step=move(.15,name==="fall"?.9:1.2);
+        luana.root.position.x=T.MathUtils.lerp(luanaX,stepX,step);
+        luana.root.position.z=T.MathUtils.lerp(luanaZ,stepZ,step);
+        const walking=step>0&&step<1&&(stepX!==luanaX||stepZ!==luanaZ);
+        luana.gesture=walking?"walk":"idle";
+        luana.root.rotation.y=walking?Math.atan2(stepX-luanaX,stepZ-luanaZ):-.26;
       }
-      if(leoGun)leoGun.visible=raised;
+      if(name==="cuffs"&&pinho){
+        const step=move(.12,1.33);
+        pinho.root.position.x=T.MathUtils.lerp(-23.55,-23.62,step);
+        pinho.root.position.z=T.MathUtils.lerp(-19.55,-21.54,step);
+        pinho.root.rotation.y=step<1?-3.11:-1.62;
+        pinho.gesture=step>0&&step<1?"walk":"idle";
+      }
+      if(name==="custody"&&pinho){
+        pinho.root.position.set(-23.62,.02,-21.54);pinho.root.rotation.y=-1.62;
+      }
+      restrained=name==="custody"||name==="cuffs"&&t>1.48;
       for(const {hand,mesh} of cuffs){
-        const joint=tome.actor?.bone(hand);mesh.visible=!!joint&&name==="custody";
+        const joint=tome.actor?.bone(hand);mesh.visible=!!joint&&restrained;
         if(mesh.visible&&joint){joint.getWorldPosition(mesh.position);joint.getWorldQuaternion(mesh.quaternion);}
       }
-      if(dog&&name==="leave"){dog.position.set(ridge.x-4.2,floor,ridge.z-18.5);dog.rotation.y=.65;}
-      return [...cast.values()].every(p=>!p.root.visible||p.actor?.root.visible)&&status==="ready"?"ready":
-        [...cast.values()].some(p=>p.failedLoads)||status==="failed"?"failed":"loading";
+      if(falling){
+        const fall=name==="down"?1:move(1.06,1.76);
+        tome.root.position.y=.02+.22*fall;
+        tome.root.rotation.z=fall*Math.PI/2;
+        if(name==="fall"&&t>=1.06)leo.gesture=t<1.4?"rifleFire":"rifleAim";
+      }
+      if(name==="lower"&&t>1.15)leo.gesture="idle";
+      sidearm(tome,armed);sidearm(leo,raised&&(name!=="lower"||t<=1.15));
+      if(name==="leave"){
+        const step=move(.13,1.7);
+        leo.root.position.z=T.MathUtils.lerp(-15.72,-13.65,step);leo.root.rotation.y=0;
+        leo.gesture=step<1?"walk":"idle";
+        dog?.position.set(-24.05,.02,T.MathUtils.lerp(-17.5,-15.6,step));
+        if(dog)dog.rotation.y=0;
+      }
+      return loaded?"ready":[...cast.values()].some(p=>p.root.visible&&p.failedLoads)||status==="failed"?"failed":"loading";
     },true);
   }
-  return {shot,dispose(){alive=false;for(const {mesh} of cuffs)mesh.removeFromParent();metal.dispose();ring.dispose();mixer?.stopAllAction();dog?.removeFromParent();for(const p of cast.values())p.dispose();cast.clear();}};
+  return {shot,dispose(){
+    alive=false;
+    for(const {mesh} of cuffs)mesh.removeFromParent();
+    metal.dispose();ring.dispose();mixer?.stopAllAction();
+    for(const p of cast.values())p.dispose();
+    lamp.dispose();fill.dispose();group.removeFromParent();
+  }};
 }
 
 export function standoffDirector(){
-  let stage:ReturnType<typeof poolScene>|undefined;
+  let stage:ReturnType<typeof bedroomScene>|undefined;
   function clear(){stage?.dispose();stage=undefined;}
   function start(c:CampaignContext){
     if(stage||c.scenePending||c.player.mode!=="foot")return;
     const police=c.state.track==="police";
-    stage=poolScene(c);
-    const cut=(name:PoolShot)=>c.cue?.(done=>{stage?.shot(name);done();});
+    stage=bedroomScene(c);
+    const cut=(name:BedroomShot)=>c.cue?.(done=>{stage?.shot(name);done();});
+    const beat=(name:BedroomShot,seconds:number)=>{cut(name);c.holdShot?.(seconds);};
     const end=()=>{clear();c.endShot?.();};
     function decide(){
       c.state.steps.rival=10;c.save();
@@ -106,14 +189,15 @@ export function standoffDirector(){
     }
     function outcome(fire:boolean){
       c.state.steps.rival=10;c.state.steps.poolOutcome=fire?2:1;c.save();
-      cut(fire?"fall":"lower");
+      cut(fire?"threat":"lower");
       if(fire)c.say("Léo","Luana. Move.");
       else c.say("Léo","Okay. He lives. Come on, Farofa.");
-      c.clip?.(fire?"pool-fall.mp4":"pool-lower.mp4",fire?"Léo fires. Tomé falls beside the pool.":"Luana watches Léo lower the gun. Farofa follows him.");
+      if(fire)beat("fall",2.4);
+      else c.holdShot?.(.7);
       if(!fire){
         cut("luana");c.say("Luana","I’m staying here with Tomé, Léo.");
       }
-      cut(fire?"down":"leave");c.holdShot?.(1.8);
+      beat(fire?"down":"leave",1.8);
       c.cue?.(done=>{end();done();c.finish(fire?"rival-kill":"rival-spare");});
     }
     if(police)c.state.steps.raidCheckpoint=RaidStage.Door;
@@ -128,10 +212,10 @@ export function standoffDirector(){
     if(police){
       cut("leo");c.say("Léo","Farofa! Easy, menino. I kept your bit of the sofa.");
       cut("luana");c.say("Luana","Look at me. I’m right here.");
-      cut("release");c.clip?.("pool-release.mp4","Luana pulls free and steps toward Farofa.");
+      beat("release",2.2);
       cut("tome");c.say("Tomé","All right. Call your captain. Ask him what time our boat leaves.");
-      cut("cuffs");c.clip?.("pool-cuffs.mp4","Pinho takes Tomé into custody on the pool deck.");
-      cut("custody");c.holdShot?.(1.8);
+      beat("cuffs",2.5);
+      beat("custody",1.8);
       c.cue?.(done=>{
         Object.assign(c.state.flags,{tomeYielded:true,tomeKey:true,luanaFree:true,farofaFree:true,poolScene:false});
         c.state.steps.raidCheckpoint=RaidStage.After;end();c.save();done();
@@ -144,18 +228,18 @@ export function standoffDirector(){
       cut("leo");c.say("Léo","And Farofa?");
       cut("luana");c.say("Luana","Farofa was never part of it. Take him.");
       c.cue?.(done=>{
-        done();c.choose("At the pool",[
+        done();c.choose("In the bedroom",[
           {label:"Go home with Farofa",pick(){outcome(false);}},
           {label:"Raise the gun",pick(){
-            cut("fall");c.say("Léo","I’m going to kill you, Tomé.");
+            cut("threat");c.say("Léo","I’m going to kill you, Tomé.");
             cut("choice");c.say("Luana","NO! Look at me. I’m right here.");
             c.cue?.(next=>{next();decide();});
           }},
-        ],"Tomé waits by the water.",true);
+        ],"Tomé watches Luana from across the room.",true);
       });
     }
   }
-  const near=(c:CampaignContext)=>Math.hypot(c.player.x-poolDoor.x,c.player.z-poolDoor.z)<=4;
-  const action:MissionAction={at:poolDoor,label:"Reach Tomé’s door by the pool",radius:4,use(c){if(near(c))start(c);}};
+  const near=(c:CampaignContext)=>Math.hypot(c.player.x-bedroomMeet.x,c.player.z-bedroomMeet.z)<=1.75;
+  const action:MissionAction={at:bedroomMeet,label:"Face Tomé and Luana in the bedroom",radius:1.75,use(c){if(near(c))start(c);}};
   return {action,approach(c:CampaignContext){if(near(c))start(c);},dispose:clear};
 }

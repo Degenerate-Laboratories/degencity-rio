@@ -1,4 +1,4 @@
-import {landing,poolDoor,RaidStage} from "./raid-checkpoint";
+import {bedroomEntry,bedroomMeet,landing,poolDoor,RaidStage} from "./raid-checkpoint";
 import {beteSite,copaErrandNote,kitchen,lidoKerb,lidoSite,printer,radio,sabiaSite,vans,workplaceMark} from "../world/copa-workplaces";
 import {rivalParking} from "./motorcycle-parking";
 import {endingNames} from "./quest-outline";
@@ -128,16 +128,17 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "rival:return":rival(lidoKerb,3);cash=1540;arm();break;
     case "rival:tickets":rival(printer,4);cash=3540;arm();break;
     case "rival:rescue":rival(tunnel,6);arm();campaign.steps.rescueUntil=95;break;
-    case "police:yard":case "police:boss":case "police:terrace":
-      police(id==="police:yard"?landing:id==="police:boss"?poolDoor:terrace,PoliceStep.Assault);
+    case "police:yard":case "police:suite":case "police:boss":case "police:terrace":
+      police(id==="police:yard"?landing:id==="police:boss"?bedroomMeet:bedroomEntry,PoliceStep.Assault);
+      if(id==="police:suite")at.yaw=bedroomEntry.arrivalHeading;
       Object.assign(campaign.flags,{ridgeFront:true,gateCrushed:true,airYardClear:true});
       for(const key of compoundGuardKeys)campaign.steps[key]=0;
-      campaign.steps.raidCheckpoint=id==="police:yard"?RaidStage.Landed:id==="police:boss"?RaidStage.Door:RaidStage.After;
-      if(id!=="police:yard")collectedPhoto();
+      campaign.steps.raidCheckpoint=id==="police:yard"?RaidStage.Landed:id==="police:terrace"?RaidStage.After:RaidStage.Door;
+      if(id==="police:boss"||id==="police:terrace")collectedPhoto();
       if(id==="police:terrace"){clearYard();campaign.flags.tomeYielded=true;}
       break;
     case "rival:kennel":case "rival:yard":case "rival:boss":case "rival:annex":
-      rival(id==="rival:annex"||id==="rival:boss"?poolDoor:kennel,9);
+      rival(id==="rival:boss"?bedroomMeet:id==="rival:annex"?poolDoor:kennel,9);
       Object.assign(campaign.flags,{ridgeCommitted:true,ridgeEast:true,farofaFree:id!=="rival:kennel"});
       if(id==="rival:boss"||id==="rival:annex"){
         for(const name of ["bell","cars","yard","hall"])campaign.steps["ridge-"+name]=0;
@@ -146,7 +147,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       if(id==="rival:annex")clearYard();
       break;
     case "rival:face":case "rival:decision":
-      rival(poolDoor,9);clearYard();collectedPhoto();
+      rival(bedroomMeet,9);clearYard();collectedPhoto();
       Object.assign(campaign.flags,{ridgeEast:true,luanaFree:true,farofaFree:true});
       campaign.steps.rival=id==="rival:face"?9:10;break;
     case "rival:suv":rival(tunnel,5);arm();break;

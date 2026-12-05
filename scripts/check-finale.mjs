@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {chromium} from "@playwright/test";
+import {bedroomFrame} from "./bedroom-evidence.mjs";
 
 const [base="http://127.0.0.1:4510",out="test-results/finale",mode="all"]=process.argv.slice(2);
 mkdirSync(out,{recursive:true});
@@ -63,20 +64,21 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
     await page.keyboard.press("m");await page.getByRole("tab",{name:"Quest progression"}).click();
     const section=page.locator("#quests-panel details").filter({has:page.locator("summary",{hasText:"Aurélio"})});
     if(!await section.evaluate(el=>el.open))await section.locator("summary").click();
-    const title=start==="rival:boss"?"Face Tomé on the terrace":"Luana steps between you";
-    await Promise.all([page.waitForEvent("domcontentloaded"),section.getByRole("button",{name:"Replay "+title,exact:true}).click()]);
+    const title=start==="rival:boss"?/^Replay Face Tomé/: "Replay Luana steps between you";
+    await Promise.all([page.waitForEvent("domcontentloaded"),section.getByRole("button",{name:title}).click()]);
   }else{
     await page.goto(base+"/?review="+encodeURIComponent(start),{waitUntil:"commit"});await page.waitForURL(u=>!u.search.includes("review="));
   }
   await play();
   const seen=new Set(),resumed=[],stages=[],lines=[],clips=[],opened=[];
+  const bedroom=[];
   let died=false,checkedDamage=false,last="";
   const until=Date.now()+360000;
   while(Date.now()<until){
     const s=await page.evaluate(()=>{
       const c=window.__campaign,{steps,flags,ending}=c.ctx.state;
       const clip=document.querySelector("dialog.campaign-clip"),film=document.querySelector("dialog.ending-film"),video=clip?.querySelector("video");
-      return {stage:steps.raidCheckpoint??0,step:steps.policeStep,line:document.querySelector("#subtitles").textContent,ending,
+      return {bedroom:window.__scene.getObjectByName("Bedroom confrontation")?.userData.shot,stage:steps.raidCheckpoint??0,step:steps.policeStep,line:document.querySelector("#subtitles").textContent,ending,
         pool:!!flags.poolScene,yielded:!!flags.tomeYielded,gate:!!flags.gateCrushed,air:!!flags.airRaid,landed:!!flags.airYardClear&&!flags.convoyRiding,
         point:[c.ctx.player.x,c.ctx.player.z],guards:[...window.__castPeople].filter(p=>p.kind==="coruja"&&p.id==="tome").length,
         clip:video?.getAttribute("src")?.split("/").pop(),card:clip?.querySelector("p:not([hidden])")?.textContent,videoReady:video?.readyState,
@@ -86,7 +88,14 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
     const summary=JSON.stringify([s.stage,s.step,s.line,s.clip,s.decision,s.ending]);
     if(summary!==last){console.log(tag,summary);last=summary;}
     if(stages.at(-1)!==s.stage)stages.push(s.stage);
-    if(s.pool&&!s.ending){assert.equal(s.guards,0,"Tomé must never be a combatant in the standoff");}
+    if(s.bedroom&&!s.waiting){
+      assert.equal(s.guards,0,"Tomé must never be a combatant in the standoff");
+      if(bedroom.at(-1)!==s.bedroom)bedroom.push(s.bedroom);
+      if(!seen.has("bedroom-"+s.bedroom)){
+        await bedroomFrame(page,s.bedroom);
+        seen.add("bedroom-"+s.bedroom);await still("bedroom-"+s.bedroom);
+      }
+    }
     if(s.pool&&!s.waiting&&s.line.includes("You climbed")&&!checkedDamage){
       checkedDamage=true;seen.add("tome");await still("tome");
       const health=await page.evaluate(()=>{
@@ -150,7 +159,7 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
       if(s.stage<=2)await page.locator(".raid-sight").waitFor();
       else{
         const [x,z]=await page.evaluate(()=>[window.__campaign.ctx.player.x,window.__campaign.ctx.player.z]);
-        const point=s.stage===3?[1103,4984]:s.stage===4?[1073.25,4971.9]:[1077,4982];
+        const point=s.stage===3?[1103,4984]:s.stage===4?[1055.25,4992.45]:[1055.25,4981.85];
         assert.ok(Math.hypot(x-point[0],z-point[1])<2,"restored to stage "+s.stage+" at "+[x,z]);
       }
       resumed.push(s.stage);console.log(tag,"reloaded",s.stage);
@@ -170,17 +179,21 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
     if(reload){assert.deepEqual(resumed,[1,2,3,4,5]);assert.ok(died);}
     else{
       let cursor=-1;
-      for(const phrase of ["Feet on the step","I can see your shoes","scanner fits","blue pickup","Hold fire","window seat","Both vans","away from the gate","Gate down","Gate’s open","I’ll circle","Fire from the yard","My windscreen","Yard’s clear","Boots down","closer look on foot","yard’s gone quiet","You climbed","Easy, menino","right here","Call your captain"]){
+      for(const phrase of ["Feet on the step","I can see your shoes","scanner fits","blue pickup","Hold fire","window seat","Both vans","away from the gate","Gate down","Gate’s open","I’ll circle","Fire from the yard","My windscreen","Yard’s clear","Boots down","closer look on foot","August.","yard’s gone quiet","You climbed","Easy, menino","right here","Call your captain"]){
         const next=lines.findIndex((line,i)=>i>cursor&&line.includes(phrase));assert.ok(next>cursor,"Missing/out of order: "+phrase);cursor=next;
       }
     }
   }
   opened.push(...await page.evaluate(()=>window.finaleClips));
-  if(!reload&&start!=="police:terrace")assert.deepEqual(opened,ending==="police"?[...(start==="police:convoy"?["raid-gate.mp4","raid-yard.mp4"]:[]),"pool-release.mp4","pool-cuffs.mp4"]:[ending==="rival-kill"?"pool-fall.mp4":"pool-lower.mp4"]);
+  if(!reload)assert.deepEqual(opened,start==="police:convoy"?["raid-gate.mp4","raid-yard.mp4"]:[]);
+  const beats=ending==="rival-kill"?["threat","choice","threat","fall","down"]:
+    ending==="rival-spare"?["choice","lower","luana","leave"]:start==="police:terrace"?[]:["release","cuffs","custody"];
+  assert.deepEqual(bedroom.filter(shot=>beats.includes(shot)),beats,"Live bedroom action beats");
+  if(start!=="police:terrace")assert.ok(bedroom.includes("arrival")||start==="rival:decision","Missed the bedroom arrival");
   const played=await page.evaluate(()=>window.finalePlayed);
   if(!brokenClip&&!reload)assert.deepEqual([...new Set(played)],opened);
-  writeFileSync(out+"/"+tag+".json",JSON.stringify({stages,resumed,died,lines,clips:opened,played,ending},null,2));
-  console.log("PASS",tag,{stages,resumed,died,clips:opened,ending});await page.context().close();
+  writeFileSync(out+"/"+tag+".json",JSON.stringify({stages,resumed,died,lines,clips:opened,bedroom,played,ending},null,2));
+  console.log("PASS",tag,{stages,resumed,died,clips:opened,bedroom,ending});await page.context().close();
 }
 async function offline(){
   const page=await browser.newPage({viewport:{width:1280,height:720}});
@@ -202,20 +215,16 @@ async function offline(){
     const actor=[...window.__castPeople].find(p=>p.kind==="finale"&&p.id==="tome");
     return document.querySelector("#subtitles").textContent.includes("You climbed")&&actor?.actor?.vrm?.expressionManager?.getValue("aa")>.1;
   });
-  const until=Date.now()+120000,clips=[];
+  const until=Date.now()+120000,bedroom=[];
   while(await page.evaluate(()=>window.__campaign.ctx.state.steps.raidCheckpoint===4)){
     assert.ok(Date.now()<until,"offline police scene finished");
-    const video=page.locator(".campaign-clip video");
-    if(await video.count()){
-      await page.waitForFunction(()=>document.querySelector(".campaign-clip video")?.currentTime>.07);
-      clips.push(await video.getAttribute("src"));
-      await page.waitForFunction(()=>!document.querySelector(".campaign-clip"));
-      continue;
-    }
+    const shot=await page.evaluate(()=>window.__scene.getObjectByName("Bedroom confrontation")?.userData.shot);
+    if(shot&&bedroom.at(-1)!==shot)bedroom.push(shot);
+    assert.equal(await page.locator(".campaign-clip").count(),0,"Bedroom action runs offline in the room");
     if(await page.locator("#subtitles").textContent())await page.keyboard.press("Space");
     await page.waitForTimeout(150);
   }
-  assert.deepEqual(clips.map(url=>url.split("/").pop()),["pool-release.mp4","pool-cuffs.mp4"]);
+  assert.deepEqual(bedroom.filter(shot=>["release","cuffs","custody"].includes(shot)),["release","cuffs","custody"]);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("rio-save")).campaign.steps.raidCheckpoint),5);
   const decoded=await page.evaluate(async()=>{
     const info=[];

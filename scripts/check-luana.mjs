@@ -48,7 +48,7 @@ async function checkpoint(id){
   await page.waitForURL(url=>!url.searchParams.has("review"));await play();
   await page.waitForFunction(()=>globalThis.__campaign?.objective());testing=true;
 }
-const photoPrompt="Pick up the framed photo";
+const photoPrompt="Inspect the framed photo on the wall";
 const baile="People on the morro say Luana was at Tomé's baile in August. I'm sorry, irmão.";
 // Walk from the bell through the open gate and up the west stair with normal movement.
 async function walk(key,axis,target,sign){
@@ -71,16 +71,19 @@ async function offlineVisit(){
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:180000});
   await page.context().setOffline(true);await page.reload();await play();
   await page.waitForFunction(()=>globalThis.__campaign?.objective()?.label.includes("Ring the bell"));
-  await use();await subtitle("The money changes hands here at the bell.");await still("gate-invitation");
+  await use();await still("gate-invitation");
   const at=await page.evaluate(()=>__campaign.objective().at);
-  await walk("w","z",at.z+1.1,-1);
-  await walk("d","x",at.x-.12,1);
+  await walk("w","z",4992.45,-1);
+  await walk("d","x",1055.25,1);
+  await walk("w","z",4980,-1);
+  if(Math.abs(at.x-1055.25)>.5)await walk(at.x>1055.25?"d":"a","x",at.x,Math.sign(at.x-1055.25));
+  if(at.z<4978.9)await walk("w","z",at.z+.55,-1);
   await page.waitForFunction(()=>__campaign.prompt()?.includes("framed photo"));
   await still("offline-approach");await use();await subtitle("LÉO · August.");await page.waitForTimeout(550);await still("offline-photo");
   assert.equal(await page.evaluate(()=>navigator.onLine),false);
   await page.reload();await play();
   await page.waitForFunction(()=>globalThis.__campaign?.objective()?.label.includes("Pay Tomé")&&__campaign.ctx.state.notes.C11.includes("August"));
-  assert.deepEqual(errors,[]);console.log("Offline release passed gate entry, west stair on foot, F pickup and saved C11 after reload.");
+  assert.deepEqual(errors,[]);console.log("Offline release passed gate entry, west stair and bedroom stair on foot, F inspection and saved C11 after reload.");
 }
 async function checkBeats(){
   await page.goto(base+"/?story=0.02");await play();
@@ -120,7 +123,7 @@ async function checkBeats(){
   await page.keyboard.press("p");await pick("Choose a lead");await pick(/Go to the police/);
   assert.equal(await page.evaluate(()=>__campaign.ctx.state.messages?.["mission:baile"]),undefined);
 
-  for(const [route,id,next] of [["rival","rival:yard","Reach Tomé’s door"],["police","police:yard","Follow Pinho"],["money","money:meeting","Pay Tomé"]]){
+  for(const [route,id,next] of [["rival","rival:yard","Face Tomé"],["police","police:yard","Face Tomé"],["money","money:meeting","Pay Tomé"]]){
     if(route==="money"){
       await page.keyboard.press("Slash");await page.keyboard.press("x");
       const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
@@ -134,6 +137,8 @@ async function checkBeats(){
       await checkpoint(id);
       await subtitle("Boots down");
       await page.waitForFunction(()=>{__campaign.skipLine(false);return !__campaign.ctx.scenePending;});
+      await atObjective();await use();
+      await page.waitForFunction(()=>{__campaign.skipLine(false);return !__campaign.ctx.scenePending;});
     }else{
       await checkpoint(id);await atObjective();
       await page.waitForFunction(()=>[...globalThis.__guards].some(g=>g.post.key==="ridge-yard"));
@@ -144,7 +149,13 @@ async function checkBeats(){
       },null,{polling:250});
     }
     await page.waitForFunction(label=>__campaign.objective()?.label===label,photoPrompt);
-    const camera=await page.evaluate(()=>{const c=__campaign,o=c.objective();c.ctx.travel({...o.at,z:o.at.z+.6},0);return o.at;});
+    const camera=await page.evaluate(()=>{
+      const c=__campaign,o=c.objective(),frame=__scene.getObjectByName("Luana and Tomé · August");
+      const target=frame.getWorldPosition(__camera.position.clone());
+      c.ctx.travel(o.at,Math.atan2(target.x-o.at.x,o.at.z-target.z));
+      return {...o.at,lift:c.ctx.ground(o.at.x,o.at.z)-c.ctx.ground(1055.25,4992.45)};
+    });
+    assert.ok(camera.lift>4,"C11 approach is on the bedroom floor");
     await page.waitForFunction(()=>__campaign.prompt()?.includes("framed photo"));
     await page.waitForTimeout(550);await still("approach-"+route);
     await use();await page.locator("#subtitles").filter({hasText:"LÉO · August."}).waitFor();
@@ -153,7 +164,7 @@ async function checkBeats(){
     assert.ok(await page.evaluate(()=>__campaign.ctx.state.clues.filter(id=>id==="C11").length===1));
     await page.waitForFunction(n=>__campaign.objective()?.label.includes(n),next);
     await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
-    await page.waitForFunction(()=>!__scene.getObjectByName("Luana and Tomé · August").visible,null,{timeout:2000});
+    await page.waitForFunction(()=>__scene.getObjectByName("Luana and Tomé · August").visible,null,{timeout:2000});
     if(route==="money"){
       await page.keyboard.press("p");await pick("Notes and clues");await phone.getByRole("button",{name:/C11.*August/}).waitFor();await still("photo-notes");
       await pick("Back to Rio");

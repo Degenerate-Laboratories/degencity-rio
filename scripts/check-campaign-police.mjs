@@ -32,7 +32,7 @@ try {
         state:{...freshCampaign(),opening:"routes",track:"police"},
         player:{x:0,z:0,mode:"foot",heading:0,speedKmh:0},scene:new Scene(),
         ground:(x,z)=>region.streetHeight(x,z)??region.terrainHeight(x,z),
-        cash:()=>40, earn(){}, spend:()=>true, say(){}, save(){}, arm(){},
+        cash:()=>40, earn(){}, spend:()=>true, say(){}, notice(){}, save(){}, arm(){},
         clue(id){if(!this.state.clues.includes(id))this.state.clues.push(id);},
         wanted(s){stars=s;}, shot(...shot){shots.push(shot);},
         travel(p,yaw=0){Object.assign(this.player,{x:p.x,z:p.z,heading:yaw});},
@@ -86,9 +86,10 @@ try {
     check(!route.objective(ctx),"The on-foot assault waits for the yard");
     ctx.state.flags.airYardClear=true;occupy(7);
     check(!ctx.state.flags.convoyRiding&&ctx.state.steps.policeStep===Step.Assault,"Landing returns control on foot");
+    take();check(ctx.state.steps.raidCheckpoint===4,"Escort reaches the bedroom stair");
     ctx.state.flags.tomeYielded=true;take();
-    check(ctx.state.clues.includes("C11"),"Found the framed photo before the terrace");take();
-    check(ctx.state.ending==="police","Reaching Luana starts the police ending");
+    check(ctx.state.clues.includes("C11"),"Found the framed photo before the bedroom confrontation");take();
+    check(ctx.state.ending==="police","Leaving with Pinho starts the police ending");
     start();ctx.state=qaCheckpoint("police:raid").campaign;
     check(ctx.state.minutes===2088&&ctx.state.steps.policeTrust>=5&&ctx.state.flags.raidGateStart,"Raid jump approaches the gate from the air");
     const yacht=qaCheckpoint("ending:yacht");
@@ -97,7 +98,7 @@ try {
     check(assault.cash===5040&&assault.campaign.minutes===2268&&["x","z","yaw"].every(key=>arrival[key]===rivalArrival[key]),"Rival jump uses Day 2 van drop with earned cash and approach heading");
     const chair=qaCheckpoint("ending:chair");
     ctx.state=chair.campaign;rivals.update(ctx,0);
-    check(ctx.state.minutes===2268&&chair.cash===245040&&rivals.objective(ctx)?.label==="Reach Tomé’s door by the pool","Chair jump still returns to the rival route");
+    check(ctx.state.minutes===2268&&chair.cash===245040&&rivals.objective(ctx)?.label==="Face Tomé and Luana in the bedroom","Chair jump still returns to the rival route");
     rivals.dispose();
     start();ctx.state=yacht.campaign;delete ctx.state.flags.gondolaDone;delete ctx.state.flags.gondolaChase;
     ctx.state.steps.policeStep=Step.Betrayal;occupy(1);

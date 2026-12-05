@@ -2,51 +2,79 @@
 import {CastPerson} from "../client/cast-person";
 import {raidOpponent} from "./coruja-crew";
 import {ridge} from "./coruja-set";
-import {landing,poolDoor} from "./raid-checkpoint";
+import {bedroomStair,landing} from "./raid-checkpoint";
 import type {CampaignContext,Point3} from "./types";
+
+type Point=[number,number];
+const world=([x,z]:Point):Point=>[ridge.x+x,ridge.z+z];
+export const raidPathRadius=.38;
+// Stay behind the annex and office, cross below the basin, then stop at
+// the bottom tread. The officers lead in single file through the bends.
+export const escortPath:Point[]=[[landing.x,landing.z],
+  ...([[21,-9.8],[-3.65,-9.8],[-3.65,-3.55]] as Point[]).map(world),[bedroomStair.x,bedroomStair.z]];
+const cover:Point[]=[[-16.8,12.2],[-14.5,12.2],[-11.8,12.2],[-18.7,12.6],
+  [-13.6,18.55],[-10.6,17.5],[-24.8,17.4],[-27.0,16.1]];
+function yardPaths(starts:Point[]){
+  return cover.map((end,i)=>{
+    const lane=i%2===0?-1:1,[sx,sz]=starts[i%2];
+    const path:Point[]=lane>0?[[-36.2,39.6],[-30.4,42.3],[-27.95,38.4]]:[];
+    path.push([-29.5+lane*1.55,30.2],[-29.5+lane*1.45,22.85],[-28.25,17.4]);
+    if(i<4)path.push([-25.5,13.15]);
+    else if(i<6)path.push([-24.2,18.5]);
+    return [[sx+lane*1.05,sz] as Point,...path.map(world),world(end)];
+  });
+}
 
 export function raidSquad(c:CampaignContext){
   const members:CastPerson[]=[];
-  let nextShot=0,turn=0;
-  // Local positions beside the planter, stacked crates and gate-side wall.
-  const cover=[[-16.8,11.4],[-14.7,11.3],[-12.1,11.3],[-18.2,10.9],[-11.9,20.1],[-9.6,20.2],[-24.2,17.4],[-25.7,15.5]];
+  let nextShot=0,turn=0,paths:ReturnType<typeof yardPaths>|undefined,escorting=false;
   const count=cover.length;
   function member(i:number){
     if(!members[i]){
       const p=new CastPerson(i%3===1?"police-2":"police-1","officer",c.scene,i+19);
-      p.forced=true;members[i]=p;
+      p.forced=true;p.root.userData.raidOfficer=i;members[i]=p;
     }
     return members[i];
   }
-  function along(p:CastPerson,path:number[][],distance:number){
-    let x=path[0][0],z=path[0][1],arrived=true;
-    for(const [nx,nz] of path.slice(1)){
+  function along(p:CastPerson,path:Point[],distance:number,dt:number,snap=false){
+    let [x,z]=path[0],arrived=true;
+    for(let i=1;i<path.length;i++){
+      const [nx,nz]=path[i];
       const dx=nx-x,dz=nz-z,len=Math.hypot(dx,dz);
       if(len<.001)continue;
       p.root.rotation.y=Math.atan2(dx,dz);
       if(distance<len){x+=dx*distance/len;z+=dz*distance/len;arrived=false;break;}
       x=nx;z=nz;distance-=len;
     }
-    p.root.position.set(x,c.ground(x,z)+.02,z);
+    const y=c.ground(x,z)+.02;
+    p.root.position.set(x,snap?y:p.root.position.y+(y-p.root.position.y)*Math.min(1,dt*20),z);
     return arrived;
   }
   function yard(dt:number,starts:Point3[]){
     const s=c.state.steps,f=c.state.flags;
+    if(!paths){
+      // The vans keep rolling. Freeze their dismount marks on the first
+      // yard frame, including for a reload during the orbit.
+      const marks=starts.map(({x,z},i):Point=>[s["raidVanX"+i]??=x,s["raidVanZ"+i]??=z]);
+      paths=yardPaths(marks);
+      if(import.meta.env.DEV)Object.assign(globalThis,{__raidYardPaths:paths});
+    }
     const time=s.raidSquadTime=(s.raidSquadTime??0)+dt;
     for(let i=0;i<count;i++){
       const p=member(i),age=time-i*.42;
+      const snap=!p.root.visible||!p.root.userData.onPath;
       p.root.visible=age>=0;
       if(age<0)continue;
-      const lane=i%2===0?-1:1,base=starts[i%2],x=ridge.x,z=ridge.z;
       const step=Math.max(0,age-.42);
       const [cx,cz]=cover[i];
-      const arrived=along(p,[[base.x+lane*1.05,base.z],[x-29.5+lane*2.5,z+30.8],[x-29.5+lane*2,z+23],
-        [x-26+i%4*1.4,z+18-Math.floor(i/4)*2],[x+cx,z+cz]],step*3.9);
+      const arrived=along(p,paths[i],step*3.9,dt,snap);
+      p.root.userData.onPath=true;
+      if(!arrived)p.gesture=undefined;
       p.pose=age<.42?"kneel":arrived?"cover":"runGun";
       if(f.raidOfficerDown&&i===6||f.raidReliefOfficerDown&&i===5){
         p.health=0;p.pose="ko";p.gesture=undefined;
-        const fx=(i===6?s.raidFallX:s.raidReliefFallX)??x+cx;
-        const fz=(i===6?s.raidFallZ:s.raidReliefFallZ)??z+cz;
+        const fx=(i===6?s.raidFallX:s.raidReliefFallX)??ridge.x+cx;
+        const fz=(i===6?s.raidFallZ:s.raidReliefFallZ)??ridge.z+cz;
         p.root.position.set(fx,c.ground(fx,fz),fz);
       }
     }
@@ -54,7 +82,7 @@ export function raidSquad(c:CampaignContext){
     nextShot-=dt;
     if(nextShot>0)return;
     const p=members[(turn++)%count];
-    if(!p?.root.visible||p.health<=0)return;
+    if(!p?.root.visible||p.health<=0||p.pose!=="cover")return;
     const at=p.root.position,target=raidOpponent(at);
     if(!target)return;
     p.root.rotation.y=Math.atan2(target.p.root.position.x-at.x,target.p.root.position.z-at.z);
@@ -77,11 +105,7 @@ export function raidSquad(c:CampaignContext){
     c.save();
     return {x:at.x,y:at.y+1.1,z:at.z};
   }
-  // Walkable strip around the annex, then past the pool. The formation fits the
-  // narrowest part between the planter and the gallery furniture.
-  const escortPath=[[landing.x,landing.z],[ridge.x+17.4,ridge.z-10],[ridge.x+8.2,ridge.z-10],
-    [ridge.x+2.2,ridge.z-16],[ridge.x+1.4,ridge.z-18.8],[poolDoor.x+.55,poolDoor.z+.5]];
-  let escortDistance=3.4;
+  let escortDistance=4.2;
   function onFoot(dt:number){
     let nearest=Infinity,playerDistance=0,length=0;
     for(let i=1;i<escortPath.length;i++){
@@ -92,17 +116,14 @@ export function raidSquad(c:CampaignContext){
       if(distance<nearest){nearest=distance;playerDistance=length+len*fraction;}
       length+=len;
     }
-    const target=Math.min(length,playerDistance+4.8),moving=escortDistance<target;
-    if(moving)escortDistance=Math.min(target,escortDistance+dt*(playerDistance>escortDistance?5.1:3.1));
+    const target=Math.min(length,playerDistance+4.8),moving=escortDistance<target,catchingUp=playerDistance>escortDistance+2;
+    if(moving)escortDistance=Math.min(target,escortDistance+dt*(catchingUp?3.9:2.2));
     for(let i=0;i<4;i++){
       const p=member(i);p.root.visible=true;p.gesture=undefined;
-      const arrived=along(p,escortPath,Math.max(.6,escortDistance-i*.72));
-      const offset=i%2?.25:-.25;
-      p.root.position.x+=Math.cos(p.root.rotation.y)*offset;
-      p.root.position.z-=Math.sin(p.root.rotation.y)*offset;
-      p.root.position.y=c.ground(p.root.position.x,p.root.position.z)+.02;
-      p.pose=arrived||!moving?"aim":"walk";
+      const arrived=along(p,escortPath,escortDistance-i*1.05,dt,!escorting);
+      p.pose=arrived||!moving?"aim":catchingUp?"runGun":"walk";
     }
+    escorting=true;
     for(const p of members.slice(4))p.root.visible=false;
   }
   return {yard,onFoot,officerHit,lead:()=>members[0]?.root.position,dispose(){for(const p of members)p.dispose();members.length=0;}};
