@@ -2,6 +2,7 @@ import * as T from "three/webgpu";
 import {Car} from "../drive/car";
 import {cars,heavy,type CarSpec} from "../drive/cars";
 import {dimensions,type TrafficPose} from "../world/traffic-fleet";
+import {bikeModels} from "../gyms/driving/car-geometry";
 import type {Traffic} from "../world/traffic";
 import type {createRaceCar} from "./race-car";
 import type {createRaceVenues} from "../world/race-venues";
@@ -16,7 +17,8 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
   const rotation=new T.Euler(0,0,0,"YXZ"),quat=new T.Quaternion();
   function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec,personal=false){
     const d=dimensions[skin.type],base=cars.find(c=>c.id===skin.type)??cars[0];
-    const mass=d.mass>2000?d.mass:Math.max(skin.type==="bike"?180:900,d.mass*2.7);
+    const isBike=skin.type==="bike"||bikeModels.has(skin.type);
+    const mass=d.mass>2000?d.mass:Math.max(isBike?180:900,d.mass*2.7);
     const scaled=heavy(base,mass/base.mass),heavyRig=d.mass>3000,topSpeed=heavyRig?27:base.topSpeed;
     // Heavy trucks and buses cap at 27 m/s (~97 km/h); match redline and final drive so they shift through all 6 gears.
     const redline=heavyRig?4200:scaled.redline;
@@ -24,9 +26,15 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const torque=finalDrive?scaled.torque*(3.55/finalDrive):scaled.torque;
     const spec=raceSpec??{...scaled,id:skin.type,name:skin.type,length:d.length,width:d.width,
       wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive,torque};
-    if(skin.type==="bike"){
-      // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds.
-      Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8});
+    if(isBike){
+      // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds. A short final drive
+      // (vs the 3.55 car default) spreads the ratios so it runs up through four gears to its top speed instead of
+      // topping out in 2nd — its small wheel otherwise redlines 2nd right at the speed cap.
+      Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8,finalDrive:6.3});
+      // The Braba is a code-modelled hyperbike, not a commuter: ~450 km/h flat out. That needs taller gearing than the
+      // commuter's 6.3 (6th would otherwise redline near 320 km/h), big power, a slim frontal area to cut drag, and
+      // much stronger brakes to haul it down. The generic city bike above stays a 126 km/h commuter on finalDrive 6.3.
+      if(bikeModels.has(skin.type))Object.assign(spec,{torque:450,topSpeed:125,frontArea:0.6,finalDrive:4.3,brakeForce:mass*26});
     }
     const car=new Car(drive.sim.world,spec,skin);
     const entry={car,personal,skin:{...skin,driverTaken:true,flash:0}};

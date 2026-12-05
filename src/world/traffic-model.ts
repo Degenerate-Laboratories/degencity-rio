@@ -1,6 +1,6 @@
 import {
   Box3, BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix3, Matrix4, Mesh,
-  MeshStandardMaterial, Shape, Vector3, type Material,
+  MeshStandardMaterial, Object3D, Shape, Vector3, type Material,
 } from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
@@ -11,7 +11,9 @@ import van from "./traffic-assets/van.glb?url";
 import bus from "./traffic-assets/bus.glb?url";
 import bike from "./traffic-assets/bike.glb?url";
 import {dimensions,prepared,type BodyType} from "./traffic-fleet";
-import {designOf,bodyMesh,bodyParts,detailMounts,glassMesh,lampMounts,proceduralModels,type MeshData,type PartBox} from "../gyms/driving/car-geometry";
+import {designOf,bodyMesh,bodyParts,bikeModels,detailMounts,glassMesh,lampMounts,proceduralModels,type MeshData,type PartBox} from "../gyms/driving/car-geometry";
+import {buildProceduralBike} from "../gyms/driving/procedural-car";
+import {cars} from "../drive/cars";
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const urls:Record<string,string>={hatch,sedan,van,bus,bike};
@@ -27,11 +29,13 @@ const templates=new Map<string,Promise<ModelPart[]>>();
  * One merged piece of a prepared model per surface: paintwork (white, so each car takes its own colour), glass,
  * and everything else with its material colours baked into the vertices. `turn` faces it the way traffic drives.
  */
-async function surfaces(url:string,turn:Matrix4) {
-  const {scene}=await loader.loadAsync(url);
-  scene.updateMatrixWorld(true);
+// Walk a model, bucketing each mesh by its material name into paintwork (white, so each takes its own colour), glass,
+// and everything else with its material colours baked into the vertices. `turn` faces it the way traffic drives.
+// Reads only attribute arrays, so a group built in three/webgpu (the shop's bike) buckets the same as a loaded GLB.
+function bucketMeshes(root:Object3D,turn:Matrix4) {
+  root.updateMatrixWorld(true);
   const buckets:Record<string,BufferGeometry[]>={coachwork:[],glass:[],trim:[]},vec=new Vector3();
-  scene.traverse(node=>{
+  root.traverse(node=>{
     const mesh=node as Mesh<BufferGeometry,MeshStandardMaterial>;
     if(!mesh.isMesh)return;
     const g=mesh.geometry,name=mesh.material.name,role=name.startsWith("paint_")?"coachwork":name.startsWith("glass_")?"glass":"trim";
@@ -48,9 +52,23 @@ async function surfaces(url:string,turn:Matrix4) {
     const piece=new BufferGeometry();
     piece.setAttribute("position",new Float32BufferAttribute(positions,3));piece.setAttribute("normal",new Float32BufferAttribute(normals,3));
     piece.setAttribute("color",new Float32BufferAttribute(colors,3));
-    buckets[role].push(piece);g.dispose();
+    buckets[role].push(piece);
   });
   return Object.entries(buckets).filter(([,pieces])=>pieces.length).map(([role,pieces])=>({role,geometry:mergeGeometries(pieces)!}));
+}
+async function surfaces(url:string,turn:Matrix4) {
+  const {scene}=await loader.loadAsync(url);
+  const parts=bucketMeshes(scene,turn);
+  scene.traverse(n=>{const m=n as Mesh<BufferGeometry,MeshStandardMaterial>;if(m.isMesh)m.geometry.dispose();});
+  return parts;
+}
+// A code-modelled motorbike (the Braba): build the shop's bike group and bucket its meshes like a prepared body — the
+// `paint_*` material becomes paintable coachwork, the rest bakes its colour into trim. Its two wheels are part of the
+// frame, so there are no separate spinning wheels (no pivots).
+async function proceduralBikeParts(kind:BodyType):Promise<ModelPart[]> {
+  const spec=cars.find(c=>c.id===kind)!,{chassis}=buildProceduralBike(spec);
+  const about=new Matrix4().makeRotationY(Math.PI); // the frame is built nose at −Z; traffic faces +Z
+  return bucketMeshes(chassis as unknown as Object3D,about).map(p=>({...p,material:finishes[p.role],local:new Matrix4()}));
 }
 const finishes:Record<string,MeshStandardMaterial>={
   coachwork:new MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.55}),
@@ -165,6 +183,7 @@ async function proceduralVehicle(kind:BodyType):Promise<ModelPart[]> {
 }
 
 async function vehicle(kind:BodyType):Promise<ModelPart[]> {
+  if(bikeModels.has(kind))return proceduralBikeParts(kind); // before the car path: a bike has no CarDesign
   if(proceduralModels.has(kind))return proceduralVehicle(kind);
   if(prepared(kind))return preparedVehicle(kind);
   const {scene}=await loader.loadAsync(urls[dimensions[kind].model??kind]);
