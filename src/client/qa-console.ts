@@ -98,6 +98,9 @@ function usedCodes():string[] {
     return Array.isArray(saved)?saved.filter((v):v is string=>typeof v==="string"):[];
   } catch {return [];}
 }
+function removeCode(code:string){
+  try{localStorage.setItem(historyKey,JSON.stringify(usedCodes().filter(c=>c!==code)));}catch{}
+}
 
 async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object,spawn?:(type:string)=>boolean,action?:(name:string)=>boolean) {
   const normalized=code.trim().toUpperCase().replace(/\s+/g," ").replace(/^([A-Z]+)[\s-]+(\d{1,2})$/, "$1$2");
@@ -173,22 +176,41 @@ export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<bo
   dialog.addEventListener("close",close);
   form.addEventListener("submit",async event=>{
     event.preventDefault();go.disabled=true;
-    try{if(await command(field.value,fly,snapshot,spawn,action)){dialog.close();return;}result.textContent="Code not recognized.";}
-    catch(error){result.textContent=error instanceof Error&&error.message.startsWith("Press Play")?error.message:"Local test codes require HTTPS or localhost and browser storage.";}
-    finally{go.disabled=false;field.select();}
-  });
-  function show(){
-    open();dialog.showModal();field.value="";result.textContent="";field.focus();
-  }
-  const history=document.createElement("section");
-  dialog.append(history);
-  const codes=usedCodes();
-  if(codes.length){
-    const heading=document.createElement("h3");heading.textContent="Used codes";history.append(heading);
-    for(const code of codes){
-      const button=document.createElement("button");button.type="button";button.textContent=code;
-      button.onclick=()=>{field.value=code;form.requestSubmit();};history.append(button);
+    // A bare number runs that row of the numbered Used-codes list below.
+    const raw=field.value.trim(),byNumber=/^\d+$/.test(raw);
+    const pick=byNumber?usedCodes()[Number(raw)-1]:raw;
+    try{
+      if(byNumber&&!pick){result.textContent="No code #"+raw+" in the list.";return;}
+      if(await command(pick,fly,snapshot,spawn,action)){dialog.close();return;}
+      result.textContent="Code not recognized.";
     }
+    catch(error){result.textContent=error instanceof Error&&error.message.startsWith("Press Play")?error.message:"Local test codes require HTTPS or localhost and browser storage.";}
+    finally{go.disabled=false;field.select();renderHistory();}
+  });
+  const history=document.createElement("section");history.className="qa-history";
+  dialog.append(history);
+  function renderHistory(){
+    history.replaceChildren();
+    const codes=usedCodes();
+    if(!codes.length)return;
+    const heading=document.createElement("h3");heading.textContent="Used codes";history.append(heading);
+    const list=document.createElement("ol");list.className="qa-used";
+    codes.forEach((code,i)=>{
+      const row=document.createElement("li");
+      const run=document.createElement("button");run.type="button";run.className="qa-run";
+      const num=document.createElement("span");num.className="qa-num";num.textContent=String(i+1);
+      const name=document.createElement("span");name.textContent=code;
+      run.append(num,name);run.onclick=()=>{field.value=code;form.requestSubmit();};
+      const del=document.createElement("button");del.type="button";del.className="qa-del";
+      del.title="Remove";del.setAttribute("aria-label","Forget "+code);
+      del.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>';
+      del.onclick=()=>{removeCode(code);renderHistory();};
+      row.append(run,del);list.append(row);
+    });
+    history.append(list);
+  }
+  function show(){
+    open();dialog.showModal();field.value="";result.textContent="";renderHistory();field.focus();
   }
   let slashAt=-Infinity;
   window.addEventListener("keydown",event=>{

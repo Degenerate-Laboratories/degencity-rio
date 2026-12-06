@@ -2,12 +2,6 @@
 // exactly as if it were typed into the console (/ then X).
 export interface Cheat{code:string;label:string}
 export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
-  {name:"Play the endings",about:"Jump to the last playable beat of each ending.",items:[
-    {code:"end1",label:"Watch The Yacht ending"},
-    {code:"end2",label:"Sit with Aurélio and Luana"},
-    {code:"end3",label:"Play fetch with Farofa"},
-    {code:"end4",label:"Watch The Courier ending"},
-  ]},
   {name:"Police route",about:"Follow Ferraz from the station to the ridge.",items:[
     {code:"cop1",label:"Report the kidnapping at the counter"},
     {code:"cop2",label:"Inspect the empty evidence hook"},
@@ -62,7 +56,7 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
     {code:"saidafrente",label:"Clear the road ahead — traffic gets out of your way (toggle)"},
     {code:"ehtiro",label:"Hear the distant night gunfire now"},
     {code:"godmode",label:"Every weapon, unlimited ammo, no damage"},
-    {code:"replaygod",label:"Replay any mission or ending"},
+    {code:"replaygod",label:"Enable quest replay"},
     {code:"heli1",label:"Board a helicopter here"},
     {code:"flybaby",label:"Launch the plane flyover"},
     {code:"cash1",label:"Set your wallet to R$100,040"},

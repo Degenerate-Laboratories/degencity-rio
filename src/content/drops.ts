@@ -990,6 +990,7 @@ export const drops: Drop[] = [
       'The only travel shortcut is the toolazytodrive code. It lets Space skip the trip to the objective and nothing else.',
     ],
     broke: [
+      'Ending shortcuts in the Cheats list gave away story details. We removed their buttons and kept manual code entry for testing.',
       'Space finished a fight while we were still waiting for it to start. That skipped three steps. The fight shortcut now waits for the fight to begin, and the next walk reached each of those steps.',
       'The first Copy report button lost its report when the note field lost focus and redrew the panel. We made checklist marks redraw just their own row.',
     ],
