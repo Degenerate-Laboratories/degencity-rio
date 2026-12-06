@@ -221,6 +221,37 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     drive.underlay(at.x + v.x * dt / 2, at.z + v.z * dt / 2, at.y, (x, z, from) => region.groundHeight(x, z, from), true, b.slab, yawQuat(b.car.yaw));
   }
   /**
+   * World-space Y interval [bottom, top] of a rotated cuboid collider, given the
+   * body's world-space center Y, its rotation quaternion, the collider's local
+   * Y offset from the body center, and the collider's local half-extents.
+   *
+   * Computes the rotated box's world-space AABB height without allocating
+   * objects, using the rotation matrix's second row (world Y contributions
+   * from each local axis). Handles pitch and roll so that a vehicle climbing
+   * a crest or banking through a turn is tested against its true vertical
+   * extent rather than a fixed axis-aligned box.
+   */
+  function colliderYInterval(
+    bodyY: number,
+    q: { x: number; y: number; z: number; w: number },
+    localOffsetY: number,
+    localHalf: { x: number; y: number; z: number },
+  ): { bottom: number; top: number } {
+    const x = q.x, y = q.y, z = q.z, w = q.w;
+    const xx = x * x, zz = z * z;
+    const xy = x * y, wz = w * z, yz = y * z, wx = w * x;
+    // Rotation matrix row 1 (world Y from each local axis), column-major:
+    // elements[1] = 2(xy + wz), elements[5] = 1 - 2(xx + zz), elements[9] = 2(yz - wx)
+    const r10 = Math.abs(2 * (xy + wz));
+    const r11 = Math.abs(1 - 2 * (xx + zz));
+    const r12 = Math.abs(2 * (yz - wx));
+    const worldHalfY = r10 * localHalf.x + r11 * localHalf.y + r12 * localHalf.z;
+    // World Y of collider center = bodyY + localOffsetY * elements[5]
+    const centerY = bodyY + localOffsetY * (1 - 2 * (xx + zz));
+    return { bottom: centerY - worldHalfY, top: centerY + worldHalfY };
+  }
+
+  /**
    * Gap between two boxes on the ground plane and how fast it is closing, from the separating axis between them:
    * negative gap is overlap. `own` is the part of the closing speed carried by `a`'s own motion toward `b`.
    */
@@ -303,19 +334,31 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       // Fast approaches look further ahead (never under the fixed lookahead); gentle taps keep it, so they stay bumps.
       const rel = Math.hypot(c.vel.x - box.vx, c.vel.z - box.vz), look = rel >= BUMP_BELOW ? Math.max(LOOKAHEAD, (rel * STEP * LOOKAHEAD_STEPS + LOOKAHEAD_PAD) / rel) : LOOKAHEAD;
       if (spots.some(o => sweeps(c, p.x + fx * o, t.y, p.z + fz * o, d.width * 0.6, d.height, look))) {
-        // Vertical interval overlap: only treat as a horizontal car-to-car collision
-        // when the vehicles' actual vertical extents intersect (with tolerance). A
-        // large height mismatch (one car on a curb, the other on the road) would
-        // produce a mostly-vertical contact normal and launch vehicles — skip the
-        // strike in that case, preserving legitimate collisions on slopes.
-        const PLAYER_BOTTOM = c.pos.y - 0.20; // main collider: 0.12 - 0.32
-        const PLAYER_TOP = c.pos.y + 0.50;    // bumper collider: 0.28 + 0.22
-        const trafficBottom = t.y + b.lift;
-        const trafficTop = t.y + b.lift + 2 * b.half.y;
+        // Vertical interval overlap with rotation-aware world-space AABBs.
+        // Only treat as a horizontal car-to-car collision when the vehicles'
+        // actual vertical extents intersect (with tolerance). A large height
+        // mismatch (one car on a curb, the other on the road) would produce a
+        // mostly-vertical contact normal and launch vehicles — skip the strike
+        // in that case, preserving legitimate collisions on slopes and when
+        // vehicles are pitched or rolled.
+        const qPlayer = c.body.rotation();
+        const playerMain = colliderYInterval(c.pos.y, qPlayer, 0.12, {
+          x: c.spec.width / 2, y: 0.32, z: c.spec.length / 2 - 0.05,
+        });
+        const playerBumper = colliderYInterval(c.pos.y, qPlayer, 0.28, {
+          x: c.spec.width / 2 - 0.1, y: 0.22, z: c.spec.length / 2 - 0.15,
+        });
+        const playerBottom = Math.min(playerMain.bottom, playerBumper.bottom);
+        const playerTop = Math.max(playerMain.top, playerBumper.top);
+
+        const qTraffic = b.body.rotation();
+        const trafficPos = b.body.translation();
+        const traffic = colliderYInterval(trafficPos.y, qTraffic, 0, b.half);
+
         const VERTICAL_TOLERANCE = 0.15;
         const verticalOverlap =
-          PLAYER_TOP >= trafficBottom - VERTICAL_TOLERANCE &&
-          trafficTop >= PLAYER_BOTTOM - VERTICAL_TOLERANCE;
+          playerTop >= traffic.bottom - VERTICAL_TOLERANCE &&
+          traffic.top >= playerBottom - VERTICAL_TOLERANCE;
         const { gap, closing, own } = approach(race, box);
         if (verticalOverlap && gap - Math.max(0, closing) * look < CONTACT_GAP) {
           struck = strike(b, closing, own > closing * FAULT_SHARE || own >= FAULT_DRIVE);
@@ -324,14 +367,17 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       }
       for (const { l, box: other } of knocked) {
         if (struck || Math.abs(l.car.y - t.y) > 2.6 || (other.x - p.x) ** 2 + (other.z - p.z) ** 2 > 100) continue;
-        // Vertical interval overlap between the two dynamic bodies.
-        const lBottom = l.body.translation().y - l.half.y;
-        const lTop = l.body.translation().y + l.half.y;
-        const tBottom = t.y + b.lift;
-        const tTop = t.y + b.lift + 2 * b.half.y;
+        // Vertical interval overlap between the two dynamic bodies, rotation-aware.
+        const qL = l.body.rotation();
+        const lPos = l.body.translation();
+        const lInterval = colliderYInterval(lPos.y, qL, 0, l.half);
+        const qT = b.body.rotation();
+        const tPos = b.body.translation();
+        const tInterval = colliderYInterval(tPos.y, qT, 0, b.half);
         const VERTICAL_TOLERANCE = 0.15;
         const verticalOverlap =
-          lTop >= tBottom - VERTICAL_TOLERANCE && tTop >= lBottom - VERTICAL_TOLERANCE;
+          lInterval.top >= tInterval.bottom - VERTICAL_TOLERANCE &&
+          tInterval.top >= lInterval.bottom - VERTICAL_TOLERANCE;
         if (!verticalOverlap) continue;
         // A car the player set loose, sliding into this one, passes the blame on; one this car drives into does not.
         const { gap, closing, own } = approach(other, box);

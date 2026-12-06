@@ -382,9 +382,89 @@ async function test11() {
   assert(Math.abs(tVel.y) < 1.0, "Traffic vertical velocity with vertical misalignment < 1 m/s");
 }
 
-// Test 12: Collision while player is airborne — no vertical launch from landing impact
+// Test 12: Player pitched up over a crest — collider bottom rises, should not falsely collide with traffic below
 async function test12() {
-  console.log("\nTest 12: Airborne player hits traffic below");
+  console.log("\nTest 12: Player pitched up 25° over crest — no false collision with traffic below");
+  const world = await makeWorld();
+  const player = createPlayerCar(world);
+  player.setLinvel({ x: 0, y: 0, z: 8 }, true);
+  // Pitch up 25° around X axis
+  const pitch = 25 * Math.PI / 180;
+  const q = { x: Math.sin(pitch / 2), y: 0, z: 0, w: Math.cos(pitch / 2) };
+  player.setRotation(q, true);
+  player.setTranslation({ x: 0, y: 1.2, z: 0 }, true);
+
+  const traffic = createTrafficCar(world, "sedan", 1300);
+  traffic.body.setTranslation({ x: 0, y: 0.745, z: 4 }, true);
+
+  step(world);
+  step(world);
+  step(world);
+
+  const pVel = player.linvel();
+  const tVel = traffic.body.linvel();
+  console.log(`  Player vy: ${pVel.y.toFixed(3)}, Traffic vy: ${tVel.y.toFixed(3)}`);
+
+  assert(Math.abs(pVel.y) < 1.0, "Player vertical velocity when pitched up over traffic < 1 m/s");
+  assert(Math.abs(tVel.y) < 1.0, "Traffic vertical velocity when player pitched up < 1 m/s");
+}
+
+// Test 13: Traffic pitched down — collider tips down, vertical extent still overlaps with player on road
+async function test13() {
+  console.log("\nTest 13: Traffic pitched down 20° — collision allowed, intervals overlap");
+  const world = await makeWorld();
+  const player = createPlayerCar(world);
+  player.setLinvel({ x: 0, y: 0, z: 8 }, true);
+
+  const traffic = createTrafficCar(world, "sedan", 1300);
+  // Pitch down 20° around X axis (negative pitch)
+  const pitch = -20 * Math.PI / 180;
+  const q = { x: Math.sin(pitch / 2), y: 0, z: 0, w: Math.cos(pitch / 2) };
+  traffic.body.setRotation(q, true);
+  traffic.body.setTranslation({ x: 0, y: 0.745, z: 4 }, true);
+
+  step(world);
+  step(world);
+  step(world);
+
+  const pVel = player.linvel();
+  const tVel = traffic.body.linvel();
+  console.log(`  Player vy: ${pVel.y.toFixed(3)}, Traffic vy: ${tVel.y.toFixed(3)}`);
+
+  // Intervals overlap, so collision is allowed but no vertical launch
+  assert(Math.abs(pVel.y) < 2.0, "Player vertical velocity with pitched-down traffic < 2 m/s");
+  assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity when pitched down < 2 m/s");
+}
+
+// Test 14: Traffic rolled 30° — increased vertical extent, overlap correctly detected
+async function test14() {
+  console.log("\nTest 14: Traffic rolled 30° — rotation-aware vertical overlap");
+  const world = await makeWorld();
+  const player = createPlayerCar(world);
+  player.setLinvel({ x: 0, y: 0, z: 8 }, true);
+
+  const traffic = createTrafficCar(world, "sedan", 1300);
+  // Roll 30° around Z axis
+  const roll = 30 * Math.PI / 180;
+  const q = { x: 0, y: 0, z: Math.sin(roll / 2), w: Math.cos(roll / 2) };
+  traffic.body.setRotation(q, true);
+  traffic.body.setTranslation({ x: 0, y: 0.745, z: 4 }, true);
+
+  step(world);
+  step(world);
+  step(world);
+
+  const pVel = player.linvel();
+  const tVel = traffic.body.linvel();
+  console.log(`  Player vy: ${pVel.y.toFixed(3)}, Traffic vy: ${tVel.y.toFixed(3)}`);
+
+  assert(Math.abs(pVel.y) < 2.0, "Player vertical velocity with rolled traffic < 2 m/s");
+  assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity when rolled < 2 m/s");
+}
+
+// Test 15: Collision while player is airborne — no vertical launch from landing impact
+async function test15() {
+  console.log("\nTest 15: Airborne player hits traffic below");
   const world = await makeWorld();
   const player = createPlayerCar(world);
   // Player airborne, moving forward and slightly downward
@@ -406,9 +486,9 @@ async function test12() {
   assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity after airborne impact < 2 m/s");
 }
 
-// Test 13: Collision on a ramp/curb — vertical intervals overlap but ground heights differ
-async function test13() {
-  console.log("\nTest 13: Collision with vertical offset but overlapping intervals (curb scenario)");
+// Test 16: Collision on a ramp/curb — vertical intervals overlap but ground heights differ
+async function test16() {
+  console.log("\nTest 16: Collision with vertical offset but overlapping intervals (curb scenario)");
   const world = await makeWorld();
   const player = createPlayerCar(world);
   player.setLinvel({ x: 0, y: 0, z: 8 }, true);
@@ -430,9 +510,9 @@ async function test13() {
   assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity on curb collision < 2 m/s");
 }
 
-// Test 14: Side impact at high speed
-async function test14() {
-  console.log("\nTest 14: High-speed side impact");
+// Test 17: High-speed side impact
+async function test17() {
+  console.log("\nTest 17: High-speed side impact");
   const world = await makeWorld();
   const player = createPlayerCar(world);
   player.setLinvel({ x: 12, y: 0, z: 0 }, true); // ~43 km/h sideways
@@ -453,9 +533,9 @@ async function test14() {
   assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity after high-speed side impact < 2 m/s");
 }
 
-// Test 15: Traffic car sandwiched between player and another vehicle
-async function test15() {
-  console.log("\nTest 15: Sandwiched traffic car");
+// Test 18: Traffic car sandwiched between player and another vehicle
+async function test18() {
+  console.log("\nTest 18: Sandwiched traffic car");
   const world = await makeWorld();
   const player = createPlayerCar(world);
   player.setLinvel({ x: 0, y: 0, z: 8 }, true);
@@ -483,9 +563,9 @@ async function test15() {
   assert(Math.abs(rVel.y) < 2.0, "Rear car vertical velocity in sandwich < 2 m/s");
 }
 
-// Test 16: Collision immediately after traffic body switches to dynamic
-async function test16() {
-  console.log("\nTest 16: Immediate re-impact after dynamic transition");
+// Test 19: Collision immediately after traffic body switches to dynamic
+async function test19() {
+  console.log("\nTest 19: Immediate re-impact after dynamic transition");
   const world = await makeWorld();
   const player = createPlayerCar(world);
   player.setLinvel({ x: 0, y: 0, z: 12 }, true); // fast enough to wreck
@@ -531,6 +611,9 @@ async function main() {
   await test14();
   await test15();
   await test16();
+  await test17();
+  await test18();
+  await test19();
 
   console.log(`\n=== Results: ${passed}/${tests} passed ===`);
   if (failures.length > 0) {
