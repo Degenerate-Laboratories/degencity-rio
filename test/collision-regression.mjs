@@ -382,6 +382,133 @@ async function test11() {
   assert(Math.abs(tVel.y) < 1.0, "Traffic vertical velocity with vertical misalignment < 1 m/s");
 }
 
+// Test 12: Collision while player is airborne — no vertical launch from landing impact
+async function test12() {
+  console.log("\nTest 12: Airborne player hits traffic below");
+  const world = await makeWorld();
+  const player = createPlayerCar(world);
+  // Player airborne, moving forward and slightly downward
+  player.setTranslation({ x: 0, y: 3.0, z: 0 }, true);
+  player.setLinvel({ x: 0, y: -2, z: 8 }, true);
+
+  const traffic = createTrafficCar(world, "sedan", 1300);
+  traffic.body.setTranslation({ x: 0, y: 0.745, z: 4 }, true);
+
+  step(world);
+  step(world);
+  step(world);
+
+  const pVel = player.linvel();
+  const tVel = traffic.body.linvel();
+  console.log(`  Player vy: ${pVel.y.toFixed(3)}, Traffic vy: ${tVel.y.toFixed(3)}`);
+
+  assert(Math.abs(pVel.y) < 3.0, "Player vertical velocity after airborne impact < 3 m/s");
+  assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity after airborne impact < 2 m/s");
+}
+
+// Test 13: Collision on a ramp/curb — vertical intervals overlap but ground heights differ
+async function test13() {
+  console.log("\nTest 13: Collision with vertical offset but overlapping intervals (curb scenario)");
+  const world = await makeWorld();
+  const player = createPlayerCar(world);
+  player.setLinvel({ x: 0, y: 0, z: 8 }, true);
+
+  // Traffic car on a 0.3m curb — its ground point is higher but vertical intervals still overlap
+  const traffic = createTrafficCar(world, "sedan", 1300);
+  traffic.body.setTranslation({ x: 0, y: 1.045, z: 4 }, true); // 0.3m higher ground
+
+  step(world);
+  step(world);
+  step(world);
+
+  const pVel = player.linvel();
+  const tVel = traffic.body.linvel();
+  console.log(`  Player vy: ${pVel.y.toFixed(3)}, Traffic vy: ${tVel.y.toFixed(3)}`);
+
+  // Intervals overlap, so collision should be allowed but not launch vertically
+  assert(Math.abs(pVel.y) < 2.0, "Player vertical velocity on curb collision < 2 m/s");
+  assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity on curb collision < 2 m/s");
+}
+
+// Test 14: Side impact at high speed
+async function test14() {
+  console.log("\nTest 14: High-speed side impact");
+  const world = await makeWorld();
+  const player = createPlayerCar(world);
+  player.setLinvel({ x: 12, y: 0, z: 0 }, true); // ~43 km/h sideways
+
+  const traffic = createTrafficCar(world, "sedan", 1300);
+  traffic.body.setTranslation({ x: 4, y: 0.745, z: 0 }, true);
+
+  step(world);
+  step(world);
+  step(world);
+  step(world);
+
+  const pVel = player.linvel();
+  const tVel = traffic.body.linvel();
+  console.log(`  Player vy: ${pVel.y.toFixed(3)}, Traffic vy: ${tVel.y.toFixed(3)}`);
+
+  assert(Math.abs(pVel.y) < 2.0, "Player vertical velocity after high-speed side impact < 2 m/s");
+  assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity after high-speed side impact < 2 m/s");
+}
+
+// Test 15: Traffic car sandwiched between player and another vehicle
+async function test15() {
+  console.log("\nTest 15: Sandwiched traffic car");
+  const world = await makeWorld();
+  const player = createPlayerCar(world);
+  player.setLinvel({ x: 0, y: 0, z: 8 }, true);
+
+  const middle = createTrafficCar(world, "sedan", 1300);
+  middle.body.setTranslation({ x: 0, y: 0.745, z: 4 }, true);
+
+  const rear = createTrafficCar(world, "sedan", 1300);
+  rear.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+  rear.body.setLinvel({ x: 0, y: 0, z: -6 }, true);
+  rear.body.setTranslation({ x: 0, y: 0.745, z: 8 }, true);
+
+  step(world);
+  step(world);
+  step(world);
+  step(world);
+
+  const pVel = player.linvel();
+  const mVel = middle.body.linvel();
+  const rVel = rear.body.linvel();
+  console.log(`  Player vy: ${pVel.y.toFixed(3)}, Middle vy: ${mVel.y.toFixed(3)}, Rear vy: ${rVel.y.toFixed(3)}`);
+
+  assert(Math.abs(pVel.y) < 2.0, "Player vertical velocity in sandwich < 2 m/s");
+  assert(Math.abs(mVel.y) < 2.0, "Middle car vertical velocity in sandwich < 2 m/s");
+  assert(Math.abs(rVel.y) < 2.0, "Rear car vertical velocity in sandwich < 2 m/s");
+}
+
+// Test 16: Collision immediately after traffic body switches to dynamic
+async function test16() {
+  console.log("\nTest 16: Immediate re-impact after dynamic transition");
+  const world = await makeWorld();
+  const player = createPlayerCar(world);
+  player.setLinvel({ x: 0, y: 0, z: 12 }, true); // fast enough to wreck
+
+  const traffic = createTrafficCar(world, "sedan", 1300);
+  traffic.body.setTranslation({ x: 0, y: 0.745, z: 5 }, true);
+
+  step(world);
+  step(world);
+  step(world);
+  // Traffic should now be dynamic (wrecked). Step more to see if vertical velocity explodes.
+  step(world);
+  step(world);
+  step(world);
+
+  const pVel = player.linvel();
+  const tVel = traffic.body.linvel();
+  console.log(`  Player vy: ${pVel.y.toFixed(3)}, Traffic vy: ${tVel.y.toFixed(3)}`);
+
+  assert(Math.abs(pVel.y) < 2.0, "Player vertical velocity after re-impact < 2 m/s");
+  assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity after re-impact < 2 m/s");
+}
+
 // ---- Run all tests ----
 
 async function main() {
@@ -399,6 +526,11 @@ async function main() {
   await test9();
   await test10();
   await test11();
+  await test12();
+  await test13();
+  await test14();
+  await test15();
+  await test16();
 
   console.log(`\n=== Results: ${passed}/${tests} passed ===`);
   if (failures.length > 0) {
