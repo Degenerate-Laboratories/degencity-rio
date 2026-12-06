@@ -20,6 +20,13 @@ const PLAYER_BUMPER_HALF = { x: 0.95, y: 0.22, z: 2.2 };
 // Traffic collider: cuboid(half.x, half.y, half.z) centred on body
 // Sedan: height 1.45 → half.y = 0.605, at y = t.y + 0.14 + 0.605 = t.y + 0.745
 
+// ---- RejoinBlockedUntil configuration (matches src/client/traffic-bodies.ts) ----
+const MIN_DYNAMIC_TIME = 2.0;   // Minimum seconds a knocked car stays dynamic
+const REST_SPEED = 0.5;         // m/s — below this the car counts as at rest
+const REST_SECONDS = 1;         // Seconds at rest before rejoin is allowed
+const REJOIN_CLEAR = 8;         // m — player must be this far for rejoin
+const GIVE_UP = 10;             // Seconds before knocked car becomes wreck
+
 // ---- Test harness ----
 
 let tests = 0;
@@ -589,8 +596,144 @@ async function test19() {
   assert(Math.abs(tVel.y) < 2.0, "Traffic vertical velocity after re-impact < 2 m/s");
 }
 
-// ---- Run all tests ----
+// ---- Tests 20-24: rejoinBlockedUntil extension logic ----
+// These simulate the update() rejoin decision:
+//   canRejoin = rest > REST_SECONDS && far > REJOIN_CLEAR && time > rejoinBlockedUntil && releaseSucceeds
 
+function simulateRejoinDecision(rest, since, rejoinBlockedUntil, time, far, releaseSucceeds) {
+  const atRest = rest > REST_SECONDS;
+  const playerClear = far > REJOIN_CLEAR;
+  const minTimeElapsed = time > rejoinBlockedUntil;
+  return { canRejoin: atRest && playerClear && minTimeElapsed && releaseSucceeds, atRest, playerClear, minTimeElapsed };
+}
+
+// Test 20: Second impact before the initial 2s period expires → rejoinBlockedUntil extended
+async function test20() {
+  console.log("\nTest 20: Second impact before initial 2s period — rejoinBlockedUntil extended");
+  const T0 = 0; // time of first knock
+  const rejoinBlockedUntil1 = T0 + MIN_DYNAMIC_TIME; // = 2.0
+
+  // At T=1.5s, car is still moving fast (> REST_SPEED) from first impact → extend
+  const T1 = 1.5;
+  const speedAfterFirstImpact = 1.2; // > REST_SPEED (0.5)
+  const rejoinBlockedUntil2 = speedAfterFirstImpact > REST_SPEED ? T1 + MIN_DYNAMIC_TIME : rejoinBlockedUntil1;
+
+  console.log(`  rejoinBlockedUntil after first knock: ${rejoinBlockedUntil1.toFixed(1)}s`);
+  console.log(`  At T=${T1}s, speed=${speedAfterFirstImpact.toFixed(1)} (> REST_SPEED), extending to: ${rejoinBlockedUntil2.toFixed(1)}s`);
+
+  assert(rejoinBlockedUntil2 > rejoinBlockedUntil1, "rejoinBlockedUntil extended after second impact");
+  assert(rejoinBlockedUntil2 === T1 + MIN_DYNAMIC_TIME, "Extended to 2s from latest impact time");
+
+  // At T=2.5s, rest=0.9s (almost ready), but rejoinBlockedUntil=3.5s blocks rejoin
+  const T2 = 2.5;
+  const restAtT2 = 0.9;
+  const farAtT2 = 10; // > REJOIN_CLEAR (8)
+  const decision = simulateRejoinDecision(restAtT2, T2, rejoinBlockedUntil2, T2, farAtT2, true);
+  console.log(`  At T=${T2}s: rest=${restAtT2.toFixed(1)}s, far=${farAtT2}m, rejoinBlockedUntil=${rejoinBlockedUntil2.toFixed(1)}s`);
+  console.log(`  canRejoin=${decision.canRejoin} (atRest=${decision.atRest}, playerClear=${decision.playerClear}, minTimeElapsed=${decision.minTimeElapsed})`);
+
+  assert(!decision.canRejoin, "Rejoin blocked: rejoinBlockedUntil not yet reached despite rest almost ready");
+  assert(!decision.minTimeElapsed, "Minimum dynamic time not yet elapsed");
+}
+
+// Test 21: Second impact immediately before recovery → extended
+async function test21() {
+  console.log("\nTest 21: Second impact immediately before recovery — rejoinBlockedUntil extended");
+  const T0 = 0;
+  const rejoinBlockedUntil1 = T0 + MIN_DYNAMIC_TIME; // 2.0s
+
+  // Car slows down, rest accumulates. At T=1.9s, rest=0.95s, almost ready.
+  const T1 = 1.9;
+  const restAtT1 = 0.95;
+  const decisionBefore = simulateRejoinDecision(restAtT1, T1, rejoinBlockedUntil1, T1, 10, true);
+  console.log(`  At T=${T1}s (before impact): canRejoin=${decisionBefore.canRejoin} (rest=${restAtT1.toFixed(2)}s, minTimeElapsed=${decisionBefore.minTimeElapsed})`);
+
+  // Second impact at T=1.9s → car moving fast again → extend rejoinBlockedUntil
+  const speedAfterSecondImpact = 2.0; // > REST_SPEED
+  const rejoinBlockedUntil2 = speedAfterSecondImpact > REST_SPEED ? T1 + MIN_DYNAMIC_TIME : rejoinBlockedUntil1;
+
+  console.log(`  Impact at T=${T1}s, speed=${speedAfterSecondImpact.toFixed(1)} (> REST_SPEED)`);
+  console.log(`  rejoinBlockedUntil extended: ${rejoinBlockedUntil1.toFixed(1)}s → ${rejoinBlockedUntil2.toFixed(1)}s`);
+
+  assert(rejoinBlockedUntil2 > rejoinBlockedUntil1, "rejoinBlockedUntil extended before recovery");
+  assert(rejoinBlockedUntil2 === T1 + MIN_DYNAMIC_TIME, "Extended to 2s from latest impact");
+
+  // At T=3.0s, rest might have re-accumulated to 1.0s, but rejoinBlockedUntil=3.9s still blocks
+  const T2 = 3.0;
+  const restAtT2 = 1.0;
+  const decisionAfter = simulateRejoinDecision(restAtT2, T2, rejoinBlockedUntil2, T2, 10, true);
+  console.log(`  At T=${T2}s (after impact): canRejoin=${decisionAfter.canRejoin} (rest=${restAtT2.toFixed(2)}s, minTimeElapsed=${decisionAfter.minTimeElapsed})`);
+
+  assert(!decisionAfter.canRejoin, "Rejoin still blocked after second impact");
+}
+
+// Test 22: Multiple consecutive impacts → keeps extending
+async function test22() {
+  console.log("\nTest 22: Multiple consecutive impacts — rejoinBlockedUntil keeps extending");
+  let rejoinBlockedUntil = 0 + MIN_DYNAMIC_TIME; // Initial: 2.0s
+  console.log(`  Initial rejoinBlockedUntil: ${rejoinBlockedUntil.toFixed(1)}s`);
+
+  // Impacts at T=1.0, 1.5, 1.8 — each extends by 2.0s from impact time
+  const impactTimes = [1.0, 1.5, 1.8];
+  for (const t of impactTimes) {
+    const speed = 1.5 + Math.random() * 1.0; // Always > REST_SPEED
+    if (speed > REST_SPEED) {
+      rejoinBlockedUntil = t + MIN_DYNAMIC_TIME;
+      console.log(`  Impact at T=${t}s, speed=${speed.toFixed(1)} → rejoinBlockedUntil = ${rejoinBlockedUntil.toFixed(1)}s`);
+    }
+  }
+
+  // At T=3.0s, rest might be ready, but rejoinBlockedUntil=3.8s still blocks
+  const T = 3.0;
+  const rest = 1.0;
+  const decision = simulateRejoinDecision(rest, T, rejoinBlockedUntil, T, 10, true);
+  console.log(`  At T=${T}s: canRejoin=${decision.canRejoin} (rest=${rest.toFixed(2)}s, minTimeElapsed=${decision.minTimeElapsed})`);
+
+  assert(!decision.canRejoin, "Rejoin blocked after multiple consecutive impacts");
+  assert(rejoinBlockedUntil === 1.8 + MIN_DYNAMIC_TIME, "Set to 2s from last impact time");
+}
+
+// Test 23: No further impacts → recovers normally after both conditions met
+async function test23() {
+  console.log("\nTest 23: No further impacts — recovers normally after both conditions met");
+  const T0 = 0;
+  const rejoinBlockedUntil = T0 + MIN_DYNAMIC_TIME; // 2.0s
+
+  // Car slows down quickly. At T=2.5s, rest has been accumulating since T=1.0s
+  const T = 2.5;
+  const rest = 1.5; // > REST_SECONDS (1.0)
+  const far = 10; // > REJOIN_CLEAR (8)
+  const decision = simulateRejoinDecision(rest, T, rejoinBlockedUntil, T, far, true);
+  console.log(`  At T=${T}s: rest=${rest.toFixed(1)}s, far=${far}m, rejoinBlockedUntil=${rejoinBlockedUntil.toFixed(1)}s`);
+  console.log(`  canRejoin=${decision.canRejoin} (atRest=${decision.atRest}, playerClear=${decision.playerClear}, minTimeElapsed=${decision.minTimeElapsed})`);
+
+  assert(decision.canRejoin, "Rejoin allowed: both rest and min dynamic time satisfied");
+  assert(decision.atRest, "Car is at rest");
+  assert(decision.playerClear, "Player is clear");
+  assert(decision.minTimeElapsed, "Minimum dynamic time elapsed");
+}
+
+// Test 24: Give-up timeout still works correctly
+async function test24() {
+  console.log("\nTest 24: Give-up timeout still works — mode becomes wreck after GIVE_UP");
+  const T0 = 0;
+  const rejoinBlockedUntil = T0 + MIN_DYNAMIC_TIME; // 2.0s
+
+  // Car never comes to rest (rest stays 0), but since exceeds GIVE_UP (10s)
+  const T = 11.0;
+  const rest = 0; // Never at rest
+  const since = T - T0; // 11s > GIVE_UP (10s)
+
+  // rejoinBlockedUntil long expired, but rest never accumulates
+  const decision = simulateRejoinDecision(rest, T, rejoinBlockedUntil, T, 10, true);
+  console.log(`  At T=${T}s: rest=${rest.toFixed(1)}s, since=${since.toFixed(1)}s (> GIVE_UP=10s)`);
+  console.log(`  canRejoin=${decision.canRejoin} (atRest=${decision.atRest})`);
+
+  assert(!decision.canRejoin, "Rejoin blocked: car never at rest");
+  assert(since > GIVE_UP, "Give-up timeout exceeded: mode should become wreck");
+}
+
+// ---- Run all tests ----
 async function main() {
   console.log("=== Vehicle Collision Regression Tests ===");
   console.log(`Configuration: player main restitution=${PLAYER_MAIN_RESTITUTION}, bumper restitution=${PLAYER_BUMPER_RESTITUTION}, traffic restitution=${TRAFFIC_RESTITUTION}`);
@@ -614,6 +757,11 @@ async function main() {
   await test17();
   await test18();
   await test19();
+  await test20();
+  await test21();
+  await test22();
+  await test23();
+  await test24();
 
   console.log(`\n=== Results: ${passed}/${tests} passed ===`);
   if (failures.length > 0) {

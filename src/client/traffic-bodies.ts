@@ -59,6 +59,10 @@ const GIVE_UP = 10;
 const LOOSE_CAP = 14;
 /** Seconds a driver stays annoyed before another bump counts again. */
 const BUMP_COOLDOWN = 2;
+/** Minimum seconds a knocked car must remain dynamic before it can rejoin a lane.
+ * Ensures a car knocked while moving slowly has time to actually move before
+ * recovering and becoming kinematic (unresponsive to further impacts). */
+const MIN_DYNAMIC_TIME = 2.0;
 /** Seconds with no frame after which the sim is taken to have stopped (a story ride) and following bodies are rebuilt. */
 const STALE = 0.3;
 /** Metres a following body may be asked to move in one frame. Further, its car has jumped and the body is rebuilt. */
@@ -100,9 +104,12 @@ interface Bound {
   from: { p: T.Vector3; q: T.Quaternion }; to: { p: T.Vector3; q: T.Quaternion };
   /** Fallback ground under a loose car. */
   slab?: RigidBody;
-  /** Whether the player set this car loose, so that pushing it into another car is the player's doing too. */
+  /** Fault flag and rest tracking. */
   fault: boolean;
   rest: number; since: number; annoyed: number;
+  /** Earliest sim time at which this knocked car may rejoin a lane. Prevents immediate
+   * recovery of a car that was moving slowly before impact and stops almost immediately. */
+  rejoinBlockedUntil: number;
 }
 
 export interface CollisionDiagnostic {
@@ -153,7 +160,7 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     // A bike's box is short and flush with the road, so the car's low slab meets it squarely and shoves it rather than vaulting it.
     const half = { x: d.width / 2 - INSET, y: bike ? 0.28 : d.height / 2 - 0.12, z: d.length / 2 - INSET };
     const b: Bound = { car: t, body: undefined as unknown as RigidBody, half, lift: bike ? 0.02 : 0.14, mode: "follow", from: { p: new T.Vector3(), q: new T.Quaternion() },
-      to: { p: new T.Vector3(), q: new T.Quaternion() }, fault: false, rest: 0, since: 0, annoyed: -Infinity };
+      to: { p: new T.Vector3(), q: new T.Quaternion() }, fault: false, rest: 0, since: 0, annoyed: -Infinity, rejoinBlockedUntil: 0 };
     poseOf(b, 0, b.to);
     b.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(b.to.p.x, b.to.p.y, b.to.p.z).setRotation(b.to.q)
       .setGravityScale(t.type === "bike" ? 1 : carTuning.gravity).setLinearDamping(0.35).setAngularDamping(0.5));
@@ -209,6 +216,7 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       loose.push(b);
     }
     b.mode = mode; b.rest = 0; b.since = 0; b.fault ||= fault;
+    b.rejoinBlockedUntil = time + MIN_DYNAMIC_TIME;
     // Past the cap the oldest wreck goes, else the oldest knock; never this one, which the caller may still push.
     while (loose.length > LOOSE_CAP) { const old = loose.find(l => l !== b && l.mode === "wreck") ?? loose.find(l => l !== b)!; drop(old); traffic.retire(old.car); }
   }
@@ -415,6 +423,12 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
         if (b.mode !== "knock") continue;
         b.since += dt;
         const v = b.body.linvel(), w = b.body.angvel(), r = b.body.rotation(), up = 1 - 2 * (r.x * r.x + r.z * r.z);
+        // Extend the minimum dynamic period if the car is still moving from an impact.
+        // A subsequent meaningful collision before recovery keeps the car dynamic and
+        // responsive to further impacts instead of snapping back to kinematic (immovable).
+        if (Math.hypot(v.x, v.z) > REST_SPEED) {
+          b.rejoinBlockedUntil = time + MIN_DYNAMIC_TIME;
+        }
         // Post-step diagnostic: track vertical velocity of loose bodies.
         if (b.mode === "knock" && Math.abs(v.y) > 1) {
           collisionDiagnostic.trafficVyAfter = v.y;
@@ -427,7 +441,7 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
           }
         }
         b.rest = Math.hypot(v.x, v.y, v.z) < REST_SPEED && Math.hypot(w.x, w.y, w.z) < REST_SPIN && up > Math.cos(UPRIGHT) ? b.rest + dt : 0;
-        if (b.rest > REST_SECONDS && far > REJOIN_CLEAR && traffic.release(b.car, b.car)) {
+        if (b.rest > REST_SECONDS && far > REJOIN_CLEAR && time > b.rejoinBlockedUntil && traffic.release(b.car, b.car)) {
           // Back in its driver's hands: kinematic again, eased from where it lies onto the lane next frame.
           b.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
           b.body.enableCcd(false);
