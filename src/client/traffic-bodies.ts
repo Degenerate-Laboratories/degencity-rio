@@ -105,6 +105,26 @@ interface Bound {
   rest: number; since: number; annoyed: number;
 }
 
+export interface CollisionDiagnostic {
+  type: "bump" | "knock" | "wreck";
+  closing: number;
+  playerVyBefore: number;
+  playerVyAfter: number;
+  trafficVyBefore: number;
+  trafficVyAfter: number;
+  contactNormalY: number;
+  relativeVelocityY: number;
+  wasKinematic: boolean;
+  restitution: number;
+}
+
+/** Last collision diagnostic, populated for debugging vertical launches. */
+export const collisionDiagnostic: CollisionDiagnostic = {
+  type: "bump", closing: 0, playerVyBefore: 0, playerVyAfter: 0,
+  trafficVyBefore: 0, trafficVyAfter: 0, contactNormalY: 0, relativeVelocityY: 0,
+  wasKinematic: true, restitution: 0,
+};
+
 export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, mayhem?: (points: number, who?: Witness) => void) {
   const sim = drive.sim, world = sim.world, bound = new Map<TrafficCar, Bound>(), loose: Bound[] = [];
   // The city draws its cars nose to +Z at a heading; a body's nose is -Z.
@@ -137,7 +157,7 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     poseOf(b, 0, b.to);
     b.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(b.to.p.x, b.to.p.y, b.to.p.z).setRotation(b.to.q)
       .setGravityScale(t.type === "bike" ? 1 : carTuning.gravity).setLinearDamping(0.35).setAngularDamping(0.5));
-    world.createCollider(RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setMass(massOf(t)).setFriction(bike ? 0.15 : 0.7).setRestitution(bike ? 0 : 0.2)
+    world.createCollider(RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setMass(massOf(t)).setFriction(bike ? 0.15 : 0.7).setRestitution(0)
       .setCollisionGroups(groups(CAR | SLAB, GROUND | WALL | CAR | PROP | BODY | SLAB)), b.body);
     bound.set(t, b);
     return b;
@@ -162,6 +182,15 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       if (t.type === "bike") {
         const c = drive.car, side = (t.x - c.pos.x) * c.right.x + (t.z - c.pos.z) * c.right.z, k = (side < 0 ? -1 : 1) * massOf(t) * BIKE_SHOVE;
         b.body.applyImpulse({ x: c.right.x * k, y: 0, z: c.right.z * k }, true);
+      }
+      // Separate slightly from the player so the dynamic transition does not start
+      // from an overlapping position. Rapier would otherwise resolve the overlap
+      // with a depenetration impulse that can launch the car vertically.
+      const c = drive.car;
+      const dx = t.x - c.pos.x, dz = t.z - c.pos.z, d = Math.hypot(dx, dz);
+      if (d > 0.01) {
+        const sep = massOf(t) * 1.5;
+        b.body.applyImpulse({ x: (dx / d) * sep, y: 0, z: (dz / d) * sep }, true);
       }
       b.slab = sim.addMovingGround(b.half.x + SLAB_MARGIN, b.half.z + SLAB_MARGIN, true);
       placeSlab(b, 0);
@@ -211,6 +240,9 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
    */
   function strike(b: Bound, closing: number, fault: boolean) {
     const t = b.car;
+    const c = drive.car;
+    const playerVyBefore = c.vel.y;
+    const trafficVyBefore = b.body.linvel().y;
     if (closing < BUMP_BELOW || dimensions[t.type].mass > FIXED_ABOVE) {
       if (closing >= ANNOY_FROM && time - b.annoyed > BUMP_COOLDOWN) { b.annoyed = time; note("bump", t, closing); }
       return false;
@@ -219,6 +251,22 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     loosen(b, wreck ? "wreck" : "knock", fault);
     if (fault) mayhem?.(wreck ? (t.chase ? 20 : 3) : KNOCK_HEAT, t.chase ? "known" : "police");
     note(wreck ? "wreck" : "knock", t, closing);
+    // Capture diagnostic snapshot right after the transition.
+    collisionDiagnostic.type = wreck ? "wreck" : "knock";
+    collisionDiagnostic.closing = closing;
+    collisionDiagnostic.playerVyBefore = playerVyBefore;
+    collisionDiagnostic.playerVyAfter = c.vel.y;
+    collisionDiagnostic.trafficVyBefore = trafficVyBefore;
+    collisionDiagnostic.trafficVyAfter = b.body.linvel().y;
+    collisionDiagnostic.wasKinematic = true;
+    collisionDiagnostic.restitution = 0;
+    if (Math.abs(collisionDiagnostic.trafficVyAfter) > 2 || Math.abs(collisionDiagnostic.playerVyAfter) > 2) {
+      console.warn("[collision] excessive vertical velocity after strike:", {
+        closing, playerVyBefore: playerVyBefore.toFixed(2), playerVyAfter: c.vel.y.toFixed(2),
+        trafficVyBefore: trafficVyBefore.toFixed(2), trafficVyAfter: b.body.linvel().y.toFixed(2),
+        wreck, fault,
+      });
+    }
     return true;
   }
 
@@ -284,6 +332,17 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
         if (b.mode !== "knock") continue;
         b.since += dt;
         const v = b.body.linvel(), w = b.body.angvel(), r = b.body.rotation(), up = 1 - 2 * (r.x * r.x + r.z * r.z);
+        // Post-step diagnostic: track vertical velocity of loose bodies.
+        if (b.mode === "knock" && Math.abs(v.y) > 1) {
+          collisionDiagnostic.trafficVyAfter = v.y;
+          collisionDiagnostic.playerVyAfter = c.vel.y;
+          if (Math.abs(v.y) > 3) {
+            console.warn("[collision] loose body vertical velocity after step:", {
+              vy: v.y.toFixed(2), ay: at.y.toFixed(2), mode: b.mode, since: b.since.toFixed(2),
+              playerVy: c.vel.y.toFixed(2),
+            });
+          }
+        }
         b.rest = Math.hypot(v.x, v.y, v.z) < REST_SPEED && Math.hypot(w.x, w.y, w.z) < REST_SPIN && up > Math.cos(UPRIGHT) ? b.rest + dt : 0;
         if (b.rest > REST_SECONDS && far > REJOIN_CLEAR && traffic.release(b.car, b.car)) {
           // Back in its driver's hands: kinematic again, eased from where it lies onto the lane next frame.
