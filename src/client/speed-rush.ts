@@ -16,7 +16,7 @@ const rushTintGamma = 2.0;                         // tint ramp shape (intensity
 // field is resolution-independent and adapts to resize for free; they are converted to px each frame.
 const rushTrailCount = 7;                          // streaks alive in the flow at once
 const rushBirthFrac = .010;                          // a head is (re)born within this fraction of the half-diagonal of the centre
-const rushInnerClearFrac = .70;                     // centre stays clear: a streak fades in (quadratically) over this fraction of the half-diagonal
+const rushInnerClearFrac = .85;                     // centre stays clear: a streak fades in (quadratically) over this fraction of the half-diagonal
 const rushExitFrac = 1.12;                          // respawn once a head passes this fraction of the half-diagonal (just past the corner)
 const rushFadeOutFrac = .14;                        // a streak fades out over this last fraction of its travel before the exit radius
 const rushFlowMin = 1.8, rushFlowMax = 5.5;         // outward flow speed (half-diagonals/sec) at rushFrom..rushFull — ties to vehicle speed
@@ -123,10 +123,10 @@ export function createSpeedRush() {
     const half = Math.hypot(innerWidth, innerHeight) / 2;                              // px per half-diagonal unit
     const flow = rushFlowMin + intensity * (rushFlowMax - rushFlowMin);                // half-diagonals/sec
     for (const s of streaks) {
-      let r = Math.hypot(s.hx, s.hy + rushOriginOffsetY);
+      let r = Math.hypot(s.hx, s.hy);
       const v = flow * (rushExpandBase + rushExpand * r) * s.sp;                       // outward speed grows with radius (expansion)
       s.hx += Math.cos(s.vd) * v * dt; s.hy += Math.sin(s.vd) * v * dt;
-      r = Math.hypot(s.hx, s.hy + rushOriginOffsetY);
+      r = Math.hypot(s.hx, s.hy);
       if (r > rushExitFrac) { respawn(s, false); s.el.style.opacity = "0"; continue; }
       let o = r < rushInnerClearFrac ? Math.pow(r / rushInnerClearFrac, 2) : 1;        // quadratic fade in from the deep clear centre
       o *= .04 + .96 * r;                                                              // radial bias: even dimmer center, full toward rim
