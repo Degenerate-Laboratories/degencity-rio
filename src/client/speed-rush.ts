@@ -31,6 +31,7 @@ const rushSpeedVary = .7;                           // per-streak speed spread: 
 const rushRampPerSec = 9;                           // how fast field intensity eases toward the speed target (per second) — no pop-in/out
 const rushTrailStrength = .54;                       // the trails' share of the speed ramp: overall strength multiplier on --rush
 const rushFieldFloor = .55, rushFieldGamma = .5;    // trails stay solidly visible the moment they are on: opacity = floor + (1-floor)*cur^gamma
+const rushVisibleGamma = 2.0;                        // visibility envelope shape (intensity^gamma): >1 fades out earlier than field opacity
 
 const HEAD_BG = "radial-gradient(circle, rgba(245,250,255,1) 0%, rgba(215,232,255,.85) 38%, rgba(200,224,255,0) 72%)";
 const TAIL_BG = "linear-gradient(to left, rgba(235,245,255,.95) 0%, rgba(235,245,255,.4) 22%, rgba(235,245,255,0) 100%)";
@@ -86,7 +87,7 @@ export function createSpeedRush() {
     const a = seed ? rushBirthFrac : rushBirthFrac * 0.25, b = seed ? rushExitFrac : rushBirthFrac;
     const r = Math.sqrt(a * a + Math.random() * (b * b - a * a));                     // seed: whole field · rebirth: near centre
     s.hx = Math.cos(ang) * r;
-    s.hy = Math.sin(ang) * r - rushOriginOffsetY;
+    s.hy = Math.sin(ang) * r;
     s.vd = ang + (Math.random() * 2 - 1) * rushAngleDrift * Math.PI / 180;            // outward, wobbled off true-radial
     s.sp = 0.7 + Math.random() * rushSpeedVary;
     const sz = rushHeadMin + Math.random() * (rushHeadMax - rushHeadMin);
@@ -145,14 +146,19 @@ export function createSpeedRush() {
       const ts = performance.now();
       const sp = speedKmh ?? 0;
       const target = Math.max(0, Math.min(1, (sp - rushFrom) / (rushFull - rushFrom)));
-      if (target <= 0 && cur <= 0.002) {                                               // fully off: hide and reset the clock
-        if (visible) { root.style.display = "none"; visible = false; }
-        lastTs = 0; cur = 0; return;
+      if (target <= 0) {
+        const vis = Math.pow(cur, rushVisibleGamma);              // visibility envelope fades to zero first
+        if (vis <= 0.002) {                                       // fully off: hide and reset
+          if (visible) { root.style.display = "none"; visible = false; }
+          lastTs = 0; cur = 0; return;
+        }
       }
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016; lastTs = ts;
-      cur += (target - cur) * Math.min(1, dt * rushRampPerSec);                        // ease toward the speed target
+      cur += (target - cur) * Math.min(1, dt * rushRampPerSec);   // ease toward the speed target
       if (!visible) { root.style.display = "block"; visible = true; }
-      root.style.setProperty("--rush", (rushTrailStrength * (rushFieldFloor + (1 - rushFieldFloor) * Math.pow(cur, rushFieldGamma))).toFixed(3)); // trails share of the speed ramp
+      const field = rushTrailStrength * (rushFieldFloor + (1 - rushFieldFloor) * Math.pow(cur, rushFieldGamma));
+      const vis = Math.pow(cur, rushVisibleGamma);                // visibility envelope
+      root.style.setProperty("--rush", (field * vis).toFixed(3)); // trails share of the speed ramp * visibility
       root.style.setProperty("--blur", Math.pow(cur, rushBlurGamma).toFixed(3));      // neutral edge distortion
       root.style.setProperty("--tint", Math.pow(cur, rushTintGamma).toFixed(3));      // faint cool accent, ramps in late
       step(dt, cur);
