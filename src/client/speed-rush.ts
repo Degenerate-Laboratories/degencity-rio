@@ -129,7 +129,7 @@ export function createSpeedRush() {
       r = Math.hypot(s.hx, s.hy + rushOriginOffsetY);
       if (r > rushExitFrac) { respawn(s, false); s.el.style.opacity = "0"; continue; }
       let o = r < rushInnerClearFrac ? Math.pow(r / rushInnerClearFrac, 2) : 1;        // quadratic fade in from the deep clear centre
-      o *= .08 + .92 * r;                                                              // radial bias: very dim in center, full toward the rim
+      o *= .04 + .96 * r;                                                              // radial bias: even dimmer center, full toward rim
       const edge = (rushExitFrac - r) / (rushExitFrac * rushFadeOutFrac);
       if (edge < 1) o *= Math.max(0, edge);                                            // fade out before the corner
       const lenPct = rushLenMinPct + (rushLenMaxPct - rushLenMinPct) * Math.min(1, r * 0.6 + intensity * 0.5);
