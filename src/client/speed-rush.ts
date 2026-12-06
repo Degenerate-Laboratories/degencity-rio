@@ -82,9 +82,11 @@ export function createSpeedRush() {
   function respawn(s: Streak, seed: boolean) {
     const ang = Math.random() * Math.PI * 2;
     // Area-uniform radius (r = sqrt of a uniform over r²) so streaks spread evenly, not clustered near the centre.
+    // Spawn around the shifted visual origin (0, rushOriginOffsetY)
     const a = seed ? rushBirthFrac : rushBirthFrac * 0.25, b = seed ? rushExitFrac : rushBirthFrac;
     const r = Math.sqrt(a * a + Math.random() * (b * b - a * a));                     // seed: whole field · rebirth: near centre
-    s.hx = Math.cos(ang) * r; s.hy = Math.sin(ang) * r;
+    s.hx = Math.cos(ang) * r;
+    s.hy = Math.sin(ang) * r - rushOriginOffsetY;
     s.vd = ang + (Math.random() * 2 - 1) * rushAngleDrift * Math.PI / 180;            // outward, wobbled off true-radial
     s.sp = 0.7 + Math.random() * rushSpeedVary;
     const sz = rushHeadMin + Math.random() * (rushHeadMax - rushHeadMin);
@@ -121,10 +123,10 @@ export function createSpeedRush() {
     const half = Math.hypot(innerWidth, innerHeight) / 2;                              // px per half-diagonal unit
     const flow = rushFlowMin + intensity * (rushFlowMax - rushFlowMin);                // half-diagonals/sec
     for (const s of streaks) {
-      let r = Math.hypot(s.hx, s.hy);
+      let r = Math.hypot(s.hx, s.hy + rushOriginOffsetY);
       const v = flow * (rushExpandBase + rushExpand * r) * s.sp;                       // outward speed grows with radius (expansion)
       s.hx += Math.cos(s.vd) * v * dt; s.hy += Math.sin(s.vd) * v * dt;
-      r = Math.hypot(s.hx, s.hy);
+      r = Math.hypot(s.hx, s.hy + rushOriginOffsetY);
       if (r > rushExitFrac) { respawn(s, false); s.el.style.opacity = "0"; continue; }
       let o = r < rushInnerClearFrac ? Math.pow(r / rushInnerClearFrac, 2) : 1;        // quadratic fade in from the deep clear centre
       o *= .08 + .92 * r;                                                              // radial bias: very dim in center, full toward the rim
