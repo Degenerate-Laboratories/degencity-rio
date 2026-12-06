@@ -427,6 +427,17 @@ function hud(time: number) {
     const status=document.createElement("small");
     status.textContent=missions.status(wallet.cash)+(playtest?" · Playtest · V works · Z broken":"")+(godMode?" · God mode":"");el("job").hidden=false;el("job").append(status);
   }
+  {
+    // The countdown appears once Tomé has named the hour. One game minute is one real second, so it ticks like a stopwatch.
+    const c=save.campaign,box=el("deadline"),left=c?Math.max(0,Math.ceil(deadline-c.minutes)):0,hours=Math.ceil(left/60);
+    box.hidden=!missions||!c||!!c.ending||!(c.opening==="routes"||c.flags.ransomHeard)||!!c.flags.ransomPaid||!!c.flags.ridgeCommitted;
+    if(!box.hidden){
+      box.lastElementChild!.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
+      box.dataset.tier=left<=60?"last":left<=300?"late":left<=600?"soon":"calm";
+      if(hours<deadlineHours&&[20,10,5,3,2].includes(hours))hudView.toast(hours+" hours left until Tomé’s deadline");
+      deadlineHours=hours;
+    }
+  }
   canvas.dataset.mode = s.mode;
   const live=!story?.quiet && (heat?.health??100)>0,venue=live?missions?.prompt()??jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
   el("hint").textContent = nandoAtBars() ? "E  ·  Ask Nando to pull over" : venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"||bikeModels.has(fleet?.current.car.spec.id??"")?"E  ·  Dismount":"E  ·  Leave car") : "") :
@@ -634,6 +645,7 @@ function godKit(){
   if(!godMode||!heat)return;
   heat.immortal=true;for(const a of arms)if(a.weapon)gun?.grant(a.weapon);gun?.grant("sidearm");
 }
+let deadlineHours=Infinity;
 function scoreCue(){
   const s=missions?.ctx.state;
   if(s?.ending || flight)return;

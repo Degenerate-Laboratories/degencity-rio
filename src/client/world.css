@@ -136,6 +136,21 @@ dialog::backdrop{background:#090807b3}
 #toasts .out{opacity:0;transform:translateX(-12px)}
 #toasts .cash{border-color:var(--green);color:var(--green)}
 @keyframes in{from{opacity:0;transform:translateX(-14px)}}
+/* Tomé's deadline: top centre, and louder at ten, five and one game hour left. */
+#deadline{position:fixed;top:24px;left:0;right:0;width:max-content;margin:0 auto;padding:.3rem .9rem .4rem;text-align:center;background:var(--panel);border-bottom:3px solid var(--gold);color:var(--gold);transform-origin:top center}
+#deadline small,#deadline b{display:block}
+#deadline small{font:400 .72rem/1.3 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#deadline b{font:400 2.1rem/1 var(--display);letter-spacing:.05em;font-variant-numeric:tabular-nums;transition:font-size .4s}
+#deadline[data-tier=soon]{color:var(--paper);border-color:var(--pink)}
+#deadline[data-tier=soon] b{font-size:2.5rem}
+#deadline[data-tier=late]{color:var(--pink);border-color:var(--pink);animation:deadline 1s ease-in-out infinite}
+#deadline[data-tier=late] b{font-size:3rem}
+#deadline[data-tier=last]{color:var(--ink);background:var(--pink);border-color:var(--paper);animation:deadline .5s ease-in-out infinite}
+#deadline[data-tier=last] small{color:var(--ink)}
+#deadline[data-tier=last] b{font-size:3.8rem}
+@keyframes deadline{50%{transform:scale(1.08)}}
+#hud:not([data-cinematic]):has(#deadline:is([data-tier=late],[data-tier=last]):not([hidden]))::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 110px 10px #ff4f6d55;animation:low 1s ease-in-out infinite}
+#hud:not([data-cinematic]):has(#deadline[data-tier=last]:not([hidden]))::after{box-shadow:inset 0 0 150px 10px #ff4f6d99;animation-duration:.5s}
 #hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#ff4f6daa);transition:opacity .45s}
 #speedo{position:absolute;right:136px;bottom:26px;width:132px}
 #speedo .dial{position:relative;width:132px;height:132px;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,var(--panel) 78%,transparent 80% 100%),conic-gradient(from 225deg,var(--gold) calc(var(--v,0)*270deg),var(--line) 0 270deg,transparent 0)}
@@ -192,6 +207,8 @@ dialog::backdrop{background:#090807b3}
   #street-plan{width:100%}
   #controls-panel dl div{grid-template-columns:1fr}
   .hud-feed{top:12px;left:10px}
+  #deadline{position:static;margin:0;padding:.2rem .6rem .3rem;transform-origin:top left}
+  #deadline small{display:none}
   #travel,.status,#graphics{right:10px}
   #travel{top:12px}
   .status{top:54px}
@@ -203,7 +220,7 @@ dialog::backdrop{background:#090807b3}
   #wheel{width:min(82vmin,420px)}
 }
 @media(prefers-reduced-motion:reduce){
-  #cash.pop,#heat.search i.on,#health.low,#toasts div,#wheel{animation:none}
+  #cash.pop,#heat.search i.on,#health.low,#toasts div,#wheel,#deadline,#hud::after{animation:none!important}
   #toasts div,#hurt{transition:none}
 }
 
