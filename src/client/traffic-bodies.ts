@@ -186,11 +186,13 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       // Separate slightly from the player so the dynamic transition does not start
       // from an overlapping position. Rapier would otherwise resolve the overlap
       // with a depenetration impulse that can launch the car vertically.
+      // Nudge by translation only — no impulse — so no artificial energy is added.
+      const SEP_NUDGE = 0.35;
       const c = drive.car;
       const dx = t.x - c.pos.x, dz = t.z - c.pos.z, d = Math.hypot(dx, dz);
       if (d > 0.01) {
-        const sep = massOf(t) * 1.5;
-        b.body.applyImpulse({ x: (dx / d) * sep, y: 0, z: (dz / d) * sep }, true);
+        const at = b.body.translation();
+        b.body.setTranslation({ x: at.x + (dx / d) * SEP_NUDGE, y: at.y, z: at.z + (dz / d) * SEP_NUDGE }, true);
       }
       b.slab = sim.addMovingGround(b.half.x + SLAB_MARGIN, b.half.z + SLAB_MARGIN, true);
       placeSlab(b, 0);
@@ -291,11 +293,25 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       // Fast approaches look further ahead (never under the fixed lookahead); gentle taps keep it, so they stay bumps.
       const rel = Math.hypot(c.vel.x - box.vx, c.vel.z - box.vz), look = rel >= BUMP_BELOW ? Math.max(LOOKAHEAD, (rel * STEP * LOOKAHEAD_STEPS + LOOKAHEAD_PAD) / rel) : LOOKAHEAD;
       if (spots.some(o => sweeps(c, p.x + fx * o, t.y, p.z + fz * o, d.width * 0.6, d.height, look))) {
+        // Vertical alignment: only treat as a horizontal car-to-car collision when the
+        // bodies' vertical centres are close. A large height mismatch (one car on a
+        // curb, the other on the road) would produce a mostly-vertical contact normal
+        // and launch vehicles — skip the strike in that case.
+        const trafficCy = t.y + b.lift + b.half.y;
+        const playerCy = c.pos.y + 0.12; // main collider centre offset
+        const verticallyAligned = Math.abs(playerCy - trafficCy) < 1.2;
         const { gap, closing, own } = approach(race, box);
-        if (gap - Math.max(0, closing) * look < CONTACT_GAP) { struck = strike(b, closing, own > closing * FAULT_SHARE || own >= FAULT_DRIVE); if (!struck) drive.held(); }
+        if (verticallyAligned && gap - Math.max(0, closing) * look < CONTACT_GAP) {
+          struck = strike(b, closing, own > closing * FAULT_SHARE || own >= FAULT_DRIVE);
+          if (!struck) drive.held();
+        }
       }
       for (const { l, box: other } of knocked) {
         if (struck || Math.abs(l.car.y - t.y) > 2.6 || (other.x - p.x) ** 2 + (other.z - p.z) ** 2 > 100) continue;
+        // Vertical alignment between the two dynamic bodies.
+        const lCy = l.body.translation().y;
+        const tCy = t.y + b.lift + b.half.y;
+        if (Math.abs(lCy - tCy) > 1.2) continue;
         // A car the player set loose, sliding into this one, passes the blame on; one this car drives into does not.
         const { gap, closing, own } = approach(other, box);
         if (gap - Math.max(0, closing) * LOOKAHEAD < CONTACT_GAP) struck = strike(b, closing, l.fault && own > closing * FAULT_SHARE);
