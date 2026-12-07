@@ -23,7 +23,7 @@ export const propKinds: Record<PropKind, { half: [number, number, number]; mass:
   bin: { half: [0.28, 0.45, 0.28], mass: 12, breakSpeed: 2 },
   cone: { half: [0.18, 0.3, 0.18], mass: 2, breakSpeed: 0.5 },
   barrier: { half: [0.9, 0.42, 0.22], mass: 25, breakSpeed: 3 },
-  crate: { half: [0.3, 0.22, 0.4], mass: 6, breakSpeed: 1 },
+  crate: { half: [0.3, 0.22, 0.4], mass: 4, breakSpeed: 0.8 },
   bench: { half: [0.9, 0.4, 0.28], mass: 40, breakSpeed: 6 },
   stall: { half: [1, 0.48, 0.55], mass: 35, breakSpeed: 4 },
   umbrella: { half: [0.12, 1.1, 0.12], mass: 6, breakSpeed: 1.5 },
