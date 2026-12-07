@@ -123,13 +123,15 @@ export interface CollisionDiagnostic {
   relativeVelocityY: number;
   wasKinematic: boolean;
   restitution: number;
+  /** The traffic car this diagnostic snapshot belongs to, so post-step updates don't mix collisions. */
+  car?: TrafficCar;
 }
 
 /** Last collision diagnostic, populated for debugging vertical launches. */
 export const collisionDiagnostic: CollisionDiagnostic = {
   type: "bump", closing: 0, playerVyBefore: 0, playerVyAfter: 0,
   trafficVyBefore: 0, trafficVyAfter: 0, contactNormalY: 0, relativeVelocityY: 0,
-  wasKinematic: true, restitution: 0,
+  wasKinematic: true, restitution: 0, car: undefined,
 };
 
 export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, mayhem?: (points: number, who?: Witness) => void) {
@@ -311,6 +313,7 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     collisionDiagnostic.trafficVyAfter = b.body.linvel().y;
     collisionDiagnostic.wasKinematic = true;
     collisionDiagnostic.restitution = 0;
+    collisionDiagnostic.car = t;
     if (Math.abs(collisionDiagnostic.trafficVyAfter) > 2 || Math.abs(collisionDiagnostic.playerVyAfter) > 2) {
       console.warn("[collision] excessive vertical velocity after strike:", {
         closing, playerVyBefore: playerVyBefore.toFixed(2), playerVyAfter: c.vel.y.toFixed(2),
@@ -420,17 +423,9 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
         const at = b.body.translation();
         if (b.car.done || far > 230 || at.y < c.pos.y - 25) { drop(b); traffic.retire(b.car); continue; }
         placeSlab(b, dt);
-        if (b.mode !== "knock") continue;
-        b.since += dt;
+        // Post-step diagnostic: track vertical velocity of loose bodies (knock and wreck).
         const v = b.body.linvel(), w = b.body.angvel(), r = b.body.rotation(), up = 1 - 2 * (r.x * r.x + r.z * r.z);
-        // Extend the minimum dynamic period if the car is still moving from an impact.
-        // A subsequent meaningful collision before recovery keeps the car dynamic and
-        // responsive to further impacts instead of snapping back to kinematic (immovable).
-        if (Math.hypot(v.x, v.z) > REST_SPEED) {
-          b.rejoinBlockedUntil = time + MIN_DYNAMIC_TIME;
-        }
-        // Post-step diagnostic: track vertical velocity of loose bodies.
-        if (b.mode === "knock" && Math.abs(v.y) > 1) {
+        if (Math.abs(v.y) > 1 && collisionDiagnostic.car === b.car) {
           collisionDiagnostic.trafficVyAfter = v.y;
           collisionDiagnostic.playerVyAfter = c.vel.y;
           if (Math.abs(v.y) > 3) {
@@ -439,6 +434,14 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
               playerVy: c.vel.y.toFixed(2),
             });
           }
+        }
+        if (b.mode !== "knock") continue;
+        b.since += dt;
+        // Extend the minimum dynamic period if the car is still moving from an impact.
+        // A subsequent meaningful collision before recovery keeps the car dynamic and
+        // responsive to further impacts instead of snapping back to kinematic (immovable).
+        if (Math.hypot(v.x, v.z) > REST_SPEED) {
+          b.rejoinBlockedUntil = time + MIN_DYNAMIC_TIME;
         }
         b.rest = Math.hypot(v.x, v.y, v.z) < REST_SPEED && Math.hypot(w.x, w.y, w.z) < REST_SPIN && up > Math.cos(UPRIGHT) ? b.rest + dt : 0;
         if (b.rest > REST_SECONDS && far > REJOIN_CLEAR && time > b.rejoinBlockedUntil && traffic.release(b.car, b.car)) {
