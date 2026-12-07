@@ -150,7 +150,11 @@ export function sweeps(car: Car, x: number, y: number, z: number, radius: number
   const side = dot(d, car.right), along = dot(d, car.forward), s = car.spec, reach = Math.abs(car.vLong) * dt * 2 + 0.25;
   if (Math.abs(side) > s.width / 2 + radius + 0.05) return false;
   if (along > s.length / 2 + radius + (car.vLong > 0 ? reach : 0) || along < -s.length / 2 - radius - (car.vLong < 0 ? reach : 0)) return false;
-  return y < car.pos.y + 0.9 && y + height > car.pos.y - 0.45;
+  // y is the prop's collider centre height, height is its full height.
+  // Check the prop's vertical span against the car's vertical detection band.
+  const propBottom = y - height / 2;
+  const propTop = y + height / 2;
+  return propBottom < car.pos.y + 0.9 && propTop > car.pos.y - 0.45;
 }
 
 const cell = (x: number, z: number) => (Math.floor(x / 8) + 4096) * 8192 + Math.floor(z / 8) + 4096;
