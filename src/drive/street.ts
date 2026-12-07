@@ -28,7 +28,7 @@ export const propKinds: Record<PropKind, { half: [number, number, number]; mass:
   stall: { half: [1, 0.48, 0.55], mass: 35, breakSpeed: 4 },
   umbrella: { half: [0.12, 1.1, 0.12], mass: 6, breakSpeed: 1.5 },
   chair: { half: [0.24, 0.4, 0.24], mass: 4, breakSpeed: 0.8 },
-  table: { half: [0.4, 0.37, 0.4], mass: 10, breakSpeed: 1.5 },
+  table: { half: [0.4, 0.37, 0.4], mass: 6, breakSpeed: 0.5 },
   hydrant: { half: [0.16, 0.4, 0.16], mass: 60, breakSpeed: 8 },
   kiosk: { half: [1.5, 1.35, 1.5], mass: 520, breakSpeed: 15 },
   signal: { half: [0.11, 2.6, 0.11], mass: 70, breakSpeed: 8 },
