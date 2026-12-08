@@ -1,8 +1,12 @@
 // Start at the saved dawn checkpoint and exercise both seats on Léo's own motorcycle.
 import assert from "node:assert/strict";
+import {mkdir} from "node:fs/promises";
+import {join} from "node:path";
 import {chromium} from "@playwright/test";
 
 const url=process.argv[2]??"http://127.0.0.1:5173/?campaign=1";
+const out=process.argv[3];
+if(out)await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 async function load(page) {
   await page.goto(url);
@@ -20,6 +24,10 @@ async function start(name) {
   await page.keyboard.press("e");
   await page.getByRole("button",{name}).click();
   await page.waitForFunction(()=>__controller.state.mode==="drive"&&__campaign.ctx.state.opening==="crash");
+  await page.waitForFunction(()=>{
+    const occupants=[...__castPeople].filter(p=>(p.kind==="player"||p.kind==="passenger")&&p.root.parent===__scene);
+    return occupants.length===2&&occupants.every(p=>p.actor&&p.actor.clip===p.motorcycleClip);
+  });
   return page;
 }
 function pose(page) {
@@ -27,16 +35,54 @@ function pose(page) {
     const {mode,x,z,heading,speedKmh:kmh}=__controller.state;
     const nando=[...__castPeople].find(p=>p.kind==="passenger"&&p.id==="nando"&&p.root.parent===__scene);
     const leo=[...__castPeople].find(p=>p.kind==="player");
-    const bike=__fleet.bike;
-    const dx=nando&&leo?nando.root.position.x-leo.root.position.x:0,dz=nando&&leo?nando.root.position.z-leo.root.position.z:0;
-    return {mode,x,z,heading,kmh,personal:__fleet.current.personal,nandoAhead:dx*Math.sin(bike.yaw)-dz*Math.cos(bike.yaw),seated:nando?.pose==="seat"&&leo?.pose==="seat",guided:__campaign.ctx.state.flags.nandoDrives};
+    function seated(p){
+      const a=p?.actor;
+      if(!a||!["motorcycle","pillion"].includes(a.clip))return;
+      const point=name=>a.root.worldToLocal(a.bone(name).getWorldPosition(a.root.position.clone()));
+      const hip=point("hips"),chest=point("chest"),leftKnee=point("leftLowerLeg"),rightKnee=point("rightLowerLeg");
+      const pair=name=>[point("left"+name).toArray(),point("right"+name).toArray()];
+      const shoulders=pair("UpperArm");
+      return {clip:a.clip,hip:hip.toArray(),lean:chest.x-hip.x,shoulderTurn:shoulders[0][2]-shoulders[1][2],
+        kneeWidth:leftKnee.x-rightKnee.x,feet:pair("Foot"),hands:pair("Hand")};
+    }
+    const friend=seated(nando),player=seated(leo);
+    return {mode,x,z,heading,kmh,personal:__fleet.current.personal,nandoAhead:friend&&player?friend.hip[2]-player.hip[2]:0,
+      seated:!!friend&&!!player,guided:__campaign.ctx.state.flags.nandoDrives,friend,player};
   });
+}
+function fits(occupants){
+  for(const occupant of [occupants.player,occupants.friend]){
+    assert.ok(Math.abs(occupant.lean)<.04&&Math.abs(occupant.shoulderTurn)<.06,"chest is square over the pelvis");
+    assert.ok(occupant.kneeWidth>.28,"knees straddle the bike");
+    assert.ok(occupant.feet.every(([x,y])=>Math.abs(x)>.17&&Math.abs(y-.484)<.025),"feet reach both pegs");
+    if(occupant.clip==="motorcycle")assert.ok(occupant.hands.every(([x,y,z])=>
+      Math.abs(Math.abs(x)-.285)<.04&&Math.abs(y-1.138)<.045&&Math.abs(z-.295)<.045),`wrists reach both grips: ${JSON.stringify(occupant.hands)}`);
+  }
+}
+async function still(page,name){
+  if(!out)return;
+  await page.screenshot({path:join(out,name+".jpg"),type:"jpeg",quality:87});
+  await page.evaluate(()=>{
+    const camera=window.__camera,original=camera.lookAt;
+    camera.lookAt=function(...target){
+      const bike=window.__fleet.bike;
+      if(!bike)return original.apply(this,target);
+      const sin=Math.sin(bike.yaw),cos=Math.cos(bike.yaw);
+      this.position.set(bike.x+2.65*cos+.58*sin,bike.y+1.48,bike.z+2.65*sin-.58*cos);
+      return original.call(this,bike.x,bike.y+.90,bike.z);
+    };
+    window.restoreReviewCamera=()=>{camera.lookAt=original;delete window.restoreReviewCamera;};
+  });
+  try{
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await page.screenshot({path:join(out,name+"-side.jpg"),type:"jpeg",quality:92});
+  }finally{await page.evaluate(()=>window.restoreReviewCamera());}
 }
 try {
   const guided=await start(/^Nando, you drive/);
   await guided.waitForFunction(()=>__controller.state.x> -1420);
   const first=await pose(guided);
-  assert.ok(first.seated&&first.nandoAhead>.35&&first.guided);
+  assert.ok(first.seated&&first.nandoAhead>.35&&first.guided);await still(guided,"nando-driving");fits(first);
   await load(guided);
   await guided.waitForFunction(()=>__controller.state.mode==="drive"&&__controller.state.speedKmh>3);
   const resumed=await pose(guided);
@@ -66,7 +112,7 @@ try {
   await manual.waitForFunction(from=>__controller.state.speedKmh>14 && Math.hypot(__controller.state.x-from.x,__controller.state.z-from.z)>4,launch);
   await manual.keyboard.up("w");
   const moving=await pose(manual);
-  assert.ok(moving.seated&&moving.nandoAhead<-.35&&!moving.guided);
+  assert.ok(moving.seated&&moving.nandoAhead<-.35&&!moving.guided);await still(manual,"leo-driving");fits(moving);
   assert.ok(Math.hypot(moving.x-launch.x,moving.z-launch.z)>2);
   await manual.keyboard.down("d");
   await manual.waitForFunction(heading=>__controller.state.heading-heading>.045,moving.heading);

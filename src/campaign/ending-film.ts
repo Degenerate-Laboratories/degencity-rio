@@ -1,6 +1,9 @@
 import {entryGallerySave,playGallery} from "../client/story-gallery";
 import {playEndingCredits} from "./ending-credits";
 import {seenEndings, type GallerySave} from "./story-stages";
+import {gameLocale} from "../client/locale";
+import {subtitleText} from "../client/subtitles";
+import {localizeMarkup,setUiText} from "../client/ui-text";
 import "./ending-film.css";
 
 import { isEndingCut, type EndingCutId } from "./ending-cuts";
@@ -47,6 +50,9 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
   const play = el<HTMLButtonElement>('[data-control="play"]');
   const listen = el<HTMLButtonElement>('[data-control="listen"]');
   const cc = el<HTMLButtonElement>('[data-control="captions"]');
+  const portugueseCaptions = gameLocale() === "pt-BR";
+  localizeMarkup(overlay);
+  caption.lang = gameLocale();
   const leave = el<HTMLButtonElement>('[data-control="leave"]');
   const audio = new Audio(), score = new Audio();
   let scoreAt=Infinity,scoreFailed=false,scoreStarting=false;
@@ -142,7 +148,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     const gallery=played?{...save,seenEndings:[...seenEndings(save),id]}:save;
     stopCredits=playEndingCredits(id,gallery,options.volume??1,options.onDone);
   }
-  function showStatus(message: string) { status.textContent = message; status.hidden = !message; }
+  function showStatus(message: string) { setUiText(status,message); status.hidden = !message; }
   function time() { return silent ? elapsed + (running && !held ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }
   // The clock waits while the world loads the people in the shot.
   function hold(on: boolean) {
@@ -157,7 +163,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     if (silent) elapsed = time();
     running = false;lastPaint=0;
     audio.pause(); video.pause(); score.pause(); cancelAnimationFrame(frame); clearTimeout(transportTimer);
-    overlay.dataset.state = "paused"; play.textContent = "Resume";
+    overlay.dataset.state = "paused"; setUiText(play,"Resume");
   }
   function visibleClip(active: boolean) {
     clipVisible = active;
@@ -203,7 +209,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     const local = Math.max(0, t - s.start);
     if (shot !== s) {
       if(id.startsWith("rival-") && options.world && running)hold(true);
-      shot = s; overlay.dataset.scene = s.id; overlay.toggleAttribute("data-black",!!s.black); action.textContent = s.action;
+      shot = s; overlay.dataset.scene = s.id; overlay.toggleAttribute("data-black",!!s.black); setUiText(action,s.action);
       if(currentVideo)clearTake();
       currentVideo = s.clip?.src ?? "";
       video.dataset.clip=currentVideo.split("/").pop()??"";
@@ -251,10 +257,14 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     }
     if(clip&&rejectedClips.has(clip.src)&&local>=clip.at&&local<clip.at+clip.length)action.hidden=false;
     const line = cut.lines.find(l => t >= l.start && t < l.end);
-    if (line !== lastLine) { lastLine = line; speaker.textContent = line?.who ?? ""; words.textContent = line?.text ?? ""; }
+    if (line !== lastLine) {
+      lastLine = line;
+      speaker.textContent = portugueseCaptions && line?.who === "Narrator" ? "Narrador" : line?.who ?? "";
+      words.textContent = line ? subtitleText(line.text) : "";
+    }
     caption.hidden = !(line && (captions || line.awaitingVoice));
     const title = s.cards?.find(c => local >= c.at && (id==="ransom" && s.black || local < c.at + (c.length ?? 3)))?.text ?? "";
-    if (lastCard !== title) { lastCard = title; card.textContent = title; card.hidden = !title; }
+    if (lastCard !== title) { lastCard = title; setUiText(card,title); card.hidden = !title; }
     const shade=Math.max(1-(endTime-t)/.85,clipShade,s.black?1:0,s.fadeIn?1-local/s.fadeIn:0,s.fadeOut?1-(s.end-t)/s.fadeOut:0);
     fade.style.opacity=String(Math.min(1,shade));
     if (options.world) {
@@ -300,7 +310,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     }
     if (closed || running) return;
     lastPaint=0;started = performance.now(); clipProgressAt=0; played = true; running = true; overlay.dataset.state = "playing";
-    showStatus(""); play.textContent = "Pause"; tick();
+    showStatus(""); setUiText(play,"Pause"); tick();
   }
   function visibility() { if (document.hidden) pause(); }
   /** Playtest Space: on to the next line or scene, whichever starts first. */
@@ -343,7 +353,8 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     if (closed || silent || !cut) return;
     const wasRunning = running; pause();
     elapsed = Math.max(firstTime,audio.currentTime); silent = true; captions = true; cc.setAttribute("aria-pressed", "true");
-    showStatus("Audio unavailable. Play with subtitles."); play.textContent = "Play with subtitles";
+    showStatus("Audio unavailable. Play with subtitles.");
+    setUiText(play,"Play with subtitles");
     if (wasRunning) void start();
   };
   video.onplaying=()=>{clipStarted=true;clipProgressAt=performance.now();};
@@ -387,7 +398,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     } catch (error) {
       if (closed) return;
       console.error("Ending unavailable", error);
-      overlay.dataset.state = "error"; showStatus("Couldn’t load this ending."); leave.textContent = "Continue";
+      overlay.dataset.state = "error"; showStatus("Couldn’t load this ending."); setUiText(leave,"Continue");
     }
   })();
   return ()=>{dispose();stopCredits?.();};

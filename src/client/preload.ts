@@ -11,7 +11,9 @@ import skyline from "../world/data/regional-skyline.bin?url";
 import shore from "../world/data/shore.png?url";
 
 // ponytail: a hand list of the largest boot files; regenerate it from a measured cold boot when the boot changes.
+const params=new URLSearchParams(location.search);
 for (const [href, as] of [[sky,"fetch"],[deck,"fetch"],[crowd,"fetch"],[arms,"fetch"],[relief,"fetch"],[skyline,"fetch"],[shore,"image"]]) {
+  if(href===skyline&&params.get("museum")==="copa"&&params.get("skyline")==="off")continue;
   const link = document.createElement("link");
   link.rel = "preload"; link.href = href; link.as = as; link.crossOrigin = "anonymous";
   document.head.append(link);

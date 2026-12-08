@@ -5,20 +5,23 @@
   "workers_dev": false,
   "preview_urls": false,
   "analytics_engine_datasets": [
-    { "binding": "COMBAT_METRICS", "dataset": "rio_combat_metrics" }
+    { "binding": "COMBAT_METRICS", "dataset": "rio_combat_metrics" },
+    { "binding": "CAMPAIGN_METRICS", "dataset": "rio_campaign_metrics" }
   ],
   "ratelimits": [
-    { "name": "COMBAT_METRICS_LIMIT", "namespace_id": "26112401", "simple": { "limit": 60, "period": 60 } }
+    { "name": "COMBAT_METRICS_LIMIT", "namespace_id": "26112401", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CAMPAIGN_METRICS_LIMIT", "namespace_id": "26120601", "simple": { "limit": 600, "period": 60 } },
+    { "name": "BOARD_LIMIT", "namespace_id": "26120701", "simple": { "limit": 10, "period": 60 } }
   ],
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  "migrations": [{ "tag": "rooms-1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "BOARD", "class_name": "Board" }] },
+  "migrations": [{ "tag": "rooms-1", "new_sqlite_classes": ["Room"] }, { "tag": "board-1", "new_sqlite_classes": ["Board"] }],
   "routes": [
     { "pattern": "degencity.ai/*", "zone_name": "degencity.ai" }
   ],
   "assets": {
     "directory": "./dist-public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/index.html", "/play", "/play/", "/rio", "/rio/*", "/rio.html", "/cities", "/cities/*", "/api/gyms/combat/metrics", "/api/room/*"],
+    "run_worker_first": ["/", "/index.html", "/play", "/play/", "/rio", "/rio/*", "/rio.html", "/cities", "/cities/*", "/api/gyms/combat/metrics", "/api/campaign/metrics", "/api/room/*", "/api/leaderboard"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   }

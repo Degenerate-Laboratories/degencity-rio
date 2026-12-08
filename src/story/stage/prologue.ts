@@ -263,12 +263,16 @@ const arrive: Beat = async (ctx) => {
   // Through black to his own eyes at the rail, the city in front of him.
   await ctx.ui.black(true, .3);
   stop();
+  finishArrival(ctx);
+  await ctx.ui.black(false, .5);
+};
+
+export function finishArrival(ctx: SceneContext) {
   strike();
   ctx.rig.release();
   // He can look about and walk while he talks; the HUD comes with the controls, after the call.
-  controller.setActive(true);
-  await ctx.ui.black(false, .5);
-};
+  ctx.world.controller.setActive(true);
+}
 
 // His phone goes in his pocket. He lifts it: Luana. F answers, and the call is at his ear.
 let endHomeRing: (() => void) | undefined;

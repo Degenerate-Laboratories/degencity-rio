@@ -40,17 +40,4 @@ try {
     assert.equal(cast.length,8);assert.ok(cast.every(p=>p.skinned));
     assert.deepEqual(scene.errors,[]);console.log("All eight kidnapping actors had their skinned rigs at reveal, including the silent extra delayed past seven seconds.");
   } finally {scene.release();await scene.context.close();}
-  const ridge=await visit("?campaign=1",/\/tome\.face(?:-[\w-]+)?\.rioped(?:\?.*)?$/,{campaign:{opening:"routes",flags:{ridgeCaptured:true}}});
-  try{
-    await ridge.page.locator("#shot-loading:not([hidden])").waitFor();
-    await ridge.page.getByText(/Character download interrupted/).waitFor();
-    await ridge.page.waitForTimeout(7000);
-    assert.ok(ridge.requests()>=2);
-    assert.equal(await ridge.page.evaluate(()=>__campaign.ctx.state.flags.ridgeCaptured),true);
-    assert.equal(await ridge.page.locator("#shot-loading").isVisible(),true);
-    ridge.release();
-    await ridge.page.waitForFunction(()=>document.querySelector("#shot-loading").hidden && !__campaign.ctx.state.flags.ridgeWarned);
-    await ridge.page.waitForFunction(()=>__campaign.ctx.state.flags.ridgeWarned===true);
-    assert.deepEqual(ridge.errors,[]);console.log("The ridge camera waited for Tomé’s actual face, retried, played the warning and released Léo.");
-  }finally{ridge.release();await ridge.context.close();}
 }finally{await browser.close();}

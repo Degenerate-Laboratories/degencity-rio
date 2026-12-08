@@ -4,11 +4,16 @@ import type {GallerySave} from "../campaign/story-stages";
 // DOM on <body>, outside the game's #hud, so it still shows while the HUD is hidden for a watched scene.
 import "./story.css";
 import type { StoryUi } from "./types";
+import {onLocaleChange,gameLocale} from "../client/locale";
+import {subtitleChannel,subtitleText} from "../client/subtitles";
+import {localizeMarkup,setUiText,uiText} from "../client/ui-text";
 
 export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): StoryUi {
-  const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name = "", text = "") => {
+  const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name = "", text = "", localize = true) => {
     const el = document.createElement(tag);
-    el.className = name; el.textContent = text; parent.append(el);
+    el.className = name;
+    if(localize)setUiText(el,text);else el.textContent=text;
+    parent.append(el);
     return el;
   };
   const layer = add(document.body, "div", "story-ui");
@@ -25,6 +30,19 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
   const choice = add(layer, "div", "story-choice");
   caption.setAttribute("aria-live", "polite");
   let endFade = () => {};
+  let cue: Parameters<StoryUi["caption"]> | undefined;
+  function renderCaption() {
+    caption.replaceChildren();
+    if (!cue) return;
+    const [speaker, text, channel, note] = cue;
+    caption.lang = gameLocale();
+    // The screenplay's age and extra numbers identify the take, while the subtitle uses the speaker name.
+    const who = add(caption, "div", "who", speaker.replace(/-\d+$/, ""), false);
+    if (channel) add(who, "small", "", subtitleChannel(channel), false);
+    if (text) add(caption, "p", channel ? "voice" : "", subtitleText(text), false);
+    else if (note) add(caption, "p", "take", `[${subtitleText(note)}]`, false);
+  }
+  const stopLocalizing = onLocaleChange(()=>{renderCaption();localizeMarkup(layer);});
 
   /** A yes/no ask that never takes the controls away: keys 1 and 2 or a click. Resolves "yes" or "no". */
   function ask(prompt: string, on: boolean): Promise<"yes" | "no"> {
@@ -64,15 +82,8 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
         stopLoading=()=>clearTimeout(timer);
       }
     },
-    caption(speaker, text, channel, note) {
-      caption.replaceChildren();
-      // The screenplay tells a character's ages and the extras apart with a number, "LÉO-8": the name is enough here.
-      const who = add(caption, "div", "who", speaker.replace(/-\d+$/, ""));
-      if (channel) add(who, "small", "", channel);
-      if (text) add(caption, "p", channel ? "voice" : "", text);
-      else if (note) add(caption, "p", "take", `[${note}]`);
-    },
-    clearCaption() { caption.replaceChildren(); },
+    caption(...line) { cue = line; renderCaption(); },
+    clearCaption() { cue = undefined; renderCaption(); },
     objective(text) {
       objective.replaceChildren();
       if (text) { add(objective, "small", "", "Objective"); add(objective, "span", "", text); }
@@ -102,7 +113,7 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
       card.replaceChildren();
       for (const line of lines) add(card, "p", "", line);
     },
-    film(id, note, muted) {
+    film(id, note, muted, options) {
       stopFilm?.();
       const video = add(film, "video");
       activeVideo = video;
@@ -110,6 +121,7 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
       video.muted = muted;
       return new Promise<void>(done => {
         let timer: ReturnType<typeof setTimeout>;
+        let titled = false;
         const finish = () => {
           clearTimeout(timer);
           stopFilm = undefined;
@@ -119,16 +131,18 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
           video.removeAttribute("src");
           video.load();
           film.replaceChildren();
+          if (options?.title) title.replaceChildren();
           done();
         };
         const fallback = () => {
           if (activeVideo !== video) return;
+          if (options?.optional) { finish(); return; }
           activeVideo = undefined;
           clearTimeout(timer);
           video.pause();
           film.replaceChildren();
           const img = add(film, "img");
-          img.alt = note;
+          img.alt = uiText(note);
           img.onerror = () => {
             if (img.parentElement === film) { img.remove(); add(film, "p", "shot", note); }
           };
@@ -139,7 +153,7 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
         const watchdog = () => {
           if (activeVideo !== video) return;
           clearTimeout(timer);
-          timer = setTimeout(fallback, 8000);
+          timer = setTimeout(fallback, options?.optional ? 3000 : 8000);
         };
         stopFilm = finish;
         video.onended = () => {
@@ -148,7 +162,13 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
           fade.onfinish = () => { if (activeVideo === video) finish(); };
         };
         video.onerror = fallback;
-        video.ontimeupdate = watchdog;
+        video.ontimeupdate = () => {
+          watchdog();
+          if (!titled && options?.title && video.currentTime >= 1.2) {
+            titled = true;
+            add(title, "span", "", options.title);
+          }
+        };
         video.src = at(`cutscenes/${id}.mp4`);
         watchdog();
         void video.play().catch(fallback);
@@ -156,8 +176,8 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
     },
     stopFilm() { stopFilm?.(); },
     muteFilm(muted) { if (activeVideo && activeVideo.muted !== muted) activeVideo.muted = muted; },
-    hint(text = "") { hint.textContent = text; },
+    hint(text = "") { setUiText(hint,text); },
     choose(prompt) { return ask(prompt, true); },
-    dispose() { stopLoading?.();stopFilm?.(); layer.remove(); },
+    dispose() { stopLocalizing();stopLoading?.();stopFilm?.();layer.remove(); },
   };
 }

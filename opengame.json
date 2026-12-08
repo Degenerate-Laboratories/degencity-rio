@@ -10,8 +10,12 @@
     "output": "dist"
   },
   "controls": "auto",
+  "leaderboards": [
+    { "key": "run_time", "label": "Run time", "order": "asc", "min": 60, "max": 86400, "format": "duration_s" }
+  ],
   "achievements": [
-    { "id": "good_boy", "title": "Good Boy", "description": "Play with Farofa." }
+    { "id": "good_boy", "title": "Good Boy", "description": "Play with Farofa." },
+    { "id": "campaign_complete", "title": "Campaign Complete", "description": "Reach a campaign ending before the deadline catches you." }
   ],
   "players": {
     "mode": "single"

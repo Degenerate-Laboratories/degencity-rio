@@ -16,6 +16,8 @@ How the owner and Claude verify the campaign together, what the 3 December walk 
 
 **Review links (dev server):** `http://127.0.0.1:4410/?review=<start id>` opens any test start (the ids in `qaCheckpoint`, e.g. `police:deal`, `rival:suv`, `money:last-run`) in a fresh playtest session. `scripts/review-link-check.mjs` checks four of them.
 
+For the complete police route, use `/?review=police` on the dev server and walk through the Posto 6 entrance to Ferraz’s counter. The [police editorial review](CUTSCENES.md#police-route-editorial-review) lists the beats to watch through the yacht ending.
+
 `node scripts/playtest-walk.mjs <url> <police|rival-kill|rival-spare|money|deadline> <out dir>` plays a route the same way and saves a still per step. Add `--watch` to let cutscene lines run at their own length.
 
 For the rival bedroom, choose **Let Tomé live** or **Raise the gun**. After Luana steps between Léo and Tomé, choose **Let Tomé live** or **Shove Luana and fire**. Space advances one line or beat and the menus wait for a click. The spare branch plays seven lines and holds for Luana to walk past Valmir before **The long table** begins.
@@ -43,7 +45,13 @@ All five endings were reached from the balcony with Space, with no page errors. 
 
 ## Aurélio follow-up, 3 December
 
-The front door on Rua Jupira in Santa Marta now leads to a tiled bar and a separate office. Walk to the counter to meet Aurélio. After the rescue, walk past the stools to read the blue ledger at his desk. The replay point `rival:envelope` faces Farol do Lido. Walk to Luz at the kitchen pass, then cross Atlântica to the courier under the Quiosque da Volta canopy. At `rival:radio`, walk into Rádios Sabiá on Nossa Senhora and tune the set. At `rival:return`, mount the bike beside the Farol kerb before delivering it. At `rival:tickets`, enter the red Gráfica da Bete storefront on Aires Saldanha and check the ochre and blue proofs. Return after the ledger for `rival:vans` at the adjoining dispatch door.
+The front door on Rua Jupira in Santa Marta now leads to a tiled bar and a separate office. Walk to the counter to meet Aurélio. After the rescue, walk past the stools to read the blue ledger at his desk. The replay point `rival:envelope` faces Farol do Lido. Walk to Luz at the kitchen pass, then cross Atlântica to the courier under the Quiosque da Volta canopy. At `rival:radio`, walk into Rádios Sabiá on Nossa Senhora and tune the set. At `rival:return`, mount the bike beside the Farol kerb before delivering it. At `rival:tickets`, enter the red Gráfica da Bete storefront on Aires Saldanha and check the ochre and blue proofs. Return after the ledger for `rival:vans` at the adjoining dispatch door. Press F to open Valmir’s menu, use the R$ 25,000 bar tab for weapons and ammunition, then choose to depart at 20:00. Léo’s cash covers any difference.
+
+`rival:climb`, `rival:climb-half` and `rival:climb-top` start at the foot, halfway up the road and the road summit. `assault` starts at the east stair with a fresh ledger. Follow the pins on foot for normal play. Playtest Space clears nearby road crews and moves Léo to the next recovery point. Inside, use Space at the wicket and kennel to do each action, then at the yard to empty the living crew and reserve. The starts `rival:boss`, `rival:annex`, `rival:face`, `rival:decision` and `ending:chair` open with an empty ledger.
+
+Check “Residents killed n / 5” on both sides of the wicket and “Corujas · N left” in the compound. Wounding a resident leaves the count alone. Killing the fifth resident anywhere draws the same call-off card and restores the foot with its initial weapons, rounds and cash. A knockdown restores the latest point and its saved state. The last two points are the kennel with the wicket open and Farofa free, and the place where half the compound ledger is down.
+
+Run `make check-rival-climb PORT=4507` with the dev server running. System Chrome checks the van purchase, launcher fire, blast distances, car hits, the resident count across the wicket, climb rollback and the east-stair handoff. The on-foot run prints encounter density, the longest stretch without a gunman within 35 m, peak encounter cast and worst frame. `make check` runs the climb, recovery and crew navigation logic in Node.
 
 The old SUV pin was outside Túnel Velho. Moving the encounter into the bore exposed a hillside building footprint blocking shots underground. The Chrome walk now checks that the two Coruja riders leave their posts, fire from the roadway and duck behind dividers. It shoots both through the city gun system, collects a dropped carbine and opens the driver’s door.
 
@@ -53,7 +61,7 @@ Run `make check-rival-scenes PORT=4507` against the running dev server for gang1
 
 1. **Done 3 December.** Playtest mode, checklist, scripted walk. The Bondinho remains available for development sightseeing on the Morro da Urca to Pão de Açúcar leg. Its first leg begins at Praia Vermelha.
 2. **Endings in the world.** One ending first, shown and accepted before the others: the police route. **Built 3 December, awaiting the owner’s notes:** the playable confrontation ends in the upper bedroom, and the ending plays with the game’s camera at the compound helipad, in the real DOPA cell and on the yacht at Marina da Glória, on the existing voiced mix. No cable car. The film player takes a world stage per ending (`MissionRoute.film`), so the others move one at a time. Then ransom (ends at home with Farofa), the rival choice played as a scene in the bedroom with the montage after it, and the deadline.
-3. **Combat.** **First pass built 3 December** (`coruja-crew.ts`, checked by `scripts/combat-check.mjs`): a gunman fires, then ducks or runs to a new angle within 9 m of his post; a hit staggers him and moves him; he comes looking when he loses sight of Léo; men on roofs hold their perch; Tomé moves the same way. **Second pass, same day:** they fire every 1.7 s, chase out to 14 m from their post and go looking after 1.5 s out of sight; the alarm brings four waves of four hunters, from the gate road and the east lane, who keep closing on Léo. Anyone armed who goes down drops his carbine: walking over it gives the gun, or two magazines if Léo has it. Still to do: cover points per post, Tomé as a fight with phases, allies and police who shoot.
+3. **Combat.** The rival climb runs from the foot of Babilônia to the east stair, sharing raid prop and blast assets. Beyond the wicket, Corujas use the compound walk grid to pursue Léo and take firing angles while the roof lookouts stay on their perches. The director fields up to 18 of the 70 Corujas and lets three land hits at a time. Enemies drop carbines. Walk over a drop to take the weapon or two magazines for an owned carbine. The police orbit keeps its four posts and one relief wave.
 4. **The middle.** The compound and raid names are aligned in captions, Notes, HUD and docs. Re-record the changed lines. The bar, the ambush and the parcel runs brought up to the station's level.
 5. **Beast clips.** Action beats only, from frames of the real scenes once step 2 has them.
 
@@ -67,6 +75,14 @@ With the dev server on 4508, run `make check-campaign-money PORT=4508`. Chrome p
 A separate motorcycle timing on the 1.94 km turn-by-turn path took 119.5 seconds from mounting to hand-in with traffic bodies disabled. A centreline driver in live traffic stalled behind a vehicle. First-time player timings across all four jobs remain open. The installed production game also resumed an accepted parcel after an offline reload and paid R$ 25,000 at the handoff.
 
 Run `make check-rival-scenes PORT=4507 ARGS=--site` for the rival checkpoint landings, motorcycle clearances, the map and Space arrivals and the night rooms. Add `--gl` to the arguments for the WebGL 2 fallback.
+
+### Capture at Alto da Coruja
+
+Start at the front approach with the hill checkpoint or ride to the gate from the map. Walk up on foot and wait facing the gate. Two Corujas approach from behind. Back down the approach to shake them, then walk back and let them catch Léo. Verify the drag, holding room and hospital wake-up. After the film, the same lead and kit should be available and Léo’s hand should be bandaged. The payment appointment remains safe to approach.
+
+`node scripts/check-ridge-capture.mjs <preview-url>` checks the front approach, retreat, the payment appointment, the film, interrupted playback, the hospital checkpoint and skip.
+
+With the dev server running, use `make check-rival-fight PORT=4507` for the six 40-second pursuit stands, the wicket-to-pool walk, time-to-down, cover, ammo pickups, the compound knockdown restore, the resident restart and Space completion. Add `ARGS=--fallback` for WebGL 2. Run `node scripts/check-crew-nav.mjs` for the grid and path checks without a browser.
 
 ### Fetch at the gate
 

@@ -59,7 +59,7 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
   }
   return groups;
 }
-export function loadSkyline(group:T.Group,land:T.Material){
+export function loadSkyline(group:T.Group,land:T.Material,showBuildings=true){
   const ctrl=new AbortController();
   const facade=facadeTexture(0),cityMat=facadeMaterial(0,facade),leaving=dissolving(cityMat,true);
   const volumes=new Map<string,T.Mesh>(),hidden=new Set<string>();
@@ -69,7 +69,7 @@ export function loadSkyline(group:T.Group,land:T.Material){
     const id=key.slice(1) as DistrictId,o=region.offset(id);
     return Math.max(Math.abs(cx-o.x),Math.abs(cz-o.z))-getDistrict(id).map.extent<470;}
   function handleError(e:unknown){if(alive)console.warn("Distant scenery unavailable",e);}
-  void load(cityFile).then(bytes=>{if(!alive)return;for(const [key,m] of decodeCity(bytes,cityMat)){m.visible=!near(key);volumes.set(key,m);group.add(m);}}).catch(handleError);
+  if(showBuildings)void load(cityFile).then(bytes=>{if(!alive)return;for(const [key,m] of decodeCity(bytes,cityMat)){m.visible=!near(key);volumes.set(key,m);group.add(m);}}).catch(handleError);
   void load(reliefFile).then(bytes=>{if(alive){const m=decodeRelief(bytes,land);volumes.set("relief",m);group.add(m);}}).catch(handleError);
   return {
     focus(x:number,z:number){cx=x;cz=z;for(const id of region.detailIds){const key="@"+id,m=volumes.get(key);if(m)m.visible=!near(key);}},

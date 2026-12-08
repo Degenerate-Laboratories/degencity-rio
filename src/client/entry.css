@@ -13,6 +13,8 @@
   display: grid;
   grid-template-columns: minmax(17rem, .72fr) minmax(0, 1.7fr);
   grid-template-areas: "title gallery";
+  grid-template-rows: minmax(min-content, 1fr);
+  overflow-y: auto;
   padding: 7px;
   background: #090807;
   color: #fff7e8;
@@ -39,7 +41,7 @@
   grid-area: title;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   padding: clamp(24px, 4vw, 86px);
   background: #11100e;
 }
@@ -57,6 +59,28 @@
   line-height: 1.5;
 }
 .entry-actions { display: grid; gap: .7rem; max-width: 23rem; min-height: 5rem; }
+.entry-language {
+  position: absolute;
+  z-index: 2;
+  top: max(1.25rem, env(safe-area-inset-top));
+  left: max(1.25rem, env(safe-area-inset-left));
+  display: flex;
+  gap: .25rem;
+  padding: .25rem;
+  background: #11100e;
+  border: 1px solid #746454;
+}
+.entry-language button {
+  min-height: 44px;
+  padding: .5rem .85rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #fff7e8;
+  font: 700 .9rem/1.2 system-ui, sans-serif;
+}
+.entry-language button[aria-pressed="true"] { background: var(--gold); color: #11100e; }
+.entry-language button:focus-visible { outline: 2px solid #fff7e8; outline-offset: 2px; }
+#entry[data-launching] .entry-language { visibility: hidden; }
 #entry #play {
   justify-self: start;
   align-self: start;
@@ -75,6 +99,23 @@
   outline: 2px solid #fff7e8;
   outline-offset: 4px;
 }
+
+#entry .entry-actions > button:not(#play) {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--panel-2);
+  color: var(--paper);
+  font: 700 .95rem/1.2 var(--body);
+  cursor: pointer;
+}
+#entry .entry-actions > button:not(#play):hover, #entry .entry-actions > button:not(#play):focus-visible { border-color: var(--gold); color: var(--gold); }
+#entry .entry-actions > button[hidden] { display: none; }
+.entry-graphics { display: grid; gap: .5rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.entry-graphics label { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: .6rem; font-size: .9rem; }
+.entry-graphics select { width: 100%; min-height: 44px; }
+.entry-title .entry-graphics p { margin: 0; font-size: .8rem; }
+#entry[data-launching] .entry-graphics { display: none; }
 
 #load { color: #e8dece; font-size: .86rem; line-height: 1.4; }
 #load:empty, .entry-progress { display: none; }
@@ -123,3 +164,8 @@
 #shot-loading>button { color:var(--ink); background:var(--gold); box-shadow:3px 3px var(--pink); }
 #shot-loading>span:empty { display:none; }
 #arrival-loading>span { position:absolute; top:1rem; left:1rem; }
+
+#graphics-choice{max-width:min(26rem,92vw);padding:1.25rem;border:1px solid #fff4;border-radius:12px;background:#10151c;color:#fff}
+#graphics-choice::backdrop{background:#000c}
+#graphics-choice button{display:block;width:100%;margin-top:.6rem;padding:.7rem 1rem;text-align:left;cursor:pointer}
+#graphics-choice span{display:block}

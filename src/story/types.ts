@@ -184,7 +184,7 @@ export interface StoryUi {
   card(lines?: string[]): void;
   /** A cutscene slot over the scene: public/film/cutscenes/<id>.mp4, else stills/<id>.webp, else `note` as text.
    *  Resolves after playback, fallback, or skip. */
-  film(id: string, note: string, muted: boolean): Promise<void>;
+  film(id: string, note: string, muted: boolean, options?: {optional?: boolean; title?: string}): Promise<void>;
   stopFilm(): void;
   muteFilm(muted: boolean): void;
   /** A small key hint, e.g. "Space · Skip". */
@@ -272,6 +272,7 @@ export interface StoryWorld {
 
 /** The running story, as the game's frame loop sees it. */
 export interface Story {
+  readonly playingIntro: boolean;
   /** Advance one frame. Call after the world controller has updated and before anything reads the camera. */
   update(dt: number): void;
   /**

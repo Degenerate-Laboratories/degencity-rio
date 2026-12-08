@@ -63,3 +63,8 @@ Run `make check-rival-cast PORT=4511` against the dev server for the counter, cl
 The station loads `chief` in dress uniform. The raid wardrobe ID is `chief-tactical`. Each is a self-contained speaking skin with idle, walk and jog baked on its own humanoid rig. Meshy 7.1 generated both outfits from the owner's front T-poses. The tactical collar was fitted around the dress head in Blender so both share its shape, glasses, moustache and albedo. The facial rig uses the dress landmarks and a 42 mm dental arch inset 13 mm from the lip seam. The private Meshy input manifest records both generations and both rigs.
 
 The cell cameras use the story cast's head and eye aiming. The nine cell takes drive jaw opening from their recorded amplitude at 25 Hz, including when sound is disabled. Ferraz handles the desk and Bastos appears for his deal at the bars.
+
+
+## Seated Léo and Nando · December 6
+
+The former sitting clip turns the pelvis and chest to the side. Overriding its limb directions left those rotations in the hospital shot and on the bike. The new fitted poses use each skin's neutral torso and original bone lengths. The motorcycle poses register Léo and Nando to the rendered chassis, with separate saddle, grip and peg placement for the front and rear seats. The hospital pose fits the cot height and keeps the planted feet and inspecting wrist visible. Chrome checks the seated joints during the real opening ride. [Pose implementation](../src/client/seated-clip.ts)

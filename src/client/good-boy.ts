@@ -1,3 +1,4 @@
+import {setUiText} from "./ui-text";
 import {og} from "@opengamehq/sdk";
 
 type State = "earned" | "sent";
@@ -62,18 +63,18 @@ function refresh() {
   const key = scope(), entry = document.getElementById("good-boy-entry");
   if (entry) {
     entry.hidden = !stateFor(key);
-    entry.textContent = entry.hidden ? "" : "Good Boy · " + deliveryLabel(key);
+    setUiText(entry, entry.hidden ? "" : "Good Boy · " + deliveryLabel(key));
   }
   const banner = document.getElementById("achievement-banner");
   if (!banner) return;
   if (activeBanner !== key) banner.hidden = true;
-  else banner.querySelector("span")!.textContent = deliveryLabel(key);
+  else setUiText(banner.querySelector("span")!, deliveryLabel(key));
 }
 function announce(key: string, first: boolean) {
   const banner = document.getElementById("achievement-banner");
   if (!banner) return;
   activeBanner = key;
-  banner.querySelector("small")!.textContent = first ? "Achievement unlocked" : "Already earned";
+  setUiText(banner.querySelector("small")!, first ? "Achievement unlocked" : "Already earned");
   banner.hidden = false;
   refresh();
   clearTimeout(hideTimer);
@@ -123,7 +124,7 @@ async function sync() {
       verified.add(key);
       retryDelay = 1500;
       if (!result.value.firstUnlock && activeBanner === key)
-        document.querySelector("#achievement-banner small")!.textContent = "Already earned";
+        setUiText(document.querySelector("#achievement-banner small")!, "Already earned");
     } else {
       // The parent can advertise a guest before it has any platform credential. The SDK says
       // unavailable without sending in that case. Keep this actual pet available to the

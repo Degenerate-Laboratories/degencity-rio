@@ -37,12 +37,12 @@ try{
   assert.ok(lines>=4,"the call's lines were shown");
   assert.ok(longest<1600,"every line cut short");
 
-  // 2 · Tomé's warning, a campaign cutscene of about 10 s.
+  // 2 · Tomé's warning, the bundled campaign clip.
   await code("hill1");
   await page.waitForFunction(()=>window.__campaign);
   // A call rings during the scene: Space must not answer it there, or the scene stalls behind the phone.
   await page.evaluate(()=>{const c=window.__campaign.ctx;c.state.flags.ridgeCaptured=true;c.offerCall("skip-check","Nando","Checking in","Léo? Call me back.");});
-  await page.waitForFunction(()=>"cinematic" in document.getElementById("hud").dataset);
+  await page.locator('dialog.campaign-clip video[src$="/coruja-capture.mp4"]').waitFor();
   const t1=Date.now();
   while(!(await page.evaluate(()=>window.__campaign.ctx.state.flags.ridgeWarned))){
     assert.ok(Date.now()-t1<5000,"the warning still running after 5 s of Space");

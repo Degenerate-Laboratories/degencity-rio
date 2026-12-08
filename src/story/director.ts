@@ -8,7 +8,7 @@ import { missingCast, speak } from "./performance";
 import { acts, findScene, nextScene } from "./script";
 import { createCameraRig } from "./shots";
 import { act1Stage } from "./stage/act-1";
-import { cleanedClutter, prologueStage, restoreClutter } from "./stage/prologue";
+import { cleanedClutter, finishArrival, prologueStage, restoreClutter } from "./stage/prologue";
 import type { PrologueCheckpoint } from "./checkpoint";
 import { createStoryUi } from "./ui";
 import type { CarMount, ControllerState, CoursePoint, EventRow, LineRow, Ride, SceneContext, SceneScript, SceneStage, Seat, Shot, Story, StoryWorld } from "./types";
@@ -266,7 +266,24 @@ export function createStory(world: StoryWorld, options: {
 
   async function play(ctx: SceneContext, event: EventRow) {
     const on = stage.on ?? {}, staged = (event.arg && on[`${event.family}:${event.arg}`]) || on[event.family];
-    if (staged) await staged(ctx, event);
+    const flyIn = ctx.scene.id === "0.01" && event.family === "shot" && event.arg === "arrive"
+      && !new URLSearchParams(location.search).has("live-fly-in");
+    if (flyIn) {
+      world.controller.setActive(false);
+      world.hud(false);
+      showingFilm = true;
+      ui.hint("Space · Skip");
+      try {
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          await real(ui.film("santa-marta-fly-in", event.note, true, {optional: true, title: "Santa Marta"}));
+        }
+      } finally {
+        showingFilm = false;
+        ui.hint();
+        finishArrival(ctx);
+      }
+    }
+    else if (staged) await staged(ctx, event);
     else if (event.family === "route") await route(event);
     else if (event.family === "marker") await marker(event);
     else if (event.family === "objective") await objective(event);
@@ -379,6 +396,7 @@ export function createStory(world: StoryWorld, options: {
       const { x, z, yaw, speed } = ride.pose;
       return { mode: "drive", x, z, heading: yaw, carX: x, carZ: z, carHeading: yaw, speedKmh: speed * 3.6, canEnter: false, canExit: false, cruise: false };
     },
+    get playingIntro() { return showingFilm && scene?.id === "0.01" && row === 0; },
     get quiet() { return quiet; },
     advance() {
       // Playtest Space: a film, then the line being said, then whatever the scene is waiting on (a timed beat,

@@ -5,6 +5,7 @@
 <meta name="theme-color" content="#131c1a"><link rel="icon" href="data:,">
 <title>DegenCity Rio</title>
 <script>
+  if (location.origin === "https://degencity.ai") performance.setResourceTimingBufferSize(2048);
   document.addEventListener("click", event => {
     if (!event.isTrusted || !(event.target instanceof Element)) return;
     const play = event.target.closest("#play");
@@ -13,9 +14,10 @@
     // Preserve the first press and its audio activation while the entry modules download.
     entry.dataset.playRequested = "true";
     entry.dataset.launching = "";
+    if (location.origin === "https://degencity.ai") performance.mark("boot:play-request");
     play.disabled = true;
     const status = document.getElementById("load");
-    if (status) status.textContent = "Loading Rio…";
+    if (status) status.textContent = status.dataset.loadingText ?? "Loading Rio…";
     event.stopImmediatePropagation();
     try {
       const audio = window.rioAudioContext ??= new AudioContext();
@@ -34,11 +36,27 @@
 <div id="shot-loading" hidden><div class="story-gallery"></div><span id="shot-loading-status" role="status"></span><button id="shot-listen" hidden>Continue with dialogue</button></div>
 <section id="entry" aria-labelledby="title">
   <div id="entry-gallery" class="story-gallery"></div>
+  <div class="entry-language" role="group" aria-label="Game language">
+    <button data-language type="button" value="en" lang="en" aria-pressed="true">English</button>
+    <button data-language type="button" value="pt-BR" lang="pt-BR" aria-pressed="false">Português (Brasil)</button>
+  </div>
   <div class="entry-title">
     <h1 id="title">DegenCity <span>Rio</span></h1>
     <p>Contains graphic fictional violence, gore and crime.</p>
+    <p id="performance-notice" hidden>This site automatically sends anonymous performance reports with load and frame timings, browser family, and graphics settings.</p>
+    <script>
+      if (location.origin === "https://degencity.ai") document.getElementById("performance-notice").hidden = false;
+    </script>
     <div class="entry-actions">
-      <button id="play" type="button">Play Campaign</button>
+      <button id="play" type="button" disabled>Play Campaign</button>
+      <button id="startup-new" type="button" hidden>New game</button>
+      <button id="startup-saves" type="button">Load game</button>
+      <button data-completion-board hidden type="button">Leaderboard</button>
+      <div class="entry-graphics">
+        <label>Graphics <select data-graphics-preset><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label>Renderer <select data-renderer-choice><option value="auto">Auto</option><option value="webgpu">WebGPU</option><option value="webgl2">WebGL 2</option></select></label>
+        <p id="graphics-recommendation"></p>
+      </div>
       <div class="entry-progress">
         <progress id="load-progress" aria-label="Loading Rio" max="100" value="0"></progress>
         <output id="load-percent" aria-hidden="true">0%</output>
@@ -54,6 +72,7 @@
   <div id="hurt"></div>
   <div class="hud-feed">
     <div class="location"><strong id="place"></strong><span id="street"></span><span id="clock"></span></div>
+    <div id="deadline" hidden><small>Time left · due 22:00 Day 2</small><b></b></div>
     <div id="toasts" aria-live="polite"></div>
   </div>
   <div id="travel"><button id="graphics-button" title="Settings (G)">Settings <kbd>G</kbd></button> <button id="map-button" title="Map and travel (M)">Map <kbd>M</kbd></button></div>
@@ -70,7 +89,7 @@
     </div>
     <div class="scope-controls"><b>8×</b><span>Wheel · zoom</span><span>Shift · steady</span></div>
   </div>
-  <div id="aim" hidden></div><div id="down" hidden><b>DERRUBADO</b></div>
+  <div id="aim" hidden></div><div id="down" hidden><b>Knocked down</b></div>
   <div id="wheel" hidden></div><div id="shop" hidden></div>
   <div id="carshop" hidden><div class="carshop-stage"><canvas id="carshop-view"></canvas><div id="carshop-name"></div></div><div id="carshop-opts"></div></div>
   <div id="phone" role="region" aria-label="Léo’s phone" inert></div>
@@ -86,6 +105,7 @@
     <button id="quests-tab" role="tab" aria-controls="quests-panel" aria-selected="false" tabindex="-1">Quest progression</button>
     <button id="cheats-tab" role="tab" aria-controls="cheats-panel" aria-selected="false" tabindex="-1">Cheats</button>
     <button id="game-tab" role="tab" aria-controls="game-panel" aria-selected="false" tabindex="-1">Game</button>
+    <button id="saves-tab" role="tab" aria-controls="saves-panel" aria-selected="false" tabindex="-1">Saves</button>
     <button id="controls-tab" role="tab" aria-controls="controls-panel" aria-selected="false" tabindex="-1">Controls</button>
     <button id="credits-tab" role="tab" aria-controls="credits-panel" aria-selected="false" tabindex="-1">Credits</button>
   </div>
@@ -109,17 +129,28 @@
   </div>
   <div id="game-panel" role="tabpanel" aria-labelledby="game-tab" hidden>
     <section aria-labelledby="progress-title"><h3 id="progress-title">Progress</h3><div class="game-actions">
-      <button id="save-game" class="primary-action" title="Keep a copy of this game to load later.">Save game</button>
-      <button id="load-game">Load game</button>
       <button id="restart">Restart district</button>
       <button id="new-game" title="Start over: R$ 100 and bare hands. Progress is kept only in this browser.">New game</button>
-    </div><p id="slot-status" role="status"></p></section>
+    </div></section>
     <section aria-labelledby="options-title"><h3 id="options-title">Options</h3><div class="game-actions">
       <button id="sound" aria-pressed="true">Sound on</button>
+      <div class="game-language">
+        <label for="game-language">Language</label>
+        <select id="game-language" data-language data-language-neutral><option value="en" lang="en">English</option><option value="pt-BR" lang="pt-BR">Português (Brasil)</option></select>
+      </div>
+      <select data-graphics-preset aria-label="Graphics preset"><option value="">Graphics preset</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select>
+      <label>Renderer <select data-renderer-choice><option value="auto">Auto</option><option value="webgpu">WebGPU</option><option value="webgl2">WebGL 2</option></select></label>
       <button id="water" aria-pressed="false" title="Full ocean, breakers and underwater effects. Reloads the game.">Advanced water off</button>
       <button id="chaos" aria-pressed="false" title="The police hit hard and keep coming. How long can you last?">Chaos off</button>
       <label id="look-pick">Character <select id="look"></select></label>
     </div></section>
+  </div>
+  <div id="saves-panel" role="tabpanel" aria-labelledby="saves-tab" hidden>
+    <div class="game-actions">
+      <button id="save-game" class="primary-action" title="Keep a copy of this game to load later.">Save game</button>
+      <button id="load-game">Load game</button>
+      <button data-completion-board hidden type="button">Leaderboard</button>
+    </div><p id="slot-status" role="status"></p>
   </div>
   <div id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
     <section aria-labelledby="controls-title"><h3 id="controls-title">On foot</h3><dl>

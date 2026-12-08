@@ -1,10 +1,13 @@
 import * as T from "three/webgpu";
+import {quality} from "../client/settings";
 
 // One low crown and one leaf palette for every forest tree, regional or inside a district.
 // Distance within which the botanical renderer draws the forest, so the low crowns are not drawn twice. 0 = off.
 export const botanyReach={value:0};
 // Sunlit Atlantic Forest greens, matched to the aerial references.
 export const mixers=[0x6f8f3a,0x5a8a3f,0x7da345,0x5f8f47,0x86a04a,0x548240];
+/** Low graphics: one forest tree in six, and none within this many metres of a road. */
+export const sparse=quality==="low"?{every:6,clear:60}:{every:1,clear:0};
 export function broadleafCrown(){
   const g=new T.BufferGeometry(),xyz:number[]=[],rgb:number[]=[],indices:number[]=[];
   const count=7;

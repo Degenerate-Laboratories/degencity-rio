@@ -252,13 +252,15 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       return bystanders;
     },
     /** Returns how many it killed, officers aside. */
-    blast(at:V3){
+    blast(at:V3,castHit?:(person:CastPerson,at:V3,killed:boolean)=>void){
       fx.blast(at);
       let killed=0;
       for(const p of people)if(p.visible && p.kind!=="player" && p.kind!=="remote"){
         const here=p.position.clone();here.y+=1;
         const d=here.distanceTo(at);if(d>=7)continue;
-        if(hit(p,here,here.clone().sub(at).normalize(),200*(1-d/8))&&(p.ped?.spawn.look??0)>=0)killed++;
+        const before=p.health,down=hit(p,here,here.clone().sub(at).normalize(),200*(1-d/8));
+        if(p.health<before)castHit?.(p,here,down);
+        if(down&&(p.ped?.spawn.look??0)>=0)killed++;
       }
       return killed;
     },

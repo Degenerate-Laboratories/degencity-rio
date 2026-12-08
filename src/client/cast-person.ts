@@ -5,6 +5,7 @@ import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {roster} from "./street-roster";
 import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
+import type {MotorcycleClip} from "./seated-clip";
 import type {CityInjury} from "./city-injury";
 
 /**
@@ -47,7 +48,7 @@ function clipFor(pose:Pose,person:CastPerson,actor:Actor) {
     case "handsUp":return "handsUp";
     case "film":return "texting";
     case "dance":return ["samba","samba2","samba3"][v%3];
-    case "seat":return "sit";
+    case "seat":return person.motorcycleClip??"sit";
     default:return person.kind==="story"?"idle":person.id.includes("grandma")&&v%2?"old":ambient[v%ambient.length];
   }
 }
@@ -95,6 +96,7 @@ export class CastPerson {
   gesture?:string;
   /** Seated at a table: forearms on it instead of hands on a wheel. */
   table?:boolean;
+  motorcycleClip?:MotorcycleClip;
   /** What a moving face holds: how much of happy, angry, sad, surprised and relaxed, each 0 to 1. */
   mood?:Record<string,number>;
   /** Run each frame on the rig once its clip is posed: a story person's face and gaze. */
@@ -189,9 +191,9 @@ export async function createCastRenderer(scene:T.Scene){
           const clip=clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
           actor.play(clip,person.health<=0&&pose!=="ko"?0:gait?person.speed:1,person.phase,reacting?person.react?.key:pose==="punch"?person.swing?.key:0);
           actor.update(dt);
-          actor.fist(person.health>0&&(pose==="fight"||pose==="punch"));
+          actor.fist(person.health>0&&(pose==="fight"||pose==="punch"||pose==="seat"&&(clip==="motorcycle"||clip==="braba")));
           if(person.ragdoll)person.ragdoll.pose(actor);
-          else if(pose==="seat")actor.seat(person.table);
+          else if(pose==="seat"&&!person.motorcycleClip)actor.seat(person.table);
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
           person.perform?.(actor,dt);

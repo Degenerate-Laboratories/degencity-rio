@@ -5,6 +5,7 @@ import {deadline} from "./save";
 import {leadPlaces} from "./clues";
 import {Step} from "./police";
 import {yardSecured} from "./compound";
+import {rivalLeft} from "./coruja-crew";
 
 export const policeStages=["police","police:search","police:cell","police:deal","march","police:listen1","police:listen2","police:phone","police:choice","police:report","police:convoy","police:follow","police:raid"];
 export const rivalStages=["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:decision"];
@@ -21,12 +22,12 @@ export const questGroups:{name:string;rows:Row[]}[]=[
   {name:"At dawn",rows:[
     ["dawn","Meet Nando","Léo drives or Nando takes the bars."],["crash","Inspect the cracked visor"],
     ["leads","Choose a lead","Police, Aurélio or independent work. Change leads on the phone until committed."],
-    ["ridge","Scout Alto da Coruja","Go to Rua Mário de Carvalho in Babilônia. Leave the gate or stay for Tomé’s warning."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
+    ["ridge","Scout Alto da Coruja","Approach the gate on Rua Mário de Carvalho. Watch for Corujas behind you."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
   ]},
   {name:"Evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},
   {name:"Ferraz · Police",rows:[
     ["police","Bring Ferraz the evidence"],["police:search","Pinho’s search","Give a statement or walk out and close the police lead."],
-    ["police:cell","Read the evidence hook"],["police:deal","Bastos’s deal","Hear Coronel Bastos at the bars, then accept his recorder or refuse and lose three hours."],
+    ["police:cell","Read the evidence hook"],["police:deal","Bastos’s deal","Hear Coronel Bastos at the bars, then accept his recorder or refuse and lose six hours."],
     ["march","Meet the march"],["police:listen1","Record the kiosk owners"],["police:listen2","Record the delegates"],
     ["police:phone","Ícaro’s folder","Copy the folder or leave his phone at the stage."],
     ["police:choice","Ferraz’s parcel","Frame Ícaro or warn him."],["police:report","Report to Pinho","Your evidence and choices determine whether the convoy accepts you."],
@@ -38,7 +39,8 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["rival","Meet Aurélio on Rua Jupira"],["rival:envelope","Carry Luz’s lunches from the Farol to the calçadão"],["rival:radio","Tune the radio on Nossa Senhora"],
     ["rival:return","Ride the radio back to Farol do Lido"],["rival:tickets","Check Bete’s proof on Aires Saldanha"],["rival:suv","Find the stalled SUV"],
     ["rival:rescue","Rescue Aurélio","Save him before the riders finish the ambush or lose his lead."],["rival:ledger","Read the ledger at the Santa Marta bar"],
-    ["rival:vans","Meet the vans at Bete’s loading bay","Bring five allies or trade Dani’s packages for a sixth. The vans leave at 20:00 on Day 2."],
+    ["rival:vans","Arm up at Valmir’s van","Spend the bar’s R$ 25,000 tab before the vans leave Bete’s loading bay at 20:00 on Day 2."],
+    ["rival:climb","Fight up Morro da Babilônia"],["rival:climb-half","Push past the halfway point"],["rival:climb-top","Follow the lane around the compound"],
     ["assault","Open the east gate"],["rival:kennel","Free Farofa"],["rival:yard","Clear the courtyard"],["rival:boss","Face Tomé on the terrace"],
 ["rival:decision","Luana steps between you","Let Tomé live and take the hill, or fire and take the chair."],
   ]},
@@ -81,10 +83,11 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
   }
   if(s.track==="rival"){
     if(s.steps.rival===9){
+      if(s.flags.rivalClimbing)return ["rival:climb","rival:climb-half","rival:climb-top"][s.steps.rivalClimbStop??0]??"rival:climb";
       if(s.flags.luanaFree&&s.flags.farofaFree)return s.flags.poolPhotoTaken?"rival:boss":"clue:11";
       if(s.flags.ridgeEast){
         if(!s.flags.farofaFree)return "rival:kennel";
-        if(!yardSecured(s.steps))return "rival:yard";
+        if(rivalLeft(s)>0)return "rival:yard";
         return s.flags.poolPhotoTaken?"rival:boss":"clue:11";
       }
     }

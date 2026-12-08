@@ -1,3 +1,4 @@
+import {setUiText} from "./ui-text";
 import {readSaveSlot} from "./save-storage";
 import {unlockedStages, type GallerySave, type StoryStage} from "../campaign/story-stages";
 import type {Ending} from "../campaign/types";
@@ -60,7 +61,7 @@ export function playGallery(host:HTMLElement,save:GallerySave,ending?:Ending,onE
     const slide=document.createElement("figure"),caption=document.createElement("figcaption");
     const title=document.createElement("strong"),line=document.createElement("span");
     slide.dataset.stage=piece.stage;slide.dataset.piece=piece.id;
-    title.textContent=piece.title;line.textContent=piece.caption;
+    setUiText(title, piece.title);setUiText(line, piece.caption);
     caption.append(title,line);slide.append(img,caption);
     if(visible){visible.setAttribute("aria-hidden","true");visible.classList.remove("current");}
     // Keep just the outgoing picture behind the dissolve.
