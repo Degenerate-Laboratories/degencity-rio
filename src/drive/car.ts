@@ -68,11 +68,12 @@ export class Car {
       .setAdditionalMassProperties(m, { x: 0, y: -0.06, z: 0 }, { x: m * 1.9, y: this.yawInertia, z: m * 0.9 }, { x: 0, y: 0, z: 0, w: 1 })
       .setGravityScale(carTuning.gravity).setCanSleep(false).setCcdEnabled(true).setAngularDamping(0.25));
     this.collider = world.createCollider(RAPIER.ColliderDesc.cuboid(s.width / 2, 0.32, s.length / 2 - 0.05).setTranslation(0, 0.12, 0)
-      .setDensity(0).setFriction(0.25).setRestitution(0.15)
+      .setDensity(0).setFriction(0.25).setRestitution(0.02)
       .setCollisionGroups(groups(CAR, GROUND | WALL | CAR | PROP | BODY))
       .setActiveEvents(RAPIER.ActiveEvents.CONTACT_FORCE_EVENTS).setContactForceEventThreshold(m * 30), this.body);
-    // A taller, slightly narrower bumper wall above the slab, so low-slung traffic like bikes is hit at its middle, not vaulted.
-    world.createCollider(RAPIER.ColliderDesc.cuboid(s.width / 2 - 0.1, 0.35, s.length / 2 - 0.15).setTranslation(0, 0.55, 0)
+    // A bumper wall at bumper height, so low-slung traffic like bikes is hit at its middle, not vaulted.
+    // Kept low and short so it cannot act as a ramp that launches vehicles vertically on contact.
+    world.createCollider(RAPIER.ColliderDesc.cuboid(s.width / 2 - 0.1, 0.22, s.length / 2 - 0.15).setTranslation(0, 0.28, 0)
       .setDensity(0).setFriction(0.1).setRestitution(0)
       .setCollisionGroups(groups(CAR, GROUND | WALL | CAR | PROP | BODY)), this.body);
     const a = s.wheelbase * (1 - s.weightFrontBias), b = s.wheelbase - a, y = travel - sag + s.wheelR - restHeight;
