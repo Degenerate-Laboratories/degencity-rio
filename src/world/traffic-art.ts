@@ -2,7 +2,10 @@ import {
   Box3,BoxGeometry,CanvasTexture,Color,DynamicDrawUsage,Group,InstancedMesh,Matrix4,MeshBasicMaterial,MeshStandardMaterial,
   Object3D,PlaneGeometry,Quaternion,Sphere,SphereGeometry,SRGBColorSpace,Vector3,type BufferGeometry,type Material,
 } from "three";
-import {dimensions,prepared,responders,type BodyType,type TrafficPose} from "./traffic-fleet";
+import {MeshBasicNodeMaterial} from "three/webgpu";
+import {color as colorNode} from "three/tsl";
+import {cityNight,lampGlow} from "./city-materials";
+import {dimensions,lorry,prepared,responders,type BodyType,type TrafficPose} from "./traffic-fleet";
 import {proceduralModels} from "../gyms/driving/car-geometry";
 import {CastPerson} from "../client/cast-person";
 import {trafficModel} from "./traffic-model";
@@ -44,7 +47,13 @@ export function createTrafficArt(max:number) {
   const reverseLamp=new MeshBasicMaterial({color:0xf4f6ff,toneMapped:false});
   const amber=new MeshBasicMaterial({color:0xffb036,toneMapped:false});
   const beacons=[new MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),new MeshBasicMaterial({color:0x2f6bff,toneMapped:false})];
-  ownedMaterials.push(paint,window,navy,taxiLamp,frontLamp,stopLamp,reverseLamp,amber,shadow,...beacons);
+  // After-dark lamp lenses, one pair of instanced quads per body type: unlit basic materials that scale with the day
+  // clock (lampGlow), so no real lights are involved. Hidden outright by day (see update).
+  const headGlow=new MeshBasicNodeMaterial({toneMapped:false}),tailGlow=new MeshBasicNodeMaterial({toneMapped:false});
+  headGlow.colorNode=colorNode(0xfff0cf).mul(lampGlow.mul(2.4));
+  tailGlow.colorNode=colorNode(0xff1a0a).mul(lampGlow.mul(1.5));
+  const nightBatches:Batch[]=[];
+  ownedMaterials.push(headGlow,tailGlow,paint,window,navy,taxiLamp,frontLamp,stopLamp,reverseLamp,amber,shadow,...beacons);
   let disposed=false;
 
   function batch(name:string,geo:BufferGeometry,mat:Material,at:Matrix4,filter:Batch["filter"],tint=false,wheel?:Vector3,front=false) {
@@ -74,6 +83,16 @@ export function createTrafficArt(max:number) {
     // A responding vehicle's roof beacons light in turn while it is on a call.
     if(responders.includes(kind))for(const [i,sign] of [-1,1].entries())
       batch(kind+" beacon",box,beacons[i],local(sign*width*.22,dimensions[kind].height+.07,length*.08,width*.3,.13,.2),v=>accepts(v)&&v.flash===i+1);
+    // Night lamps for every body: the +Z nose gets warm white lenses, the tail red ones, low on the body at the track
+    // width. Code-modelled bodies already glow through their own lamp materials, so they skip these.
+    if(!proceduralModels.has(kind)){
+      const y=bike?.93:bus?.9:kind==="van"||kind==="blindado"||lorry(kind)?.85:Math.max(.45,Math.min(.72,dimensions[kind].height*.4));
+      const x=bike?0:width*.34,w=bike?.16:lorry(kind)||bus?.3:.26;
+      for(const sign of bike?[0]:[-1,1]){
+        nightBatches.push(batch(kind+" night headlight",box,headGlow,local(x*sign,y,length/2-.02,w,.1,.1),accepts));
+        nightBatches.push(batch(kind+" night taillight",box,tailGlow,local(x*sign,bike?.73:y,-length/2+.02,w,.1,.1),accepts));
+      }
+    }
     // Code-modelled bodies carry their own head/tail lamps, but their brake + reverse lamps must react to the driver.
     // Traffic space: the body faces +Z, so the tail is at −Z; the tail bar sits at y≈0.6.
     if(proceduralModels.has(kind)){
@@ -139,8 +158,9 @@ export function createTrafficArt(max:number) {
         }
       }
     }
+    const dark=cityNight.value>.1;
     for(const b of batches){
-      b.mesh.count=b.count;b.mesh.visible=b.count>0;b.mesh.instanceMatrix.needsUpdate=true;
+      b.mesh.count=b.count;b.mesh.visible=b.count>0&&(dark||!nightBatches.includes(b));b.mesh.instanceMatrix.needsUpdate=true;
       // 8 m covers the longest body (the bus) about any car centre.
       if(b.count){b.box.getBoundingSphere(b.mesh.boundingSphere!);b.mesh.boundingSphere!.radius+=8;}
       if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;

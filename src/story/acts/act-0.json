@@ -514,7 +514,7 @@
       "id": "0.08",
       "title": "Tomorrow",
       "mode": "PLAY",
-      "slug": "EXT. THE LANE BELOW THE HOUSE, SANTA MARTA · DAWN",
+      "slug": "INT. THE HOUSE · DAWN",
       "rows": [
         {
           "kind": "event",
@@ -526,7 +526,7 @@
           "kind": "event",
           "family": "cast",
           "arg": "lane",
-          "note": "Dani on the lane beside him, arms wrapped round herself."
+          "note": "Dani in the open front door, arms wrapped round herself."
         },
         {
           "kind": "line",

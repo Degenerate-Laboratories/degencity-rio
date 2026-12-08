@@ -77,7 +77,7 @@
   <div id="travel"><button id="graphics-button" title="Settings (G)">Settings <kbd>G</kbd></button> <button id="map-button" title="Map and travel (M)">Map <kbd>M</kbd></button></div>
   <div class="status"><div id="cash"></div><div id="job" hidden></div><div id="weapon" hidden></div><div id="heat" aria-label="Police heat" hidden></div></div>
   <div class="nav"><canvas id="radar" width="192" height="146" aria-label="Local street map, north up"></canvas><div id="health" aria-label="Health"></div><div id="car-state"></div></div>
-  <div id="speedo" hidden><div class="dial"><b>0</b><span>km/h</span><i>1</i></div><div class="nos"></div></div>
+  <div id="speedo" hidden><em></em><div class="dial"><b>0</b><span>km/h</span><i>1</i></div><div class="nos"></div></div>
   <div id="rifle-scope" hidden>
     <div class="scope-glass">
       <svg viewBox="0 0 400 400" aria-hidden="true">
@@ -105,7 +105,8 @@
     <button id="cheats-tab" role="tab" aria-controls="cheats-panel" aria-selected="false" tabindex="-1">Cheats</button>
     <button id="game-tab" role="tab" aria-controls="game-panel" aria-selected="false" tabindex="-1">Game</button>
     <button id="saves-tab" role="tab" aria-controls="saves-panel" aria-selected="false" tabindex="-1">Saves</button>
-    <button id="controls-tab" role="tab" aria-controls="controls-panel" aria-selected="false" tabindex="-1">Controls &amp; credits</button>
+    <button id="controls-tab" role="tab" aria-controls="controls-panel" aria-selected="false" tabindex="-1">Controls</button>
+    <button id="credits-tab" role="tab" aria-controls="credits-panel" aria-selected="false" tabindex="-1">Credits</button>
   </div>
   <p id="save-status" role="status" hidden></p>
   <p id="good-boy-entry" hidden></p>
@@ -119,7 +120,7 @@
     <form id="cheat-form">
       <label for="cheat-code">Enter a cheat code</label>
       <input id="cheat-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="primary-action">Run code</button>
+      <button class="primary-action">Enter cheat code</button>
       <p id="cheat-status" role="status"></p>
     </form>
     <div class="cheat-session"><ul id="cheat-modes" aria-label="Active cheat modes"></ul><button id="leave-cheats">Leave test save <kbd>back0</kbd></button></div>
@@ -151,15 +152,57 @@
     </div><p id="slot-status" role="status"></p>
   </div>
   <div id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>
-    <section aria-labelledby="controls-title"><h3 id="controls-title">Controls</h3>
-      <dl>
-        <div><dt><kbd>W A S D</kbd> <kbd>Mouse / Arrows</kbd></dt><dd>Move or drive. Look around on foot.</dd></div>
-        <div><dt><kbd>Shift</kbd> <kbd>E</kbd> <kbd>Space</kbd> <kbd>B</kbd></dt><dd>Run or use nitro. Enter a vehicle beside the door, or exit when stopped. Handbrake. Horn.</dd></div>
-        <div><dt><kbd>Left / Right click</kbd> <kbd>R</kbd></dt><dd>Fire or aim. Reload. With the Long Rifle aimed, scroll up for 16× or down for 8×. Hold Shift to steady the view.</dd></div>
-        <div><dt><kbd>Tab</kbd> <kbd>1–0</kbd> <kbd>Q</kbd></dt><dd>Hold Tab and point to a weapon. Scroll or use the arrows to change pages. Select a quick slot or put the weapon away.</dd></div>
-        <div><dt><kbd>F</kbd> <kbd>P</kbd> <kbd>M / Esc</kbd></dt><dd>Rob the person in front of you or interact at a venue. Open the phone. Pause or resume.</dd></div>
-      </dl>
-    </section>
+    <section aria-labelledby="controls-title"><h3 id="controls-title">On foot</h3><dl>
+      <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Arrows</dt><dd>Move</dd></div>
+      <div><dt>Mouse · <kbd>←</kbd><kbd>→</kbd></dt><dd>Look around</dd></div>
+      <div><dt><kbd>Shift</kbd></dt><dd>Run</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Jump</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Crouch</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Enter car · ride motorcycle</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Talk · shop or club · rob</dd></div>
+    </dl></section>
+    <section><h3>Driving</h3><dl>
+      <div><dt><kbd>W</kbd> · <kbd>↑</kbd></dt><dd>Accelerate</dd></div>
+      <div><dt><kbd>S</kbd> · <kbd>↓</kbd></dt><dd>Brake · reverse</dd></div>
+      <div><dt><kbd>A</kbd><kbd>D</kbd> · <kbd>←</kbd><kbd>→</kbd></dt><dd>Steer</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Handbrake</dd></div>
+      <div><dt><kbd>Shift</kbd></dt><dd>Nitro</dd></div>
+      <div><dt><kbd>C</kbd></dt><dd>Cruise control</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>Camera view</dd></div>
+      <div><dt><kbd>B</kbd></dt><dd>Horn</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Get out</dd></div>
+    </dl></section>
+    <section><h3>Helicopter</h3><dl>
+      <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Fly</dd></div>
+      <div><dt>Mouse</dt><dd>Steer</dd></div>
+      <div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Turn</dd></div>
+      <div><dt><kbd>Space</kbd> · <kbd>C</kbd></dt><dd>Climb · descend</dd></div>
+      <div><dt><kbd>Shift</kbd></dt><dd>Boost</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Land and exit</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Return</dd></div>
+    </dl></section>
+    <section><h3>Combat</h3><dl>
+      <div><dt>Left click</dt><dd>Fire</dd></div>
+      <div><dt>Right click</dt><dd>Aim</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>Reload</dd></div>
+      <div><dt><kbd>Shift</kbd> · aiming</dt><dd>Steady the view</dd></div>
+      <div><dt>Scroll · rifle</dt><dd>Zoom 8× / 16×</dd></div>
+      <div><dt><kbd>Tab</kbd> · hold</dt><dd>Weapon wheel</dd></div>
+      <div><dt><kbd>1</kbd>–<kbd>0</kbd></dt><dd>Quick slots</dd></div>
+      <div><dt><kbd>Q</kbd></dt><dd>Holster</dd></div>
+    </dl></section>
+    <section><h3>Story &amp; missions</h3><dl>
+      <div><dt><kbd>Enter</kbd></dt><dd>Skip line · advance · confirm</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Interact with the objective</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Objectives · progress</dd></div>
+    </dl></section>
+    <section><h3>Map &amp; system</h3><dl>
+      <div><dt><kbd>M</kbd> · <kbd>Esc</kbd></dt><dd>Map · travel</dd></div>
+      <div><dt><kbd>P</kbd></dt><dd>Phone</dd></div>
+      <div><dt><kbd>G</kbd></dt><dd>Settings</dd></div>
+    </dl></section>
+  </div>
+  <div id="credits-panel" role="tabpanel" aria-labelledby="credits-tab" hidden>
     <section aria-labelledby="credits-title"><h3 id="credits-title">Credits</h3><p id="credits"></p><p id="offline"></p></section>
   </div>
 </div></dialog>

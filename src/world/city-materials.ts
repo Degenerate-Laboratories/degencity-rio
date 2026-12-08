@@ -7,6 +7,8 @@ export const facadeTexture=(style:number)=>streetTexture(styles[style]);
 
 /** The day clock drives these: 1 at night, 1 in steady rain. Every façade material reads them. */
 export const cityNight=uniform(0),cityWet=uniform(0);
+/** 0 by day, ramping to 1 once it is properly dark (cityNight ~0.45): vehicle head and tail lamps scale with it. */
+export const lampGlow=smoothstep(.1,.45,cityNight);
 // Where the glass of the two windows sits in each half of a bay photograph (u across the half, v up the storey),
 // styles 0–3, the share of windows with a blind down (Lapa's sobrados have shutters instead) and the sill's
 // underside, where rain streaks start.

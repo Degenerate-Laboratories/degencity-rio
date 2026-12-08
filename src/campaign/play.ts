@@ -48,7 +48,7 @@ export function startCampaign(h:Hooks) {
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
     locked:()=>menu.open||h.quiet(),notice:h.notice,clearVoice(){phoneLines.length=0;waitingReply=false;talking=0;h.caption("","");}});
   let closeFilm:(()=>void)|undefined,worldFilm:WorldStage|undefined;
-  let talking=0,saveAt=0,ringIn=65+Math.random()*50;
+  let talking=0,saveAt=0;
   let pendingHold:{action:MissionAction;left:number}|undefined;
   const menu=campaignMenu(()=>{h.pause(!!closeFilm||menu.open);if(!menu.open)waitingReply=false;});
   const state=()=>h.current();
@@ -293,7 +293,7 @@ export function startCampaign(h:Hooks) {
     if(gondolaActive(ctx))return gondola.objective(ctx);
     if(!ignoreRidgePin&&s.flags.corujasPinned&&!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&s.opening!=="bike")
       return {at:compoundGate,label:"Scout Alto da Coruja",radius:7,use(){s.flags.corujasPinned=false;h.write();}};
-    if(s.opening==="bike")return {at:h.bike()??dawn,label:h.ridingBike()?"Choose who drives":"Get on Léo’s motorcycle",radius:3,use(){if(h.ridingBike())chooseDriver();else h.notice("E · Get on the motorcycle");}};
+    if(s.opening==="bike")return {at:h.bike()??dawn,label:h.ridingBike()?"Choose who drives":dist(h.player,h.bike()??dawn)>25?"Go down to Nando at the motorcycle":"Get on Léo’s motorcycle",radius:3,use(){if(h.ridingBike())chooseDriver();else h.notice("E · Get on the motorcycle");}};
     if(s.opening==="crash")return {at:currentClue(),label:"Inspect the cracked visor and box",radius:7,use:findVisor};
     if(s.opening==="briefing"&&!s.flags.ransomHeard)return {at:{...h.player,name:"Tomé’s call"},label:"Listen to Tomé’s ransom call",radius:3,use:hearRansom};
     if(s.opening==="briefing")return {at:{...h.player,name:"Nando’s leads"},label:"Hear Nando’s three leads",radius:3,use:()=>{if(!s.flags.ransomReactionDue)brief();}};
@@ -313,7 +313,7 @@ export function startCampaign(h:Hooks) {
           {label:"What do you know about Tomé’s hill?",pick:()=>chat("hill")},
           {label:"Talk me through the three leads",pick:()=>chat("leads")},
           ...(state().notes?.["Tomé · ransom"]?[{label:"Talk about Farofa",pick:()=>chat("dog")}]:[]),
-          ...(state().flags.lunchCall?[{label:"Ask about Mãe’s lunch",pick:()=>chat("mum")}]:[]),
+          ...(state().flags.lunchCall?[{label:"Ask about Mom’s lunch",pick:()=>chat("mum")}]:[]),
         ]);
       }});
     }
@@ -414,19 +414,7 @@ export function startCampaign(h:Hooks) {
     clues.update?.(ctx,dt);
     compound.update?.(ctx,dt);
     if(s.opening==="routes")for(const system of Object.values(routesById))system.update?.(ctx,dt);
-    if(s.opening!=="bike"){
-      if((s.opening==="routes"||(s.steps.rideBeat??0)>=4)&&!routeLocked()&&!queued.length&&talking<=0&&!calls.busy&&(ringIn-=elapsed)<=0){
-        const last=s.steps.lastCaller??-1;
-        const available=incoming.map((call,i)=>({call,i})).filter(({call,i})=>i!==last&&(call.who!=="Nando"||s.opening==="routes")&&(!("track" in call)||call.track===s.track));
-        const seen=(i:number)=>s.steps["callCount"+i]??0;
-        const least=Math.min(...available.map(({i})=>seen(i)));
-        const pool=available.filter(({i})=>seen(i)===least);
-        const i=pool[Math.floor(Math.random()*pool.length)].i;
-        s.steps["callCount"+i]=least+1;
-        const call=conversation(incoming[i]);calls.present(call);
-        note("Missed call · "+call.who,call.message);s.steps.lastCaller=i;ringIn=60+Math.random()*85;h.write();
-      }
-    }
+    // No idle calls: the phone rings for the story (Nando at dawn, Tomé, Mom, Dani, the deadline) and for nothing else.
     if(pendingHold){
       if(dist(h.player,pendingHold.action.at)>(pendingHold.action.radius??4))pendingHold=undefined;
       else if((pendingHold.left-=dt)<=0){const a=pendingHold.action;pendingHold=undefined;a.use(ctx);h.write();}
@@ -458,7 +446,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||!scenePending())return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {get inCall(){return calls.busy;},ctx,update,phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get playingClip(){return !!closeClip;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {get inCall(){return calls.busy;},ctx,update,hushRing(){calls.hush();},phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get playingClip(){return !!closeClip;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;

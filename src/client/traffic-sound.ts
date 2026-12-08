@@ -49,9 +49,9 @@ export function createTrafficSound() {
 
   return {
     /** Each frame: the cars traffic.near returns round the listener (150 m), where the listener is and which way it faces. Returns the voices in use. */
-    update(dt: number, cars: readonly TrafficCar[], listener: Listener, muted: boolean) {
+    update(dt: number, cars: readonly TrafficCar[], listener: Listener, muted: boolean, duck = false) {
       const now = ctx.currentTime, far = (c: TrafficCar) => Math.hypot(c.x - listener.x, c.z - listener.z);
-      master.gain.setTargetAtTime(muted ? 0 : 1, now, 0.1);
+      master.gain.setTargetAtTime(muted ? 0 : duck ? 0.3 : 1, now, 0.1);   // duck: someone is talking
       // At 10 Hz: the nearest eight within reach keep or take a voice; a voice whose car left fades out before reuse.
       if ((pick -= dt) <= 0) {
         pick = 0.1;

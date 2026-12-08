@@ -44,7 +44,7 @@ export function campaignMouth(who:string){
   if(t>=line.duration)return 0;
   return .48*Math.abs(Math.sin(t*9.1)*Math.cos(t*5.2));
 }
-export function muteCampaignVoice(on:boolean){muted=on;if(volume)volume.gain.value=on?0:.72;}
+export function muteCampaignVoice(on:boolean){muted=on;if(volume)volume.gain.value=on?0:1;}
 export function playCampaignVoice(who:string,text:string,sound:boolean) {
   const seq=++sequence;playing?.stop();playing=undefined;
   const take=clips[who+"|"+text];
@@ -55,7 +55,7 @@ export function playCampaignVoice(who:string,text:string,sound:boolean) {
   const out=cityOutput(),ctx=out.context as AudioContext;
   function start(buffer:AudioBuffer){
     if(seq!==sequence)return;
-    const src=ctx.createBufferSource(),gain=ctx.createGain();gain.gain.value=muted?0:.72;volume=gain;
+    const src=ctx.createBufferSource(),gain=ctx.createGain();gain.gain.value=muted?0:1;volume=gain;
     activeSpeaker=who;startTime=ctx.currentTime;src.buffer=buffer;src.connect(gain);gain.connect(out);playing=src;
     src.onended=()=>{if(playing===src){playing=undefined;volume=undefined;}src.disconnect();gain.disconnect();};src.start();
     if(line)line.time=()=>ctx.currentTime-startTime;

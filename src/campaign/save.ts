@@ -6,6 +6,10 @@ import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-name
 import type { CampaignState } from "./types";
 
 export const dawn = {x:-1444.4,z:3429.18,yaw:.46,name:"Rua Oswaldo Seabra"};
+// Where the campaign opens: Léo’s living room at the top of Santa Marta (client/casa.ts, house frame 0.6, 3.3), turned to
+// the front door. The car stays where the prologue parks it, down the hill.
+export const home = {x:-1576.81,z:3401.42,yaw:0.730,name:"Casa do Léo"};
+export const homeCar = {x:-1431.6,z:3862.5,yaw:2.746};
 export const posto = {x:-580,z:6262,name:"Posto 6"};
 export const deadline = 2388;
 export const freshCampaign = ():CampaignState => ({opening:"bike",flags:{},steps:{},clues:[],minutes:0,notes:{}});

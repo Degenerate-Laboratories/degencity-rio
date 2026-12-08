@@ -43,6 +43,8 @@ Open **M → Cheats** to browse grouped codes, enter one by hand and see which m
 
 Enter a local QA code by hand to jump directly to an ending. The Cheats list omits those shortcuts to avoid spoilers.
 
+Enter a local QA code by hand to jump directly to an ending. The Cheats list omits those shortcuts to avoid spoilers.
+
 The `playtest` code restarts the game at the balcony with both testing codes on. Space then answers the phone, cuts to the next line, travels to the marked step and does it, fights included. V and Z mark the step on the checklist in the map tab. [Playtest and checklist](PLAYTEST.md)
 
 **Map → Quest progression** opens a playable outline from the apartment to the ending films. Expand a chapter to see its missions, decisions and consequences. The active mission is marked Current. The police lead ends on the compound terrace, paying Tomé starts the ransom ending, and Luana’s intervention gives the rival lead two endings.

@@ -57,8 +57,8 @@ try{
   assert.equal(await badge.getAttribute('data-phase'),'connected');
   if(captures)await page.screenshot({path:join(captures,'tome-connected.jpg'),quality:85});
   await page.waitForFunction(()=>document.querySelector("#subtitles")?.textContent.includes("Leave his collar alone"),null,{timeout:65000});
-  await page.waitForFunction(()=>document.querySelector("#subtitles")?.textContent.includes("barks, then whimpers"),null,{timeout:65000});
-  await page.waitForFunction(()=>window.dogSounds.some(duration=>duration>=2.55&&duration<=2.72),null,{timeout:12000});
+  await page.waitForFunction(()=>document.querySelector("#subtitles")?.textContent.includes("yelps, then whimpers"),null,{timeout:65000});
+  await page.waitForFunction(()=>window.dogSounds.some(duration=>duration>=5.5&&duration<=5.7),null,{timeout:12000});
   await page.waitForFunction(()=>document.querySelector("#subtitles")?.textContent.includes("take good care of her"),null,{timeout:65000});
   assert.equal(await page.evaluate(()=>__controller.state.mode),"drive");
   assert.deepEqual(errors,[]);
