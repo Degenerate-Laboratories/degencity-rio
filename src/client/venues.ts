@@ -1,3 +1,4 @@
+import {localizeMarkup} from "./ui-text";
 // Where the cash goes: a gun shop in Lapa, a paint booth in Copacabana and the indoor venues (interiors.ts), where
 // Gerente Duda gives out jobs, the counter sells a meal, the club's dancers take tips and the lounge's bar pours a
 // dose. All fictional places dressed in code where they stand, each with a lit sign, a glowing ring to stand in and a
@@ -101,6 +102,7 @@ export function createVenues(hooks:VenueHooks){
     const list=rows();
     panel.innerHTML=`<b>ARMARIA TIRO CERTO</b><span>${reais(wallet.cash)} cash</span><div>${list.map((r,i)=>
       `<button data-i="${i}" class="${i===focus?"focus":""}"${r.can?"":" disabled"}><b>${r.name}</b><small>${r.note}</small><em>${r.owned&&r.id==="knife"?"—":reais(r.price)}</em></button>`).join("")}</div><small>↑↓ · Enter buys · Esc or F closes</small>`;
+    localizeMarkup(panel);
   }
   function buy(i:number){
     const r=rows()[i],gun=hooks.gun();

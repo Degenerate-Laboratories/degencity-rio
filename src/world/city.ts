@@ -15,7 +15,7 @@ import copaTrees from "./data/copa-trees.json";
 import hillsideTrees from "./data/hillside-trees.json";
 import copaRoofs from "./data/copa-roofs.json";
 import hillsideRoofs from "./data/hillside-roofs.json";
-import {broadleafCrown,mixers} from "./forest-crown";
+import {broadleafCrown,mixers,sparse} from "./forest-crown";
 import { District, hash, insideShape, opened, pedestrianRoads, type Point, type Road } from "./geography";
 import { glazingTexture, facadeMaterial, facadeTexture, roadTexture, sidewalkTexture, waveTexture } from "./city-materials";
 
@@ -247,7 +247,7 @@ function greenery(d:District,trees:StreetTree[]) {
 // The regional woodland stops at a district's edge. Inside, the forest stands where the aerial photo shows canopy
 // and uses the same crown, so the join does not show.
 function forest(d:District,group:THREE.Group,rows:number[][]) {
-  const spots=rows.filter(([x,z])=>!d.isReserved(x,z) && d.nearestRoad(x,z).distance>3);
+  const spots=rows.filter(([x,z],i)=>i%sparse.every===0 && !d.isReserved(x,z) && d.nearestRoad(x,z).distance>Math.max(3,sparse.clear));
   const crowns=new THREE.InstancedMesh(broadleafCrown(),new THREE.MeshLambertMaterial({vertexColors:true}),spots.length);
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.27,.49,1,5),new THREE.MeshLambertMaterial({color:0x685c46}),spots.length);
   const o=new THREE.Object3D(),tint=new THREE.Color();
@@ -272,7 +272,7 @@ function backdrop(d:District,group:THREE.Group) {
 }
 
 /** `handTrees` receives the street trees for a shared botanical renderer; without it the district draws its own. */
-export function createCity(district:District, standalone=true, handTrees?:(trees:StreetTree[])=>void):THREE.Group {
+export function createCity(district:District, standalone=true, handTrees?:(trees:StreetTree[])=>void, hillsideForest=true):THREE.Group {
   const group=new THREE.Group();group.name=district.name;
   const ground=new Batch(),water=new Batch(),paving=new Batch(),sidewalk=new Batch(),waves=new Batch(),paint=new Batch();
   const walls=Array.from({length:district.hillside?8:4},()=>new Batch()),roofs=new Batch(),leaves=new Batch();
@@ -283,7 +283,7 @@ export function createCity(district:District, standalone=true, handTrees?:(trees
   if(district.hillside){
     const iron=new Batch(),bases=new Batch();
     for(const [i,b] of district.map.buildings.entries())hillsideBuilding(district,b,walls,roofs,iron,bases,fronts,hillsideRoofs[i]);
-    if(!handTrees)forest(district,group,hillsideTrees);
+    if(!handTrees&&hillsideForest)forest(district,group,hillsideTrees);
     const sheet=pbrSurface("worn_corrugated_iron",0xe4e2d4,.68);
     sheet.vertexColors=true;sheet.side=THREE.DoubleSide;sheet.metalness=.44;
     const sheetRoof=iron.addTo(group,sheet,"Folded zinc roofs");if(sheetRoof)sheetRoof.castShadow=true;

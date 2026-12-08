@@ -2,12 +2,6 @@
 // exactly as if it were typed into the console (/ then X).
 export interface Cheat{code:string;label:string}
 export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
-  {name:"Play the endings",about:"Jump to the last playable beat of each ending.",items:[
-    {code:"end1",label:"Watch The Yacht ending"},
-    {code:"end2",label:"Sit with Aurélio and Luana"},
-    {code:"end3",label:"Play fetch with Farofa"},
-    {code:"end4",label:"Watch The Courier ending"},
-  ]},
   {name:"Police route",about:"Follow Ferraz from the station to the ridge.",items:[
     {code:"cop1",label:"Report the kidnapping at the counter"},
     {code:"cop2",label:"Inspect the empty evidence hook"},
@@ -38,6 +32,9 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
     {code:"clock1",label:"Play the last ten game minutes"},
   ]},
   {name:"Apartment and prologue",about:"Jump to any of the eight opening scenes.",items:[
+    {code:"skip1",label:"Skip the whole intro"},
+    {code:"skip2",label:"Skip ahead to choosing a lead"},
+    {code:"skip3",label:"Skip to your route’s finale"},
     {code:"intro1",label:"Sunday · Answer the balcony call"},
     {code:"intro2",label:"Home · Luana arrives"},
     {code:"intro3",label:"Play Don’t Touch My Stuff"},
@@ -57,12 +54,15 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
   ]},
   {name:"Tools",about:"Change the pace, try a helicopter or return to your regular game.",items:[
     {code:"playtest",label:"Start at dawn with Space to advance"},
-    {code:"toolazytodrive",label:"Press Space (Enter at the wheel) to skip the drive, nothing else"},
+    {code:"toolazytodrive",label:"Exit the vehicle, then press Space to skip travel"},
     {code:"carshop",label:"Open the car shop and spawn a car"},
     {code:"ehtiro",label:"Hear the distant night gunfire now"},
     {code:"godmode",label:"Every weapon, unlimited ammo, no damage"},
-    {code:"replaygod",label:"Replay any mission or ending"},
+    {code:"replaygod",label:"Enable quest replay"},
     {code:"heli1",label:"Board a helicopter here"},
+    {code:"heal1",label:"Restore your health"},
+    {code:"calm1",label:"Clear police heat"},
+    {code:"time1",label:"Gain six hours before the deadline"},
     {code:"cash1",label:"Set your wallet to R$100,040"},
     {code:"late1",label:"Jump to eight minutes before the deadline"},
     {code:"back0",label:"Return to your regular game"},

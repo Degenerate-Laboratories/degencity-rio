@@ -37,13 +37,28 @@ After deployment, run `node scripts/check-hosting.mjs https://degencity.ai/` to 
 
 ## OpenGame entry and load stages
 
-The OpenGame package opens the game’s own `index.html`. Its title screen uses the public site’s Anton type, black panels and yellow and pink accents. It shows the original Copacabana concept art beside in-game views of Lapa and Santa Marta. Play Campaign starts the same single-player campaign. The site’s Play shortcut still uses `/play/?start=1` so one click takes the player into the campaign.
+The OpenGame package opens the game’s own `index.html`. Its title screen uses the public site’s Anton type, black panels and yellow and pink accents. It shows the original Copacabana concept art beside in-game views of Lapa and Santa Marta. Play Campaign starts the same single-player campaign. The standalone degencity.ai game requests fullscreen from the Play click when the browser supports it. The site’s Play shortcut uses `/play/?start=1`. The first visit stops at Play Campaign so the player sees the performance notice. Returning browsers can launch directly.
+
+The public landing and campaign title screens show the same English and Brazilian Portuguese choices. Both pages use the saved language preference for this origin. The standalone package includes its own UI and subtitle catalogues for offline play. [Language and subtitles](STORY.md#language-and-subtitles)
 
 OpenGame tests for a visible frame within 30 seconds. Its separate performance targets are under 10 seconds to the first playable frame and under 50 MB before that frame. The title is available during world initialization. The progress bar advances on completed boot stages and the SDK still reports `og.ready()` when the game starts. [OpenGame requirements](https://opengame.io/rules#performance)
+
+OpenGame ranks successful campaign endings by seconds on the in-game clock from dawn. The board keeps each player's fastest time. Completed saves stay on the device, and the game queues the score and Campaign Complete achievement for an OpenGame player. Test sessions and the deadline ending are excluded from ranking. OpenGame scores are client-reported.
+
+The title and Game options offer Low, Medium and High graphics presets. The startup recommendation uses reported logical CPU count and coarse memory when available. The graphics panel shows those reported values with frame timing and render size. The hosted performance reports continue to measure actual frame timing by scene and renderer.
 
 ## Roll back a deployment
 
 Record the active Worker version before deploying. To restore that release, use `wrangler rollback <previous-version-id> --config wrangler.jsonc` and verify the landing page and Play entry for that version. The root-hosting change uses the existing `degencity.ai/*` Worker route. [Cloudflare version rollback](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/)
+
+## Campaign performance reports
+
+The campaign at `https://degencity.ai/play/` explains automatic reporting in English and Brazilian Portuguese before Play. The Worker accepts bounded, same-origin JSON at `POST /api/campaign/metrics` and writes validated aggregates into `rio_campaign_metrics`. Offline play and copies hosted elsewhere skip uploads. Reports exclude player and session IDs, cookies, IP addresses, raw user agents, resource URLs and input history.
+
+- `campaign-v2-boot` records the first rendered frame or a startup error, elapsed time from navigation and Play, boot-stage timestamps, and aggregate same-origin resource counts and transferred bytes. `blob5` holds the outcome. `double1` holds navigation elapsed time and `double2` holds Play elapsed time in milliseconds, or `-1` if Play was unavailable.
+- `campaign-v2-frame` first reports after eight seconds of foreground rendering and then reports about every fifteen seconds while online. Each window covers one of prologue, city, cinematic, raid or piloted flight, plus district and water mode. It includes frame-time percentiles, long-frame counts, CPU and render submission times, sparse GPU timings where WebGPU supports them, render buffer dimensions, draw counts and renderer resource counts. `double3`, `double6`, `double15` and `double16` hold frame, CPU, render CPU and sampled GPU p95 in milliseconds. `double17` is the number of GPU samples. The Worker continues to accept `campaign-v1` reports from cached builds.
+
+The first four blobs hold the build, renderer, OS family and browser family. `blob6` contains the sanitized JSON. Use `node scripts/query-campaign-performance.mjs 24 --sql` to print the startup and gameplay queries. Run without `--sql` with `CLOUDFLARE_ACCOUNT_ID` and an Account Analytics Read token in `CLOUDFLARE_ANALYTICS_TOKEN` to retrieve the last 24 hours. Queries group by build and scene and weight report-level averages with `_sample_interval`. [Analytics Engine SQL API](https://developers.cloudflare.com/analytics/analytics-engine/sql-api/)
 
 ## Combat performance reports
 

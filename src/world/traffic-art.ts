@@ -119,9 +119,9 @@ export function createTrafficArt(max:number) {
         transform.rotation.set(car.pitch,Math.PI-car.yaw,car.roll,"YXZ");transform.updateMatrix();
         if(car.type==="bike" && !car.driverTaken){
           let rider=riders.get(car);
-          if(!rider){rider=new CastPerson(car.badge%2?"city-motoboy":"rafa","rider",group,car.badge);rider.pose="seat";rider.root.userData.vehicle=car;riders.set(car,rider);}
+          if(!rider){rider=new CastPerson(car.badge%2?"city-motoboy":"rafa","rider",group,car.badge);rider.pose="seat";rider.motorcycleClip="motorcycle";rider.root.userData.vehicle=car;riders.set(car,rider);}
           if(rider.health>0){
-            rider.root.position.set(0,.27,0).applyQuaternion(transform.quaternion).add(transform.position);
+            rider.root.position.copy(transform.position);
             rider.root.quaternion.copy(transform.quaternion);
           }
         }

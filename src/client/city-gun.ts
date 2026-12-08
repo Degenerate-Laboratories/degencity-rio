@@ -320,10 +320,10 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     get scoped() { return !scope.hidden; },
     /** Take an owned weapon from the wheel. Its magazine is as it was left. */
     equip,
-    /** A weapon bought: a full magazine and two more spare, in hand. */
-    grant(id: WeaponId) {
+    /** Equip the weapon with a full magazine and add spare magazines. */
+    grant(id: WeaponId, spareMagazines = 2) {
       const i=slot(id);
-      owned.add(i);rounds[i]=arms[i].magazine;reserve[i]+=arms[i].magazine*2;
+      owned.add(i);rounds[i]=arms[i].magazine;reserve[i]+=arms[i].magazine*spareMagazines;
       if(i===held)ammo=rounds[i];else equip(i);
     },
     /** Spare magazines for a weapon already owned. */

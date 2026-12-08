@@ -37,7 +37,15 @@ Play opens the prologue for a new player. Returning in the same browser resumes 
 
 Space or Enter ends a line early in a watched scene. N skips to the next scene. For free roam on a development server, use `?freeroam`.
 
+## Language and subtitles
+
+Choose English or Português (Brasil) at the top of the public landing page or the game title screen. In play, the same setting is under **M → Game → Options**. The game uses the first supported browser language until the player makes a choice, then saves that choice in the browser. The language applies to loading and menus, the HUD and prompts, phone and mission text, radio and dialogue captions, ending cards, credits and results. Jobs and venue dialogue use their written English and Portuguese pairs.
+
+Add Brazilian Portuguese copy to the catalogue when adding or changing an English cue or interface string. The key is the source text. Keep numbered placeholders such as `{0}` intact and pass values separately at the render boundary where possible. Saved mission state and typed player messages keep their original text. The story and campaign use the original cue for recording and mouth animation, and the ending uses the original timeline. [Interface catalogue](../src/content/interface-pt-BR.json) · [Subtitle catalogue](../src/content/subtitles-pt-BR.json)
+
 ## Add a scene
+
+Use [cutscene direction](CUTSCENES.md#stage-the-beat-before-picking-the-shot) to block the scene, choose coverage and plan the handoff to play. The [shot notes and review](CUTSCENES.md#shot-notes-and-review) apply to live cameras and action inserts.
 
 1. Write it in the screenplay in the existing format: a `### 1.15 · Title` heading, the bold mode and slug line, then line and `EVENT` rows. Run `make story`. It names the screenplay line of any row it cannot read.
 2. Stage it in `src/story/stage/act-<n>.ts`: where it happens (`at`, `car`), the hour, the route for a ride or drive, the opening shot, who sits where, and the marks for its `marker` rows. Everything is optional; an unstaged scene still plays its lines where the last one ended.

@@ -1,6 +1,9 @@
 import { receiveCombatMetrics } from "./combat-metrics.mjs";
+import { receiveCampaignMetrics } from "./campaign-metrics.mjs";
 import { roomName } from "./room-relay.mjs";
 export { Room } from "./room-relay.mjs";
+import { leaderboard } from "./leaderboard.mjs";
+export { Board } from "./leaderboard.mjs";
 
 const redirects = new Map([
   ["/index.html", "/"],
@@ -17,6 +20,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/gyms/combat/metrics") return receiveCombatMetrics(request, env, url.origin);
+    if (url.pathname === "/api/campaign/metrics") return receiveCampaignMetrics(request, env, url.origin);
+    if (url.pathname === "/api/leaderboard") return leaderboard(request, env);
     if (url.pathname.startsWith("/api/room/")) {
       const room = env.ROOMS.get(env.ROOMS.idFromName(roomName(url.pathname.slice("/api/room/".length))));
       return room.fetch(request);

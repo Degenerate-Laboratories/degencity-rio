@@ -2,6 +2,7 @@ import {babilonia} from "../world/babilonia";
 import { getDistrict, type District, type Point } from "../world/geography";
 import { beachView } from "../world/coastal-sites";
 import type { ControllerState } from "../world/controller";
+import {uiText} from "./ui-text";
 
 const charts = new WeakMap<District,HTMLCanvasElement>();
 
@@ -140,8 +141,9 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
       ctx.fillStyle=color;
       ctx.textAlign=dx<0?"right":"left";ctx.textBaseline="middle";ctx.strokeStyle="#192f2c";ctx.lineWidth=4;
       const tx=sx+dx+(dx<0?-3:3),tz=sz+dz;
-      ctx.strokeText(place.name,tx,tz);ctx.fillText(place.name,tx,tz);
-      hits.push({id:place.id,x:sx,y:sz,r:dot?6:0},{id:place.id,x:tx+(dx<0?-1:1)*ctx.measureText(place.name).width/2,y:tz});
+      const name=uiText(place.name);
+      ctx.strokeText(name,tx,tz);ctx.fillText(name,tx,tz);
+      hits.push({id:place.id,x:sx,y:sz,r:dot?6:0},{id:place.id,x:tx+(dx<0?-1:1)*ctx.measureText(name).width/2,y:tz});
     }
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     const label="Morro da Babilônia",tx=px(babilonia.x)+8,tz=pz(babilonia.z)-18;

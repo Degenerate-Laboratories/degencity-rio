@@ -17,6 +17,7 @@ const tabs = [
   ["cast", "Characters"],
   ["art", "Concept art"],
   ["systems", "Systems"],
+  ["copa", "Copa Beach Lab"],
 ] as const;
 
 const characterModels = [
@@ -164,7 +165,32 @@ function systemsPanel(): string {
   `;
 }
 
-const panels = { gamesheet: gamesheetPanel, plot: plotPanel, cast: castPanel, art: artPanel, systems: systemsPanel };
+function copaPanel(): string {
+  const play = import.meta.env.DEV ? "../" : "../play/";
+  const base = play + "?museum=copa&amp;renderer=webgl2&amp;water=simple";
+  return `
+    <div class="exhibit-header">
+      <div><h2>Copa Beach Lab</h2><p>Compare WebGL 2 frame times on Copacabana’s beachfront.</p></div>
+      <div class="exhibit-links"><a class="solid-button" href="${base}&amp;lap=atlantica">Run the Atlântica benchmark</a>
+      <a class="outline-button" href="${base}">Explore Copa Beach</a></div>
+    </div>
+    <div class="system-grid">
+      <article><h3>Woodland comparison</h3><p>Run the same lap with the same graphics settings. Compare p95 frame time, draw calls and triangles.</p>
+        <p><a class="text-link" href="${base}&amp;lap=atlantica&amp;woodland=canopy">Crowns only</a></p>
+        <p><a class="text-link" href="${base}&amp;lap=atlantica&amp;woodland=off">Regional woodland off</a></p>
+        <p><a class="text-link" href="${base}&amp;lap=atlantica&amp;district-forest=off">Hillside district forest off</a></p>
+      </article>
+      <article><h3>Rendering comparison</h3><p>Each run changes one setting from the Atlântica baseline.</p>
+        <p><a class="text-link" href="${base}&amp;lap=atlantica&amp;msaa=off">Antialiasing off</a></p>
+        <p><a class="text-link" href="${base}&amp;lap=atlantica&amp;skyline=off">Distant building silhouettes off</a></p>
+        <p><a class="text-link" href="${base}&amp;lap=atlantica&amp;msaa=off&amp;skyline=off">Antialiasing and distant buildings off</a></p>
+      </article>
+      <article><h3>Frame timing</h3><p>The chart uses the shooter gym’s measurements and displays a rolling 10-second view. Download JSON to keep the samples for comparison.</p></article>
+      <article><h3>Tree impostors</h3><p>A distant tree card can use one rectangle or narrow bands that follow the tree’s silhouette. Compare the woodland modes first to measure what trees cost on the test machine.</p></article>
+    </div>`;
+}
+
+const panels = { gamesheet: gamesheetPanel, plot: plotPanel, cast: castPanel, art: artPanel, systems: systemsPanel, copa: copaPanel };
 
 export function mountMuseum(container: HTMLElement, section: string, fromMuseum: boolean): void {
   const [requested, artworkId] = section.split("/");

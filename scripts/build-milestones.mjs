@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { milestones } from "../src/content/milestones.ts";
@@ -141,6 +141,10 @@ function page({ title, description, path, cover, body, active, article = false, 
       <div class="nav-links">
         <a href="${play}${path===home?"?start=1":""}"${active === "play" ? ' aria-current="page"' : ""}>Play</a>
         <a href="${journal}"${active === "devblog" ? ' aria-current="page"' : ""}>Devblog</a>
+        ${path === home ? `<div class="site-language" role="group" aria-label="Game language">
+          <button type="button" lang="en" value="en" aria-pressed="true">English</button>
+          <button type="button" lang="pt-BR" value="pt-BR" aria-pressed="false">Português (Brasil)</button>
+        </div>` : ""}
       </div>
     </nav>
   </header>
@@ -152,6 +156,51 @@ function page({ title, description, path, cover, body, active, article = false, 
 </body>
 </html>
 `;
+}
+
+function localizeLanding(html) {
+  const catalogue = JSON.parse(readFileSync(join(root, "src/content/interface-pt-BR.json"), "utf8"));
+  const available = Object.fromEntries(Object.entries(catalogue).filter(([source]) => html.includes(escape(source))));
+  const translations = JSON.stringify(available).replaceAll("<", "\\u003c");
+  const script = `<script>
+    (() => {
+      const translations = ${translations};
+      const controls = [...document.querySelectorAll(".site-language button")];
+      const text = [], attrs = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (node.parentElement?.closest("script, .site-language button")) continue;
+        const source = node.data.trim();
+        if (Object.hasOwn(translations, source)) text.push([node, node.data, source]);
+      }
+      for (const el of document.querySelectorAll("[aria-label], [alt], meta[name=description]")) {
+        for (const attr of ["aria-label", "alt", "content"]) {
+          const source = el.getAttribute(attr);
+          if (source && Object.hasOwn(translations, source)) attrs.push([el, attr, source]);
+        }
+      }
+      const storageKey = "rio-locale";
+      function use(language, persist = false) {
+        const pt = language === "pt-BR";
+        document.documentElement.lang = language;
+        for (const [node, original, source] of text) {
+          node.data = pt ? original.replace(source, () => translations[source]) : original;
+        }
+        for (const [el, attr, source] of attrs) el.setAttribute(attr, pt ? translations[source] : source);
+        for (const button of controls) button.setAttribute("aria-pressed", String(button.value === language));
+        if (persist) try { localStorage.setItem(storageKey, language); } catch {}
+      }
+      let saved;
+      try { saved = localStorage.getItem(storageKey) ?? localStorage.getItem("rio-subtitle-locale"); } catch {}
+      const languages = navigator.languages ?? [navigator.language];
+      const preferred = languages.map(language => language.toLowerCase().split("-")[0])
+        .find(language => language === "pt" || language === "en");
+      use(saved === "pt-BR" || saved === "en" ? saved : preferred === "pt" ? "pt-BR" : "en");
+      for (const button of controls) button.addEventListener("click", () => use(button.value, true));
+    })();
+  </script>`;
+  return html.replace("</body>", script + "</body>");
 }
 
 function image({ file, alt, caption }, className, lazy = false) {
@@ -187,7 +236,7 @@ for (const panel of panels) if (panel.still) files.add(panel.still);
 const latest = [...drops.map((drop) => ({ ...drop, href: dropPath(drop), cover: dropCover(drop) })),
   ...ordered.filter((post) => !post.legacyMilestone).map((post) => ({ ...post, href: fullPost(post) }))].slice(0, 3);
 
-writePage("index.html", page({
+writePage("index.html", localizeLanding(page({
   title: "DegenCity Rio",
   description: "An original browser crime game set in Rio. Steal cars, run jobs for the street and lose the police, from Lapa to Copacabana.",
   path: home,
@@ -215,9 +264,9 @@ writePage("index.html", page({
       <ul>${latest.map((post) => `
         <li><a href="${post.href}">
           ${post.cover ? `<img src="${media(post.cover.file)}" alt="" loading="lazy">` : ""}
-          <span>${escape(post.topic)}</span><b>${escape(post.title)}</b></a></li>`).join("")}</ul>
+          <span>${escape(post.topic)}</span><b lang="en">${escape(post.title)}</b></a></li>`).join("")}</ul>
     </section>`,
-}));
+})));
 
 writePage("devblog/index.html", page({
   title: "Devblog · DegenCity Rio",

@@ -1,3 +1,4 @@
+import {localizeMarkup,setUiText} from "./ui-text";
 // The car shop: a panel over the game (opened by the `carshop` QA code) that renders a procedural car on a small
 // turntable and lets the player pick the model, its wheels, accessories, tail-lamp colour and paint — each with a
 // price that adds to a running total (display only, nothing is spent). "Buy & Spawn" drops the chosen model at the
@@ -64,17 +65,18 @@ export function createCarShop(hooks: CarShopHooks) {
   function draw() {
     const spec = carOf(model), avail = MODEL_INFO[model].parts, group = classOf(cls);
     if (step === "class") {
-      nameTag.textContent = "Choose a class";
+      setUiText(nameTag, "Choose a class");
       opts.innerHTML = `
         <b>CAR SHOP</b>
         <div class="crumb">Step 1 of 3 · Class</div>
         <div class="grp"><label>Class</label><div class="row pick">${CLASSES.map(c =>
           chip("class", c.id, c.label, c.id === cls, `${c.models.length} model${c.models.length > 1 ? "s" : ""}`)).join("")}</div></div>
         <small>Pick a class, then a model, then paint &amp; accessories · Esc closes</small>`;
+      localizeMarkup(opts);
       return;
     }
     if (step === "model") {
-      nameTag.textContent = `${group.label} · ${spec.name}`;
+      setUiText(nameTag, `${group.label} · ${spec.name}`);
       opts.innerHTML = `
         <b>CAR SHOP</b>
         <button data-act="back" class="back">‹ Classes</button>
@@ -82,9 +84,10 @@ export function createCarShop(hooks: CarShopHooks) {
         <div class="grp"><label>Model</label><div class="row pick">${group.models.map(m =>
           chip("model", m, carOf(m).name, m === model, reais(MODEL_INFO[m].basePrice))).join("")}</div></div>
         <small>Choose a model to customise it · Esc closes</small>`;
+      localizeMarkup(opts);
       return;
     }
-    nameTag.textContent = `${spec.name} · ${spec.cls}`;
+    setUiText(nameTag, `${spec.name} · ${spec.cls}`);
     opts.innerHTML = `
       <b>CAR SHOP</b>
       <button data-act="back" class="back">‹ ${group.label} models</button>
@@ -100,6 +103,7 @@ export function createCarShop(hooks: CarShopHooks) {
       <div class="total"><span>Total</span><b>${reais(price())}</b></div>
       <button data-act="buy" class="buy">Buy &amp; Spawn</button>
       <small>Price is a quote — nothing is charged · drag the car to spin · Esc closes</small>`;
+    localizeMarkup(opts);
   }
 
   function onClick(event: MouseEvent) {

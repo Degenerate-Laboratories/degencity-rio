@@ -18,7 +18,7 @@ let active:ReturnType<typeof createForest>|undefined;
 export function districtPlants(key:string,plants:Plant[]|null){active?.setExtra(key,plants);return !!active;}
 export const forestActive=()=>!!active;
 
-export function createForest(scene:T.Scene,renderer:T.WebGPURenderer){
+export function createForest(scene:T.Scene,renderer:T.WebGPURenderer,reach=REACH){
   const group=new T.Group();group.name="Botanical forest and street trees";scene.add(group);
   const botany=createBotany(group,renderer),ctrl=new AbortController();
   // Woodland seeds on a 32 m grid: x, z, radius², ground height.
@@ -74,16 +74,17 @@ export function createForest(scene:T.Scene,renderer:T.WebGPURenderer){
     for(const [x,z,r] of hillsideTrees)seed(x+o.x,z+o.z,Math.max(8,r+2),0);
     ready=true;home="";
   })().catch(e=>{if(!ctrl.signal.aborted)console.warn("Forest unavailable",e);});
-  botanyReach.value=REACH;
+  botanyReach.value=reach;
   return {group,
+    setReach(value:number){if(reach===value)return;reach=value;botanyReach.value=value;home="";},
     setExtra(key:string,plants:Plant[]|null){if(plants?.length)extras.set(key,plants);else extras.delete(key);changes++;},
     update(camera:T.Camera,dt:number){
       frame++;
       const p=camera.position,cx=Math.floor(p.x/CELL),cz=Math.floor(p.z/CELL),here=cx+","+cz;
       if(ready && here!==home){
-        home=here;wanted=[];const n=Math.ceil(REACH/CELL);
+        home=here;wanted=[];const n=Math.ceil(reach/CELL);
         for(let z=cz-n;z<=cz+n;z++)for(let x=cx-n;x<=cx+n;x++)
-          if(Math.hypot(x-cx,z-cz)*CELL<REACH && woodedCells.has(x+","+z))wanted.push({key:x+","+z,x,z});
+          if(Math.hypot(x-cx,z-cz)*CELL<reach && woodedCells.has(x+","+z))wanted.push({key:x+","+z,x,z});
         wanted.sort((a,b)=>(a.x-cx)**2+(a.z-cz)**2-(b.x-cx)**2-(b.z-cz)**2);
         const keep=new Set(wanted.map(c=>c.key));
         for(const key of cells.keys())if(!keep.has(key)){if(cells.get(key))changes++;cells.delete(key);}
@@ -111,4 +112,4 @@ export function createForest(scene:T.Scene,renderer:T.WebGPURenderer){
   };
 }
 /** Start the botanical forest for this session. Districts created afterwards hand it their trees. */
-export function startForest(scene:T.Scene,renderer:T.WebGPURenderer){return active=createForest(scene,renderer);}
+export function startForest(scene:T.Scene,renderer:T.WebGPURenderer,reach:number){return active=createForest(scene,renderer,reach);}

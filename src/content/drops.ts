@@ -30,6 +30,28 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'english-and-portuguese', date: '2026-12-06', status: 'draft', order: 35, topic: 'Interface',
+    title: 'Play in English or Brazilian Portuguese',
+    hook: 'Choose the game’s language from two buttons at the top of the landing screen. The choice carries into Léo’s phone, the mission prompts and the endings.',
+    image: { file: 'santa-marta-balcony-call.jpg', alt: 'Léo answers Luana’s call from the Santa Marta balcony.' },
+    stack: ['Pioneer', 'TypeScript', 'Web Audio'],
+    how: ['The interface and subtitles have bundled catalogues. The game renders the selected language while the recordings follow their original cues. In Chrome, the same language carried from the site into the game and survived a reload.'],
+    broke: ['The first selector sat among the smaller options and only changed subtitles. The new controls sit above the fold on desktop and phone widths and also switch the interface.'],
+    links: [{ label: 'Play the campaign', href: '/play/' }],
+    thread: [],
+  },
+  {
+    id: 'measuring-the-campaign', date: '2026-12-06', status: 'draft', order: 34, topic: 'Performance',
+    title: 'Measuring the campaign on lower-end hardware',
+    hook: 'The campaign now reports frame timings from degencity.ai. A MacBook Neo on AC power is our minimum hardware target.',
+    image: { file: 'santa-marta-balcony-call.jpg', alt: 'Léo answers Luana’s call above the rooftops of Santa Marta.' },
+    stack: ['Three.js', 'Cloudflare Workers', 'Analytics Engine'],
+    how: ['After Play, the browser sends periodic summaries of frame times, the renderer and render size without a player ID. Chrome sent a report successfully over WebGL 2, then reloaded and played from the local cache after we disconnected.'],
+    broke: ['The Combat Gym reported frame timings, but the campaign only displayed a local readout. We added a campaign endpoint and a short notice on the title screen. The first MacBook Neo measurement still needs to be recorded on the device.'],
+    links: [{ label: 'Play the campaign', href: '/play/' }],
+    thread: [],
+  },
+  {
     id: 'farofa-comes-home', date: '2026-12-04', status: 'draft', order: 33, topic: 'Campaign',
     title: 'Farofa comes home',
     hook: 'Léo counts ten bundles on his motorcycle seat. By nightfall Luana is at Tomé’s pool and the dog is back on the Santa Marta balcony.',
@@ -982,18 +1004,21 @@ export const drops: Drop[] = [
     play: { label: 'Open the campaign', href: '/play/' },
     stack: ['Playwright', 'Chrome', 'localStorage'],
     how: [
-      'Cheats are a tab in the pause menu. Press M, open Cheats, and click a code or type one. We use cop5 for helicopter boarding and end2 for The Chair. The playtest code starts at dawn in a test save for this tab. Use back0 to return to your regular campaign.',
+      'Cheats are a tab in the pause menu. Press M, open Cheats, and click a code or type one. We use cop5 for helicopter boarding. Ending shortcuts are entered by hand after their listing in the menu gave away story details. The playtest code starts at dawn in a test save for this tab. Use back0 to return to your regular campaign.',
       'Space can answer a call, advance a line, travel to the objective or do the next step. Choices still wait for a click. V marks the current step working. Z marks it broken and opens its note. Open M → Quest progression for the checklist of scenes, missions, clues and endings. You can replay a row or copy the report, and the marks survive a reload.',
       'Our 3 December headless Chrome walks saved a still at each step. The police, both rival, ransom and deadline runs reached their results menus with no page errors. We used Space to assist the runs and moved the clock forward for the deadline check.',
+      'On 6 December we walked up to Alto da Coruja, lured out the two Corujas, and retreated down the road. We tried again and let them catch Léo. The cut took him from the gate to the hospital. After disconnecting Chrome and reloading, the installed game replayed the cut and returned him to the street with his lead, cash and bandage saved. A failed video request showed the caption and reached the same checkpoint.',
     ],
     broke: [
       'Space cleared the compound while we were still waiting at the gate. That skipped three police steps. The fight shortcut now waits for the assault or ambush to start, and the next police walk reached the gate, yard and Tomé steps.',
       'The first Copy report button lost its report when the note field lost focus and redrew the panel. We made checklist marks redraw just their own row.',
+      'The first drag take left a gap between the Corujas and Léo’s wrists. We moved their hands onto his wrists and captured the gateway shot again.',
+      'Léo also twisted sideways on the hospital cot and on the motorcycle. Both poses inherited the same turned hips from an old sitting animation. We fitted the cot, saddle and grips to the cast’s rigs, then took another pass through the hospital shot and rode the opening with both drivers.',
     ],
     links: [{ label: 'How we staged the five endings', href: '/devblog/five-endings-in-the-city/' }],
     thread: [
       { text: `To test our campaign, playtest starts at dawn in a separate save. Space does the next step, V marks it working, and Z marks it broken with a note on the map’s Quest progression checklist. ${site}/devblog/walking-five-endings/ #opengamejam`, media: 'playtest-helicopter-checkpoint.jpg' },
-      { text: `Jump codes get us to one checkpoint at a time. Try cop5 for the helicopter boarding or end2 for The Chair. Cheats are a tab in the pause menu now. Press M, open Cheats and pick a code.` },
+      { text: `Jump codes get us to one checkpoint at a time. Try cop5 for the helicopter boarding. Cheats are a tab in the pause menu now. Press M, open Cheats and pick a code.` },
       { text: `Our first fight shortcut cleared the yard before the convoy reached the gate. It now waits for the assault to start. Our 3 December headless Chrome walks took a still per step and reached all five results menus with no page errors.` },
     ],
   },

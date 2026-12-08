@@ -1,17 +1,87 @@
+import {localizeMarkup,setUiText} from "./ui-text";
+import {onLocaleChange} from "./locale";
 import type * as T from "three/webgpu";
 import {defaultMusicVolume} from "./music";
 import {castDetail} from "./cast-person";
-import {advancedWater,setAdvancedWater} from "./settings";
+import {advancedWater,copaLab,quality,rendererChoice,setAdvancedWater,setQuality,setRendererChoice,type Preset,type RendererChoice} from "./settings";
 
 // In-game graphics panel: live quality knobs for experimenting, kept in this browser. It stays open over the running
 // game (no pause) so each change is seen at once, with a frame-time readout. Opened from the HUD button or G.
 type Post = {setScale(s:number):void;setAO(on:boolean):void;setBloomPasses(on:boolean):void;taau:{frameWeight:{value:number}}};
 const KEY="rio-graphics";
-const defaults={pixelRatio:1.5,scale:1,taa:.06,ao:true,bloom:true,people:24,range:38,aniso:false,music:defaultMusicVolume};
+const defaults={pixelRatio:1.5,scale:1,taa:.06,ao:true,bloom:true,people:24,range:38,forestReach:1500,aniso:false,shadows:true,adaptive:false,music:defaultMusicVolume};
 type Settings=typeof defaults;
-function load():Settings{try{return {...defaults,...JSON.parse(localStorage.getItem(KEY)??"{}")};}catch{return {...defaults};}}
+const presets = {
+  low: {...defaults,pixelRatio:.75,scale:.65,ao:false,bloom:false,shadows:false,people:4,range:20,forestReach:650},
+  medium: {...defaults,pixelRatio:1,scale:.85,ao:false,people:12,range:28,forestReach:1000},
+  high: defaults,
+};
 
-export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void,setMusicVolume:(value:number)=>void){
+const cores=navigator.hardwareConcurrency;
+const memory=(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
+const recommended:Preset=!cores||cores<=4||(memory!==undefined&&memory<=4)?"low":
+  cores>=12&&memory!==undefined&&memory>=8?"high":"medium";
+const presetNames={low:"Low",medium:"Medium",high:"High"};
+let livePreset:((preset:Preset)=>void)|undefined;
+function load():Settings{
+  if(copaLab)return {...presets.low};
+  try{return {...presets[recommended],...JSON.parse(localStorage.getItem(KEY)??"{}")};}
+  catch{return {...presets[recommended]};}
+}
+export function initialGraphics(){return load();}
+function savePreset(preset:Preset){
+  const settings={...presets[preset],music:load().music};
+  setQuality(preset);
+  try{if(!copaLab)localStorage.setItem(KEY,JSON.stringify(settings));}catch{/* Live settings still work. */}
+}
+/** First start: nothing loads until a preset is picked, because Low changes how the renderer is built. */
+export function chooseGraphics():Promise<void>{
+  // ponytail: automated checks (webdriver) skip the dialog and keep the hardware recommendation.
+  if(copaLab||quality||navigator.webdriver)return Promise.resolve();
+  const dialog=document.createElement("dialog");
+  dialog.id="graphics-choice";dialog.setAttribute("aria-labelledby","graphics-choice-title");
+  dialog.innerHTML=`<h2 id="graphics-choice-title">Choose your graphics</h2><p>Recommended graphics: ${presetNames[recommended]}</p>`+
+    ([["low","Fastest. For older computers and laptops."],["medium","Balanced detail and speed."],["high","Full detail. For gaming computers."]] as const)
+      .map(([k,note])=>`<button type="button" value="${k}"${k===recommended?" autofocus":""}><strong>${presetNames[k]}</strong> <span>${note}</span></button>`).join("");
+  document.body.append(dialog);localizeMarkup(dialog);
+  return new Promise(done=>{
+    dialog.onclick=e=>{
+      const preset=(e.target as HTMLElement).closest("button")?.value as Preset|undefined;
+      if(!preset)return;
+      savePreset(preset);dialog.remove();
+      if(preset==="low"&&advancedWater){setAdvancedWater(false);return;}
+      done();
+    };
+    dialog.oncancel=e=>e.preventDefault();
+    dialog.onclose=()=>{if(dialog.isConnected)dialog.showModal();};
+    dialog.showModal();
+  });
+}
+export function setupGraphicsPresets(){
+  for(const rendererSelect of document.querySelectorAll<HTMLSelectElement>("[data-renderer-choice]")){
+    rendererSelect.value=copaLab?"webgl2":rendererChoice();
+    rendererSelect.disabled=copaLab;
+    rendererSelect.onchange=()=>setRendererChoice(rendererSelect.value as RendererChoice);
+  }
+  const hint=document.getElementById("graphics-recommendation");
+  if(hint)setUiText(hint,`Recommended graphics: ${presetNames[recommended]}`);
+  for(const select of document.querySelectorAll<HTMLSelectElement>("[data-graphics-preset]")){
+    select.value=quality??recommended;
+    select.onchange=()=>{
+      const preset=select.value as Preset;
+      if(!Object.hasOwn(presets,preset))return;
+      const wasLow=quality==="low";
+      savePreset(preset);
+      if(preset==="low"&&advancedWater){setAdvancedWater(false);return;}
+      if(!copaLab&&wasLow!==(preset==="low")){location.reload();return;}
+      livePreset?.(preset);
+      for(const other of document.querySelectorAll<HTMLSelectElement>("[data-graphics-preset]"))other.value=preset;
+    };
+  }
+}
+
+
+export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void,setMusicVolume:(value:number)=>void,setForestReach:(value:number)=>void){
   const s=load(),panel=document.createElement("div"),fps=document.createElement("p");
   panel.id="graphics";panel.hidden=true;panel.setAttribute("role","region");panel.setAttribute("aria-label","Settings");
   const native=Math.max(1,devicePixelRatio);
@@ -22,44 +92,52 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
     ["taa","Temporal AA response (higher = sharper, more shimmer)",.03,.4,.01,!post],
     ["people","Full-detail people",0,128,4],
     ["range","Full-detail people range (m)",15,150,5],
+    ["forestReach","Forest draw distance (m)",400,1500,50],
   ];
-  const checks:[keyof Settings,string,boolean?][]=[["ao","Ambient occlusion",!post],["bloom","Bloom",!post],["aniso","Sharp textures at angles (16× anisotropic)"]];
+  const checks:[keyof Settings,string,boolean?][]=[["shadows","Dynamic shadows"],["adaptive","Adaptive resolution"],["ao","Ambient occlusion",!post],["bloom","Bloom",!post],["aniso","Sharp textures at angles (16× anisotropic)"]];
   panel.innerHTML=`<header><strong>Settings</strong><button type="button" data-act="reset">Defaults</button><button type="button" data-act="close">Close</button></header>`+
     `<label><input type=checkbox data-act="water" ${advancedWater?"checked":""}> Advanced water: FFT ocean, breakers, underwater, TAA post chain (reloads)</label>`+
     rows.map(([k,label,min,max,step,off])=>`<label for="settings-${k}"${off?" class=off":""}>${label} <output></output><input id="settings-${k}" type=range data-k=${k} min=${min} max=${max} step=${step} ${off?"disabled":""}></label>`).join("")+
     checks.map(([k,label,off])=>`<label${off?" class=off":""}><input type=checkbox data-k=${k} ${off?"disabled":""}> ${label}</label>`).join("")+
     `<p class=note>People models ship as baked LOD2 meshes with 512 px textures; the sliders above only choose how many get the rigged model instead of the distance figure.${post?"":" Turn on advanced water above to use the greyed-out knobs."}</p>`;
-  const cheats=document.createElement("button");cheats.textContent="Cheat codes";cheats.onclick=()=>{toggle(false);openCheats();};
+  const cheats=document.createElement("button");setUiText(cheats, "Cheat codes");cheats.onclick=()=>{toggle(false);openCheats();};
   panel.append(cheats,fps);document.body.append(panel);
+  localizeMarkup(panel);
+  onLocaleChange(()=>localizeMarkup(panel));
   const inputs=[...panel.querySelectorAll<HTMLInputElement>("input")];
 
   let maxAniso=1,anisoTimer=0;
   function sharpen(){
     // ponytail: rescans the scene every 4 s so streamed-in textures pick it up; a texture-load hook if this shows in a profile.
     scene.traverse(o=>{const m=(o as T.Mesh).material;for(const mat of Array.isArray(m)?m:m?[m]:[])for(const v of Object.values(mat)){
-      const t=v as T.Texture;if(t?.isTexture && t.anisotropy!==maxAniso){t.anisotropy=maxAniso;t.needsUpdate=true;}}});
+      // A texture still loading has a null image; marking it for upload makes the renderer throw.
+      const t=v as T.Texture;
+      if(t?.isTexture && t.image && t.anisotropy!==maxAniso){t.anisotropy=maxAniso;t.needsUpdate=true;}}});
   }
+  let adaptiveTime=0,adaptiveFrames=0,fastWindows=0;
   function apply(){
+    adaptiveTime=0;adaptiveFrames=0;fastWindows=0;
+    renderer.shadowMap.enabled=s.shadows;
     setMusicVolume(s.music);
     renderer.setPixelRatio(s.pixelRatio);resize();
     post?.setScale(s.scale);if(post)post.taau.frameWeight.value=s.taa;post?.setAO(s.ao);post?.setBloomPasses(s.bloom);
-    castDetail.count=s.people;castDetail.range=s.range;
+    castDetail.count=s.people;castDetail.range=s.range;setForestReach(s.forestReach);
     maxAniso=s.aniso?(renderer as unknown as {getMaxAnisotropy():number}).getMaxAnisotropy?.()??16:1;
     clearInterval(anisoTimer);sharpen();if(s.aniso)anisoTimer=window.setInterval(sharpen,4000);
     for(const i of inputs.filter(i=>i.dataset.k)){const k=i.dataset.k as keyof Settings;
       if(i.type==="checkbox")i.checked=!!s[k];else{i.value=String(s[k]);i.previousElementSibling!.textContent=String(s[k]);}}
-    try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
+    try{if(!copaLab)localStorage.setItem(KEY,JSON.stringify(s));}catch{}
   }
   panel.addEventListener("input",e=>{const i=e.target as HTMLInputElement,k=i.dataset.k as keyof Settings;
     if(i.dataset.act==="water"){setAdvancedWater(i.checked);return;}
     if(k==="music"){
       s.music=i.valueAsNumber;i.previousElementSibling!.textContent=i.value;setMusicVolume(s.music);
-      try{localStorage.setItem(KEY,JSON.stringify(s));}catch{}
+      try{if(!copaLab)localStorage.setItem(KEY,JSON.stringify(s));}catch{}
       return;
     }
     (s as Record<string,number|boolean>)[k]=i.type==="checkbox"?i.checked:Number(i.value);apply();});
   panel.addEventListener("click",e=>{const act=(e.target as HTMLElement).dataset.act;
-    if(act==="close")toggle(false);if(act==="reset"){Object.assign(s,defaults);apply();}});
+    if(act==="close")toggle(false);if(act==="reset"){Object.assign(s,presets[recommended]);apply();}});
   // Keys typed in the panel stay out of the game.
   panel.addEventListener("keydown",e=>{
     e.stopPropagation();
@@ -76,10 +154,24 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
     }else previousFocus?.focus();
   }
   window.addEventListener("keydown",e=>{if(e.code==="KeyG" && !e.repeat && !(e.target instanceof HTMLInputElement))toggle();});
+  livePreset=preset=>{Object.assign(s,{...presets[preset],music:s.music});apply();};
   apply();
   let avg=16,shown=0;
   return {toggle,
     /** Feed each frame's dt; the readout refreshes twice a second while the panel is open. */
-    frame(dt:number){avg+=(dt*1000-avg)*.05;if(!panel.hidden && (shown+=dt)>.5){shown=0;fps.textContent=`${avg.toFixed(1)} ms · ${Math.round(1000/avg)} fps · ${renderer.domElement.width}×${renderer.domElement.height} px`;}},
+    frame(dt:number){
+      if(s.adaptive&&dt<1){
+        adaptiveTime+=dt;
+        adaptiveFrames++;
+        if(adaptiveTime>=3){
+          const ms=1000*adaptiveTime/adaptiveFrames;
+          fastWindows=ms<23?fastWindows+1:0;
+          const current=renderer.getPixelRatio();
+          const ratio=ms>37?Math.max(Math.min(.5,s.pixelRatio),current-.125):fastWindows>=3?Math.min(s.pixelRatio,current+.125):current;
+          if(ratio!==current){renderer.setPixelRatio(ratio);resize();fastWindows=0;}
+          adaptiveTime=0;adaptiveFrames=0;
+        }
+      }
+      avg+=(dt*1000-avg)*.05;if(!panel.hidden && (shown+=dt)>.5){shown=0;setUiText(fps, `${cores || "?"} logical cores · ${memory === undefined ? "RAM unavailable" : memory+" GB browser estimate"} · ${avg.toFixed(1)} ms · ${Math.round(1000/avg)} fps · ${renderer.domElement.width}×${renderer.domElement.height} px`);}},
   };
 }

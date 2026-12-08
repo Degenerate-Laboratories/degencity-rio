@@ -16,6 +16,8 @@ How the owner and Claude verify the campaign together, what the 3 December walk 
 
 **Review links (dev server):** `http://127.0.0.1:4410/?review=<start id>` opens any test start (the ids in `qaCheckpoint`, e.g. `police:deal`, `rival:suv`, `money:last-run`) in a fresh playtest session. `scripts/review-link-check.mjs` checks four of them.
 
+For the complete police route, use `/?review=police` on the dev server and walk through the Posto 6 entrance to Ferraz’s counter. The [police editorial review](CUTSCENES.md#police-route-editorial-review) lists the beats to watch through the yacht ending.
+
 `node scripts/playtest-walk.mjs <url> <police|rival-kill|rival-spare|money|deadline> <out dir>` plays a route the same way and saves a still per step. Add `--watch` to let cutscene lines run at their own length.
 
 For the rival bedroom, choose **Let Tomé live** or **Raise the gun**. After Luana steps between Léo and Tomé, choose **Let Tomé live** or **Shove Luana and fire**. Space advances one line or beat and the menus wait for a click. The spare branch plays seven lines and holds for Luana to walk past Valmir before **The long table** begins.
@@ -67,6 +69,12 @@ With the dev server on 4508, run `make check-campaign-money PORT=4508`. Chrome p
 A separate motorcycle timing on the 1.94 km turn-by-turn path took 119.5 seconds from mounting to hand-in with traffic bodies disabled. A centreline driver in live traffic stalled behind a vehicle. First-time player timings across all four jobs remain open. The installed production game also resumed an accepted parcel after an offline reload and paid R$ 25,000 at the handoff.
 
 Run `make check-rival-scenes PORT=4507 ARGS=--site` for the rival checkpoint landings, motorcycle clearances, the map and Space arrivals and the night rooms. Add `--gl` to the arguments for the WebGL 2 fallback.
+
+### Capture at Alto da Coruja
+
+Start at the front approach with the hill checkpoint or ride to the gate from the map. Walk up on foot and wait facing the gate. Two Corujas approach from behind. Back down the approach to shake them, then walk back and let them catch Léo. Verify the drag, holding room and hospital wake-up. After the film, the same lead and kit should be available and Léo’s hand should be bandaged. The payment appointment remains safe to approach.
+
+`node scripts/check-ridge-capture.mjs <preview-url>` checks the front approach, retreat, the payment appointment, the film, interrupted playback, the hospital checkpoint and skip.
 
 ### Fetch at the gate
 

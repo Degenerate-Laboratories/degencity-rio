@@ -21,12 +21,12 @@ export const questGroups:{name:string;rows:Row[]}[]=[
   {name:"At dawn",rows:[
     ["dawn","Meet Nando","Léo drives or Nando takes the bars."],["crash","Inspect the cracked visor"],
     ["leads","Choose a lead","Police, Aurélio or independent work. Change leads on the phone until committed."],
-    ["ridge","Scout Alto da Coruja","Go to Rua Mário de Carvalho in Babilônia. Leave the gate or stay for Tomé’s warning."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
+    ["ridge","Scout Alto da Coruja","Approach the gate on Rua Mário de Carvalho. Watch for Corujas behind you."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
   ]},
   {name:"Evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},
   {name:"Ferraz · Police",rows:[
     ["police","Bring Ferraz the evidence"],["police:search","Pinho’s search","Give a statement or walk out and close the police lead."],
-    ["police:cell","Read the evidence hook"],["police:deal","Bastos’s deal","Hear Coronel Bastos at the bars, then accept his recorder or refuse and lose three hours."],
+    ["police:cell","Read the evidence hook"],["police:deal","Bastos’s deal","Hear Coronel Bastos at the bars, then accept his recorder or refuse and lose six hours."],
     ["march","Meet the march"],["police:listen1","Record the kiosk owners"],["police:listen2","Record the delegates"],
     ["police:phone","Ícaro’s folder","Copy the folder or leave his phone at the stage."],
     ["police:choice","Ferraz’s parcel","Frame Ícaro or warn him."],["police:report","Report to Pinho","Your evidence and choices determine whether the convoy accepts you."],

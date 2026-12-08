@@ -15,6 +15,7 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   if(!["bike","crash","briefing","routes"].includes(String(v.opening)))return;
   const s=freshCampaign();
   s.opening=v.opening!;
+  if(typeof v.runId==="string" && /^[a-z0-9-]{1,64}$/.test(v.runId))s.runId=v.runId;
   if(v.track&&["police","rival","money"].includes(v.track))s.track=v.track;
   const ending=savedEnding(v.ending);
   if(ending)s.ending=ending;

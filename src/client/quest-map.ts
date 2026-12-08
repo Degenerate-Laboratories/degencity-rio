@@ -1,3 +1,4 @@
+import {localizeMarkup,setUiText} from "./ui-text";
 import {questGroups,questStage} from "../campaign/quest-outline";
 import type {CampaignState} from "../campaign/types";
 import type {PrologueCheckpoint} from "../story/checkpoint";
@@ -10,23 +11,23 @@ export function drawQuestMap(panel:HTMLElement,state:CampaignState|undefined,cas
   let count=()=>{};
   panel.replaceChildren();
   const line=(tag:string,value:string,parent:HTMLElement=panel)=>{
-    const element=document.createElement(tag);element.textContent=value;parent.append(element);return element;
+    const element=document.createElement(tag);setUiText(element, value);parent.append(element);return element;
   };
   const currentName=questGroups.flatMap(group=>group.rows).find(([id])=>id===current)?.[1];
   line("h3",objective??currentName??"Quest progression");
   if(playtest)line("p","Playtest · Space answers the phone, cuts to the next line, then does the marked step. V marks it working, Z marks it broken and opens its note.");
-  else if(travelAssist)line("p","Space skips travel to the marked objective.");
+  else if(travelAssist)line("p","Exit your vehicle, then press Space to skip travel to the marked objective.");
   if(qaActive){
     const bar=document.createElement("p");bar.className="verify-bar";panel.append(bar);
     const total=line("b","",bar);
-    count=()=>{const {ok,bad,open}=tally();total.textContent="Checklist · "+ok+" working · "+bad+" broken · "+open+" to check";};
+    count=()=>{const {ok,bad,open}=tally();setUiText(total, "Checklist · "+ok+" working · "+bad+" broken · "+open+" to check");};
     count();
     const copy=line("button","Copy report",bar) as HTMLButtonElement;copy.type="button";
     copy.onclick=()=>{
       // The text is also left selected on the page for a browser that refuses the clipboard.
       const text=bar.querySelector("textarea")??document.createElement("textarea");
       text.readOnly=true;text.rows=8;text.value=report();bar.append(text);text.select();
-      void navigator.clipboard.writeText(text.value).then(()=>{copy.textContent="Copied · paste it to Claude";},()=>{copy.textContent="Press ⌘C · then paste it to Claude";});
+      void navigator.clipboard.writeText(text.value).then(()=>{setUiText(copy, "Copied · paste it to Claude");},()=>{setUiText(copy, "Press ⌘C · then paste it to Claude");});
     };
     const again=line("button",playtest?"Start again from the balcony":"Start a playtest from the balcony",bar) as HTMLButtonElement;again.type="button";
     again.onclick=restartPlaytest;
@@ -54,7 +55,7 @@ export function drawQuestMap(panel:HTMLElement,state:CampaignState|undefined,cas
       const visited=hasQuestEntry(id);
       if(id===current)item.setAttribute("aria-current","step");
       if(replayEnabled){
-        const button=document.createElement("button");button.textContent=title;button.type="button";
+        const button=document.createElement("button");setUiText(button, title);button.type="button";
         button.setAttribute("aria-label","Replay "+title);button.onclick=()=>replayQuest(id);item.append(button);
       }else line("strong",title,item);
       if(id===current||visited)line("small",id===current?"Current":"Visited",item);
@@ -94,4 +95,5 @@ export function drawQuestMap(panel:HTMLElement,state:CampaignState|undefined,cas
     const section=document.createElement("details");panel.append(section);line("summary","Conversations and rides",section);
     for(const [id,value] of extra)line("p",(id==="meetingRide"?"First meeting":id.replace(/^call · /,""))+" · "+value,section);
   }
+  localizeMarkup(panel);
 }

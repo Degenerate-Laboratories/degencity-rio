@@ -1,6 +1,7 @@
 import * as T from "three/webgpu";
 import {loadModel} from "../gyms/combat/assets";
 import {crowdClips} from "./crowd-clips";
+import {isSeatedClip,seatedClip} from "./seated-clip";
 
 /** Transitions: each plays once from its start and holds its last frame until the next clip takes over. */
 const once = new Set(["dive", "rise", "ducking", "hit2", "hit3", "jab", "cross", "hookL", "hookR", "upper", "upperL", "jabCross",
@@ -111,6 +112,14 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
   const {root, vrm, clips, dispose, bone, fists: fingers = []} = await loadSkin(id,signal,face);
   const mixer = new T.AnimationMixer(root);
   root.traverse(node => { if ((node as T.Mesh).isMesh) { node.castShadow = node.receiveShadow = true; node.frustumCulled = false; } });
+  function findClip(name:string){
+    let clip=clips.find(c=>c.name===name);
+    if(!clip&&vrm&&isSeatedClip(name)){
+      clip=seatedClip(vrm,name);
+      clips.push(clip);
+    }
+    return clip;
+  }
   let held: T.Object3D | undefined;
   const grip=new T.Vector3(), support=new T.Vector3(), up=new T.Vector3(), side=new T.Vector3(), basis=new T.Matrix4(), inv=new T.Quaternion();
   let gait: string | undefined, action: T.AnimationAction | undefined, playing: number | undefined, clenched = false;
@@ -128,7 +137,7 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
     /** The VRM behind the skin, for its expressions and eyes; the story passenger has none. */
     vrm,
     /** Whether the skin has a clip of this name. */
-    has: (name: string) => clips.some(c => c.name === name),
+    has: (name: string) => !!findClip(name),
     /** Whether its hands close: a skin with no finger joints at all only opens them, and so does not box. */
     clenches: fingers.length > 0,
     /** Seated: hands on a wheel or handlebars, or (table) forearms resting on a table in front. */
@@ -193,7 +202,7 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
       if (!clips.length) return;
       if (gait !== name || playing !== key) {
         playing = key;
-        let clip = clips.find(c => c.name === name) ?? clips.find(c => c.name === "idle")!;
+        let clip = findClip(name) ?? findClip("idle")!;
         const single = once.has(name);
         // The same clip again (a second jab, a second blow to the gut) plays on its twin, which can fade in from it.
         if (action?.getClip() === clip) { if (!twins.has(clip)) twins.set(clip, Object.assign(clip.clone(), {name: clip.name + "B"})); clip = twins.get(clip)!; }
@@ -209,7 +218,7 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
     get clip() { return gait; },
     /** Evaluate a film frame from its absolute time, including after scrubbing backwards. */
     poseAt(name: string, seconds: number) {
-      const clip = clips.find(c => c.name === name) ?? clips.find(c => c.name === "idle");
+      const clip = findClip(name) ?? findClip("idle");
       if (!clip) return;
       if (action?.getClip() !== clip) {
         mixer.stopAllAction();

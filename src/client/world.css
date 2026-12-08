@@ -255,3 +255,4 @@ dialog::backdrop{background:#090807b3}
 #carshop-opts .total b{color:var(--green);font-size:1.6rem}
 #carshop-opts .buy{background:var(--gold);color:var(--ink);font-size:1.15rem;box-shadow:3px 3px var(--pink)}
 #carshop-opts .buy:hover{background:var(--gold-hi)}
+.game-language { display: flex; align-items: center; gap: .5rem; }

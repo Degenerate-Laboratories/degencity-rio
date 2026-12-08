@@ -31,6 +31,10 @@ dialog.campaign-clip.out, .campaign-clip.out::backdrop { opacity: 0; transition:
 @keyframes clip-in { from { opacity: 0; } }
 .campaign-clip video { width: 100%; height: 100%; object-fit: contain; }
 .campaign-clip p { font: 500 clamp(18px, 2.6vw, 30px)/1.4 var(--body); letter-spacing: .06em; max-width: min(46rem,88vw); text-align: center; }
+.campaign-clip-caption { position:absolute; bottom:max(6%,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:min(86%,48rem); padding:.38em .7em; color:#fff; background:#111d; border-radius:.18em;
+  text-align:center; font:600 clamp(15px,2vw,23px)/1.35 var(--body); pointer-events:none; }
+
 
 .ef-fade { position:absolute; inset:0; pointer-events:none; background:#000; opacity:0; }
 .ending-film:is([data-ending="deadline"],[data-ending="ransom"]) .ef-card { inset:43% 0 auto; text-align:center; background:transparent; font-family:var(--body); }

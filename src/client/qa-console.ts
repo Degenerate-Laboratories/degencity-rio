@@ -1,3 +1,4 @@
+import {setUiText} from "./ui-text";
 import hashes from "./qa-console-hashes.json";
 import {qaCheckpoint,qaScenes} from "../campaign/qa-checkpoints";
 import {questEntry,resetQuestHistory,rewindEntries} from "./quest-replay";
@@ -103,8 +104,15 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object,
   const normalized=code.trim().toUpperCase().replace(/\s+/g," ").replace(/^([A-Z]+)[\s-]+(\d{1,2})$/, "$1$2");
   const bytes=new TextEncoder().encode(normalized);
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
-  const id=(hashes as Record<string,string>)[digest];
+  let id=(hashes as Record<string,string>)[digest];
   if(!id)return false;
+  window.dispatchEvent(new Event("rio-cheat")); // any code in a ranked save unranks it
+  if(id==="finale"){
+    const track=(snapshot() as {campaign?:{track?:string}}).campaign?.track;
+    const finale=({police:"police:convoy",rival:"assault",money:"money:meeting"} as Record<string,string>)[track??""];
+    if(!finale)throw new Error("Press Play and choose a lead, then enter this code.");
+    id=finale;
+  }
   if(id==="helicopter"){
     if(!await fly())throw new Error("Press Play, then enter the helicopter code.");
     try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
@@ -116,9 +124,8 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object,
     try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
     return true;
   }
-  if(id.startsWith("action:")){
-    // A live in-world sound or effect fired on demand (no save change), e.g. the distant night gunfire.
-    if(!action||!action(id.slice(7)))throw new Error("Press Play, then enter this code.");
+  if(id.startsWith("action:")||id.startsWith("weapon:")){
+    if(!action?.(id.startsWith("action:")?id.slice(7):id))throw new Error("Press Play, then enter this code.");
     try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
     return true;
   }
@@ -134,14 +141,14 @@ async function command(code:string,fly:()=>Promise<boolean>,snapshot:()=>object,
   else{
     const old=JSON.parse(sessionStorage.getItem(QA_SAVE)??"null")??undefined;
     const next=qaCheckpoint(id,old);if(!next)return false;
-    pending={save:next,keepHistory:id==="cash"||id==="late"||id.startsWith("weapon:")};
+    pending={save:next,keepHistory:id==="cash"||id==="late"};
   }
   try {localStorage.setItem(historyKey,JSON.stringify([...new Set([normalized,...usedCodes()])]));} catch {}
   go(pending);
   return true;
 }
 function go(pending:object){
-  // Inside a test session a campaign jump, a mode, cash, the clock or a weapon happens at once. Entering the test
+  // Inside a test session a campaign jump, a mode, cash or the clock happens at once. Entering the test
   // session, leaving it and prologue scenes still reload: the save slot and the screenplay are chosen at load.
   const next=pending as {exit?:boolean;modes?:TestModes;save?:{prologue?:unknown;campaign?:unknown}};
   if(qaActive&&!visitSave&&!next.exit&&!next.save?.prologue&&applyNow){
@@ -168,13 +175,13 @@ export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<bo
   }
   const dialog=document.createElement("dialog");dialog.className="campaign-phone";dialog.setAttribute("aria-label","QA console");
   const form=document.createElement("form"),title=document.createElement("h2"),field=document.createElement("input"),result=document.createElement("p"),go=document.createElement("button");
-  title.textContent="QA console";field.type="text";field.spellcheck=false;field.autocomplete="off";field.setAttribute("aria-label","Test code");
-  result.setAttribute("role","status");go.textContent="Run code";go.className="primary-action";form.append(title,field,go,result);dialog.append(form);document.body.append(dialog);
+  setUiText(title, "QA console");field.type="text";field.spellcheck=false;field.autocomplete="off";field.setAttribute("aria-label","Test code");
+  result.setAttribute("role","status");setUiText(go, "Run code");go.className="primary-action";form.append(title,field,go,result);dialog.append(form);document.body.append(dialog);
   dialog.addEventListener("close",close);
   form.addEventListener("submit",async event=>{
     event.preventDefault();go.disabled=true;
-    try{if(await command(field.value,fly,snapshot,spawn,action)){dialog.close();return;}result.textContent="Code not recognized.";}
-    catch(error){result.textContent=error instanceof Error&&error.message.startsWith("Press Play")?error.message:"Local test codes require HTTPS or localhost and browser storage.";}
+    try{if(await command(field.value,fly,snapshot,spawn,action)){dialog.close();return;}setUiText(result, "Code not recognized.");}
+    catch(error){setUiText(result, error instanceof Error&&error.message.startsWith("Press Play")?error.message:"Local test codes require HTTPS or localhost and browser storage.");}
     finally{go.disabled=false;field.select();}
   });
   function show(){
@@ -184,7 +191,7 @@ export function installQAConsole(open:()=>void,close:()=>void,fly:()=>Promise<bo
   dialog.append(history);
   const codes=usedCodes();
   if(codes.length){
-    const heading=document.createElement("h3");heading.textContent="Used codes";history.append(heading);
+    const heading=document.createElement("h3");setUiText(heading, "Used codes");history.append(heading);
     for(const code of codes){
       const button=document.createElement("button");button.type="button";button.textContent=code;
       button.onclick=()=>{field.value=code;form.requestSubmit();};history.append(button);

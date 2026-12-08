@@ -1,3 +1,4 @@
+import {setUiText} from "../client/ui-text";
 // The column's run from Leme up Morro da Babilônia to the compound gate, fought from the helicopter door.
 // Coruja crews hold the corners: riflemen fire on the helicopter, and men with rocket launchers work on the tank.
 // Residents are in the same lanes. Léo loses the run if the tank burns or if he hits too many residents.
@@ -257,7 +258,7 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
   const hud=document.createElement("div");hud.className="raid-run";hud.hidden=true;
   const tankLabel=document.createElement("span"),tankMeter=document.createElement("meter"),homes=document.createElement("span");
   tankMeter.min=0;tankMeter.max=100;tankMeter.low=30;tankMeter.high=60;tankMeter.optimum=100;tankMeter.setAttribute("aria-label","Tank armour");
-  tankLabel.textContent="Tank";hud.append(tankLabel,tankMeter,homes);document.body.append(hud);
+  setUiText(tankLabel, "Tank");hud.append(tankLabel,tankMeter,homes);document.body.append(hud);
   let live=0,launchers=0;
   /** `m` is how far the tank's nose has come; `eye` is the door gun. `dt` is 0 while a scene holds the column. */
   function update(dt:number,m:number,eye:Point3,frame:number){
@@ -369,7 +370,7 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
     if(fighting&&m>t.firstContact-60&&(cannon-=dt)<=0)cannon=shell(m)?pick(3.2,5.2):.8;
     hud.hidden=false;
     tankMeter.value=armour();
-    homes.textContent="Residents hit "+hurt+" / "+t.residents+(launchers?"  ·  "+launchers+" launcher"+(launchers>1?"s":"")+" up":"");
+    setUiText(homes, "Residents hit "+hurt+" / "+t.residents+(launchers?"  ·  "+launchers+" launcher"+(launchers>1?"s":"")+" up":""));
     hud.dataset.state=launchers?"rockets":armour()<=30?"low":"";
   }
   /** A round from the door gun landed at `at`. */

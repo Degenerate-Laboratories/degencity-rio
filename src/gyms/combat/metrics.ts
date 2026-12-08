@@ -60,13 +60,13 @@ interface FrameSample {
   stains: number;
 }
 
-function distribution(values: number[]) {
+export function distribution(values: number[]) {
   values.sort((a, b) => a - b);
   const at = (p: number) => round(values[Math.min(values.length - 1, Math.floor(values.length * p))] ?? 0);
   return { p50: at(0.5), p95: at(0.95), p99: at(0.99), max: at(1) };
 }
 
-function drawHistory(context: CanvasRenderingContext2D, frames: FrameSample[], gpu: { at: number; ms: number }[], now: number) {
+export function drawHistory(context: CanvasRenderingContext2D, frames: Pick<FrameSample, "at" | "frame" | "cpu">[], gpu: { at: number; ms: number }[], now: number) {
   const { width, height } = context.canvas;
   const left = 35, top = 8, bottom = height - 7;
   const peak = Math.max(33.4, ...frames.map(f => Math.max(f.frame, f.cpu)), ...gpu.map(g => g.ms));

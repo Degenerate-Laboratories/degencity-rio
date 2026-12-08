@@ -2,10 +2,11 @@ import type {GallerySave} from "./story-stages";
 import {compoundLocation} from "./place-names";
 import {questStage,endingNames as endingTitles} from "./quest-outline";
 import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRoute, Place, Track } from "./types";
-import {ridgeWarning} from "./ridge-warning";
+import {leaveHospital,ridgeCaptions,ridgeFallback,ridgeFilm,ridgeWarning} from "./ridge-warning";
 import {nandoChat,openingRide,rideCall} from "./opening-ride";
 import {compoundGate} from "./coruja-set";
 import {deadlineWorld} from "./deadline-world";
+import {runClock} from "./run-clock";
 import {playEndingFilm,type WorldStage} from "./ending-film";
 import {playClip} from "./clip";
 import {campaignCalls,type PhoneCall} from "./calls";
@@ -41,6 +42,7 @@ export function startCampaign(h:Hooks) {
   type Line={who:string;text:string;channel?:RadioChannel;run?:undefined}|{run:(done:()=>void)=>void};
   const queued:Line[]=[...(h.current().raidRadio??[])],phoneLines:Line[]=[];
   let spoken:Line|undefined;
+  let disposed=false;
   let holding=false,closeClip:(()=>void)|undefined; // a cue in progress, and the clip on screen
   let recordingCall=false,waitingReply=false,reactingToRansom=false;
   const calls=campaignCalls({state:()=>h.current(),save:h.write,sound:()=>!!h.soundEnabled?.(),describe:scriptedCall,
@@ -96,7 +98,7 @@ export function startCampaign(h:Hooks) {
     },
     finish(ending){
       if(state().ending)return;
-      logDecision(state(),"film:"+ending,"Reached in play");state().ending=ending;pendingHold=undefined;calls.interrupt();queued.length=0;phoneLines.length=0;talking=0;
+      logDecision(state(),"film:"+ending,"Reached in play");state().ending=ending;if(state().steps.runStart)state().steps.runSeconds=(Date.now()-state().steps.runStart)/1000;pendingHold=undefined;calls.interrupt();queued.length=0;phoneLines.length=0;talking=0;
       h.caption("","");h.endShot?.();
       h.write();showEnding(!!state().steps.poolOutcome);
     },
@@ -118,7 +120,7 @@ export function startCampaign(h:Hooks) {
         }}]:[]),
         ...(h.openProgress?[{label:"Quest progression",pick(){close();h.openProgress!();}}]:[]),
         {label:"Start again at dawn",pick(){close();h.restart(ending==="deadline");}},
-      ]);
+      ], state().steps.runSeconds!==undefined?`Run time · ${runClock(state().steps.runSeconds!)}${state().flags.cheated?"* · cheats used":""}`:undefined);
     }
     function watch(afterPool=false){
       h.closePhone();h.pause(true);
@@ -326,10 +328,30 @@ export function startCampaign(h:Hooks) {
     else show("What do you do?",items.map(a=>({label:a.label,pick(){close();useAction(a);}})));
     return true;
   }
+  function showRidgeCapture(){
+    if(closeClip)return;
+    calls.interrupt();queued.length=0;phoneLines.length=0;talking=0;holding=false;spoken=undefined;
+    pendingHold=undefined;h.caption("","");h.closePhone();h.pause(true);
+    closeClip=playClip(ridgeFilm,ridgeFallback,{
+      muted:h.soundEnabled?.()===false,captions:ridgeCaptions,
+      onDone(){
+        closeClip=undefined;
+        if(disposed)return;
+        leaveHospital(ctx);
+        h.pause(false);
+      },
+    });
+  }
+  const runTimer=document.getElementById("run-timer")??document.body.appendChild(Object.assign(document.createElement("div"),{id:"run-timer",hidden:true}));
+  runTimer.style.cssText="position:fixed;top:8px;left:50%;transform:translateX(-50%);font:600 15px ui-monospace,monospace;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5";
   function update(dt:number,elapsed=dt){
+    const run=state(),start=run.steps.runStart;
+    runTimer.hidden=!start||!!run.ending;
+    if(!runTimer.hidden)runTimer.textContent=runClock((Date.now()-start!)/1000)+(run.flags.cheated?"*":"");
     if(h.quiet())return;
     const s=state();
     if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
+    if(s.flags.ridgeCaptured){showRidgeCapture();return;}
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
       if(talking>0){
@@ -374,7 +396,7 @@ export function startCampaign(h:Hooks) {
     if(s.flags.courierRide){ctx.finish("deadline");return;}
     s.minutes=Math.min(deadline,s.minutes+elapsed);
     if(s.minutes>=deadline&&!s.flags.ransomPaid&&!s.flags.ridgeCommitted){ctx.finish("deadline");return;}
-    if(warning.update(ctx,dt))return;
+    if(warning.update(ctx,dt)){showRidgeCapture();return;}
     if(!s.flags.nandoRang&&s.opening==="bike"){
       s.flags.nandoRang=true;note("Nando · dawn","Meet Nando at the motorcycle. The visor is at the first bend on Oswaldo Seabra.");
       calls.schedule("dawn");
@@ -436,7 +458,7 @@ export function startCampaign(h:Hooks) {
     if(menu.open||!scenePending())return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {get inCall(){return calls.busy;},ctx,update,phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {get inCall(){return calls.busy;},ctx,update,phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get playingClip(){return !!closeClip;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       const day=s.minutes+372>=1440?2:1;
@@ -454,6 +476,6 @@ export function startCampaign(h:Hooks) {
       const deck=gondola.heightAt(x,z);if(deck!==undefined)return deck;
       for(const s of systems){const y=s.heightAt?.(x,z,from);if(y!==undefined)return y;}
     },
-    dispose(){closeFilm?.();closeFilm=undefined;closeClip?.();h.caption("","");gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
+    dispose(){disposed=true;closeFilm?.();closeFilm=undefined;closeClip?.();h.caption("","");gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
   };
 }

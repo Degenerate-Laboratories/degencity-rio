@@ -36,7 +36,8 @@ import type {CampaignState} from "../campaign/types";
 import {QA_SAVE,qaActive,visitSave} from "./qa-console";
 import {readPrologue, type PrologueCheckpoint} from "../story/checkpoint";
 import {readSaveSlot, writeSaveSlot} from "./save-storage";
-const SAVE = "rio-save";
+import {copaLab} from "./settings";
+const SAVE = copaLab ? "rio-copa-museum" : "rio-save";
 export type Kit = { id: string; ammo: number; reserve: number }[];
 /** E11 job progress (jobs.ts): jobs done and the one in hand. */
 export type Work = { done: string[]; job?: { id: string; step: "need" | "task" | "back"; bag: string[] } };
@@ -46,7 +47,7 @@ export const save = {
   seenEndings: [] as Ending[],
   prologue: undefined as PrologueCheckpoint | undefined,
   /** Read the save (or another tab's newer one, as `raw`). Anything malformed is dropped, not trusted. */
-  load(raw = visitSave?JSON.stringify(visitSave()):readSaveSlot(qaActive ? QA_SAVE : SAVE, qaActive)) {
+  load(raw = visitSave?JSON.stringify(visitSave()):readSaveSlot(qaActive ? QA_SAVE : SAVE, qaActive||copaLab)) {
     let s: { seenEndings?:unknown; campaign?:unknown; prologue?:unknown; key?: unknown; cash?: unknown; kit?: unknown; stars?: unknown; look?: unknown; work?: { done?: unknown; job?: { id?: unknown; step?: unknown; bag?: unknown } } } = {};
     try { s = JSON.parse(raw ?? "{}") ?? {}; } catch { /* a broken save starts again */ }
     this.key = typeof s.key === "string" ? s.key : this.key || Math.random().toString(36).slice(2, 10);
@@ -72,7 +73,7 @@ export const save = {
       rememberQuest(questStage(this.campaign,wallet.cash,this.prologue?.scene),data);
       recordChoices(this.campaign?.decisions);
     }
-    return writeSaveSlot(qaActive ? QA_SAVE : SAVE, data, qaActive);
+    return writeSaveSlot(qaActive ? QA_SAVE : SAVE, data, qaActive||copaLab);
   },
 };
 

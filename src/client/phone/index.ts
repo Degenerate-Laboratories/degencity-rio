@@ -9,6 +9,8 @@ import {people,answer,noteContact,type Person} from "./contacts";
 import {addPhoneText,collectStory,metres,phoneSave,phoneTime} from "./inbox";
 import {button,element,icon} from "./dom";
 import {buildRota,refreshRota} from "./rota";
+import {onLocaleChange} from "../locale";
+import {localizeMarkup,setUiText,uiText} from "../ui-text";
 import "./phone.css";
 
 export type Service={name:string;role:string;at?:Place;freeRoamOnly?:boolean;call():[pt:string,en:string]};
@@ -18,6 +20,7 @@ type Hooks={
   active(on:boolean):void; openMap():void; openCheats?():void;
   sound():boolean; toggleSound():void; weather():{hour:number;weather:Weather;auto:boolean};
   setWeather(value:Weather|"auto"):void; setHour(hour:number):void; caption(text:string,en?:string):number;
+  isCaptionCurrent(text:string):boolean;
 };
 type Page="home"|"messages"|"thread"|"contacts"|"contact"|"rota"|"weather"|"call";
 type Contact={name:string;role:string;color:string;at?:Place;person?:Person;service?:Service};
@@ -58,7 +61,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     waypointHud.hidden=!waypoint;
     if(!waypoint)return;
     const label=waypoint.name+" · "+metres(from,waypoint)+" m";
-    if(waypointHud.textContent!==label)waypointHud.textContent=label;
+    setUiText(waypointHud,label);
   }
   function clear(arrived=false){
     const waypoint=at();
@@ -131,7 +134,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
       clearTimeout(captionTimer);
       const spoken=h.caption(line,en);
       captionTimer=window.setTimeout(()=>{
-        if(document.getElementById("subtitles")?.firstChild?.textContent===line)h.caption("");
+        if(h.isCaptionCurrent(line))h.caption("");
         if(open&&page==="call")show("contacts");
       },Math.max(3800,spoken+400));
       if(open&&page==="call")draw();
@@ -168,9 +171,9 @@ export function createPhone(root:HTMLElement,h:Hooks){
     }
     view.append(layout);
   }
-  function row(name:string,subtitle:string,run:()=>void,count=0,p?:Contact){
+  function row(name:string,subtitle:string,run:()=>void,count=0,p?:Contact,localizeSubtitle=true){
     const b=button(name,run,"ph-row"),copy=element("span","ph-row-copy");
-    copy.append(element("strong","",name),element("small","",subtitle));
+    copy.append(element("strong","",name),element("small","",subtitle,localizeSubtitle));
     b.replaceChildren(avatar(name,p),copy);
     if(count)b.append(badge(count));
     const chevron=element("span","ph-chevron");chevron.innerHTML=icon("forward");b.append(chevron);return b;
@@ -181,7 +184,9 @@ export function createPhone(root:HTMLElement,h:Hooks){
     const sorted=[...names].sort((a,b)=>(history(b).at(-1)?.order??0)-(history(a).at(-1)?.order??0));
     for(const name of sorted){
       const last=history(name).at(-1);
-      scroll.append(row(name,last?.kind==="sent"?"You: "+last.text:last?.title??last?.text??"Send Nando a message",()=>thread(name),unread(name),contact(name)));
+      const sent=last?.kind==="sent";
+      const detail=sent?uiText("You: ") + last.text:last?.title??last?.text??"Send Nando a message";
+      scroll.append(row(name,detail,()=>thread(name),unread(name),contact(name),!sent));
     }
     if(!sorted.length){
       scroll.append(element("p","ph-empty","Start a conversation from Contacts."),button("Open Contacts",()=>show("contacts"),"ph-soft","contacts"));
@@ -191,7 +196,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     const wrap=element("div","ph-bubble "+m.kind);
     const title=m.title||(m.kind==="voice"?"Voice message":undefined);
     if(title)wrap.append(element("small","",title));
-    wrap.append(element("span","",m.text));
+    wrap.append(element("span","",m.text,m.kind!=="sent"));
     if(m.kind==="missed"&&m.source&&state().notes?.[m.source]){
       const source=m.source;
       const recall=button("Return call",()=>{
@@ -237,7 +242,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     if(chips.childElementCount)view.append(chips);
     if(who!==notes){
       const form=element("form","ph-compose"),field=element("input");
-      field.placeholder="Text message";field.setAttribute("aria-label","Text message");field.dataset.focus="Text message";
+      field.placeholder=uiText("Text message");field.setAttribute("aria-label",uiText("Text message"));field.dataset.focus="Text message";
       field.maxLength=500;field.autocomplete="off";field.value=drafts.get(who)??"";
       field.oninput=()=>drafts.set(who,field.value);
       const submit=button("Send",()=>{},"ph-send","send",true);submit.type="submit";submit.onclick=null;
@@ -276,7 +281,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     const place=element("div");
     label.innerHTML=icon("pin");
     if(p.at)place.append(element("b","","LAST KNOWN LOCATION"));
-    place.append(p.at?.name??"Available by phone");where.append(label,place);
+    place.append(uiText(p.at?.name??"Available by phone"));where.append(label,place);
     if(p.at)where.append(element("small","",metres(h.player(),p.at)+" m"));
     scroll.append(hero,actions,where);
   }
@@ -343,6 +348,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
       }
       scroll.scrollTop=scrollTop;
     }
+    localizeMarkup(root);
     const target=keep&&old?[...root.querySelectorAll<HTMLElement>("[data-focus]")].find(b=>b.dataset.focus===old):undefined;
     (target??view.querySelector<HTMLElement>("button,input")??header.querySelector<HTMLElement>("button")??home).focus({preventScroll:true});
   }
@@ -413,5 +419,6 @@ export function createPhone(root:HTMLElement,h:Hooks){
     const stride=page==="home"&&["ArrowUp","ArrowDown"].includes(event.code)?3:1;
     targets[(focus+sign*stride+targets.length)%targets.length]?.focus();
   }
+  onLocaleChange(()=>{home.setAttribute("aria-label",uiText("Home"));if(open)draw();});
   return {get open(){return open;},get inCall(){return open&&page==="call";},get waypoint(){return at();},routeColor,roadRoute,enter,close,sync,key};
 }

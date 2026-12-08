@@ -151,7 +151,10 @@ opengame:
 	opengame $(ARGS)
 
 # Publishes dist-public to degencity.ai. Run `make build-public` first and note the live version for rollback.
-.PHONY: deploy deployments
+.PHONY: deploy deployments check-leaderboard
+check-leaderboard:
+	node scripts/check-leaderboard.mjs
+
 deployments:
 	wrangler deployments list --config wrangler.jsonc
 
@@ -481,3 +484,7 @@ playtest-walk:
 check-raid-art: PORT = 4533
 check-raid-art:
 	node scripts/check-raid-art.mjs "$(BASE)" $(ARGS)
+
+.PHONY: check-slow-assets
+check-slow-assets:
+	PORT=$(PORT) BROWSER=$(BROWSER) node scripts/check-slow-assets.mjs

@@ -86,6 +86,8 @@ The police van fades to black. The Narrator reads the outcome of Ferraz’s repo
 
 ## How every ending is told
 
+The [cutscene guide’s route treatments](CUTSCENES.md#first-passes-to-try) propose coverage and sound for these beats, including the repeated rival-table wide and the DOPA-to-yacht match.
+
 - **At real places in the world** (no invented sets): DOPA Posto 6, Alto da Coruja (gate, yard, pool, helipad, the
   chair), Marina da Glória, the Copacabana promenade, Rua Jupira, the Santa Marta home.
 - **Dialogue as talking heads in the engine**, a camera per line; **video for action** that is hard to animate.

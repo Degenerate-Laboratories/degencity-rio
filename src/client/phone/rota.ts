@@ -5,6 +5,7 @@ import type {CampaignState,Ending,Place,Track} from "../../campaign/types";
 import {reais} from "../money";
 import {button,element} from "./dom";
 import {metres} from "./inbox";
+import {setUiText,uiText} from "../ui-text";
 
 const leadGroups={police:3,rival:4,money:5};
 const trackNames={police:"Police",rival:"Rival crew",money:"Independent"};
@@ -18,14 +19,14 @@ type Rota={
 };
 export function refreshRota(container:ParentNode,minutes:number,from:Pick<Place,"x"|"z">,objective?:Place){
   const remain=Math.max(0,Math.ceil(deadline-minutes)),timer=container.querySelector<HTMLElement>(".ph-deadline");
-  if(timer)timer.textContent=Math.floor(remain/60)+"h "+String(remain%60).padStart(2,"0")+"m left";
+  if(timer)setUiText(timer,uiText("{0}h {1}m left",Math.floor(remain/60),String(remain%60).padStart(2,"0")));
   const distance=container.querySelector<HTMLElement>(".ph-objective-distance");
   if(distance&&objective)distance.textContent=metres(from,objective)+" m";
 }
 export function buildRota(scroll:HTMLElement,h:Rota){
   const {state:s,cash,objective,waypoint}=h,stage=questStage(s,cash);
   const hero=element("div","ph-rota-hero"),map=element("canvas");
-  map.width=620;map.height=290;map.setAttribute("aria-label","Rio map with main objective and waypoint");
+  map.width=620;map.height=290;map.setAttribute("aria-label",uiText("Rio map with main objective and waypoint"));
   const mapFrame=element("div","ph-minimap"),legend=element("div","ph-map-legend");
   if(objective)legend.append(element("span","objective","Objective"));
   if(waypoint)legend.append(element("span","waypoint","Waypoint"));
@@ -43,7 +44,7 @@ export function buildRota(scroll:HTMLElement,h:Rota){
   }
   const stats=element("div","ph-stats"),timer=element("div"),wallet=element("div");
   timer.append(element("small","","DUE 22:00 · DAY 2"),element("strong","ph-deadline"));
-  const progress=element("progress");progress.max=100000;progress.value=Math.max(0,Math.min(cash,100000));progress.setAttribute("aria-label","Ransom savings");
+  const progress=element("progress");progress.max=100000;progress.value=Math.max(0,Math.min(cash,100000));progress.setAttribute("aria-label",uiText("Ransom savings"));
   wallet.append(element("small","","RANSOM · R$ 100.000"),element("strong","",reais(cash)),progress);
   stats.append(timer,wallet);scroll.append(stats);
   refreshRota(scroll,s.minutes,h.from,objective?.at);
