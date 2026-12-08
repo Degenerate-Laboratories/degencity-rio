@@ -19,6 +19,12 @@ deps:
 
 check:
 	npm run check
+	node scripts/check-rival-climb-logic.mjs
+	node scripts/check-crew-nav.mjs
+
+.PHONY: check-rival-climb
+check-rival-climb:
+	node scripts/check-rival-climb.mjs "$(BASE)/"
 
 check-cheats:
 	node scripts/check-cheats.mjs
@@ -488,3 +494,7 @@ check-raid-art:
 .PHONY: check-slow-assets
 check-slow-assets:
 	PORT=$(PORT) BROWSER=$(BROWSER) node scripts/check-slow-assets.mjs
+
+.PHONY: check-rival-fight
+check-rival-fight:
+	node scripts/check-rival-fight.mjs "$(BASE)" $(ARGS)

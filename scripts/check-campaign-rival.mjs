@@ -265,18 +265,24 @@ async function run(){
   assert.ok(await page.evaluate(()=>{const m=window.__campaign,p=m.ctx.player,o=m.objective().at;return Math.hypot(p.x-o.x,p.z-o.z)<1;}));
   await use();
   await dialogue("ledger",["Blue cover","six chairs","signed","never tips","out first","eight on"]);
+  await page.waitForFunction(()=>document.querySelector("#subtitles").textContent.includes("bar’s tab"));
+  await clearDialogue();
   assert.ok(await page.evaluate(()=>window.__campaign.ctx.state.clues.includes("C8")));
   await code("gang2",5);await use();
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===6);
   await page.evaluate(()=>{const s=window.__campaign.ctx.state;s.minutes=s.steps.rescueUntil+1;});
   await page.waitForFunction(()=>window.__campaign.ctx.state.flags.rivalClosed&&!window.__campaign.ctx.state.track);
   await code("gang4",8);await stand("beteSite",9.5,15,1.2,1);await page.waitForFunction(()=>[...window.__castPeople].filter(p=>p.kind==="rival ally"&&p.actor?.root.visible).length>=5);await still("vans-street");await stand("beteSite",2.3,7);await cross("beteSite","KeyW","z",3.7,-1);await stand("beteSite",1.6,3.8,4.1,1.5);await still("vans-inside");await use();
-  // The vans leave without Léo: he is still at the bay, not yet in the assault, and rides to the east gate himself.
-  await page.waitForFunction(()=>{const s=window.__campaign.ctx.state;return s.steps.rival===8&&s.flags.rivalConvoy&&!s.flags.rivalAssault;});
-  await arrive();await use();
-  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===9&&window.__campaign.ctx.state.flags.rivalAssault);
-  await still("east-arrival");
+  await pick("Join Aurélio · depart at 20:00");
+  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===9&&window.__campaign.ctx.state.flags.rivalClimbing);
+  await still("morro-arrival");
   if(whole){
+    await clearDialogue();
+    for(const stop of [1,2,3]){
+      assert.ok(await page.evaluate(()=>window.__campaign.assist()),"Advance one climb recovery point");
+      await page.waitForFunction(i=>window.__campaign.ctx.state.steps.rivalClimbStop===i,stop);
+    }
+    await still("east-arrival");
     await arrive();await use();await page.waitForFunction(()=>window.__campaign.ctx.state.flags.ridgeEast);
     await arrive();await use();await page.waitForFunction(()=>window.__campaign.ctx.state.flags.farofaFree);
     await arrive();await still("courtyard");
@@ -314,7 +320,7 @@ async function run(){
     await page.waitForFunction(()=>window.__campaign.ctx.state.ending==="rival-kill");
     console.log("East wicket, kennel, courtyard, Tomé’s key, staged pool exchange and the pool choice passed");
   }
-  console.log("R$5,000 paid, C8 recorded, vans reached the east gate, expired rescue closed the lead");
+  console.log("R$5,000 paid, C8 recorded, vans reached the foot of Babilônia, expired rescue closed the lead");
   assert.deepEqual(errors,[]);console.log("rival scenes passed · 0 page errors");
 }
 try{await run();}finally{await browser.close();}

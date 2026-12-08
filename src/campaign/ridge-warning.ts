@@ -17,7 +17,7 @@ export const ridgeCaptions=[
 
 function eligible(c:CampaignContext){
   const f=c.state.flags;
-  return !c.state.ending&&!f.ridgeCommitted&&!f.policeAssault&&!f.rivalAssault&&!f.rivalConvoy&&
+  return !c.state.ending&&!f.ridgeCommitted&&!f.policeAssault&&!f.rivalAssault&&!f.rivalClimbing&&!f.rivalConvoy&&
     !f.ransomPaid&&!f.paymentMeeting&&!f.paymentVisit&&!f.ridgeWarned&&!f.policeDetained&&!f.convoyRiding&&
     (c.canBeCaptured?.()??true);
 }
