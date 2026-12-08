@@ -9,7 +9,7 @@ type Part = [number, number, number, number, number, number, number];
 /** Coloured boxes (x, y, z, width, height, depth, colour) around the prop's centre. */
 export const propShapes: Record<PropKind, Part[]> = {
   lamp: [[0, 0, 0, 0.16, 6.2, 0.16, 0x4d5557], [0, 3.0, -0.7, 0.1, 0.1, 1.5, 0x4d5557], [0, 2.92, -1.3, 0.3, 0.1, 0.5, 0xfff1c4]],
-  sign: [[0, -0.2, 0, 0.07, 2.1, 0.07, 0x6b7376], [0, 0.85, 0, 0.6, 0.6, 0.05, 0x1f6fc2]],
+  sign: [[0, -0.2, 0, 0.07, 2.1, 0.07, 0x6b7376], [0, 0.85, 0, 0.6, 0.6, 0.05, 0x2ecc71]],
   bin: [[0, 0, 0, 0.5, 0.86, 0.5, 0xf07a1a], [0, 0.44, 0, 0.56, 0.06, 0.56, 0x2a2c2e]],
   cone: [[0, -0.27, 0, 0.36, 0.06, 0.36, 0x222426], [0, -0.05, 0, 0.22, 0.4, 0.22, 0xf2641c], [0, 0.2, 0, 0.12, 0.2, 0.12, 0xf4f1e8]],
   barrier: [[0, 0, 0, 1.8, 0.84, 0.44, 0xd8301f], [0, 0.1, 0, 1.82, 0.2, 0.46, 0xf4f1e8]],

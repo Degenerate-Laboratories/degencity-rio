@@ -83,12 +83,12 @@ function spawnsFor(cell: string) {
     const at = (a: number, o: number): [number, number] => [x + k.ux * a - k.uz * side * o, z + k.uz * a + k.ux * side * o];
     if (roll < 0.1) stand("bin", x, z, along);
     else if (roll < 0.22) stand("cart", x, z, along + (side > 0 ? 0 : Math.PI));
-    else if (roll < 0.34) { if (stand("stall", x, z, along)) { stand("crate", ...at(1.5, 0.1), along + 0.4); stand("crate", ...at(-1.5, 0.2), along - 0.3); } }
-    else if (roll < 0.42) { if (stand("table", x, z, along)) { stand("umbrella", ...at(0.1, 0.5), 0); stand("chair", ...at(0.8, 0), along); stand("chair", ...at(-0.8, 0.1), along); } }
-    else if (roll < 0.48) stand("bench", ...at(0, 0.5), along);
-    else if (roll < 0.52) stand("hydrant", ...at(0, -0.5), along);
-    else if (roll < 0.57) stand("sign", ...at(0, -0.4), along + Math.PI / 2);
-    else if (roll < 0.62) for (const a of [-1.2, 0, 1.2]) stand("cone", ...at(a, -0.6), 0);
+    else if (roll < 0.26) { if (stand("stall", x, z, along)) { stand("crate", ...at(1.5, 0.1), along + 0.4); stand("crate", ...at(-1.5, 0.2), along - 0.3); } }
+    else if (roll < 0.32) { if (stand("table", x, z, along)) { stand("umbrella", ...at(0.1, 0.5), 0); stand("chair", ...at(0.8, 0), along); stand("chair", ...at(-0.8, 0.1), along); } }
+    else if (roll < 0.38) stand("bench", ...at(0, 0.5), along);
+    else if (roll < 0.42) stand("hydrant", ...at(0, -0.5), along);
+    else if (roll < 0.47) stand("sign", ...at(0, -0.4), along + Math.PI / 2);
+    else if (roll < 0.52) for (const a of [-1.2, 0, 1.2]) stand("cone", ...at(a, -0.6), 0);
     // Someone pacing this stretch of sidewalk.
     if (chance(x, z, 2) < 0.26) {
       const [bx, bz] = at(16, 0.3), y = walkHeight(x, z);
