@@ -28,8 +28,8 @@ async function open(query) {
   return page;
 }
 
-for (const place of ["at=copa", ""]) {
-  const page = await open(place), name = place ? "Copacabana" : "Lapa";
+for (const place of ["at=copa", "freeroam"]) {
+  const page = await open(place), name = place === "at=copa" ? "Copacabana" : "Lapa";
   // A shot at the player's feet.
   const flight = await page.evaluate(async () => {
     const street = globalThis.__street, me = globalThis.__controller.state, at = { x: me.x, z: me.z };

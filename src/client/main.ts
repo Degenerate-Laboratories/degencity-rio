@@ -409,6 +409,8 @@ let district:DistrictId="lapa",staging:DistrictId|null=null,selected:MapStop="la
 let started = false, ready = false, requested = false, failed = false;
 let last = 0, lastHud = -1, startedAt = 0;
 let lighting: Awaited<ReturnType<typeof lightWorld>>;
+/** 1 while the camera is in a tunnel bore or a room, eased over about a second: their lamps are metered, not the sun. */
+let indoorExposure=0;
 
 function track(x:number,z:number) {
   streamCompound(scene,x,z);details.stream(x,z);regional.update(x,z);streetLights.update(x,z);powerLines?.update(x,z);waterfront.update(x,z);
@@ -869,6 +871,9 @@ function frame(time: number) {
   }
   fauna.update(dt,x,z);encounters.update(dt);
   lighting.tick(dt,camera);
+  {const p=camera.position,floor=region.grade.bore(p.x,p.z,.5),indoors=floor!==undefined&&p.y<floor+BORE||!!venues?.rooms.inside(p.x,p.z);
+   indoorExposure+=(+indoors-indoorExposure)*Math.min(1,dt);
+   renderer.toneMappingExposure=lighting.clock.exposure+(1.03-lighting.clock.exposure)*indoorExposure;}
   if(cityCar){cityCar.view.night=lighting.clock.night;cityCar.audio.running=controller.state.mode==="drive"||story?.focus?1:0;cityCar.audio.muted=!ambience.enabled;cityCar.audio.duck=talking;}
   // A story ride plays the race car's engine voice from the story car's speed.
   if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
@@ -1241,11 +1246,11 @@ async function boot() {
   if(campaignPerformanceHosted) campaignPerformance=createCampaignPerformance(renderer,profile);
   const graphicsAtBoot=initialGraphics();
   renderer.setPixelRatio(graphicsAtBoot.pixelRatio); renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.03; resize();
+  resize();
   renderer.shadowMap.enabled=graphicsAtBoot.shadows;
   castRenderer=await createCastRenderer(scene);
   performance.mark("boot:cast-renderer");
-  lighting = await lightWorld(scene);
+  lighting = await lightWorld(scene);renderer.toneMappingExposure=lighting.clock.exposure;
   performance.mark("boot:lighting");
   const native=canvas.dataset.renderer==="WebGPU";
   // WebGPU draws forest and street trees with the botanical renderer. WebGL 2 keeps the simpler trees.

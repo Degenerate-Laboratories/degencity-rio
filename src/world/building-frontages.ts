@@ -1,12 +1,12 @@
 import {insideShape, type DistrictId, type Point} from "./geography";
-import plansText from "./data/frontage-plans.json?raw";
+import {frontageData} from "./map-data";
 import {roadLevel,walkLevel} from "./street-plan";
 
 // Each row in the offline bake holds the OSM id, decimetre height and a list of
 // (outer edge, number of bays, exposed bay bitmask). The compiler clears bays
 // against roads, adjacent lots, the lot's own concavities, and interior courts.
 // Zero bays identify a shared party wall, which must remain blind.
-const plans: Record<string, number[][]> = JSON.parse(plansText);
+const plans = frontageData as Record<string, number[][]>;
 export function frontagePlan(cell: string, index: number, way: number) {
   const row = plans[cell]?.[index];
   return row?.[0] === way ? row : undefined;

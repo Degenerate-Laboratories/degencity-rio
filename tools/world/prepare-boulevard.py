@@ -3,7 +3,7 @@ Reads the shipped, quantized asphalt/footway mesh. Run with Python and Shapely 2
 """
 import json
 import math
-import struct
+import runpy
 from pathlib import Path
 
 import numpy as np
@@ -19,20 +19,12 @@ def load(name):
 
 
 def deck_obstacles(bounds):
-    raw = (DATA / "street-deck.bin").read_bytes()
-    magic, cell, scale, count = struct.unpack_from("<4sHHI", raw)
-    assert magic == b"RST1"
-    cursor = 12
+    cell, scale, tiles = runpy.run_path(str(Path(__file__).with_name("compile-streets.py")))["read_deck"](DATA / "street-deck.bin")
     polygons = []
-    for _ in range(count):
-        ix, iz, vertices, roads, walks, curbs, white, yellow = struct.unpack_from("<hh6I", raw, cursor)
-        cursor += 28
-        n = roads + walks
+    for ix, iz, xy, (roads, walks, *_) in tiles:
         if bounds.intersects(box(ix*cell, iz*cell, (ix+1)*cell, (iz+1)*cell)):
-            xy = np.frombuffer(raw, "<u2", vertices*2, cursor).reshape(-1, 2) / scale + [ix*cell, iz*cell]
-            tri = np.frombuffer(raw, "<u2", n, cursor+vertices*4).reshape(-1, 3)
-            polygons.extend(sg.polygons(xy[tri]))
-        cursor += (vertices*2+n+curbs+white+yellow)*2
+            xy = xy / scale + [ix*cell, iz*cell]
+            polygons.extend(sg.polygons(xy[np.concatenate([roads, walks]).reshape(-1, 3)]))
     return sg.STRtree(polygons)
 
 

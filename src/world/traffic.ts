@@ -7,6 +7,7 @@ import type { Road } from "./geography";
 import type { Region } from "./regional";
 import { loadLanes, regionLaneHeight, type LaneGraph, type LaneHeight } from "./traffic/lanes";
 import { createControl, live, GREEN, AMBER, RED, type Control, type Light } from "./traffic/control";
+import stopSigns from "./data/stop-signs.json";
 import * as IDM from "./traffic/idm";
 import * as MOBIL from "./traffic/mobil";
 import { createZones, window as during, apart, rank, fromRight, CRITICAL_GAP, type Mover, type Zones } from "./traffic/junction";
@@ -220,7 +221,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
     originX=view.x;originZ=view.z;network.clearReservations();
     populate(parking?{...view,carX:parking.x,carZ:parking.z}:view,true);
     for(const car of cars)updateGround(car,0);
-    art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);
+    art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles],{x:eyeX,z:eyeZ});
     stats();
   }
   function stats() {
@@ -481,7 +482,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
         if(cars.length<cap)populate(view,moved>220);
         nextCheck=time+1.25;originX=view.x;originZ=view.z;
       }
-      art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);stats();
+      art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles],{x:eyeX,z:eyeZ});stats();
     },
     /** The cars within reach of a point that are still driving their lanes. */
     playerVehicles,
@@ -698,6 +699,13 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
   }
 
   function setup(g:LaneGraph){
+    // Stop signs the city-walks bake stood where no control is mapped: their approaches stop, where lanes.bin still
+    // ends the approach at the stop line the sign was placed by and still gives it way (yield or right), never a major.
+    for(const [a,x,z] of stopSigns as number[][]){
+      const lane=g.links.firstLane[g.approaches.link[a]],e=g.lanes.pointStart[lane+1]-1,was=g.approaches.control[a];
+      if(a<g.approaches.link.length&&(was===g.header.controls.yield||was===g.header.controls.right)&&
+        Math.round(g.points[e*2]*10)===x&&Math.round(g.points[e*2+1]*10)===z)g.approaches.control[a]=g.header.controls.stop;
+    }
     graph=g;control=createControl(g);live.control=control;zones=createZones(g);
     L=g.lanes;C=g.connectors;K=g.links;EDGE=g.header.turns.edge;STOP=g.header.controls.stop;controls=g.header.controls;turnKinds=g.header.turns;
     const byId=new Map(geography.roads.map(r=>[r.id,r]));
@@ -927,7 +935,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     originX=view.x;originZ=view.z;
     populate(parking?{...view,carX:parking.x,carZ:parking.z}:view,true);
     for(const car of cars)updateGround(car,0);
-    art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);stats();
+    art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles],{x:eyeX,z:eyeZ});stats();
   }
   function stats(){
     // How far the live cars reach along / against the heading, and the current streaming limits, for the ?trafficdebug
@@ -1512,7 +1520,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
         if(cars.length<cap)populate(view,moved>220);
         nextCheck=time+1.25;originX=view.x;originZ=view.z;
       }
-      art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles]);stats();
+      art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles],{x:eyeX,z:eyeZ});stats();
     },
     /** The cars within reach of a point that are still driving their lanes. */
     playerVehicles,

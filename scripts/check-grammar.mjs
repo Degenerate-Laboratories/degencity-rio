@@ -23,7 +23,6 @@ try{
   const {settledBabilonia,underSurveyedRoof}=await server.ssrLoadModule("/src/world/babilonia.ts");
   const {overlapsCorujaLot}=await server.ssrLoadModule("/src/world/coruja-site.ts");
   const {replacesStationBuilding}=await server.ssrLoadModule("/src/world/bondinho.ts");
-  const {acrossStreet}=await server.ssrLoadModule("/src/world/ground.ts");
   const {mouthSide}=await server.ssrLoadModule("/src/world/ground.ts");
   // The baked street deck, with the faces the game hides in tunnel hoods hidden (drawStreetTile). Heights stay zero.
   const packed=fs.readFileSync("src/world/data/street-deck.bin");
@@ -53,7 +52,7 @@ try{
     for(const [id,,...rows] of JSON.parse(fs.readFileSync("src/world/data/blocks/"+file,"utf8"))){
       const rings=rows.map(r=>{const p=[];for(let k=0;k+1<r.length;k+=2)p.push([i*cs+r[k]/2,j*cs+r[k+1]/2]);return p;}),o=rings[0];
       if(!o||o.length<3||overlapsCorujaLot(o)||replacesStationBuilding(o)||opened.has(String(id))||
-        region.pads.some(p=>!p.level&&o.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3))||acrossStreet(rings))continue;
+        region.pads.some(p=>!p.level&&o.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3)))continue;
       const xs=o.map(p=>p[0]),zs=o.map(p=>p[1]),b={id,rings,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)};
       b.area=Math.abs(o.reduce((s,p,k)=>{const q=o[(k+1)%o.length];return s+p[0]*q[1]-q[0]*p[1];},0))/2;
       buildings.push(b);
@@ -228,7 +227,9 @@ try{
     // junction that is within 20 m of it or has the control's own road (the nearest drivable roads, several at a shared
     // node) as an arm within 50 m (60 m on primary and secondary).
     const jcells=new Map();for(const j of junctions){const k=Math.floor(j.x/60)+","+Math.floor(j.z/60);(jcells.get(k)??jcells.set(k,[]).get(k)).push(j);}
-    for(const row of JSON.parse(fs.readFileSync("src/world/data/traffic-controls.json","utf8"))){
+    // Mapped controls, then the stop signs the city-walks bake stands where nothing is mapped (at their stop lines).
+    const baked=JSON.parse(fs.readFileSync("src/world/data/stop-signs.json","utf8")).map(([,x,z])=>[0,x/10,z/10,"stop"]);
+    for(const row of [...JSON.parse(fs.readFileSync("src/world/data/traffic-controls.json","utf8")),...baked]){
       const [,cx,cz,kind]=row,on=[...near(cx,cz)].filter(s=>DRIVE.has(s.road.kind)).map(s=>[dist(cx,cz,s),s.road]);
       const best=Math.min(...on.map(o=>o[0])),roads=on.filter(o=>o[0]<=best+1).map(o=>o[1]);
       const R=roads.some(r=>["primary","secondary","trunk"].includes(r.kind))?60:50;let owner,od=Infinity;

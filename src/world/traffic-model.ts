@@ -85,10 +85,13 @@ async function preparedVehicle(kind:BodyType):Promise<ModelPart[]> {
   const wheel=d.track&&wildUrl(kind+"_wheel");
   if(wheel){
     // The wheel model is a right-hand wheel. Turned about, its outer face looks the other way.
-    const [right,left]=await Promise.all([surfaces(wheel,about),surfaces(wheel,new Matrix4())]);
+    // One trim mesh per side: traffic-art draws the two wheels on a side in one batch.
+    const [right,left]=(await Promise.all([surfaces(wheel,about),surfaces(wheel,new Matrix4())])).map(ps=>{
+      const merged=mergeGeometries(ps.map(p=>p.geometry))!;for(const p of ps)p.geometry.dispose();return merged;
+    });
     for(const [name,side,end] of [["wheel-FL",1,1],["wheel-FR",-1,1],["wheel-RL",1,-1],["wheel-RR",-1,-1]] as const){
       const pivot=new Vector3(side*d.track!/2,d.radius,end*d.axles/2);
-      for(const p of side>0?left:right)parts.push({geometry:p.geometry,material:finishes.trim,local:new Matrix4().makeTranslation(pivot.x,pivot.y,pivot.z),role:name,pivot});
+      parts.push({geometry:side>0?left:right,material:finishes.trim,local:new Matrix4().makeTranslation(pivot.x,pivot.y,pivot.z),role:name,pivot});
     }
   }
   return parts;
@@ -183,7 +186,7 @@ async function proceduralVehicle(kind:BodyType):Promise<ModelPart[]> {
   const wheel=proceduralWheel(d.radius);
   for(const [name,side,end] of [["wheel-FL",1,1],["wheel-FR",-1,1],["wheel-RL",1,-1],["wheel-RR",-1,-1]] as const){
     const pivot=new Vector3(side*d.track!/2,d.radius,end*d.axles/2);
-    parts.push({geometry:wheel.clone(),material:finishes.trim,local:new Matrix4().makeTranslation(pivot.x,pivot.y,pivot.z),role:name,pivot});
+    parts.push({geometry:wheel,material:finishes.trim,local:new Matrix4().makeTranslation(pivot.x,pivot.y,pivot.z),role:name,pivot});
   }
   return parts;
 }
@@ -234,6 +237,31 @@ async function vehicle(kind:BodyType):Promise<ModelPart[]> {
   }
   for(const g of sourceGeos)g.dispose();
   return parts;
+}
+/**
+ * A distant car: every part merged where it rests (wheels still), material colours baked into the vertex colours and
+ * `finish` = (paintwork, roughness, metalness) per vertex, so one draw of one material carries the whole body. Null when
+ * a part needs its own shader (the lit lamp lenses of the code-modelled cars), which then stay on their parts at any range.
+ */
+export function farBody(parts:readonly ModelPart[]):BufferGeometry|null {
+  const pieces:BufferGeometry[]=[];
+  for(const p of parts){
+    const m=p.material as MeshStandardMaterial&{isNodeMaterial?:boolean};
+    if(!m.isMeshStandardMaterial||m.isNodeMaterial||m.map||m.emissive.getHex())return null;
+    const src=p.geometry.index?p.geometry.toNonIndexed():p.geometry,col=src.getAttribute("color"),n=src.getAttribute("position").count;
+    const g=new BufferGeometry(),c=new Float32Array(n*3),f=new Float32Array(n*3),paint=p.role==="coachwork"?1:0;
+    for(let i=0;i<n;i++){
+      c[i*3]=(col?col.getX(i):1)*m.color.r;c[i*3+1]=(col?col.getY(i):1)*m.color.g;c[i*3+2]=(col?col.getZ(i):1)*m.color.b;
+      f[i*3]=paint;f[i*3+1]=m.roughness;f[i*3+2]=m.metalness;
+    }
+    g.setAttribute("position",src.getAttribute("position").clone());g.setAttribute("normal",src.getAttribute("normal").clone());
+    g.setAttribute("color",new Float32BufferAttribute(c,3));g.setAttribute("finish",new Float32BufferAttribute(f,3));
+    if(src!==p.geometry)src.dispose();
+    pieces.push(g.applyMatrix4(p.local));
+  }
+  const body=mergeGeometries(pieces);
+  for(const g of pieces)g.dispose();
+  return body;
 }
 export function trafficModel(kind:BodyType){
   let result=templates.get(kind);

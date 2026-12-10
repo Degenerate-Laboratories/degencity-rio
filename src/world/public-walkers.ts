@@ -8,6 +8,7 @@ import {region} from "./regional";
 import {random} from "./venue-kit";
 import {pathFrom,walkPosition,type WalkPath} from "./pedestrian-routes";
 import type {Point} from "./geography";
+import {crowdDensity,crowdPace} from "./crowd-density";
 
 type Person={offset:number;speed:number;side:number;color:number;scale:number;phase:number;path:WalkPath;beach:boolean;resident:boolean};
 const palette=[0x758f80,0xa66e54,0xabb5aa,0x667e91,0xb99562,0x974f53,0x426775,0xeddfc5];
@@ -34,16 +35,24 @@ function position(p:Person,time:number) {
 // The district casts own the six close-up areas. Here the same locally shipped rig follows
 // the long promenade and verified sidewalk runs between them. Only nearby walkers own a rig.
 export function createPublicWalkers() {
-  const group=new T.Group(),rng=random(231994),bins=new Map<string,Person[]>();
+  const group=new T.Group(),rng=random(231994),extra=random(231994^0x5f3759df),bins=new Map<string,Person[]>();
   const bucket=120;
   function populate(path:WalkPath,beach:boolean) {
     const people:Person[]=[];
     const resident=!beach && path.points.every(([x,z])=>inBabilonia(x,z));
     const step=resident?8:beach?42:62;
-    for(let d=Math.min(path.length*.5,rng()*step);d<path.length;d+=step+rng()*step*.8) {
-      const speed=beach&&rng()<.24?2.8:1.02+rng()*.48;
-      people.push({path,offset:d,speed:rng()>.5?speed:-speed,side:beach?(rng()-.5)*5.1:0,
-        color:Math.floor(rng()*palette.length),scale:.93+rng()*.14,phase:rng(),beach,resident});
+    const busyAt=(d:number)=>{const at=walkPosition(path,d);return resident?1:crowdDensity(at.x,at.z);};
+    const add=(d:number,r:()=>number,busy:number)=>{
+      const speed=beach&&r()<.24?2.8:(1.02+r()*.48)*crowdPace(busy);
+      people.push({path,offset:d,speed:r()>.5?speed:-speed,side:beach?(r()-.5)*5.1:0,
+        color:Math.floor(r()*palette.length),scale:.93+r()*.14,phase:r(),beach,resident});
+    };
+    for(let d=Math.min(path.length*.5,rng()*step);d<path.length;d+=step+rng()*step*.8)add(d,rng,busyAt(d));
+    // Busy places (crowd-density.ts) get extra, slower people from their own stream, so the walkers above stay where they
+    // were: twice the usual rate thinned to (busy−1)/2, 2 being the city's top lift. Babilônia's lanes keep their count.
+    if(!resident)for(let d=extra()*step/2;d<path.length;d+=(step+extra()*step*.8)/2){
+      const busy=busyAt(d);
+      if(extra()<(busy-1)/2)add(d,extra,busy);
     }
     const touched=new Set<string>();
     for(let i=1;i<path.points.length;i++){

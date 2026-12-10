@@ -8,7 +8,7 @@ import {RoadGrade,BORE} from "./road-grade";
 import {mountainHeight} from "./regional-landscape-height";
 import {plazaGround} from "./regional-landmark-ground";
 import {beachElevation,seaFloor} from "./beach-ground";
-import data from "./data/regional.json";
+import {regionalData as data} from "./map-data";
 import bairros from "./data/bairros.json";
 import sandy from "./data/shore-sand.json";
 import waterfront from "./data/waterfront.json";

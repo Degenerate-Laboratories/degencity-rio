@@ -1,7 +1,5 @@
 import * as T from "three/webgpu";
-import {region,shoreDistance,type Segment} from "./regional";
-import {insideShape,type Point} from "./geography";
-import {isSurfaceStreet} from "./street-plan";
+import {region,shoreDistance} from "./regional";
 import {siteDistance} from "./coruja-site";
 import {landscapeUv} from "./regional-landscape";
 
@@ -46,19 +44,4 @@ export function* groundCell(key:string,material:T.Material){
   g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
   const mesh=new T.Mesh(g,material);mesh.name="Graded ground "+key;mesh.receiveShadow=true;
   return mesh;
-}
-
-/** World rule 1: a building the survey draws across a drivable street gives way to the street. The test is
- * check-grammar's G2 "through": over 1.5 m of a surface street's centreline inside the outline, tunnel mouths aside.
- * ponytail: drops them as tiles load; the far skyline still draws them beyond the near tiles. Fix at the bake if that shows. */
-export function acrossStreet(rings:Point[][]){
-  const xs=rings[0].map(p=>p[0]),zs=rings[0].map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
-  const seen=new Set<Segment>();let inside=0;
-  for(let i=Math.floor(x0/48);i<=Math.floor(x1/48);i++)for(let j=Math.floor(z0/48);j<=Math.floor(z1/48);j++)for(const s of region.segmentsAt(i*48,j*48)){
-    if(seen.has(s)||!isSurfaceStreet(s.road))continue;seen.add(s);
-    const n=Math.ceil(s.length/.5);
-    for(let k=0;k<n;k++){const t=(k+.5)/n,x=s.a[0]+(s.b[0]-s.a[0])*t,z=s.a[1]+(s.b[1]-s.a[1])*t;
-      if(x>x0&&x<x1&&z>z0&&z<z1&&insideShape(x,z,rings)&&mouthSide(x,z)!==1&&(inside+=s.length/n)>1.5)return true;}
-  }
-  return false;
 }

@@ -25,6 +25,10 @@ WIDTH={"steps":1.8, "footway":2.1, "pedestrian":4.8, "path":1.6, "cycleway":2.6,
        "service":4.4,"unclassified":6.6,"residential":7.0,"tertiary":9,"secondary":11,"primary":13,
        "trunk":14,"motorway":14}
 CELL=384
+# Building values that are not a building you can walk around (Slop New York's build-osm.mjs list). Its "abandoned" and
+# "disused" stay: here they tag standing shells, such as a 39 m tower (way 432964150).
+SKIP={None,"no","roof","carport","canopy","construction","proposed","planned","demolished","destroyed","razed","ruins",
+      "bridge","collapsed","tent","container","shelter"}
 
 def from_atlas(p):
     x=p[0]-PROJ["originInSquare"][0];y=p[1]-PROJ["originInSquare"][1]
@@ -96,10 +100,13 @@ def compile_map(args):
                 if t.get("tunnel") not in (None,"no"):r["tunnel"]=True
                 roads.append(r)
                 roads_by_id[w.id]=r
-        if t.get("building") in (None,"no","roof","construction") or ns[0].ref!=ns[-1].ref:continue
+        if t.get("building") in SKIP or ns[0].ref!=ns[-1].ref:continue
+        # Raised (overhangs, skybridges) or underground outlines are not buildings on the ground. layer<0 alone is not
+        # enough: Rio maps hillside shops and flats below the street that way (a supermarket, a gym, apartment blocks).
+        if number(t.get("min_height"))>0 or number(t.get("building:min_level"))>0 or t.get("location")=="underground":continue
         if len(vertices)<4:continue
         poly=Polygon(vertices)
-        if not poly.is_valid:poly=poly.buffer(0)
+        if not poly.is_valid:continue  # a self-intersecting ring is a mapping error, not a building
         if poly.is_empty:continue
         if detailed.intersects(poly):poly=poly.difference(DETAIL_BOUNDS)
         if not selected.contains(poly):poly=poly.intersection(REGION)
@@ -153,3 +160,6 @@ if __name__=="__main__":
     folder=DEST/"blocks";folder.mkdir(exist_ok=True)
     for key,buildings in bldgs.items():write(folder/f"{key[0]}_{key[1]}.json",buildings)
     print("Wrote region and",len(bldgs),"building tiles",flush=True)
+    # The game no longer drops buildings drawn across a street as tiles load: the bake does.
+    print("These include buildings across streets: after prepare-frontages.py and the survey fills, run"
+          " node tools/world/drop-street-buildings.mjs, then prepare-lod.py",flush=True)

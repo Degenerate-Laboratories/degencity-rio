@@ -121,7 +121,7 @@ export class CastPerson {
     this.root.removeFromParent();people.delete(this);
   }
 }
-const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion();
+const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion(),view=new T.Frustum(),viewM=new T.Matrix4(),body=new T.Sphere();
 /** How many people nearest the camera get the rigged model, and within what range; the graphics panel sets these. */
 export const castDetail={count:24,range:38};
 const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim","ko","getUp"]);
@@ -132,6 +132,8 @@ export async function createCastRenderer(scene:T.Scene){
   return {
     update(dt:number,camera:T.Camera,cinematic=false){
       clock+=dt;
+      // The distance crowd is one unculled draw: people out of view stay out of it.
+      camera.updateMatrixWorld();view.setFromProjectionMatrix(viewM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
       const nearby:{person:CastPerson;d:number}[]=[];
       const shotCast=new Set<CastPerson>();
       for(const person of people) {
@@ -198,12 +200,12 @@ export async function createCastRenderer(scene:T.Scene){
           actor.root.updateWorldMatrix(true,true);
           person.perform?.(actor,dt);
           actor.place(person.health>0 && !person.ragdoll);
-        } else if(!cinematic && !person.hideBody){
-          const frame=pose==="seat"||pose==="sit"?9:pose==="jog"?5+(Math.floor(phase*6)%4):pose==="walk"?1+(Math.floor(phase*4)%4):0;
+        } else if(!cinematic && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
+          const clip=pose==="seat"||pose==="sit"?"seat":pose==="jog"||pose==="walk"?pose:"idle";
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
           if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=pose==="swim"?.62:.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
-          batches.add(person.skin ?? person.id,frame,person.worldMatrix);
+          batches.add(person.skin ?? person.id,clip,pose==="jog"?phase*1.5:phase,person.worldMatrix);
         }
       }
       batches.draw();

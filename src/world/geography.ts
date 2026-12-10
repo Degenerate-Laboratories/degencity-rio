@@ -3,7 +3,7 @@ import {berthPoint, berthLocal, charterBerth, marinaLandHeight, marinaQuayBlocks
 import {plazaGround} from "./regional-landmark-ground";
 import {HillsideGrade} from "./hillside-grade";
 import {beachElevation,seaFloor} from "./beach-ground";
-import raw from "./data/districts.json";
+import {districtData as raw} from "./map-data";
 import sourceURL from "./data/districts.json?url";
 
 export type DistrictId = "lapa" | "hillside" | "copa" | "marina" | "estate" | "airport";

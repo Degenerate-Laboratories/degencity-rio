@@ -58,25 +58,30 @@ export function isSurfaceStreet(road: {kind:string; bridge?:boolean; tunnel?:boo
     /^(living_street|service|unclassified|residential|tertiary|secondary|primary|trunk|motorway)(_link)?$/.test(road.kind);
 }
 
+/** RST2 (compile-streets.py pack_tile): per tile a 32-byte header (ix, iz, vertex count, five index counts, body
+ * bytes), then varints: zigzag x deltas, zigzag z deltas, and each index list as rows (triangles, curb edges in
+ * pairs) whose first index is a delta from the previous row's and the rest offsets from it. */
 export function readStreetPlan(buffer:ArrayBuffer) {
-  const view = new DataView(buffer);
-  if (view.getUint32(0) !== 0x52535431) throw new Error("Unrecognized Rio street deck");
+  const view = new DataView(buffer), bytes = new Uint8Array(buffer);
+  if (view.getUint32(0) !== 0x52535432) throw new Error("Unrecognized Rio street deck");
   const cell = view.getUint16(4,true), scale = view.getUint16(6,true), count = view.getUint32(8,true);
   if (!cell || !scale || !count) throw new Error("Empty Rio street deck");
   let cursor = 12;
-  function shorts(length:number) {
-    const slice = new Uint16Array(buffer,cursor,length);
-    cursor += length*2;
-    return slice;
-  }
+  const varint = () => {let v=0,shift=0,b;do{b=bytes[cursor++];v|=(b&127)<<shift;shift+=7;}while(b&128);return v;};
   const tiles = new Map<string,StreetTile>();
   for (let i=0;i<count;i++) {
     const ix = view.getInt16(cursor,true), iz = view.getInt16(cursor+2,true);
-    const sizes = Array.from({length:6},(_,j)=>view.getUint32(cursor+4+j*4,true));
-    cursor += 28;
-    const tile = {ix,iz,xy:shorts(sizes[0]*2),asphalt:shorts(sizes[1]),walks:shorts(sizes[2]),
-      curbs:shorts(sizes[3]),white:shorts(sizes[4]),yellow:shorts(sizes[5])};
-    tiles.set(ix+"_"+iz,refine(tile,5*scale));
+    const sizes = Array.from({length:6},(_,j)=>view.getUint32(cursor+4+j*4,true)), end = cursor+32+view.getUint32(cursor+28,true);
+    cursor += 32;
+    const xy = new Uint16Array(sizes[0]*2);
+    for (let axis=0;axis<2;axis++) for (let k=0,v=0;k<sizes[0];k++) {const z=varint();v+=(z>>>1)^-(z&1);xy[2*k+axis]=v;}
+    const [asphalt,walks,curbs,white,yellow] = sizes.slice(1).map((length,layer) => {
+      const ids = new Uint16Array(length), w = layer===2?2:3;
+      for (let k=0,first=0;k<length;k+=w) {first+=varint();ids[k]=first;for(let j=1;j<w;j++)ids[k+j]=first+varint();}
+      return ids;
+    });
+    if (cursor!==end) throw new Error("Invalid Rio street deck tile "+ix+"_"+iz);
+    tiles.set(ix+"_"+iz,refine({ix,iz,xy,asphalt,walks,curbs,white,yellow},5*scale));
   }
   if (cursor!==buffer.byteLength || tiles.size!==count) throw new Error("Invalid Rio street deck directory");
   return {cell,scale,tiles};

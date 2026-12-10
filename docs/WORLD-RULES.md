@@ -5,7 +5,7 @@ a class of fault impossible, not a change at one spot.**
 
 Two rules are being built here, because both were confirmed in the code rather than assumed:
 
-1. A building that would overlap a road does not render. Built 2026-12-10 for buildings a street's centreline crosses (`acrossStreet`, 28 buildings); edge encroachments (130) remain.
+1. A building that would overlap a road does not render. Built 2026-12-10 for buildings a street's centreline crosses: tools/world/drop-street-buildings.mjs removes them at bake time (28 buildings) and check:worldgen fails if one returns; edge encroachments (130) remain.
 2. A road that would not be smooth and correct is overridden — the ground moves, not the road.
 
 Then a third, which turns "this area feels empty" into a number: **fill level**, measured, and filled by a solver

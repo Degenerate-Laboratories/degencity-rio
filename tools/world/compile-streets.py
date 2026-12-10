@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sg
 from shapely.geometry import LineString, Polygon, Point, box
+from shapely.ops import substring
 from lane_rules import lane_count
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,6 +57,7 @@ def reserve(offsets):
 
 
 def streets(region, districts, offsets):
+    """The drivable ways: (at grade, on a bridge, in a tunnel or on another layer)."""
     roads = list(region["roads"])
     ids = {r["id"].split("/")[1] for r in roads}
     for name, district in districts.items():
@@ -63,13 +65,46 @@ def streets(region, districts, offsets):
         for r in district["roads"]:
             if r["id"].split("/")[1] not in ids:
                 roads.append({**r, "points": [(x+dx, z+dz) for x, z in r["points"]]})
-    return [r for r in roads if r["kind"].removesuffix("_link") in DRIVE and
-            not (r.get("bridge") or r.get("tunnel") or r.get("layer")) and len(r["points"]) >= 2]
+    split = ([], [])
+    for r in roads:
+        if r["kind"].removesuffix("_link") in DRIVE and len(r["points"]) >= 2:
+            split[bool(r.get("bridge") or r.get("tunnel") or r.get("layer"))].append(r)
+    return split
 
 
 # Paving runs from the kerb to the building line wherever a building stands within FRONT metres of the kerb.
 # CLOSE is how far a building's paving reaches out to meet the kerbside strip.
 FRONT, CLOSE = 10, 7
+# Curb islands (the ground between carriageways) get a BAND-wide sidewalk on every kerb where they lie within SETTLED
+# metres of a building or on the favela paving; an island too narrow for two bands is paved whole.
+BAND, SETTLED = 2.2, 20
+FOOT = {"footway", "steps", "pedestrian"}
+
+
+def settled_ground(buildings):
+    """Settled ground: near a building, or on the surveyed Babilônia / Tabajaras paving raster (4 m cells)."""
+    shapes = [b.simplify(1).buffer(SETTLED, quad_segs=2) for b in buildings]
+    for j, row in load("babilonia-paving.json").items():
+        for a, b in zip(row[::2], row[1::2]):
+            shapes.append(box(a*4, int(j)*4, (b+1)*4, (int(j)+1)*4))
+    return shapes
+
+
+def footways(region, districts, offsets):
+    """Mapped footways, steps and pedestrian streets on the ground, paved at their width. Not inside a district square
+    (it draws its own) nor the Babilônia lanes (babilonia.ts draws them)."""
+    squares = sg.union_all([box(*(np.array(offsets[k]*2)+[-d["extent"], -d["extent"], d["extent"], d["extent"]]))
+                            for k, d in districts.items()])
+    shapes, access = [], load("babilonia-access-roads.json")
+    for r in region["roads"]:
+        if r["kind"] not in FOOT or r.get("bridge") or r.get("tunnel") or r.get("layer") or len(r["points"]) < 2:
+            continue
+        if r["id"] in access or all(abs(x-1212) < 210 and abs(z-5000) < 145 for x, z in r["points"]):
+            continue
+        shape = LineString(r["points"]).buffer(r["width"]/2, quad_segs=2).difference(squares)
+        if not shape.is_empty:
+            shapes.append(shape)
+    return shapes
 
 
 def outlines(roads):
@@ -82,6 +117,7 @@ def outlines(roads):
         if r["kind"] in URBAN:
             walk = 3.0 if r["kind"] in ARTERIAL else 2.2
             sidewalks.append(path.buffer(radius + walk, quad_segs=3))
+        if r["kind"] in URBAN or r["kind"] == "living_street":
             fronts.append(path.buffer(radius + FRONT, quad_segs=3))
     return asphalt, sidewalks, fronts
 
@@ -176,7 +212,7 @@ class GeometryIndex:
         return self.tree.geometries.take(self.tree.query(bounds, predicate="intersects"))
 
 
-def mesh_tile(ix, iz, cell, roads, walks, whites, yellows, obstacles, reserved, fronts, buildings):
+def mesh_tile(ix, iz, cell, roads, walks, whites, yellows, obstacles, reserved, fronts, buildings, settled, foot, clear):
     x, z = ix*cell, iz*cell
     tile = box(x, z, x+cell, z+cell)
     selected = roads.at(tile.buffer(4, join_style="mitre"))
@@ -186,6 +222,16 @@ def mesh_tile(ix, iz, cell, roads, walks, whites, yellows, obstacles, reserved, 
     apron = tile.buffer(3, join_style="mitre")
     pavement = sg.union_all(selected).intersection(apron).difference(reserved)
     walk = sg.union_all(walks.at(apron))
+    # Curb islands are the complement of the carriageways, taken far enough past the apron that its edge never
+    # erodes into it; the band and the footways are kept on settled ground, never beside a motorway or on the beach
+    # and its promenade (prom-mesh.ts draws that).
+    big = tile.buffer(BAND+3, join_style="mitre")
+    land = sg.union_all(settled.at(big))
+    if not land.is_empty:
+        islands = big.difference(sg.union_all(roads.at(big)))
+        band = islands.difference(islands.buffer(-BAND, quad_segs=2))
+        added = band.union(sg.union_all(foot.at(apron))).intersection(land)
+        walk = walk.union(added.difference(sg.union_all(clear.at(big))))
     # Each building's reach is buffered on its own, so the paving is cut identically on both sides of a tile seam.
     facades = buildings.at(apron)
     if len(facades):
@@ -240,10 +286,77 @@ def mesh_tile(ix, iz, cell, roads, walks, whites, yellows, obstacles, reserved, 
     paint = [triangles(sg.intersection(paint.at(tile), clip)) for paint in (whites, yellows)]
     if not asphalt_faces and not walk_faces:
         return None
-    layers = [asphalt_faces, walk_faces, edges, *paint]
-    header = struct.pack("<hh6I", ix, iz, len(coords), *(len(s) for s in layers))
-    return header + np.asarray(coords, dtype="<u2").tobytes() + b"".join(
-        np.asarray(s, dtype="<u2").tobytes() for s in layers)
+    assert len(coords) < 65536
+    return pack_tile(ix, iz, coords, [asphalt_faces, walk_faces, edges, *paint])
+
+
+def varints(values, signed=False):
+    out = bytearray()
+    for v in values.tolist():
+        if signed:
+            v = v << 1 ^ v >> 63
+        while v > 127:
+            out.append(v & 127 | 128)
+            v >>= 7
+        out.append(v)
+    return out
+
+
+def pack_tile(ix, iz, coords, layers):
+    """RST2 tile: vertices in Morton order as zigzag-varint x then z deltas. Each triangle (or curb edge) starts at its
+    lowest vertex, keeping its winding, and the list is sorted: the first index is a varint delta from the previous
+    first index, the others varint offsets from it."""
+    xy = np.asarray(coords, dtype=np.int64)
+    key = np.zeros(len(xy), dtype=np.int64)
+    for bit in range(15):
+        key |= (xy[:, 0] >> bit & 1) << 2*bit | (xy[:, 1] >> bit & 1) << 2*bit+1
+    order = np.argsort(key, kind="stable")
+    remap = np.empty_like(order)
+    remap[order] = np.arange(len(order))
+    xy = xy[order]
+    body = varints(np.diff(xy, axis=0, prepend=[[0, 0]]).T.ravel(), True)
+    for k, ids in enumerate(layers):
+        w = 2 if k == 2 else 3
+        rows = remap[np.asarray(ids, dtype=np.int64)].reshape(-1, w)
+        if w == 2:
+            rows.sort(axis=1)
+        else:
+            first = rows.argmin(axis=1)[:, None]
+            rows = np.take_along_axis(rows, (first + np.arange(3)) % 3, axis=1)
+        rows = rows[np.lexsort(rows.T[::-1])]
+        body += varints(np.column_stack([np.diff(rows[:, 0], prepend=0), rows[:, 1:] - rows[:, :1]]).ravel())
+    return struct.pack("<hh7I", ix, iz, len(xy), *(len(s) for s in layers), len(body)) + bytes(body)
+
+
+def read_deck(path):
+    """The deck as (cell, scale, [(ix, iz, xy, [asphalt, walks, curbs, white, yellow])]), with xy an (n, 2) array of
+    1/scale metres from the tile origin and index arrays as compile-streets.py built them (each face rotated)."""
+    raw = Path(path).read_bytes()
+    magic, cell, scale, count = struct.unpack_from("<4sHHI", raw)
+    assert magic == b"RST2", f"{path} is not an RST2 street deck"
+    at, tiles = 12, []
+    for _ in range(count):
+        ix, iz, n, *sizes, length = struct.unpack_from("<hh7I", raw, at)
+        b = np.frombuffer(raw, np.uint8, length, at+32).astype(np.int64)
+        at += 32+length
+        end = np.flatnonzero(b < 128)
+        start = np.r_[0, end[:-1]+1]
+        group = np.repeat(np.arange(len(end)), end-start+1)
+        values = np.zeros(len(end), dtype=np.int64)
+        np.add.at(values, group, (b & 127) << 7*(np.arange(len(b))-start[group]))
+        zig = values[:2*n].reshape(2, n)
+        xy = np.cumsum(zig >> 1 ^ -(zig & 1), axis=1).T
+        layers, cursor = [], 2*n
+        for k, size in enumerate(sizes):
+            rows = values[cursor:cursor+size].reshape(-1, 2 if k == 2 else 3)
+            cursor += size
+            rows[:, 0] = np.cumsum(rows[:, 0])
+            rows[:, 1:] += rows[:, :1]
+            layers.append(rows.ravel())
+        assert cursor == len(values)
+        tiles.append((ix, iz, xy, layers))
+    assert at == len(raw)
+    return cell, scale, tiles
 
 
 def main():
@@ -252,7 +365,7 @@ def main():
     lon, lat = districts["lapa"]["origin"]
     east = 111320*math.cos(math.radians(lat))
     offsets = {k: ((v["origin"][0]-lon)*east, (lat-v["origin"][1])*110760) for k,v in districts.items()}
-    roads = streets(region, districts, offsets)
+    roads, raised = streets(region, districts, offsets)
     asphalt, walks, fronts = outlines(roads)
     whites, yellows, crossings = road_markings(roads, load("traffic-controls.json"))
     cell = region["cellSize"]
@@ -272,15 +385,33 @@ def main():
     water = [sg.make_valid(Polygon(r[0], r[1:])) for r in region["water"]]
     indexes = [GeometryIndex(shapes) for shapes in (asphalt, walks, whites, yellows, buildings+water)]
     front_index, building_index = GeometryIndex(fronts), GeometryIndex([b.buffer(CLOSE, quad_segs=2) for b in buildings])
+    waterfront = load("waterfront.json")
+    clear = [LineString(r["points"]).buffer(r["width"]/2+BAND+.5, quad_segs=2) for r in roads
+             if r["kind"].removesuffix("_link") == "motorway"]
+    clear += [LineString(w["points"]).buffer(4.2) for w in waterfront["walks"]]
+    clear += [LineString(w["points"]).buffer(1.5) for w in waterfront["cycleways"]]
+    clear += [sg.make_valid(Polygon(p[0], p[1:])) for p in waterfront["beach"]]
+    # Ways off the deck: a bridge or a road on another layer may still lie on the ground (regional-city.ts fillRoads,
+    # road-grade.ts kind 0), so its footprint stays clear; a tunnel keeps its first metres clear where it leaves the deck.
+    for r in raised:
+        path = LineString(r["points"])
+        if not r.get("tunnel"):
+            clear.append(path.buffer(r["width"]/2+.3, quad_segs=2))
+            continue
+        reach = min(path.length, r["width"]+BAND+1)
+        for end, a, b in ((0, 0, reach), (-1, path.length-reach, path.length)):
+            if len(indexes[0].tree.query(Point(r["points"][end]), predicate="dwithin", distance=1)):
+                clear.append(substring(path, a, b).buffer(r["width"]/2+.3, cap_style="flat", quad_segs=2))
+    extra = [GeometryIndex(shapes) for shapes in (settled_ground(buildings), footways(region, districts, offsets), clear)]
     bounds = sg.total_bounds(asphalt)
     reserved = reserve(offsets)
     tiles = []
     for iz in range(math.floor(bounds[1]/cell), math.floor(bounds[3]/cell)+1):
         for ix in range(math.floor(bounds[0]/cell), math.floor(bounds[2]/cell)+1):
-            tile = mesh_tile(ix, iz, cell, *indexes, reserved, front_index, building_index)
+            tile = mesh_tile(ix, iz, cell, *indexes, reserved, front_index, building_index, *extra)
             if tile:
                 tiles.append(tile)
-    payload = struct.pack("<4sHHI", b"RST1", cell, Q, len(tiles)) + b"".join(tiles)
+    payload = struct.pack("<4sHHI", b"RST2", cell, Q, len(tiles)) + b"".join(tiles)
     (DATA / "street-deck.bin").write_bytes(payload)
     print(f"{len(roads)} at-grade streets, {len(tiles)} tiles, {crossings} crossing approaches, {len(payload):,} bytes")
 

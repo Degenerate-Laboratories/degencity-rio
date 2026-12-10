@@ -1,4 +1,5 @@
-// Bake posed distance meshes from the exact shipped street skins. Material colour is sampled from their albedo.
+// Bake the distance crowd from the exact shipped street skins: a simplified mesh skinned to the humanoid bones and a
+// bone texture of idle, eight walk, eight jog and a seated frame. Colour is sampled from their albedo.
 import {readFile,writeFile} from "node:fs/promises";
 import {gunzipSync,gzipSync} from "node:zlib";
 import {execFileSync} from "node:child_process";
@@ -10,7 +11,15 @@ const folder=new URL("../../src/client/assets/crowd/",import.meta.url);
 const roster=JSON.parse(await readFile(new URL("roster.json",folder)));
 await MeshoptSimplifier.ready;
 const pack=[];
-const v=new T.Vector3();
+// Layout per skin, read by src/client/cast-lod.ts: header, id, sRGB colours, index, rest positions (int16/4096), rest
+// normals (int8/127), four slots and four weights/255 a vertex, then FRAMES × SLOTS 3 × 4 bone rows (int16/4096), stored
+// slot, element and frame outermost first, each the change from the frame before, low bytes then high bytes (gzips 30 % smaller).
+// The slots are the 52 VRM humanoid bones: folding the fingers into the hands misplaced 1 % of vertices by 2–9 cm.
+const SLOTS=["hips","spine","chest","upperChest","neck","head",...["left","right"].flatMap(s=>[...["Shoulder","UpperArm","LowerArm","Hand","UpperLeg","LowerLeg","Foot","Toes"].map(b=>s+b),
+  ...["Thumb","Index","Middle","Ring","Little"].flatMap(f=>(f==="Thumb"?["Metacarpal","Proximal","Distal"]:["Proximal","Intermediate","Distal"]).map(k=>s+f+k))])];
+const cycle=name=>Array.from({length:8},(_,i)=>[name,i/8]);
+const FRAMES=[["idle",0],...cycle("walk"),...cycle("jog"),["seat",0]];
+let worst=0;
 // These campaign identities stream like the street cast but have fixed story roles.
 const rival=["aurelio","crew-boteco","crew-flanelinha","crew-motoboy","luz","sabia","dona-bete"];
 for(const id of [...roster.map(row=>row.id),...rival]){
@@ -34,7 +43,7 @@ for(const id of [...roster.map(row=>row.id),...rival]){
   });
   const mixer=new T.AnimationMixer(model.scene);
   const roles=doc.extensions.VRMC_vrm.humanoid.humanBones;
-  function joint(role){return model.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName(doc.nodes[roles[role].node].name));}
+  function joint(role){return roles[role]&&model.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName(doc.nodes[roles[role].node].name));}
   function point(role,end,dx,dy,dz) {
     const bone=joint(role),child=joint(end);
     const dir=child.getWorldPosition(new T.Vector3()).sub(bone.getWorldPosition(new T.Vector3())).normalize();
@@ -42,21 +51,55 @@ for(const id of [...roster.map(row=>row.id),...rival]){
     const q=bone.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromUnitVectors(dir,target));
     bone.quaternion.copy(bone.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));bone.updateWorldMatrix(false,true);
   }
-  const frames=[];
-  for(const [name,frac] of [["idle",0],["walk",.06],["walk",.31],["walk",.56],["walk",.81],["jog",.06],["jog",.31],["jog",.56],["jog",.81],["seat",0]]){
+  // Every other skin bone (hair, cloth) folds into its nearest humanoid ancestor.
+  const bones=mesh.skeleton.bones,slotBone=SLOTS.map(joint),slotOf=bones.map(b=>{
+    for(let o=b;o;o=o.parent){const s=slotBone.indexOf(o);if(s>=0)return s;}
+    return 0;
+  });
+  const si=g.attributes.skinIndex,sw=g.attributes.skinWeight,skin=new Uint8Array(count*8);
+  source.forEach((src,i)=>{
+    const acc=new Map();
+    for(let k=0;k<4;k++){const s=slotOf[si.getComponent(src,k)];acc.set(s,(acc.get(s)??0)+sw.getComponent(src,k));}
+    const top=[...acc],sum=top.reduce((t,x)=>t+x[1],0);
+    top.forEach(([s,w],k)=>{skin[i*8+k]=s;skin[i*8+4+k]=Math.round(w/sum*255);});
+    skin[i*8+4]+=255-skin.subarray(i*8+4,i*8+8).reduce((a,b)=>a+b,0);
+  });
+  const rest=new Int16Array(count*3),restGeo=new T.BufferGeometry(),flat=new Float32Array(count*3);
+  source.forEach((src,i)=>{for(let k=0;k<3;k++){rest[i*3+k]=Math.round(g.attributes.position.getComponent(src,k)*4096);flat[i*3+k]=rest[i*3+k]/4096;}});
+  restGeo.setAttribute("position",new T.BufferAttribute(flat,3));restGeo.setIndex(Array.from(slim));restGeo.computeVertexNormals();
+  const normal=Int8Array.from(restGeo.attributes.normal.array,x=>Math.round(x*127));
+  // Per frame and slot, the rows of the 3 × 4 matrix taking a rest vertex to its posed place in the model.
+  const rows=new Int16Array(FRAMES.length*SLOTS.length*12),posed=new T.Vector3(),rv=new T.Vector3();
+  FRAMES.forEach(([name,frac],f)=>{
     mixer.stopAllAction();const clip=model.animations.find(c=>c.name===(name==="seat"?"idle":name));
     mixer.clipAction(clip).play();mixer.setTime(clip.duration*frac);model.scene.updateMatrixWorld(true);
     if(name==="seat")for(const side of ["left","right"]){
       point(side+"UpperLeg",side+"LowerLeg",0,-.2,1);point(side+"LowerLeg",side+"Foot",0,-1,-.3);
       point(side+"UpperArm",side+"LowerArm",side==="left"?.18:-.18,-.8,.6);point(side+"LowerArm",side+"Hand",0,.25,1);
     }
-    const coords=new Int16Array(count*3);
-    source.forEach((src,i)=>{mesh.getVertexPosition(src,v).applyMatrix4(mesh.matrixWorld);for(let k=0;k<3;k++)coords[i*3+k]=Math.round(v.getComponent(k)*4096);});
-    frames.push(Buffer.from(coords.buffer));
-  }
+    const mats=slotBone.map(bone=>{
+      if(!bone)return new T.Matrix4();
+      const j=bones.indexOf(bone);
+      return new T.Matrix4().multiplyMatrices(mesh.matrixWorld,mesh.bindMatrixInverse).multiply(bone.matrixWorld).multiply(mesh.skeleton.boneInverses[j]).multiply(mesh.bindMatrix);
+    });
+    mats.forEach((mat,s)=>{for(let r=0;r<3;r++)for(let c=0;c<4;c++){
+      const x=mat.elements[c*4+r];if(Math.abs(x)>=8)throw Error(id+" bone row out of range");
+      rows[(f*SLOTS.length+s)*12+r*4+c]=Math.round(x*4096);
+    }});
+    source.forEach((src,i)=>{
+      const p=new T.Vector3();rv.fromArray(flat,i*3);
+      for(let k=0;k<4;k++)p.add(posed.copy(rv).applyMatrix4(mats[skin[i*8+k]]).multiplyScalar(skin[i*8+4+k]/255));
+      worst=Math.max(worst,p.distanceTo(mesh.getVertexPosition(src,posed).applyMatrix4(mesh.matrixWorld)));
+    });
+  });
   const key=Buffer.from(id);const header=Buffer.alloc(5);header[0]=key.length;header.writeUInt16LE(count,1);header.writeUInt16LE(slim.length,3);
-  pack.push(header,key,colors,Buffer.from(Uint16Array.from(slim).buffer),...frames);
+  const F=FRAMES.length,S=SLOTS.length,lo=Buffer.alloc(rows.length),hi=Buffer.alloc(rows.length);let n=0;
+  for(let s=0;s<S;s++)for(let e=0;e<12;e++)for(let f=0;f<F;f++,n++){
+    const d=rows[(f*S+s)*12+e]-(f?rows[((f-1)*S+s)*12+e]:0);lo[n]=d&255;hi[n]=d>>8&255;
+  }
+  pack.push(header,key,colors,Buffer.from(Uint16Array.from(slim).buffer),Buffer.from(rest.buffer),Buffer.from(normal.buffer),skin,lo,hi);
 }
+console.log("largest error of the baked skin against the full skin:",(worst*1000).toFixed(1),"mm");
 await writeFile(new URL("cast-lod.rio",folder),gzipSync(Buffer.concat(pack)));
 
 // The workshop interior is authored on Davi. Store its reference segment frames once for fitting other skins.

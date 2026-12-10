@@ -3,6 +3,7 @@ import {og} from "@opengamehq/sdk";
 import {campaignPerformanceHosted,markCampaignPlayRequest,performanceNoticeKey,reportCampaignBoot} from "./campaign-performance";
 import {bindLanguageControls,onLocaleChange} from "./locale";
 import {localizeMarkup,uiText} from "./ui-text";
+import "../world/map-fetch";
 loadCampaign();
 
 function loadCampaign() {

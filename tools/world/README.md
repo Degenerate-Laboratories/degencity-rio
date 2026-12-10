@@ -78,6 +78,7 @@ python3 tools/world/compile-region.py /tmp/degencity-world-inputs/sudeste-261108
 python3 tools/world/prepare-ground.py
 python3 tools/world/fetch-rio-buildings.py /tmp/degencity-world-inputs/municipal-buildings
 python3 tools/world/prepare-frontages.py /tmp/degencity-world-inputs/municipal-buildings
+node tools/world/drop-street-buildings.mjs
 python3 tools/world/prepare-lod.py /tmp/degencity-world-inputs/regional-dem
 python3 tools/world/compile-marina.py
 python3 tools/world/compile-streets.py
@@ -86,6 +87,8 @@ python3 tools/world/prepare-boulevard.py
 npm run check:worldgen
 python3 tools/world/pack-geography.py
 ```
+
+`compile-region.py` rewrites every block tile and `regional.json`. That drops the negative-id survey rows that the Babilônia and Tabajaras fills add, and it drops `groundMesh`, so it is not a standalone rebake. After it, rerun `prepare-ground.py` and the survey fills (`make prepare-tabajaras TAB_ARGS=--write`; the Babilônia rows cannot be regenerated here). Then run `drop-street-buildings.mjs`, which removes buildings that stand across a street. `check:worldgen` fails while any remain.
 
 An existing libosmium sparse node-location index built for the same PBF may be supplied using `--node-index /path/to/index` to accelerate the regional compiler. The index is optional; without it the compiler obtains the same node coordinates directly from the PBF.
 

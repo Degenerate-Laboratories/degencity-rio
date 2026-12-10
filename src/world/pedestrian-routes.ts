@@ -82,12 +82,84 @@ function collectWalks(line: Point[], surface: DrivingSurface, paths: WalkPath[])
   finish();
 }
 
-export function buildStreetWalks(roads: readonly Road[], surface: DrivingSurface, spawn: {x:number; z:number}, maxRoutes = 28) {
+// A mapped path cut where it meets a carriageway, keeping only a crossing: a stretch on the road no longer than the
+// road's width + 2 m, with path on both sides of it (width(x, z) is the carriageway's width there, 0 off it).
+function crossingsOnly(line: Point[], width: (x: number, z: number) => number): Point[][] {
+  const parts: Point[][] = [];
+  let part: Point[] = [], run: Point[] = [], wide = 0, last: Point | undefined;
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1], b = line[i], steps = Math.max(1, Math.ceil(distance(a, b) / .7));
+    for (let j = i === 1 ? 0 : 1; j <= steps; j++) {
+      const p: Point = [a[0] + (b[0] - a[0]) * j / steps, a[1] + (b[1] - a[1]) * j / steps], w = width(...p);
+      if (w) {
+        if (!run.length && last && part[part.length - 1] !== last) part.push(last);
+        if (!run.length || j === steps) run.push(p);
+        wide = Math.max(wide, w);
+        continue;
+      }
+      if (run.length) {
+        if (last && distance(run[0], p) <= wide + 2) part.push(...run);
+        else { parts.push(part); part = []; }
+        part.push(p);
+      } else if (j === steps || !part.length) part.push(p);
+      run = []; wide = 0; last = p;
+    }
+  }
+  parts.push(part);
+  return parts;
+}
+
+// The walking line within .8 m of p, split there, else undefined; a foot within 1.5 m of a line's end joins it as it is.
+function footOn(pieces: WalkPath[], p: Point, split: boolean): Point | undefined {
+  for (let k = 0; k < pieces.length; k++) {
+    const {points} = pieces[k];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i], dx = b[0] - a[0], dz = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      const at: Point = [a[0] + dx * t, a[1] + dz * t];
+      if (distance(at, p) > .8) continue;
+      const end = [points[0], points[points.length - 1]].find(e => distance(e, at) < 1.5);
+      if (end) return end;
+      if (split) pieces.splice(k, 1, pathFrom([...points.slice(0, i), at]), pathFrom([at, ...points.slice(i)]));
+      return at;
+    }
+  }
+}
+
+// streets (the city between the districts): a sidewalk's walking line stops at the kerb of any carriageway it meets, so
+// it keeps to its own block and turns the corner there. It crosses the street only on a painted crosswalk, each a track
+// from one walking line to the other across the carriageway. A crosswalk whose two feet both meet a walking line and
+// whose track is clear and even becomes a track of its own. A route reaching its foot takes it whenever the walking line
+// beyond is still free, so walkers cross the street there and go on along the far side.
+export function buildStreetWalks(roads: readonly Road[], surface: DrivingSurface, spawn: {x:number; z:number}, maxRoutes = 28,
+  streets?: {crossings: readonly [Point, Point][]; carriageway(x: number, z: number): number}) {
   const pieces: WalkPath[] = [];
+  const kerbed: DrivingSurface = streets ? {groundHeight: (x, z) => surface.groundHeight(x, z),
+    canMove: (x, z, r, d) => surface.canMove(x, z, r, d) && !streets.carriageway(x, z)} : surface;
   for (const road of roads) {
     if (road.bridge || road.tunnel || road.layer) continue;
     const sides = publicPaths.has(road.kind) ? [0] : sidewalks.has(road.kind) ? [-1, 1] : [];
-    for (const side of sides) collectWalks(offsetPath(road.points, side * (road.width / 2 + .55)), surface, pieces);
+    for (const side of sides) {
+      const line = offsetPath(road.points, side * (road.width / 2 + .55));
+      if (side) collectWalks(line, kerbed, pieces);
+      else for (const part of streets ? crossingsOnly(line, streets.carriageway) : [line]) collectWalks(part, surface, pieces);
+    }
+  }
+  const zebras = new Set<WalkPath>();
+  for (const [a, b] of streets?.crossings ?? []) {
+    if (!footOn(pieces, a, false) || !footOn(pieces, b, false)) continue;
+    const steps = Math.ceil(distance(a, b));
+    let even = true;
+    for (let j = 0; j <= steps && even; j++) {
+      const p: Point = [a[0] + (b[0] - a[0]) * j / steps, a[1] + (b[1] - a[1]) * j / steps];
+      even = surface.canMove(...p, .29, false) && Number.isFinite(surface.groundHeight(...p)) &&
+        (!j || Math.abs(surface.groundHeight(...p) - surface.groundHeight(a[0] + (b[0] - a[0]) * (j - 1) / steps,
+          a[1] + (b[1] - a[1]) * (j - 1) / steps)) <= .18 + .58 * distance(a, b) / steps);
+    }
+    if (!even) continue;
+    const track = pathFrom([footOn(pieces, a, true)!, footOn(pieces, b, true)!]);
+    zebras.add(track);
+    pieces.push(track);
   }
 
   // Mapped ways often end at a change of name or paving. Join their walkable ends,
@@ -123,8 +195,10 @@ export function buildStreetWalks(roads: readonly Road[], surface: DrivingSurface
             if (used.has(e.path) || gap > 2.6) continue;
             const next = e.path.points[e.reverse ? e.path.points.length - 2 : 1];
             const alignment = ((end[0]-prev[0]) * (next[0]-e.at[0]) + (end[1]-prev[1]) * (next[1]-e.at[1])) / (incoming * distance(e.at,next));
-            const weight = alignment - gap * .16;
+            const weight = alignment - gap * .16 + (zebras.has(e.path) ? 2 : 0);
             if (alignment < -.35 || weight <= score) continue;
+            const far = e.path.points[e.reverse ? 0 : 1];
+            if (zebras.has(e.path) && !(bins.get(key(...far)) ?? []).some(o => !used.has(o.path) && o.path !== e.path && distance(o.at, far) < .01)) continue;
             const mid: Point = [(end[0]+e.at[0])/2,(end[1]+e.at[1])/2];
             const y = surface.groundHeight(...mid);
             if (!surface.canMove(...mid,.29,false) || Math.max(Math.abs(surface.groundHeight(...end)-y),

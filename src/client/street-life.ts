@@ -10,7 +10,8 @@ import { propKinds, type PedSpawn, type PropKind, type PropSpawn } from "../driv
 import { Effects } from "../gyms/driving/fx";
 import { propShapes, shapeGeometry } from "../gyms/driving/life";
 import lampData from "../world/data/street-lights.json";
-import controlData from "../world/data/traffic-controls.json";
+import poleData from "../world/data/signal-poles.json";
+import stopData from "../world/data/stop-signs.json";
 import { region } from "../world/regional";
 import type { TrafficCar } from "../world/traffic";
 import type { Witness } from "./heat";
@@ -18,6 +19,7 @@ import { live } from "../world/traffic/control";
 import { isSurfaceStreet } from "../world/street-plan";
 import { createTrafficBodies, type TrafficHooks } from "./traffic-bodies";
 import { uploadFirst } from "../world/instance-upload";
+import { busyness, crowdPace } from "../world/crowd-density";
 
 const cellOf = (x: number, z: number) => Math.floor(x / region.cellSize) + "_" + Math.floor(z / region.cellSize);
 /** A repeatable 0–1 number for a place, so the same street always has the same things on it. */
@@ -29,16 +31,18 @@ const chance = (x: number, z: number, salt: number) => { const v = Math.sin(x * 
 const walkHeight = (x: number, z: number) => region.streetHeight(x, z, "walk")
   ?? (region.streetHeight(x, z, "road") === undefined && !region.isOcean(x, z) && region.canMove(x, z, 0.45) ? region.groundHeight(x, z) : undefined);
 
-interface Kerb { x: number; z: number; ux: number; uz: number; half: number }
-let lamps: Map<string, [number, number, number][]> | undefined, signals: Map<string, [number, number, number][]>, kerbs: Map<string, Kerb[]>;
+interface Kerb { x: number; z: number; ux: number; uz: number; half: number; kind: string }
+let lamps: Map<string, [number, number, number][]> | undefined, signals: Map<string, [number, number, number, number][]>, kerbs: Map<string, Kerb[]>;
+let stops: Map<string, [number, number, number][]>;
 /** The OSM node of the mapped traffic light each signal prop stands for. */
-const signalNode = new WeakMap<PropSpawn, number>();
+const signalNode = new WeakMap<PropSpawn, number>(), stopSign = new WeakSet<PropSpawn>();
 function index() {
   if (lamps) return;
-  lamps = new Map(); signals = new Map(); kerbs = new Map();
+  lamps = new Map(); signals = new Map(); kerbs = new Map(); stops = new Map();
   const push = <V>(map: Map<string, V[]>, key: string, value: V) => { const list = map.get(key); if (list) list.push(value); else map.set(key, [value]); };
   for (const [east, south, angle] of lampData as number[][]) push(lamps, cellOf(east / 10, south / 10), [east / 10, south / 10, angle / 1000]);
-  for (const [osm, x, z, kind] of controlData as [number, number, number, string, number][]) if (kind === "traffic_signals") push(signals, cellOf(x, z), [x, z, osm]);
+  for (const [osm, east, south, yaw] of poleData as number[][]) push(signals, cellOf(east / 10, south / 10), [east / 10, south / 10, yaw / 1000, osm]);
+  for (const [, , , east, south, yaw] of stopData as number[][]) push(stops, cellOf(east / 10, south / 10), [east / 10, south / 10, yaw / 1000]);
   // Points every 14 m along the streets people actually stand on: no motorways, ramps, tunnels or bridges. Trunk
   // roads stay in: the beachfront avenues are tagged that way.
   for (const road of region.roads) {
@@ -48,7 +52,7 @@ function index() {
       if (length < 1) continue;
       for (let d = 7; d < length; d += 14) {
         const x = ax + (bx - ax) * d / length, z = az + (bz - az) * d / length;
-        push(kerbs, cellOf(x, z), { x, z, ux: (bx - ax) / length, uz: (bz - az) / length, half: road.width / 2 });
+        push(kerbs, cellOf(x, z), { x, z, ux: (bx - ax) / length, uz: (bz - az) / length, half: road.width / 2, kind: road.kind });
       }
     }
   }
@@ -67,12 +71,15 @@ function spawnsFor(cell: string) {
   };
   for (const [x, z, yaw] of lamps!.get(cell) ?? []) props.push({ kind: "lamp", x, y: walkHeight(x, z) ?? region.terrainHeight(x, z), z, yaw: -yaw, cell });
   const cityLamps = props.length;
-  // A traffic light stands at the corner of its junction: off the node toward the kerb and a little back up the road.
-  for (const [x, z, osm] of signals.get(cell) ?? []) {
-    const near = region.nearbyRoad(x, z, true).s;
-    if (!near) continue;
-    const ux = (near.b[0] - near.a[0]) / near.length, uz = (near.b[1] - near.a[1]) / near.length, reach = near.road.width / 2 + 0.9;
-    for (const side of [1, -1]) if (stand("signal", x - uz * side * reach - ux * side * 5, z + ux * side * reach - uz * side * 5, Math.atan2(ux * side, -uz * side))) { signalNode.set(props[props.length - 1], osm); break; }
+  // Every mapped traffic light's pole, where the bake placed it at a corner of its junction (prepare-city-walks.mjs).
+  for (const [x, z, yaw, osm] of signals.get(cell) ?? []) {
+    props.push({ kind: "signal", x, y: walkHeight(x, z) ?? region.terrainHeight(x, z), z, yaw, cell });
+    signalNode.set(props[props.length - 1], osm);
+  }
+  // A stop sign where the bake found streets meeting with no mapped control: a sign post under a red octagon.
+  for (const [x, z, yaw] of stops.get(cell) ?? []) {
+    props.push({ kind: "sign", x, y: walkHeight(x, z) ?? region.terrainHeight(x, z), z, yaw, cell });
+    stopSign.add(props[props.length - 1]);
   }
   for (const k of kerbs.get(cell) ?? []) for (const side of [1, -1]) {
     // The sidewalk may start right at the kerb or beyond a cycle track or a verge. Step outward to the first paving.
@@ -90,11 +97,12 @@ function spawnsFor(cell: string) {
     else if (roll < 0.42) stand("hydrant", ...at(0, -0.5), along);
     else if (roll < 0.47) stand("sign", ...at(0, -0.4), along + Math.PI / 2);
     else if (roll < 0.52) for (const a of [-1.2, 0, 1.2]) stand("cone", ...at(a, -0.6), 0);
-    // Someone pacing this stretch of sidewalk.
-    if (chance(x, z, 2) < 0.26) {
+    // Someone pacing this stretch of sidewalk: more of them, and slower, where the city is busy (crowd-density.ts).
+    const busy = busyness(x, z, k.kind);
+    if (chance(x, z, 2) < Math.min(0.45, 0.26 * busy)) {
       const [bx, bz] = at(16, 0.3), y = walkHeight(x, z);
       if (y !== undefined && walkHeight(bx, bz) !== undefined && region.canMove(bx, bz, 0.4))
-        peds.push({ ax: x, az: z, bx, bz, y, speed: 1.1 + chance(x, z, 3) * 0.6, look: Math.floor(chance(x, z, 4) * 1000), cell });
+        peds.push({ ax: x, az: z, bx, bz, y, speed: (1.1 + chance(x, z, 3) * 0.6) * crowdPace(busy), look: Math.floor(chance(x, z, 4) * 1000), cell });
     }
   }
   return { props, peds, cityLamps };
@@ -137,6 +145,9 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
   const lenses = pool(new T.InstancedMesh(new T.BoxGeometry(0.22, 0.22, 0.04), new T.MeshBasicMaterial(), capacity.signal! * 3));
   lenses.mesh.castShadow = false;
   lenses.mesh.setColorAt(0, color.set(LENS_OFF));
+  // The red octagon over each standing stop sign's panel (propShapes.sign), one per sign slot.
+  const plates = pool(new T.InstancedMesh(new T.CylinderGeometry(0.43, 0.43, 0.07, 8).rotateX(Math.PI / 2).rotateZ(Math.PI / 8).translate(0, 0.85, 0),
+    new T.MeshStandardMaterial({ color: 0xc4161c, roughness: 0.6 }), capacity.sign!));
   /** The light each signal slot shows, -1 for none. */
   const showing = new Map<number, number>(), local = new T.Matrix4();
   const signalOf = new Map<number, number>();
@@ -154,7 +165,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
     lenses.dirty = true;
   };
   // Which instance each live prop and walker draws through, and which lamps the city is still drawing itself.
-  const propSlot = new Map<number, number>(), cityLamp = new Set<number>(), knocked = new Set<number>();
+  const propSlot = new Map<number, number>(), cityLamp = new Set<number>(), knocked = new Set<number>(), stopProp = new Set<number>();
   let seenProps = 0;
   // Arrivals that found every instance of their kind taken. They are offered one again each frame.
   let waitingProps: number[] = [];
@@ -167,11 +178,17 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
       const i = street.addProp(spawn), osm = signalNode.get(spawn);
       if (n < cityLamps) cityLamp.add(i);
       if (osm !== undefined) signalOf.set(i, osm);
+      if (stopSign.has(spawn)) stopProp.add(i);
     });
     for (const ped of peds) street.addPed(ped);
   };
-  drive.onCell = (cell, live) => { if (live) fill(cell); else street.dropCell(cell); };
-  for (const cell of drive.liveCells) fill(cell);
+  // A cell fills once its street deck is drawn. Until then its street heights are unset, walkHeight falls back to bare
+  // ground, and walkers and props stand on the carriageway, where the first car through knocks them down. A cell
+  // with no kerbs has no deck to wait for.
+  const waiting = new Set<string>();
+  const decked = (cell: string) => { index(); return !kerbs.get(cell)?.length || kerbs.get(cell)!.some(k => region.streetHeight(k.x, k.z) !== undefined); };
+  drive.onCell = (cell, live) => { if (!live) { waiting.delete(cell); street.dropCell(cell); } else if (decked(cell)) fill(cell); else waiting.add(cell); };
+  for (const cell of drive.liveCells) drive.onCell(cell, true);
 
   return {
     crowd,
@@ -196,6 +213,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
     /** A traffic car is wrecked outright, as by a shot. Returns its loose body. */
     wreck: (t: TrafficCar) => bodies!.wreck(t),
     update(dt: number) {
+      for (const cell of waiting) if (decked(cell)) { waiting.delete(cell); fill(cell); }
       crowd.update(dt,focus?.x ?? drive.car.pos.x, focus?.z ?? drive.car.pos.z,focus?.jog ?? true);
       // New arrivals take an instance. Anything already retired is passed over, and anything that finds its kind
       // full waits for one to come free. A lamp the city draws stays invisible here until it is knocked down.
@@ -210,6 +228,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
         propSlot.set(i, slot);
         if (!cityLamp.has(i)) kind.mesh.setMatrixAt(slot, matrix.compose(p.set(prop.x, prop.y + propKinds[prop.kind].half[1], prop.z), q.setFromAxisAngle(T.Object3D.DEFAULT_UP, -prop.yaw), one));
         kind.dirty = true;
+        if (prop.kind === "sign") { plates.mesh.setMatrixAt(slot, stopProp.has(i) ? matrix : hidden); plates.dirty = true; }
       }
       for (const kind of kinds.values()) kind.top = 0;
       for (const [i, slot] of propSlot) {
@@ -219,10 +238,12 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
         if (prop.gone) {
           kind.mesh.setMatrixAt(slot, hidden); kind.free.push(slot); propSlot.delete(i); cityLamp.delete(i); kind.dirty = true;
           if (signal) showLight(slot);
+          if (stopProp.delete(i)) { plates.mesh.setMatrixAt(slot, hidden); plates.dirty = true; }
           continue;
         }
         if (signal) showLight(slot, prop.broken ? undefined : prop, signalOf.get(i));
         if (!prop.broken) continue;
+        if (stopProp.delete(i)) { plates.mesh.setMatrixAt(slot, hidden); plates.dirty = true; }
         if (cityLamp.has(i) && !knocked.has(i)) { knocked.add(i); hooks.knockLamp?.(prop.x, prop.z); }
         const t = prop.body.translation(), r = prop.body.rotation();
         kind.mesh.setMatrixAt(slot, matrix.compose(p.set(t.x, t.y, t.z), q.set(r.x, r.y, r.z, r.w), one));
@@ -231,10 +252,12 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
       // Draw the slots in use, not the whole pool: an unused instance still costs its triangles in both passes.
       for (const kind of kinds.values()) { kind.mesh.count = kind.top; kind.mesh.visible = kind.top > 0; if (kind.dirty) uploadFirst(kind.mesh.instanceMatrix, kind.top); }
       lenses.mesh.count = kinds.get("signal")!.top * 3; lenses.mesh.visible = lenses.mesh.count > 0;
+      plates.mesh.count = kinds.get("sign")!.top; plates.mesh.visible = plates.mesh.count > 0;
+      if (plates.dirty || kinds.get("sign")!.dirty) uploadFirst(plates.mesh.instanceMatrix, plates.mesh.count);
       // A signal slot can come back into range without its lenses changing, so they upload with the signals too.
       if (lenses.dirty || kinds.get("signal")!.dirty) { uploadFirst(lenses.mesh.instanceMatrix, lenses.mesh.count); uploadFirst(lenses.mesh.instanceColor!, lenses.mesh.count); }
       for (const kind of kinds.values()) kind.dirty = false;
-      lenses.dirty = false;
+      lenses.dirty = false; plates.dirty = false;
       // What the car just did to the street: dust, sparks, and a burst where a stand let go of its fruit.
       for (const e of drive.events) {
         if (e.type === "break") {

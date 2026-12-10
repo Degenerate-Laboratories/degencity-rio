@@ -72,7 +72,8 @@ export function* drawStreetTile(group:T.Group,tile:StreetTile,cell:number,scale:
     }
     mesh(name,material,xyz,uv,color,out);
   }
-  faces("Continuous asphalt",asphalt,[[tile.asphalt,0x878b8e]],roadLevel,5.4);yield;
+  // asphalt.webp averages 0.11 linear; this tint (about 0.8) makes the deck about 9% albedo, sun-worn asphalt.
+  faces("Continuous asphalt",asphalt,[[tile.asphalt,0xe1e7ec]],roadLevel,5.4);yield;
   faces("Sidewalk islands",sidewalk,[[tile.walks,0xbdbbb0]],walkLevel,1.8,false,true);yield;
   faces("Lane paint and crossings",stone,[[tile.white,0xe4e3d7],[tile.yellow,0xdab45c]],.012,1,true);yield;
   // Everything in plain stone shares one mesh a tile: curb faces, kerb stones, gutters, tree pits and sidewalk back edges.

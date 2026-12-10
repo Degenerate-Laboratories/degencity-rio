@@ -24,7 +24,7 @@
 // traffic instead.
 import { chromium } from "@playwright/test";
 
-const runs = { lapa: { query: "", seconds: 180 }, copa: { query: "at=copa", seconds: 120 } };
+const runs = { lapa: { query: "freeroam", seconds: 180 }, copa: { query: "at=copa", seconds: 120 } };
 const base = process.argv.slice(2).find(a => /^https?:/.test(a)) ?? "http://127.0.0.1:5173";
 const picked = process.argv.slice(2).filter(a => a in runs);
 const classic = process.argv.includes("--classic");

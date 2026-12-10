@@ -21,11 +21,11 @@ import { region, type Segment } from "./regional";
 import { getDistrict, hash, insideShape, opened, pedestrianRoads, type DistrictId, type Point } from "./geography";
 import { dissolving, glazingTexture, facadeMaterial,roadTexture,sidewalkTexture } from "./city-materials";
 import {loadSkyline} from "./regional-skyline";
-import {acrossStreet,groundCell,mouthSide} from "./ground";
+import {groundCell,mouthSide} from "./ground";
 import {BORE,type Piece} from "./road-grade";
 import {roadSegments,portalsIn,apron,APRON,stripHeight} from "./road-strips";
 import arcos from "./data/arcos.json";
-import raw from "./data/regional.json";
+import {regionalData as raw} from "./map-data";
 import surveyedColors from "./data/babilonia-roof-colors.json";
 const roofTints:Record<string,number>=surveyedColors;
 
@@ -179,7 +179,8 @@ function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
         continue;
       }
       // Sampled at the centre line too, so a wide road on the ground follows it across its width.
-      for(const [w1,w2] of [[-width,0],[0,width]])strip(walking?stone:asphalt,w1,w2,walking?.16:.1,walking?0xc1b9a4:0x777976);
+      // Asphalt here is about 7% albedo (asphalt.webp × 0.61), a little darker than the deck's 9%.
+      for(const [w1,w2] of [[-width,0],[0,width]])strip(walking?stone:asphalt,w1,w2,walking?.16:.1,walking?0xc1b9a4:0xcdd0cb);
       if(!walking && s.road.kind!=="service"){
         for(const side of [-1,1]){
           strip(stone,width*side,(width+1.35)*side,.16,0xcec5b2);
@@ -276,7 +277,7 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
   for(const [index,[id,sourceHeight,...packed]] of rows.entries()){
     const rings=packed.map(row=>{const p:Point[]=[];for(let k=0;k+1<row.length;k+=2)p.push([ox+row[k]/2,oz+row[k+1]/2]);return p;});
     const outline=rings[0];if(!outline || outline.length<3)continue;
-    if(overlapsCorujaLot(outline)||replacesStationBuilding(outline)||acrossStreet(rings))continue;
+    if(overlapsCorujaLot(outline)||replacesStationBuilding(outline))continue;
     // A race start forecourt is an open lot: nothing stands on it.
     if(region.pads.some(p=>!p.level&&outline.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3))||opened.has(String(id)))continue;
     solids.push(rings);

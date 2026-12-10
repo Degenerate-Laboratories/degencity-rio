@@ -69,7 +69,11 @@ export async function lightWorld(scene:T.Scene) {
   // ?time=<hour> starts the clock there and ?weather=clear|cloudy|rain holds the weather, for review links.
   const clock={hour:Number(query.get("time")??11)%24||0,weather:(["clear","cloudy","rain"].includes(asked!)?asked:"clear") as Weather,auto:!asked,
     /** 0 by day, 1 at night: the car's neon and lamps come on with it. */
-    night:0,cloud:0,wet:0};
+    night:0,cloud:0,wet:0,
+    /** Tone-mapping exposure, metered like a camera: an 18% grey card in clear midday sun reads sRGB 137 facing the
+     * sun and 117 lying flat (scripts/grey-card-probe.mjs; 176 and 157 at the old fixed 1.03). It opens up as the
+     * direct sun fades, back to the night's 1.03. */
+    exposure:1.03};
   let nextChange=300+Math.random()*240,ocean:{setDaylight(sky:number,sun:number):void}|undefined;
   const forward=new T.Vector3();
   let lastX=Infinity,lastZ=Infinity,lastTime=-Infinity;
@@ -81,6 +85,7 @@ export async function lightWorld(scene:T.Scene) {
     // Rooms light up as the sun nears the horizon, a little before the street goes dark.
     cityNight.value=1-smooth(-.05,.3,altitude);cityWet.value=wet;
     sun.intensity=2.18*day*(1-.72*cloud)+.24*(1-day);
+    clock.exposure=1.03-.43*day*(1-.72*cloud);
     sun.color.copy(daySun).lerp(duskSun,warm).lerp(moon,1-day);
     fill.intensity=.35*(.3+.7*day)*(1+.35*cloud);fill.color.copy(dayFill).lerp(nightFill,1-day);
     scene.backgroundIntensity=.89*(.03+.97*day)*(1-.6*cloud);

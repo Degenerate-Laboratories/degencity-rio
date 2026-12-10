@@ -7,7 +7,7 @@ import hashlib
 import json
 import math
 import re
-import struct
+import runpy
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -111,19 +111,11 @@ def read_osm(pbf, index, ways):
 def read_deck(path):
     """The asphalt of the baked street deck (compile-streets.py), as one prepared shape, its tile size and the
     tiles it has."""
-    data = path.read_bytes()
-    if data[:4] != b"RST1":
-        raise SystemExit(f"{path} is not a street deck")
-    cell, scale, count = struct.unpack("<HHI", data[4:12])
-    at, triangles, tiles = 12, [], set()
-    for _ in range(count):
-        ix, iz, *sizes = struct.unpack("<hh6I", data[at:at + 28])
+    cell, scale, deck = runpy.run_path(str(Path(__file__).with_name("compile-streets.py")))["read_deck"](path)
+    triangles, tiles = [], set()
+    for ix, iz, xy, (roads, *_) in deck:
         tiles.add((ix, iz))
-        at += 28
-        xy = np.frombuffer(data, "<u2", sizes[0] * 2, at).reshape(-1, 2) / scale + [ix * cell, iz * cell]
-        at += sizes[0] * 4
-        triangles.append(xy[np.frombuffer(data, "<u2", sizes[1], at).reshape(-1, 3)])
-        at += sum(sizes[1:]) * 2
+        triangles.append((xy / scale + [ix * cell, iz * cell])[roads.reshape(-1, 3)])
     t = np.concatenate(triangles)
     asphalt = sg.union_all(sg.polygons(np.concatenate([t, t[:, :1]], axis=1)))
     sg.prepare(asphalt)

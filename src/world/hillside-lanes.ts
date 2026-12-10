@@ -126,7 +126,7 @@ export function createHillsideLanes(kit:VenueKit,d:Pick<District,"hillside">){
       kit.beam(0x73796c,f,p,.021);kit.beam(0x73796c,g,q,.021);kit.beam(0x898b7b,p,q,.027);
     }
   }
-  roads.install(kit,new T.MeshStandardMaterial({map:streetTexture("asphalt"),color:0xa4a09a,roughness:.96,side:T.DoubleSide}),"Babilônia shared asphalt roads");
+  roads.install(kit,new T.MeshStandardMaterial({map:streetTexture("asphalt"),color:0xe3ded6,roughness:.96,side:T.DoubleSide}),"Babilônia shared asphalt roads");
   const bankMat=pbrSurface("plaster_stone_wall_02",0xe2d8be,.65);bankMat.side=T.DoubleSide;banks.install(kit,bankMat,"Retained stone banks and house foundations");
   for(const [strip,tint,name] of [[steps,0xc3bcb0,"Stair flights and landings"],[porch,0xc8bfa9,"Door landings"],
     [coping,0xb9b4a5,"Retaining wall caps"],[gutter,0x726f61,"Open side gutters"]] as const){
