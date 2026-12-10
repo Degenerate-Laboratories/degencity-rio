@@ -273,7 +273,7 @@ async function run(){
   await page.evaluate(()=>{const s=window.__campaign.ctx.state;s.minutes=s.steps.rescueUntil+1;});
   await page.waitForFunction(()=>window.__campaign.ctx.state.flags.rivalClosed&&!window.__campaign.ctx.state.track);
   await code("gang4",8);await stand("beteSite",9.5,15,1.2,1);await page.waitForFunction(()=>[...window.__castPeople].filter(p=>p.kind==="rival ally"&&p.actor?.root.visible).length>=5);await still("vans-street");await stand("beteSite",2.3,7);await cross("beteSite","KeyW","z",3.7,-1);await stand("beteSite",1.6,3.8,4.1,1.5);await still("vans-inside");await use();
-  await pick("Join Aurélio · depart at 20:00");
+  await pick("Start the raid");
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===9&&window.__campaign.ctx.state.flags.rivalClimbing);
   await still("morro-arrival");
   if(whole){

@@ -230,7 +230,7 @@ export function createPoliceRoute(): MissionRoute {
         advance(c,Step.ReportBack,5);
       },5);
       case Step.ReportBack:return action(rally,"Speak to Pinho beside the stage",handIn,6);
-      case Step.Muster:return action(world.boardAt(),ctx.state.minutes<policeMusterMinutes ? "Board the helicopter · wait here until 17:00 on Day 2" : "Take the helicopter door seat",c=>{
+      case Step.Muster:return action(world.boardAt(),ctx.state.minutes<policeMusterMinutes ? "Start the raid · board the helicopter (the convoy leaves at 17:00 on Day 2)" : "Take the helicopter door seat",c=>{
         if(c.state.minutes>policeMusterMinutes){closeFile(c);return;}
         c.state.minutes=policeMusterMinutes;
         logDecision(c.state,"police:convoy","Joined the convoy");c.cancelCall?.("convoy-warning");board(c);advance(c,Step.Convoy);

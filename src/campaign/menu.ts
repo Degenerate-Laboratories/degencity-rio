@@ -20,7 +20,8 @@ export function campaignMenu(onClose:()=>void) {
       for(const item of items){
         const b=document.createElement("button");setUiText(b, item.label);
         if(item.note){const small=document.createElement("small");setUiText(small, item.note);b.append(small);}
-        b.onclick=item.pick;body.append(b);
+        // A menu that reopens on a pick (Valmir's van) would take the second click of a double-click as a second pick.
+        b.onclick=e=>{if(e.detail<2)item.pick();};body.append(b);
       }
       localizeMarkup(panel);
       if(document.pointerLockElement)document.exitPointerLock();

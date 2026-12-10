@@ -450,7 +450,8 @@ export function startCampaign(h:Hooks) {
     if(gondolaActive(ctx)){gondola.update(ctx,dt);return;}
     if(s.flags.ransomPaid){ctx.finish("ransom");return;}
     if(s.flags.courierRide){ctx.finish("deadline");return;}
-    s.minutes=Math.min(deadline,s.minutes+elapsed);
+    // Once a finale starts (the police helicopter, Aurélio's raid) the deadline clock stops, recovery restarts included.
+    if(!s.flags.ridgeCommitted&&!rivalMission(s))s.minutes=Math.min(deadline,s.minutes+elapsed);
     if(s.minutes>=deadline&&!s.flags.ransomPaid&&!s.flags.ridgeCommitted&&!rivalMission(s)){ctx.finish("deadline");return;}
     if(warning.update(ctx,dt)){showRidgeCapture();return;}
     if(!s.flags.nandoRang&&s.opening==="bike"){

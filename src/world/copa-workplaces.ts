@@ -14,4 +14,4 @@ export const printer=workplaceMark(beteSite,-3,1.3,"Gráfica da Bete · Rua Aire
 export const vans=workplaceMark(beteSite,2.2,3.25,"Gráfica da Bete · Aires Saldanha loading bay");
 export const lidoKerb={x:516,z:5532.3,arrivalHeading:-2,name:"Farol do Lido · Avenida Atlântica kerb"};
 export const copaErrandNote="Luz packs the lunch tins at the Farol do Lido kitchen pass. Meet the couriers across Avenida Atlântica at Quiosque da Volta. Sabiá repairs the match radio on Avenida Nossa Senhora de Copacabana. Ride it back to the Farol’s kerb. Bete prints the kitchen raffle on Rua Aires Saldanha.";
-export const vanMusterNote="Day 2, 20:00. Gráfica da Bete, Rua Aires Saldanha. Meet Aurélio at the dispatch door.";
+export const vanMusterNote="Gráfica da Bete, Rua Aires Saldanha. Arm up at Valmir’s van and start the raid with Aurélio before 22:00 on Day 2.";

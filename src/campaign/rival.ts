@@ -20,11 +20,11 @@ import {climbTuning,rivalClimb,rivalMap,resetRivalClimb,saveRivalRecovery} from 
 import {ammoPrice,stock} from "../content/city-armory";
 
 export {aurelioBar,tunnel};
-// Campaign starts Day 1 at 06:12.
+// Campaign starts Day 1 at 06:12. The raid is a night job: starting it earlier moves the clock on to 20:00 Day 2.
 export const rivalMusterMinutes=24*60+20*60-(6*60+12);
 export const rivalArrival=eastApproach;
 const vansFrame={...vans,yaw:beteSite.yaw};
-const armoryLine="Valmir’s at the open van. I put twenty-five thousand on the bar’s tab. Get what you need before eight.";
+const armoryLine="Valmir’s at the open van. I put twenty-five thousand on the bar’s tab. Get what you need. We roll when you say.";
 const gap=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 const n=(ctx:CampaignContext)=>ctx.state.steps.rival??0;
 const leader="Seu Aurélio";
@@ -87,7 +87,8 @@ export function createRivalRoute() {
   const bedroom=standoffDirector();
   let climb:ReturnType<typeof rivalClimb>|undefined;
   const getClimb=(c:CampaignContext)=>climb??=rivalClimb(c);
-  function shop(c:CampaignContext){
+  // The tab pays before cash, so a purchase may not move the HUD cash: the menu's first line says what happened.
+  function shop(c:CampaignContext,result=""){
     const gun=c.armory;if(!gun)return;
     const tab=c.state.steps.rivalVanTab??climbTuning.tab,money=(n:number)=>"R$ "+n.toLocaleString("pt-BR");
     c.choose("Valmir’s van",[
@@ -95,27 +96,27 @@ export function createRivalRoute() {
         const owned=gun.owns(id);
         if(owned&&id==="knife")return [];
         const cost=owned?ammoPrice(price):price;
-        return [{label:`${name}${owned?" · 2 magazines":""} · ${money(cost)}`,pick(){
+        return [{label:`${name}${owned?" · owned · buy 2 magazines":""} · ${money(cost)}`,pick(){
           const fromTab=Math.min(cost,c.state.steps.rivalVanTab??climbTuning.tab);
-          if(cost>fromTab&&!c.spend(cost-fromTab)){c.notice("You’re short on cash.");shop(c);return;}
+          if(cost>fromTab&&!c.spend(cost-fromTab)){shop(c,`Short ${money(cost-fromTab-c.cash())} for the ${name}.`);return;}
           c.state.steps.rivalVanTab=(c.state.steps.rivalVanTab??climbTuning.tab)-fromTab;
           if(owned)gun.buyAmmo(id,2);else gun.grant(id);
-          c.save();shop(c);
+          c.save();shop(c,`${owned?"Bought 2 magazines for the":"Bought the"} ${name}.`);
         }}];
       }),
-      {label:"Join Aurélio · depart at 20:00",pick:()=>board.use(c)},
+      {label:"Start the raid",pick:()=>board.use(c)},
       {label:"Leave the van",pick(){}},
-    ],`Bar tab ${money(tab)} left · ${money(c.cash())} cash`);
+    ],`${result?result+" ":""}Bar tab ${money(tab)} left · ${money(c.cash())} cash`);
   }
   const ready=(c:CampaignContext)=>!!(c.state.flags.ridgeEast&&c.state.flags.farofaFree&&rivalLeft(c.state)===0);
   const parkedVanStops=[-1.5,0,1.5].map(dx=>workplaceMark(vansFrame,-4.7+dx,7.75,"Parked crew van"));
   const trafficStops=[...riderPosts.map(p=>tunnelMark(p.coverX,p.barrierZ,"Divider")),
     tunnelMark(1.68,-.8,"SUV bonnet"),tunnelMark(1.68,1.35,"SUV cabin"),tunnelMark(1.68,3.5,"SUV tail")];
-  const board=at(8,vans,"Join Aurélio at Bete’s loading bay",ctx=>{
-    if(ctx.state.minutes>rivalMusterMinutes){closeRoute(ctx,"Aurélio had to move. The vans have gone.");return;}
+  // The vans wait for Léo until the deadline. From here to the ending the deadline clock is stopped (play.ts).
+  const board=at(8,vans,"Start the raid",ctx=>{
     logDecision(ctx.state,"rival:vans",ctx.state.flags.rivalSix?"Six allies":"Five allies");
     const s=ctx.state,foot=rivalMap().marks[0];
-    s.minutes=rivalMusterMinutes;resetRivalClimb(s);
+    s.minutes=Math.max(s.minutes,rivalMusterMinutes);resetRivalClimb(s);
     delete s.flags.corujasPinned;delete s.steps.trackedClue;
     if(!ctx.armory?.kit().length)ctx.arm?.();
     for(const ally of allies.splice(0))ally.dispose();
@@ -125,7 +126,7 @@ export function createRivalRoute() {
     next(ctx,9,leader,"Up the road, then around the wall to the east wicket. Watch the houses. People live here.");
     saveRivalRecovery(s,ctx.armory?.kit()??[],ctx.cash(),foot,true);
   },2.8);
-  const armUp=at(8,vans,"Arm up at Valmir’s van before 20:00",c=>{
+  const armUp=at(8,vans,"Arm up at Valmir’s van and start the raid",c=>{
     if(c.player.mode==="foot")shop(c);else c.notice("Get out to talk to Valmir.");
   },2.8);
   function objective(c:CampaignContext):MissionAction|undefined {
@@ -251,9 +252,6 @@ export function createRivalRoute() {
         f.gondolaChase=false;f.gondolaDone=false;
         const yaw=Math.atan2(-1.3,.6);c.travel(tableArrival,yaw);
         c.state.lastPlace={...tableArrival,yaw};c.save();
-      }
-      if(!c.state.ending&&!f.rivalClosed&&!f.rivalAssault&&!f.rivalClimbing&&c.state.minutes>rivalMusterMinutes){
-        closeRoute(c,"The vans left Bete’s loading bay on Aires Saldanha at eight.");
       }
       if(active&&step===6&&!f.lastRiderWarning&&c.state.minutes>(c.state.steps.rescueUntil??Infinity)-30){
         f.lastRiderWarning=true;c.say(leader,"There's one more coming. Léo! Get this door open!");c.save();

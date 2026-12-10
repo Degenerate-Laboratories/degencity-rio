@@ -490,7 +490,7 @@ function hud(time: number) {
   {
     // The countdown appears once Tomé has named the hour. One game minute is one real second, so it ticks like a stopwatch.
     const c=save.campaign,box=el("deadline"),left=c?Math.max(0,Math.ceil(deadline-c.minutes)):0,hours=Math.ceil(left/60);
-    box.hidden=!missions||!c||!!c.ending||!(c.opening==="routes"||c.flags.ransomHeard)||!!c.flags.ransomPaid||!!c.flags.ridgeCommitted;
+    box.hidden=!missions||!c||!!c.ending||!(c.opening==="routes"||c.flags.ransomHeard)||!!c.flags.ransomPaid||!!c.flags.ridgeCommitted||rivalMission(c);
     if(!box.hidden){
       box.lastElementChild!.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
       box.dataset.tier=left<=60?"last":left<=300?"late":left<=600?"soon":"calm";

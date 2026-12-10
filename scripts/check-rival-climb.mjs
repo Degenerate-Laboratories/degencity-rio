@@ -47,7 +47,7 @@ try{
   assert.equal((await state()).cash,opening.cash);
   assert.ok((await state()).kit.some(k=>k.id==="launcher"&&k.ammo>0&&k.reserve>0));
   await page.getByRole("button",{name:/^Patrol Rifle · R\$ 3/}).click();
-  await page.getByRole("button",{name:"Join Aurélio · depart at 20:00"}).click();
+  await page.getByRole("button",{name:"Start the raid"}).click();
   await page.waitForFunction(()=>__campaign.ctx.state.flags.rivalClimbing);
   const foot=(await state()).recovery.foot;
   restored(await state(),foot);
