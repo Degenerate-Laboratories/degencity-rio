@@ -327,6 +327,16 @@ check-coruja-transit:
 bake-city-walks:
 	node tools/world/prepare-city-walks.mjs
 
+# Street grammar report (dead ends, buildings in streets, sidewalk gaps, uncontrolled junctions): test-results/grammar.
+.PHONY: check-grammar
+check-grammar:
+	node scripts/check-grammar.mjs
+
+# Favela power lines: poles, wire bundles and service drops on the survey housing and Santa Marta's lanes.
+.PHONY: bake-power-lines
+bake-power-lines:
+	node tools/world/prepare-power-lines.mjs
+
 .PHONY: check-geography
 check-geography:
 	node scripts/geography-check.mjs "$(BASE)" $(if $(filter command line,$(origin OUT)),"$(OUT)")
@@ -498,3 +508,16 @@ check-slow-assets:
 .PHONY: check-rival-fight
 check-rival-fight:
 	node scripts/check-rival-fight.mjs "$(BASE)" $(ARGS)
+
+# Tabajaras hillside (docs/HANDOFF-TABAJARAS.md). TAB_ARGS=--write changes src/world/data.
+TAB_PY = artifacts/tabajaras/venv/bin/python
+prepare-tabajaras:
+	test -x $(TAB_PY) || (python3 -m venv artifacts/tabajaras/venv && $(TAB_PY) -m pip -q install shapely pillow)
+	test -f artifacts/tabajaras/survey.geojson || $(TAB_PY) tools/world/fetch-tabajaras-survey.py
+	$(TAB_PY) tools/world/prepare-tabajaras.py artifacts/tabajaras/survey.geojson $(TAB_ARGS)
+
+check-tabajaras:
+	python3 tools/world/check-tabajaras.py
+
+shot-tabajaras:
+	node scripts/shot-tabajaras.mjs

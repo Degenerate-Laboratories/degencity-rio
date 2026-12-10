@@ -36,9 +36,9 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["police:boss","Confront Tomé on the terrace"],["police:terrace","Follow Luana to the helipad"],
   ]},
   {name:"Aurélio · Rival crew",rows:[
-    ["rival","Meet Aurélio on Rua Jupira"],["rival:envelope","Carry Luz’s lunches from the Farol to the calçadão"],["rival:radio","Tune the radio on Nossa Senhora"],
+    ["rival","Meet Aurélio on the Ladeira dos Tabajaras"],["rival:envelope","Carry Luz’s lunches from the Farol to the calçadão"],["rival:radio","Tune the radio on Nossa Senhora"],
     ["rival:return","Ride the radio back to Farol do Lido"],["rival:tickets","Check Bete’s proof on Aires Saldanha"],["rival:suv","Find the stalled SUV"],
-    ["rival:rescue","Rescue Aurélio","Save him before the riders finish the ambush or lose his lead."],["rival:ledger","Read the ledger at the Santa Marta bar"],
+    ["rival:rescue","Rescue Aurélio","Save him before the riders finish the ambush or lose his lead."],["rival:ledger","Read the ledger at the Tabajaras bar"],
     ["rival:vans","Arm up at Valmir’s van","Spend the bar’s R$ 25,000 tab before the vans leave Bete’s loading bay at 20:00 on Day 2."],
     ["rival:climb","Fight up Morro da Babilônia"],["rival:climb-half","Push past the halfway point"],["rival:climb-top","Follow the lane around the compound"],
     ["assault","Open the east gate"],["rival:kennel","Free Farofa"],["rival:yard","Clear the courtyard"],["rival:boss","Face Tomé on the terrace"],

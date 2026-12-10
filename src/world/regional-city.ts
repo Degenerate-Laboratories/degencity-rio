@@ -8,17 +8,20 @@ import {VenueKit} from "./venue-kit";
 import {createBoulevard} from "./boulevard-islands";
 import {loadStreetDeck,drawStreetTile} from "./street-deck";
 import {isSurfaceStreet} from "./street-plan";
-import {buildingShell, frontagePlan} from "./building-frontages";
+import {buildingShell, frontagePlan, type FrontageStreet} from "./building-frontages";
+import streetTrees from "./data/street-trees.json";
+import streetLights from "./data/street-lights.json";
 import {shopSignAtlas,streetTexture} from "./street-detail-materials";
 import {createRegionalLandmarks} from "./regional-landmarks";
 import {landscapeMaterial,landscapeUv} from "./regional-landscape";
 import {loadWoodland} from "./regional-woodland";
 import * as T from "three/webgpu";
+import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import { region, type Segment } from "./regional";
 import { getDistrict, hash, insideShape, opened, pedestrianRoads, type DistrictId, type Point } from "./geography";
 import { dissolving, glazingTexture, facadeMaterial,roadTexture,sidewalkTexture } from "./city-materials";
 import {loadSkyline} from "./regional-skyline";
-import {groundCell,mouthSide} from "./ground";
+import {acrossStreet,groundCell,mouthSide} from "./ground";
 import {BORE,type Piece} from "./road-grade";
 import {roadSegments,portalsIn,apron,APRON,stripHeight} from "./road-strips";
 import arcos from "./data/arcos.json";
@@ -58,22 +61,31 @@ function historicPaving(group:T.Group,material:T.Material){
   }
   pavement.mesh(group,material,"Praça Cardeal Câmara and Largo da Lapa · paving");
 }
-function terrain(group:T.Group,material:T.Material) {
-  const data=raw.groundMesh as unknown as {vertices:Point[];indices:number[];detailIndices:Record<DistrictId,number[]>}, xyz:number[]=[],uv:number[]=[];
+// regional.json's ground mesh, copied once into typed arrays. The JSON arrays are emptied after: nothing else reads them.
+let farMesh:{xyz:Float32Array;uv:Float32Array;cells:string[];indices:Uint32Array;detail:Record<DistrictId,Uint32Array>}|undefined;
+function farGround(){
+  if(farMesh)return farMesh;
+  const data=raw.groundMesh as unknown as {vertices:Point[];indices:number[];detailIndices:Record<DistrictId,number[]>},n=data.vertices.length;
+  const xyz=new Float32Array(n*3),uv=new Float32Array(n*2);
   // The regional mesh is too coarse to follow a road cut. It lies a little low, under the near ground that replaces it.
-  for(const [x,z] of data.vertices){
-    xyz.push(x,region.terrainHeight(x,z)-1.4,z);uv.push(...landscapeUv(x,z));
-  }
-  const positions=new T.Float32BufferAttribute(xyz,3),coords=new T.Float32BufferAttribute(uv,2);
-  const cover=new T.Float32BufferAttribute(new Float32Array(data.vertices.length*2),2);
-  function patch(indices:number[],name:string) {
+  data.vertices.forEach(([x,z],i)=>{xyz.set([x,region.terrainHeight(x,z)-1.4,z],i*3);uv.set(landscapeUv(x,z),i*2);});
+  const detail={} as Record<DistrictId,Uint32Array>;
+  for(const id of region.detailIds){detail[id]=Uint32Array.from(data.detailIndices[id]);data.detailIndices[id].length=0;}
+  farMesh={xyz,uv,cells:data.vertices.map(([x,z])=>Math.floor(x/region.cellSize)+"_"+Math.floor(z/region.cellSize)),indices:Uint32Array.from(data.indices),detail};
+  data.vertices.length=0;data.indices.length=0;
+  return farMesh;
+}
+function terrain(group:T.Group,material:T.Material) {
+  const data=farGround();
+  const positions=new T.BufferAttribute(data.xyz,3),coords=new T.BufferAttribute(data.uv,2);
+  const cover=new T.Float32BufferAttribute(new Float32Array(data.xyz.length/3*2),2);
+  function patch(indices:Uint32Array,name:string) {
     const g=new T.BufferGeometry();g.setAttribute("position",positions);g.setAttribute("uv",coords);g.setAttribute("cover",cover);
-    g.setIndex(indices);g.computeVertexNormals();const mesh=new T.Mesh(g,material);mesh.name=name;mesh.receiveShadow=true;group.add(mesh);
+    g.setIndex(new T.BufferAttribute(indices,1));g.computeVertexNormals();const mesh=new T.Mesh(g,material);mesh.name=name;mesh.receiveShadow=true;group.add(mesh);
     return mesh;
   }
-  const far=patch(data.indices,"Rio · shoreline-clipped terrain");
-  const cells=data.vertices.map(([x,z])=>Math.floor(x/region.cellSize)+"_"+Math.floor(z/region.cellSize));
-  const zones=region.detailIds.map(id=>({id,mesh:patch(data.detailIndices[id],"Distant terrain · "+id)}));
+  const far=patch(data.indices,"Rio · shoreline-clipped terrain"),cells=data.cells;
+  const zones=region.detailIds.map(id=>({id,mesh:patch(data.detail[id],"Distant terrain · "+id)}));
   return {
     focus(x:number,z:number){
       for(const {id,mesh} of zones){
@@ -225,6 +237,36 @@ function portals(group:T.Group,list:{piece:Piece;start:boolean}[],material:T.Mat
   ceramic.mesh(group,tiles,"Túnel Velho · portal tiles");
   wall.mesh(group,material,"Tunnel portals",true);bore.mesh(group,lining,"Tunnel mouths");
 }
+// Street trees and lamps by 24 m cell, so a driveway is never laid through one.
+const posts=new Map<string,number[][]>();
+for(const list of [streetTrees,streetLights] as number[][][])for(const p of list){
+  const k=Math.floor(p[0]/240)+","+Math.floor(p[1]/240);posts.get(k)?.push(p)??posts.set(k,[p]);
+}
+const frontageStreet:FrontageStreet={
+  height:(x,z,layer)=>region.streetHeight(x,z,layer),
+  kerb(x,z,nx,nz){
+    // Walk out over the drawn sidewalk to the first asphalt, on the driveway's centre and both edges; all three
+    // must reach the same kerb, which keeps driveways off corners and off paving that stops short of the street.
+    const tx=-nz,tz=nx,reach=[0,-1.5,1.5].map(side=>{
+      const ox=x+tx*side,oz=z+tz*side;
+      for(let d=.25;d<=9;d+=.25){
+        if(region.streetHeight(ox+nx*d,oz+nz*d,"walk")!==undefined)continue;
+        if(d<1.5||region.streetHeight(ox+nx*d,oz+nz*d,"road")===undefined)return NaN;
+        let lo=d-.25,hi=d;
+        for(let k=0;k<4;k++){const mid=(lo+hi)/2;if(region.streetHeight(ox+nx*mid,oz+nz*mid,"walk")!==undefined)lo=mid;else hi=mid;}
+        return lo;
+      }
+      return NaN;
+    });
+    if(!(Math.abs(reach[1]-reach[0])<.5&&Math.abs(reach[2]-reach[0])<.5))return undefined;
+    const ex=x+nx*reach[0],ez=z+nz*reach[0],col=Math.floor((x+ex)/48),row=Math.floor((z+ez)/48);
+    for(let i=col-1;i<=col+1;i++)for(let j=row-1;j<=row+1;j++)for(const p of posts.get(i+","+j)??[]){
+      const t=Math.max(0,Math.min(1,((p[0]/10-x)*nx+(p[1]/10-z)*nz)/reach[0]));
+      if(Math.hypot(p[0]/10-x-nx*reach[0]*t,p[1]/10-z-nz*reach[0]*t)<2.6)return undefined;
+    }
+    return reach[0];
+  },
+};
 function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[],roofMat:T.Material,shopMats:T.Material[],sheetMat:T.Material){
   const [i,j]=key.split("_").map(Number),ox=i*region.cellSize,oz=j*region.cellSize;
   const solids:Point[][][]=[],walls=mats.map(()=>new Faces()),roof=new Faces();
@@ -234,12 +276,12 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
   for(const [index,[id,sourceHeight,...packed]] of rows.entries()){
     const rings=packed.map(row=>{const p:Point[]=[];for(let k=0;k+1<row.length;k+=2)p.push([ox+row[k]/2,oz+row[k+1]/2]);return p;});
     const outline=rings[0];if(!outline || outline.length<3)continue;
-    if(overlapsCorujaLot(outline)||replacesStationBuilding(outline))continue;
+    if(overlapsCorujaLot(outline)||replacesStationBuilding(outline)||acrossStreet(rings))continue;
     // A race start forecourt is an open lot: nothing stands on it.
     if(region.pads.some(p=>!p.level&&outline.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3))||opened.has(String(id)))continue;
     solids.push(rings);
     const zone=region.nearestDistrict(...outline[0]),seed=hash(String(id));
-    const top=buildingShell(surfaces,rings,zone,seed,sourceHeight,frontagePlan(key,index,id),grade,false,id<0||inBabilonia(...outline[0])?"hillside":"yes");
+    const top=buildingShell(surfaces,rings,zone,seed,sourceHeight,frontagePlan(key,index,id),grade,false,id<0||inBabilonia(...outline[0])?"hillside":"yes",frontageStreet);
     region.setRoof(rings,top+1);
     const vec=rings.map(r=>r.map(p=>new T.Vector2(...p))),p=rings.flat();
     // A shallow shed roof follows its surveyed outline. Align the ribs to an eave.
@@ -275,11 +317,11 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
     }
   }
   region.setSolids(key,solids);
+  // Shop floors draw first: at street level they hide the walls behind them before those are shaded.
+  const shops=[display.mesh(group,shopMats[0],"Recessed street windows"),sign.mesh(group,shopMats[1],"Street shop fascias"),glass.mesh(group,shopMats[2],"Glazing")];
+  for(const m of shops)if(m)m.renderOrder=-1;
   return [...walls.map((wall,i)=>wall.mesh(group,mats[i],"Mapped regional façades",true)),
-    sheet.mesh(group,sheetMat,"Corrugated hillside roofs",true),roof.mesh(group,roofMat,"Regional roofscape and frontage masonry",true),
-    display.mesh(group,shopMats[0],"Recessed street windows"),
-    sign.mesh(group,shopMats[1],"Street shop fascias"),
-    glass.mesh(group,shopMats[2],"Glazing")].filter(m=>m!==null);
+    sheet.mesh(group,sheetMat,"Corrugated hillside roofs",true),roof.mesh(group,roofMat,"Regional roofscape and frontage masonry",true),...shops].filter(m=>m!==null);
 }
 function clearGeometry(group:T.Group) {
   group.traverse(n=>{
@@ -287,6 +329,30 @@ function clearGeometry(group:T.Group) {
     // Streamed tiles share their materials. Retire the render object as well as its vertex buffers.
     if(mesh.isMesh){mesh.dispose();mesh.geometry.dispose();}
   });group.removeFromParent();
+}
+/** Streamed tiles never move: their matrices are set once at build. */
+function freeze(o:T.Object3D){o.traverse(n=>{if(n.matrixAutoUpdate){n.updateMatrix();n.matrixAutoUpdate=false;}});return o;}
+/** The deck, roads and portals of a tile share materials: one draw per (material, shadow), in the tile's own frame.
+ * Buildings dissolve in on their own twin materials and stay apart. */
+function mergeTile(tile:T.Group,ox:number,oz:number){
+  const sets=new Map<string,T.Mesh[]>();
+  tile.traverse(n=>{
+    const m=n as T.Mesh;if(!m.isMesh||"dissolve" in m.userData)return;
+    const k=(m.material as T.Material).id+(m.castShadow?"s":"");sets.get(k)?.push(m)??sets.set(k,[m]);
+  });
+  for(const list of sets.values()){
+    if(list.length<2)continue;
+    const geo=mergeGeometries(list.map(m=>{
+      const g=m.geometry,p=m.parent!.position;g.translate(p.x-ox,0,p.z-oz);
+      if(!g.index)g.setIndex(new T.BufferAttribute(Uint32Array.from({length:g.attributes.position.count},(_,i)=>i),1));
+      return g;
+    }))!;
+    geo.computeBoundingSphere();
+    const mesh=new T.Mesh(geo,list[0].material);mesh.name=list.map(m=>m.name).join(" · ");
+    mesh.castShadow=list[0].castShadow;mesh.receiveShadow=true;mesh.position.set(ox,0,oz);tile.add(mesh);
+    for(const m of list){m.removeFromParent();m.dispose();m.geometry.dispose();}
+  }
+  for(const c of [...tile.children])if(!(c as T.Mesh).isMesh&&!c.children.length)c.removeFromParent();
 }
 export async function createRegionalCity(showSkyline=true){
   const deck=await loadStreetDeck();
@@ -320,22 +386,110 @@ export async function createRegionalCity(showSkyline=true){
     const now=performance.now();
     for(const [k,f] of fades){
       const shown=Math.min(1,(now-f.start)/fadeMs);
+      // A cell kept out in the third ring is hidden, and its massing stands in for it.
+      const seen=!!tiles.get(k)?.visible;
       for(const m of f.meshes){m.userData.dissolve=shown;if(shown===1){m.material=m.userData.solid;delete m.userData.solid;}}
-      skyline.fade(k,shown);if(shown===1){fades.delete(k);skyline.nearReady(k,true);}
+      if(seen)skyline.fade(k,shown);if(shown===1){fades.delete(k);skyline.nearReady(k,seen);}
     }
   }
-  // Near ground is built one cell a frame, nearest first, so crossing into new cells at speed never stalls a frame.
-  const grounds=new Map<string,T.Mesh|null>();let wanted:string[]=[];
+  // Tile work runs from one queue against a 3 ms budget a frame (as forest.ts plans its cells), so crossing into new
+  // cells at speed never stalls a frame. The 3×3 round the player goes first, nearest first; then the outer street
+  // decks, since the car, walkers and driveways stand on them; then the rest, nearest first. Cells load within two of
+  // the player's cell and are dropped beyond three, so driving back and forth over a cell edge rebuilds nothing. A cell
+  // in the third ring is kept but hidden: what is drawn is the five by five, as before.
+  // A job returns false when the budget ran out part-way: it stays at the head of the queue and resumes next frame.
+  type Job={key:string;kind:0|1|2|3;run:(until:number)=>boolean|void}; // 0 street deck, 1 roads and merge, 2 near ground, 3 buildings
+  let jobs:Job[]=[],sorted=true,cut=false;
+  function step<R>(steps:Generator<unknown,R>,until:number,done:(value:R)=>void){
+    for(let s=steps.next();;s=steps.next()){if(s.done){done(s.value);return true;}if(performance.now()>until)return false;}
+  }
+  const cellOf=(k:string)=>k.split("_").map(Number),ring=(k:string)=>{const [i,j]=cellOf(k),[cx,cz]=cellOf(last);return Math.max(Math.abs(i-cx),Math.abs(j-cz));};
+  const queue=(job:Job)=>{jobs.push(job);sorted=false;};
+  function work(until:number,pick=(_:Job)=>true){
+    if(!sorted){
+      const [cx,cz]=cellOf(last),rank=(j:Job)=>{const [i,k]=cellOf(j.key);return (ring(j.key)<=1?0:j.kind?99:10)+(i-cx)**2+(k-cz)**2;};
+      jobs.sort((a,b)=>rank(a)-rank(b));sorted=true;
+    }
+    for(let i=0;i<jobs.length;){
+      if(!pick(jobs[i])){i++;continue;}
+      if(jobs[i].run(until)!==false)jobs.splice(i,1);
+      if(performance.now()>until)break;
+    }
+    if(cut&&!jobs.some(j=>j.kind===2))open();
+  }
+  const grounds=new Map<string,T.Mesh|null>();
   const far=terrain(group,land),focusTerrain=far.focus;
-  // `open` re-cuts the coarse terrain under the built cells; a batch (boot) does it once at the end instead.
-  function ground(open=true){
-    const key=wanted.shift();if(key===undefined)return false;
-    const mesh=groundCell(key,land);grounds.set(key,mesh);if(mesh)group.add(mesh);
-    if(open)far.open(new Set(grounds.keys()));
-    return true;
-  }historicPaving(group,stone);const skyline=loadSkyline(group,land,showSkyline),woodland=loadWoodland(group),landmarks=createRegionalLandmarks(group);
+  /** Drops the near ground beyond three cells, hides the third ring and re-cuts the coarse terrain under the rest, once a
+   * drained queue. */
+  function open(){
+    cut=false;const shown=new Set<string>();
+    for(const [k,mesh] of grounds){
+      const r=ring(k);if(r<=2)shown.add(k);if(mesh)mesh.visible=r<=2;
+      if(r>3){grounds.delete(k);if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh.dispose();}}
+    }
+    far.open(shown);
+  }
+  historicPaving(group,stone);const skyline=loadSkyline(group,land,showSkyline),woodland=loadWoodland(group),landmarks=createRegionalLandmarks(group);
   const boulevard=createBoulevard(group,(x,z)=>region.terrainHeight(x,z));
   let hillside:ReturnType<VenueKit["finish"]>|undefined;
+  function stream(){
+    cut=true;sorted=false;
+    for(const [k,tile] of tiles){
+      const r=ring(k);
+      if(r>3){loads.get(k)?.abort();loads.delete(k);fades.delete(k);clearGeometry(tile);tiles.delete(k);region.setStreetHeights(k,null);region.setSolids(k,null);skyline.nearReady(k,false);}
+      else if(tile.visible!==r<=2){
+        tile.visible=r<=2;const f=fades.get(k);if(f)f.start=-Infinity;
+        skyline.nearReady(k,tile.visible&&tile.userData.standing&&!f);
+      }
+    }
+    const [cx,cz]=cellOf(last);
+    for(let rz=cz-2;rz<=cz+2;rz++)for(let rx=cx-2;rx<=cx+2;rx++){
+      const k=rx+"_"+rz,near=grounds.get(k);if(near)near.visible=true;
+      let sampling:ReturnType<typeof groundCell>|undefined;
+      if(!grounds.has(k)&&!jobs.some(j=>j.kind===2&&j.key===k))queue({key:k,kind:2,run(until){
+        if(grounds.has(k)||ring(k)>2)return;
+        return step(sampling??=groundCell(k,land),until,mesh=>{grounds.set(k,mesh);if(mesh)group.add(freeze(mesh));cut=true;});
+      }});
+      if(tiles.has(k))continue;
+      const seg=roadSegments(k),url=tileUrls["./data/blocks/"+k+".json"],mouths=portalsIn(k);
+      const streets=deck.tiles.get(k);
+      if(!seg&&!url&&!streets&&!mouths)continue;
+      const tile=new T.Group();tile.name="City cell "+k;tiles.set(k,tile);group.add(freeze(tile));
+      const live=()=>!dead&&tiles.get(k)===tile;
+      // Until its deck is whole, a tile's street heights stay unset and the ground falls back as on an unloaded tile.
+      let decking:ReturnType<typeof drawStreetTile>|undefined;
+      if(streets)queue({key:k,kind:0,run(until){
+        if(!live())return;
+        return step(decking??=drawStreetTile(tile,streets,deck.cell,deck.scale,(x,z)=>region.terrainHeight(x,z),asphalt,stone,plain,mouthSide),until,
+          heights=>{region.setStreetHeights(k,heights);freeze(tile);});
+      }});
+      if(seg||mouths)queue({key:k,kind:1,run(){
+        if(!live())return;
+        if(seg)fillRoads(tile,seg,[asphalt,stone,plain,lining,velhoTiles]);
+        if(mouths)portals(tile,mouths,plain,lining,velhoTiles);freeze(tile);
+      }});
+      queue({key:k,kind:1,run(){if(live()){mergeTile(tile,rx*region.cellSize,rz*region.cellSize);freeze(tile);}}});
+      if(url){
+        const ctrl=new AbortController();loads.set(k,ctrl);
+        const request = fetch(url,{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw new Error("Map tile "+r.status);return r.json() as Promise<BuildingRow[]>;})
+          .then(rows=>{
+            const build=()=>{
+              if(!live())return;
+              const meshes=buildings(tile,k,rows,faces,plain,shops,sheetMat);freeze(tile);tile.userData.standing=true;
+              for(const m of meshes){m.userData.solid=m.material;m.material=twin(m.material as T.Material);m.userData.dissolve=0;}
+              fades.set(k,{meshes,start:performance.now()});skyline.fade(k,0);
+            };
+            // The 3×3 round the player stands in builds as its tile arrives, so an arrival card closes on standing walls.
+            if(live())ring(k)<=1?build():queue({key:k,kind:3,run:build});
+          })
+          .catch(error=>{if(!ctrl.signal.aborted)console.warn("Regional buildings unavailable",k,error);})
+          .finally(()=>{if(loads.get(k)===ctrl)loads.delete(k);if(tileRequests.get(k)===request)tileRequests.delete(k);});
+        tileRequests.set(k,request);
+      }
+    }
+    // A jump (a story cut, a respawn) lands where nothing was streamed: the 3×3 round the player stands on at once.
+    work(Infinity,j=>(j.kind===0||j.kind===2&&ring(j.key)===0)&&ring(j.key)<=1);
+  }
   function update(x:number,z:number){
     const nearby=Math.abs(x-1212)<760&&Math.abs(z-5000)<680;
     if(nearby&&!hillside){
@@ -346,56 +500,32 @@ export async function createRegionalCity(showSkyline=true){
     if(hillside)hillside.group.visible=nearby;
     const cx=Math.floor(x/region.cellSize),cz=Math.floor(z/region.cellSize),key=cx+"_"+cz;
     if(dead)return;dissolve();landmarks.update(performance.now(),x,z);skyline.focus(x,z);focusTerrain(x,z);
-    if(key===last){ground();return;} last=key;woodland.focus(x,z);boulevard.focus(x,z);
-    const keep=new Set<string>();
-    for(let rz=cz-2;rz<=cz+2;rz++)for(let rx=cx-2;rx<=cx+2;rx++)keep.add(rx+"_"+rz);
-    for(const [k,mesh] of grounds)if(!keep.has(k)){
-      grounds.delete(k);if(mesh){mesh.removeFromParent();mesh.geometry.dispose();mesh.dispose();}
-    }
-    for(const [k,tile] of tiles)if(!keep.has(k)){
-      loads.get(k)?.abort();loads.delete(k);fades.delete(k);clearGeometry(tile);tiles.delete(k);region.setStreetHeights(k,null);region.setSolids(k,null);skyline.nearReady(k,false);
-    }
-    const ordered=[...keep].sort((a,b)=>{
-      const d=(k:string)=>{const [i,j]=k.split("_").map(Number);return (i-cx)**2+(j-cz)**2;};return d(a)-d(b);
-    });
-    wanted=ordered.filter(k=>!grounds.has(k));ground();
-    for(const k of ordered){
-      if(tiles.has(k))continue;
-      const seg=roadSegments(k),url=tileUrls["./data/blocks/"+k+".json"],mouths=portalsIn(k);
-      const streets=deck.tiles.get(k);
-      if(!seg&&!url&&!streets&&!mouths)continue;
-      const tile=new T.Group();tile.name="City cell "+k;tiles.set(k,tile);group.add(tile);
-      if(streets){
-        const heights=drawStreetTile(tile,streets,deck.cell,deck.scale,(x,z)=>region.terrainHeight(x,z),asphalt,stone,plain,mouthSide);
-        region.setStreetHeights(k,heights);
-      }
-      if(seg)fillRoads(tile,seg,[asphalt,stone,plain,lining,velhoTiles]);
-      if(mouths)portals(tile,mouths,plain,lining,velhoTiles);
-      if(url){
-        const ctrl=new AbortController();loads.set(k,ctrl);
-        const request = fetch(url,{signal:ctrl.signal}).then(async r=>{if(!r.ok)throw new Error("Map tile "+r.status);return r.json() as Promise<BuildingRow[]>;})
-          .then(rows=>{
-            if(dead || tiles.get(k)!==tile)return;
-            const meshes=buildings(tile,k,rows,faces,plain,shops,sheetMat);
-            for(const m of meshes){m.userData.solid=m.material;m.material=twin(m.material as T.Material);m.userData.dissolve=0;}
-            fades.set(k,{meshes,start:performance.now()});skyline.fade(k,0);
-          })
-          .catch(error=>{if(!ctrl.signal.aborted)console.warn("Regional buildings unavailable",k,error);})
-          .finally(()=>{if(loads.get(k)===ctrl)loads.delete(k);if(tileRequests.get(k)===request)tileRequests.delete(k);});
-        tileRequests.set(k,request);
-      }
-    }
+    if(key!==last){last=key;woodland.focus(x,z);boulevard.focus(x,z);stream();}
+    work(performance.now()+3);
   }
-  function dispose(){hillside?.group.removeFromParent();hillside?.dispose();dead=true;boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
+  function dispose(){hillside?.group.removeFromParent();hillside?.dispose();dead=true;jobs=[];boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
     clearGeometry(group);tiles.clear();grounds.clear();fades.clear();twins.forEach(m=>m.dispose());for(const m of all){(m as T.MeshStandardNodeMaterial).map?.dispose();m.dispose();}}
-  /** Boot waits for the cells within `reach` of the player's cell (1: the 3×3 round it); the outer ring streams in
-   * after the first frame like any cell crossed while driving. */
+  /** Boot waits for the cells within `reach` of the player's cell (1: the 3×3 round it), built in full: every street
+   * deck and road of the five by five, and the ground and buildings in reach. The rest streams in after the first frame
+   * like any cell crossed while driving. */
   return {group,update,dispose,get woodlandStats(){return woodland.stats;}, arrivalTile:()=>tileRequests.get(last), waitForTiles: (reach=1) => {
-    const [cx,cz]=last.split("_").map(Number),inReach=(k:string)=>{const [i,j]=k.split("_").map(Number);return Math.max(Math.abs(i-cx),Math.abs(j-cz))<=reach;};
-    const later=wanted.filter(k=>!inReach(k));wanted=wanted.filter(inReach);
-    while(ground(false));wanted=later;far.open(new Set(grounds.keys()));
+    const inReach=(k:string)=>ring(k)<=reach;
+    work(Infinity,j=>j.kind<2||inReach(j.key));open();
     // Behind the loading screen the boot cells' buildings skip their fade-in, so the first frame draws (and the boot
-    // compile builds) their real façade materials, not the dithered twins.
-    return Promise.all([...tileRequests].filter(([k])=>inReach(k)).map(([,q])=>q)).then(()=>{for(const f of fades.values())f.start=-Infinity;dissolve();});
+    // compile builds) their real façade materials. The dithered twins compile on standIns.
+    return Promise.all([...tileRequests].filter(([k])=>inReach(k)).map(([,q])=>q)).then(()=>{work(Infinity,j=>inReach(j.key));for(const f of fades.values())f.start=-Infinity;dissolve();});
+  },
+  /** One degenerate triangle per tile material and shadow flag, laid out as a cell's faces and never culled, with the
+   * dissolve twins a streamed cell fades in through and the skyline's leaving twin: the boot compile and warm-up frame
+   * build all their pipelines, whatever the boot cells hold. Hide them after but keep them: while one user is left a
+   * pipeline outlives the cells that drop out behind the player, and is not compiled again for the next cell. */
+  standIns(){
+    const stand=new T.Group(),f=new Faces();stand.name="Tile pipeline stand-ins";f.tri([0,0,0],[0,0,0],[0,0,0],0);
+    const add=(m:T.Material,shadow:boolean,receive=true)=>{const s=f.mesh(stand,m,"Stand-in",shadow)!;s.receiveShadow=receive;s.frustumCulled=false;s.userData.dissolve=0;};
+    for(const m of [...faces,sheetMat,plain]){add(m,true);add(twin(m),true);}
+    for(const m of shops){add(m,false);add(twin(m),false);}
+    for(const m of [plain,asphalt,stone,lining,velhoTiles])add(m,false);
+    if(showSkyline)add(skyline.leaving,false,false);
+    group.add(stand);return stand;
   }};
 }

@@ -1,5 +1,5 @@
 import {copaErrandNote,vanMusterNote} from "../world/copa-workplaces";
-import {barCounter,barParking} from "./rival-places";
+import {barCounter,barHeading,barParking,rivalLead} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
 import {savedEnding} from "./ending-cuts";
 import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-names";
@@ -53,10 +53,10 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
       (s.messages??={})[id]={who:m.who,subject:m.subject,lines:m.lines};
     }
   }
-  // Update the generated directions in saves from before the move to Leme.
+  // Update the generated directions in saves from before the bar moved to the top of the Ladeira dos Tabajaras.
   const notes=s.notes!;
-  if(notes["Three leads"])notes["Three leads"]=notes["Three leads"].replace("Aurélio on the Tabajaras road","Aurélio on Rua Jupira in Santa Marta");
-  if(notes.Lead==="Find Seu Aurélio at his bar on the Tabajaras road.")notes.Lead="Find Seu Aurélio at his bar on Rua Jupira in Santa Marta.";
+  if(notes["Three leads"])notes["Three leads"]=notes["Three leads"].replace(/Aurélio on (the Tabajaras road|Rua Jupira in Santa Marta)/,"Aurélio at the top of the Ladeira dos Tabajaras");
+  if(/^Find Seu Aurélio at his bar on (the Tabajaras road|Rua Jupira in Santa Marta)\.$/.test(notes.Lead??""))notes.Lead=rivalLead;
   if(s.steps.rival>=1)notes["Aurélio’s Copa errands"]=copaErrandNote;
   if(s.steps.rival>=8)notes["Van muster"]=vanMusterNote;
   if(notes.C1)notes.C1=compoundClueNote;
@@ -88,9 +88,9 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   }
   for(const p of [s.lastPlace,s.bikePlace]){
     if(!p)continue;
-    // A rival checkpoint saved at the old counter, accounts desk or loading bay.
-    if(s.track==="rival"&&Math.abs(p.x+1172.9)<7&&Math.abs(p.z-5190.79)<7){
-      Object.assign(p,p===s.bikePlace?barParking:{...barCounter,yaw:Math.PI});
+    // A rival checkpoint saved at an earlier bar: the first Tabajaras loading bay or Rua Jupira in Santa Marta.
+    if(s.track==="rival"&&(Math.abs(p.x+1172.9)<7&&Math.abs(p.z-5190.79)<7||Math.abs(p.x+1483.86)<9&&Math.abs(p.z-3741.59)<9)){
+      Object.assign(p,p===s.bikePlace?barParking:{...barCounter,yaw:barHeading(Math.PI)});
     }
     if(s.flags.ridgeCommitted&&!s.flags.gondolaChase&&!s.flags.gondolaDone&&Math.abs(p.x+1830)<69&&Math.abs(p.z-3335)<48){
       p.x+=corujaSite.x+1830;p.z+=corujaSite.z-3335;

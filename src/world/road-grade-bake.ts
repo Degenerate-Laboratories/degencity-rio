@@ -3,14 +3,22 @@
 // match the map data is ignored, so a stale bake can only make a boot slower, never change the roads.
 import bake from "./data/road-grade.b64?raw";
 
-/** FNV-1a over the solve's inputs: node positions, natural heights, held points and the edge count. */
-export function gradeFingerprint(X:number[],Z:number[],raw:Float64Array,held:Uint8Array,edges:number){
+/** FNV-1a over the solve's inputs: node positions, natural heights, held points, the edge count, and the per-edge
+ *  arrays the class tables produce (stiffness, climb rise, standing). Hashing the derived arrays rather than the
+ *  CLIMB/RANK/REACH tables themselves covers every table edit, every ?? default, and a value swapped between two
+ *  classes — none of which change the inputs above. */
+export function gradeFingerprint(X:number[],Z:number[],raw:Float64Array,held:Uint8Array,edges:number,
+  stiffness?:number[],rise?:number[],rank?:number[]){
   let h=0x811c9dc5;
   const mix=(v:number)=>{h=Math.imul(h^v,0x01000193)>>>0;};
   const words=(a:Float64Array)=>{const u=new Uint32Array(a.buffer,a.byteOffset,a.length*2);for(let i=0;i<u.length;i++)mix(u[i]);};
+  const loose=(a:number[])=>{const f=Float64Array.from(a);words(f);};
   words(Float64Array.from(X));words(Float64Array.from(Z));words(raw);
   for(let i=0;i<held.length;i++)mix(held[i]);
   mix(edges);
+  if(stiffness)loose(stiffness);
+  if(rise)loose(rise);
+  if(rank)for(let i=0;i<rank.length;i++)mix(rank[i]);
   return h;
 }
 

@@ -4,7 +4,7 @@ import {pbrSurface} from "../world/surfaces";
 import {VenueKit} from "../world/venue-kit";
 
 import {botecoFrontage} from "./boteco-frontage";
-import {aurelioBar} from "./rival-places";
+import {aurelioBar,barYaw} from "./rival-places";
 const barFloor=1.57;
 
 export function buildBoteco(ground:number){
@@ -154,5 +154,33 @@ export function buildBoteco(ground:number){
   const lamp=new T.PointLight(0xffe4bb,20,9,2);lamp.position.set(-.7,barFloor+2.68,-2.92);k.group.add(lamp);
   const officeLamp=new T.PointLight(0xffdfad,10,5.4,2);
   officeLamp.position.set(4,barFloor+2.75,-2.92);k.group.add(officeLamp);
-  return k.finish({...aurelioBar,y:ground,yaw:Math.PI});
+  crewYard(k);
+  return k.finish({...aurelioBar,y:ground,yaw:barYaw});
+}
+
+// The crew's yard in front of the bar: block walls on three sides, retaining the bank at the back corners, and a
+// 7 m gate to the road with its steel leaf slid open. Plan metres, entrance on +z; the yard floor is level (the pad
+// in world/geography.ts), and the walls run 2 m into the ground where the bank rises behind them.
+function crewYard(k:VenueKit){
+  k.elevation=0;
+  // A poured cement floor wall to wall, worn plaster in grey.
+  const slab=new T.PlaneGeometry(20,20.1).rotateX(-Math.PI/2),slabUV=slab.getAttribute("uv");
+  for(let i=0;i<slabUV.count;i++)slabUV.setXY(i,slabUV.getX(i)*7,slabUV.getY(i)*7);
+  k.custom(slab,pbrSurface("plaster_stone_wall_02",0x9d988e,.5),1,.035,4.45);
+  const block=0xb9ae9c,cap=0xd8cdb8,steel=0x3d4a45,red=0xa4442e,blue=0x2f5f8f,front=14.5,back=-5.6;
+  for(const x of [-9,11]){k.wall(block,x,.4,(front+back)/2,.24,4.8,front-back);k.box(cap,x,2.84,(front+back)/2,.34,.08,front-back);}
+  for(const [a,b] of [[-9,-3.8],[5.8,11]]){k.wall(block,(a+b)/2,.9,back,b-a,5.8,.3);k.box(cap,(a+b)/2,3.84,back,b-a+.1,.08,.4);}
+  for(const [a,b] of [[-9,-2.5],[4.5,11]]){k.wall(block,(a+b)/2,.4,front,b-a,4.8,.24);k.box(cap,(a+b)/2,2.84,front,b-a+.1,.08,.34);}
+  for(const x of [-2.5,4.5])k.wall(cap,x,1.25,front,.42,3.3,.42);
+  k.box(steel,-5.9,1.1,front-.35,6.8,2.2,.08,"metal");
+  for(let i=0;i<14;i++)k.box(steel,-9.1+i*.5,1.1,front-.42,.05,2.2,.05,"metal");
+  // Plastic tables and stools by the bar steps, crates against the side wall.
+  for(const [x,z] of [[5,6],[-4.5,7.5]]){
+    k.box(red,x,.72,z,.8,.04,.8,"paint");
+    for(const [dx,dz] of [[-.35,-.35],[.35,-.35],[-.35,.35],[.35,.35]])k.box(red,x+dx,.36,z+dz,.04,.72,.04,"paint");
+    for(const [dx,dz] of [[-.75,0],[.75,0],[0,.75]])k.box(red,x+dx,.23,z+dz,.36,.46,.36,"paint");
+    k.block(x,z,1.1,1.1);
+  }
+  for(let i=0;i<4;i++)k.box(i%2?blue:red,10.4,.16+.32*(i%2),2+i*.62,.4,.3,.58,"paint");
+  k.block(10.4,2.9,.5,2.6);
 }

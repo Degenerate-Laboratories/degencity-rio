@@ -9,7 +9,7 @@ https://registry.opendata.aws/terrain-tiles/
 Bare-earth terrain on Morro da Babilônia and around the Morro da Urca and Pão de Açúcar mountain stations is adapted from Instituto Pereira Passos / Prefeitura da Cidade do Rio de Janeiro, Modelo Digital de Terreno (2019 LiDAR, 5 m), CC BY 4.0. The game resamples the elevations to 8 m and blends the survey edges with the regional terrain.
 https://www.arcgis.com/home/item.html?id=4dd8af31ff8f4486802613a8d1a22f33
 https://creativecommons.org/licenses/by/4.0/
-Leme hillside building outlines and additional building heights are adapted from Edificações (2013), Instituto Municipal de Urbanismo Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, CC BY 4.0. Roof outlines were matched to the game footprints. Buildings without a match use inferred heights.
+Leme and Copacabana (Tabajaras) hillside building outlines and additional building heights are adapted from Edificações (2013), Instituto Municipal de Urbanismo Pereira Passos, Prefeitura da Cidade do Rio de Janeiro, CC BY 4.0. Roof outlines were matched to the game footprints. Buildings without a match use inferred heights.
 https://www.arcgis.com/home/item.html?id=124f1607b57d4292af5c0dfc2ff8572c
 https://creativecommons.org/licenses/by/4.0/
 Morro da Babilônia exposed-rock cover, aerial rock brightness and roof colours, plus Copacabana and Santa Marta tree positions and roof colours are derived from Mosaico 2024 (true-orthophoto, 15 cm), Instituto Pereira Passos, PCRJ, CC BY 4.0. Tree crowns were detected by colour; roof colours are the median of each footprint, brightened.

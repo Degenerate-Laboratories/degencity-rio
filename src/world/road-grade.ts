@@ -8,9 +8,9 @@ export const BORE=5.7,COVER=7;
 // How far a road averages the ground it crosses, by class. A racing line needs a longer view than a service lane.
 const REACH:Record<string,number>={motorway:50,trunk:50,primary:40,secondary:32,tertiary:26,service:14};
 // The steepest a road of each class may climb. Where the surveyed ground is steeper, the road is cut into it.
-const CLIMB:Record<string,number>={motorway:.06,trunk:.07,primary:.09,secondary:.11,tertiary:.13,service:.17};
+const CLIMB:Record<string,number>={motorway:.06,trunk:.07,primary:.09,secondary:.11,tertiary:.13,residential:.13,living_street:.13,unclassified:.15,cycleway:.10,service:.17};
 // A side street may not lift the main road it joins: only a road of equal or higher standing sets a junction's height.
-const RANK:Record<string,number>={motorway:4,trunk:4,primary:3,secondary:3,tertiary:2,service:0};
+const RANK:Record<string,number>={motorway:4,trunk:4,primary:3,secondary:3,tertiary:2,residential:1,living_street:1,unclassified:1,cycleway:0,service:0};
 const STEP=12,CELL=32;
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
@@ -86,7 +86,9 @@ export class RoadGrade {
     }
     // The solve below depends only on the map data, so the build bakes its result (src/world/data/road-grade.b64,
     // `make bake-road-grade`). A bake made from other data is ignored and the solve runs here as before.
-    const print=gradeFingerprint(X,Z,raw,held,ea.length);
+    // The fingerprint covers the per-edge arrays the class tables produce, not the tables themselves: the solve
+    // reads ek, rise and er, so hashing those catches every table edit, every default, and a swap between classes.
+    const print=gradeFingerprint(X,Z,raw,held,ea.length,ek,rise,er);
     const {h,level}=bakedGrade(print,n,ea.length)??(()=>{
     // Roads keep to the low ground: no point stands higher than its neighbours allow at the steepest grade.
     const low=Float64Array.from(raw);

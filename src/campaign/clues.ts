@@ -56,9 +56,31 @@ function roof(x:number,z:number){
 function crash(skidMarks=true){
   const e=exhibit();
   if(skidMarks)for(const x of [-.42,.34]){const mark=e.box(0x42413c,x,.017,.5,.12,.018,2.9);mark.rotation.y=.12;}
-  const visor=e.oval(0x36515c,.24,.17,.1,.28,.18,.26);visor.rotation.z=.48;
-  e.sign(.22,.18,.352,.21,.10,"J.A.","#34505a","#e8d8a3");
-  e.box(0x822c37,-.42,.105,-.15,.39,.17,.29);const lid=e.box(0xbd995d,-.42,.22,-.31,.4,.027,.31);lid.rotation.x=-.92;
+  // The courier's yellow helmet on its side, its smoked visor knocked off beside it, and the spilled velvet box.
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  e.oval(0xdfb21d,.0,.15,.0,.15,.14,.17);                       // shell
+  e.oval(0x16181b,.1,.15,.0,.07,.1,.11);                         // the open face
+  e.oval(0x2d2f33,.07,.15,.0,.095,.12,.125);                     // padding ring
+  e.box(0x1c1d20,.17,.05,.0,.07,.05,.19);                        // chin bar
+  e.oval(0xb88f16,-.1,.22,.07,.05,.02,.06);                      // scuffed crown
+  e.oval(0x1c1d20,-.01,.285,0,.03,.016,.15);                     // racing stripe
+  e.box(0x1c1d20,-.16,.2,0,.05,.05,.16).rotation.z=.5;           // rear lip
+  e.box(0x1c1d20,.12,.2,.07,.07,.01,.012);e.box(0x1c1d20,.12,.2,-.07,.07,.01,.012); // visor hinge screws
+  e.box(0x3b2d25,.08,.04,.15,.015,.015,.2);e.box(0x3b2d25,.08,.04,-.15,.015,.015,.2); // chin strap
+  e.sign(-.02,.16,.152,.14,.06,"J.A.","#e8d8a3","#34505a");     // courier sticker
+  for(const k of [-1,0,1]){const v=e.box(0x6c8794,.31+Math.abs(k)*.04,.012,-.34+k*.13,.12,.008,.13);v.rotation.y=k*.35;}  // visor
+  for(let i=0;i<7;i++){const c=e.box(0xcfe0e6,.34,.019,-.34,.002,.002,.1+rnd()*.07);c.rotation.y=i*.45;}                  // its cracks
+  e.sign(.31,.017,-.34,.09,.035,"J.A.","#34505a","#e8d8a3").rotation.x=-Math.PI/2;
+  for(let i=0;i<16;i++){const g=e.box(0xdfeef2,.15+rnd()*.7,.006,-.55+rnd()*.7,.016+rnd()*.03,.003,.012+rnd()*.025);g.rotation.y=rnd()*3;} // glass
+  e.box(0x1d2f63,-.45,.04,-.1,.19,.07,.15).rotation.y=.35;       // velvet box
+  e.box(0xc9a04b,-.45,.078,-.1,.2,.008,.16).rotation.y=.35;       // gold lip
+  e.box(0xf0e6d0,-.45,.084,-.1,.17,.004,.13).rotation.y=.35;       // satin
+  e.box(0x1d2f63,-.52,.12,-.2,.19,.07,.012).rotation.set(-1.15,.35,0); // lid, thrown back
+  for(let i=0;i<14;i++){const t=i/13;e.oval(0xd9b24a,-.34+t*.2,.011,.0+Math.sin(t*5)*.05+t*.22,.012,.008,.012);} // the chain
+  e.oval(0xd9b24a,-.15,.014,.24,.03,.012,.022);                    // its pendant
+  for(let i=0;i<10;i++){const t=i/9;e.cylinder(0xeeeeee,.55-t*.5,.008,.38+Math.sin(t*6)*.04,.004,.004,.07).rotation.z=Math.PI/2;}  // a phone cable
+  e.box(0xf4f4f4,.58,.01,.39,.04,.02,.03);
+  e.root.scale.setScalar(1.7); // seen close up on film, and from a doorstep when played
   return e;
 }
 function shop(){

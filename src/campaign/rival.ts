@@ -10,7 +10,7 @@ import { compoundObjective, photoAction, dinner } from "./compound";
 import { makeGuard,clearGuards,rivalLeft } from "./coruja-crew";
 import type { CampaignContext, MissionAction, MissionRoute, Place, Point3 } from "./types";
 
-import {crewAtVans,aurelioBar,barMark,barCounter,ledgerDesk} from "./rival-places";
+import {crewAtVans,aurelioBar,barMark,barCounter,barYaw,ledgerDesk} from "./rival-places";
 import {buildBoteco} from "./rival-boteco";
 import {exhibit} from "./evidence-art";
 import {rivalScenes} from "./rival-scenes";
@@ -79,7 +79,9 @@ export function createRivalRoute() {
   let aurelio:CastPerson|undefined,leaderHere:Place|undefined,leaderSeat=false;
   const scenes=rivalScenes();
   let lastStage=-1;
-  const allies:CastPerson[]=[];
+  const allies:CastPerson[]=[],yardCrew:CastPerson[]=[];
+  // Aurélio's people in the yard of the Tabajaras bar, until they leave for the vans: plan metres and the skin.
+  const yardPosts:[number,number,string][]=[[5.4,13.4,"crew-flanelinha"],[-2.7,7.6,"crew-boteco"],[8.6,4.2,"crew-motoboy"]],gate=barMark(1,16,"Gate");
   const barMarkForLedger=barMark(4.69,-5.03,"Back office");
   const leadLook="aurelio";
   const bedroom=standoffDirector();
@@ -208,13 +210,13 @@ export function createRivalRoute() {
       aurelio=new CastPerson(leadLook,"rival ally",c.scene,33);
       let x=place.x,z=place.z;
       if(place===tunnel){x=driverSeat.x;z=driverSeat.z;}
-      else if(place===aurelioBar){x+=1;z+=4.57;}
+      else if(place===aurelioBar)({x,z}=barMark(-1,-4.57,"Aurélio"));
       else if(place===vans){({x,z}=workplaceMark(vansFrame,.53,-1.65,"Aurélio"));}
       else if(place===dinner){x-=1.3;z-=.6;}
       aurelio.root.position.set(x,c.ground(x,z)+(place===tunnel?seatLift:0),z);
       aurelio.root.rotation.y=place===tunnel?Math.PI+boreYaw:place===dinner?1.4:0;
       aurelio.table=place===barMarkForLedger;
-      if(aurelio.table)aurelio.root.rotation.y=Math.PI;
+      if(aurelio.table)aurelio.root.rotation.y=barYaw;
       aurelio.pose=place===tunnel||aurelio.table?"seat":seat?"sit":"idle";leaderHere=place;leaderSeat=seat;
     }
     if(aurelio&&!aurelio.table&&!seat&&place!==tunnel)aurelio.root.rotation.y=Math.atan2(c.player.x-aurelio.root.position.x,c.player.z-aurelio.root.position.z);
@@ -272,6 +274,12 @@ export function createRivalRoute() {
           ally.root.position.set(x,c.ground(x,z),z);ally.root.rotation.y=Math.PI/2+i*.19;allies.push(ally);
         }
       }
+      const yardHere=!c.state.ending&&!f.rivalClosed&&!(c.state.track==="rival"&&step>=8)&&gap(c.player,aurelioBar)<70;
+      if(!yardHere)for(const p of yardCrew.splice(0))p.dispose();
+      else if(!yardCrew.length)yardPosts.forEach(([px,pz,skin],i)=>{
+        const p=new CastPerson(skin,"rival ally",c.scene,40+i),{x,z}=barMark(px,pz,"Crew");
+        p.root.position.set(x,c.ground(x,z),z);p.root.rotation.y=Math.atan2(gate.x-x,gate.z-z)+(i?.9:0);yardCrew.push(p);
+      });
       const destination=step===5||step===6||scenes.rescuing?tunnel:step===8&&gap(c.player,vans)<70?vans:step>=9?dinner:step===7?barMarkForLedger:aurelioBar;
       if(scenes.playing||f.rivalClosed||c.state.ending){aurelio?.dispose();aurelio=undefined;leaderHere=undefined;}else stageLeader(c,destination,step>=9);
       if(active&&!f.rivalClosed&&step===6&&gap(c.player,tunnel)<100){
@@ -313,7 +321,7 @@ export function createRivalRoute() {
     inspectClimb:()=>climb,
     blocks(x,z,r,y){for(const v of venues.values())if(v.group.visible&&v.blocks(x,z,r))return true;return climb?.blocks(x,z,r,y)??false;},
     heightAt(x,z){for(const set of venues.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}},
-    dispose(){climb?.dispose();climb=undefined;bedroom.dispose();scenes.dispose();clearGuards(riders);for(const ally of allies.splice(0))ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
+    dispose(){climb?.dispose();climb=undefined;bedroom.dispose();scenes.dispose();clearGuards(riders);for(const ally of [...allies.splice(0),...yardCrew.splice(0)])ally.dispose();aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
       for(const set of venues.values()){set.group.removeFromParent();set.dispose();}venues.clear();
     },
   } satisfies MissionRoute & {

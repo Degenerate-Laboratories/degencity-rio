@@ -1,6 +1,7 @@
 import {bedroomEntry,bedroomMeet,landing,poolDoor,RaidStage} from "./raid-checkpoint";
 import {beteSite,copaErrandNote,kitchen,lidoKerb,lidoSite,printer,radio,sabiaSite,vans,workplaceMark} from "../world/copa-workplaces";
 import {rivalParking} from "./motorcycle-parking";
+import {barHeading,barMark} from "./rival-places";
 import {endingNames} from "./quest-outline";
 import type {Ending} from "./types";
 import {till} from "./money-route";
@@ -21,6 +22,7 @@ import {dudaStand, openingKerb, jeweller, leadPlaces} from "./clues";
 import {cell, firstPost, secondPost, rally, interview, marchStart, helicopterDoor, stationExit, supportVan} from "./police-places";
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
+import {atBreakfast} from "./copa-opening";
 export const qaScenes=["0.01","0.02","0.03","0.04","0.05","0.06","0.07","0.08"] as const;
 export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   const campaign=freshCampaign();
@@ -57,7 +59,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     }
     if(place===lidoKerb){at.x+=1.8;at.yaw=-lidoSite.yaw;}
     if(place===tunnel)at.yaw=-2.79;
-    if(place===aurelioBar){at.x+=1;at.z-=3.6;at.yaw=Math.PI;}
+    if(place===aurelioBar){at={...barMark(-1,3.6,place.name),yaw:barHeading(Math.PI)};}
     if(step>=7){
       cash=5040;campaign.steps["ambush-left"]=campaign.steps["ambush-right"]=0;
     }
@@ -105,6 +107,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "visit:bondinho":
       policeAfterTerrace(terrace,PoliceStep.Assault);campaign.flags.cableVisit=true;campaign.minutes=218;break;
     case "dawn":at={...home};break;
+    case "breakfast":atBreakfast(campaign);at={...campaign.lastPlace!,yaw:campaign.lastPlace!.yaw!};break;
     case "crash":campaign.opening="crash";at={...openingKerb,yaw:0};campaign.bikePlace={x:at.x-2,z:at.z-1,yaw:1.5};break;
     case "leads":route(openingKerb);break;
     case "police":police(stationExit,PoliceStep.Report);break;

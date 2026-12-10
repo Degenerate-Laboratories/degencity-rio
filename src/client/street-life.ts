@@ -17,6 +17,7 @@ import type { Witness } from "./heat";
 import { live } from "../world/traffic/control";
 import { isSurfaceStreet } from "../world/street-plan";
 import { createTrafficBodies, type TrafficHooks } from "./traffic-bodies";
+import { uploadFirst } from "../world/instance-upload";
 
 const cellOf = (x: number, z: number) => Math.floor(x / region.cellSize) + "_" + Math.floor(z / region.cellSize);
 /** A repeatable 0–1 number for a place, so the same street always has the same things on it. */
@@ -127,7 +128,8 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
     for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, hidden);
     group.add(mesh);
     // Slots are handed out lowest first. `top` is one past the highest slot in use: update() draws only that many.
-    return { mesh, top: 0, free: Array.from({ length: mesh.count }, (_, i) => mesh.count - 1 - i) };
+    // `dirty` marks a pool whose matrices changed this frame: update() then uploads its first `top` slots once.
+    return { mesh, top: 0, dirty: false, free: Array.from({ length: mesh.count }, (_, i) => mesh.count - 1 - i) };
   };
   const kinds = new Map<PropKind, ReturnType<typeof pool>>();
   for (const [kind, n] of Object.entries(capacity) as [PropKind, number][]) kinds.set(kind, pool(new T.InstancedMesh(shapeGeometry(propShapes[kind]), material, n)));
@@ -149,8 +151,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
       // Lamps run red, amber, green from the top; the light's state counts green 0, amber 1, red 2.
       lenses.mesh.setColorAt(slot * 3 + k, color.set(k === 2 - now ? LENS_LIT[k] : LENS_OFF));
     }
-    lenses.mesh.instanceMatrix.needsUpdate = true;
-    if (lenses.mesh.instanceColor) lenses.mesh.instanceColor.needsUpdate = true;
+    lenses.dirty = true;
   };
   // Which instance each live prop and walker draws through, and which lamps the city is still drawing itself.
   const propSlot = new Map<number, number>(), cityLamp = new Set<number>(), knocked = new Set<number>();
@@ -208,7 +209,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
         if (slot === undefined) { waitingProps.push(i); continue; }
         propSlot.set(i, slot);
         if (!cityLamp.has(i)) kind.mesh.setMatrixAt(slot, matrix.compose(p.set(prop.x, prop.y + propKinds[prop.kind].half[1], prop.z), q.setFromAxisAngle(T.Object3D.DEFAULT_UP, -prop.yaw), one));
-        kind.mesh.instanceMatrix.needsUpdate = true;
+        kind.dirty = true;
       }
       for (const kind of kinds.values()) kind.top = 0;
       for (const [i, slot] of propSlot) {
@@ -216,7 +217,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
         const signal = prop.kind === "signal";
         if (!prop.gone && slot >= kind.top) kind.top = slot + 1;
         if (prop.gone) {
-          kind.mesh.setMatrixAt(slot, hidden); kind.free.push(slot); propSlot.delete(i); cityLamp.delete(i); kind.mesh.instanceMatrix.needsUpdate = true;
+          kind.mesh.setMatrixAt(slot, hidden); kind.free.push(slot); propSlot.delete(i); cityLamp.delete(i); kind.dirty = true;
           if (signal) showLight(slot);
           continue;
         }
@@ -225,11 +226,15 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
         if (cityLamp.has(i) && !knocked.has(i)) { knocked.add(i); hooks.knockLamp?.(prop.x, prop.z); }
         const t = prop.body.translation(), r = prop.body.rotation();
         kind.mesh.setMatrixAt(slot, matrix.compose(p.set(t.x, t.y, t.z), q.set(r.x, r.y, r.z, r.w), one));
-        kind.mesh.instanceMatrix.needsUpdate = true;
+        kind.dirty = true;
       }
       // Draw the slots in use, not the whole pool: an unused instance still costs its triangles in both passes.
-      for (const kind of kinds.values()) { kind.mesh.count = kind.top; kind.mesh.visible = kind.top > 0; }
+      for (const kind of kinds.values()) { kind.mesh.count = kind.top; kind.mesh.visible = kind.top > 0; if (kind.dirty) uploadFirst(kind.mesh.instanceMatrix, kind.top); }
       lenses.mesh.count = kinds.get("signal")!.top * 3; lenses.mesh.visible = lenses.mesh.count > 0;
+      // A signal slot can come back into range without its lenses changing, so they upload with the signals too.
+      if (lenses.dirty || kinds.get("signal")!.dirty) { uploadFirst(lenses.mesh.instanceMatrix, lenses.mesh.count); uploadFirst(lenses.mesh.instanceColor!, lenses.mesh.count); }
+      for (const kind of kinds.values()) kind.dirty = false;
+      lenses.dirty = false;
       // What the car just did to the street: dust, sparks, and a burst where a stand let go of its fruit.
       for (const e of drive.events) {
         if (e.type === "break") {

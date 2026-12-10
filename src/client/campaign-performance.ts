@@ -1,4 +1,5 @@
 import type { WebGPURenderer } from "three/webgpu";
+import { quality } from "./settings";
 
 export const campaignPerformanceHosted = import.meta.env.PROD && location.origin === "https://degencity.ai";
 export const performanceNoticeKey = "rio-performance-notice-seen";
@@ -32,7 +33,8 @@ function buildContext() {
     : /Linux/i.test(navigator.platform) ? "Linux" : "Other";
   const browser = /Edg\//.test(agent) ? "Edge" : /OPR\//.test(agent) ? "Opera" : /Firefox\//.test(agent) ? "Firefox"
     : /Chrome\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : "Other";
-  return { build, platform, browser };
+  // The graphics preset picked at start (none: not chosen yet, as automated runs and the Copa lab).
+  return { build, platform, browser, graphics: quality ?? "none" };
 }
 
 function send(body: object): Promise<ReportResult> {

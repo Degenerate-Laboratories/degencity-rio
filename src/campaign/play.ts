@@ -4,6 +4,8 @@ import {questStage,endingNames as endingTitles} from "./quest-outline";
 import type { CampaignContext, CampaignState, Ending, MissionAction, MissionRoute, Place, Track } from "./types";
 import {leaveHospital,ridgeCaptions,ridgeFallback,ridgeFilm,ridgeWarning} from "./ridge-warning";
 import {nandoChat,openingRide,rideCall} from "./opening-ride";
+import {breakfast,breakfastTable} from "./copa-opening";
+import {copaRide,type RideScene} from "./ride-cut";
 import {compoundGate} from "./coruja-set";
 import {deadlineWorld} from "./deadline-world";
 import {runClock} from "./run-clock";
@@ -20,6 +22,7 @@ import {dropGuards,isRivalAssault} from "./coruja-crew";
 import {gondolaActive,gondolaFinale} from "./gondola";
 import {stationExit,muster} from "./police-places";
 import {aurelioBar,tunnel,createRivalRoute} from "./rival";
+import {rivalLead,threeLeads} from "./rival-places";
 import {climbTuning,residentDown,rivalMission,seedRivalRecovery} from "./rival-climb";
 import {eastApproach} from "../world/coruja-site";
 import type {CastPerson} from "../client/cast-person";
@@ -30,7 +33,7 @@ import {createClues, crashSite, openingKerb, dudaStand, inspectCrash, clueLeads,
 
 const routes:Record<Track,{name:string;about:string}>={
   police:{name:"Go to the police",about:"Show the gold at the DOPA station at Posto 6. Ask Capitão Ferraz for help."},
-  rival:{name:"Talk to the other gang",about:"Find Seu Aurélio at his bar on Rua Jupira in Santa Marta."},
+  rival:{name:"Talk to the other gang",about:rivalLead},
   money:{name:"Work for yourself",about:"Earn R$ 100,000 and buy Luana and Farofa back."},
 };
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save"> & {
@@ -292,10 +295,35 @@ export function startCampaign(h:Hooks) {
       {label:"Nando, you drive",note:"Ride along and use your phone. Nando stops at the clue.",pick:()=>pick(true)},
     ]);
   }
+  let atTable=false;
+  const morningTable=breakfastTable();
+  let ride:ReturnType<typeof copaRide>|undefined;
+  function copaMorning(){
+    atTable=true;
+    ride=copaRide(ctx);
+    const scene=(next:RideScene)=>queued.push({run(done){ride?.play(next);done();}});
+    scene("visor");
+    say("Nando","Léo, it’s me. I found the courier’s visor on Voluntários. I left it by the first bend on your street. Come downstairs. I’ve got my helmet.");
+    say("Léo","J.A. on the visor. Joalheria Atlântica on the box. He was carrying more than my charger, Nando.");
+    scene("call");rideCall(ctx,0)!.listen();
+    scene("ride");nandoChat(ctx,"dog");rideCall(ctx,1)!.listen();
+    scene("call");rideCall(ctx,2)!.listen();
+    scene("ride");nandoChat(ctx,"leads");
+    scene("arrive");nandoChat(ctx,"home");
+    state().steps.rideBeat=5;
+    queued.push({run(done){
+      ride?.end();ride=undefined;
+      const s=state();ctx.travel(s.lastPlace!,s.lastPlace!.yaw,s.bikePlace);
+      breakfast(ctx);
+      // The flag stays until the table talk is over, so a reload plays the morning again.
+      queued.push({run(done){delete state().flags.copaBreakfast;h.write();done();choices();}});
+      done();
+    }});
+  }
   function brief(){
     state().opening="routes";
     note("Nando’s spare pick","Nando left his spare pick with the bike. Check the shutter at Ferragem Riachuelo.");
-    note("Three leads","Ferraz at Posto 6, Aurélio on Rua Jupira in Santa Marta, or Duda at Farol do Lido.");
+    note("Three leads",threeLeads);
     h.write();choices();
   }
   function findVisor(){
@@ -379,6 +407,7 @@ export function startCampaign(h:Hooks) {
     const s=state();
     if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
     if(s.flags.ridgeCaptured){showRidgeCapture();return;}
+    if(s.flags.copaBreakfast&&!atTable){copaMorning();return;}
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
       if(talking>0){
@@ -439,6 +468,8 @@ export function startCampaign(h:Hooks) {
       calls.connect(scriptedCall("mission:baile")!);
     calls.update(elapsed,freeToCall);
     clues.update?.(ctx,dt);
+    morningTable.update(ctx,dt);
+    ride?.update(dt);
     if(!s.flags.rivalClimbing)compound.update?.(ctx,dt);
     if(s.opening==="routes")for(const system of Object.values(routesById))system.update?.(ctx,dt);
     // No idle calls: the phone rings for the story (Nando at dawn, Tomé, Mom, Dani, the deadline) and for nothing else.
@@ -446,7 +477,7 @@ export function startCampaign(h:Hooks) {
       if(dist(h.player,pendingHold.action.at)>(pendingHold.action.radius??4))pendingHold=undefined;
       else if((pendingHold.left-=dt)<=0){const a=pendingHold.action;pendingHold=undefined;a.use(ctx);h.write();}
     }
-    if((saveAt+=dt)>=5){saveAt=0;s.lastPlace={x:h.player.x,z:h.player.z,yaw:h.player.heading,name:"Last stop"};h.write();}
+    if(!s.flags.copaBreakfast&&(saveAt+=dt)>=5){saveAt=0;s.lastPlace={x:h.player.x,z:h.player.z,yaw:h.player.heading,name:"Last stop"};h.write();}
   }
   /** Playtest: do the marked step without the walk, the hold or the fight. False when there is nothing to do yet. */
   function assist(){
@@ -507,6 +538,6 @@ export function startCampaign(h:Hooks) {
       const deck=gondola.heightAt(x,z);if(deck!==undefined)return deck;
       for(const s of systems){const y=s.heightAt?.(x,z,from);if(y!==undefined)return y;}
     },
-    dispose(){disposed=true;closeFilm?.();closeFilm=undefined;closeClip?.();h.caption("","");gondola.dispose();calls.dispose();warning.dispose();for(const system of systems)system.dispose?.();menu.dispose();},
+    dispose(){disposed=true;closeFilm?.();closeFilm=undefined;closeClip?.();h.caption("","");gondola.dispose();calls.dispose();warning.dispose();morningTable.dispose();ride?.end();for(const system of systems)system.dispose?.();menu.dispose();},
   };
 }

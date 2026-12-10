@@ -129,7 +129,7 @@ export function createHarbour() {
   };
   batch(dockFittings(),posts);batch(bollard(),utilities);
   for(const [key,rows] of boats){const [type,index]=key.split("-"),g=boatGeometry(type as "sloop"|"launch"|"catamaran",+index);
-    const mesh=batch(g,rows);mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);animated.push({mesh,data:rows});}
+    const mesh=batch(g,rows);animated.push({mesh,data:rows});}
   group.userData.boats=occupied.length;
   let last=-Infinity;
   return {group,update(t:number,x:number,z:number){

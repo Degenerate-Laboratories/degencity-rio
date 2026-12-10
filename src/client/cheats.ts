@@ -32,7 +32,7 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
     {code:"clock1",label:"Play the last ten game minutes"},
   ]},
   {name:"Apartment and prologue",about:"Jump to any of the eight opening scenes.",items:[
-    {code:"skip1",label:"Skip the whole intro"},
+    {code:"skip1",label:"Skip to breakfast in Copacabana"},
     {code:"skip2",label:"Skip ahead to choosing a lead"},
     {code:"skip3",label:"Skip to your route’s finale"},
     {code:"intro1",label:"Sunday · Answer the balcony call"},

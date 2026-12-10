@@ -1,5 +1,6 @@
 import {insideShape, type DistrictId, type Point} from "./geography";
 import plansText from "./data/frontage-plans.json?raw";
+import {roadLevel,walkLevel} from "./street-plan";
 
 // Each row in the offline bake holds the OSM id, decimetre height and a list of
 // (outer edge, number of bays, exposed bay bitmask). The compiler clears bays
@@ -14,6 +15,12 @@ export function frontagePlan(cell: string, index: number, way: number) {
 type Vertex = [number,number,number];
 export interface FaceBatch {
   tri(a:Vertex,b:Vertex,c:Vertex,color:number,uv?:number[]):void;
+}
+/** The street a frontage faces, where the caller knows it. `kerb` is the distance from a façade point straight out to
+ * the kerb, when paving runs the whole way and nothing stands in it; `height` is the drawn street surface. */
+export interface FrontageStreet {
+  kerb(x:number,z:number,nx:number,nz:number):number|undefined;
+  height(x:number,z:number,layer:"road"|"walk"):number|undefined;
 }
 export interface BuildingSurfaces {
   walls: FaceBatch[];
@@ -79,7 +86,7 @@ export function roofTerrace(rings:Point[][]) {
 /** Build a watertight frontage from its source edge. Doors and glass are recessed
  * into the occupied footprint; only surveyed clear bays receive projections. */
 export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:DistrictId, seed:number,
-    sourceHeight:number, plan:number[]|undefined, grade:(x:number,z:number)=>number, close:boolean, use="yes") {
+    sourceHeight:number, plan:number[]|undefined, grade:(x:number,z:number)=>number, close:boolean, use="yes", street?:FrontageStreet) {
   const outline=rings[0], footprint=Math.abs(signedArea(outline));
   const inferred=Math.max(3.3,Math.min(zone==="copa"?43:24,Math.sqrt(footprint)*(zone==="copa"?1.36:.70)));
   const height=Math.max(2.4,sourceHeight || (plan?.[1]??0)/10 || inferred);
@@ -101,7 +108,7 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
   const apartments=use==="apartments" || use==="hotel" || zone==="estate" || ((seed>>>2)%5===0 && !retail);
   const bayWidth=tall?[4.9,6.7,5.4,7.1][type]:[4.6,5.4,5.9,5.1][type];
   const outerSign=signedArea(outline)>0?1:-1;
-  let spanCursor=2;
+  let spanCursor=2,garaged=false;
   for(const [ringIndex,ring] of rings.entries()){
     for(let i=0;i<ring.length;i++){
       const a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dz=b[1]-a[1];
@@ -167,14 +174,58 @@ export function buildingShell(surfaces:BuildingSurfaces, rings:Point[][], zone:D
           // Apartment lobbies and homes have a solid breast wall, a front door
           // and shaded, framed glazing rather than a whole bay of shop display.
           face(m,left,right,entryY+.065,h,-reveal,baseTint);
-          const doorW=Math.min(1.30,width*.31), door=left+.16;
-          if(bay%3===0)face(m,door,door+doorW,entryY+.08,entryY+2.16,-.47,0x515954);
+          const doorW=Math.min(1.30,width*.31), door=left+.16, mid=(left+right)/2, paved=entryY+walkLevel;
+          // A box from the façade's footing up to a level top: front, both cheeks and the tread.
+          const block=(l:number,r:number,y:number,inner:number,out:number,tint:number)=>{
+            face(m,l,r,floor,y,out,tint);
+            quad(m,point(l,floor,inner),point(l,floor,out),point(l,y,out),point(l,y,inner),tint);
+            quad(m,point(r,floor,out),point(r,floor,inner),point(r,y,inner),point(r,y,out),tint);
+            quad(m,point(l,y,inner),point(l,y,out),point(r,y,out),point(r,y,inner),tint);
+          };
+          // One garage a building, on an apartment block's first free bay that is not its lobby: a roller door, a
+          // concrete driveway across the sidewalk, a yellow dropped kerb and a wedge in the gutter.
+          const reach=!garaged && street && bay%3!==0 && width>=3.3 && (tall||apartments) && !hillside
+            ? street.kerb(a[0]+ux*mid,a[1]+uz*mid,nx,nz):undefined;
+          if(reach!==undefined && street){
+            garaged=true;
+            const gl=mid-1.5,gr=mid+1.5,head=Math.min(h-.12,entryY+2.6);
+            face(m,gl,gr,entryY+.065,head,-.48,0x70767a);
+            for(let y=entryY+.32;y<head-.06;y+=.26)face(m,gl,gr,y,y+.028,-.474,0x555b5f);
+            face(m,gl-.09,gl,entryY+.065,head+.09,-.46,light);face(m,gr,gr+.09,entryY+.065,head+.09,-.46,light);
+            face(m,gl-.09,gr+.09,head,head+.09,-.46,light);
+            const at=(t:number,out:number,layer:"road"|"walk",lift:number):Vertex=>{
+              const x=a[0]+ux*t+nx*out,z=a[1]+uz*t+nz*out;
+              return [x,(street.height(x,z,layer)??grade(x,z)+(layer==="walk"?walkLevel:roadLevel))+lift,z];
+            };
+            const strip=(o0:number,o1:number,layer:"road"|"walk",lift:number,tint:number)=>
+              quad(m,at(gl,o0,layer,lift),at(gl,o1,layer,lift),at(gr,o1,layer,lift),at(gr,o0,layer,lift),tint);
+            // The recess floor rises to the paving, then the driveway runs out in 1.5 m pieces that follow the sidewalk.
+            quad(m,point(gl,paved+.008,-reveal),point(gl,paved+.008),point(gr,paved+.008),point(gr,paved+.008,-reveal),0x8b8982);
+            const kerbIn=reach-.18,pieces=Math.max(1,Math.ceil(kerbIn/1.5));
+            for(let k=0;k<pieces;k++)strip(kerbIn*k/pieces,kerbIn*(k+1)/pieces,"walk",.008,0x8b8982);
+            strip(kerbIn,reach-.01,"walk",.012,0xd2a92f);
+            // The wedge: from the kerb's top edge down to the asphalt 0.4 m out, with a triangle closing each end.
+            const top=[at(gl,reach-.01,"walk",.012),at(gr,reach-.01,"walk",.012)],toe=[at(gl,reach+.4,"road",.01),at(gr,reach+.4,"road",.01)];
+            const heel=[at(gl,reach+.02,"road",.01),at(gr,reach+.02,"road",.01)];
+            quad(m,top[0],toe[0],toe[1],top[1],0x8b8982);
+            quad(m,heel[0],toe[0],top[0],top[0],0x7c7a74);quad(m,toe[1],heel[1],top[1],top[1],0x7c7a74);
+          }else{
+          // A lobby door stands one or two dark granite steps above the sidewalk on most buildings: the first step reaches
+          // 0.3 m onto the paving, the second is the landing inside the reveal.
+          const steps=bay%3===0?[2,1,2,1,0][(kind>>>3)%5]:0,sill=steps?paved+.17*steps:entryY+.08;
+          if(steps){
+            const l=Math.max(left,door-.2),r=Math.min(right,door+doorW+.2);
+            block(l,r,paved+.17,-.47,.3,0x6f6c67);
+            if(steps>1)block(l+.04,r-.04,paved+.34,-.47,0,0x7b7873);
+          }
+          if(bay%3===0)face(m,door,door+doorW,sill,Math.min(h-.05,sill+2.08),-.47,0x515954);
           const winL=bay%3===0?door+doorW+.14:left+.26,winR=right-.22;
           if(winR>winL+.45){
             const v0=entryY+.75,v1=h-.16,offset=kind%8/8;
             quad(surfaces.glass,point(winL,v0,-.45),point(winR,v0,-.45),point(winR,v1,-.45),point(winL,v1,-.45),
               glazing[kind%4],offset,0,offset+(winR-winL)/14,1);
             face(m,winL-.07,winR+.07,v0-.09,v0,-.31,light);
+          }
           }
         }
         face(m,left,right,h,fasciaY,-reveal,tint);

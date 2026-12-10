@@ -3,7 +3,7 @@
 export const incoming = [
   {who:"Nando",ring:"Tell me you have a plan, irmão.", replies:[
     ["Ask about Ferraz","Nando","Posto 6. Let the capitão do the talking. You'll learn more from what he forgets to ask."],
-    ["Ask about Aurélio","Nando","The bar with the plastic chairs. He used to carry my avó's shopping up the hill."]]},
+    ["Ask about Aurélio","Nando","Tabajaras. The bar with the plastic chairs. He used to carry my avó's shopping up the hill."]]},
   {who:"Dani",ring:"Léo? I keep listening for his tags on the stairs.",replies:[
     ["Ask about Farofa","Dani","He stole an entire pão de queijo off my plate yesterday. Find him and I'll buy him six."],
     ["Ask to meet","Dani","Rua Duvivier, number sixty-four. Come yourself. Please."]]},

@@ -1,4 +1,5 @@
 import type {CampaignState} from "./types";
+import {tabajarasYard} from "../world/geography";
 
 const fiveCrew=["crew-boteco","crew-motoboy","crew-flanelinha","sabia","luz"];
 const sixCrew=[...fiveCrew,"dona-bete"];
@@ -8,15 +9,26 @@ export function crewAtVans(state?:CampaignState):readonly string[]{
   return state.flags.rivalSix?sixCrew:fiveCrew;
 }
 
-// World metres. Rua Jupira bends across the foot of Santa Marta at district-local (19, 143.3).
-// The fictional shop opens north onto the apron between the street and the next row of homes.
-export const aurelioBar={x:-1483.86,z:3741.59,name:"Bar do Aurélio · Santa Marta"};
+// World metres. The crew's yard is a terrace cut into the hill at the top hairpin of the Ladeira dos Tabajaras
+// (world/geography.ts, tabajarasYard). The boteco stands at the back of the yard against the bank, its entrance
+// facing east across the yard to the gate and the road.
+export const aurelioBar={x:tabajarasYard.x-4.5,z:tabajarasYard.z,name:"Bar do Aurélio · Ladeira dos Tabajaras"};
+/** The set's turn: three.js rotation.y of the boteco, whose plan has its entrance on local +z. */
+export const barYaw=Math.PI/2;
+/** A heading written for the set's first plan (entrance facing north, yaw π), turned to the set as it stands. */
+export const barHeading=(yaw:number)=>yaw-(barYaw-Math.PI);
+/** A point in the boteco's plan (rival-boteco.ts), in metres: x along the frontage, z out of the entrance, so
+ *  negative z is indoors. */
 export function barMark(x:number,z:number,name:string){
-  return {x:aurelioBar.x-x,z:aurelioBar.z-z,name};
+  const c=Math.cos(barYaw),s=Math.sin(barYaw);
+  return {x:aurelioBar.x+x*c+z*s,z:aurelioBar.z-x*s+z*c,name};
 }
 export const barCounter=barMark(-1,-2.2,"Bar do Aurélio · balcão");
 export const ledgerDesk=barMark(4,-3.2,"Bar do Aurélio · escritório");
-export const barParking={...barMark(-5.8,4.15,"Rua Jupira · kerb"),yaw:1.95};
+export const barParking={...barMark(-5.8,4.15,"Ladeira dos Tabajaras · yard"),yaw:barHeading(1.95)};
+/** The rival lead's directions, shared by the opening's notes and the lead's card. */
+export const rivalLead="Find Seu Aurélio at his bar at the top of the Ladeira dos Tabajaras.";
+export const threeLeads="Ferraz at Posto 6, Aurélio at the top of the Ladeira dos Tabajaras, or Duda at Farol do Lido.";
 export function nearBoteco(x:number,z:number){
-  return Math.abs(x-aurelioBar.x)<8 && Math.abs(z-aurelioBar.z)<7;
+  return Math.hypot(x-aurelioBar.x,z-aurelioBar.z)<9;
 }

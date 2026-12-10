@@ -1,6 +1,7 @@
 import * as T from "three/webgpu";
 import url from "./assets/crowd/cast-lod.rio?url";
 import {unpack} from "./unpack";
+import {uploadFirst} from "../world/instance-upload";
 
 const material = new T.MeshStandardMaterial({ vertexColors:true, roughness:.85 });
 const shapes = new Map<string,T.BufferGeometry[]>();
@@ -53,12 +54,12 @@ export function castBatches(scene:T.Scene) {
           batch.mesh?.removeFromParent();batch.mesh?.dispose();
           const mesh=new T.InstancedMesh(batch.geometry,material,Math.max(8,2**Math.ceil(Math.log2(n))));
           mesh.name="Rio cast distance mesh";mesh.frustumCulled=false;mesh.receiveShadow=true;
-          mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);batch.mesh=mesh;scene.add(mesh);
+          batch.mesh=mesh;scene.add(mesh);
         }
         if(batch.mesh){
           batch.mesh.visible=n>0;batch.mesh.count=n;
           batch.matrices.forEach((m,i)=>batch.mesh!.setMatrixAt(i,m));
-          if(n)batch.mesh.instanceMatrix.needsUpdate=true;
+          uploadFirst(batch.mesh.instanceMatrix,n);
         }
         batch.matrices.length=0;
       }

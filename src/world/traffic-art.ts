@@ -1,5 +1,5 @@
 import {
-  Box3,BoxGeometry,CanvasTexture,Color,DynamicDrawUsage,Group,InstancedMesh,Matrix4,MeshBasicMaterial,MeshStandardMaterial,
+  Box3,BoxGeometry,CanvasTexture,Color,Group,InstancedMesh,Matrix4,MeshBasicMaterial,MeshStandardMaterial,
   Object3D,PlaneGeometry,Quaternion,Sphere,SphereGeometry,SRGBColorSpace,Vector3,type BufferGeometry,type Material,
 } from "three";
 import {MeshBasicNodeMaterial} from "three/webgpu";
@@ -9,10 +9,11 @@ import {dimensions,lorry,prepared,responders,type BodyType,type TrafficPose} fro
 import {proceduralModels} from "../gyms/driving/car-geometry";
 import {CastPerson} from "../client/cast-person";
 import {trafficModel} from "./traffic-model";
+import {uploadFirst} from "./instance-upload";
 
 const local=(x:number,y:number,z:number,w=1,h=1,d=1)=>new Matrix4().makeScale(w,h,d).setPosition(x,y,z);
 const bodyTypes=Object.keys(dimensions) as BodyType[];
-type Batch={mesh:InstancedMesh;filter:(v:TrafficPose)=>boolean;local:Matrix4;wheel?:Vector3;front:boolean;paint:boolean;count:number;box:Box3};
+type Batch={mesh:InstancedMesh;filter:(v:TrafficPose)=>boolean;local:Matrix4;wheel?:Vector3;front:boolean;paint:boolean;count:number;box:Box3;paints:number[];repaint:boolean};
 /** Coachwork within this many metres of the camera casts the sun's shadow. Nothing else in traffic casts. */
 export function contactShadow() {
   const canvas=document.createElement("canvas");canvas.width=64;canvas.height=128;
@@ -62,9 +63,9 @@ export function createTrafficArt(max:number) {
     mesh.count=0;mesh.castShadow=tint;mesh.receiveShadow=geo!==ground;
     // Culled as one sphere round the cars the batch draws, which update() refits each frame: a body type with no
     // car in view, or none inside the sun's shadow box, is skipped by that pass.
-    mesh.boundingSphere=new Sphere();mesh.instanceMatrix.setUsage(DynamicDrawUsage);group.add(mesh);
+    mesh.boundingSphere=new Sphere();group.add(mesh);
     // Instances keep the order of the car list: reordering slots gives the anti-aliasing's motion vectors a bad frame.
-    const b={mesh,filter,local:at,wheel,front,paint:tint,count:0,box:new Box3()};
+    const b={mesh,filter,local:at,wheel,front,paint:tint,count:0,box:new Box3(),paints:[],repaint:false};
     batches.push(b);return b;
   }
   for(const kind of bodyTypes){
@@ -153,17 +154,18 @@ export function createTrafficArt(max:number) {
             wheel.updateMatrix();local=wheel.matrix;
           }
           b.mesh.setMatrixAt(b.count,world.multiplyMatrices(transform.matrix,local));
-          if(b.paint)b.mesh.setColorAt(b.count,color.setHex(car.paint));
+          // Paint is written only when a slot changes hands to a car of another colour.
+          if(b.paint&&b.paints[b.count]!==car.paint){b.paints[b.count]=car.paint;b.mesh.setColorAt(b.count,color.setHex(car.paint));b.repaint=true;}
           b.count++;b.box.expandByPoint(transform.position);
         }
       }
     }
     const dark=cityNight.value>.1;
     for(const b of batches){
-      b.mesh.count=b.count;b.mesh.visible=b.count>0&&(dark||!nightBatches.includes(b));b.mesh.instanceMatrix.needsUpdate=true;
+      b.mesh.count=b.count;b.mesh.visible=b.count>0&&(dark||!nightBatches.includes(b));uploadFirst(b.mesh.instanceMatrix,b.count);
       // 8 m covers the longest body (the bus) about any car centre.
       if(b.count){b.box.getBoundingSphere(b.mesh.boundingSphere!);b.mesh.boundingSphere!.radius+=8;}
-      if(b.mesh.instanceColor)b.mesh.instanceColor.needsUpdate=true;
+      if(b.repaint&&b.mesh.instanceColor){uploadFirst(b.mesh.instanceColor,b.count);b.repaint=false;}
     }
   },dispose(){
     disposed=true;for(const rider of riders.values())rider.dispose();riders.clear();group.removeFromParent();

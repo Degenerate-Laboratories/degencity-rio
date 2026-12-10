@@ -12,7 +12,7 @@ import data from "./data/regional.json";
 import bairros from "./data/bairros.json";
 import sandy from "./data/shore-sand.json";
 import waterfront from "./data/waterfront.json";
-import {districtNames, getDistrict, insideShape, pedestrianRoads, type DistrictId, type Point, type Pose, type Road} from "./geography";
+import {districtNames, getDistrict, insideShape, pedestrianRoads, tabajarasYard, type DistrictId, type Point, type Pose, type Road} from "./geography";
 import {findDriveRoute,findGuideRoute} from "./regional-route";
 
 type Location = {x:number;z:number};
@@ -164,7 +164,7 @@ export class Region {
   private solidTiles=new Map<string,Point[][][]>();
   /** Level, drivable forecourts beside the road, such as the race start venues; a `level` pad only levels the ground,
    * as under an indoor venue, and clears and opens nothing. */
-  readonly pads:{x:number;z:number;r:number;y:number;level?:boolean}[]=[];
+  readonly pads:{x:number;z:number;r:number;y:number;level?:boolean}[]=[{...tabajarasYard}];
   /** Smoothed heights of the drivable network, and the cut and fill that brings the ground to them. */
   readonly grade:RoadGrade;
   constructor(){

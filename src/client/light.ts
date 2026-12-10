@@ -1,6 +1,6 @@
 import * as T from "three/webgpu";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import {cameraPosition,exp,fog as fogged,max,mix,positionWorld,select,uniform} from "three/tsl";
+import {cameraPosition,exp,fog as fogged,max,mix,positionWorld,renderGroup,select,uniform} from "three/tsl";
 import coastalSky from "../world/assets/sky/coastal-sky.hdr?url";
 import {booted} from "../world/booted";
 import coastalSkySmall from "../world/assets/sky/coastal-sky-1k.hdr?url";
@@ -34,14 +34,15 @@ export async function lightWorld(scene:T.Scene) {
   scene.backgroundIntensity=.89;scene.environmentIntensity=.55;
   // Humid coastal haze in place of plain exponential fog. The wet air lies along the shore and thins with height
   // (by e every 260 m), so the street fades into the far hills while a view from the hills or a helicopter stays
-  // clear. Toward the sun the haze takes the sun's colour.
-  const fog={color:new T.Color(0xb7c9cc),glow:new T.Color(0xfff2db),density:uniform(.00021)};
+  // clear. Toward the sun the haze takes the sun's colour. The haze uniforms sit in the shared render group, so the
+  // clock moving them costs one buffer write per render, not one per fogged draw.
+  const fog={color:new T.Color(0xb7c9cc),glow:new T.Color(0xfff2db),density:uniform(.00021).setGroup(renderGroup)};
   {
-    const color=uniform(fog.color),glow=uniform(fog.glow),scale=260;
+    const color=uniform(fog.color).setGroup(renderGroup),glow=uniform(fog.glow).setGroup(renderGroup),scale=260;
     const ray=positionWorld.sub(cameraPosition),far=ray.length(),k=ray.y.div(scale);
     const thin=select(k.abs().greaterThan(.001),exp(k.negate()).oneMinus().div(k),k.mul(-.5).add(1));
     const air=exp(max(cameraPosition.y,0).div(-scale)).mul(thin).add(.08);
-    const toward=max(ray.div(far).dot(uniform(sunDirection)),0).pow(6).mul(.55);
+    const toward=max(ray.div(far).dot(uniform(sunDirection).setGroup(renderGroup)),0).pow(6).mul(.55);
     scene.fogNode=fogged(mix(color,glow,toward),exp(fog.density.mul(far).mul(air).negate()).oneMinus());
   }
   const fill=new T.HemisphereLight(0xe0efff,0xb6a797,.35);

@@ -37,7 +37,10 @@ function parseReport(input) {
     || !["Windows", "macOS", "Linux", "Other"].includes(input.platform)
     || !["Chrome", "Edge", "Firefox", "Safari", "Opera", "Other"].includes(input.browser)) return null;
   const { version, build, renderer, platform, browser, scene } = input;
-  const context = { version, build, renderer, platform, browser };
+  // Builds before the preset was reported send none.
+  const graphics = input.graphics ?? "";
+  if (!["", "none", "low", "medium", "high"].includes(graphics)) return null;
+  const context = { version, build, renderer, platform, browser, graphics };
   if (version === 2 && input.kind === "boot") return parseBoot(input, context);
   if (!rendererNames.includes(renderer) || !(version === 1 ? frameScenes.slice(0, 3) : frameScenes).includes(scene)
     || (version === 2 && input.kind !== "frame")) return null;
@@ -71,14 +74,14 @@ export function receiveCampaignMetrics(request, env, origin) {
     if (report.kind === "boot") {
       env.CAMPAIGN_METRICS.writeDataPoint({
         indexes: ["campaign-v2-boot"],
-        blobs: [...common, report.outcome, JSON.stringify(report)],
+        blobs: [...common, report.outcome, JSON.stringify(report), report.graphics],
         doubles: [report.navigationMs, report.playMs ?? -1, report.resources, report.resourcesTransferred, report.transferBytes],
       });
       return;
     }
     env.CAMPAIGN_METRICS.writeDataPoint({
       indexes: [report.version === 1 ? "campaign-v1" : "campaign-v2-frame"],
-      blobs: [...common, report.scene, JSON.stringify(report), report.district ?? "", report.water ?? "", report.labVariant ?? ""],
+      blobs: [...common, report.scene, JSON.stringify(report), report.district ?? "", report.water ?? "", report.labVariant ?? "", report.graphics],
       doubles: [
         report.fps, report.frame.p50, report.frame.p95, report.frame.p99, report.frame.max, report.cpu.p95,
         report.width, report.height, report.pixelRatio, report.samples, report.over25, report.over50,

@@ -1,12 +1,13 @@
 import * as T from "three/webgpu";
-import {attribute,float,floor,fract,fwidth,hash,interleavedGradientNoise,mix,mx_noise_float,normalWorld,screenCoordinate,smoothstep,step,texture,uniform,uv,vec2,vec3} from "three/tsl";
+import {attribute,float,floor,fract,fwidth,hash,interleavedGradientNoise,mix,mx_noise_float,normalWorld,renderGroup,screenCoordinate,smoothstep,step,texture,uniform,uv,vec2,vec3} from "three/tsl";
 import { streetTexture } from "./street-detail-materials";
 
 const styles=["copa","lapa","brick","flamengo","turquoise","hollowBrick","salmon","shutter"] as const;
 export const facadeTexture=(style:number)=>streetTexture(styles[style]);
 
-/** The day clock drives these: 1 at night, 1 in steady rain. Every façade material reads them. */
-export const cityNight=uniform(0),cityWet=uniform(0);
+/** The day clock drives these: 1 at night, 1 in steady rain. Every façade material reads them, so they sit in the
+ * shared render group: one buffer write per render as the clock moves them, not one per draw. */
+export const cityNight=uniform(0).setGroup(renderGroup),cityWet=uniform(0).setGroup(renderGroup);
 /** 0 by day, ramping to 1 once it is properly dark (cityNight ~0.45): vehicle head and tail lamps scale with it. */
 export const lampGlow=smoothstep(.1,.45,cityNight);
 // Where the glass of the two windows sits in each half of a bay photograph (u across the half, v up the storey),

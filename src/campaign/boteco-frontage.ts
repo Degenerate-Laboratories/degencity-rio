@@ -9,7 +9,7 @@ function paintedSign(k:VenueKit){
   g.fillStyle="#255854";g.fillRect(0,0,1536,240);
   g.strokeStyle="#d9bd82";g.lineWidth=5;g.strokeRect(16,14,1504,212);
   g.textAlign="center";g.fillStyle="#f3dfaf";g.font="bold 30px Georgia";
-  g.fillText("•    S A N T A   M A R T A    •",768,54);
+  g.fillText("•    T A B A J A R A S    •",768,54);
   g.fillStyle="#163c37";g.font="italic bold 147px Georgia";g.fillText("Bar do Aurélio",772,190);
   g.fillStyle="#ffedc6";g.fillText("Bar do Aurélio",768,185);
   for(let i=0;i<900;i++){

@@ -267,7 +267,7 @@ export class SurfFoam {
 
 			const tk = t.add( k * 0.5 + salt * 0.37 );
 			const ph = fract( tk );
-			const cycle = floor( tk ).add( k * 13.1 + salt * 5.7 );
+			const cycle = floor( tk ).mod( 1024 ).add( k * 13.1 + salt * 5.7 ); // wrapped: hash11 keeps fp32 precision in long sessions
 			const jitter = vec2( hash11( cycle ), hash11( cycle.add( 0.5 ) ) ).mul( 7.0 );
 			const p = q.sub( v.mul( ph.sub( 0.5 ) ) ).div( LACE_TILE ).add( jitter );
 			const w = float( 1 ).sub( ph.mul( 2 ).sub( 1 ).abs() );

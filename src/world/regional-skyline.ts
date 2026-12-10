@@ -72,6 +72,8 @@ export function loadSkyline(group:T.Group,land:T.Material,showBuildings=true){
   if(showBuildings)void load(cityFile).then(bytes=>{if(!alive)return;for(const [key,m] of decodeCity(bytes,cityMat)){m.visible=!near(key);volumes.set(key,m);group.add(m);}}).catch(handleError);
   void load(reliefFile).then(bytes=>{if(alive){const m=decodeRelief(bytes,land);volumes.set("relief",m);group.add(m);}}).catch(handleError);
   return {
+    /** The massing's dissolve-out twin, for the boot compile. */
+    leaving,
     focus(x:number,z:number){cx=x;cz=z;for(const id of region.detailIds){const key="@"+id,m=volumes.get(key);if(m)m.visible=!near(key);}},
     nearReady(key:string,ready:boolean){if(ready)hidden.add(key);else hidden.delete(key);const m=volumes.get(key);if(m){m.visible=!ready;m.material=cityMat;}},
     /** The cell's buildings are `shown` of the way through dissolving in: draw the massing's complementary share. */

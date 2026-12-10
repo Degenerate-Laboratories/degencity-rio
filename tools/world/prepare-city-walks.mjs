@@ -126,11 +126,46 @@ try {
       along+=len;
     }
   }
-  for(const [name,data] of [["street-walks",output],["street-lights",lights]]){
+  // Street trees: a pit 1.6 m in from the kerb, behind the walking line that follows it, every 12 m on both sides,
+  // where the paving runs at least 2.4 m deep and no building stands within 1.6 m behind the trunk. Clear of cross
+  // streets, lamps, walking lines and each other.
+  const trees=[],treeCells=new Map(),lampNear=(x,z,r)=>{const col=Math.floor(x/24),row=Math.floor(z/24);
+    for(let ii=col-1;ii<=col+1;ii++)for(let jj=row-1;jj<=row+1;jj++)if((lampCells.get(ii+","+jj)??[]).some(p=>Math.hypot(x-p[0],z-p[1])<r))return true;return false;};
+  for(const road of region.roads) {
+    if(!isSurfaceStreet(road) || !/^(primary|secondary|tertiary|residential|living_street|unclassified)$/.test(road.kind))continue;
+    for(const side of [1,-1]){
+      let along=0,station=side>0?4:10;
+      for(let i=1;i<road.points.length;i++){
+        const a=road.points[i-1],b=road.points[i],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(len<.01)continue;
+        const dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len,nx=-dz*side,nz=dx*side;
+        for(;station<=along+len;station+=12){
+          const cx=a[0]+dx*(station-along),cz=a[1]+dz*(station-along),off=road.width/2+1.6;
+          const x=Math.round((cx+nx*off)*10)/10,z=Math.round((cz+nz*off)*10)/10;
+          if(!onSidewalk(x,z)||!onSidewalk(x+nx*.8,z+nz*.8)||!free(x,z)||!free(x+nx*1.6,z+nz*1.6)||!free(x+dx*1.5,z+dz*1.5)||!free(x-dx*1.5,z-dz*1.5))continue;
+          if(region.segmentsAt(x,z).some(s=>s.road!==road && isSurfaceStreet(s.road) && segmentProjection(x,z,s).d2<(s.road.width*.5+6)**2))continue;
+          if(lampNear(x,z,3.5))continue;
+          const col=Math.floor(x/24),row=Math.floor(z/24);
+          if((pedestrianSegments.get(col+","+row)??[]).some(({ax,az,dx,dz})=>{
+            const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));
+            return (x-ax-t*dx)**2+(z-az-t*dz)**2<.6**2;
+          }))continue;
+          let near=false;
+          for(let ii=col-1;ii<=col+1&&!near;ii++)for(let jj=row-1;jj<=row+1;jj++)if((treeCells.get(ii+","+jj)??[]).some(p=>Math.hypot(x-p[0],z-p[1])<9)){near=true;break;}
+          if(near)continue;
+          const key=col+","+row;if(!treeCells.has(key))treeCells.set(key,[]);treeCells.get(key).push([x,z]);
+          // East and south in decimetres, then the street's bearing in centiradians, which squares the pit to the kerb.
+          trees.push([Math.round(x*10),Math.round(z*10),Math.round(Math.atan2(dx,dz)*100)]);
+        }
+        along+=len;
+      }
+    }
+  }
+  for(const [name,data] of [["street-walks",output],["street-lights",lights],["street-trees",trees]]){
     const file="src/world/data/"+name+".json",text=JSON.stringify(data)+"\n";
     if(process.argv.includes("--check")){
       if(text!==await readFile(file,"utf8"))throw Error("Rebake public street placements after geography changes: node tools/world/prepare-city-walks.mjs");
     }else await writeFile(file,text);
   }
-  console.log(output.length,"walking paths and",lights.length,"supported curbside lamps outside the six districts");
+  console.log(output.length,"walking paths,",lights.length,"supported curbside lamps and",trees.length,"street trees outside the six districts");
 }finally{await server.close();}

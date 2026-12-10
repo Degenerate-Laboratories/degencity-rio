@@ -375,7 +375,7 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     const bathKnob=new T.Mesh(new T.SphereGeometry(.028,10,8),new T.MeshStandardMaterial({color:0xc9c9c9,roughness:.3,metalness:.9}));bathKnob.position.set(-.04,1,-.72);bathDoor.add(bathKnob);
     const glow=new T.Mesh(new T.PlaneGeometry(.8,.05),new T.MeshBasicMaterial({color:0xffd9a0,toneMapped:false}));glow.position.set(2.17,.012,-1.4);glow.rotation.set(-Math.PI/2,0,Math.PI/2);k.inner.add(glow);
     const jets = new T.BufferGeometry();
-    jets.setAttribute("position", new T.BufferAttribute(new Float32Array(drops * 6), 3).setUsage(T.DynamicDrawUsage));
+    jets.setAttribute("position", new T.BufferAttribute(new Float32Array(drops * 6), 3));
     spray = new T.LineSegments(jets, new T.LineBasicMaterial({color:0xc9edff, transparent:true, opacity:.76, depthWrite:false}));
     spray.position.set(3.9, 1.81, -4.04);
     spray.frustumCulled = false;

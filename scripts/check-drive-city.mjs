@@ -22,7 +22,7 @@ const server = await createServer({ server: { middlewareMode: true }, appType: "
 try {
   const { region } = await server.ssrLoadModule("/src/world/regional.ts");
   const { readStreetPlan, roadLevel, walkLevel } = await server.ssrLoadModule("/src/world/street-plan.ts");
-  const { circuits, circuitCourse } = await server.ssrLoadModule("/src/world/circuits.ts");
+  const { circuits, circuitCourse, courseThrough } = await server.ssrLoadModule("/src/world/circuits.ts");
   const { structureStrips } = await server.ssrLoadModule("/src/world/road-strips.ts");
   const { mouthSide } = await server.ssrLoadModule("/src/world/ground.ts");
   const { DriveSim } = await server.ssrLoadModule("/src/drive/sim.ts");
@@ -44,10 +44,12 @@ try {
     return meshes.get(key);
   };
 
-  const wanted = process.env.RIO_CIRCUITS?.split(",") ?? circuits.map(c => c.id);
+  // RIO_VIA="x,z;x,z;..." drives one sprint through those waypoints instead, e.g. a mission route.
+  const via = process.env.RIO_VIA?.split(";").map(p => p.split(",").map(Number));
+  const wanted = via ? ["via"] : process.env.RIO_CIRCUITS?.split(",") ?? circuits.map(c => c.id);
   const report = { speeds, circuits: [] };
   for (const id of wanted) {
-    const { points, closed } = circuitCourse(id), course = new Course(points, closed), n = course.stations.length;
+    const { points, closed } = via ? { points: courseThrough(via), closed: false } : circuitCourse(id), course = new Course(points, closed), n = course.stations.length;
     const build = async () => {
       const sim = await DriveSim.create(course), seen = new Set();
       for (const p of points) for (const [dx, dz] of [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]]) {

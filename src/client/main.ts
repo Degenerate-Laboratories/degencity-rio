@@ -2,12 +2,12 @@ import {localizeMarkup,setUiText,uiText} from "./ui-text";
 import {playGallery} from "./story-gallery";
 import {raidRecovery,RaidStage} from "../campaign/raid-checkpoint";
 import {isRivalAssault,rivalLeft} from "../campaign/coruja-crew";
-import {aurelioBar,nearBoteco} from "../campaign/rival-places";
+import {aurelioBar,barHeading,nearBoteco} from "../campaign/rival-places";
 import {kerbParking,rivalParking} from "../campaign/motorcycle-parking";
 import {reviewHelicopter,loadPilotHelicopter} from "./review-helicopter";
 import {reviewPlane} from "./review-plane";
 import {loadPilotPlane} from "./flybaby";
-import {inBabilonia} from "../world/babilonia";
+import {inBabilonia,settledBabilonia,underSurveyedRoof} from "../world/babilonia";
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast} from "./shot-cast";
 import {crewAtVans} from "../campaign/rival-places";
@@ -17,6 +17,7 @@ import {startCampaign} from "../campaign/play";
 import {rivalMission} from "../campaign/rival-climb";
 import {dawn, deadline, freshCampaign, home, homeCar} from "../campaign/save";
 import {castCard,dressCaption} from "../campaign/cast-cards";
+import {atBreakfast} from "../campaign/copa-opening";
 import type {Place, ShotAsset} from "../campaign/types";
 import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../campaign/compound";
 import "./preload";
@@ -54,6 +55,7 @@ import {bilingualSubtitle,createHudSubtitles,subtitleChannel,subtitleText} from 
 import {createPublicWalkers} from "../world/public-walkers";
 import {createBeachPeople} from "../world/beach-people";
 import {createRoadLighting} from "../world/road-lighting";
+import {createPowerLines} from "../world/power-lines";
 import {createHarbour,harbourDeck} from "../world/marina-harbour";
 import {createWaterfront} from "../world/waterfront";
 import {createBeachSurface} from "../world/beach-surface";
@@ -95,6 +97,7 @@ import {createCitySound} from "./city-sound";
 import {createDialogueVoice} from "./dialogue-voice";
 import {createTrafficSound} from "./traffic-sound";
 import {createTrafficDebug} from "./traffic-debug";
+import {installCoords} from "./coords";
 import {createSpeedRush} from "./speed-rush";
 import {cityOutput,unlockAudio} from "./audio-context";
 import {createChopper} from "./chopper";
@@ -156,6 +159,17 @@ const hudView=createHud({
   equip:i=>{if(!story?.quiet)gun?.equip(i);},
 });
 const canvas = el<HTMLCanvasElement>("view");
+// L: the player's x y z for reporting a place, and a shot string that reproduces the view (coords.ts).
+installCoords(()=>{
+  if(!controller)return undefined;
+  const e=camera.matrixWorld.elements,s=controller.state;
+  const pitch=Math.asin(Math.max(-1,Math.min(1,-e[9])));
+  const at=flight?{x:camera.position.x,z:camera.position.z,y:camera.position.y,yaw:Math.atan2(-e[8],e[10]),mode:"flight"}
+    :s.mode==="drive"?{x:s.x,z:s.z,y:cityCar?cityCar.city.car.pos.y-.5:groundHeightAt(s.x,s.z),yaw:s.heading,mode:"drive"}
+    :{x:s.x,z:s.z,y:groundHeightAt(s.x,s.z,camera.position.y),yaw:s.heading,mode:"foot"};
+  const favela=settledBabilonia(at.x,at.z)||underSurveyedRoof(at.x,at.z)||region.districtAt(at.x,at.z)==="hillside";
+  return {...at,pitch,favela,place:region.roadName(at.x,at.z)};
+});
 watchGoodBoy(qaActive);
 watchCompletionBoard();
 window.addEventListener("rio-cheat",()=>{if(!qaActive&&save.campaign){save.campaign.flags.cheated=true;keep();}});
@@ -243,6 +257,7 @@ function parkBike(at=save.campaign?.bikePlace??{x:-1443.25,z:3426.82,yaw:1.515})
 let stopArrival:(()=>void)|undefined;
 function showArrival(){
   stopArrival?.();
+  if(missionShot)return; // a staged scene cuts between places: no loading card between its shots
   const tile=regional?.arrivalTile();
   if(!started || !tile)return;
   const cover=el("arrival-loading");
@@ -260,7 +275,7 @@ function beginMissions(resuming=false){
   if(missions)return;
   if(!save.campaign){
     const home=save.prologue?.homeArrival;
-    save.prologue=undefined;save.campaign=freshCampaign();
+    save.prologue=undefined;save.campaign=atBreakfast(freshCampaign());resuming=true; // resuming puts Léo at the table
     try{const start=Number(localStorage.getItem("rio-run-start"));if(start)save.campaign.steps.runStart=start;localStorage.removeItem("rio-run-start");}catch{/* Untimed. */}
     if(home)save.campaign.decisions={"0.01":home==="tv-clean"?"Played after tidying":"Played with the apartment untidy"};
     wallet.cash=40;showCash(0);store();
@@ -290,13 +305,13 @@ function beginMissions(resuming=false){
     dropOff(at){
       const parked=state.track==="rival"||nearBoteco(at.x,at.z)?rivalParking(at,state.steps.rival??0):kerbParking(at);
       if(!parked)return;
-      const yaw=nearBoteco(at.x,at.z)?Math.PI:parked.yaw;
+      const yaw=nearBoteco(at.x,at.z)?barHeading(Math.PI):parked.yaw;
       relocate(at,yaw,parked);state.lastPlace={...at,yaw};store();
     },
     ridingBike:()=>controller.state.mode==="drive"&&!!fleet?.current.personal,
     pause:on=>{controller.setActive(!on&&!map.open&&!missionShot&&!phone.open);if(!on&&!phone.open)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
-    restart:keepClues=>{if(qaActive)rewindEntries();const before=save.campaign,next=freshCampaign();if(keepClues&&before){next.clues=[...before.clues];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
-      missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(home,home.yaw);parkBike();beginMissions();store();controller.setActive(true);},
+    restart:keepClues=>{if(qaActive)rewindEntries();const before=save.campaign,next=atBreakfast(freshCampaign());if(keepClues&&before){next.clues=[...new Set([...next.clues,...before.clues])];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
+      missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(next.lastPlace!,next.lastPlace!.yaw,next.bikePlace);beginMissions();store();controller.setActive(true);},
     openPhone:phone.enter,closePhone:phone.close,
     openProgress:()=>{openMap();mapView("quests");},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(heat&&n>heat.stars)heat.restore(n);},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     canBeCaptured:()=> (heat?.health??100)>0, recoverAtClinic:()=>heat?.heal(),
@@ -314,6 +329,7 @@ function beginMissions(resuming=false){
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!phone.open);},
     shotWaiting:()=>!!missionShot?.waiting,
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
+    hideTraffic:hide=>{traffic.group.visible=!hide;},
     shot:(from,to,seconds,asset,sceneryOnly)=>{phone.close();missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:(!!asset||!sceneryOnly)&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
   });
   Object.assign(globalThis,{__campaign:missions});
@@ -381,6 +397,7 @@ let injuries:Awaited<ReturnType<typeof createCityInjuries>>|undefined;
 let publicWalkers:ReturnType<typeof createPublicWalkers>,beachPeople:ReturnType<typeof createBeachPeople>;
 let forest:ReturnType<typeof startForest>|undefined;
 let streetLights:ReturnType<typeof createRoadLighting>;
+let powerLines:ReturnType<typeof createPowerLines>|undefined;
 let harbour:ReturnType<typeof createHarbour>;
 let waterfront:ReturnType<typeof createWaterfront>;
 let beachSurface:Awaited<ReturnType<typeof createBeachSurface>>;
@@ -394,7 +411,7 @@ let last = 0, lastHud = -1, startedAt = 0;
 let lighting: Awaited<ReturnType<typeof lightWorld>>;
 
 function track(x:number,z:number) {
-  streamCompound(scene,x,z);details.stream(x,z);regional.update(x,z);streetLights.update(x,z);waterfront.update(x,z);
+  streamCompound(scene,x,z);details.stream(x,z);regional.update(x,z);streetLights.update(x,z);powerLines?.update(x,z);waterfront.update(x,z);
   const here=region.districtAt(x,z);
   if(here!==staging) {
     staging=here;
@@ -825,7 +842,8 @@ function frame(time: number) {
     const {from,to}=missionShot;camera.position.set(from.x,from.y,from.z);camera.lookAt(to.x,to.y,to.z);
     if(!missionShot.waiting&&!save.campaign?.ending&&(missionShot.left-=shotDt)<=0){missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!missions?.busy&&!phone.open);}
   }
-  if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));}
+  // The review camera is off the player, so the player's hands and held weapon stay out of its stills.
+  if(eye){camera.translateZ(-(eye[2]||0));camera.position.y+=eye[0];camera.rotateX(-(eye[1]||0));for(const o of camera.children)if(!(o instanceof T.Light))o.visible=false;}
   const focus=story?.focus??controller.state,{x,z}=focus;
   track(x,z);
   const camE=camera.matrixWorld.elements,camL=Math.hypot(camE[8],camE[10])||1,focusSpeed=(focus as {speedKmh?:number}).speedKmh??0;
@@ -883,9 +901,13 @@ function frame(time: number) {
   }
 }
 
+let wantedRatio=1;
 function resize() {
+  renderer.setPixelRatio(wantedRatio);// re-clamped to the current screen ratio (zoom, monitor change)
   camera.aspect = canvas.clientWidth / Math.max(1,canvas.clientHeight);
-  camera.updateProjectionMatrix(); renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+  // Only on a real change: a same-size setSize still drops and reallocates the canvas colour and depth buffers.
+  const size=renderer.getSize(new T.Vector2());
+  camera.updateProjectionMatrix(); if(size.x!==canvas.clientWidth||size.y!==canvas.clientHeight)renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
 }
 
 function select(id: MapStop) {
@@ -1210,6 +1232,10 @@ async function boot() {
   const labSkipAA=copaLab&&params.get("msaa")==="off";
   renderer = new T.WebGPURenderer({canvas,antialias:!temporal&&!labSkipAA&&!low,forceWebGL,reversedDepthBuffer:webgpu,trackTimestamp:(profile||campaignPerformanceHosted)&&webgpu});
   await renderer.init();
+  // Never more pixels than the screen has (High's 1.5 on a 1× display would shade 2.25× them, under MSAA). The asked ratio
+  // is kept apart from the drawn one, so it comes back when the screen ratio rises and an adaptive step past it is a no-op.
+  const drawRatio=renderer.setPixelRatio.bind(renderer);
+  renderer.setPixelRatio=(r=1)=>{wantedRatio=r;drawRatio(Math.min(r,devicePixelRatio));};
   performance.mark("boot:renderer");
   canvas.dataset.renderer = "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2";
   if(campaignPerformanceHosted) campaignPerformance=createCampaignPerformance(renderer,profile);
@@ -1227,6 +1253,7 @@ async function boot() {
   details=createDistrictScenes(scene);regional=await createRegionalCity(!(low||copaLab&&params.get("skyline")==="off"));scene.add(regional.group);
   performance.mark("boot:regional-city");
   streetLights=createRoadLighting();scene.add(streetLights.group);
+  powerLines=createPowerLines();scene.add(powerLines.group);
   aqueduct=createAqueduct();aqueduct.update(0);scene.add(aqueduct.group);
   harbour=createHarbour();scene.add(harbour.group);
   waterfront=createWaterfront();publicWalkers=createPublicWalkers();beachPeople=createBeachPeople();scene.add(waterfront.group,publicWalkers.group,beachPeople.group);
@@ -1382,7 +1409,7 @@ async function boot() {
     groundHeight,carBlocked:(x,z,r)=>carBlocked(x,z,r)||!!venues?.blocks(x,z,r,true)||!!venues?.rooms.inside(x,z),
     canMove:(x,z,r,drive=false)=>missions?.ridingCableLine?(!drive&&!!missions.gondolaWalk(x,z,r)):
       !compoundBlocks(x,z,r)&&!missions?.blocks(x,z,r)&&((harbourDeck(x,z)!==undefined?!drive:details.surface.canMove(x,z,r,drive)||!drive&&insideBore(x,camera.position.y,z,r)))&&
-      !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
+      !waterfront.blocks(x,z,r)&&!streetLights.blocks(x,z,r)&&!powerLines?.blocks(x,z,r)&&!traffic.blocks(x,z,r)&&!raceVenues.blocks(x,z,r)&&!venues?.blocks(x,z,r,true)&&!(drive&&venues?.rooms.inside(x,z))
   },start,region.car("lapa"),raceCar,fleet);
   Object.assign(globalThis,{__controller:controller,__camera:camera,__region:region,__scene:scene,__terrain:(x:number,z:number)=>details.surface.groundHeight(x,z)});
   fauna=createFauna(region,native);scene.add(fauna.group);
@@ -1412,12 +1439,19 @@ async function boot() {
   details.update(0);
   lighting.follow(camera,0);
   canvas.dataset.ocean=ocean.update(0,camera);
+  // Compile every pipeline the world can draw, not only those the boot view sees: one object per kind, material, geometry
+  // layout and shadow flags draws unculled through the compile and the warm-up frame (which fills the shadow map), with
+  // stand-ins for every tile material and the dissolve twins streamed cells fade in through. Otherwise each compiles in
+  // play, on first sight or when the first cell streams in.
+  const standIns=regional.standIns(),unculled:T.Object3D[]=[],kinds=new Set<string>();
+  scene.traverseVisible(o=>{const m=o as T.Mesh,k=m.frustumCulled&&m.material&&[m.type,[m.material].flat().map(x=>x.id),Object.keys(m.geometry?.attributes??{}),m.castShadow,m.receiveShadow].join();
+    if(k&&!kinds.has(k)){kinds.add(k);m.frustumCulled=false;unculled.push(m);}});
   // Nothing animates behind the loading screen, so let three's boot compile yield to the main thread (scheduler.yield)
   // instead of waiting a whole frame every 8 ms: three takes that path when the document reports hidden.
   Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});
   try{await ocean.compile();}finally{Reflect.deleteProperty(document,"hidden");}
   performance.mark("boot:ocean-compile");
-  ocean.render(0);
+  ocean.render(0);standIns.visible=false;for(const o of unculled)o.frustumCulled=true;
   const gpu = renderer.backend as {device?: {queue: {onSubmittedWorkDone():Promise<void>}}};
   await gpu.device?.queue.onSubmittedWorkDone();
   performance.mark("boot:gpu-drain");
@@ -1444,7 +1478,7 @@ window.addEventListener("pagehide",e => {
   if (ready && started && !loading) store();
   if (e.persisted) return;
   encounters.clear();story?.dispose();missions?.dispose();pillion?.clear();
-  streetLights?.dispose();
+  streetLights?.dispose();powerLines?.dispose();
   void renderer?.setAnimationLoop(null); flight?.dispose();controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); speedRush?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();
   if(aqueduct)disposeGroup(aqueduct.group); lighting?.dispose(); music.dispose();ambience.dispose(); trafficSound?.dispose(); renderer?.dispose();
 });

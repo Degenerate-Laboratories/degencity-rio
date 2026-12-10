@@ -3,6 +3,8 @@ import {underSurveyedRoof,settledBabilonia} from "./babilonia";
 import * as T from "three/webgpu";
 import canopyFile from "./data/regional-canopy.bin?url";
 import hillsideTrees from "./data/hillside-trees.json";
+import streetTrees from "./data/street-trees.json";
+import {walkLevel} from "./street-plan";
 import {region,segmentProjection} from "./regional";
 import {clearings,getDistrict} from "./geography";
 import {createBotany,type Plant} from "./botany";
@@ -72,7 +74,14 @@ export function createForest(scene:T.Scene,renderer:T.WebGPURenderer,reach=REACH
     // The favela's surrounding forest comes from the aerial photo (cityscan/trees.py), in district coordinates.
     const o=region.offset("hillside");
     for(const [x,z,r] of hillsideTrees)seed(x+o.x,z+o.z,Math.max(8,r+2),0);
-    ready=true;home="";
+    // Street trees of the city outside the districts (tools/world/prepare-city-walks.mjs): 7 to 10 m, in pits at the kerb.
+    // The trunk model tapers to a point at its foot, so it stands 0.45 m into its pit (street-deck.ts draws the pit).
+    extras.set("city streets",(streetTrees as number[][]).flatMap(([east,south],i)=>{
+      const x=east/10,z=south/10,r=mix(i,20),scale=.56+r*.22;
+      if(region.grade.hood(x,z)||region.grade.mouth(x,z,10))return [];
+      return [{id:"street:"+i,species:"canopy" as const,x,y:region.terrainHeight(x,z)+walkLevel-.45,z,yaw:mix(i,21)*Math.PI*2,scale,height:12.5*scale,crownRadius:5.6*scale*.8}];
+    }));
+    ready=true;home="";changes++;
   })().catch(e=>{if(!ctrl.signal.aborted)console.warn("Forest unavailable",e);});
   botanyReach.value=reach;
   return {group,

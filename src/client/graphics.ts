@@ -25,8 +25,9 @@ const presetNames={low:"Low",medium:"Medium",high:"High"};
 let livePreset:((preset:Preset)=>void)|undefined;
 function load():Settings{
   if(copaLab)return {...presets.low};
-  try{return {...presets[recommended],...JSON.parse(localStorage.getItem(KEY)??"{}")};}
-  catch{return {...presets[recommended]};}
+  // The chosen preset, then the knobs changed in the panel on top of it.
+  try{return {...presets[quality??recommended],...JSON.parse(localStorage.getItem(KEY)??"{}")};}
+  catch{return {...presets[quality??recommended]};}
 }
 export function initialGraphics(){return load();}
 function savePreset(preset:Preset){
@@ -107,12 +108,15 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
   const inputs=[...panel.querySelectorAll<HTMLInputElement>("input")];
 
   let maxAniso=1,anisoTimer=0;
-  function sharpen(){
+  function sharpen(off=false){
     // ponytail: rescans the scene every 4 s so streamed-in textures pick it up; a texture-load hook if this shows in a profile.
     scene.traverse(o=>{const m=(o as T.Mesh).material;for(const mat of Array.isArray(m)?m:m?[m]:[])for(const v of Object.values(mat)){
       // A texture still loading has a null image; marking it for upload makes the renderer throw.
-      const t=v as T.Texture;
-      if(t?.isTexture && t.image && t.anisotropy!==maxAniso){t.anisotropy=maxAniso;t.needsUpdate=true;}}});
+      const t=v as T.Texture;if(!t?.isTexture||!t.image)continue;
+      // Off puts back only the textures this raised, so the default aniso-off boot re-uploads nothing.
+      if(off){const a=t.userData.authoredAniso;if(a!==undefined&&t.anisotropy!==a){t.anisotropy=a;t.needsUpdate=true;}continue;}
+      // Raise only: lowering a texture below its authored 4–8× blurs road grain past ~10 m and re-uploads it.
+      if(t.anisotropy<maxAniso){t.userData.authoredAniso??=t.anisotropy;t.anisotropy=maxAniso;t.needsUpdate=true;}}});
   }
   let adaptiveTime=0,adaptiveFrames=0,fastWindows=0;
   function apply(){
@@ -122,8 +126,10 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
     renderer.setPixelRatio(s.pixelRatio);resize();
     post?.setScale(s.scale);if(post)post.taau.frameWeight.value=s.taa;post?.setAO(s.ao);post?.setBloomPasses(s.bloom);
     castDetail.count=s.people;castDetail.range=s.range;setForestReach(s.forestReach);
-    maxAniso=s.aniso?(renderer as unknown as {getMaxAnisotropy():number}).getMaxAnisotropy?.()??16:1;
-    clearInterval(anisoTimer);sharpen();if(s.aniso)anisoTimer=window.setInterval(sharpen,4000);
+    // Off returns raised textures to their authored anisotropy; nothing else is touched or re-uploaded.
+    clearInterval(anisoTimer);
+    if(s.aniso){maxAniso=(renderer as unknown as {getMaxAnisotropy():number}).getMaxAnisotropy?.()??16;sharpen();anisoTimer=window.setInterval(()=>sharpen(),4000);}
+    else sharpen(true);
     for(const i of inputs.filter(i=>i.dataset.k)){const k=i.dataset.k as keyof Settings;
       if(i.type==="checkbox")i.checked=!!s[k];else{i.value=String(s[k]);i.previousElementSibling!.textContent=String(s[k]);}}
     try{if(!copaLab)localStorage.setItem(KEY,JSON.stringify(s));}catch{}

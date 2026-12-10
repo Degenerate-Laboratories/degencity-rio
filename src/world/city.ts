@@ -40,7 +40,8 @@ class Batch {
     geo.setAttribute("color",new THREE.Float32BufferAttribute(this.rgb,3));
     geo.setAttribute("uv",new THREE.Float32BufferAttribute(this.uv,2));
     geo.computeVertexNormals(); geo.computeBoundingSphere();
-    const mesh=new THREE.Mesh(geo,mat); mesh.name=name;mesh.castShadow=false;mesh.receiveShadow=true;group.add(mesh);
+    // A district's batches never move inside it: their matrices stay the identity.
+    const mesh=new THREE.Mesh(geo,mat); mesh.name=name;mesh.castShadow=false;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;group.add(mesh);
     return mesh;
   }
 }
@@ -58,7 +59,7 @@ function instanced(group:THREE.Group,items:Box[],geo:THREE.BufferGeometry,label:
     pose.position.set(x,y,z);pose.rotation.y=angle;pose.scale.set(w,h,d);pose.updateMatrix();
     mesh.setMatrixAt(i,pose.matrix);mesh.setColorAt(i,tint.setHex(hex));
   }
-  mesh.receiveShadow=true;mesh.castShadow=true;mesh.computeBoundingSphere();group.add(mesh);
+  mesh.receiveShadow=true;mesh.castShadow=true;mesh.matrixAutoUpdate=false;mesh.computeBoundingSphere();group.add(mesh);
 }
 
 function fillPolygon(batch:Batch,rings:Point[][],top:(x:number,z:number)=>number,tint:number) {

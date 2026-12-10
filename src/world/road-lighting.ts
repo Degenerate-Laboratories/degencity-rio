@@ -2,6 +2,7 @@ import * as T from "three/webgpu";
 import placements from "./data/street-lights.json";
 import {PropMesh} from "./prop-mesh";
 import {region} from "./regional";
+import {uploadFirst} from "./instance-upload";
 
 interface Post {x:number; z:number; yaw:number}
 const binSize=96, radius=230;
@@ -18,7 +19,6 @@ export function createRoadLighting(){
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.24});
   const mesh=new T.InstancedMesh(geometry,material,220);
   mesh.name="Regional street lamps";mesh.count=0;mesh.castShadow=mesh.receiveShadow=true;
-  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const bins=new Map<string,Post[]>();
   for(const [east,south,angle] of placements){
     const x=east/10,z=south/10,key=bin(x,z);
@@ -50,7 +50,7 @@ export function createRoadLighting(){
       transform.rotation.y=p.yaw;transform.updateMatrix();
       mesh.setMatrixAt(i,transform.matrix);
     }
-    mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+    uploadFirst(mesh.instanceMatrix,mesh.count);mesh.computeBoundingSphere();
   },blocks(x:number,z:number,bodyRadius:number){
     const reach=bodyRadius+.145;
     for(let col=Math.floor((x-reach)/binSize);col<=Math.floor((x+reach)/binSize);col++){

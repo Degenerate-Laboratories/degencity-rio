@@ -2,7 +2,8 @@
 // requestAnimationFrame callback (CPU) and the interval between frames over 300 frames per scenario, with the
 // renderer's draw and triangle counts and the hottest functions from a CPU profile. Crowd scenarios also report
 // walkers in play, walkers within 60 m, skinned actors and live ragdolls.
-// Usage: node scripts/check-frame.mjs [base url] [extra query, e.g. water=advanced] [--headed] [--gate] [--big]
+// Usage: node scripts/check-frame.mjs [base url] [extra query, e.g. water=advanced] [--headed] [--gate] [--big] [--tier=low|medium|high]
+// --tier starts the game on that graphics preset (as if picked at first start); without it the hardware recommendation.
 // --big measures at 1920 × 1080 CSS pixels on a 2× display (the game caps its pixel ratio).
 // --only=<names> runs the scenarios whose name starts with one of these, comma-separated (e.g. --only=forecourt,firefight).
 // --gate fails when a scenario's p95 callback time is over 16.7 ms or its p95 interval is over 20 ms.
@@ -47,6 +48,8 @@ async function run(name, query, drive, { frames = 300, during } = {}) {
   const errors = [];
   page.on("pageerror", e => errors.push(String(e)));
   // Time every rAF callback the page registers: the game has one loop.
+  const tier = flags.find(f => f.startsWith("--tier="))?.slice(7);
+  if (tier) await page.addInitScript(t => { localStorage.setItem("rio-quality", t); localStorage.removeItem("rio-graphics"); }, tier);
   await page.addInitScript(() => {
     const raf = window.requestAnimationFrame.bind(window), probe = (globalThis.__probe = { cpu: [], gap: [], last: 0, on: false });
     window.requestAnimationFrame = cb => raf(t => {

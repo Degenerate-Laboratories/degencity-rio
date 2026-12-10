@@ -74,7 +74,7 @@ export const people:Person[]=[
     help:"Follow the instructions you were given, Léo.",
     other:["I have your message.","We’ll speak when you report."],
   }},
-  {name:"Seu Aurélio",role:"Santa Marta · bar owner",color:"#f3bb77",known:s=>s.track==="rival"||rival(s)>0||!!s.flags.travelRival,
+  {name:"Seu Aurélio",role:"Tabajaras · bar owner",color:"#f3bb77",known:s=>s.track==="rival"||rival(s)>0||!!s.flags.travelRival,
     place:s=>rival(s)===5||rival(s)===6?tunnel:crew(s,aurelioBar),replies:{
     where:"I’m at {place}.",
     next:"Do the thing I asked. Then come sit down and we’ll talk.",

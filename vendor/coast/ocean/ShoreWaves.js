@@ -158,6 +158,8 @@ export class ShoreWaves {
 
 	_waveAmpImpl( m, along ) {
 
+		// wave index wrapped (truncated) to |m| < 1024: unchanged below that, and hash1 / sin keep fp32 precision in long sessions
+		m = m.sub( m.div( 1024 ).trunc().mul( 1024 ) );
 		// sets: groups of ~7 waves with larger ones in the middle, plus per-wave randomness
 		const set = sin( m.mul( Math.PI / 7 ) ).abs().mul( 0.6 ).add( 0.55 );
 		const rnd = hash1( m ).sub( 0.5 ).mul( 2 );

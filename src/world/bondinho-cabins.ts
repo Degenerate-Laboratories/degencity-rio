@@ -1,6 +1,7 @@
 import * as T from "three/webgpu";
 import {bondinhoProgress,cableSpans,mountainSpan} from "./bondinho";
 import {Sections,type Point} from "./bondinho-metalwork";
+import {uploadFirst} from "./instance-upload";
 
 const enamel=0xdd512d,ivory=0xffedd4,seal=0x25383b,alloy=0xb8c8c3,teal=0x164e54;
 type Corner=[number,number];
@@ -99,7 +100,7 @@ function carriage(){
 export function createCabins(group:T.Group,metal:T.Material,glazing:T.Material,wood:T.Material){
   function fleet(parts:Sections,material:T.Material,name:string){
     const mesh=new T.InstancedMesh(parts.finish(),material,4);
-    mesh.name="Bondinho · "+name;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(mesh);return mesh;
+    mesh.name="Bondinho · "+name;group.add(mesh);return mesh;
   }
   const p=cabinShell(),body=[fleet(p.frame,metal,"enamel shells"),fleet(p.glass,glazing,"curved glazing"),fleet(p.timber,wood,"saloon floors")];
   const doors=[fleet(p.door,metal,"door leaves"),fleet(p.doorGlass,glazing,"door lights")];
@@ -128,6 +129,6 @@ export function createCabins(group:T.Group,metal:T.Material,glazing:T.Material,w
       pose.position.set(car.x,car.y+5.4,car.z);
       pose.rotation.x=-Math.atan((s.toY-s.fromY)/s.length-.168*(1-2*t));pose.updateMatrix();bogies.setMatrixAt(index++,pose.matrix);
     }
-    for(const mesh of all){mesh.count=mesh===distant?far:index;mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;}
+    for(const mesh of all){mesh.count=mesh===distant?far:index;mesh.visible=mesh.count>0;uploadFirst(mesh.instanceMatrix,mesh.count);}
   },dispose(){for(const m of all){m.removeFromParent();m.geometry.dispose();m.dispose();}}};
 }

@@ -26,9 +26,12 @@ const data = raw as unknown as Record<DistrictId, Data>;
  * (way ids) or the regional city (row ids). */
 // The mapped house at the top of Santa Marta whose place Léo and Luana's room takes (interiors.ts `casa`).
 export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0","94053123",sabiaSite.way,beteSite.way]);
+/** Aurélio's crew yard: a level, drivable terrace cut at road height into the slope west of the top hairpin of the
+ * Ladeira dos Tabajaras (campaign/rival-places.ts). A forecourt pad (regional.ts) levels it and keeps houses off. */
+export const tabajarasYard={x:-1309.5,z:5160,r:12,y:58.1};
 /** Building clearances include the mapped platform footprint and overhanging crowns. */
 export const clearings=[{x:-1580.06,z:3400.59,r:13},
-  {x:-1484.86,z:3744.73,r:6.15}, // shop floor and frontage on Rua Jupira
+  {x:tabajarasYard.x,z:tabajarasYard.z,r:tabajarasYard.r+4}, // the crew yard and the bank behind its walls
   {x:1240.7,z:4480.1,r:24},{x:1437,z:4034.6,r:24},
   {x:1585.6,z:3972.7,r:24},{x:2297.1,z:3797.7,r:24}];
 export const pedestrianRoads = new Set(["footway","steps","pedestrian","path","cycleway"]);
