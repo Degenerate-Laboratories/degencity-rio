@@ -23,7 +23,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
   ]},
   {name:"At dawn",rows:[
     ["dawn","Meet Nando","Léo drives or Nando takes the bars."],["crash","Inspect the cracked visor"],
-    ["leads","Choose a lead","Police, Aurélio or independent work. Change leads on the phone until committed."],
+    ["leads","Choose a lead","Police, Aurélio, independent work or Neblina. Change leads on the phone until committed."],
     ["ridge","Scout Alto da Coruja","Approach the gate on Rua Mário de Carvalho. Watch for Corujas behind you."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
   ]},
   {name:"Evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},

@@ -208,7 +208,7 @@ export function gangDrive(c:CampaignContext,events:{failed(why:string):void;boca
     }
     if(countAt&&time>countAt){countAt=0;say(bark.countRounds,true,20);}
     if(step===2&&car){
-      if(time>5)sayOnce(bark.beach);
+      if(time-startedAt>5&&(s.steps.gangLeg??1)===1)sayOnce(bark.beach);
       // A crash: speed gone in a moment.
       if(lastSpeed-kmh>28&&lastSpeed>35){say(bark.crash,true,30);s.steps.gangCar=Math.max(0,(s.steps.gangCar??CAR_HEALTH)-6);}
       lastSpeed=kmh;
