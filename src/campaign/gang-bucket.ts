@@ -54,7 +54,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
   // --- the set-up, then the window ---------------------------------------------------------------------------------
   function begin(c:CampaignContext){
     delete c.state.flags.gangRoam;
-    c.state.steps.gang=G4.scene;c.state.minutes=Math.max(c.state.minutes,BUCKET_AT);c.save();
+    c.autosave?.("The bucket");c.state.steps.gang=G4.scene;c.state.minutes=Math.max(c.state.minutes,BUCKET_AT);c.save();
     busy=true;
     play(c,"5.04","5.04",()=>{busy=false;c.state.steps.gang=G4.window;c.save();open(c);});
   }

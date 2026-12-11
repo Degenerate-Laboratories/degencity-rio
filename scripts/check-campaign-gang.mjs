@@ -405,6 +405,9 @@ try{
   await page.keyboard.down("f");await page.waitForTimeout(1600);await page.keyboard.up("f");
   await skipStory("5.04");
   assert.ok(await page.evaluate(()=>window.__campaign.ctx.state.minutes)>=528,"15:00");
+  // Autosave: the set-up made an Auto slot before the decision, at the step before it.
+  const autos=await page.evaluate(()=>JSON.parse(localStorage.getItem("rio-test-saves")??localStorage.getItem("rio-saves")??"[]").filter(s=>s.auto));
+  assert.ok(autos.some(s=>s.name==="Auto · The bucket"&&s.data.campaign.steps.gang===5),"autosave before the bucket: "+JSON.stringify(autos.map(s=>s.name)));
   let b=await openWindow();
   await shot("g4-window");
   // Kill first: Fabinho's hand is under his shirt; shoot him a second later.

@@ -63,7 +63,7 @@ export interface CampaignContext {
   choose(title:string,items:{label:string;pick():void}[],about:string,required?:boolean):void;
   readonly scenePending?:boolean;
   holdShot?(seconds:number):void;
-  save():void;
+  save():void;autosave?(label:string):void;
   travel(at:Place,yaw?:number,parkedBike?:CampaignState["bikePlace"]):void;
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;
   /** Sits Léo in a chair: the feet locked, the eyes at seated height, looking and the gun free. No argument stands him up. */

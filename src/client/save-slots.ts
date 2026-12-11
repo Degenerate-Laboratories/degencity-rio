@@ -4,8 +4,8 @@ import {gameLocale} from "./locale";
 // Saves the player makes on demand, kept in this browser beside the running save (money.ts), and the Load menu.
 // The running save is still written on its own as you play; a slot is a copy of it at the moment of saving.
 import "../campaign/menu.css";
-const KEY=qaActive?"rio-test-saves":"rio-saves",MAX=12;
-type Slot={id:string;name:string;when:number;data:object;completed?:boolean};
+const KEY=qaActive?"rio-test-saves":"rio-saves",MAX=12,AUTO=5;
+type Slot={id:string;name:string;when:number;data:object;completed?:boolean;auto?:boolean};
 type CampaignSnapshot={campaign?:{runId?:string;ending?:string}};
 
 function read():Slot[]{
@@ -17,7 +17,14 @@ function write(slots:Slot[]){try{localStorage.setItem(KEY,JSON.stringify(slots))
 /** Copies the running save into a new slot, newest first; past twelve the oldest goes. False if storage refused it. */
 export function saveSlot(name:string,data:object){
   const slots=read();
-  return write([{id:Math.random().toString(36).slice(2,10),name,when:Date.now(),data},...slots.filter(s=>!s.completed)].slice(0,MAX).concat(slots.filter(s=>s.completed)));
+  const manual=slots.filter(s=>!s.completed&&!s.auto),rest=slots.filter(s=>s.completed||s.auto);
+  return write([{id:Math.random().toString(36).slice(2,10),name,when:Date.now(),data},...manual].slice(0,MAX).concat(rest));
+}
+
+/** Before a decision: a slot labelled Auto, newest first, the last five kept, apart from the player's own twelve. */
+export function autoSaveSlot(name:string,data:object){
+  const slots=read(),autos=slots.filter(s=>s.auto&&!s.completed).slice(0,AUTO-1);
+  return write([{id:"auto-"+Math.random().toString(36).slice(2,10),name:"Auto · "+name,when:Date.now(),data,auto:true},...autos,...slots.filter(s=>!s.auto||s.completed)]);
 }
 
 export function lockCompletedSave(id:string, data:object){

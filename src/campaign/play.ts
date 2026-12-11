@@ -41,7 +41,7 @@ const routes:Record<Track,{name:string;about:string}>={
   gang:{name:gangLeadName,about:gangLead},
 };
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save"> & {
-  gallerySave():GallerySave; current():CampaignState; write():void; caption(who:string,text:string,channel?:RadioChannel):number;
+  gallerySave():GallerySave; current():CampaignState; write():void; autosave?(label:string):void; caption(who:string,text:string,channel?:RadioChannel):number;
   dropOff(at:Place):void; bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
   openPhone():void; closePhone():void; openProgress?():void; quiet():boolean; shotWaiting?():boolean;
   recoverRival?(snapshot:Omit<RivalRecovery,"campaign">&{campaign:CampaignState}):void;
@@ -106,6 +106,7 @@ export function startCampaign(h:Hooks) {
     clue(id,text){if(state().clues.includes(id))return;state().clues.push(id);note(id,text);h.notice("Clue found · "+id+" · P for Rota");h.write();},
     choose(title,items,about,required){
       const id=questStage(state(),h.cash());
+      h.autosave?.(title);
       show(title,items.map(item=>({label:item.label,pick(){logDecision(state(),id,item.label);close();item.pick();}})),about,required);
     },
     finish(ending){

@@ -45,7 +45,7 @@ import {createCarShop} from "./car-shop";
 import {bikeModels} from "../gyms/driving/procedural-car";
 import {createNightGunfire} from "./night-gunfire";
 import {openCompletionBoard,queueCompletion,watchCompletionBoard} from "./completion-board";
-import {completedSnapshot,lockCompletedSave,openSaves,saveSlot} from "./save-slots";
+import {autoSaveSlot,completedSnapshot,lockCompletedSave,openSaves,saveSlot} from "./save-slots";
 import {setMark,stepTitle} from "./checklist";
 import {questStage} from "../campaign/quest-outline";
 import {createFpPhone} from "./fp-phone";
@@ -306,7 +306,7 @@ function beginMissions(resuming=false){
       const collider=world.createCollider(RAPIER.ColliderDesc.cuboid(size.x/2,size.y/2,size.z/2).setTranslation(centre.x,centre.y,centre.z));
       return ()=>world.removeCollider(collider,false);
     },
-    ground:(x,z)=>groundHeightAt(x,z),cash:()=>wallet.cash,earn:n=>wallet.earn(n),spend:n=>wallet.spend(n),write:store,
+    ground:(x,z)=>groundHeightAt(x,z),cash:()=>wallet.cash,earn:n=>wallet.earn(n),spend:n=>wallet.spend(n),write:store,autosave:label=>{if(!save.campaign?.ending){store();autoSaveSlot(label,save.snapshot());}},
     notice:text=>hudView.toast(text.replace("Phone → Notes","Messages")),
     caption:(who,text,channel)=>{
       dressCaption(el("subtitles"),text?who:undefined);
