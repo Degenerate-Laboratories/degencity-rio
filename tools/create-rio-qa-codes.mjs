@@ -48,7 +48,8 @@ const sections=[
   ]],
   ["Test utilities", "These change the current test session.", [
     ["playtest","playtest","Start the game again at dawn, past the accepted prologue, in the test save. Space does the marked step (travel, the interaction, the fight). V marks the step working, Z marks it broken with a note. Map → Quest progression is the checklist."],
-    ["ultra fast travel","travel-assist","Space takes you to the current mission objective in your test save."],
+    ["toolazytodrive","travel-assist","Skip any trip: Space (Enter while driving) takes you to the current mission objective in your test save. The map's fast travel stops come back."],
+    ["gamedev","travel-assist","Same as toolazytodrive, for testing: skip any trip to the objective."],
     ["godmode","god","Léo takes no damage, carries every weapon and never runs out of rounds, in this test session."],
     ["replaygod","quest-replay","Open Map → Quest progression and replay any mission or ending."],
     ["heli1","helicopter","Board a helicopter above your current position. Space lifts off. C descends. F exits after landing. Esc returns to where you boarded."],
@@ -74,9 +75,11 @@ for(const [title,intro,rows] of sections){
   md.push("## "+title,"",intro,"","| Code | Where it takes you |","| --- | --- |");
   for(const [code,command,description] of rows){
     const hash=createHash("sha256").update(code.toUpperCase()).digest("hex");
-    if(seen.has(command)||!/^[a-z]+(?: [a-z]+)*[0-9]*$/.test(code)||hashes[hash]&&hashes[hash]!==command)throw Error("Conflicting QA command: "+command);
-    seen.add(command);hashes[hash]=command;
-    env.push("RIO_"+command.toUpperCase().replaceAll(/[^A-Z0-9]/g,"_")+"="+(code.includes(" ")?JSON.stringify(code):code));
+    // A command may have more than one code (toolazytodrive and gamedev); each code names one command.
+    if(seen.has(code)||!/^[a-z]+(?: [a-z]+)*[0-9]*$/.test(code)||hashes[hash]&&hashes[hash]!==command)throw Error("Conflicting QA command: "+command);
+    const key="RIO_"+command.toUpperCase().replaceAll(/[^A-Z0-9]/g,"_"),alias=env.some(line=>line.startsWith(key+"="));
+    seen.add(code);hashes[hash]=command;
+    env.push(key+(alias?"_"+code.toUpperCase().replaceAll(/[^A-Z0-9]/g,"_"):"")+"="+(code.includes(" ")?JSON.stringify(code):code));
     md.push("| `"+code+"` | "+description+" |");
   }
   md.push("");

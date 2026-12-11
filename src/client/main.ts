@@ -334,6 +334,7 @@ function beginMissions(resuming=false){
   });
   Object.assign(globalThis,{__campaign:missions});
   if(travelAssist||replayEnabled)store();
+  if(travelAssist&&!state.ending)hudView.toast("Skip travel on · Space on foot, Enter while driving");
   if(state.ending)missions.showEnding();
 }
 
@@ -505,7 +506,8 @@ function hud(time: number) {
   // Space is the on-foot jump and the driving handbrake, so the skip / travel / advance prompt is Enter in free play;
   // only scripted story scenes (which freeze the controller) keep Space.
   const skipKey=story?.quiet?"Space":"Enter";
-  if(travelAssist&&!missionShot&&!story?.quiet&&travelTarget())setUiText(el("hint"), skipKey+" · Skip travel");
+  // The skip code: Space on foot, Enter while driving (Space stays the handbrake).
+  if(travelAssist&&!missionShot&&!story?.quiet&&travelTarget())setUiText(el("hint"), (driving?"Enter":"Space")+" · Skip travel");
   if(playtest&&!missionShot&&!story?.quiet&&missions&&!missions.busy){
     const next=missions.objective();
     if(missions.talking)setUiText(el("hint"), missions.menuLabel().startsWith("Answer")?skipKey+" · "+missions.menuLabel():skipKey+" · Next line");
@@ -1207,7 +1209,7 @@ function storyWorld():StoryWorld {
     get race(){return cityCar;},
     controller:{get state(){return controller.state;},reset:(foot,car)=>controller.reset(foot,car),setActive:on=>controller.setActive(on),ride:()=>controller.ride()},
     moveTo(foot,car){fleet?.reset();streamCompound(scene,foot.x,foot.z);details.stream(car.x,car.z);regional.update(car.x,car.z);traffic.reset(foot,car);controller.reset(foot,car);track(foot.x,foot.z);lastHud=-1;},
-    parkMotorcycle:()=>parkBike({x:-1443.25,z:3426.82,yaw:1.515}),beginCampaign:()=>beginMissions(),
+    parkMotorcycle:()=>parkBike({x:-1443.25,z:3426.82,yaw:1.515}),beginCampaign:()=>beginMissions(!!save.campaign),
     stream(x,z){details.stream(x,z);regional.update(x,z);},
     settle:async()=>{await regional.waitForTiles();},
     hud(show){el("hud").hidden=!show;},
