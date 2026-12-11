@@ -12,6 +12,18 @@
 
 The crew's compound now sits on the Copacabana face of the Tabajaras favela, on the playable map, as one hill of connected places (§3). G2 is a Copacabana drive in a beat-up car (§6), and G5 is the hit on the rat from the surf (§6). No beat leaves the square, and no place is in Tijuca. A private layout brief sets the structure: a hub with wings, the entry at the foot and a back route. Four private reference images set the mood: a paredão going up on a laje at golden hour, dancers rehearsing barefoot on a bare roof, a night baile on a fenced court, and a dungeon-hub map. The concept paintings made for the Borel serve as mood boards for each wing. None of these are traced or reproduced, and no real person in them appears.
 
+### Built
+
+| Slice | Beat | State | Where |
+|---|---|---|---|
+| S1 | Compound core: Lurdinha's boca and speed bump, the quadra, Casa do Neblina with the pool laje | Built, code only | `campaign/gang-compound.ts`, places in `campaign/gang-places.ts`, pads and clearings in `world/geography.ts` and `world/regional.ts`; `make check-gang-places` |
+| S1 | The lead at breakfast: Find Neblina (Léo 5.00.01) | Built | `campaign/play.ts`, `campaign/gang.ts` |
+| S1 | G1 hookup: walk into Pluma Dourada, 5.01–5.02 mid-campaign through the story bridge | Built | `client/main.ts` playStory, `story/director.ts` `through`/`onDone`/`flags` |
+| S1 | G2: the beat-up `barca` sedan (commuter tune, dull silver), Thaís and Bruna shooting from the rear windows, two Coruja bikes and a silver hatchback, two stars, the boca clears the heat, the viatura held at the speed bump; barks 5.90 | Built | `campaign/gang-drive.ts`; `make check-gang-drive` (45 km/h, no flights) |
+| S1 | G3: park at the quadra, the girls lead the walk up to the Casa, the vouch 5.03 (Bruna's take follows the drive), then "Stay close" | Built | `story/stage/vouch.ts`; `make check-campaign-gang` |
+| S1 | Voices: Tiziu and Sorriso on Pioneer (take A1); faces for every new line | Recorded | Tiziu (`serginho`) and Sorriso (`faisca`) have no face rig and stay out of close-ups |
+| S2– | Bars, rehearsal roof, G4 and on | Not built | |
+
 Rules this sheet follows:
 - All crews, people and police marks are fictional. Every street, beach and hill is real and on the playable map.
 - **The gang route never enters Bar do Aurélio or its walled yard at the top hairpin of the Ladeira dos Tabajaras (−1314, 5160).** It never meets Aurélio, Valmir, Duda or any of Aurélio's crew; those belong to the legit route (§8). The two routes share only the public Ladeira road. Every gang place is on the Copacabana face of the hill, at least 350 m from the bar, and the gang route never drives above the quadra bend, about 400 m up the Ladeira (§3).

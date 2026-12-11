@@ -475,6 +475,16 @@ check-quest-tools:
 check-campaign-qa:
 	node scripts/check-campaign-qa.mjs $(BASE)
 
+# The gang route's S1 (docs/GANG-ROUTE.md): the compound places, the G2 line through the car physics at 45 km/h (no
+# flights), and the slice played in Chrome from breakfast to "Stay close" on a regular save.
+.PHONY: check-gang-places check-gang-drive check-campaign-gang
+check-gang-places:
+	node scripts/check-gang-places.mjs
+check-gang-drive:
+	RIO_VIA="-1051,7070;-564,6281;-1018,5700;-780,5698;-879,5559;-932,5525;-1004,5494" RIO_REPORT=artifacts/gang-check/drive.json node scripts/check-drive-city.mjs 45
+check-campaign-gang:
+	node scripts/check-campaign-gang.mjs $(BASE)
+
 check-save:
 	node scripts/save-check.mjs $(BASE)
 
