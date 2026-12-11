@@ -1,3 +1,4 @@
+import {gangMission} from "../campaign/gang-convoy";
 import {speak as performLine} from "../story/performance";
 import {localizeMarkup,setUiText,uiText} from "./ui-text";
 import {playGallery} from "./story-gallery";
@@ -536,7 +537,7 @@ function hud(time: number) {
   {
     // The countdown appears once Tomé has named the hour. One game minute is one real second, so it ticks like a stopwatch.
     const c=save.campaign,box=el("deadline"),left=c?Math.max(0,Math.ceil(deadline-c.minutes)):0,hours=Math.ceil(left/60);
-    box.hidden=!missions||!c||!!c.ending||!(c.opening==="routes"||c.flags.ransomHeard)||!!c.flags.ransomPaid||!!c.flags.ridgeCommitted||rivalMission(c);
+    box.hidden=!missions||!c||!!c.ending||!(c.opening==="routes"||c.flags.ransomHeard)||!!c.flags.ransomPaid||!!c.flags.ridgeCommitted||rivalMission(c)||gangMission(c);
     if(!box.hidden){
       box.lastElementChild!.textContent=Math.floor(left/60)+":"+String(left%60).padStart(2,"0");
       box.dataset.tier=left<=60?"last":left<=300?"late":left<=600?"soon":"calm";
@@ -1067,7 +1068,7 @@ map.addEventListener("close",() => { controller.setActive(!flight&&!story?.watch
 map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
 arrive.onclick = () => { if(missions){resume();return;}travel(selected); resume(); };
-el("restart").onclick = () => { if(missions){resume();if(missions.restartGangBoat())return;relocate(save.campaign?.lastPlace??dawn,save.campaign?.lastPlace?.yaw);return;}restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
+el("restart").onclick = () => { if(missions){resume();if(missions.restartGang())return;relocate(save.campaign?.lastPlace??dawn,save.campaign?.lastPlace?.yaw);return;}restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
 el("water").setAttribute("aria-pressed",String(advancedWater));setUiText(el("water"), advancedWater?"Advanced water on":"Advanced water off");
 el("water").onclick=()=>setAdvancedWater(!advancedWater);
 // Chaos mode applies at once: the clock starts from the moment it is switched on.
@@ -1275,12 +1276,13 @@ const storyLines=new Map(acts.flatMap(act=>act.scenes.flatMap(scene=>scene.rows.
 let storyLineShown=0;
 /** One screenplay line, by id: its recorded clip through the story voice, and its subtitle on the HUD. */
 let stopLiveFace:(()=>void)|undefined;
-function sayStoryLine(id:string,person?:CastPerson){
+function sayStoryLine(id:string,person?:CastPerson,channel?:"RADIO"){
   const row=storyLines.get(id);
   if(!row)return 0;
   const shown=++storyLineShown,who=row.speaker.charAt(0)+row.speaker.slice(1).toLowerCase();
   dressCaption(el("subtitles"),who);
-  hudSubtitles.show(row.text,()=>(row.channel?"["+subtitleChannel(row.channel)+"] ":"")+row.speaker+" · "+subtitleText(row.text));
+  const heard=channel??row.channel;
+  hudSubtitles.show(row.text,()=>(heard?"["+subtitleChannel(heard)+"] ":"")+row.speaker+" · "+subtitleText(row.text));
   const ms=dialogueVoice.say(id),seconds=ms/1000||Math.max(1.6,.5+.32*row.text.split(/\s+/).length);
   stopLiveFace?.();
   const finishFace=person?performLine(row,undefined,()=>dialogueVoice.time(),person):undefined;
@@ -1417,11 +1419,11 @@ async function boot() {
     const killed=injuries?.blast(at,(p,here,down)=>missions?.castHit(p,here,down));
     drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);return killed;
   },canFire:id=>!controller.swim.underwater&&(!controller.swim.swimming||id==="sidearm"),solid:carBlocked,wallSpan:(ax,az,bx,bz)=>venues?.rooms.wallSpan(ax,az,bx,bz),magnify:value=>controller?.magnify(value),ground:groundHeight,
-    mayhem:(n,who)=>{if(!rivalMission(save.campaign))heat?.report(n,who);},muted:()=>!ambience.enabled,
+    mayhem:(n,who)=>{if(!rivalMission(save.campaign)&&(!save.campaign||!gangMission(save.campaign)))heat?.report(n,who);},muted:()=>!ambience.enabled,
     roundImpact:at=>missions?.roundImpact(at),castHit:(p,at,killed)=>missions?.castHit(p,at,killed),
     air:chopper,fired:at=>{
       missions?.fired(at);
-      roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");if(!rivalMission(save.campaign))heat?.gunfire(at);},
+      roadPanic(at,45,10);heat?.suppress(at.x,at.z);for(const p of drive.city.sim.street.threat("shot",at.x,at.z,48,8))citySound.shout(p,"gun");if(!rivalMission(save.campaign)&&(!save.campaign||!gangMission(save.campaign)))heat?.gunfire(at);},
     // A fighter squares up to the player; anyone else, or a fighter beaten under 35, runs, and those close by take fright.
     punched:person=>{
       const at=person.position,street=drive.city.sim.street;

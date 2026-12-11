@@ -11,6 +11,7 @@ import type { Beat, LineStage, SceneContext, SceneStage, StoryWorld } from "../t
 import { plumaSong, plumaWarning } from "./pluma-song";
 import { vouchStage } from "./vouch";
 import { paredaoStage } from "./paredao";
+import { convoyStage } from "./convoy";
 import { bucketStage } from "./bucket";
 
 type Mark = [x: number, y: number, z: number];
@@ -432,6 +433,7 @@ export const gangStage: Record<string, SceneStage> = {
   ...vouchStage,
   ...paredaoStage,
   ...bucketStage,
+  ...convoyStage,
   "5.01": {
     ...seats, enter, leave, shot: fromStreet,
     on: {

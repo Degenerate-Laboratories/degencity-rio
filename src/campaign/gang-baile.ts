@@ -3,7 +3,7 @@
 // end), then the batismo at dawn: twenty seconds of fists against Biel, two soldiers and Tiziu, the count, the gun
 // butt, Kauã's phone clip, two lines over black and the hospital at Leme by the knockout rule.
 // Steps (state.steps.gang): 15 the paredão is going up · 16 its scene is playing · 17 the baile · 18 the batismo ·
-// 19 knocked out · 20 awake at Hospital do Leme (G7 waits for S5). 6–14 are kept for G4 and G5.
+// 19 knocked out · 20 awake at Hospital do Leme (G7 takes over). 6–14 are kept for G4 and G5.
 import {CastPerson} from "../client/cast-person";
 import {swingKinds} from "../drive/street";
 import {buildBaile,type Baile} from "./gang-baile-set";
@@ -156,7 +156,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     c.state.minutes=wakeMinutes(Math.min(at,CLOCK.dawn+60),ally);
     delete c.state.flags.gangBaile;c.state.flags.gangBatismo=true;c.state.flags.gangBandage=true;
     c.state.steps.gang=G6.hospital;
-    (c.state.notes??={})["Neblina"]="Léo woke up at Hospital do Leme. Neblina knows where to find him.";
+    (c.state.notes??={})["Neblina"]="Léo woke up at Hospital do Leme. The crew is waiting outside.";
     logDecision(c.state,"gang:hospital","Woke at Hospital do Leme"+(ally?"":" · no ally, Tiziu's belt: an hour longer"));
     endFight(c);black(false);
     c.travel(clinicExit,clinicExit.yaw);c.recoverAtClinic?.();c.save();
@@ -183,7 +183,6 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
         case G6.golden:case G6.scene:return at(n(c),partyEdge,"Go up to the party laje · soundcheck at golden hour",goldenHour,4);
         case G6.baile:return at(G6.baile,neideKiosk,"Hold F to leave the baile · wait until morning",c=>toDawn(c,true),1.8,1.2);
         case G6.batismo:case G6.out:return {at:quadraCentre,label:"Batismo · take it for twenty seconds",radius:30,use(){}};
-        case G6.hospital:return {at:{...clinicExit},label:"Recover at Hospital do Leme",radius:6,use(c){c.notice("Neblina knows where to find you.");}};
       }
     },
     actions(c:CampaignContext):MissionAction[]{

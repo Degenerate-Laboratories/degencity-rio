@@ -1,3 +1,4 @@
+import {gangMission} from "./gang-convoy";
 import type {GallerySave} from "./story-stages";
 import {compoundLocation} from "./place-names";
 import {questStage,endingNames as endingTitles} from "./quest-outline";
@@ -172,13 +173,13 @@ export function startCampaign(h:Hooks) {
     }
     if(state().flags.endingWatched)results();else watch(playedPool);
   }
-  const routeLocked=()=>!!(gondolaActive(ctx)||rivalMission(state())||state().flags.ridgeCommitted||state().flags.ransomPaid||state().flags.policeDetained||state().flags.policeCinematic);
+  const routeLocked=()=>!!(gondolaActive(ctx)||rivalMission(state())||gangMission(state())||state().flags.ridgeCommitted||state().flags.ransomPaid||state().flags.policeDetained||state().flags.policeCinematic);
   function mapLeads(){
     const s=state(),active=objective(),mission=s.steps.trackedClue&&s.track?routesById[s.track].objective(ctx):undefined;
     const leads=s.opening==="routes"&&!routeLocked()?clueLeads(ctx):[];
     return [
       ...(active?[{label:active.label,at:active.at,select:()=>{}}]:[]),
-      ...(!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&!s.ending&&!rivalMission(s)?[{
+      ...(!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&!s.ending&&!rivalMission(s)&&!gangMission(s)?[{
         label:s.flags.corujasPinned?"Resume the main objective":compoundLocation,
         at:s.flags.corujasPinned?(objective(true)?.at??posto):compoundGate,
         select(){s.flags.corujasPinned=!s.flags.corujasPinned;h.write();}
@@ -352,7 +353,7 @@ export function startCampaign(h:Hooks) {
   function objective(ignoreRidgePin=false):MissionAction|undefined {
     const s=state();if(s.ending)return;
     if(gondolaActive(ctx))return gondola.objective(ctx);
-    if(!ignoreRidgePin&&s.flags.corujasPinned&&!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&!rivalMission(s)&&s.opening!=="bike")
+    if(!ignoreRidgePin&&s.flags.corujasPinned&&!s.flags.ridgeCommitted&&!s.flags.ransomPaid&&!rivalMission(s)&&!gangMission(s)&&s.opening!=="bike")
       return {at:compoundGate,label:"Scout Alto da Coruja",radius:7,use(){s.flags.corujasPinned=false;h.write();}};
     if(s.opening==="bike")return {at:h.bike()??dawn,label:h.ridingBike()?"Choose who drives":dist(h.player,h.bike()??dawn)>25?"Go down to Nando at the motorcycle":"Get on Léo’s motorcycle",radius:3,use(){if(h.ridingBike())chooseDriver();else h.notice("E · Get on the motorcycle");}};
     if(s.opening==="crash")return {at:currentClue(),label:"Inspect the cracked visor and box",radius:7,use:findVisor};
@@ -457,15 +458,15 @@ export function startCampaign(h:Hooks) {
     if(gondolaActive(ctx)){gondola.update(ctx,dt);return;}
     if(s.flags.ransomPaid){ctx.finish("ransom");return;}
     if(s.flags.courierRide){ctx.finish("deadline");return;}
-    // Once a finale starts (the police helicopter, Aurélio's raid) the deadline clock stops, recovery restarts included.
-    if(!s.flags.ridgeCommitted&&!rivalMission(s))s.minutes=Math.min(deadline,s.minutes+elapsed);
-    if(s.minutes>=deadline&&!s.flags.ransomPaid&&!s.flags.ridgeCommitted&&!rivalMission(s)){ctx.finish("deadline");return;}
-    if(warning.update(ctx,dt)){showRidgeCapture();return;}
+    // The finale stops the deadline clock through retries and the ending.
+    if(!s.flags.ridgeCommitted&&!rivalMission(s)&&!gangMission(s))s.minutes=Math.min(deadline,s.minutes+elapsed);
+    if(s.minutes>=deadline&&!s.flags.ransomPaid&&!s.flags.ridgeCommitted&&!rivalMission(s)&&!gangMission(s)){ctx.finish("deadline");return;}
+    if(!gangMission(s)&&warning.update(ctx,dt)){showRidgeCapture();return;}
     if(!s.flags.nandoRang&&s.opening==="bike"){
       s.flags.nandoRang=true;note("Nando · dawn","Meet Nando at the motorcycle. The visor is at the first bend on Oswaldo Seabra.");
       calls.schedule("dawn");
     }
-    if(s.minutes>=deadline-60&&!s.flags.deadlineCall&&!rivalMission(s)){s.flags.deadlineCall=true;calls.schedule("deadline");}
+    if(s.minutes>=deadline-60&&!s.flags.deadlineCall&&!rivalMission(s)&&!gangMission(s)){s.flags.deadlineCall=true;calls.schedule("deadline");}
     if(s.opening==="bike"){
       if(!h.ridingBike())offeredSeat=false;
       else if(!offeredSeat){offeredSeat=true;chooseDriver();return;}
@@ -537,7 +538,7 @@ export function startCampaign(h:Hooks) {
       rival.castHit(person);compound.castHit(person,at,killed);
       if(killed&&person.kind==="resident")residentDown(ctx,at);
     },
-    restartGangBoat(){return gang.restart(ctx);},
+    restartGang(){return gang.restart(ctx);},
     rivalDown(){
       if(gang.down(ctx))return true;
       if(!rivalMission(state()))return false;

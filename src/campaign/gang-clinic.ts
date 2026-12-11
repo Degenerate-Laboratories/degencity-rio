@@ -1,4 +1,6 @@
 import {PointLight} from "three/webgpu";
+import {CastPerson} from "../client/cast-person";
+import {dressWound} from "./gang-wounds";
 import {VenueKit} from "../world/venue-kit";
 import {frameMark} from "./gang-places";
 import {hospital} from "./ridge-warning";
@@ -35,6 +37,10 @@ export function clinicWake(c:CampaignContext){
   const lamp=new PointLight(0xfff5df,24,6,2);
   lamp.position.set(0,2.48,0);room.group.add(lamp);
   c.scene.add(room.group);
-  c.shot?.({...frameMark(frame,0,-1.35,""),y:y+.98},{...frameMark(frame,0,1.8,""),y:y+1.5},2.2,undefined,true);
-  return room;
+  const leo=new CastPerson("leo","campaign",room.group,403);
+  leo.root.position.set(.39,.01,-.48);leo.root.rotation.y=Math.PI/2;
+  leo.forced=true;leo.pose="seat";leo.gesture="hospital";
+  dressWound(leo,"shoulder",()=>!!c.state.flags.gangShoulder);
+  c.shot?.({...frameMark(frame,1.66,.85,""),y:y+1.45},{...frameMark(frame,.3,-.63,""),y:y+1.15},2.6,undefined,true);
+  return {dispose(){leo.dispose();room.dispose();}};
 }
