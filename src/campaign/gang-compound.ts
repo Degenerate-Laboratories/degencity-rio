@@ -2,12 +2,12 @@
 // rival-boteco.ts: procedural VenueKit pieces in each place's own frame (gang-places.ts). S1 builds the boca with
 // Lurdinha's birosca, the quadra hub and Casa do Neblina with its pool laje. Every set is code; no survey data changes.
 import {CastPerson,sitLift} from "../client/cast-person";
-import {VenueKit,random} from "../world/venue-kit";
+import {VenueKit,random,type VenueBatches} from "../world/venue-kit";
 import {poolWater} from "./pool-water";
 import {bocaFrame,casaFrame,casaRoof,frameMark,gangCompound,quadraFrame,type Frame} from "./gang-places";
 import type {CampaignContext} from "./types";
 
-type Set=ReturnType<VenueKit["finish"]>&{colliders:(()=>void)[];cast?:CastPerson[];update?(dt:number):void;release?():void};
+type Set=ReturnType<VenueKit["finish"]>&{colliders:(()=>void)[];cast?:CastPerson[];variant?(name:string):void;update?(dt:number):void;release?():void};
 export const white=0xe9e6dc,brick=0xa4593a,mortar=0x8c7b6a,steel=0x5b6066,yellow=0xf0c419,black=0x18181a;
 
 /** Ground under a set point, relative to the set's own height. */
@@ -36,8 +36,8 @@ export function solid(c:CampaignContext,f:Frame,base:number,out:(()=>void)[],x:n
 
 /** The boca on the Ladeira's first bend: lookouts' chairs, the parasol, the radio on a chest freezer, tyres, the speed
  *  bump and Dona Lurdinha's birosca with its steel shutter. Local +x runs uphill along the road; −z is the west side. */
-export function buildBoca(c:CampaignContext):Set{
-  const base=c.ground(bocaFrame.x,bocaFrame.z),y=lift(c,bocaFrame,base),k=new VenueKit(),colliders:(()=>void)[]=[];
+export function buildBoca(c:CampaignContext,batches:VenueBatches):Set{
+  const base=c.ground(bocaFrame.x,bocaFrame.z),y=lift(c,bocaFrame,base),k=new VenueKit(batches),colliders:(()=>void)[]=[];
   // Lurdinha's: a block hole-in-the-wall with the shutter rolled up, a freezer in the door, a hand-painted name.
   const bx=1.75,bz=-8.8,by=y(bx,bz);
   k.wall(0xd9c9a6,bx,by+1.3,bz-1.1,3.6,2.6,.2);
@@ -77,8 +77,8 @@ export function buildBoca(c:CampaignContext):Set{
 /** The quadra: a fenced concrete court cut level into the slope, its long side and gate on the Ladeira (local −z), a
  *  tall retaining wall of house fronts uphill (+z) with the crew's raised step, the north-west end wall (+x) painted
  *  white for the projector, two floodlight poles, last week's bunting and Neide's kiosk, shut. */
-export function buildQuadra(c:CampaignContext,open=false):Set{
-  const {w,d,y:base}=gangCompound.quadra,hw=w/2,hd=d/2,k=new VenueKit(),colliders:(()=>void)[]=[],rnd=random(5468);
+export function buildQuadra(c:CampaignContext,batches:VenueBatches):Set{
+  const {w,d,y:base}=gangCompound.quadra,hw=w/2,hd=d/2,k=new VenueKit(batches),colliders:(()=>void)[]=[],rnd=random(5468);
   k.box(0x8f8c86,0,-.25,0,w+1,.5,d+1);
   k.floor(0,0,w+.6,d+.6,0);
   // The lines of a futsal court and two goals.
@@ -121,30 +121,36 @@ export function buildQuadra(c:CampaignContext,open=false):Set{
   }
   // Last week's bunting, faded, strung across the court.
   const bunting=[0xd8322a,0x2f6fb0,0xf0c419,0x3b8f3a,0xffffff,0xe06ab0];
-  if(!open)for(const lz of [-4,0,4]){
+  const shut=k.addLayer(),open=k.addLayer();
+  k.layer=shut;
+  for(const lz of [-4,0,4]){
     k.beam(0x333333,[-hw,5.4,lz],[hw,5.4,lz],.008);
     for(let x=-hw+.4,i=0;x<hw;x+=.55,i++)k.part("blade","paint",bunting[i%bunting.length],x,5.15,lz,.32,.4,.02,0,0,Math.PI);
   }
+  k.layer=undefined;
   // Barraca da Neide, inside the gate: a tin kiosk, its flap down. It opens on baile nights (S2).
   const nx=9.5,nz=-5.5;
   k.wall(0x9aa4a8,nx,1.15,nz,2.2,2.3,1.8);solid(c,quadraFrame,base,colliders,nx,1.15,nz,2.2,2.3,1.8);
   k.box(0x6f7a80,nx,2.36,nz,2.5,.12,2.1,"metal");
   // The flap: down and padlocked, or propped up as an awning on baile nights, the counter and bottles behind it.
   // On baile nights the court side opens: the flap up as an awning, a counter, bottles, a bulb.
-  if(open){k.part("box","metal",0x58646a,nx,2.05,nz+1.35,1.9,.04,1.1,.35,0,0);k.box(0xf2f0ea,nx,1.05,nz+.96,1.9,.06,.3,"paint");
-    for(let i=0;i<6;i++)k.part("column","glass",[0x3b8f3a,0x8a5a2a,0xd8e8e8][i%3],nx-.7+i*.28,1.34,nz+.96,.07,.3,.07);
-    k.box(0xffe1a0,nx,2.2,nz+.95,1.6,.04,.06,"light");k.label("BARRACA DA NEIDE",nx,2.55,nz+.95,2.1,.32,"#2e5fb1","#fff4d6");}
-  else k.box(0x58646a,nx,1.2,nz-.92,1.9,1.1,.04,"metal");
+  k.layer=open;
+  k.part("box","metal",0x58646a,nx,2.05,nz+1.35,1.9,.04,1.1,.35,0,0);k.box(0xf2f0ea,nx,1.05,nz+.96,1.9,.06,.3,"paint");
+  for(let i=0;i<6;i++)k.part("column","glass",[0x3b8f3a,0x8a5a2a,0xd8e8e8][i%3],nx-.7+i*.28,1.34,nz+.96,.07,.3,.07);
+  k.box(0xffe1a0,nx,2.2,nz+.95,1.6,.04,.06,"light");k.label("BARRACA DA NEIDE",nx,2.55,nz+.95,2.1,.32,"#2e5fb1","#fff4d6");
+  k.layer=shut;
+  k.box(0x58646a,nx,1.2,nz-.92,1.9,1.1,.04,"metal");
+  k.layer=undefined;
   k.label("BARRACA DA NEIDE",nx,2.55,nz-.95,2.1,.32,"#2e5fb1","#fff4d6");
   const set=k.finish({x:quadraFrame.x,y:base,z:quadraFrame.z,yaw:quadraFrame.yaw});
-  return {...set,colliders};
+  return {...set,colliders,variant(name){open.visible=name==="open";shut.visible=!open.visible;}};
 }
 
 /** Casa do Neblina: four storeys of bare brick with a tiled front to the south, a bolted-on glass balcony and a steel
  *  back gate to the beco on the east. The roof is the pool laje: a fibreglass pool under a plastic awning, four blue
  *  tanks on a block plinth, a plastic table, string lights and a half-drum churrasqueira. */
-export function buildCasa(c:CampaignContext):Set{
-  const {w,d,y:base}=gangCompound.casa,hw=w/2,hd=d/2,k=new VenueKit(),colliders:(()=>void)[]=[],top=casaRoof;
+export function buildCasa(c:CampaignContext,batches:VenueBatches):Set{
+  const {w,d,y:base}=gangCompound.casa,hw=w/2,hd=d/2,k=new VenueKit(batches),colliders:(()=>void)[]=[],top=casaRoof;
   // The brick body, storey by storey, with mortar bands where the slabs are.
   for(let fl=0;fl<4;fl++){
     k.wall(brick,0,fl*3.1+1.5,0,w,3,d);

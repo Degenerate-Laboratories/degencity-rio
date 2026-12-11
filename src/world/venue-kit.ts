@@ -7,7 +7,137 @@ type Rect = { x: number; z: number; w: number; d: number };
 export type Point = [number, number, number];
 export type VenueAnchor = { id: string; x: number; y: number; z: number };
 export type VenuePlacement = { x: number; y: number; z: number; yaw: number };
-type Part = { matrix: T.Matrix4; color: T.Color };
+type Part = { matrix: T.Matrix4; color: number };
+type Batch = { shape: Primitive; finish: Finish; parent: T.Group; shadow: boolean; parts: Part[] };
+const shapes = {
+  box: () => new T.BoxGeometry(1, 1, 1),
+  rounded: () => new RoundedBoxGeometry(1,1,1,2,.09),
+  column: () => new T.CylinderGeometry(.5, .5, 1, 12),
+  ball: () => new T.SphereGeometry(.5, 12, 8),
+  blade: () => new T.SphereGeometry(.5, 7, 4),
+};
+const finishes: Record<Finish, T.MeshStandardMaterialParameters> = {
+  mineral: { roughness: .88 }, paint: { roughness: .44 },
+  metal: { metalness: .57, roughness: .34 },
+  glass: { metalness: .23, roughness: .19 }, leaf: { roughness: .81 },
+  light: { emissive: 0xffbc72, emissiveIntensity: 1.15, roughness: .22 },
+};
+
+function labelTexture(text: string, width: number, height: number, background: string, ink: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, width, height);
+  ctx.font = "600 " + Math.round(height * .55) + "px sans-serif";
+  ctx.fillStyle = ink;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, width / 2, height * .53, width * .93);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
+
+/** Shared instances for a neighbourhood of stationary sets. Repack only when a set, variant or shadow range changes. */
+export class VenueBatches {
+  readonly group = new T.Group();
+  private readonly sources = new Set<Batch & { root: T.Group; active: boolean; casts: boolean }>();
+  private readonly meshes = new Map<string, T.InstancedMesh>();
+  private readonly materials = new Map<Finish, T.MeshStandardMaterial>();
+  private readonly geometries = new Map<Primitive, T.BufferGeometry>();
+  private readonly labels = new Map<string, T.Texture>();
+  private dirty = false;
+
+  attach(root: T.Group, batches: Iterable<Batch>) {
+    const sources = Array.from(batches, batch => ({ ...batch, root, active: false, casts: false }));
+    for (const source of sources) {
+      for (const part of source.parts) part.matrix.premultiply(source.parent.matrixWorld);
+      this.sources.add(source);
+    }
+    return () => {
+      for (const source of sources) this.sources.delete(source);
+      this.dirty = true;
+    };
+  }
+
+  label(text: string, aspect: number, background: string, ink: string) {
+    const width = 256, height = Math.max(32, Math.round(width * aspect));
+    const key = JSON.stringify([text, height, background, ink]);
+    let map = this.labels.get(key);
+    if (!map) {
+      map = labelTexture(text, width, height, background, ink);
+      this.labels.set(key, map);
+    }
+    return map;
+  }
+
+  update(x: number, z: number) {
+    for (const source of this.sources) {
+      let active = source.root.visible;
+      for (let parent: T.Object3D | null = source.parent; active && parent && parent !== source.root; parent = parent.parent) active = parent.visible;
+      const dx = source.root.position.x - x, dz = source.root.position.z - z;
+      const casts = active && source.shadow && dx * dx + dz * dz < 100 * 100;
+      if (source.active !== active || source.casts !== casts) this.dirty = true;
+      source.active = active;
+      source.casts = casts;
+    }
+    if (!this.dirty) return;
+    this.dirty = false;
+    const buckets = new Map<string, { shape: Primitive; finish: Finish; casts: boolean; count: number; sources: Batch[] }>();
+    for (const source of this.sources) {
+      if (!source.active) continue;
+      const { shape, finish, casts } = source, key = shape + finish + casts;
+      let bucket = buckets.get(key);
+      if (!bucket) buckets.set(key, bucket = { shape, finish, casts, count: 0, sources: [] });
+      bucket.count += source.parts.length;
+      bucket.sources.push(source);
+    }
+    const color = new T.Color();
+    for (const mesh of this.meshes.values()) mesh.visible = false;
+    for (const [key, { shape, finish, casts, count, sources }] of buckets) {
+      let mesh = this.meshes.get(key);
+      if (!mesh || mesh.instanceMatrix.count < count) {
+        if (mesh) { mesh.removeFromParent(); mesh.dispose(); }
+        let geometry = this.geometries.get(shape);
+        if (!geometry) { geometry = shapes[shape](); this.geometries.set(shape, geometry); }
+        let material = this.materials.get(finish);
+        if (!material) { material = new T.MeshStandardMaterial(finishes[finish]); this.materials.set(finish, material); }
+        mesh = new T.InstancedMesh(geometry, material, 2 ** Math.ceil(Math.log2(count)));
+        mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        mesh.castShadow = casts;
+        mesh.receiveShadow = true;
+        this.meshes.set(key, mesh);
+        this.group.add(mesh);
+      }
+      mesh.count = count;
+      let index = 0;
+      for (const source of sources) for (const part of source.parts) {
+        mesh.setMatrixAt(index, part.matrix);
+        mesh.setColorAt(index++, color.setHex(part.color));
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor!.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.visible = true;
+    }
+  }
+
+  dispose() {
+    for (const mesh of this.meshes.values()) mesh.dispose();
+    for (const material of this.materials.values()) material.dispose();
+    for (const geometry of this.geometries.values()) geometry.dispose();
+    for (const label of this.labels.values()) label.dispose();
+    this.meshes.clear();
+    this.materials.clear();
+    this.geometries.clear();
+    this.labels.clear();
+    this.sources.clear();
+    this.group.clear();
+    this.group.removeFromParent();
+  }
+}
 
 export function random(seed: number) {
   return () => {
@@ -27,14 +157,27 @@ export class VenueKit {
   /** Parts and meshes added while `inside` is set: a room's furnishings, in a group of their own its owner can hide. */
   readonly inner = new T.Group();
   inside = false;
+  layer?: T.Group;
   elevation = 0;
   readonly anchors: VenueAnchor[] = [];
-  private readonly batches = new Map<string, { shape: Primitive; finish: Finish; inside: boolean; parts: Part[] }>();
+  private readonly batches = new Map<string, Batch>();
+  private readonly meshes: T.Mesh[] = [];
+  private readonly position = new T.Vector3();
+  private readonly scale = new T.Vector3();
+  private readonly rotation = new T.Quaternion();
+  private readonly euler = new T.Euler();
   private readonly floors: (Rect & { height: number | ((x: number, z: number) => number) })[] = [];
   private readonly obstacles: Rect[] = [];
   private readonly solids: Rect[] = [];
   private readonly textures = new Set<T.Texture>();
 
+  constructor(private readonly shared?: VenueBatches) {}
+  /** Use the layer as the destination for parts of a static variant. */
+  addLayer() {
+    const group = new T.Group();
+    this.group.add(group);
+    return group;
+  }
   anchor(id: string, x: number, y: number, z: number) {
     this.anchors.push({ id, x, y:y+this.elevation, z });
   }
@@ -51,15 +194,20 @@ export class VenueKit {
   }
   part(shape: Primitive, finish: Finish, color: number, x: number, y: number, z: number,
     width: number, height: number, depth: number, rx = 0, ry = 0, rz = 0) {
-    const key = shape + finish + (this.inside ? " inside" : "");
+    const parent = this.layer ?? (this.inside ? this.inner : this.group);
+    const longest = Math.max(width, height, depth);
+    const middle = width + height + depth - longest - Math.min(width, height, depth);
+    const large = longest >= 2 && middle >= 1;
+    const shadow = finish !== "light" && (!this.shared || large);
+    const key = shape + finish + parent.id + ":" + shadow;
     let batch = this.batches.get(key);
     if (!batch) {
-      batch = { shape, finish, inside: this.inside, parts: [] };
+      batch = { shape, finish, parent, shadow, parts: [] };
       this.batches.set(key, batch);
     }
-    const matrix = new T.Matrix4().compose(new T.Vector3(x, y+this.elevation, z),
-      new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(width, height, depth));
-    batch.parts.push({ matrix, color: new T.Color(color) });
+    const matrix = new T.Matrix4().compose(this.position.set(x, y+this.elevation, z),
+      this.rotation.setFromEuler(this.euler.set(rx, ry, rz)), this.scale.set(width, height, depth));
+    batch.parts.push({ matrix, color });
   }
   box(color: number, x: number, y: number, z: number, w: number, h: number, d: number, finish: Finish = "mineral") {
     this.part("box", finish, color, x, y, z, w, h, d);
@@ -76,30 +224,20 @@ export class VenueKit {
     const mid = start.add(end).multiplyScalar(.5);
     this.part("column", finish, color, mid.x, mid.y, mid.z, r * 2, axis.length(), r * 2, euler.x, euler.y, euler.z);
   }
-  custom(geometry: T.BufferGeometry, material: T.Material, x = 0, y = 0, z = 0) {
+  custom(geometry: T.BufferGeometry, material: T.Material, x = 0, y = 0, z = 0, sharedMap?: T.Texture) {
     const mesh = new T.Mesh(geometry, material);
     mesh.position.set(x, y+this.elevation, z);
     mesh.receiveShadow = true;
-    (this.inside ? this.inner : this.group).add(mesh);
-    for(const value of Object.values(material))if(value instanceof T.Texture)this.textures.add(value);
+    (this.layer ?? (this.inside ? this.inner : this.group)).add(mesh);
+    this.meshes.push(mesh);
+    for(const value of Object.values(material))if(value instanceof T.Texture && value !== sharedMap)this.textures.add(value);
     return mesh;
   }
   label(text: string, x: number, y: number, z: number, w: number, h: number, background = "#23413e", ink = "#fff4ce", emissive = false) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 768;
-    canvas.height = Math.max(64, Math.round(768 * h / w));
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.font = "600 " + Math.round(canvas.height * .55) + "px sans-serif";
-    ctx.fillStyle = ink;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, canvas.width / 2, canvas.height * .53, canvas.width * .93);
-    const map = new T.CanvasTexture(canvas);
-    map.colorSpace = T.SRGBColorSpace;
+    const map = this.shared?.label(text, h / w, background, ink)
+      ?? labelTexture(text, 768, Math.max(64, Math.round(768 * h / w)), background, ink);
     const material=emissive?new T.MeshBasicMaterial({map,toneMapped:false}):new T.MeshStandardMaterial({map,roughness:.78});
-    return this.custom(new T.PlaneGeometry(w, h), material, x, y, z);
+    return this.custom(new T.PlaneGeometry(w, h), material, x, y, z, this.shared ? map : undefined);
   }
   plant(x: number, y: number, z: number, s: number, seed: number) {
     const rnd = random(seed);
@@ -112,46 +250,40 @@ export class VenueKit {
     }
   }
   finish(placement: VenuePlacement) {
-    const shape = {
-      box: () => new T.BoxGeometry(1, 1, 1),
-      rounded: () => new RoundedBoxGeometry(1,1,1,2,.09),
-      column: () => new T.CylinderGeometry(.5, .5, 1, 12),
-      ball: () => new T.SphereGeometry(.5, 12, 8),
-      blade: () => new T.SphereGeometry(.5, 7, 4),
-    };
-    const finishes: Record<Finish, T.MeshStandardMaterialParameters> = {
-      mineral: { roughness: .88 }, paint: { roughness: .44 },
-      metal: { metalness: .57, roughness: .34 },
-      glass: { metalness: .23, roughness: .19 }, leaf: { roughness: .81 },
-      light: { emissive: 0xffbc72, emissiveIntensity: 1.15, roughness: .22 },
-    };
-    for (const { shape: key, finish, inside, parts } of this.batches.values()) {
-      const batch = new T.InstancedMesh(shape[key](), new T.MeshStandardMaterial(finishes[finish]), parts.length);
-      parts.forEach((part, i) => { batch.setMatrixAt(i, part.matrix); batch.setColorAt(i, part.color); });
+    const materials = new Map<Finish, T.MeshStandardMaterial>();
+    const color = new T.Color();
+    if (!this.shared) for (const { shape, finish, parent, parts, shadow } of this.batches.values()) {
+      let material = materials.get(finish);
+      if (!material) { material = new T.MeshStandardMaterial(finishes[finish]); materials.set(finish, material); }
+      const batch = new T.InstancedMesh(shapes[shape](), material, parts.length);
+      parts.forEach((part, i) => { batch.setMatrixAt(i, part.matrix); batch.setColorAt(i, color.setHex(part.color)); });
       batch.receiveShadow = true;
-      batch.castShadow = finish !== "light";
+      batch.castShadow = shadow;
       batch.computeBoundingSphere();
-      (inside ? this.inner : this.group).add(batch);
+      parent.add(batch);
+      this.meshes.push(batch);
     }
-    if (this.inner.children.length) this.group.add(this.inner);
-    this.batches.clear();
+    if (this.inner.children.length || [...this.batches.values()].some(batch => batch.parent === this.inner)) this.group.add(this.inner);
     this.group.position.set(placement.x, placement.y, placement.z);
     this.group.rotation.y = placement.yaw;
     this.group.updateMatrixWorld(true);
+    const detach = this.shared?.attach(this.group, this.batches.values());
+    this.batches.clear();
     const c = Math.cos(placement.yaw), s = Math.sin(placement.yaw);
-    const local = (x: number, z: number) => {
-      const dx = x - placement.x, dz = z - placement.z;
-      return [dx*c - dz*s, dx*s + dz*c];
-    };
     const heightAt = (x: number, z: number) => {
-      const [lx,lz] = local(x,z);
-      const surface = this.floors.findLast(rect => inRect(rect, lx, lz));
-      if (surface) return placement.y + (typeof surface.height === "number" ? surface.height : surface.height(lx, lz));
+      const dx = x - placement.x, dz = z - placement.z;
+      const lx = dx*c - dz*s, lz = dx*s + dz*c;
+      for (let i = this.floors.length - 1; i >= 0; i--) {
+        const surface = this.floors[i];
+        if (inRect(surface, lx, lz)) return placement.y + (typeof surface.height === "number" ? surface.height : surface.height(lx, lz));
+      }
     };
     const blocks = (x: number, z: number, radius = .32, _height?: number) => {
-      const [lx,lz] = local(x,z);
-      if (this.obstacles.some(rect => inRect(rect, lx,lz,radius))) return true;
-      return this.solids.some(rect => inRect(rect,lx,lz)) && heightAt(x,z) === undefined;
+      const dx = x - placement.x, dz = z - placement.z;
+      const lx = dx*c - dz*s, lz = dx*s + dz*c;
+      for (const rect of this.obstacles) if (inRect(rect, lx, lz, radius)) return true;
+      for (const rect of this.solids) if (inRect(rect, lx, lz)) return heightAt(x,z) === undefined;
+      return false;
     };
     return {
       group: this.group,
@@ -160,14 +292,18 @@ export class VenueKit {
       heightAt, blocks,
       contains: (x: number, z: number) => heightAt(x,z) !== undefined || blocks(x,z),
       dispose: () => {
-        const meshes = [...this.group.children, ...this.inner.children].filter((child): child is T.Mesh => child instanceof T.Mesh);
-        const materials = new Set<T.Material>();
+        detach?.();
+        const meshes = new Set(this.meshes);
+        for (const group of [this.group, this.inner]) {
+          for (const child of group.children) if (child instanceof T.Mesh) meshes.add(child);
+        }
+        const disposed = new Set<T.Material>();
         for (const m of meshes) {
           m.geometry.dispose();
           m.dispose();
-          for (const mat of Array.isArray(m.material) ? m.material : [m.material]) materials.add(mat);
+          for (const mat of Array.isArray(m.material) ? m.material : [m.material]) disposed.add(mat);
         }
-        materials.forEach(mat => mat.dispose());
+        disposed.forEach(mat => mat.dispose());
         this.textures.forEach(texture => texture.dispose());
         this.group.clear();
         this.group.removeFromParent();

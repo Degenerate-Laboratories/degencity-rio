@@ -48,6 +48,7 @@ export function plumaSong() {
   let map = defaultMap, buffer: AudioBuffer | undefined, source: AudioBufferSourceNode | undefined;
   let curves: { fps: number; channels: string[]; bytes: Uint8Array } | undefined;
   let elapsed = 0, startAt = 0, offset = 0, started = false, stopped = false, level = 0;
+  let lastFrequency=500,lastGain=0,lastPan=0;
   const signal = abort.signal;
   const unavailable = (message: string) => { if (!signal.aborted) plumaWarning(message); };
   const mapReady = get("map.json", signal).then(r => r.json()).then((data: SongMap) => {
@@ -97,25 +98,31 @@ export function plumaSong() {
     start(at = 0) { started = true; elapsed = at; cue(); },
     seek(at: number) { clearSource(); elapsed = at; started = true; cue(); },
     update(dt: number, outside: boolean, talking: boolean, stereo: number, audible: boolean) {
-      if (!started) return;
+      if (!started || stopped) return;
       elapsed += dt;
-      filter.frequency.setTargetAtTime(outside ? 500 : 18000, audio.currentTime, .10);
-      gain.gain.setTargetAtTime(audible ? (talking ? .3 : .75) : 0, audio.currentTime, .10);
-      pan.pan.setTargetAtTime(stereo, audio.currentTime, .10);
+      const frequency=outside?500:18000,volume=audible?(talking?.3:.75):0;
+      if(frequency!==lastFrequency)filter.frequency.setTargetAtTime(lastFrequency=frequency,audio.currentTime,.10);
+      if(volume!==lastGain)gain.gain.setTargetAtTime(lastGain=volume,audio.currentTime,.10);
+      if(Math.abs(stereo-lastPan)>=.025)pan.pan.setTargetAtTime(lastPan=stereo,audio.currentTime,.10);
       if (curves || !source || time() >= map.stop) { level = 0; return; }
       analyser.getFloatTimeDomainData(wave);
       const rms = Math.sqrt(wave.reduce((sum, value) => sum + value * value, 0) / wave.length);
       level += (Math.max(0, Math.min(1, (rms - .025) * 6)) - level) * Math.min(1, 18 * dt);
     },
     stop(fade = 1) {
+      if(stopped)return;
       stopped = true;
       abort.abort();
+      buffer=undefined;curves=undefined;
       gain.gain.setTargetAtTime(0, audio.currentTime, Math.max(.01, fade / 5));
       source?.stop(audio.currentTime + fade);
+      let finished=false;
       const finish = () => {
-        source?.disconnect();
+        if(finished)return;
+        finished=true;
+        source?.disconnect();source=undefined;
         filter.disconnect(); gain.disconnect(); pan.disconnect();
-        vocalHigh.disconnect(); vocalLow.disconnect();
+        vocalHigh.disconnect(); vocalLow.disconnect();analyser.disconnect();
       };
       if (source) source.addEventListener("ended", finish, { once: true });
       // The audio clock can be suspended when a scene is struck.

@@ -36,3 +36,14 @@ The full-woodland and regional-woodland-off windows had similar average p95 on W
 The combined MSAA and skyline-off run averaged 40.2 FPS and 66.6 ms p95 in its first five Windows reports at 822 × 353. The next diagnostic is a cold and warm Atlântica pass with frame stalls marked against lap position, tile construction and first draw. Compare the same route segments across passes.
 
 2026-12-07 decision: the first visit shows a required Low / Medium / High graphics dialog before the world loads. Low is the Copa lab low variant: low preset, WebGL 2 (unless WebGPU is picked explicitly), no antialiasing, no distant skyline. Automated browsers (navigator.webdriver) skip the dialog.
+
+## Gang route checkpoints
+
+Serve a Vite development build and run the same checkpoints against the baseline and candidate on the same machine. The runner uses the game's rendered-frame hook, samples `renderer.info` and JS heap, and records long tasks and Play-to-first-frame separately. The assault checkpoint samples inside the east wicket at the kennel.
+
+```sh
+node scripts/perf-gang.mjs http://127.0.0.1:4427/ 15 gang:assault gang:boca gang:climb gang:gate gang:bucket gang:boat
+RIO_PERF_CPU=4 RIO_PERF_RENDERER=webgl2 node scripts/perf-gang.mjs http://127.0.0.1:4427/ 15 gang:assault gang:bucket
+```
+
+Use `RIO_PERF_HEADED=1` for a visible Chrome window and `RIO_PERF_PRESET=high` to fix the graphics tier. With `RIO_PERF_EXIT=1`, continue through the live bucket and its closing scene, or finish the boat leg and garage handoff in the same tab. The script reports the post-collection JS heap at the end of the sample and after the route exit. The browser CPU throttle applies to the page, so assess the shipping target on the target hardware as well.

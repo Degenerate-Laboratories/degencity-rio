@@ -4,6 +4,7 @@
 // state.steps.gang: 0 go to Pluma Dourada · 1 the club scene · 2 the drive · 3 the climb past the boca ·
 // 4 walk the girls to the Casa · 5 stay close · 6–9 G4 · 10–14 G5 (gang-boat.ts) · 15–20 G6.
 import {CastPerson} from "../client/cast-person";
+import {VenueBatches} from "../world/venue-kit";
 import {logDecision} from "./save";
 import {buildBoca,buildCasa,buildQuadra,casaRoofY,disposeSet,type GangSet} from "./gang-compound";
 import {buildJurandir,buildLookout,buildParty,buildRehearsal,buildStash} from "./gang-wings";
@@ -15,7 +16,7 @@ import {G5,createGangBoat} from "./gang-boat";
 import {G4,createGangBucket} from "./gang-bucket";
 import {wounds} from "./gang-wounds";
 import {gangDrive,drivePoints} from "./gang-drive";
-import {casaFrame,casaGate,casaWalk,frameMark,gangActive,gangLead,nearCompound,plumaDoor,quadraGate,driveRoute,gangCompound} from "./gang-places";
+import {casaFrame,casaGate,casaWalk,frameMark,gangActive,gangLead,nearCompound,partyEdge,plumaDoor,quadraGate,driveRoute,gangCompound} from "./gang-places";
 import type {CampaignContext,MissionAction,MissionRoute,Place} from "./types";
 
 export {gangLead};
@@ -27,6 +28,10 @@ const WALK_AHEAD=[5,7.5];
 /** Where the girls wait at the Casa's back gate: against the wall either side of it, Léo's knocking spot left clear. */
 const gateWait=[frameMark(casaFrame,5.55,-.6,""),frameMark(casaFrame,5.55,2.6,"")];
 const gap=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
+const builders={boca:buildBoca,quadra:buildQuadra,casa:buildCasa,party:buildParty,rehearsal:buildRehearsal,
+  jurandir:buildJurandir,stash:buildStash,lookout:buildLookout};
+type SetKey=keyof typeof builders;
+const setKeys=Object.keys(builders) as SetKey[];
 // Arc lengths along the walk up from the quadra gate.
 const walkLength=casaWalk.reduce((acc,p,i)=>{acc.push(i?acc[i-1]+Math.hypot(p[0]-casaWalk[i-1][0],p[1]-casaWalk[i-1][1]):0);return acc;},[] as number[]);
 function walkAt(s:number){
@@ -47,8 +52,9 @@ function walkProgress(x:number,z:number){
 
 export function createGangRoute(){
   let drive:ReturnType<typeof gangDrive>|undefined,playing=false,started=false;
-  const sets=new Map<string,{set:GangSet;variant:string}>();
-  const baile=createGangBaile((c,from,through,done)=>play(c,from,through,done));
+  const sets=new Map<SetKey,{set:GangSet;variant?:string}>();
+  const batches=new VenueBatches();
+  const baile=createGangBaile((c,from,through,done)=>play(c,from,through,done),batches,()=>sets.has("party")&&sets.has("boca"));
   const bucket=createGangBucket(play);
   const boat=createGangBoat();
   const convoy=createGangConvoy(play);
@@ -153,43 +159,52 @@ export function createGangRoute(){
       if(w.p.pose==="idle")w.p.root.rotation.y=Math.atan2(c.player.x-here.x,c.player.z-here.z);
     }
   }
-  /** A set stands while Léo is within 240 m and is struck past 320 m; a new `variant` builds it again. */
-  function addSet(c:CampaignContext,key:string,at:{x:number;z:number},variant:string,build:()=>GangSet){
-    const d=gap(c.player,at);
-    let entry=sets.get(key);
-    if(entry&&(entry.variant!==variant||d>320)){disposeSet(entry.set);sets.delete(key);entry=undefined;}
-    if(!entry&&d<240){entry={set:build(),variant};c.scene.add(entry.set.group);sets.set(key,entry);}
-  }
+  /** Build the nearest missing set first. Keep a small hysteresis to avoid rebuilding at the stream edge. */
   function stream(c:CampaignContext){
-    const s=c.state,step=s.track==="gang"?n(c):0,hour=(6.2+s.minutes/60)%24,g=gangCompound;
-    addSet(c,"boca",g.boca,"",()=>buildBoca(c));
-    const open=!!s.flags.gangBaile&&step===G6.baile;
-    addSet(c,"quadra",g.quadra,open?"open":"",()=>buildQuadra(c,open));
-    addSet(c,"casa",g.casa,"",()=>buildCasa(c));
-    // The paredão stands on the party laje from the afternoon of the baile; the girls rehearse on their roof by day.
-    const paredao=s.track==="gang"&&step>=G6.golden,complete=step>=G6.baile;
-    addSet(c,"party",g.party,complete?"paredao":paredao?"soundcheck":"",()=>buildParty(c,paredao,complete));
-    const rehearse=gangActive(s)&&step>=5&&step<G6.golden&&hour>9&&hour<18;
-    addSet(c,"rehearsal",g.rehearsal,rehearse?"dancers":"",()=>buildRehearsal(c,rehearse));
-    const regulars=!(s.flags.gangBaile);
-    addSet(c,"jurandir",g.jurandir,regulars?"open":"",()=>buildJurandir(c,regulars));
-    addSet(c,"stash",g.stash,"",()=>buildStash(c));
-    addSet(c,"lookout",g.lookout,"",()=>buildLookout(c));
+    const s=c.state,step=s.track==="gang"?n(c):0,hour=(6.2+s.minutes/60)%24;
+    // The golden-hour cut visits the boca without moving the player. Keep both sets ready for it.
+    const partyCut=(step===G6.golden||step===G6.scene)&&gap(c.player,partyEdge)<12;
+    let next:SetKey|undefined,nearest=130;
+    for(const key of setKeys){
+      const distance=key==="boca"&&partyCut?12:gap(c.player,gangCompound[key]);
+      const entry=sets.get(key);
+      if(entry&&distance>155){disposeSet(entry.set);sets.delete(key);}
+      if(!sets.has(key)&&distance<nearest){next=key;nearest=distance;}
+    }
+    if(next){
+      const set=builders[next](c,batches);
+      c.scene.add(set.group);
+      if(!batches.group.parent)c.scene.add(batches.group);
+      sets.set(next,{set});
+    }
+    for(const [key,entry] of sets){
+      if(!entry.set.variant)continue;
+      let variant="";
+      switch(key){
+        case "quadra":if(s.flags.gangBaile&&step===G6.baile)variant="open";break;
+        case "party":if(step>=G6.golden)variant=step>=G6.baile?"paredao":"soundcheck";break;
+        case "rehearsal":if(gangActive(s)&&step>=5&&step<G6.golden&&hour>9&&hour<18)variant="dancers";break;
+        case "jurandir":if(!s.flags.gangBaile)variant="open";break;
+      }
+      if(entry.variant!==variant){entry.set.variant(variant);entry.variant=variant;}
+    }
+    batches.update(c.player.x,c.player.z);
+    return !next;
   }
   return {
     objective,
     actions(c:CampaignContext){return gangActive(c.state)?[...boat.actions(c),...baile.actions(c)]:[];},
     update(c:CampaignContext,dt:number){
       // The compound stands for everyone: it is part of the Tabajaras whatever the lead.
-      stream(c);
+      const canBuild=stream(c);
       wounds.shoulder=c.state.track==="gang"&&!!c.state.flags.gangShoulder;wounds.sling=c.state.track==="gang"&&!!c.state.flags.gangSling;
-      if(!gangActive(c.state)){if(drive){drive.dispose();drive=undefined;}for(const w of walkers.splice(0))w.p.dispose();baile.update(c,dt);boat.dispose();convoy.dispose(c);return;}
+      if(!gangActive(c.state)){if(drive){drive.dispose();drive=undefined;}for(const w of walkers.splice(0))w.p.dispose();baile.update(c,dt,canBuild);boat.dispose();convoy.dispose(c);return;}
       const step=n(c);
       if(playing)return;
       if(step===G9.assault){convoy.update(c,dt);finale.update(c);return;}
       if(step>=G4.wait)bucket.update(c,dt);
       boat.update(c,dt);
-      if(step>=G6.golden){baile.update(c,dt);if(step>=G6.hospital)convoy.update(c,dt);return;}
+      if(step>=G6.golden){baile.update(c,dt,canBuild);if(step>=G6.hospital)convoy.update(c,dt);return;}
       // A reload mid-scene opens the club again.
       if(step===1){c.state.steps.gang=0;c.save();return;}
       if(step===2||step===3){
@@ -238,6 +253,6 @@ export function createGangRoute(){
       if(!nearCompound(x,z))return;
       for(const {set} of sets.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}
     },
-    dispose(){finale.dispose();drive?.dispose();drive=undefined;baile.dispose();bucket.dispose();boat.dispose();convoy.dispose();for(const w of walkers.splice(0))w.p.dispose();for(const {set} of sets.values())disposeSet(set);sets.clear();},
+    dispose(){finale.dispose();drive?.dispose();drive=undefined;baile.dispose();bucket.dispose();boat.dispose();convoy.dispose();for(const w of walkers.splice(0))w.p.dispose();for(const {set} of sets.values())disposeSet(set);sets.clear();batches.dispose();},
   } satisfies MissionRoute&{restart(c:CampaignContext):boolean;down(c:CampaignContext):boolean;skipDrive(c:CampaignContext):boolean;assist(c:CampaignContext):boolean;inspect():unknown;castHit(c:CampaignContext,person:CastPerson,killed:boolean):void};
 }

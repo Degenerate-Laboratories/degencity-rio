@@ -2,35 +2,59 @@ import {missionCast} from "../campaign/mission-cast";
 import type {CampaignState} from "../campaign/types";
 import {castAttempts} from "./cast-person";
 import {recordCastWait} from "./shot-cast";
-import {warmMissionCast} from "./street-actor";
+import {retainMissionCast,warmMissionCast,type CastSkin} from "./street-actor";
 
 export function createMissionCastLoader(){
-  let label:string|undefined, controller:AbortController|undefined;
-  let status:"loading"|"failed"|undefined, again:(()=>void)|undefined;
+  let active:ReturnType<typeof missionCast>|null=null;
+  let controller:AbortController|undefined,cancelIdle:(()=>void)|undefined;
+  let status:"loading"|"failed"|undefined,again:(()=>void)|undefined;
   function reset(){
-    controller?.abort();
-    controller=undefined;
-    label=status=again=undefined;
+    controller?.abort();controller=undefined;
+    cancelIdle?.();cancelIdle=undefined;
+    active=null;status=again=undefined;
+  }
+  function schedule(skins:readonly CastSkin[],signal:AbortSignal){
+    let index=0;
+    function next(){
+      if(signal.aborted||index>=skins.length)return;
+      if(typeof requestIdleCallback==="function"){
+        const id=requestIdleCallback(download,{timeout:3000});
+        cancelIdle=()=>cancelIdleCallback(id);
+      }else{
+        const id=setTimeout(download,750);
+        cancelIdle=()=>clearTimeout(id);
+      }
+    }
+    async function download(){
+      cancelIdle=undefined;
+      if(signal.aborted)return;
+      try{await warmMissionCast([skins[index++]],signal);}
+      catch{/* The live actor has its own retry when this optional fetch is needed. */}
+      next();
+    }
+    next();
   }
   return {
     sync(state?:CampaignState){
       const plan=missionCast(state);
-      if(label===plan?.label)return;
+      if(active===plan)return;
       reset();
+      active=plan;
+      retainMissionCast(plan?.first,plan?.idle);
       if(!plan)return;
-      const {label:phase,skins}=plan;
-      label=phase;
+      const {label:phase,first,idle}=plan;
       let attempts=0;
       const start=performance.now();
       function load(){
         const attempt=controller=new AbortController();
-        const pending=warmMissionCast(skins,attempt.signal);
-        if(!pending){status=undefined;return;}
+        const pending=warmMissionCast(first,attempt.signal);
+        if(!pending){status=undefined;schedule(idle,attempt.signal);return;}
         status="loading";
         void pending.then(()=>{
           if(attempt.signal.aborted)return;
           status=undefined;
           recordCastWait(phase+":preload",start);
+          schedule(idle,attempt.signal);
         },error=>{
           if(attempt.signal.aborted)return;
           attempt.abort();
@@ -43,6 +67,7 @@ export function createMissionCastLoader(){
       load();
     },
     reset,
+    dispose(){reset();retainMissionCast();},
     get status(){return status;},
     retry(){again?.();},
   };

@@ -94,10 +94,13 @@ export class CityInjury {
     for(const piece of this.pieces.values())if(piece.body.handle===handle)return true;
     return false;
   }
-  dispose(){
-    if(this.body){this.fx.streams.release(this.body);this.body.dispose();}
+  detachRig(){
+    if(this.body){this.fx.streams.release(this.body);this.body.dispose();this.body=undefined;}
     for(const p of this.pieces.values())if(!p.borrowed)this.drive.sim.world.removeRigidBody(p.body);
-    this.pieces.clear();this.pending.length=0;
+    this.pieces.clear();
+  }
+  dispose(){
+    this.detachRig();this.pending.length=0;
   }
 }
 

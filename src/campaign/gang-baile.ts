@@ -5,6 +5,7 @@
 // Steps (state.steps.gang): 15 the paredão is going up · 16 its scene is playing · 17 the baile · 18 the batismo ·
 // 19 knocked out · 20 awake at Hospital do Leme (G7 takes over). 6–14 are kept for G4 and G5.
 import {CastPerson} from "../client/cast-person";
+import type {VenueBatches} from "../world/venue-kit";
 import {swingKinds} from "../drive/street";
 import {buildBaile,type Baile} from "./gang-baile-set";
 import {disposeSet} from "./gang-compound";
@@ -27,22 +28,26 @@ const insideGate=frameMark(quadraFrame,4,-5.5,"Quadra · the baile");
 type Fighter={p:CastPerson;slot:number;from:number;next:number;hitAt:number;end:number;struck:boolean};
 type Fight={t:number;phase:"intro"|"count"|"turn"|"out";count:number;fighters:Fighter[];extra:CastPerson[];said:Set<string>;queue:{at:number;run:()=>void}[];swing:number;restarts:number};
 
-export function createGangBaile(play:(c:CampaignContext,from:string,through:string,done:()=>void)=>void){
+export function createGangBaile(play:(c:CampaignContext,from:string,through:string,done:()=>void)=>void,batches:VenueBatches,partyReady:()=>boolean){
   let set:Baile|undefined,fight:Fight|undefined,hud:HTMLElement|undefined,cover:HTMLElement|undefined;
   const said=new Set<string>();let drawnAt=-99;
   let sign:ReturnType<typeof clinicSign>|undefined;
   function line(c:CampaignContext,id:string){return c.sayLine?.(id)??0;}
-  function dressing(c:CampaignContext){
+  function dressing(c:CampaignContext,canBuild:boolean){
+    const before=set;
     const step=n(c),mode=c.state.flags.gangBaile?(step===G6.baile?"night":step===G6.batismo||step===G6.out?"dawn":undefined):undefined;
-    const near=gap(c.player,quadraCentre)<240;
+    const near=c.state.track==="gang"&&gap(c.player,quadraCentre)<(set?155:130);
     if(set&&(set.mode!==mode||!near)){if(!fight||!near){disposeSet(set);set=undefined;}}
-    if(!set&&mode&&near){set=buildBaile(c,mode);c.scene.add(set.group);}
+    if(!set&&mode&&near&&canBuild){set=buildBaile(c,mode,batches);c.scene.add(set.group);}
+    if(set!==before)batches.update(c.player.x,c.player.z);
   }
   function showHud(text?:string){
     if(!text){hud?.remove();hud=undefined;return;}
-    hud??=document.body.appendChild(Object.assign(document.createElement("div"),{id:"batismo-count"}));
-    hud.style.cssText="position:fixed;top:104px;left:50%;transform:translateX(-50%);font:700 22px ui-monospace,monospace;color:#fff;text-shadow:0 2px 4px #000;letter-spacing:.06em;pointer-events:none;z-index:6";
-    hud.textContent=text;
+    if(!hud){
+      hud=document.body.appendChild(Object.assign(document.createElement("div"),{id:"batismo-count"}));
+      hud.style.cssText="position:fixed;top:104px;left:50%;transform:translateX(-50%);font:700 22px ui-monospace,monospace;color:#fff;text-shadow:0 2px 4px #000;letter-spacing:.06em;pointer-events:none;z-index:6";
+    }
+    if(hud.textContent!==text)hud.textContent=text;
   }
   function black(on:boolean){
     if(!on){cover?.remove();cover=undefined;return;}
@@ -54,6 +59,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
   // --- the golden hour and the MC (stories), then the night ---------------------------------------------------------
   function goldenHour(c:CampaignContext){
     c.state.steps.gang=G6.scene;c.state.minutes=Math.max(c.state.minutes,CLOCK.golden);c.save();
+    if(!partyReady())return;
     play(c,"5.20","5.21",()=>{
       c.state.minutes=Math.max(c.state.minutes,CLOCK.night);
       c.state.flags.gangBaile=true;c.state.steps.gang=G6.baile;
@@ -81,6 +87,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
       p.root.position.set(at.x,c.ground(at.x,at.z),at.z);p.pose="fight";p.forced=true;return p;
     });
     const fighters=[biel,...extra,tiziu].map((p,i)=>({p,slot:i,from:i===3?6:0,next:1+i*.7,hitAt:0,end:0,struck:true}));
+    for(const {p} of fighters)p.sceneCast=true;
     fight={t:0,phase:"intro",count:0,fighters,extra,said:new Set(),queue:[],swing:0,restarts:0};
     const f=fight;
     const chain=(ids:string[],then:()=>void,at=f.t+.4)=>{
@@ -164,6 +171,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
   }
   function endFight(_c:CampaignContext){
     if(!fight)return;
+    for(const {p} of fight.fighters)p.sceneCast=false;
     for(const p of fight.extra)p.dispose();
     fight=undefined;showHud();
   }
@@ -191,11 +199,11 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
         c.notice("Neide hands over a skewer off the grill. R$ 10.");
       }}];
     },
-    update(c:CampaignContext,dt:number){
-      dressing(c);
+    update(c:CampaignContext,dt:number,canBuild:boolean){
+      dressing(c,canBuild);
       const step=n(c);
       const atClinic=c.state.track==="gang"&&(step===G6.hospital||step===G6.hospital+1)&&gap(c.player,clinicExit)<90;
-      if(atClinic&&!sign)sign=clinicSign(c);
+      if(atClinic&&!sign&&canBuild)sign=clinicSign(c);
       if(!atClinic&&sign){sign.dispose();sign=undefined;}
       if(step===G6.scene){if(!c.scenePending&&gap(c.player,partyEdge)<4)goldenHour(c);return;}
       if(step===G6.baile){

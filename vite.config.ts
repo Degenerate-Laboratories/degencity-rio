@@ -7,6 +7,16 @@ import { devRooms } from "./scripts/dev-rooms.mjs";
 // @ts-expect-error the packager is also a standalone Node script
 import { prepareOpenGame } from "./tools/opengame-unpack.mjs";
 
+function coreOfflineFile(path:string){
+  if(path.startsWith("assets/")){
+    if(!path.endsWith(".rioped"))return true;
+    // The opener and dawn ride need these rigs before the cache can start its idle work.
+    return /^assets\/(?:leo|luana(?:-towel)?|dani|tome|nando|coruja-(?:rider|big|lieutenant|young))(?:\.face)?-[\w-]+\.rioped$/.test(path);
+  }
+  return path==="index.html"||path==="world-credits.txt"||path==="art/story/manifest.json"
+    ||/^(?:loading\/|sound\/home\/|sound\/story\/0\.|film\/cutscenes\/(?:santa-marta-fly-in|p02|p04)\.mp4$)/.test(path);
+}
+
 export default defineConfig(({ mode, command }) => ({
   // The separate gym/review build and authoring server keep the full exhibit catalogue.
   resolve: {alias: command==="build"?[{
@@ -31,10 +41,19 @@ export default defineConfig(({ mode, command }) => ({
       }
       await scan("");
       const hash = createHash("sha256");
-      for (const path of entries.sort()) hash.update(path+"\0").update(await readFile(join(out,path)));
+      const coreFiles:string[]=[],deferredFiles:string[]=[];
+      let coreBytes=0,deferredBytes=0;
+      for (const path of entries.sort()){
+        const contents=await readFile(join(out,path));
+        hash.update(path+"\0").update(contents);
+        if(coreOfflineFile(path)){coreFiles.push(path);coreBytes+=contents.byteLength;}
+        else{deferredFiles.push(path);deferredBytes+=contents.byteLength;}
+      }
       const worker = await readFile("scripts/offline-worker.js","utf8");
-      hash.update(worker);
-      await writeFile(join(out,"sw.js"),"const revision = "+JSON.stringify(hash.digest("hex").slice(0,20))+";\nconst files = "+JSON.stringify(entries)+";\n"+worker);
+      const lists="const coreFiles = "+JSON.stringify(coreFiles)+";\nconst deferredFiles = "+JSON.stringify(deferredFiles)+";\n";
+      hash.update(lists).update(worker);
+      await writeFile(join(out,"sw.js"),"const revision = "+JSON.stringify(hash.digest("hex").slice(0,20))+";\n"+lists+worker);
+      console.log(`Offline cache · ${coreFiles.length} core files (${(coreBytes/1048576).toFixed(1)} MiB) · ${deferredFiles.length} deferred (${(deferredBytes/1048576).toFixed(1)} MiB)`);
     },
   }],
 }));

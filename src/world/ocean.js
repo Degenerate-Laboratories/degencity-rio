@@ -124,8 +124,8 @@ class RioShore extends ShoreWaves {
 }
 
 const wavetrains=[[[.71,-.70],.18,1.09,.12,0],[[.91,-.41],.41,1.6,.07,1.8],[[.34,-.94],1.1,2.4,.038,.8],[[.86,.5],2.14,3.8,.022,2.2],[[.93,-.36],4.1,5.1,.011,1]];
-function coastalFallback(grid,env,lace,skyRadiance) {
-  const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
+function coastalFallback(grid,env,lace,skyRadiance,diving=false) {
+  const mat=new T.MeshBasicNodeMaterial({side:diving?T.DoubleSide:T.FrontSide});
   const wave=(p,d,k,w,phase)=>dot(p,vec2(...d)).mul(k).sub(G.time.mul(w)).add(phase);
 
   mat.positionNode=Fn(()=>{
@@ -147,8 +147,7 @@ function coastalFallback(grid,env,lace,skyRadiance) {
     const cells=froth.sample(p.mul(.24).add(G.time.mul(.009))).r;
     const surf=smoothstep(.12,.86,face.add(cells).sub(.48)).mul(exp(abs(d.sub(5)).mul(-.125)));
     const surface=mix(mix(diffuse,skyRadiance(r),f).add(vec3(2.1,1.65,1.1).mul(shine)),vec3(.84,.91,.86),surf);
-    const below=mix(vec3(.025,.13,.16),vec3(.35,.6,.57),surf.mul(.6).add(.28));
-    return select(frontFacing,surface,below);
+    return diving?select(frontFacing,surface,mix(vec3(.025,.13,.16),vec3(.35,.6,.57),surf.mul(.6).add(.28))):surface;
   })();
   return mat;
 }
@@ -167,7 +166,9 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
   // The day clock dims the reflected sky with the scene's own sky (src/client/light.ts).
   const skyLevel=uniform(.89);
   const skyRadiance=direction=>min(skyTex.sample(equirectUV(direction)).level(0).rgb,vec3(8)).mul(skyLevel);
-  const fallback=coastalFallback(grid,env,lace,skyRadiance),mesh=new T.Mesh(grid.geometry,fallback);
+  const fallback=coastalFallback(grid,env,lace,skyRadiance);
+  const diveFallback=native?null:coastalFallback(grid,env,lace,skyRadiance,true);
+  const mesh=new T.Mesh(grid.geometry,fallback);
   mesh.name="Guanabara Bay and the Atlantic";mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);
   G.sunDir.value.copy(lighting.sunDirection);G.sunColor.value.setRGB(2.1,1.75,1.35);
   G.horizonColor.value.setRGB(.68,.73,.7);
@@ -264,6 +265,7 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
         underwater.enabled.value=near?1:0;snow.update(camera,near && camera.position.y<waterHeight+.15);
       }else{
         const dived=camera.position.y<waterHeight-.22&&region.isOcean(x,z);
+        mesh.material=dived?diveFallback:fallback;
         G.cameraUnderwater.value=dived?1:0;
         lighting.fallbackUnderwater(dived);
       }
@@ -273,7 +275,13 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
     /** Build the scene's pipelines for the passes that will draw it. Materials with their own motion-vector
      * output only compile against a target that has one. */
     async compile(){
-      if(!post)return renderer.compileAsync(scene,camera);
+      if(!post){
+        if(diveFallback){
+          mesh.material=diveFallback;
+          try{await renderer.compileAsync(scene,camera);}finally{mesh.material=fallback;}
+        }
+        return renderer.compileAsync(scene,camera);
+      }
       passes.internalSize(lastSize);passes.setSize(lastSize.x,lastSize.y);
       const mask=camera.layers.mask,target=renderer.getRenderTarget(),mrt=renderer.getMRT();
       try{
@@ -297,7 +305,7 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
       snow?.mesh.removeFromParent();spray?.mesh.removeFromParent();breakers?.mesh.removeFromParent();
       shelf.dispose();caustics?.dispose();lace.dispose();lace.userData.nearest?.dispose();
       swash?.lace.dispose();swash?.lace.userData.nearest?.dispose();
-      mesh.removeFromParent();grid.geometry.dispose();field.dispose();basinField.dispose();fallback.dispose();optical?.dispose();passes?.sceneRT.dispose();passes?.opaqueCopy.dispose();detail?.texture.dispose();foam?.dispose();swash?.kernel.dispose();swash?.stateA.dispose();swash?.stateB.dispose();
+      mesh.removeFromParent();grid.geometry.dispose();field.dispose();basinField.dispose();fallback.dispose();diveFallback?.dispose();optical?.dispose();passes?.sceneRT.dispose();passes?.opaqueCopy.dispose();detail?.texture.dispose();foam?.dispose();swash?.kernel.dispose();swash?.stateA.dispose();swash?.stateB.dispose();
       if(fft){fft.displacementTexture.dispose();fft.derivativeTexture.dispose();for(const key of ["initSpectrumKernel","conjugateKernel","copyH0Kernel","rowKernel","columnKernel"])fft[key]?.dispose?.();for(const k of [...fft.mipKernelsA,...fft.mipKernelsB])k.dispose();}
     }
   };

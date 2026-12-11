@@ -1,4 +1,6 @@
 import * as T from "three/webgpu";
+import {clone as cloneSkeleton} from "three/addons/utils/SkeletonUtils.js";
+import type {VRM,VRMHumanBoneName,VRMHumanBones} from "@pixiv/three-vrm";
 import {assetUrl,loadModel} from "../gyms/combat/assets";
 import {crowdClips} from "./crowd-clips";
 import {isSeatedClip,seatedClip} from "./seated-clip";
@@ -16,37 +18,179 @@ export function hasFaceRig(id: string) {
   return !!urls[`./assets/crowd/${id}.face.rioped`];
 }
 
-// Keep packed models through a checkpoint retry. Each actor still owns its rig and textures.
+// Keep only the active mission's unused packed models through a checkpoint retry.
 const warmed=new Map<string,ArrayBuffer>();
-const warmLimit=32;
+const warming=new Map<string,{signal:AbortSignal;job:Promise<ArrayBuffer>}>();
 export type CastSkin=string|readonly [id:string,face:boolean];
 function shippedSkin(id:string,face=false) {
   const portrait=urls[`./assets/crowd/${id}.face.rioped`];
   return (face&&portrait)||urls[`./assets/crowd/${id}.rioped`]||portrait;
 }
 
+const skinPath=(skin:CastSkin)=>typeof skin==="string"?shippedSkin(skin):shippedSkin(...skin);
+export function retainMissionCast(first:readonly CastSkin[]=[],idle:readonly CastSkin[]=[]){
+  const keep=new Set([...first,...idle].map(skinPath));
+  for(const path of warmed.keys())if(!keep.has(path))warmed.delete(path);
+}
+
 export function warmMissionCast(skins:readonly CastSkin[],signal:AbortSignal) {
-  const queue=skins.filter(skin=>!warmed.has(typeof skin==="string"?shippedSkin(skin):shippedSkin(...skin)));
-  if(!queue.length)return;
+  if(skins.length===0)return;
+  const queue=[...new Set(skins.map(skinPath))].filter(path=>!warmed.has(path)&&!sharedSkins.has(path));
+  if(queue.length===0)return;
   const worker=async()=>{
-    for(let skin=queue.shift();skin&&!signal.aborted;skin=queue.shift()){
-      if(typeof skin==="string")await warmStreetSkin(skin,signal);
-      else await warmStreetSkin(skin[0],signal,skin[1]);
+    while(queue.length&&!signal.aborted){
+      const path=queue.shift();
+      if(!path)throw Error("Unknown mission character");
+      await warmStreetSkin(path,signal);
     }
   };
-  return Promise.all(Array.from({length:Math.min(3,queue.length)},worker));
+  return Promise.all(Array.from({length:Math.min(2,queue.length)},worker));
 }
 
-async function warmStreetSkin(id:string,signal:AbortSignal,face=false){
-  const path=shippedSkin(id,face);
-  if(!path)throw Error("Unknown mission character "+id);
-  const packed=warmed.get(path)??await downloadCast(new URL(path,document.baseURI),signal);
+async function warmStreetSkin(path:string,signal:AbortSignal){
+  const job=downloadCast(new URL(path,document.baseURI),signal),entry={job,signal};
+  warming.set(path,entry);
+  try{
+    const packed=await job;
+    signal.throwIfAborted();
+    if(!sharedSkins.has(path))warmed.set(path,packed);
+  }finally{
+    if(warming.get(path)===entry)warming.delete(path);
+  }
+}
+
+async function parseSkin(id:string,path:string,signal:AbortSignal) {
+  const {loadCastMember}=await import("./cast");
+  const url=new URL(path,document.baseURI);
+  const pending=warming.get(path);
+  const packed=warmed.get(path)??(pending&&!pending.signal.aborted?await pending.job.catch(()=>undefined):undefined);
+  warmed.delete(path);
   signal.throwIfAborted();
-  warmed.delete(path);warmed.set(path,packed);
-  if(warmed.size>warmLimit)warmed.delete(warmed.keys().next().value!);
+  const asset=await loadCastMember(url,signal,packed);
+  if(!["idle","walk","jog"].every(name=>asset.animations.some(clip=>clip.name===name))){
+    asset.dispose();throw Error("Incomplete street animation for "+id);
+  }
+  const extra=await crowdClips(path,asset.vrm).catch(error=>{console.warn("Crowd clips unavailable",error);return [];});
+  if(signal.aborted){asset.dispose();signal.throwIfAborted();}
+  mitten(asset.vrm);
+  const clips=[...asset.animations,...extra];
+  const seated=(name:import("./seated-clip").SeatedClip)=>{
+    let clip=clips.find(entry=>entry.name===name);
+    if(!clip){clip=seatedClip(asset.vrm,name);clips.push(clip);}
+    return clip;
+  };
+  return {...asset,clips,seated,fingers:fists(asset.vrm)};
 }
 
-async function loadSkin(id: string, signal: AbortSignal, face = false) {
+type SkinTemplate=Awaited<ReturnType<typeof parseSkin>>;
+type SkinInstance={
+  root:T.Object3D;clips:T.AnimationClip[];dispose():void;bone(name:string):T.Object3D|null;
+  vrm?:Pick<VRM,"expressionManager"|"lookAt">;
+  seated?:SkinTemplate["seated"];
+  fists?:SkinTemplate["fingers"];
+};
+type SharedSkin={job:Promise<SkinTemplate>;abort:AbortController;users:number;expiry?:ReturnType<typeof setTimeout>};
+const sharedSkins=new Map<string,SharedSkin>();
+
+async function cloneSkin(template:SkinTemplate,release:()=>void):Promise<SkinInstance|undefined>{
+  const {VRMExpression,VRMExpressionManager,VRMExpressionMorphTargetBind,VRMHumanoid,
+    VRMLookAt,VRMLookAtBoneApplier,VRMLookAtExpressionApplier}=await import("@pixiv/three-vrm");
+  const source=template.vrm,expressions=source.expressionManager,eyes=source.lookAt;
+  // These bindings write into materials. Keep their existing independent load path.
+  if(expressions?.expressions.some(expression=>expression.binds.some(bind=>!(bind instanceof VRMExpressionMorphTargetBind))))return;
+  if(eyes&&!(eyes.applier instanceof VRMLookAtBoneApplier||eyes.applier instanceof VRMLookAtExpressionApplier))return;
+  const root=cloneSkeleton(source.scene);
+  const nodes=new Map<T.Object3D,T.Object3D>();
+  function pair(original:T.Object3D,copy:T.Object3D){
+    nodes.set(original,copy);
+    for(let i=0;i<original.children.length;i++)pair(original.children[i],copy.children[i]);
+  }
+  pair(source.scene,root);
+  const bone=(name:string)=>{
+    const original=source.humanoid.getRawBoneNode(name as VRMHumanBoneName);
+    return original?nodes.get(original)??null:null;
+  };
+  let expressionManager:VRM["expressionManager"],lookAt:VRM["lookAt"];
+  if(expressions){
+    expressionManager=new VRMExpressionManager();
+    expressionManager.blinkExpressionNames=expressions.blinkExpressionNames;
+    expressionManager.lookAtExpressionNames=expressions.lookAtExpressionNames;
+    expressionManager.mouthExpressionNames=expressions.mouthExpressionNames;
+    for(const original of expressions.expressions){
+      const expression=new VRMExpression(original.expressionName);
+      expression.name=original.name;expression.isBinary=original.isBinary;
+      expression.overrideBlink=original.overrideBlink;expression.overrideLookAt=original.overrideLookAt;expression.overrideMouth=original.overrideMouth;
+      for(const item of original.binds){
+        const bind=item as InstanceType<typeof VRMExpressionMorphTargetBind>;
+        expression.addBind(new VRMExpressionMorphTargetBind({primitives:bind.primitives.map(mesh=>nodes.get(mesh) as T.Mesh),index:bind.index,weight:bind.weight}));
+      }
+      nodes.get(original)?.removeFromParent();root.add(expression);expressionManager.registerExpression(expression);
+    }
+  }
+  if(eyes){
+    const bones:VRMHumanBones={...source.humanoid.humanBones};
+    for(const name of Object.keys(bones) as VRMHumanBoneName[])bones[name]={node:bone(name)!};
+    const humanoid=new VRMHumanoid(bones);
+    const applier=eyes.applier as InstanceType<typeof VRMLookAtBoneApplier>|InstanceType<typeof VRMLookAtExpressionApplier>;
+    const {rangeMapHorizontalInner,rangeMapHorizontalOuter,rangeMapVerticalDown,rangeMapVerticalUp}=applier;
+    const ranges=[rangeMapHorizontalInner,rangeMapHorizontalOuter,rangeMapVerticalDown,rangeMapVerticalUp] as const;
+    const copy=applier instanceof VRMLookAtBoneApplier?new VRMLookAtBoneApplier(humanoid,...ranges)
+      :new VRMLookAtExpressionApplier(expressionManager!,...ranges);
+    lookAt=new VRMLookAt(humanoid,copy);lookAt.offsetFromHeadBone.copy(eyes.offsetFromHeadBone);lookAt.faceFront.copy(eyes.faceFront);
+    lookAt.autoUpdate=eyes.autoUpdate;
+  }
+  const fingers=template.fingers.map(finger=>({...finger,bone:nodes.get(finger.bone)!}));
+  return {root,bone,clips:template.clips,seated:template.seated,fists:fingers,vrm:{expressionManager,lookAt},
+    dispose(){
+      root.removeFromParent();
+      root.traverse(node=>(node as T.SkinnedMesh).skeleton?.dispose());
+      release();
+    }};
+}
+
+async function sharedSkin(id:string,path:string,signal:AbortSignal){
+  let existing=sharedSkins.get(path);
+  if(!existing){
+    const abort=new AbortController();
+    const job=parseSkin(id,path,abort.signal).catch(error=>{
+      if(sharedSkins.get(path)?.abort===abort)sharedSkins.delete(path);
+      throw error;
+    });
+    existing={job,abort,users:0};
+    sharedSkins.set(path,existing);
+  }
+  const entry=existing;
+  clearTimeout(entry.expiry);
+  entry.users++;
+  let released=false;
+  const release=()=>{
+    if(released)return;
+    released=true;
+    signal.removeEventListener("abort",release);
+    if(--entry.users)return;
+    // Keep a skin across momentary LOD changes and successive scene cuts.
+    entry.expiry=setTimeout(()=>{
+      if(sharedSkins.get(path)===entry)sharedSkins.delete(path);
+      entry.abort.abort();
+      void entry.job.then(template=>template.dispose(),()=>{});
+    },1500);
+  };
+  signal.addEventListener("abort",release,{once:true});
+  try{
+    const template=await entry.job;
+    signal.throwIfAborted();
+    const instance=await cloneSkin(template,release);
+    if(!instance){release();return;}
+    signal.removeEventListener("abort",release);
+    if(signal.aborted){instance.dispose();signal.throwIfAborted();}
+    return instance;
+  }catch(error){
+    release();
+    throw error;
+  }
+}
+
+async function loadSkin(id: string, signal: AbortSignal, face: boolean, share: boolean):Promise<SkinInstance> {
   if (id === "lia") {
     // The story passenger is the original approved Lia already shipped with the combat gym.
     const {VRMUtils} = await import("@pixiv/three-vrm");
@@ -61,23 +205,13 @@ async function loadSkin(id: string, signal: AbortSignal, face = false) {
   const base = `./assets/crowd/${id}.rioped`;
   const path = shippedSkin(id,face) || (import.meta.env.DEV ? (await import("./archived-cast")).archived[base] : undefined);
   if (!path) throw Error("Unknown street character " + id);
-  const {loadCastMember}=await import("./cast");
-  // A failed speaking model retries the same rig, so a scene never opens on a static face.
-  const url=new URL(path,document.baseURI);
-  const asset = await loadCastMember(url,signal,warmed.get(path)).catch(error=>{
-    if(!signal.aborted)warmed.delete(path);
-    throw error;
-  });
-  if (!["idle", "walk", "jog"].every(name => asset.animations.some(c => c.name === name))) {
-    asset.dispose(); throw Error("Incomplete street animation for " + id);
+  if(share){
+    const instance=await sharedSkin(id,path,signal);
+    if(instance)return instance;
   }
-  const root = asset.vrm.scene;
-  const clips = asset.animations;
-  // The skin is still in its rest pose here, which the Mixamo retarget needs.
-  const extra = await crowdClips(path, asset.vrm).catch(e => {console.warn("Crowd clips unavailable", e); return [];});
-  if(signal.aborted){asset.dispose();signal.throwIfAborted();}
-  mitten(asset.vrm);
-  return {root, vrm:asset.vrm, clips:[...clips, ...extra], dispose:asset.dispose, fists:fists(asset.vrm), bone:(name:string)=>asset.vrm.humanoid.getRawBoneNode(name as import("@pixiv/three-vrm").VRMHumanBoneName)};
+  const asset=await parseSkin(id,path,signal);
+  return {root:asset.vrm.scene,vrm:asset.vrm,clips:asset.clips,dispose:asset.dispose,seated:asset.seated,
+    fists:asset.fingers,bone:name=>asset.vrm.humanoid.getRawBoneNode(name as VRMHumanBoneName)};
 }
 
 /**
@@ -149,16 +283,27 @@ function fists(vrm: import("@pixiv/three-vrm").VRM) {
 }
 
 /** `face` asks for the skin whose face moves, where the person has one. */
-export async function loadStreetActor(id: string, signal: AbortSignal, face = false) {
-  const {root, vrm, clips, dispose, bone, fists: fingers = []} = await loadSkin(id,signal,face);
+export async function loadStreetActor(id: string, signal: AbortSignal, face = false, share = false) {
+  const {root, vrm, clips, dispose, bone, seated, fists: fingers = []} = await loadSkin(id,signal,face,share);
   const mixer = new T.AnimationMixer(root);
-  root.traverse(node => { if ((node as T.Mesh).isMesh) { node.castShadow = node.receiveShadow = true; node.frustumCulled = false; } });
+  const meshes:T.Mesh[]=[],owned:(()=>void)[]=[];
+  root.updateMatrixWorld(true);
+  const meshScale=new T.Vector3();
+  root.traverse(node => {
+    const mesh=node as T.SkinnedMesh;
+    if(!mesh.isMesh)return;
+    mesh.castShadow=!share;mesh.receiveShadow=true;mesh.frustumCulled=true;meshes.push(mesh);
+    if(!mesh.isSkinnedMesh)return;
+    if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere();
+    mesh.boundingSphere=mesh.geometry.boundingSphere!.clone();
+    mesh.getWorldScale(meshScale);
+    // A fixed loose bound covers gait, extended arms and the seated or fallen poses.
+    mesh.boundingSphere.radius+=1.1/Math.max(1e-6,Math.min(Math.abs(meshScale.x),Math.abs(meshScale.y),Math.abs(meshScale.z)));
+  });
+  let shadow=!share;
   function findClip(name:string){
     let clip=clips.find(c=>c.name===name);
-    if(!clip&&vrm&&isSeatedClip(name)){
-      clip=seatedClip(vrm,name);
-      clips.push(clip);
-    }
+    if(!clip&&seated&&isSeatedClip(name))clip=seated(name);
     return clip;
   }
   let held: T.Object3D | undefined;
@@ -177,6 +322,12 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
   return { root, id, bone,
     /** The VRM behind the skin, for its expressions and eyes; the story passenger has none. */
     vrm,
+    setShadows(on:boolean){
+      if(shadow===on)return;
+      shadow=on;
+      for(const mesh of meshes)mesh.castShadow=on;
+    },
+    onDispose(cleanup:()=>void){owned.push(cleanup);},
     /** Whether the skin has a clip of this name. */
     has: (name: string) => !!findClip(name),
     /** Whether its hands close: a skin with no finger joints at all only opens them, and so does not box. */
@@ -270,7 +421,11 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
       mixer.update(0);
     },
     update(dt: number) { mixer.update(dt); },
-    dispose() { held?.removeFromParent(); mixer.stopAllAction(); mixer.uncacheRoot(root); dispose(); },
+    dispose() {
+      held?.removeFromParent();mixer.stopAllAction();mixer.uncacheRoot(root);
+      for(const cleanup of owned.splice(0))cleanup();
+      dispose();
+    },
   };
 }
 

@@ -35,9 +35,6 @@ function makeParedao(world: StoryWorld) {
   const group = new T.Group();
   group.name = "Party laje · story cast";
   world.scene.add(group);
-  const key = new T.PointLight(0xffdaba, 35, 8, 2);
-  const keyAt = onRoof([3.4, 2.2, .6]);
-  key.position.set(keyAt.x, keyAt.y, keyAt.z);group.add(key);
   const cast: CastPerson[] = [];
   const put = (id: string, m: Mark, yaw: number, face = false) => {
     const p = new CastPerson(id, "story", group, cast.length * 4.3 + 7), at = onRoof(m);

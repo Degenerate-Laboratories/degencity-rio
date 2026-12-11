@@ -17,6 +17,9 @@ const sole=new T.MeshStandardMaterial({color:0x1c1a18,roughness:.85});
 const cloth=new T.MeshStandardMaterial({color:0x2b3d52,roughness:.92});
 const band=new T.CylinderGeometry(1,1,1,14,1,true),strap=new T.BoxGeometry(1,1,1);
 const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),mid=new T.Vector3(),dir=new T.Vector3(),up=new T.Vector3(0,1,0),q=new T.Quaternion();
+const start=new T.Vector3(),axis=new T.Vector3(),atElbow=new T.Vector3(),atHand=new T.Vector3(),bend=new T.Vector3(),joint=new T.Vector3();
+const boneDir=new T.Vector3(),goalDir=new T.Vector3(),boneTurn=new T.Quaternion(),boneWorld=new T.Quaternion(),parentWorld=new T.Quaternion();
+const spanFrom=new T.Vector3(),spanTo=new T.Vector3(),pad=new T.Vector3(),wrist=new T.Vector3(),neckAt=new T.Vector3();
 type Actor=NonNullable<CastPerson["actor"]>;
 
 /** Lays `mesh` (unit height along y) from `from` to `to` in world space, `r` wide, under the actor's root. */
@@ -32,43 +35,44 @@ const at=(o:T.Object3D,out=new T.Vector3())=>o.getWorldPosition(out);
 
 /** Turns `bone` so its child lies along `direction` (world). */
 function point(bone:T.Object3D,child:T.Object3D,direction:T.Vector3){
-  const from=at(child).sub(at(bone)).normalize();
-  const turn=new T.Quaternion().setFromUnitVectors(from,direction.clone().normalize()).multiply(bone.getWorldQuaternion(new T.Quaternion()));
-  bone.quaternion.copy(bone.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(turn));bone.updateWorldMatrix(false,true);
+  const from=at(child,boneDir).sub(at(bone,goalDir)).normalize();
+  const turn=boneTurn.setFromUnitVectors(from,goalDir.copy(direction).normalize()).multiply(bone.getWorldQuaternion(boneWorld));
+  bone.quaternion.copy(bone.parent!.getWorldQuaternion(parentWorld).invert().multiply(turn));bone.updateWorldMatrix(false,true);
 }
 /** Puts one hand on `target` (world), the elbow down and out, without stretching the arm. Absolute: safe every frame. */
 export function reach(actor:Actor,side:"left"|"right",target:T.Vector3){
   const arm=actor.bone(side+"UpperArm"),elbow=actor.bone(side+"LowerArm"),hand=actor.bone(side+"Hand"),other=actor.bone((side==="left"?"right":"left")+"UpperArm");
   if(!arm||!elbow||!hand)return;
-  const start=at(arm),axis=target.clone().sub(start);
-  const first=start.distanceTo(at(elbow)),second=at(elbow).distanceTo(at(hand));
+  at(arm,start);at(elbow,atElbow);at(hand,atHand);axis.copy(target).sub(start);
+  const first=start.distanceTo(atElbow),second=atElbow.distanceTo(atHand);
   const d=T.MathUtils.clamp(axis.length(),.001,first+second-.001);axis.normalize();
   const along=T.MathUtils.clamp((first*first+d*d-second*second)/(2*d),-first,first);
-  const bend=new T.Vector3(0,-1,0);
-  if(other)bend.addScaledVector(start.clone().sub(at(other)).normalize(),.6);
+  bend.set(0,-1,0);
+  if(other)bend.addScaledVector(joint.copy(start).sub(at(other,atHand)).normalize(),.6);
   bend.addScaledVector(axis,-bend.dot(axis)).normalize();
-  const joint=start.clone().addScaledVector(axis,along).addScaledVector(bend,Math.sqrt(Math.max(0,first*first-along*along)));
-  point(arm,elbow,joint.sub(start));
-  point(elbow,hand,start.addScaledVector(axis,d).sub(at(elbow)));
+  joint.copy(axis).multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,first*first-along*along)));
+  point(arm,elbow,joint);
+  point(elbow,hand,joint.copy(start).addScaledVector(axis,d).sub(at(elbow,atElbow)));
 }
 /** Leans the spine forward by `angle` (radians) over whatever the clip posed: one per figure, called each frame. Only
  *  the spine and chest, which the story's gaze leaves alone; the head goes down with a gaze target. */
 export function bower(){
   const names=["spine","chest"],base=names.map(()=>new T.Quaternion()),wrote=names.map(()=>new T.Quaternion());
+  const left=new T.Vector3(),right=new T.Vector3(),turn=new T.Quaternion(),world=new T.Quaternion(),parent=new T.Quaternion();
   let on:Actor|undefined;
   return (actor:Actor,angle:number)=>{
     const l=actor.bone("leftUpperArm"),r=actor.bone("rightUpperArm");
     if(!l||!r)return;
-    const left=at(l).sub(at(r)).normalize(),turn=new T.Quaternion();
-    names.forEach((name,i)=>{
-      const bone=actor.bone(name);if(!bone)return;
+    at(l,left).sub(at(r,right)).normalize();
+    for(let i=0;i<names.length;i++){
+      const bone=actor.bone(names[i]);if(!bone)continue;
       // The mixer leaves a bone alone while its clip holds it still: start from the clip's pose, not last frame's bow.
       if(on===actor&&bone.quaternion.equals(wrote[i]))bone.quaternion.copy(base[i]);else base[i].copy(bone.quaternion);
       turn.setFromAxisAngle(left,angle/names.length);
-      const world=bone.getWorldQuaternion(new T.Quaternion()).premultiply(turn);
-      bone.quaternion.copy(bone.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(world));
+      bone.getWorldQuaternion(world).premultiply(turn);
+      bone.quaternion.copy(bone.parent!.getWorldQuaternion(parent).invert().multiply(world));
       bone.updateWorldMatrix(false,true);wrote[i].copy(bone.quaternion);
-    });
+    }
     on=actor;
   };
 }
@@ -83,6 +87,8 @@ export function dressWound(p:CastPerson,kind:"shoulder"|"sling",wound:()=>boolea
       on=actor;
       parts=kind==="shoulder"?[new T.Mesh(band,gauze),new T.Mesh(strap,gauze)]:[new T.Mesh(band,cloth),new T.Mesh(strap,cloth),new T.Mesh(band,cloth)];
       for(const m of parts){m.castShadow=false;actor.root.add(m);}
+      const worn=parts;
+      actor.onDispose(()=>{for(const mesh of worn)mesh.removeFromParent();if(on===actor){on=undefined;parts=[];}});
     }
     const show=wound();
     for(const m of parts)m.visible=show;
@@ -92,15 +98,17 @@ export function dressWound(p:CastPerson,kind:"shoulder"|"sling",wound:()=>boolea
     const root=actor.root;
     if(kind==="shoulder"){
       // A band round the top of the arm and a pad over the shoulder, a little proud of the shirt.
-      const top=a.clone().lerp(b,.12),low=a.clone().lerp(b,.42);
-      span(root,parts[0],top,low,.068);
-      const pad=a.clone().lerp(b,.05);pad.y+=.035;
-      span(root,parts[1],pad.clone().addScaledVector(up,-.05),pad.addScaledVector(up,.05),.1,.12);
+      span(root,parts[0],spanFrom.copy(a).lerp(b,.12),spanTo.copy(a).lerp(b,.42),.068);
+      pad.copy(a).lerp(b,.05);pad.y+=.035;
+      span(root,parts[1],spanFrom.copy(pad).addScaledVector(up,-.05),spanTo.copy(pad).addScaledVector(up,.05),.1,.12);
     }else{
       // The cradle under the forearm, the strap from it up round the back of the neck.
-      const wrist=b.clone().lerp(c,.7),fore=b.clone().lerp(c,.1),cuff=[b.clone().lerp(c,.45),b.clone().lerp(c,.55)];
-      span(root,parts[0],fore,wrist,.075);
-      if(neck){neck.getWorldPosition(mid);const n=mid.clone();span(root,parts[1],wrist,n,.035,.012);span(root,parts[2],cuff[0],cuff[1],.085);}
+      wrist.copy(b).lerp(c,.7);
+      span(root,parts[0],spanFrom.copy(b).lerp(c,.1),wrist,.075);
+      if(neck){
+        span(root,parts[1],wrist,neck.getWorldPosition(neckAt),.035,.012);
+        span(root,parts[2],spanFrom.copy(b).lerp(c,.45),spanTo.copy(b).lerp(c,.55),.085);
+      }
     }
   };
 }
@@ -111,8 +119,7 @@ type Rest=(name:string)=>T.Vector3|undefined;
 /**
  * Takes part of a freshly loaded skin out of sight, once: every vertex `hide` picks (given its strongest bone's
  * humanoid name, if it has one, and where it sits as bound) is pulled onto the rest point it returns, weighted wholly
- * to that bone, so a picked patch skins to a single point inside the body. Each load parses its own mesh, so no
- * other figure on the same skin is touched.
+ * to that bone, so a picked patch skins to a single point inside the body. The edit belongs to this actor.
  */
 function collapse(actor:Actor,hide:(bone:string|undefined,v:T.Vector3,rest:Rest,forward:number)=>[T.Vector3,string]|undefined){
   actor.root.traverse(node=>{
@@ -120,13 +127,21 @@ function collapse(actor:Actor,hide:(bone:string|undefined,v:T.Vector3,rest:Rest,
     if(!mesh.isSkinnedMesh)return;
     // A copy of its own: the loaded skin may be shared with the same figure elsewhere, and a new geometry is what makes
     // the renderer upload the edit.
-    const {skeleton}=mesh,g=mesh.geometry.clone(),pos=g.attributes.position,index=g.attributes.skinIndex,weight=g.attributes.skinWeight;
-    const slot=new Map<T.Object3D,string>(),of=new Map<string,number>();
-    for(const name of humanoid){const bone=actor.bone(name);if(bone){slot.set(bone,name);of.set(name,skeleton.bones.indexOf(bone as T.Bone));}}
-    const rest:Rest=name=>{const i=of.get(name)??-1;return i<0?undefined:new T.Vector3().setFromMatrixPosition(skeleton.boneInverses[i].clone().invert());};
+    const {skeleton,geometry}=mesh,g=geometry.clone(),pos=g.attributes.position,index=g.attributes.skinIndex,weight=g.attributes.skinWeight;
+    const slot=new Map<T.Object3D,string>(),of=new Map<string,number>(),rests=new Map<string,T.Vector3>();
+    const inv=new T.Matrix4();
+    for(const name of humanoid){
+      const bone=actor.bone(name),i=bone?skeleton.bones.indexOf(bone as T.Bone):-1;
+      if(bone&&i>=0){
+        slot.set(bone,name);of.set(name,i);
+        rests.set(name,new T.Vector3().setFromMatrixPosition(inv.copy(skeleton.boneInverses[i]).invert()));
+      }
+    }
+    const rest:Rest=name=>rests.get(name);
     // Which way the skin faces as bound: toes ahead of the ankle.
     const foot=rest("leftFoot"),toes=rest("leftToes"),forward=foot&&toes&&Math.abs(toes.z-foot.z)>.01?Math.sign(toes.z-foot.z):1;
-    const v=new T.Vector3(),inv=mesh.bindMatrixInverse;
+    const v=new T.Vector3();
+    inv.copy(mesh.bindMatrix).invert();
     let changed=false;
     for(let i=0;i<pos.count;i++){
       let k=0;for(let m=1;m<4;m++)if(weight.getComponent(i,m)>weight.getComponent(i,k))k=m;
@@ -137,7 +152,10 @@ function collapse(actor:Actor,hide:(bone:string|undefined,v:T.Vector3,rest:Rest,
       for(let m=0;m<4;m++){index.setComponent(i,m,m?0:j);weight.setComponent(i,m,m?0:1);}
       changed=true;
     }
-    if(changed)mesh.geometry=g;
+    if(changed){
+      mesh.geometry=g;
+      actor.onDispose(()=>{mesh.geometry=geometry;g.dispose();});
+    }else g.dispose();
   });
 }
 
@@ -150,6 +168,7 @@ export function dressFabinho(p:CastPerson){
     before?.(actor,dt);
     if(on===actor)return;
     on=actor;
+    actor.onDispose(()=>{if(on===actor)on=undefined;});
     collapse(actor,(bone,v,rest)=>{
       for(const side of ["left","right"]){
         // The rag hangs below the left hand in the T-pose, on bones of its own; the hand and fingers lie flat at
@@ -166,6 +185,8 @@ export function dressFabinho(p:CastPerson){
 }
 /** A boot each side: the upper and sole on the foot bone, the shaft to mid-calf on the shin, fixed to the bones. */
 function boots(actor:Actor){
+  const fittings:T.Mesh[]=[];
+  actor.onDispose(()=>{for(const mesh of fittings){mesh.removeFromParent();mesh.geometry.dispose();}});
   const forward=new T.Vector3(0,0,1).applyQuaternion(actor.root.getWorldQuaternion(new T.Quaternion())).setY(0).normalize();
   for(const side of ["left","right"]){
     const shin=actor.bone(side+"LowerLeg"),foot=actor.bone(side+"Foot"),toes=actor.bone(side+"Toes"),knee=shin&&at(shin);
@@ -184,13 +205,13 @@ function boots(actor:Actor){
     shaft.position.copy(top).lerp(bottom,.5);shaft.quaternion.setFromUnitVectors(up,top.clone().sub(bottom).normalize());shaft.scale.set(1,top.distanceTo(bottom),1.12);
     const rim=new T.Mesh(new T.TorusGeometry(.061,.008,6,16).rotateX(Math.PI/2),sole);
     rim.position.copy(top);rim.quaternion.copy(shaft.quaternion);
-    for(const m of [upper,base])foot.attach(m);
+    for(const m of [upper,base]){foot.attach(m);fittings.push(m);}
     for(let i=0;i<4;i++){
       const chord=new T.Mesh(new T.BoxGeometry(.066,.006,.009),lace);
       chord.position.copy(ankle).addScaledVector(f,.025+i*.018).setY(ground+.095);
-      chord.quaternion.copy(look);chord.rotateY(i%2?.24:-.24);foot.attach(chord);
+      chord.quaternion.copy(look);chord.rotateY(i%2?.24:-.24);foot.attach(chord);fittings.push(chord);
     }
-    for(const m of [shaft,rim])shin.attach(m);
+    for(const m of [shaft,rim]){shin.attach(m);fittings.push(m);}
   }
 }
 
@@ -203,6 +224,7 @@ export function noWings(p:CastPerson){
     before?.(actor,dt);
     if(on===actor)return;
     on=actor;
+    actor.onDispose(()=>{if(on===actor)on=undefined;});
     // The wings are bound to the upper arms and the spine, well behind the back; arms in the T-pose lie at chest depth.
     // Bound to an upper arm, anything more than the arm's own thickness behind it or above it is feathers.
     collapse(actor,(bone,v,rest,forward)=>{

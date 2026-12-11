@@ -1,13 +1,13 @@
 // The baile dressing on the quadra (docs/GANG-ROUTE.md §3, §6 G6), on only when the route has the baile on: new
 // triangle bunting, a projector throwing a face onto the whitewashed end wall, the DJ's booth with its lit LED sign, the
-// LED speaker rig at the far end, a crowd on the court and three coloured lights. At dawn the same court is the end of
+// LED speaker rig at the far end, a crowd on the court and emissive fixtures. At dawn the same court is the end of
 // the night: the music off, the bunting half down, cans and cups on the slab, the crowd on the walls with phones out.
 // In the quadra's frame (gang-places.ts quadraFrame): local +x along the court to the white end wall, −z the road side
 // with the gate between x 1.5 and 6.5, +z the uphill wall with the crew's step.
 import * as T from "three/webgpu";
 import {CastPerson,sitLift} from "../client/cast-person";
 import type {Pose} from "../client/cast-person";
-import {VenueKit,random} from "../world/venue-kit";
+import {VenueKit,random,type VenueBatches} from "../world/venue-kit";
 import {solid,type GangSet} from "./gang-compound";
 import {frameMark,gangCompound,quadraFrame} from "./gang-places";
 import type {CampaignContext} from "./types";
@@ -17,7 +17,9 @@ import type {CampaignContext} from "./types";
 export const baileSkins=["bikini-copacabana","bikini-leme","bikini-barra","bikini-ipanema","bikini-arpoador","beach-altinha",
   "beach-volley","city-student","city-motoboy","local-biscoito","local-flanelinha","protester-drummer","protester-resident"];
 /** The face the projector throws on the end wall: a fictional MC in profile, magenta and cyan, the night's name under her. */
+let faceCanvas:HTMLCanvasElement|undefined;
 function projectedFace(){
+  if(faceCanvas)return new T.CanvasTexture(faceCanvas);
   const cv=document.createElement("canvas");cv.width=1024;cv.height=640;
   const g=cv.getContext("2d")!,rnd=random(2207);
   const bg=g.createLinearGradient(0,0,1024,640);bg.addColorStop(0,"#1a0626");bg.addColorStop(1,"#03202c");
@@ -38,10 +40,17 @@ function projectedFace(){
   g.strokeStyle="#ffd23f";g.lineWidth=9;g.beginPath();g.arc(452,350,38,0,Math.PI*2);g.stroke();
   g.fillStyle="rgba(255,255,255,.18)";g.beginPath();g.ellipse(530,290,40,26,-.4,0,Math.PI*2);g.fill();
   // Halftone over everything, the way a cheap projector throws it.
-  g.fillStyle="rgba(0,0,0,.28)";for(let y=0;y<640;y+=9)for(let x=(y/9)%2*4.5;x<1024;x+=9){g.beginPath();g.arc(x,y,1.6,0,Math.PI*2);g.fill();}
+  const tile=document.createElement("canvas");tile.width=9;tile.height=18;
+  const dots=tile.getContext("2d")!;
+  dots.fillStyle="rgba(0,0,0,.28)";
+  for(const [x,y] of [[0,0],[9,0],[4.5,9],[0,18],[9,18]]){
+    dots.beginPath();dots.arc(x,y,1.6,0,Math.PI*2);dots.fill();
+  }
+  g.fillStyle=g.createPattern(tile,"repeat")!;g.fillRect(0,0,cv.width,cv.height);
   g.font="900 82px Impact, 'Arial Black', sans-serif";g.textAlign="center";g.fillStyle="#ffd23f";
   g.fillText("BAILE DO MARIMBONDO",512,612);
-  const map=new T.CanvasTexture(cv);map.colorSpace=T.SRGBColorSpace;return map;
+  faceCanvas=cv;
+  return new T.CanvasTexture(cv);
 }
 function bunting(k:VenueKit,hw:number,down:boolean){
   const colours=[0xff3fa0,0x3fd0ff,0xffd23f,0x45d16a,0xffffff,0xff7a2f],rnd=random(5469);
@@ -70,8 +79,8 @@ export type Baile=GangSet&{
 type Spot=readonly [string,number,number,number,Pose,number?];
 
 /** The baile on the quadra. `night` dresses the party; `dawn` the morning after, for the batismo. */
-export function buildBaile(c:CampaignContext,mode:"night"|"dawn"):Baile{
-  const {w,d,y:base}=gangCompound.quadra,hw=w/2,hd=d/2,k=new VenueKit(),rnd=random(mode==="night"?2200:530);
+export function buildBaile(c:CampaignContext,mode:"night"|"dawn",batches:VenueBatches):Baile{
+  const {w,d,y:base}=gangCompound.quadra,hw=w/2,hd=d/2,k=new VenueKit(batches),rnd=random(mode==="night"?2200:530);
   const night=mode==="night";
   bunting(k,hw,!night);
   // The LED speaker rig at the far (south-east, −x) end: two stacks, LED strips down their faces.
@@ -103,26 +112,19 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn"):Baile{
   }
   k.block(9.5,-3.9,1.1,.45);
   const set=k.finish({x:quadraFrame.x,y:base,z:quadraFrame.z,yaw:quadraFrame.yaw});
-  const released:(()=>void)[]=[];
   // The projection on the end wall: an unlit picture so it reads as light thrown on paint.
   let projector:T.Mesh|undefined;
   if(night){
-    const map=projectedFace(),mat=new T.MeshBasicMaterial({map,toneMapped:false,transparent:true,opacity:.92});
-    projector=new T.Mesh(new T.PlaneGeometry(9.6,6),mat);
-    projector.position.set(hw-.02,3.4,0);projector.rotation.y=-Math.PI/2;set.group.add(projector);
-    released.push(()=>{map.dispose();mat.dispose();projector!.geometry.dispose();});
-  }
-  // Two coloured washes for the night; the grill and sign carry their own emissive surfaces.
-  if(night)for(const [colour,x,y,z,power] of [[0xff3fa0,bx,3,bz-1.5,60],[0x3fd0ff,-hw+3,3.5,0,70]] as const){
-    const l=new T.PointLight(colour,power,18,1.6);l.position.set(x,y,z);set.group.add(l);
+    const map=projectedFace();map.colorSpace=T.SRGBColorSpace;
+    const mat=new T.MeshBasicMaterial({map,toneMapped:false,transparent:true,opacity:.92});
+    projector=k.custom(new T.PlaneGeometry(9.6,6),mat,hw-.02,3.4,0);
+    projector.receiveShadow=false;projector.rotation.y=-Math.PI/2;
   }
   // The two floodlights on the uphill poles stay on through the batismo.
   const floods:T.Mesh[]=[];
   for(const fx of [-8,8]){
     const lens=new T.Mesh(new T.BoxGeometry(1.22,.38,.05),new T.MeshStandardMaterial({color:0xfff6d8,emissive:0xfff2c8,emissiveIntensity:night?1.2:2.4}));
     lens.position.set(fx,10.2,hd-1.95);set.group.add(lens);floods.push(lens);
-    if(!night){const wash=new T.PointLight(0xffecd0,210,24,1.6);wash.position.set(fx,9,hd-2.1);set.group.add(wash);}
-    released.push(()=>{lens.geometry.dispose();(lens.material as T.Material).dispose();});
   }
   const person=(id:string,x:number,z:number,yaw:number,pose:Pose,y=0,seed=0)=>{
     const p=new CastPerson(id,"campaign",c.scene,seed),at=frameMark(quadraFrame,x,z,"");
@@ -147,7 +149,7 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn"):Baile{
       if(x>0&&z<-2)continue;
       if(crowd.some(p=>{const a=frameMark(quadraFrame,x,z,"");return Math.hypot(p.root.position.x-a.x,p.root.position.z-a.z)<1.05;}))continue;
       const p=person(baileSkins[crowd.length%baileSkins.length],x,z,toward(x,z,hw,0)+(rnd()-.5)*1.6,"dance",0,300+crowd.length);
-      p.speed=.85+rnd()*.35;crowd.push(p);
+      p.speed=.85+rnd()*.35;p.crowdLod=true;crowd.push(p);
     }
   }else{
     // Morning: the last of the night on the walls and the step, phones out.
@@ -157,12 +159,13 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn"):Baile{
     for(let z=-hd+1.6;z<hd-2;z+=1.4)spots.push([-hw+2.4,z]);
     for(const [i,[x,z]] of spots.entries()){
       if(i%2&&crowd.length>24||crew.some(([,cx,cz])=>Math.hypot(cx-x,cz-z)<1.2))continue;
-      const p=person(baileSkins[i%baileSkins.length],x,z,toward(x,z,-1,0),i%3?"film":"idle",x>-hw+2.5&&z>hd-2?.5:0,500+i);crowd.push(p);
+      const p=person(baileSkins[i%baileSkins.length],x,z,toward(x,z,-1,0),i%3?"film":"idle",x>-hw+2.5&&z>hd-2?.5:0,500+i);
+      p.crowdLod=true;crowd.push(p);
     }
   }
   const [bruna,tiziu,neblina,thais,biel,neide,kaua]=crew.map(([id,x,z,yaw,pose,y],i)=>{const p=person(id,x,z,yaw,pose,y??0,700+i);p.forced=i<5;return p;});
   const colliders:(()=>void)[]=[];
   solid(c,quadraFrame,base,colliders,9.5,.44,-3.9,1.1,.88,.45);
   return {...set,colliders,cast:[...crowd,bruna,tiziu,neblina,thais,biel,neide,kaua],mode,crowd,projector,floods,
-    named:{bruna,tiziu,neblina,thais,biel,neide,kaua},release(){for(const r of released)r();}};
+    named:{bruna,tiziu,neblina,thais,biel,neide,kaua}};
 }

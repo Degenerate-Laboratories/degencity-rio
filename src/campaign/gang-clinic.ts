@@ -1,4 +1,4 @@
-import {BoxGeometry,Mesh,MeshStandardMaterial,PointLight,Vector3} from "three/webgpu";
+import {BoxGeometry,Mesh,MeshStandardMaterial,Vector3} from "three/webgpu";
 import {CastPerson} from "../client/cast-person";
 import {dressWound,reach} from "./gang-wounds";
 import {VenueKit} from "../world/venue-kit";
@@ -61,8 +61,6 @@ export function clinicWake(c:CampaignContext){
   k.box(0xfaf5db,0,2.53,0,.75,.04,.4,"light");
   k.label("HOSPITAL DO LEME",0,1.64,2.44,1.55,.27,"#174448","#fff",true).rotation.y=Math.PI;
   const room=k.finish({...frame,y});
-  const lamp=new PointLight(0xfff5df,24,6,2);
-  lamp.position.set(0,2.48,0);room.group.add(lamp);
   c.scene.add(room.group);
   const leo=new CastPerson("leo","campaign",room.group,403);
   leo.root.position.set(.39,.01,-.48);leo.root.rotation.y=Math.PI/2;

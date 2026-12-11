@@ -46,7 +46,7 @@ export function createHud(hooks: HudHooks) {
   Object.assign(surf.style,{position:"absolute",left:"50%",bottom:"19%",transform:"translateX(-50%)",background:"#101827dc",color:"white",padding:".55em .9em",borderRadius:".4em",pointerEvents:"none"});
   const meters=["Breath","Spotted","Hull"].map(label=>{
     const row=document.createElement("label"),bar=document.createElement("progress"),caption=document.createElement("span");
-    setUiText(caption,label);row.append(caption," ",bar);bar.max=100;surf.append(row);
+    setUiText(caption,label);row.append(caption," ",bar);row.hidden=true;row.style.display="none";bar.max=100;surf.append(row);
     return {row,bar};
   });
   $("hud").append(surf);
@@ -139,9 +139,17 @@ export function createHud(hooks: HudHooks) {
   return {
     toast,
     surf(breath?:number,spotted?:number,hull?:number){
-      const values=[breath,spotted,hull];
-      surf.hidden=values.every(value=>value===undefined);
-      meters.forEach(({row,bar},i)=>{row.hidden=values[i]===undefined;row.style.display=row.hidden?"none":"block";bar.value=values[i]??0;});
+      const hide=breath===undefined&&spotted===undefined&&hull===undefined;
+      if(surf.hidden!==hide)surf.hidden=hide;
+      for(let i=0;i<meters.length;i++){
+        const value=i===0?breath:i===1?spotted:hull;
+        const {row,bar}=meters[i],hidden=value===undefined;
+        if(row.hidden!==hidden){row.hidden=hidden;row.style.display=hidden?"none":"block";}
+        if(value!==undefined){
+          const percent=Math.max(0,Math.min(100,Math.round(value)));
+          if(bar.value!==percent)bar.value=percent;
+        }
+      }
     },
     /** Time slows while the wheel is open. */
     get slow() { return wheelOpen ? 0.25 : 1; },

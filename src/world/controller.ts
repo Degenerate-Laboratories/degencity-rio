@@ -377,11 +377,19 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   }
   sync(0);
 
+  const swim={
+    get swimming(){return swimming;},
+    get underwater(){return underwater;},
+    get breath(){return breath;},
+    get eye(){return swimEye;},
+    get speed(){return Math.hypot(footVX,footVZ);},
+    get heading(){return Math.atan2(footVX,footVZ);},
+    get vertical(){return footVY;},
+  };
   return {
     state,
     get boat(){return boat?.pose;},
-    get swim(){return {swimming,underwater,breath,eye:swimEye,
-      speed:Math.hypot(footVX,footVZ),heading:Math.atan2(footVX,footVZ),vertical:footVY};},
+    swim,
     helm(next:typeof boat){
       boat=next;boatAzimuth=0;boatElevation=.29;driving=crouched=false;keys.clear();accumulator=0;sync(0);
     },

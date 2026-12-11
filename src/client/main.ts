@@ -13,6 +13,7 @@ import {inBabilonia,settledBabilonia,underSurveyedRoof} from "../world/babilonia
 import {openingPassenger} from "../campaign/passenger";
 import {missingShotCast,recordCastWait} from "./shot-cast";
 import {createMissionCastLoader} from "./mission-cast-loader";
+import {registerOfflineCache} from "./offline-cache";
 import {crewAtVans} from "../campaign/rival-places";
 import {playCampaignVoice,muteCampaignVoice} from "../campaign/voice";
 import {lostTill,stageDoor} from "../campaign/duda-dispatch";
@@ -281,25 +282,25 @@ function showShotCover(visible:boolean){
 }
 function updateShotCover(){
   const closeOnly=!missionShot||!!missionShot.sceneryOnly;
-  const cast=(!closeOnly||missions&&!story?.quiet)?missingShotCast(scene,camera,closeOnly):[];
+  const cast=(!closeOnly||missions&&!story?.quiet)?missingShotCast(closeOnly):undefined;
   const preload=missionCastLoader.status, asset=missionShot?.asset?.()??"ready";
-  const castMissing=!!preload||cast.length>0, missing=castMissing||asset!=="ready";
+  const castMissing=!!preload||!!cast?.length, missing=castMissing||asset!=="ready";
   const audioOnly=!!missionShot?.audioOnly;
-  if(missionShot)missionShot.waiting=(cast.length>0||asset!=="ready")&&!audioOnly;
+  if(missionShot)missionShot.waiting=(!!cast?.length||asset!=="ready")&&!audioOnly;
   holdForCast(castMissing&&!audioOnly);
   showShotCover(missing);
 
-  if(cast.length&&!audioOnly&&castWaitingSince===undefined){
+  if(cast?.length&&!audioOnly&&castWaitingSince===undefined){
     castWaitingSince=performance.now();
     castWaitLabel=closeOnly?(save.campaign?.track??"campaign")+":arrival":"campaign:shot";
-  }else if((!cast.length||audioOnly)&&castWaitingSince!==undefined){
+  }else if((!cast?.length||audioOnly)&&castWaitingSince!==undefined){
     recordCastWait(castWaitLabel,castWaitingSince);castWaitingSince=undefined;
   }
-  const failed=cast.filter(person=>person.failedLoads>=castAttempts);
-  shotRetry.hidden=audioOnly||!failed.length&&preload!=="failed";
+  const failed=cast?.some(person=>person.failedLoads>=castAttempts);
+  shotRetry.hidden=audioOnly||!failed&&preload!=="failed";
   shotRetry.onclick=shotRetry.hidden?null:()=>{
     if(preload==="failed")missionCastLoader.retry();
-    for(const person of failed)retryCast(person);
+    if(cast)for(const person of cast)if(person.failedLoads>=castAttempts)retryCast(person);
     shotRetry.hidden=true;
   };
   continueShot.hidden=!missionShot||audioOnly||castMissing||asset!=="failed"&&performance.now()-missionShot.since<12_000;
@@ -398,7 +399,10 @@ function beginMissions(resuming=false){
     helm:boat=>controller.helm(boat),
     marinePursuit:(active,screened=false)=>{marinePursuit=active;marineScreened=screened;},
     boatObstacles:()=>harbour?.obstacles??[],
-    surfMeters:(spotted,hull)=>hudView.surf(controller.swim.underwater?controller.swim.breath/12*100:undefined,spotted,hull),
+    surfMeters:(spotted,hull)=>{
+      missionSurfMeters=true;
+      hudView.surf(controller.swim.underwater?controller.swim.breath/12*100:undefined,spotted,hull);
+    },
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
     seat:at=>{controller.seat(at);if(gun)gun.lowered=!!at;},
     hideTraffic:hide=>{traffic.group.visible=!hide;},
@@ -476,6 +480,7 @@ let gunSeenWait=0;
 let fpPhone:ReturnType<typeof createFpPhone>|undefined,wheelActions:{id:string;name:string;pick():void}[]|undefined;
 let honkWait=2,nearShout=0,aimWait=0,lastStars=0,cellRadar:{x:number;z:number;color:string;size?:number}[]=[];
 let prevCruise=false; // to toast when the C cruise/auto-pilot hold flips
+let missionSurfMeters=false,shownBreath:number|undefined;
 let graphics:ReturnType<typeof createGraphicsPanel>|undefined;
 let campaignPerformance:ReturnType<typeof createCampaignPerformance>;
 let traffic:ReturnType<typeof createTraffic>, ocean:Awaited<ReturnType<typeof createOcean>>,fauna:ReturnType<typeof createFauna>;
@@ -856,15 +861,17 @@ function scoreCue(){
   if(inCopacabana && lighting.clock.hour>=6 && lighting.clock.hour<18 && !venues?.rooms.inside(x,z))return "copa-day";
 }
 const yardFrameProbe=import.meta.env.DEV&&new URLSearchParams(location.search).has("yard-profile")
-  ? globalThis as typeof globalThis & {__yardFrame?:(time:number,cpu:number,draws:number,triangles:number)=>void}
+  ? globalThis as typeof globalThis & {__yardFrame?:(time:number,cpu:number,draws:number,triangles:number,info:typeof renderer.info)=>void}
   : undefined;
+let startOfflineWarm:(()=>void)|undefined;
 function renderCampaignFrame(dt:number,elapsed:number,time:number,frameStart:number,stage:CampaignPerformanceScene){
   const renderStart=campaignPerformance?.beforeRender(time,copaLab?"copa-lab":stage)??0;
   const labRenderStart=copaMetrics?performance.now():0;
   ocean.render(dt);
+  if(startOfflineWarm){startOfflineWarm();startOfflineWarm=undefined;}
   if(yardFrameProbe?.__yardFrame){
     const {drawCalls,triangles}=renderer.info.render;
-    yardFrameProbe.__yardFrame(time,performance.now()-frameStart,drawCalls,triangles);
+    yardFrameProbe.__yardFrame(time,performance.now()-frameStart,drawCalls,triangles,renderer.info);
   }
   campaignPerformance?.record(time,frameStart,renderStart,district,!!ocean.post);
   if(copaMetrics&&elapsed>0){
@@ -925,8 +932,10 @@ function frame(time: number) {
   fpPhone?.update(dt);gun?.fists.bandage(onFoot&&!missionShot&&!gun.held&&!!save.campaign?.flags.ridgeBandage);
   const swim=controller.swim;
   if(swim.underwater&&swim.breath===0&&!missionShot&&!castHolding&&!story?.quiet)heat?.hurt(dt*12);
-  if(save.campaign?.track!=="gang"||(save.campaign.steps.gang??0)<10||(save.campaign.steps.gang??0)>14)
-    hudView.surf(swim.underwater?swim.breath/12*100:undefined);
+  if(save.campaign?.track!=="gang"||(save.campaign.steps.gang??0)<10||(save.campaign.steps.gang??0)>14){
+    const breath=swim.underwater?Math.round(swim.breath/12*100):undefined;
+    if(missionSurfMeters||breath!==shownBreath){shownBreath=breath;missionSurfMeters=false;hudView.surf(breath);}
+  }
   gun?.update(dt,onFoot && !swim.underwater && (!swim.swimming||(gun&&arms[gun.held].weapon==="sidearm")) && !down && !story?.quiet && !missionShot && !castHolding && !missions?.sightseeing && !hudView.busy && !venues?.busy && !carShop.busy);
   if(player){
     const drive=!onFoot && !controller.boat && cityCar;
@@ -1644,12 +1653,7 @@ async function boot() {
   performance.mark("boot:loop");
   ready = true; canvas.dataset.ready="true";bootDone();
   if (requested) begin();
-  if (import.meta.env.PROD && "serviceWorker" in navigator) {
-    void navigator.serviceWorker.register(new URL("./sw.js",document.baseURI).href,{updateViaCache:"none"})
-      .then(() => navigator.serviceWorker.ready)
-      .then(() => { setUiText(el("offline"), "This world is available offline on this device."); })
-      .catch(() => { setUiText(el("offline"), "Local browser caching is unavailable."); });
-  }
+  startOfflineWarm=registerOfflineCache(message=>setUiText(el("offline"),message));
 }
 void chooseGraphics().then(boot).catch(error => {
   reportCampaignBoot("boot-error",canvas.dataset.renderer);
@@ -1660,6 +1664,7 @@ void chooseGraphics().then(boot).catch(error => {
 window.addEventListener("pagehide",e => {
   if (ready && started && !loading) store();
   if (e.persisted) return;
+  missionCastLoader.dispose();
   encounters.clear();story?.dispose();missions?.dispose();pillion?.clear();
   streetLights?.dispose();powerLines?.dispose();
   void renderer?.setAnimationLoop(null); flight?.dispose();controller?.dispose(); traffic?.dispose(); fauna?.dispose(); forest?.dispose(); beachSurface?.dispose(); waterfront?.dispose(); harbour?.dispose(); publicWalkers?.dispose(); beachPeople?.dispose(); speedRush?.dispose(); raceVenues?.dispose(); venues?.dispose(); ocean?.dispose(); details?.dispose(); regional?.dispose();

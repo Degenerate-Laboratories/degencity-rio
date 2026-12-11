@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'gang-route-frame-time-pass', date: '2026-12-11', status: 'draft', order: 44, topic: 'Performance',
+    title: 'Fewer stalls on Neblina’s route',
+    hook: 'The Tabajaras sets stream one at a time, and the far end of the dance floor uses the crowd batch.',
+    stack: ['Three.js', 'TypeScript', 'Service Worker'],
+    broke: ['The review found sustained slow frames in the yard and sharp stalls at the gate, drive and bucket. Runtime lights changed the shader light count and scene entry pulled in whole squads of models.'],
+    how: ['Nearby sets share draw batches and named scene actors take priority for full rigs. The climb went from 51 compound instance batches to 12 in the local scene graph check. Later cast and the rest of the offline package load during idle time. The checks verified the night-to-dawn scene change, shared rig resources and recovery from an interrupted cache download. Browser frame-time and heap comparisons are pending.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'convoy-hit-reactions', date: '2026-12-11', status: 'draft', order: 43, topic: 'Campaign',
     title: 'The Corujas go down on the climb',
     hook: 'Riders come off their bikes and launcher crews tumble from the lajes.',

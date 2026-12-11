@@ -43,7 +43,7 @@ const lunge=spot([3.75,0,1.95]);
 
 type Cast={neblina:CastPerson;thais:CastPerson;tiziu:CastPerson;bruna:CastPerson;biel:CastPerson;fabinho:CastPerson};
 type Who="fabinho"|"tiziu"|"biel"|"neblina";
-type Window={cast:Cast;gun:T.Object3D;tiziuGun:T.Object3D;bielGun:T.Object3D;props:T.Object3D[];t:number;ready:number;started:boolean;
+type Window={cast:Cast;gun:T.Object3D;tiziuGun:T.Object3D;bielGun:T.Object3D;props:T.Mesh[];t:number;ready:number;started:boolean;
   walk:number;hand:number;outcome?:Outcome|"wrong";at:number;sat:number;queue:{at:number;run:()=>void}[];leg:number;along:number;
   hands:Record<Who,Hands>;tiziuUp:boolean};
 
@@ -61,7 +61,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
   function figure(c:CampaignContext,id:string,m:Mark,yaw:number,seed:number){
     // "coruja" so a round at the table costs no heat; no carbine left on the laje when one goes down.
     const p=new CastPerson(id,"coruja",c.scene,seed),at=spot(m);
-    p.root.position.set(at.x,at.y,at.z);p.root.rotation.y=yaw;p.forced=true;p.noDrop=true;return p;
+    p.root.position.set(at.x,at.y,at.z);p.root.rotation.y=yaw;p.sceneCast=true;p.noDrop=true;return p;
   }
   function open(c:CampaignContext){
     close();
@@ -92,7 +92,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
     const k=spot([2.15,.8,1.1]);can.position.set(k.x,k.y,k.z);c.scene.add(can);
     // Fabinho walks off at his own pace and waits a beat behind the chair, so the moment cannot be learned by count.
     const walk=3.4+Math.random()*1.3,wait=.5+Math.random()*1.6;
-    table={cast,gun,tiziuGun,bielGun,props:[clippers,gun,tiziuGun,bielGun,bucket,can],t:0,ready:0,started:false,walk,hand:1.2+walk+wait,at:0,sat:-9,queue:[],leg:0,along:0,
+    table={cast,gun,tiziuGun,bielGun,props:[clippers,bucket,can],t:0,ready:0,started:false,walk,hand:1.2+walk+wait,at:0,sat:-9,queue:[],leg:0,along:0,
       hands:handsOf,tiziuUp:false};
     if(!c.armory?.owns("sidearm"))c.arm?.();
     if(!c.armory?.firearm)c.armory?.grant("sidearm");
@@ -103,7 +103,16 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
   function close(){
     if(!table)return;
     for(const p of Object.values(table.cast))p.dispose();
-    for(const o of table.props){o.removeFromParent();o.traverse(x=>(x as T.Mesh).geometry?.dispose());}
+    for(const gun of [table.gun,table.tiziuGun,table.bielGun])gun.removeFromParent();
+    for(const prop of table.props){
+      prop.removeFromParent();
+      prop.traverse(node=>{
+        const mesh=node as T.Mesh;
+        if(!mesh.isMesh)return;
+        mesh.geometry.dispose();
+        for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material])material.dispose();
+      });
+    }
     table=undefined;
   }
   /** Where a round leaves: the drawn pistol's muzzle end, or chest high in front of the figure. */

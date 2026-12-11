@@ -12,7 +12,13 @@ function read():Slot[]{
   try{const v:unknown=JSON.parse(localStorage.getItem(KEY)??"[]");return Array.isArray(v)?v.filter((s):s is Slot=>!!s&&typeof s.id==="string"&&typeof s.data==="object"):[];}
   catch{return [];}
 }
-function write(slots:Slot[]){try{localStorage.setItem(KEY,JSON.stringify(slots));return true;}catch{return false;}}
+function write(slots:Slot[]){
+  try{
+    const json=JSON.stringify(slots);
+    if(localStorage.getItem(KEY)!==json)localStorage.setItem(KEY,json);
+    return true;
+  }catch{return false;}
+}
 
 /** Copies the running save into a new slot, newest first; past twelve the oldest goes. False if storage refused it. */
 export function saveSlot(name:string,data:object){
@@ -23,8 +29,11 @@ export function saveSlot(name:string,data:object){
 
 /** Before a decision: a slot labelled Auto, newest first, the last five kept, apart from the player's own twelve. */
 export function autoSaveSlot(name:string,data:object){
-  const slots=read(),autos=slots.filter(s=>s.auto&&!s.completed).slice(0,AUTO-1);
-  return write([{id:"auto-"+Math.random().toString(36).slice(2,10),name:"Auto · "+name,when:Date.now(),data,auto:true},...autos,...slots.filter(s=>!s.auto||s.completed)]);
+  const slots=read(),label="Auto · "+name;
+  const last=slots.find(slot=>slot.auto&&!slot.completed);
+  if(last?.name===label&&JSON.stringify(last.data)===JSON.stringify(data))return true;
+  const autos=slots.filter(s=>s.auto&&!s.completed).slice(0,AUTO-1);
+  return write([{id:"auto-"+Math.random().toString(36).slice(2,10),name:label,when:Date.now(),data,auto:true},...autos,...slots.filter(s=>!s.auto||s.completed)]);
 }
 
 export function lockCompletedSave(id:string, data:object){
