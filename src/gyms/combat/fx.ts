@@ -65,6 +65,8 @@ export class Effects {
   private readonly brass: THREE.InstancedMesh;
   private readonly magazine: THREE.Mesh;
   private readonly flashes: { sprite: THREE.Sprite; light: THREE.PointLight; life: number; power: number }[];
+  private readonly worldFlashes: { sprite: THREE.Sprite; life: number }[];
+  private nextFlash = 0;
   private readonly fall: number[] = [];
   private nextPuff = 0; private nextChip = 0; private nextSpark = 0; private nextMark = 0; private nextStreak = 0;
 
@@ -101,6 +103,13 @@ export class Effects {
       scene.add(mesh);
       this.streaks.push({ mesh, from: new THREE.Vector3(), dir: new THREE.Vector3(), reach: 0, travelled: 0 });
     }
+    const flashInk = new THREE.SpriteMaterial({ map: flare, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    this.worldFlashes = Array.from({ length: 4 }, () => {
+      const sprite = new THREE.Sprite(flashInk);
+      sprite.scale.setScalar(0.67); sprite.visible = false;
+      scene.add(sprite);
+      return { sprite, life: 0 };
+    });
     // Flash 0 rides the first-person rig, 1 the opponent's pistol and 2 the player's own body in the shoulder view.
     this.flashes = [lights[0], lights[1], lights[0]].map(light => {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: flare, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false }));
@@ -123,6 +132,13 @@ export class Effects {
     flash.sprite.material.rotation = Math.random() * Math.PI * 2;
     flash.light.position.copy(at);
     flash.light.intensity = power;
+  }
+
+  worldFlash(at: V3) {
+    const flash = this.worldFlashes[this.nextFlash++ % this.worldFlashes.length];
+    flash.sprite.position.set(at.x, at.y, at.z);
+    flash.sprite.visible = true;
+    flash.life = 0.06;
   }
 
   tracer(from: V3, to: V3, strong: boolean) {
@@ -190,10 +206,14 @@ export class Effects {
     for (const puff of this.puffs) { puff.life = 0; puff.sprite.visible = false; }
     for (const chip of [...this.chips, ...this.sparks]) if (chip) chip.life = 0;
     for (const streak of this.streaks) streak.mesh.visible = false;
+    for (const flash of this.worldFlashes) { flash.life = 0; flash.sprite.visible = false; }
     this.fall.length = 0;
   }
 
   update(dt: number, sim: CombatSim, alpha: number) {
+    for (const flash of this.worldFlashes) {
+      if (flash.life > 0 && (flash.life -= dt) <= 0) flash.sprite.visible = false;
+    }
     for (const flash of this.flashes) {
       if (flash.life <= 0) continue;
       flash.life -= dt;

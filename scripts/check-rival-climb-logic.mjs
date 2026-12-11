@@ -11,7 +11,12 @@ const result=await build({
     resolveId(id){if(id==="virtual:climb-logic")return "\0"+id;},
     load(id){
       if(id==="\0virtual:climb-logic")return `
-        export {climbTuning,roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery,seedRivalRecovery} from "/src/campaign/rival-climb.ts";
+        export {climbTuning,roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery,seedRivalRecovery,carryYardProgress} from "/src/campaign/rival-climb.ts";
+        export {rivalAssault} from "/src/campaign/rival-assault.ts";
+        export {crewNav} from "/src/campaign/crew-nav.ts";
+        export {mark,ridge} from "/src/campaign/coruja-set.ts";
+        export {compoundObjective} from "/src/campaign/compound.ts";
+        export {Scene} from "three/webgpu";
         export {prepareGangFinale,G9} from "/src/campaign/gang-finale.ts";
         export {raidEntryClear,raidPacing} from "/src/campaign/raid-combat.ts";
         export {assaultTuning} from "/src/campaign/coruja-crew.ts";
@@ -89,18 +94,20 @@ const gang={...freshCampaign(),opening:"routes",track:"gang",minutes:1968,
   flags:{gangConvoy:true,gangAlly:true,gangShoulder:true},steps:{gang:23,raidTank:72}};
 logic.prepareGangFinale(gang);
 assert.equal(gang.steps.gang,logic.G9.assault);
+assert.equal(gang.steps.rivalCorujas,12);
 assert.equal(gang.steps.raidTank,72);
 assert.ok(gang.flags.gangAlly&&gang.flags.gangShoulder&&gang.flags.ridgeCommitted&&gang.flags.rivalAssault);
 seedRivalRecovery(gang,kit,900,marks[3]);
 gang.flags.ridgeEast=gang.flags.farofaFree=true;
-gang.steps.rivalCorujas=48;
+gang.steps.rivalCorujas=8;
 saveRivalRecovery(gang,kit,800,marks[3]);
 const gangCopy=readCampaign(JSON.parse(JSON.stringify(gang)));
 assert.equal(gangCopy.rivalRecovery.foot.campaign.minutes,1968);
 assert.equal(gangCopy.rivalRecovery.foot.campaign.flags.rivalClimbing,undefined);
 assert.equal(gangCopy.rivalRecovery.foot.campaign.flags.farofaFree,undefined);
 assert.equal(gangCopy.rivalRecovery.last.campaign.flags.farofaFree,true);
-assert.equal(gangCopy.rivalRecovery.last.campaign.steps.rivalCorujas,48);
+assert.equal(gangCopy.rivalRecovery.last.campaign.steps.rivalCorujas,8);
+assert.equal(logic.carryYardProgress(gangCopy,gangCopy.rivalRecovery.foot).campaign.steps.rivalCorujas,8);
 assert.equal(gangCopy.notes["Aurélio’s Copa errands"],undefined);
 state.track="police";state.steps.rivalResidents=0;residentDown(ctx,at);assert.equal(state.steps.rivalResidents,0);
 console.log(`rival climb logic ok · ${top.toFixed(1)} m road · ${(path.length-top).toFixed(1)} m lane · ${sites.length} sites · climb and compound recovery · five-resident limit`);
@@ -118,3 +125,81 @@ assert.equal(logic.climbTuning.openingAim,1);
 assert.equal(logic.assaultTuning({track:"gang"}).openingAim,1);
 assert.equal(logic.assaultTuning({track:"rival"}).alive,12);
 console.log("raid entry logic ok · 25 m, view and cover checks · opening shooter caps");
+
+// Run the actual yard state machine with a flat walk grid and a minimal HUD. No rig loads:
+// a missing or slow model must never hold the wave ledger open.
+const outputs=[];
+class TextNode{constructor(text){this.textContent=text;}}
+globalThis.Text=TextNode;
+globalThis.document={
+  getElementById:()=>({append(){}}),body:{append(){}},
+  createElement(){const output={append(){},remove(){},hidden:false,textContent:""};outputs.push(output);return output;},
+};
+const {ridge,mark}=logic;
+const posts=["bell","hut","cars","yard","hall","safe"].map((name,i)=>({
+  ...mark(-16+i*2.2,10,name),key:"ridge-"+name,skin:"coruja-rider",yaw:0,
+}));
+function yardSim(track){
+  let state={...freshCampaign(),opening:"routes",track,flags:{rivalAssault:true,ridgeEast:true,farofaFree:true},steps:{}};
+  if(track==="gang")logic.prepareGangFinale(state);
+  Object.assign(state.flags,{ridgeEast:true,farofaFree:true});
+  const nav=logic.crewNav(ridge,()=>0,()=>false),player={...mark(20,9,"Yard"),mode:"foot",heading:-Math.PI/2};
+  for(let i=0;!nav.grid&&i<250;i++)nav.tick(1);
+  assert.ok(nav.grid,"yard grid built");
+  let shots=0,n=0,peak=0;
+  const deployed=new Set();
+  const ctx={get state(){return state;},scene:new logic.Scene(),player,ground:()=>0,raidInView:()=>true,save(){},incoming(){shots++;}};
+  let fight=logic.rivalAssault(ctx,nav,posts);
+  function tick(){
+    nav.tick(1);fight.update(1/60,true,true);
+    peak=Math.max(peak,fight.live.size);n++;
+    let aimed=0;
+    for(const guard of fight.live.keys()){
+      deployed.add(guard.post.key);
+      if(guard.aimToken>0)aimed++;
+    }
+    assert.ok(aimed<=fight.aimLimit);
+
+  }
+  function until(test,frames=4200){
+    for(let i=0;i<frames&&!test();i++)tick();
+    assert.ok(test(),`${track} stalled at ${fight.left} left, ${fight.live.size} active, ${fight.waves} waves`);
+  }
+  assert.equal(fight.left,track==="gang"?12:70);
+  for(let i=0;i<8*60-1;i++)tick();
+  assert.equal(shots,0,"opening approach has no incoming shots");
+  until(()=>fight.live.size===(track==="gang"?6:posts.length));
+  let expected=fight.left,restored=false;
+  const ids=new Set();
+  while(expected>0){
+    until(()=>fight.live.size>0);
+    const g=fight.live.keys().next().value;
+    assert.ok(!ids.has(g.post.key),"a defeated defender cannot be issued again");
+    ids.add(g.post.key);g.p.health=0;fight.castHit(g.p);
+    tick();
+    assert.equal(fight.left,--expected);
+    assert.ok(outputs.some(output=>output.textContent==="Corujas left: "+expected));
+    if(!restored&&fight.waves>0){
+      const snapshot=logic.carryYardProgress(state,{campaign:{...state,steps:{...state.steps,rivalCorujas:70}},cash:0,kit:[]});
+      assert.equal(snapshot.campaign.steps.rivalCorujas,expected);
+      fight.dispose();state=readCampaign(JSON.parse(JSON.stringify(snapshot.campaign)));
+      fight=logic.rivalAssault(ctx,nav,posts);restored=true;
+      assert.equal(fight.left,expected,"save and retry preserve the current ledger");
+    }
+  }
+  const waves=fight.waves;
+  for(let i=0;i<900;i++)tick();
+  assert.equal(fight.live.size,0);
+  assert.equal(fight.reserve,0);
+  assert.equal(deployed.size,track==="gang"?12:70,"all ledger entries were fielded");
+  assert.equal(fight.waves,waves,"cleared yard stays clear");
+  if(track==="gang"){
+    assert.equal(waves,2);
+    assert.equal(peak,6);
+    assert.equal(logic.compoundObjective(ctx),undefined,"the bedroom handoff opens after the last defender");
+  }else assert.ok(peak<=12);
+  fight.dispose();
+  console.log(`${track} yard ledger ok · ${deployed.size} unique defenders · peak ${peak} · ${n} simulation frames · ${nav.stats.sightRays} sight rays`);
+}
+yardSim("gang");
+yardSim("rival");

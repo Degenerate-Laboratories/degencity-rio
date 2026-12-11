@@ -11,7 +11,7 @@ import {barricade,burntCar,raidLauncher,raidRocket} from "./raid-art";
 import {rivalTuning} from "./coruja-crew";
 import {raidEffects} from "./raid-fx";
 import {warRoute} from "./war-route";
-import type {CampaignContext,CampaignState,MissionAction,Point3,WeaponKit} from "./types";
+import type {CampaignContext,CampaignState,MissionAction,Point3,RivalRecovery,WeaponKit} from "./types";
 
 export const climbTuning={
   gap:23,corner:.5,cornerBuffer:7,guideGap:14,reachMark:4,
@@ -122,7 +122,7 @@ export function resetRivalClimb(s:CampaignState){
   for(const key of ["ridgeEast","ridgeFront","gateCrushed","ridgeCommitted","ridgeCaptured","ridgeNoiseOff","ridgeSafe",
     "gondolaChase","gondolaDone","rivalAssault","rivalAlarm","luanaFree","farofaFree","poolPhotoTaken","tomeKey","poolScene"])
     delete s.flags[key];
-  for(const key of Object.keys(s.steps))if(/^(morro:|ridge-|safeSeconds|poolOutcome|rivalClimb|rivalCompoundStop|rivalRetry)/.test(key))delete s.steps[key];
+  for(const key of Object.keys(s.steps))if(/^(morro:|ridge-|safeSeconds|poolOutcome|rivalClimb|rivalCompoundStop|rivalRetry|rivalYardWaves|rivalWavePending|rivalReliefSerial)/.test(key))delete s.steps[key];
   delete s.rivalPeople;delete s.rivalGuards;
   Object.assign(s.steps,{rival:9,rivalResidents:0,rivalCorujas:rivalTuning.crew,rivalPosts:0});
   s.flags.rivalClimbing=true;
@@ -138,6 +138,17 @@ export function seedRivalRecovery(s:CampaignState,kit:WeaponKit,cash:number,last
   const stop=s.steps.rivalClimbStop??0;
   if(s.flags.rivalClimbing&&stop)s.steps.rivalClimbGuide=guides.indexOf(stops[stop])+1;
   saveRivalRecovery(s,kit,cash,last);
+}
+
+/** Keep confirmed yard casualties when a checkpoint restores the player and their kit. */
+export function carryYardProgress(current:CampaignState,checkpoint:RivalRecovery):RivalRecovery{
+  if(!current.flags.rivalAssault||current.steps.rivalCorujas===undefined)return checkpoint;
+  const campaign=structuredClone(checkpoint.campaign);
+  for(const key of ["rivalCorujas","rivalPosts","rivalYardWaves","rivalWavePending","rivalReliefSerial"]){
+    if(current.steps[key]!==undefined)campaign.steps[key]=current.steps[key];
+  }
+  campaign.rivalGuards=current.rivalGuards?.map(guard=>({...guard}));
+  return {...checkpoint,campaign};
 }
 
 export function residentDown(ctx:CampaignContext,at:Point3){
@@ -493,7 +504,7 @@ export function rivalClimb(c:CampaignContext){
   }
   function update(dt:number){
     if(!active()||queued())return;
-    opening??=raidOpening("Aurélio’s crew");
+    opening??=raidOpening("Aurélio’s crew",20);
     opening.update(dt);
     clock+=dt;fx??=raidEffects(c.scene);
     const m=lastPosition=progress(),player=playerAim();

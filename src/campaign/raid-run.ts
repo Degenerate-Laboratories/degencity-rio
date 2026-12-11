@@ -102,7 +102,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
       let door=at;
       for(let k=1;roof===undefined&&k<=7;k+=.5){const x=at.x+ox/o*k,z=at.z+oz/o*k;if(blocked(x,z,.35))break;door={x,z};}
       p.root.position.set(door.x,roof??ctx.ground(door.x,door.z),door.z);p.root.visible=false;p.gesture="rifleAim";
-      const marker=raidFighter(p,"enemy",2.7);p.preload=true;
+      const marker=raidFighter(p,"enemy",2.7);p.preload=true;p.raidFallback=!!options;
       let tube:Model|undefined;
       if(rpg){tube=raidLauncher();p.raidArt!.add(tube.root);}
       else holdCarbine(p);
@@ -298,7 +298,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
     clock+=dt;
     const fighting=m<path.gate-10;
     live=launchers=rifles=0;
-    if(dt&&m>=t.firstContact-(options?12:35)&&m<path.gate-45)opening??=raidOpening(options?"Marimbondos":"Police");
+    if(dt&&m>=t.firstContact-(options?12:35)&&m<path.gate-45)opening??=raidOpening(options?"Marimbondos":"Police",options?20:7);
     opening?.update(dt);
     for(const site of sites){
       const ahead=site.m-m;
@@ -319,8 +319,9 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
         if(!p.root.visible){
           g.out-=dt;
           // Stage the roadblock well before the stopping point, while its approach is still hidden.
-          if(!dt||ahead<-10||g.out>0||clock<nextArrival||!p.actor)continue;
-          if(!raidEntryClear(ctx,eye,at)){
+          if(!dt||ahead<-10||g.out>0||clock<nextArrival||!p.actor&&!site.roadblock)continue;
+          const distantRoadblock=site.roadblock&&Math.hypot(at.x-eye.x,at.y-eye.y,at.z-eye.z)>=raidPacing.distance;
+          if(!distantRoadblock&&!raidEntryClear(ctx,eye,at)){
             if(!site.roadblock)continue;
             const entries=[beside(site.m+5,-1,8),beside(site.m+5,1,8),path.at(m-55)];
             const entry=entries.find(q=>q&&!blocked(q.x,q.z)&&raidEntryClear(ctx,eye,{...q,y:ctx.ground(q.x,q.z)}));
@@ -330,7 +331,8 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
           revealRaidCast(p,eye);nextArrival=clock+raidPacing.arrivalGap;
         }
         const range=Math.hypot(eye.x-at.x,eye.y-at.y,eye.z-at.z);
-        g.marker.visible=engaged;g.marker.scale.setScalar(Math.min(2.8,Math.max(1,range/38)));
+        g.marker.visible=engaged;
+        g.marker.scale.setScalar(Math.min(2.8,Math.max(1,range/26)));
         if(!engaged){g.aiming=0;p.pose="cover";p.gesture=undefined;continue;}
         live++;if(g.rpg)launchers++;
         if(g.moving){

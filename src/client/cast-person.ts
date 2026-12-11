@@ -141,6 +141,12 @@ export class CastPerson {
   raidDetail=false;
   raidArt?:T.Group;
   raidSide?:"ally"|"enemy";
+  raidMarker?:T.Object3D;
+  detachRaidBand?:()=>void;
+  raidFallback=false;
+  nextRaidPose=0;
+  lastRaidPose=0;
+  raidShadows?:boolean;
   /** A world heading (atan2 x, z) a body with no ragdoll falls toward when it goes down; left out, it falls back. */
   fallToward?:number;
   fall=0;
@@ -152,8 +158,11 @@ export class CastPerson {
     this.root.name="Rio "+kind+" · "+id;
     parent.add(this.root);people.add(this);
   }
+  releaseActor(){
+    this.detachRaidBand?.();this.actor?.dispose();this.actor=undefined;this.raidShadows=undefined;
+  }
   dispose(){
-    this.pending?.abort();this.injury?.dispose();this.actor?.dispose();
+    this.pending?.abort();this.injury?.dispose();this.releaseActor();
     this.releasePed?.();if(this.ped)this.ped.makeRagdoll=undefined;
     this.root.removeFromParent();people.delete(this);
   }
@@ -198,7 +207,7 @@ export async function createCastRenderer(scene:T.Scene){
         distance.set(person,d);
         const story=person.kind==="story"||person.kind==="story passenger";
         const framed=cinematic&&campaignShotCast.has(person.kind)&&d<65**2&&view.intersectsSphere(body.set(p.copy(person.position).addScaledVector(axisY,.85),1.5));
-        if(person.raidDetail&&d<58**2)stagedCast.push({person,priority:1});
+        if(person.raidDetail&&d<46**2)stagedCast.push({person,priority:1});
         if(!person.hideBody&&(story||framed||needsCloseMissionRig(person)&&d<=nearCastSquared))stagedCast.push({person,priority:framed?0:1});
         // Close bodies keep their rigs independently of the distance budget.
         if(d>nearCastSquared&&d<castDetail.range**2&&!person.hideBody)nearby.push({person,d:person.ped?.mood?d*.25:d});
@@ -220,7 +229,7 @@ export async function createCastRenderer(scene:T.Scene){
           if(abort.signal.aborted||person.renderSkin!==skin){actor.dispose();return;}
           if(person.kind==="officer")actor.hold(createWeaponArt("carbine"));
           retryCast(person);
-          person.actor?.dispose();person.actor=actor;scene.add(actor.root);actor.root.visible=false;
+          person.releaseActor();person.actor=actor;person.nextRaidPose=clock;person.lastRaidPose=clock;scene.add(actor.root);actor.root.visible=false;
         }).catch(error=>{
           if(abort.signal.aborted)return;
           person.failedLoads++;
@@ -240,12 +249,12 @@ export async function createCastRenderer(scene:T.Scene){
       for(const person of people){
         const detailed=staged.has(person)||street.has(person);
         if(!detailed && !person.forced){
-          person.pending?.abort();person.actor?.dispose();person.actor=undefined;
+          person.pending?.abort();if(person.actor)person.releaseActor();
         }
         const pose=person.pose,wet=isWaterPose(pose),skin=person.renderSkin;
         const loaded=person.actor;
         const actor=loaded?.id===skin&&(!wet||loaded.has(pose))?loaded:undefined;
-        const detailedOnly=person.raidDetail&&(distance.get(person)??Infinity)<45**2;
+        const detailedOnly=person.raidDetail&&!person.raidFallback&&(distance.get(person)??Infinity)<45**2;
         if(detailedOnly&&!actor)person.visible=false;
         if(person.raidArt)person.raidArt.visible=person.visible;
         if(loaded)loaded.root.visible=!!actor&&person.visible&&!person.hideBody;
@@ -254,36 +263,45 @@ export async function createCastRenderer(scene:T.Scene){
         const phase=clock*person.speed+person.phase;
         const d=distance.get(person)!;
         const close=d<=nearCastSquared;
+        if(person.raidMarker?.visible)person.raidMarker.scale.setScalar(Math.max(1,Math.min(2.6,Math.sqrt(d)/26)));
         if(wet&&person.waterSurface!==undefined&&person.health>0&&!person.hideBody&&d<105**2){
           const {x,z}=person.position;
           ripples.add(x,person.waterSurface,z,person.root.rotation.y,pose,person.waterTime);
         }
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
+          const farRaid=person.raidDetail&&d>30**2&&!cinematic;
+          if(person.raidDetail&&person.raidShadows!==!farRaid){
+            person.raidShadows=!farRaid;
+            actor.root.traverse(o=>{if((o as T.Mesh).isMesh)o.castShadow=!farRaid;});
+          }
+          if(farRaid&&clock+1e-6<person.nextRaidPose)continue;
+          const poseDt=farRaid?Math.min(.1,clock-person.lastRaidPose):dt;
+          person.lastRaidPose=clock;person.nextRaidPose=clock+1/15;
           const clip=wet?pose:clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
           if(wet){
             const time=pose==="waterDive"?Math.min(person.waterTime,swimDuration.waterDive-.001):person.waterTime;
             actor.poseAt(clip,time);
           }else{
             actor.play(clip,person.health<=0&&pose!=="ko"?0:gait?person.speed:1,person.phase,reacting?person.react?.key:pose==="punch"?person.swing?.key:0);
-            actor.update(dt);
+            actor.update(poseDt);
           }
           actor.fist(person.health>0&&(pose==="fight"||pose==="punch"||pose==="seat"&&(clip==="motorcycle"||clip==="braba")));
           if(person.ragdoll)person.ragdoll.pose(actor);
           else if(pose==="seat"&&!person.motorcycleClip&&clip!=="hospital")actor.seat(person.table);
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
-          if(!wet)person.perform?.(actor,dt);
+          if(!wet)person.perform?.(actor,poseDt);
           actor.place(person.health>0 && !person.ragdoll);
         } else if(wet&&!person.hideBody&&view.intersectsSphere(body.set(person.position,2.2))){
           batches.add(skin,pose,swimCycle(pose,person.waterTime),person.worldMatrix);
-        } else if((!cinematic||person.raidDetail) && !close && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
+        } else if((!cinematic||person.raidDetail) && (!close||person.raidFallback) && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
           const clip=pose==="seat"||pose==="sit"?"seat":pose==="jog"||pose==="walk"?pose:"idle";
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
           if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
           const drawnDistance=p.setFromMatrixPosition(person.worldMatrix).distanceToSquared(eye);
-          if(drawnDistance<=nearCastSquared)continue;
+          if(drawnDistance<=nearCastSquared&&!person.raidFallback)continue;
           batches.add(skin,clip,pose==="jog"?phase*1.5:phase,person.worldMatrix);
         }
       }

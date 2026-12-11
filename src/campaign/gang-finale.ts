@@ -1,3 +1,4 @@
+import {assaultTuning} from "./coruja-crew";
 import {compoundObjective} from "./compound";
 import {logDecision} from "./save";
 import {saveRivalRecovery} from "./rival-climb";
@@ -11,7 +12,7 @@ export function prepareGangFinale(s:CampaignState){
     delete s.flags[key];
   for(const key of Object.keys(s.steps))if(/^(ridge-|rival|safeSeconds|poolOutcome)/.test(key))delete s.steps[key];
   delete s.rivalPeople;delete s.rivalGuards;delete s.rivalRecovery;
-  Object.assign(s.steps,{gang:G9.assault,rival:9,rivalResidents:0});
+  Object.assign(s.steps,{gang:G9.assault,rival:9,rivalResidents:0,rivalCorujas:assaultTuning(s).crew});
   Object.assign(s.flags,{gangConvoy:true,ridgeCommitted:true,rivalAssault:true});
 }
 

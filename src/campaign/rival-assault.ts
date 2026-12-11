@@ -1,4 +1,5 @@
 import {assaultTuning,makeGuard,rivalLeft,type GuardPost} from "./coruja-crew";
+import {setUiText} from "../client/ui-text";
 import {mark} from "./coruja-set";
 import type {CrewNav,Spot} from "./crew-nav";
 import {CastPerson} from "../client/cast-person";
@@ -12,6 +13,8 @@ const sides=[
   {name:"House doors",marks:[mark(10,-9.5,"Annex"),mark(-3,-24,"Pool door")]},
   {name:"Upper terraces",marks:[mark(15,-24,"Upper walk"),mark(-22.75,-9,"Bedroom stair")]},
 ];
+const gangPosts=["ridge-bell","ridge-hut","ridge-cars","ridge-yard","ridge-hall","ridge-safe"];
+const waveSize=3;
 const skins=["coruja-rider","coruja-young","coruja-big","coruja-lieutenant"];
 const gap=(a:Spot,b:Spot)=>Math.hypot(a.x-b.x,a.z-b.z);
 type Guard=ReturnType<typeof makeGuard>;
@@ -25,6 +28,7 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
   const s=ctx.state,steps=s.steps,live=new Map<Guard,{post:number;side?:string}>();
   const t=assaultTuning(s);
   const gang=s.track==="gang";
+  const garrison=gang?gangPosts.map(key=>posts.findIndex(p=>p.key===key)).filter(i=>i>=0):posts.map((_,i)=>i);
   const roster=(gang?wicketSkins:aurelioSkins).slice(0,gang?(s.flags.gangAlly?3:2):3);
   const allies=roster.map((id,i)=>{
     const person=new CastPerson(id,gang?"gang ally":"rival ally",ctx.scene,61+i);
@@ -32,81 +36,97 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
     person.root.position.set(start.x,ctx.ground(start.x,start.z),start.z);
     person.root.rotation.y=-Math.PI/2;
     // These are the crew waiting at the wicket before the player opens it.
-    raidFighter(person,"ally");holdCarbine(person);
-    return {person,entry,fireAt:i*.6,path:[] as Spot[],routeAt:0,inside:false};
+    raidFighter(person,"ally");person.raidFallback=true;holdCarbine(person);
+    return {person,entry,fireAt:i*.6,path:[] as Spot[],routeAt:0,inside:false,target:undefined as Guard|undefined,sightAt:i*.07};
   });
   const decoys=allies.map(a=>a.person);
   let opening:ReturnType<typeof raidOpening>|undefined;
-  let pending:{g:Guard;post:number;before?:RivalGuardState;side?:number}|undefined;
-  const restoring=[...(s.rivalGuards??[])].slice(0,t.alive);
-  const fallen:{g:Guard;at:number}[]=[],used=sides.map(()=>0);
+  let pending:{g:Guard;post:number;before?:RivalGuardState;since:number}|undefined;
+  const fallen:{g:Guard;at:number}[]=[];
   const hud=document.createElement("output");
   hud.className="raid-run rival-fight";document.getElementById("hud")!.append(hud);
-  let clock=0,fightTime=0,lastGroup=-Infinity,lastSide=-1,serial=0,group=0,side=-1,tryAt=0,initial=0,spawned=false,shooting=false,tidyAt=0,snapshotAt=0;
+  let clock=0,fightTime=0,readyAt=0,serial=steps.rivalReliefSerial??0,spawned=false,shooting=false,snapshotAt=0,hudLeft=-1;
+  let waveAt=0,waves=0,rounds=0,lastThreat=-Infinity;
+  const ordered:Guard[]=[],positions:Spot[]=[];
   if(steps.rivalCorujas===undefined){
     steps.rivalPosts=posts.reduce((mask,p,i)=>steps[p.key]===0?mask|(1<<i):mask,0);
     const oldDown=posts.filter(p=>steps[p.key]===0).length+
       Object.keys(steps).filter(k=>k.startsWith("ridge-relief-")&&steps[k]===0).length;
-    steps.rivalCorujas=Math.max(0,rivalLeft(s)-oldDown);ctx.save();
+    steps.rivalCorujas=Math.max(0,rivalLeft(s)-oldDown);
   }else steps.rivalCorujas=rivalLeft(s);
-  const left=()=>steps.rivalCorujas,reserve=()=>left()-live.size;
-  const eye=()=>raidEye(ctx);
-  const safe=(spot:Spot,at=eye(),height=0)=>raidEntryClear(ctx,at,{...spot,y:ctx.ground(spot.x,spot.z)+height},
-    ()=>nav.hidden(at,{...spot,y:ctx.ground(spot.x,spot.z)+height+.65}));
-  function entry(only=-1,except?:Guard){
-    const g=nav.grid,at=eye();
-    if(!g)return;
-    const cell=g.nearest(at),part=g.part[cell];
-    if(!part)return;
-    const bodies=[...live.keys()].filter(g=>g!==except).map(g=>g.p.root.position);
-    let best:{spot:Spot;side:number;score:number}|undefined;
-    for(const [i,area] of sides.entries()){
-      if(only>=0&&i!==only)continue;
-      for(const mark of area.marks){
-        let found=0;
-        for(const {i:c,r} of g.around(mark,11)){
-          if(g.part[c]!==part)continue;
-          const spot=g.spot(c),d=gap(spot,at);
-          if(d<raidPacing.distance||d>70||bodies.some(body=>gap(body,spot)<1.6)||!safe(spot,at))continue;
-          const score=Math.abs(d-33)+r*.5+used[i]*2.5+(i===lastSide?9:0)-(g.cover[c]?3:0);
-          if(!best||score<best.score)best={spot,side:i,score};
-          if(++found>=5)break;
-        }
-      }
-    }
-    return best;
+  if(gang&&steps.rivalYardWaves===undefined){
+    // Older G9 saves counted a different set of posts. Keep their remaining total.
+    steps.rivalPosts=0;steps.rivalYardWaves=0;steps.rivalWavePending=0;
   }
-  function stage(role:GuardPost,post:number,before?:RivalGuardState,side?:number){
+  const left=()=>steps.rivalCorujas,reserve=()=>left()-live.size;
+  const restoring=(s.rivalGuards??[]).slice(0,Math.min(t.alive,left()));
+  for(const before of restoring){
+    if(before.key.startsWith("rival-relief-"))serial=Math.max(serial,Number(before.key.slice("rival-relief-".length))||0);
+  }
+  function stage(role:GuardPost,post:number,before?:RivalGuardState){
     const g=makeGuard(ctx,role,nav,true);
     if(before)g.p.health=before.health;
     g.p.root.visible=false;g.p.preload=true;g.decoys=decoys;
-    pending={g,post,before,side};
+    pending={g,post,before,since:clock};
   }
-  function reveal(){
-    if(!pending?.g.p.actor)return false;
-    const {g,post,before,side}=pending,preferred=before??g.post;
+  function findEntry(at:ReturnType<typeof raidEye>,includeExposed:boolean){
+    const grid=nav.grid;
+    const part=grid?.part[grid.nearest(at)];
+    let fallback:{spot:Spot;side:number}|undefined,best=-Infinity;
+    // Probe at most eight fixed approaches per attempt. Rotate the relief's preferred entry.
+    if(grid&&part)for(let offset=0;offset<sides.length;offset++){
+      const i=(serial+offset)%sides.length;
+      for(const mark of sides[i].marks){
+        const cell=grid.nearest(mark,j=>grid.part[j]===part,5);
+        if(cell<0)continue;
+        const spot=grid.spot(cell),distance=gap(spot,at);
+        if(distance<raidPacing.distance||positions.some(body=>gap(body,spot)<1.6))continue;
+        if(raidEntryClear(ctx,at,{...spot,y:ctx.ground(spot.x,spot.z)},()=>nav.hidden(at,spot)))return {spot,side:i};
+        if(includeExposed&&distance>best){best=distance;fallback={spot,side:i};}
+      }
+    }
+    if(fallback||!includeExposed)return fallback;
+    // If Léo is on a disconnected deck, stage at a distant authored post.
+    const post=posts.find(p=>!p.height&&gap(p,at)>=raidPacing.distance&&
+      positions.every(body=>gap(body,p)>=1.6));
+    if(post)return {spot:post,side:serial%sides.length};
+  }
+  function reveal(at:ReturnType<typeof raidEye>){
+    if(!pending)return false;
+    const {g,post,before,since}=pending,preferred=before??g.post;
     const height=before?Math.max(0,before.y-ctx.ground(before.x,before.z)):g.post.height??0;
-    const usePost=safe(preferred,eye(),height);
-    const next=usePost?undefined:entry(side)??entry();
-    if(!usePost&&!next)return false;
-    const spot=next?.spot??preferred;
-    if(next){g.post.height=0;g.post.hunt=true;}
-    g.p.root.position.set(spot.x,ctx.ground(spot.x,spot.z)+(next?0:height),spot.z);
-    g.p.root.rotation.y=next?Math.atan2(ctx.player.x-spot.x,ctx.player.z-spot.z):before?.yaw??g.post.yaw;
-    revealRaidCast(g.p,eye());
-    const source=next?.side??side;
+    const garrisonPost=post>=0&&!before;
+    const fits=(spot:Spot)=>!positions.some(body=>gap(body,spot)<1.6);
+    const staged=clock-since>=2;
+    if(!g.p.actor&&!staged&&gap(at,preferred)<46)return false;
+    let spot:Spot|undefined,source=post<0&&!before?(serial+1)%sides.length:undefined;
+    if(garrisonPost&&gap(at,preferred)>=raidPacing.distance&&fits(preferred)||
+      raidEntryClear(ctx,at,{...preferred,y:ctx.ground(preferred.x,preferred.z)+height},()=>nav.hidden(at,preferred))&&fits(preferred)){
+      spot=preferred;
+    }else{
+      const arrival=findEntry(at,staged);
+      spot=arrival?.spot;source=arrival?.side;
+    }
+    if(!spot)return false;
+    const moved=spot!==preferred;
+    if(moved){g.post.height=0;g.post.hunt=true;}
+    g.p.root.position.set(spot.x,ctx.ground(spot.x,spot.z)+(moved?0:height),spot.z);
+    g.p.root.rotation.y=moved?Math.atan2(at.x-spot.x,at.z-spot.z):before?.yaw??g.post.yaw;
+    revealRaidCast(g.p,at);
     live.set(g,{post,side:source===undefined?undefined:sides[source].name});
-    g.recover=()=>entry(-1,g)?.spot;
+    g.recover=()=>findEntry(raidEye(ctx),true)?.spot;
     if(before)restoring.shift();
     pending=undefined;spawned=true;return true;
   }
-  function retire(g:Guard,down:boolean){
+  function retire(g:Guard){
     const entry=live.get(g);
     if(!entry)return;
     live.delete(g);
     if(entry.post>=0)steps.rivalPosts=(steps.rivalPosts??0)|(1<<entry.post);
-    if(down){steps.rivalCorujas--;nav.forget(g.p);g.p.pose="ko";g.p.gesture=undefined;fallen.push({g,at:clock});}
-    else g.dispose();
+    steps.rivalCorujas--;
+    nav.forget(g.p);g.p.pose="ko";g.p.gesture=undefined;
+    g.p.root.getObjectByName("raid-marker")!.visible=false;
+    fallen.push({g,at:clock});
   }
   function snapshot(){
     s.rivalGuards=[...restoring,...[...live.keys()].map(({p,post})=>({
@@ -115,58 +135,65 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
   }
   function reap(){
     const size=live.size;
-    for(const g of live.keys())if(g.p.health<=0)retire(g,true);
+    for(const g of live.keys())if(g.p.health<=0)retire(g);
     return size!==live.size;
   }
   function update(dt:number,active:boolean,within:boolean){
     clock+=dt;spawned=false;
     let changed=reap();
-    const at=eye();
+    const at=raidEye(ctx);
     if(active){
-      opening??=raidOpening(gang?"Marimbondos":"Aurélio’s crew");
+      opening??=raidOpening(gang?"Marimbondos":"Aurélio’s crew",20);
       opening.update(dt);
       fightTime+=dt;
     }
-    if(fallen.length>20&&clock>=tidyAt){
-      tidyAt=clock+.25;
-      const i=fallen.findIndex(b=>clock-b.at>4&&nav.hidden(at,b.g.p.root.position));
-      if(i>=0){fallen[i].g.dispose();fallen.splice(i,1);}
-    }
-    for(const g of live.keys()){
-      if(active&&g.stalled>=t.recycleAfter&&gap(at,g.p.root.position)>t.recycleRange&&nav.hidden(at,g.p.root.position)){
-        retire(g,false);changed=true;
-      }
-    }
-    while(initial<posts.length&&(((steps.rivalPosts??0)&(1<<initial))||[...live.values()].some(g=>g.post===initial)))initial++;
-    if(reserve()>0&&live.size<t.alive&&clock>=tryAt){
+    while(fallen.length&&(fallen.length>4||clock-fallen[0].at>8))fallen.shift()!.g.dispose();
+    positions.length=0;
+    for(const g of live.keys())positions.push(g.p.root.position);
+    if(reserve()>0&&live.size<t.alive&&clock>=readyAt){
       if(!pending&&restoring.length){
         const before=restoring[0],i=posts.findIndex(p=>p.key===before.key);
         const n=Number(before.key.slice("rival-relief-".length))||0;
-        serial=Math.max(serial,n);
         stage(posts[i]?{...posts[i]}:{...before,name:"Coruja relief",skin:skins[n%skins.length],hunt:true},i,before);
-      }else if(!pending&&initial<posts.length){
-        const i=initial++;stage({...posts[i]},i);
-      }else if(!pending&&active){
-        const close=[...live.keys()].filter(g=>gap(at,g.p.root.position)<t.near).length;
-        const slots=Math.min(t.alive-live.size,reserve());
-        if(!group&&slots>=Math.min(t.groupMin,reserve())&&clock-lastGroup>(close<t.urgentCount?t.urgentGap:t.groupGap)){
-          group=Math.min(slots,close<t.urgentCount?t.groupMax:t.groupMin);side=-1;
-        }
-        const next=group?(entry(side)??entry()):undefined;
-        if(next){
-          side=next.side;used[side]++;
-          const {spot}=next;
-          stage({...spot,name:sides[side].name,key:"rival-relief-"+ ++serial,skin:skins[serial%skins.length],
-            yaw:Math.atan2(at.x-spot.x,at.z-spot.z),hunt:true},-1,undefined,side);
-          if(--group===0){lastGroup=clock;lastSide=side;}
+      }else if(!pending){
+        let occupied=steps.rivalPosts??0;
+        for(const {post} of live.values())if(post>=0)occupied|=1<<post;
+        const post=garrison.find(i=>!(occupied&(1<<i)));
+        if(post!==undefined&&(!gang||steps.rivalYardWaves===0)){
+          stage({...posts[post]},post);
+        }else if(active&&fightTime>=t.grace){
+          // Keep a wave in flight across reloads. A living member is saved in rivalGuards.
+          const available=t.alive-live.size;
+          if(!steps.rivalWavePending&&(!gang||steps.rivalYardWaves<2)&&clock>=waveAt&&available>=Math.min(gang?waveSize:t.groupMin,reserve())){
+            steps.rivalWavePending=Math.min(reserve(),available,gang?waveSize:t.groupMax);
+            if(gang)steps.rivalYardWaves=steps.rivalYardWaves+1;
+            waves++;
+          }
+          if(steps.rivalWavePending){
+            const area=sides[(serial+2)%sides.length],spot=area.marks[serial%area.marks.length];
+            stage({...spot,name:area.name,key:"rival-relief-"+ ++serial,skin:skins[serial%skins.length],
+              yaw:Math.atan2(at.x-spot.x,at.z-spot.z),hunt:true},-1);
+          }
         }
       }
-      tryAt=clock+(reveal()?raidPacing.arrivalGap:.2);
+      const relief=pending&&pending.post<0&&!pending.before;
+      if(reveal(at)){
+        readyAt=clock+raidPacing.arrivalGap;
+        if(relief){
+          steps.rivalReliefSerial=serial;
+          if(--steps.rivalWavePending===0)waveAt=clock+(gang?4:t.groupGap);
+        }
+        changed=true;
+      }else readyAt=clock+.25;
     }
-    const ordered=[...live.keys()].sort((a,b)=>gap(a.p.root.position,at)-gap(b.p.root.position,at));
-    const contact=active&&fightTime>=raidPacing.grace;
+    ordered.length=0;
+    for(const g of live.keys())ordered.push(g);
+    const contact=active&&fightTime>=t.grace;
     let slots=fightTime<raidPacing.opening?t.openingAim:t.aim;
-    for(const g of ordered){g.aimToken=contact&&g.aimToken>dt?g.aimToken-dt:0;if(g.aimToken)slots--;}
+    for(const g of ordered){
+      g.aimToken=contact&&g.canFire&&g.aimToken>dt?g.aimToken-dt:0;
+      if(g.aimToken)slots--;
+    }
     for(const g of ordered){
       if(!contact||slots<=0)break;
       if(g.canFire&&!g.aimToken){g.aimToken=t.aimHold;slots--;}
@@ -179,7 +206,7 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
       const {entry}=ally;
       if(gap(here,entry)<1.2)ally.inside=true;
       const yaw=ctx.player.heading,lateral=(i-1)*2.8;
-      const follow={x:at.x-Math.sin(yaw)*3+Math.cos(yaw)*lateral,z:at.z+Math.cos(yaw)*3+Math.sin(yaw)*lateral};
+      const follow={x:at.x+Math.sin(yaw)*5+Math.cos(yaw)*lateral,z:at.z-Math.cos(yaw)*5+Math.sin(yaw)*lateral};
       const goal=ally.inside?follow:entry;
       if(!ally.inside||active&&gap(here,goal)>5){
         if(clock>=ally.routeAt){
@@ -195,14 +222,18 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
         }
       }
       nav.claim(p,here);
-      if(!active)continue;
+      if(!contact||!ally.inside)continue;
       const muzzle={x:here.x,y:here.y+1.38,z:here.z};
-      const target=ordered.find(g=>g.p.health>0&&gap(here,g.p.root.position)<27&&
-        !nav.hidden(muzzle,g.p.root.position));
-      if(target){
+      if(clock>=ally.sightAt){
+        ally.sightAt=clock+.22;
+        ally.target=ordered.find(g=>g.p.health>0&&gap(here,g.p.root.position)<30&&
+          nav.sees(muzzle,{x:g.p.root.position.x,y:g.p.root.position.y+1.25,z:g.p.root.position.z}));
+      }
+      const target=ally.target;
+      if(target&&live.has(target)&&target.p.health>0){
         const there=target.p.root.position;
         p.root.rotation.y=Math.atan2(there.x-here.x,there.z-here.z);p.pose="aim";p.gesture="rifleAim";
-        if(clock>=ally.fireAt){
+        if(clock>=ally.fireAt&&nav.sees(muzzle,{x:there.x,y:there.y+1.25,z:there.z})){
           ally.fireAt=clock+1.9;
           const impact={x:there.x,y:there.y+1,z:there.z};
           ctx.incoming?.(muzzle,impact);
@@ -211,27 +242,31 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
         }
       }
     }
-    for(const g of live.keys()){
+    for(const g of ordered){
+      g.openingAccuracy=fightTime<t.grace+20?.65:1;
       if(g.update(ctx,dt,contact,within||!!g.post.hunt,neverBlocked))raised=true;
       if(g.shots)shooting=true;
+      if(g.threatening)lastThreat=clock;
+      rounds+=g.shots-g.bankedShots;g.bankedShots=g.shots;
     }
+    if(active&&clock-lastThreat>=5)ctx.recoverHealth?.(dt*2);
+    changed=reap()||changed;
     if(changed||clock>=snapshotAt){snapshot();snapshotAt=clock+2;}
     if(changed)ctx.save();
-    const label="Corujas · "+left()+" left";
-    if(!hud.firstChild)hud.append(document.createTextNode(label));
-    else if(hud.firstChild.nodeValue!==label)hud.firstChild.nodeValue=label;
+    if(hudLeft!==left()){hudLeft=left();setUiText(hud,"Corujas left: "+hudLeft);}
     return raised;
   }
   return {state:s,live,update,snapshot,get fightTime(){return fightTime;},get aimLimit(){return fightTime<raidPacing.opening?t.openingAim:t.aim;},get left(){return left();},get reserve(){return reserve();},get clock(){return clock;},
-    get spawned(){return spawned;},get shooting(){return shooting;},
+    get spawned(){return spawned;},get shooting(){return shooting;},get waves(){return gang?steps.rivalYardWaves??0:waves;},get rounds(){return rounds;},
+    get positions(){return positions;},
     castHit(p:CastPerson){
-      if(![...live.keys()].some(g=>g.p===p))return;
+      if(!ordered.some(g=>g.p===p))return;
       reap();snapshot();ctx.save();
     },
     drop(){
       if(!left())return false;
       for(const g of live.keys())g.p.health=0;
-      pending?.g.dispose();pending=undefined;restoring.length=0;reap();steps.rivalCorujas=0;steps.rivalPosts=(1<<posts.length)-1;snapshot();ctx.save();return true;
+      pending?.g.dispose();pending=undefined;restoring.length=0;reap();steps.rivalCorujas=0;steps.rivalWavePending=0;steps.rivalPosts=(1<<posts.length)-1;snapshot();ctx.save();return true;
     },
     dispose(){opening?.dispose();pending?.g.dispose();for(const ally of allies){nav.forget(ally.person);ally.person.dispose();}for(const g of live.keys())g.dispose();for(const {g} of fallen)g.dispose();live.clear();fallen.length=0;hud.remove();}
   };

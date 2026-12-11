@@ -263,7 +263,13 @@ try{
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.steps.gang),22,"passive convoy stops at the last launcher");
     await shot("g8-final-launcher");
     // Isolate the clear condition from pointer-lock and shot transport, which were exercised at the start.
+    const sites=await page.evaluate(()=>window.__raidRun.sites.map(site=>site.m));
+    assert.equal(new Set(sites).size,sites.length,"each fixed G8 roadside wave has one site");
     await page.evaluate(()=>window.__raidRun.testClearRoadblock());
+    await page.waitForFunction(()=>{
+      const c=window.__campaign,run=c.gangInspect().convoy;
+      return c.ctx.state.steps.gang===23||run&&window.__raidRun.advanceLimit===run.gate;
+    });
     await preserve(()=>{
       const c=window.__campaign;
       if(c.ctx.state.steps.gang===23)return true;
@@ -309,6 +315,7 @@ try{
     });
     await page.reload();await play();
     await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.foot.campaign.flags.rivalAssault);
+    assert.equal((await steps()).rivalCorujas,12,"fresh G9 checkpoint has twelve defenders");
     await advance("Unhook the east wicket");
     await page.waitForFunction(()=>{
       const ridge=window.__rivalFight?.ridge;
@@ -319,21 +326,73 @@ try{
     assert.ok(crew.length>=2&&crew.every(p=>p.side==="ally"&&!p.damageable),"green-marked gang allies are protected");
     await page.waitForFunction(()=>{
       const t=window.__rivalFight?.fight;
-      return t?.live.size>0&&[...t.live.keys()].every(g=>g.p.root.userData.raidEntryDistance>=25)&&t.aimLimit===1;
+      return t?.live.size>0&&t.aimLimit===1;
     },null,{timeout:30000});
-    await shot("g9-yard-allies");
+    assert.equal(await page.locator(".raid-factions").innerText(),"Marimbondos · green / Corujas · red");
+    assert.equal(await page.locator(".rival-fight").innerText(),"Corujas left: 12");
+    if(args.includes("--s6")){
+      const framed=await page.evaluate(()=>{
+        const {ctx}=window.__campaign,{nav}=window.__rivalFight;
+        const ally=[...window.__castPeople].find(p=>p.id==="davi-19"&&p.kind==="gang ally"&&p.visible);
+        if(!ally?.raidMarker?.visible)return false;
+        const {x,y,z}=ally.position,to={x,y:y+1.45,z};
+        for(let i=0;i<32;i++){
+          const yaw=i*Math.PI/16,from={x:x+Math.sin(yaw)*39.5,y:y+7.75,z:z+Math.cos(yaw)*39.5};
+          if(from.y<ctx.ground(from.x,from.z)+1||!nav.sees(from,{x,y:y+2.6,z}))continue;
+          ctx.shot(from,to,10,undefined,true);
+          return true;
+        }
+        return false;
+      });
+      assert.ok(framed,"unobstructed 40 m camera found for Neblina's yard marker");
+      await page.waitForFunction(()=>{
+        const person=[...window.__castPeople].find(p=>p.id==="davi-19"&&p.kind==="gang ally");
+        return person?.raidMarker?.visible&&Math.abs(window.__camera.position.distanceTo(person.position)-40)<2;
+      });
+      await shot("g9-yard-allies-40m");
+      await page.evaluate(()=>window.__campaign.ctx.endShot());
+    }else await shot("g9-yard-allies");
     await advance("Lift the kennel latch");
     await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.last.campaign.flags.farofaFree);
     await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.id==="serginho"&&p.kind==="gang ally"));
-    assert.ok((await steps()).rivalCorujas<=20,"the gang yard uses its own roster");
+    assert.ok((await steps()).rivalCorujas<=12,"the gang yard uses its own roster");
     await shot("g9-kennel");
     await advance("Drive Os Corujas out");
+    let retried=false;
+    // Apply single combat hit notifications, then let the real spawner deliver each reinforcement.
+    for(let i=0;i<12&&(await steps()).rivalCorujas>0;i++){
+      await page.waitForFunction(()=>{
+        const c=window.__campaign;
+        if(c.ctx.scenePending)c.skipLine(false);
+        return window.__rivalFight.fight.live.size||window.__rivalFight.fight.left===0;
+      },null,{timeout:45000});
+      const sample=await page.evaluate(()=>{
+        const c=window.__campaign,{fight}=window.__rivalFight;
+        const before=fight.left,active=fight.live.size,waves=fight.waves;
+        const g=[...fight.live.keys()].find(g=>g.p.health>0);
+        if(g){g.p.health=0;c.castHit(g.p,g.p.root.position,true);}
+        return {before,after:fight.left,active,waves};
+      });
+      assert.ok(sample.active<=6&&sample.waves<=2,"defender and wave budgets");
+      assert.equal(sample.after,sample.before-(sample.active?1:0));
+      if(args.includes("--s6")&&!retried&&sample.waves===1){
+        await page.evaluate(()=>window.__campaign.rivalDown());
+        await page.getByRole("dialog",{name:"Knocked down · back to the last recovery point"}).waitFor();
+        await page.keyboard.press("Space");
+        await page.waitForFunction(left=>window.__rivalFight?.fight.left===left&&!window.__campaign.busy,sample.after,{timeout:30000});
+        assert.equal((await steps()).rivalCorujas,sample.after,"knockdown keeps yard casualties");
+        retried=true;
+      }
+    }
+    if(args.includes("--s6"))assert.ok(retried,"retry exercised during relief");
     await page.waitForFunction(()=>{
-      const c=window.__campaign;
-      if(c.ctx.scenePending){c.skipLine(false);return false;}
-      if(c.objective()?.label.includes("out of the yard")){c.assist();return false;}
-      return c.ctx.state.flags.tomeKey&&c.objective()?.label.includes("bedroom");
+      const c=window.__campaign,{fight}=window.__rivalFight;
+      return fight.left===0&&fight.live.size===0&&fight.waves===2&&c.ctx.state.flags.tomeKey&&
+        c.objective()?.label.includes("bedroom");
     });
+    await page.waitForTimeout(4500);
+    assert.equal(await page.locator(".rival-fight").innerText(),"Corujas left: 0");
+    assert.deepEqual(await page.evaluate(()=>[window.__rivalFight.fight.live.size,window.__rivalFight.fight.waves]),[0,2]);
     await advance("Face Tomé");
     if(outcome==="kill"){
       await waitForChoice("Raise the gun");

@@ -5,11 +5,14 @@ import {VenueKit} from "../world/venue-kit";
 import {raidFighter} from "./raid-combat";
 import {noWings} from "./gang-wounds";
 
+let carbine:ReturnType<typeof createWeaponArt>|undefined;
+/** Combatants share the weapon mesh buffers and materials. Each rig owns its transform. */
+export const raidCarbine=()=>(carbine??=createWeaponArt("carbine")).clone();
 export function holdCarbine(person:CastPerson){
   const before=person.perform;
   let rig:CastPerson["actor"];
   person.perform=(actor,dt)=>{
-    if(rig!==actor){rig=actor;actor.hold(createWeaponArt("carbine"));}
+    if(rig!==actor){rig=actor;actor.hold(raidCarbine());}
     before?.(actor,dt);
   };
 }
@@ -61,7 +64,7 @@ export function convoyCrew(scene:Object3D,place:(root:Object3D,x:number,z:number
   });
   const vests=people.map((p,i)=>{
     if(i!==1){
-      const slung=createWeaponArt("carbine");
+      const slung=raidCarbine();
       slung.position.set(.19,1.08,-.16);slung.rotation.set(0,Math.PI/2,-.73);
       (p.raidArt??p.root).add(slung);
     }

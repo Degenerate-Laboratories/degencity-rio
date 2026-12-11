@@ -162,11 +162,12 @@ export function createGangConvoy(play:Play){
         if(flankTime<flankNext||!rider.actor||!raidEntryClear(c,gun!.eye,bike.position))return;
         bike.add(rider.root);rider.root.position.set(0,.53,0);
         bike.visible=true;revealRaidCast(rider,gun!.eye,bike.position);
-        rider.root.getObjectByName("raid-marker")!.visible=true;
         bike.userData.arrival=flankTime;flankNext=flankTime+raidPacing.arrivalGap;
       }
       if(rider.health<=0){rider.root.getObjectByName("raid-marker")!.visible=false;rider.pose="ko";rider.gesture=undefined;bike.rotation.z=i?.45:-.45;return;}
-      if(arrival>0&&flankTime-arrival>=raidPacing.grace && Math.floor(flankTime/3.5+i*.5)!==Math.floor((flankTime-dt)/3.5+i*.5)){
+      const engaged=arrival>0&&flankTime-arrival>=raidPacing.grace;
+      rider.raidMarker!.visible=engaged;
+      if(engaged && Math.floor(flankTime/3.5+i*.5)!==Math.floor((flankTime-dt)/3.5+i*.5)){
         c.incoming?.(rider.root.getWorldPosition(new Vector3()).add(new Vector3(0,.8,0)),gun!.eye);
         c.hurt?.(2);gun!.hit();
       }
@@ -215,7 +216,7 @@ export function createGangConvoy(play:Play){
     c.travel({...at,name:"Bonde · Biel's pickup"},at.yaw);c.clearHeat?.();c.recoverAtClinic?.();c.clearWounds?.();
     c.armory?.equip?.(0);holdTraffic(c);
     fleet=convoyFleet(c.scene);position(c);
-    markRaidVehicle(fleet.roots[0],3.05);markRaidVehicle(fleet.roots[2],3.25);
+    fleet.roots.forEach((vehicle,i)=>markRaidVehicle(vehicle,i<3?3.1:2));
     gun=raidHelicopter(c,fleet.roots[1]);
     run=raidRun(c,path,()=>fleet?.roots??[],()=>gun?.hit(),{
       residents:false,foot:path.foot,halfway:path.halfway,ally:s.flags.gangAlly,roof:(x,z)=>region.flightFloor(x,z),
@@ -303,9 +304,12 @@ export function createGangConvoy(play:Play){
             dismount(c);c.save();
           }
           if(!parked&&Math.hypot(c.player.x-arrival.x,c.player.z-arrival.z)<2)c.armory?.draw?.("carbine");
-          park(c,true);smoke?.update(dt,c.ground);
-          const tiziu=parked?.people[3];
-          if(tiziu)tiziu.root.visible=!(s.flags.ridgeEast&&s.flags.gangAlly);
+          park(c,true);if(smoke?.active)smoke.update(dt,c.ground);
+          const inYard=!!s.flags.rivalAssault;
+          if(parked){
+            parked.people[2].root.visible=!inYard;
+            parked.people[3].root.visible=!(inYard&&s.flags.gangAlly);
+          }
         }else if(fleet)stop(c);
         return;
       }

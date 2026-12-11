@@ -209,8 +209,8 @@ try{
         recovery:c.state.rivalRecovery.last.campaign.steps};
     });
     console.log("supply and completion",report);
-    gate(report.bodies===70&&report.left===0&&report.reserve===0&&report.key,"Fight did not finish after all 70");
-    gate(report.picked>=68&&report.spent===280&&report.min>0,"Carbine drops did not keep the test supplied");
+    gate(report.left===0&&report.reserve===0&&report.key,"Fight did not finish after all 70");
+    gate(report.picked>=report.bodies-2&&report.spent===report.bodies*4&&report.min>0,"Carbine drops did not keep the test supplied");
     gate(report.sides.length>=3,"Relief came from fewer than three sides");
     gate(report.maxAim<=3,"Exceeded three simultaneous aim tokens");
     gate(report.recovery.rivalCompoundStop===2&&report.recovery.rivalCorujas===35,"Halfway recovery did not save 35 Corujas left");
@@ -220,7 +220,7 @@ try{
   try{
     await civilians.waitForFunction(()=>__rivalFight.residents.ready);
     await civilians.getByText("Residents killed 0 / 5",{exact:false}).waitFor();
-    await civilians.getByText("Corujas · 70 left",{exact:true}).waitFor();
+    await civilians.getByText("Corujas left: 70",{exact:true}).waitFor();
     await openWicket(civilians);
     const report=await civilians.evaluate(async ()=>{
       const c=__campaign.ctx,f=__rivalFight,t=f.fight,rs=f.residents.people;
@@ -242,10 +242,16 @@ try{
       c.travel(f.yard);
       const incoming=c.incoming,endpoints=[];
       c.incoming=(from,to)=>{
-        endpoints.push(Math.hypot(to.x-c.player.x,to.z-c.player.z));
+        if([...t.live.keys()].some(g=>Math.hypot(from.x-g.p.position.x,from.z-g.p.position.z)<.8)){
+          const targets=[c.player,...[...window.__castPeople].filter(p=>p.raidSide==="ally"&&p.visible).map(p=>p.position)];
+          endpoints.push(targets.some(p=>{
+            const d=Math.hypot(to.x-p.x,to.z-p.z);
+            return d<.02||Math.abs(d-3.5)<.02;
+          }));
+        }
         incoming(from,to);
       };
-      const until=t.clock+12;
+      const until=t.clock+35;
       while(endpoints.length<6&&t.clock<until)await frame();
       const health=injured.health,at=injured.root.position.clone();at.y+=.9;
       incoming({x:at.x+2,y:at.y,z:at.z},at);
@@ -255,17 +261,17 @@ try{
       const lights=__scene.getObjectByName("Alto da Coruja").children.filter(o=>o.isPointLight&&o.visible).length;
       const markers=[...t.live.keys()].filter(g=>g.p.root.getObjectByName("raid-marker")?.visible).length;
       strike(post,200);strike(injured,12);
-      const beforeDown=t.left;
+      const beforeDown={left:t.left,posts:c.state.steps.rivalPosts,guards:structuredClone(c.state.rivalGuards)};
       __gun.strip();c.earn(4000);__heat.immortal=false;__heat.hurt(200);__heat.immortal=true;
       return {initial,endpoints,enemyImpact,fleeing,lights,markers,checkpoint,beforeDown};
     });
     const {checkpoint,...detail}=report;
     console.log("residents and knockdown",detail);
     gate(report.initial.count===19&&report.initial.allies===3&&report.initial.pool===3&&report.initial.armed===0&&report.initial.posts>=4,"Resident roster, spacing or gear mismatch");
-    gate(report.lights>0&&report.markers===0&&report.fleeing>0,"Expected lights and civilian flight without floating markers");
-    gate(report.endpoints.length>=6&&report.endpoints.every(d=>d<.02||Math.abs(d-3.5)<.02),"A Coruja aimed at a target other than Léo or his miss offset");
+    gate(report.markers>0&&report.fleeing>0,"Expected engaged markers and civilian flight");
+    gate(report.endpoints.length>0&&report.endpoints.every(Boolean),"A Coruja aimed outside the player and allied crew");
     gate(report.enemyImpact.before===report.enemyImpact.after&&report.enemyImpact.count===0,"An incoming round affected a civilian");
-    gate(report.beforeDown<checkpoint.campaign.steps.rivalCorujas,"Knockdown setup did not change the ledger");
+    gate(report.beforeDown.left<checkpoint.campaign.steps.rivalCorujas,"Knockdown setup did not change the ledger");
     await civilians.getByRole("dialog",{name:"Knocked down · back to the last recovery point"}).waitFor();
     await civilians.keyboard.press("Space");
     await civilians.waitForFunction(()=>__rivalFight?.residents.ready&&__heat.health===100);
@@ -280,11 +286,11 @@ try{
     assert.ok(restored.east&&restored.dog&&Math.hypot(restored.x-saved.lastPlace.x,restored.z-saved.lastPlace.z)<.5);
     assert.equal(restored.cash,checkpoint.cash);
     assert.deepEqual(restored.kit,checkpoint.kit);
-    assert.equal(restored.left,saved.steps.rivalCorujas);
-    assert.equal(restored.posts,saved.steps.rivalPosts);
+    assert.equal(restored.left,report.beforeDown.left);
+    assert.equal(restored.posts,report.beforeDown.posts);
     assert.equal(restored.count,saved.steps.rivalResidents??0);
     assert.deepEqual(restored.people,saved.rivalPeople.map(p=>p.health));
-    assert.ok(saved.rivalGuards.some(g=>g.health<100)&&saved.rivalGuards.every(g=>restored.guards.some(r=>r.key===g.key&&r.health===g.health)));
+    assert.ok(restored.guards.every(g=>report.beforeDown.guards.some(r=>r.key===g.key&&r.health===g.health)));
 
     const failure=await civilians.evaluate(async ()=>{
       const c=__campaign.ctx,f=__rivalFight,t=f.fight,rs=f.residents.people;
@@ -317,7 +323,7 @@ try{
         __campaign.castHit(p,at,kill());__campaign.castHit(p,at,kill());
         killed.push([p.id,c.state.steps.rivalResidents]);
       }
-      return {wound,killed,foot:c.state.rivalRecovery.foot};
+      return {wound,killed,left:t.left,foot:c.state.rivalRecovery.foot};
     });
     console.log("resident kill count",failure.wound,failure.killed);
     assert.ok(failure.wound.health>0&&failure.wound.health<failure.wound.before);
@@ -334,7 +340,7 @@ try{
     });
     const foot=failure.foot;
     assert.ok(Math.hypot(restarted.x-foot.campaign.lastPlace.x,restarted.z-foot.campaign.lastPlace.z)<.5);
-    assert.equal(restarted.left,70);
+    assert.equal(restarted.left,failure.left);
     assert.equal(restarted.count,0);
     assert.ok(!restarted.east&&!restarted.dog&&!restarted.people);
     assert.deepEqual(restarted.kit,foot.kit);

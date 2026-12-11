@@ -2,23 +2,23 @@
 // All timers and damage here are game tuning for the fictional compound.
 import * as T from "three/webgpu";
 import { CastPerson } from "../client/cast-person";
-import { createWeaponArt } from "../gyms/combat/weapon-art";
+import {raidCarbine} from "./gang-convoy-kit";
 import {raidFighter} from "./raid-combat";
 import {warRoute} from "./war-route";
 import type { CampaignContext, CampaignState, Place } from "./types";
 import type { CrewNav, Spot } from "./crew-nav";
 
 export const rivalTuning={
-  crew:70,alive:12,aim:3,openingAim:2,rounds:95,
+  crew:70,alive:12,aim:3,openingAim:2,rounds:95,grace:8,
   aimHold:2.6,windup:1.05,shot:2.9,damage:7,accuracy:.68,accuracyWithSix:.6,
-  near:35,range:32,perchRange:70,recycleRange:45,recycleAfter:4,
-  groupMin:2,groupMax:4,groupGap:4,urgentGap:2,urgentCount:4,
+  range:32,perchRange:70,
+  groupMin:2,groupMax:4,groupGap:4,
 };
-const gangTuning={...rivalTuning,crew:20,alive:8,aim:2,openingAim:1,windup:1.15,shot:3.1,damage:6,accuracy:.60,groupMax:3};
+const gangTuning={...rivalTuning,crew:12,alive:6,aim:2,openingAim:1,windup:1.15,shot:3.1,damage:6,accuracy:.60};
 export const assaultTuning=(s:CampaignState)=>s.track==="gang"?gangTuning:rivalTuning;
 export const isRivalAssault=(s:CampaignState)=>warRoute(s)&&!!s.flags.rivalAssault;
 export const rivalLeft=(s:CampaignState)=>Math.min(
-  s.steps.rivalCorujas??(s.flags.tomeKey||s.flags.ridgeCaptured?0:Infinity),assaultTuning(s).crew);
+  Math.max(0,s.steps.rivalCorujas??(s.flags.tomeKey||s.flags.ridgeCaptured?0:Infinity)),assaultTuning(s).crew);
 export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean; cover?:{x:number;z:number} };
 // The marked outdoor posts cover the yard. The house and Tomé stay for the terrace assault.
 const exposed=new Set(["bell","cars","yard","hall"].map(n=>"ridge-"+n));
@@ -53,6 +53,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
   if(!raid){marker.name="raid-marker";marker.position.y=2.7;marker.visible=false;p.root.add(marker);}
   const max=post.boss?600:100;
   p.health=rival?max:Math.max(0,Math.min(max,ctx.state.steps[post.key]??max));
+  p.raidFallback=rival;
   if(!p.health)p.pose="ko";
   let lastHealth=p.health, sight=0, wait=.7+Math.abs(post.x%3)*.27;
   let held:typeof p.actor;
@@ -63,15 +64,31 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
   let goal:{x:number;z:number}|undefined, down=0, stagger=0, lost=0, recoil=0;
   let leavingCover=false, shelter=0;
   let path:Spot[]|undefined,waypoint:Spot|undefined,end:Spot|undefined,target:Spot|undefined;
+  let sightIn=Math.abs(post.x%1)*.16,threatening=false;
+  const muzzle={x:0,y:0,z:0},to={x:0,y:0,z:0};
+  let allyTarget:CastPerson|undefined;
   let stalled=0,stalls=0,shots=0,hits=0,relocations=0,remaining=Infinity,version=-1,retry=0,retried=0,canFire=false,windup=0;
   function pursue(dt:number,alert:boolean,hit:boolean) {
-    const at=p.root.position,player={x:ctx.player.x,y:ctx.ground(ctx.player.x,ctx.player.z)+(ctx.raidTargetHeight?.()??1.25),z:ctx.player.z};
-    const muzzle={x:at.x,y:at.y+1.37,z:at.z};
-    const ally=guard.decoys.find(a=>a.visible&&a.health>0&&Math.hypot(at.x-a.root.position.x,at.z-a.root.position.z)<26&&
-      nav!.sees(muzzle,{...a.root.position,y:a.root.position.y+1.25}));
-    const to=ally&&(shots+Math.abs(Math.round(post.x)))%3!==0?{...ally.root.position,y:ally.root.position.y+1.25}:player;
-    const r=Math.hypot(at.x-to.x,at.z-to.z),range=mobile?rivalTuning.range:rivalTuning.perchRange;
-    canFire=r>=2&&r<range&&(!mobile||nav!.free(p,at))&&nav!.sees({x:at.x,y:at.y+1.37,z:at.z},to);
+    const at=p.root.position,range=mobile?tuning.range:tuning.perchRange;
+    sightIn-=dt;
+    if(sightIn<=0){
+      sightIn=.18;
+      muzzle.x=at.x;muzzle.y=at.y+1.37;muzzle.z=at.z;
+      allyTarget=undefined;
+      if((shots+Math.abs(Math.round(post.x)))%3!==0){
+        for(const ally of guard.decoys){
+          if(!ally.visible||ally.health<=0||Math.hypot(at.x-ally.position.x,at.z-ally.position.z)>=26)continue;
+          to.x=ally.position.x;to.y=ally.position.y+1.25;to.z=ally.position.z;
+          if(nav!.sees(muzzle,to)){allyTarget=ally;break;}
+        }
+      }
+      if(!allyTarget){
+        to.x=ctx.player.x;to.y=ctx.ground(to.x,ctx.player.z)+(ctx.raidTargetHeight?.()??1.25);to.z=ctx.player.z;
+      }
+      const r=Math.hypot(at.x-to.x,at.z-to.z);
+      canFire=r>=2&&r<range&&(!mobile||nav!.free(p,at))&&(!!allyTarget||nav!.sees(muzzle,to));
+    }
+    threatening=canFire&&!allyTarget;
     if(nav!.version!==version){
       version=nav!.version;path=undefined;target=undefined;retry=0;
     }
@@ -89,10 +106,14 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
       if(wait<=0&&windup>=tuning.windup){
         wait=tuning.shot+Math.abs(post.x%1)*.3;recoil=.3;windup=0;shots++;
         const accuracy=ctx.state.flags.rivalSix?tuning.accuracyWithSix:tuning.accuracy;
-        const aim=(!rival||guard.aimToken>0)&&Math.random()<accuracy;
+        if(!allyTarget){
+          to.x=ctx.player.x;to.y=ctx.ground(to.x,ctx.player.z)+(ctx.raidTargetHeight?.()??1.25);to.z=ctx.player.z;
+        }
+        muzzle.x=at.x;muzzle.y=at.y+1.37;muzzle.z=at.z;
+        const aim=Math.random()<accuracy*guard.openingAccuracy&&nav!.sees(muzzle,to);
         ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},
           {x:to.x+(aim?0:Math.cos(p.root.rotation.y)*3.5),y:to.y+(aim?0:.8),z:to.z-(aim?0:Math.sin(p.root.rotation.y)*3.5)});
-        if(aim&&to===player){hits++;ctx.hurt?.(tuning.damage);}
+        if(aim&&!allyTarget){hits++;ctx.hurt?.(tuning.damage);}
         p.pose="fire";p.gesture="rifleFire";
       }
       return true;
@@ -122,7 +143,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
       const next=nav!.hunt(p,at,to,range-1,post.hunt||alert?undefined:post,recovery>1||!path?.length?end:undefined);
       if(next!==null){
         retried=recovery;
-        path=next;end=path?.at(-1);target=to;retry=path?.length ? .35 : .55;
+        path=next;end=path?.at(-1);target={...to};retry=path?.length ? .35 : .55;
       }
     }
     if(path?.length){
@@ -139,7 +160,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
   }
   function update(ctx:CampaignContext,dt:number,active:boolean,alert:boolean,blocked:(x:number,z:number,r:number,y?:number)=>boolean) {
     const air=ctx.raidTargets;
-    marker.visible=(rival?active&&(guard.canFire||p.health<max):!!air&&active)&&p.health>0;
+    marker.visible=(rival?active&&(canFire||p.health<max):!!air&&active)&&p.health>0;
     const at=p.root.position;
     const hit=p.health<lastHealth;
     if(p.health!==lastHealth){
@@ -147,8 +168,8 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
       lastHealth=p.health;
     }
     if(!p.health){nav?.forget(p);p.pose="ko";p.gesture=undefined;return false;}
-    if(p.actor && held!==p.actor){p.actor.hold(createWeaponArt("carbine"));held=p.actor;}
-    if(!active){sight=0;goal=undefined;canFire=false;windup=0;p.pose="idle";p.gesture="rifleAim";return false;}
+    if(p.actor && held!==p.actor){p.actor.hold(raidCarbine());held=p.actor;}
+    if(!active){sight=0;goal=undefined;canFire=false;threatening=false;windup=0;p.pose="idle";p.gesture="rifleAim";return false;}
     if(nav)return pursue(dt,alert,hit);
     const dx=ctx.player.x-at.x,dz=ctx.player.z-at.z,r=Math.hypot(dx,dz)||1;
     // `push` metres toward the player (negative backs off), and a few to one side.
@@ -236,9 +257,9 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
     }
     return true;
   }
-  const guard={p,post,update,aimToken:0,decoys:[] as CastPerson[],recover:undefined as (()=>Spot|undefined)|undefined,
+  const guard={p,post,update,aimToken:0,openingAccuracy:1,bankedShots:0,decoys:[] as CastPerson[],recover:undefined as (()=>Spot|undefined)|undefined,
     get shots(){return shots;},get hits(){return hits;},get stalls(){return stalls;},get stalled(){return stalled;},
-    get canFire(){return canFire;},get relocations(){return relocations;},dispose(){nav?.forget(p);standing.delete(guard);p.dispose();}};
+    get canFire(){return canFire;},get threatening(){return threatening;},get relocations(){return relocations;},dispose(){nav?.forget(p);standing.delete(guard);p.dispose();}};
   standing.add(guard);
   return guard;
 }

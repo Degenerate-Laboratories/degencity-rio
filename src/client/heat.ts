@@ -186,6 +186,7 @@ export function createHeat(world: Response) {
     clear() { wipe(); health = 100; },
     /** A meal: health back to full, unless already down. */
     heal() { if (health > 0) health = 100; },
+    recover(amount: number) { if (health > 0 && sinceHurt >= 5) health = Math.min(100, health + amount); },
     /** Back from a save with police on the player's tail: the points for that many stars. */
     restore(n: number) { if (n > 0) { stars = Math.min(n, 5); points = starAt[stars - 1]; calm = quiet = 0; spotted = true; } },
     /** The paint booth: no stars and every unit sent home, health as it is. */

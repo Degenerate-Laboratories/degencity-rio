@@ -16,6 +16,7 @@ export class GymAudio {
   private readonly reverb = this.ctx.createConvolver();
   private readonly sets = new Map<string, AudioBuffer[]>();
   private readonly noise: AudioBuffer;
+  private readonly opponentVoices = new Float64Array(4);
 
   constructor() {
     const { ctx } = this, compressor = ctx.createDynamicsCompressor(), wet = ctx.createGain();
@@ -52,6 +53,7 @@ export class GymAudio {
   }
 
   resume() { void this.ctx.resume(); }
+  get audible() { return this.master.gain.value > 0; }
   set volume(value: number) { this.master.gain.value = value; }
   /** 0 is clear and 1 is the muffled hearing of a downed player. */
   set dull(amount: number) { this.muffle.frequency.setTargetAtTime(20000 * (1 - amount) + 500 * amount, this.ctx.currentTime, 0.08); }
@@ -132,6 +134,10 @@ export class GymAudio {
   }
   swing() { this.play("impact_generic_light", 0.32, undefined, 0.08, 1.35, 0.06); }
   opponentShot(at: V3) {
+    const now = this.ctx.currentTime;
+    const voice = this.opponentVoices.findIndex(end => end <= now);
+    if (voice < 0) return;
+    this.opponentVoices[voice] = now + 1;
     this.play("p226_world", 1.1, at, 0.5, 1, 0.05);
     this.punch(0.5, at);
   }

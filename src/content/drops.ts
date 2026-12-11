@@ -80,6 +80,16 @@ export const drops: Drop[] = [
     thread: [],
   },
   {
+    id: 'alto-da-coruja-yard', date: '2026-12-11', status: 'draft', order: 38, topic: 'Campaign',
+    title: 'Clearing Alto da Coruja',
+    hook: 'The Marimbondos open the wicket and the yard has a fixed garrison.',
+    stack: ['Three.js', 'TypeScript'],
+    broke: ['The yard could hold up the next defender while it waited for a covered entry. Recycled guards blurred the count, and the two crews were hard to tell apart.'],
+    how: ['Six defenders hold the yard and two groups of three back them up. The HUD counts every defeat and keeps that progress on retry. Green markers identify the allies from the wicket to the trucks. The simulation completed the 12- and 70-defender ledgers. Chrome aborted at launch before the High frame budget and 40 m marker capture.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'posto-cinco-boat-escape', date: '2026-12-11', status: 'draft', order: 37, topic: 'Campaign',
     title: 'Around the Forte and into Glória',
     hook: 'The Posto 5 chase ends on a motorcycle inside a marina garage.',

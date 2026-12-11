@@ -4,6 +4,7 @@ import {CastPerson} from "../client/cast-person";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {campaignPerformance} from "../story/performance";
 import {showRidge} from "./compound";
+import {isRivalAssault,rivalLeft} from "./coruja-crew";
 import {suiteLevel} from "./coruja-house";
 import {ridge} from "./coruja-set";
 import {fetchDog,waitForDog} from "./fetch";
@@ -182,6 +183,7 @@ export function standoffDirector(){
   function clear(){stage?.dispose();stage=undefined;}
   function start(c:CampaignContext){
     if(stage||c.scenePending||c.player.mode!=="foot")return;
+    if(isRivalAssault(c.state)&&(rivalLeft(c.state)>0||!c.state.flags.farofaFree))return;
     const police=c.state.track==="police";
     stage=bedroomScene(c);
     const cut=(name:BedroomShot)=>c.cue?.(done=>{stage?.shot(name);done();});

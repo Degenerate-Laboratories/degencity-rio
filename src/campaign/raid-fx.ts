@@ -58,9 +58,16 @@ export function raidEffects(scene:T.Scene){
   const scorches=batch(flat,scorchMat,groundLimit,1),holes=batch(quad,holeMat,holeLimit,2),debris=batch(chip,debrisMat,debrisLimit,0);
   const smoke=batch(quad,smokeMat,smokeLimit,3),fire=batch(quad,fireMat,fireLimit,4);
   debris.castShadow=true;
+  for(const mesh of [scorches,holes,debris,smoke,fire])mesh.count=0;
   // The camera of the last frame turns the puffs to face it.
   const facing=new T.Quaternion(),eye=new T.Vector3();
-  fire.onBeforeRender=(_r,_s,camera)=>{if((camera as T.PerspectiveCamera).isPerspectiveCamera){facing.copy(camera.quaternion);eye.copy(camera.position);}};
+  let hasEye=false;
+  const faceCamera:typeof fire.onBeforeRender=(_r,_s,camera)=>{
+    if((camera as T.PerspectiveCamera).isPerspectiveCamera){
+      facing.copy(camera.quaternion);eye.copy(camera.position);hasEye=true;
+    }
+  };
+  fire.onBeforeRender=smoke.onBeforeRender=faceCamera;
   const make=():Puff=>({p:new T.Vector3(),v:new T.Vector3(),life:0,span:1,from:1,to:1,drag:0,rise:0,hot:1});
   const flames=Array.from({length:fireLimit},make),clouds=Array.from({length:smokeLimit},make);
   const chips=Array.from({length:debrisLimit},()=>({p:new T.Vector3(),v:new T.Vector3(),spin:new T.Vector3(),turn:new T.Euler(),size:new T.Vector3(),life:0,burning:false,tone:0}));
@@ -86,7 +93,7 @@ export function raidEffects(scene:T.Scene){
   function scorch(at:V3,size:number){
     const slot=scorchAt=(scorchAt+1)%groundLimit;
     scorches.setMatrixAt(slot,m.compose(s.set(at.x,at.y+.09,at.z),q.setFromAxisAngle(T.Object3D.DEFAULT_UP,Math.random()*6.28),new T.Vector3(size,1,size)));
-    scorches.setColorAt(slot,white);scorches.instanceMatrix.needsUpdate=true;scorches.instanceColor!.needsUpdate=true;
+    scorches.setColorAt(slot,white);scorches.count=Math.max(scorches.count,slot+1);scorches.instanceMatrix.needsUpdate=true;scorches.instanceColor!.needsUpdate=true;
   }
   /** A fireball with smoke, shards and a scorch mark. `size` 1 is a rocket or a shell; a car is about 1.6. */
   function explode(at:V3,size=1,ground=at.y){
@@ -116,7 +123,7 @@ export function raidEffects(scene:T.Scene){
     const slot=holeAt=(holeAt+1)%holeLimit;
     holes.setMatrixAt(slot,m.compose(s.set(at.x+normal.x*.14,at.y,at.z+normal.z*.14),
       q.setFromAxisAngle(T.Object3D.DEFAULT_UP,Math.atan2(normal.x,normal.z)),new T.Vector3(size,size*.86,1)));
-    holes.instanceMatrix.needsUpdate=true;
+    holes.count=Math.max(holes.count,slot+1);holes.instanceMatrix.needsUpdate=true;
     for(let i=0;i<12;i++)shard({x:at.x+normal.x*.5,y:at.y-.4,z:at.z+normal.z*.5},rand(2,8),rand(.3,.75),i%2?0x8a5540:0x9b948a,false);
     for(let i=0;i<7;i++)cloud({x:at.x+normal.x*rand(.5,2),y:at.y+rand(-1,1),z:at.z+normal.z*rand(.5,2)},normal.x*rand(1,5),rand(.5,2.5),normal.z*rand(1,5),2,rand(5,7.5),rand(2.4,4),rand(.42,.55));
   }
@@ -135,17 +142,20 @@ export function raidEffects(scene:T.Scene){
     for(let i=0;i<6;i++)cloud({x:at.x+dir.x*i*.5,y:at.y,z:at.z+dir.z*i*.5},dir.x*rand(3,9)+rand(-1,1),rand(.3,1.6),dir.z*rand(3,9)+rand(-1,1),1.1*size,rand(3,4.6)*size,rand(1,1.8),.4);
   }
   function write(mesh:T.InstancedMesh,list:Puff[],dt:number,paint:(p:Puff,t:number)=>void){
+    let count=0;
     for(let i=0;i<list.length;i++){
       const p=list[i];
       if(p.life<=0)continue;
       p.life-=dt;
       if(p.life<=0){mesh.setMatrixAt(i,hide);continue;}
+      count=i+1;
       const t=1-p.life/p.span;
       p.v.multiplyScalar(Math.max(0,1-p.drag*dt));p.v.y+=p.rise*dt;p.p.addScaledVector(p.v,dt);
       paint(p,t);
       mesh.setMatrixAt(i,m.compose(p.p,facing,s));mesh.setColorAt(i,tint);
     }
-    mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true;
+    mesh.count=count;
+    if(count){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor!.needsUpdate=true;}
   }
   function update(dt:number,groundAt:(x:number,z:number)=>number){
     dt=Math.min(dt,.05);
@@ -153,7 +163,7 @@ export function raidEffects(scene:T.Scene){
       const b=burning[i];
       if((b.left-=dt)<=0){burning.splice(i,1);continue;}
       // Fires far behind the camera keep their smoke and drop their flames.
-      const far=b.at.distanceToSquared(eye)>170**2,dying=Math.min(1,b.left/8);
+      const far=hasEye&&b.at.distanceToSquared(eye)>170**2,dying=Math.min(1,b.left/8);
       if(!far&&(b.next-=dt)<=0){
         b.next=.05;
         flame({x:b.at.x+rand(-1,1)*b.size,y:b.at.y+rand(.3,1.2),z:b.at.z+rand(-1,1)*b.size},rand(-.4,.4),rand(2.6,5.2),rand(-.4,.4),2.3*b.size*dying,.7*b.size,rand(.5,.95),1.1,.5,1);
@@ -174,11 +184,13 @@ export function raidEffects(scene:T.Scene){
       s.setScalar((p.from+(p.to-p.from)*Math.sqrt(t))*(t>.68?1-(t-.68)/.32:Math.min(1,t*9)));
       const lit=p.hot+t*.13;tint.setRGB(lit,lit*.97,lit*.93);
     });
+    let chipCount=0;
     for(let i=0;i<chips.length;i++){
       const d=chips[i];
       if(d.life<=0)continue;
       d.life-=dt;
       if(d.life<=0){debris.setMatrixAt(i,hide);continue;}
+      chipCount=i+1;
       d.v.y-=22*dt;d.p.addScaledVector(d.v,dt);
       const floor=groundAt(d.p.x,d.p.z)+.08;
       if(d.p.y<floor){d.p.y=floor;d.v.y*=-.32;d.v.x*=.55;d.v.z*=.55;d.spin.multiplyScalar(.4);if(Math.abs(d.v.y)<1.2){d.v.set(0,0,0);d.spin.set(0,0,0);d.burning=false;}}
@@ -187,8 +199,10 @@ export function raidEffects(scene:T.Scene){
       debris.setMatrixAt(i,m.compose(d.p,turn.setFromEuler(d.turn),s.copy(d.size).multiplyScalar(Math.min(1,d.life*2))));
       debris.setColorAt(i,hot.setHex(d.tone));
     }
-    debris.instanceMatrix.needsUpdate=true;debris.instanceColor!.needsUpdate=true;
+    debris.count=chipCount;
+    if(chipCount){debris.instanceMatrix.needsUpdate=true;debris.instanceColor!.needsUpdate=true;}
   }
   return {explode,breach,burn,trail,muzzle,scorch,update,
+    get active(){return !!(burning.length||fire.count||smoke.count||debris.count);},
     dispose(){group.removeFromParent();for(const o of [quad,flat,chip,fireMat,smokeMat,debrisMat,scorchMat,holeMat,fireMap,smokeMap,scorchMap,holeMap])o.dispose();}};
 }

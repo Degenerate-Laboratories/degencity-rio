@@ -120,6 +120,7 @@ export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:B
   const claims=new Map<object,Spot>();
   const sight=new Map<number,boolean>();
   let observed:Point|undefined;
+  let sightRays=0,sightSamples=0,pathQueries=0;
   function tick(key:number){
     if(gates!==key){
       gates=key;pending=walkGrid({x:origin.x-48,z:origin.z-38},201,171,ground,blocked);build=pending.build();
@@ -134,8 +135,10 @@ export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:B
     budget=4;
   }
   function sees(a:Point,b:Point){
+    sightRays++;
     const r=gap(a,b),n=Math.ceil(r/.35);
     for(let i=1;i<n;i++){
+      sightSamples++;
       const f=i/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=a.y+(b.y-a.y)*f,h=ground(x,z);
       if(y<h||y<h+3.3&&blocked(x,z,.04,y))return false;
     }
@@ -147,7 +150,7 @@ export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:B
   }
   function route(from:Spot,pick:(g:NonNullable<typeof grid>,a:number)=>number){
     if(!grid||budget<=0)return null;
-    budget--;
+    budget--;pathQueries++;
     const a=grid.nearest(from);
     return a<0?undefined:grid.path(from,a,pick(grid,a));
   }
@@ -160,7 +163,7 @@ export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:B
     const path=route(at,(g,a)=>{
       let best=-1,score=Infinity;
       const allowed=(i:number)=>g.part[i]===g.part[a];
-      for(const {i,r} of g.around(at,105)){
+      for(const {i,r} of g.around(at,24)){
         if(r>score+2)break;
         if(!allowed(i))continue;
         const p=g.spot(i),d=gap(p,at)-(g.cover[i]?1.5:0);
@@ -187,6 +190,6 @@ export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:B
     return true;
   }
   return {tick,sees,hidden,hunt,route,advance,free,claim:(who:object,p:Spot)=>claims.set(who,{x:p.x,z:p.z}),forget:(who:object)=>claims.delete(who),
-    get version(){return version;},get grid(){return grid;}};
+    get stats(){return {sightRays,sightSamples,pathQueries};},get version(){return version;},get grid(){return grid;}};
 }
 export type CrewNav=ReturnType<typeof crewNav>;

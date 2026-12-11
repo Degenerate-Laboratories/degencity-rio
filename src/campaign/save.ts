@@ -33,13 +33,14 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
     const people=(p:ResidentState[]|undefined)=>Array.isArray(p)?p.slice(0,31).filter(r=>r&&[r.x,r.z,r.yaw,r.health].every(Number.isFinite))
       .map(r=>({x:r.x,z:r.z,yaw:r.yaw,health:Math.max(0,Math.min(100,r.health)),sheltered:!!r.sheltered})):[];
     s.rivalPeople=people(v.rivalPeople);
-    if(Array.isArray(v.rivalGuards))s.rivalGuards=v.rivalGuards.slice(0,18).filter((g:RivalGuardState)=>
-      g&&typeof g.key==="string"&&[g.x,g.y,g.z,g.yaw,g.health].every(Number.isFinite)&&g.health>0)
-      .map(({key,x,y,z,yaw,health})=>({key,x,y,z,yaw,health:Math.min(100,health)}));
     // Older compound saves counted wounds. Start the shared kill count at zero for those saves.
     if(s.steps.rivalResidentHits!==undefined)delete s.steps.rivalResidents;
     delete s.steps.rivalResidentHits;delete s.flags.rivalAssaultFailed;
   }
+  if(warRoute(s)&&(s.flags.rivalAssault||s.flags.rivalClimbing)&&Array.isArray(v.rivalGuards))
+    s.rivalGuards=v.rivalGuards.slice(0,18).filter((g:RivalGuardState)=>
+      g&&typeof g.key==="string"&&[g.x,g.y,g.z,g.yaw,g.health].every(Number.isFinite)&&g.health>0)
+      .map(({key,x,y,z,yaw,health})=>({key,x,y,z,yaw,health:Math.min(100,health)}));
   if(s.track==="police"&&s.flags.convoyRiding&&Array.isArray(v.raidRadio)){
     s.raidRadio=v.raidRadio.filter(line=>line&&typeof line.who==="string"&&typeof line.text==="string"&&
       (line.channel==="POLICE"||line.channel==="CORUJAS"));

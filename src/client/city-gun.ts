@@ -359,7 +359,8 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     /** Someone else's round: its report from where it was fired and its streak to where it went. */
     incoming(from: V3, to: V3) {
       audio.volume = world.muted() ? 0 : 0.8;
-      audio.opponentShot(from);
+      if(audio.audible)audio.opponentShot(from);
+      fx.worldFlash(from);
       fx.tracer(from, to, true);
       if (Math.hypot(to.x - o.x, to.y - o.y, to.z - o.z) > 1.5) fx.impact(to, { x: 0, y: 1, z: 0 }, "concrete");
     },

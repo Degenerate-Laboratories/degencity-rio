@@ -272,7 +272,7 @@ export function createCompound(){
       const rivalOnSite=rival&&!ctx.state.ending&&!f.gondolaChase&&!f.gondolaDone;
       if(rivalOnSite&&!fight){
         clearGuards(guards);
-        nav=crewNav(ridge,ctx.ground,(x,z,r,y)=>compoundBlocks(x,z,r,y)||!!ctx.streetBlocked?.(x,z,r,y));
+        nav=crewNav(ridge,ctx.ground,(x,z,r,y)=>ctx.streetBlocked?.(x,z,r,y)??compoundBlocks(x,z,r,y));
         const marks=posts.map(row=>post(...row));
         fight=rivalAssault(ctx,nav,marks);
         residents=compoundResidents(ctx,nav,marks);
@@ -287,7 +287,7 @@ export function createCompound(){
       const occupied=!alarm&&!f.policeAssault&&!f.rivalAssault;
       poolGuests(ctx,dt,occupied);set.updateWater(dt,occupied);clock+=dt;
       const h=ctx.filmHour??((ctx.state.minutes+372)/60)%24;
-      set.lightYard(ctx.player.x-ridge.x,ctx.player.z-ridge.z,near<72&&(h>=17||h<7||rival&&(alarm||f.rivalAlarm)));
+      set.lightYard(ctx.player.x-ridge.x,ctx.player.z-ridge.z,near<72&&(h>=17||h<7));
       const progress=ctx.state.steps.safeSeconds;
       if(progress!==undefined && progress<60 && f.rivalAssault && !f.ridgeSafe && bySafe(ctx)){
         ctx.state.steps.safeSeconds=Math.min(60,progress+dt);
@@ -337,7 +337,7 @@ export function createCompound(){
       const invited=f.paymentVisit&&f.paymentMeeting&&ctx.state.track==="money";
       const secured=rival?rivalLeft(ctx.state)===0:police&&yardSecured(ctx.state.steps);
       if(rival&&secured&&!f.tomeKey){f.tomeKey=true;ctx.save();}
-      const live=!f.poolScene&&(!secured||air)&&(air||(rival?f.ridgeEast:within)&&!f.convoyRiding&&!invited)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
+      const live=!(rival&&ctx.scenePending)&&!f.poolScene&&(!secured||air)&&(air||(rival?f.ridgeEast:within)&&!f.convoyRiding&&!invited)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
       // Rehydrate only surviving hunters when a player resumes in the orbit.
       if(air&&!f.airYardClear){
         airBriefing??=raidOpening("Police");
@@ -370,7 +370,8 @@ export function createCompound(){
       let raised=fight?.update(dt,!!live,within)??false;
       if(fight&&residents){
         if(fight.shooting)f.rivalAlarm=true;
-        residents.update(dt,!!f.rivalAlarm,[...fight.live.keys()].map(g=>g.p.root.position),!fight.spawned);
+        if(!fight.left&&!f.tomeKey){f.tomeKey=true;ctx.save();}
+        residents.update(dt,!!f.rivalAlarm&&!!fight.left,fight.positions,!fight.spawned&&!!fight.left);
       }
       for(let i=guards.length-1;i>=0;i--){
         const g=guards[i];

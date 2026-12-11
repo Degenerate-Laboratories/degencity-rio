@@ -24,7 +24,7 @@ import {gondolaActive,gondolaFinale} from "./gondola";
 import {stationExit,muster} from "./police-places";
 import {aurelioBar,tunnel,createRivalRoute,prepareRivalVans} from "./rival";
 import {rivalLead,threeLeads} from "./rival-places";
-import {climbTuning,residentDown,rivalMission,seedRivalRecovery} from "./rival-climb";
+import {carryYardProgress,climbTuning,residentDown,rivalMission,seedRivalRecovery} from "./rival-climb";
 import {eastApproach} from "../world/coruja-site";
 import type {CastPerson} from "../client/cast-person";
 import {createPoliceRoute} from "./police";
@@ -127,14 +127,15 @@ export function startCampaign(h:Hooks) {
     if(closeClip)return true;
     const checkpoints=s.rivalRecovery;
     if(!checkpoints)return false;
-    const snapshot=residents?checkpoints.foot:checkpoints.last;
+    const foot=carryYardProgress(s,checkpoints.foot);
+    const snapshot=residents?foot:carryYardProgress(s,checkpoints.last);
     calls.interrupt();queued.length=0;phoneLines.length=0;talking=0;holding=false;pendingHold=undefined;
     h.caption("","");h.endShot?.();h.pause(true);
     const dismiss=playClip("",residents?(s.track==="gang"?"The Marimbondos pull back":"Aurélio calls it off"):"Knocked down · back to the last recovery point",{
       muted:true,onDone(){
         if(closeClip!==dismiss)return;
         closeClip=undefined;
-        h.recoverRival?.({...snapshot,campaign:{...snapshot.campaign,rivalRecovery:{foot:checkpoints.foot,last:snapshot}}});
+        h.recoverRival?.({...snapshot,campaign:{...snapshot.campaign,rivalRecovery:{foot,last:snapshot}}});
         h.pause(false);
       },
     });

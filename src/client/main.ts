@@ -26,6 +26,7 @@ import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../camp
 import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
+import {raidVehicleDots} from "../campaign/raid-combat";
 import {G5} from "../campaign/gang-boat";
 import {departure,TRANSFER} from "../campaign/gang-boat-places";
 import {plumaKerb} from "../campaign/gang-places";
@@ -377,7 +378,7 @@ function beginMissions(resuming=false){
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(next.lastPlace!,next.lastPlace!.yaw,next.bikePlace);beginMissions();store();controller.setActive(true);},
     openPhone:phone.enter,closePhone:phone.close,
     openProgress:()=>{openMap();mapView("quests");},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(!heat)return;if(n>heat.stars)heat.restore(n);else if(n===heat.stars)heat.spot();},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
-    canBeCaptured:()=> (heat?.health??100)>0, recoverAtClinic:()=>heat?.heal(),health:()=>heat?.health??100,struck:()=>gun?.struck(),
+    canBeCaptured:()=> (heat?.health??100)>0, recoverAtClinic:()=>heat?.heal(),recoverHealth:amount=>heat?.recover(amount),health:()=>heat?.health??100,struck:()=>gun?.struck(),
     clearHeat:()=>{heat?.clear();chopper?.clear();},
     armory:gun,
     shout:(at,kind)=>citySound.shout(at,kind,"morro"),
@@ -574,6 +575,13 @@ function hud(time: number) {
   for(const u of heat?.unitList??[])cellRadar.push({x:u.x,z:u.z,color:u.type==="viatura"||u.type==="blindado"?(flash?"#ff4040":"#4a7dff"):u.type==="bombeiro"?"#ff8a3a":"#c8d05a"});
   const air=chopper?.position;if(air)cellRadar.push({x:air.x,z:air.z,color:"#ffffff",size:5.5});
   if(!story?.quiet)cellRadar.push(...venues?.dots??[]);
+  if(save.campaign?.flags.rivalAssault||save.campaign?.flags.rivalClimbing||save.campaign?.flags.gangConvoy){
+    raidVehicleDots(scene,(x,z)=>cellRadar.push({x,z,color:"#54f291",size:4}));
+    for(const person of people){
+      if(person.raidSide==="ally"&&person.visible&&person.health>0)
+        cellRadar.push({x:person.position.x,z:person.position.z,color:"#54f291",size:4});
+    }
+  }
   // A delivery: its light on the radar, yellow to pick up and green to drop off, and its clock under the cash.
   const job=deliveries?.current,jobLine=deliveries?.line(s);
   if(job)cellRadar.push({...job.target,color:job.stage==="pickup"?"#ffd23f":"#4fe36a",size:5.5});
@@ -847,10 +855,17 @@ function scoreCue(){
   const {x,z}=controller.state;
   if(inCopacabana && lighting.clock.hour>=6 && lighting.clock.hour<18 && !venues?.rooms.inside(x,z))return "copa-day";
 }
+const yardFrameProbe=import.meta.env.DEV&&new URLSearchParams(location.search).has("yard-profile")
+  ? globalThis as typeof globalThis & {__yardFrame?:(time:number,cpu:number,draws:number,triangles:number)=>void}
+  : undefined;
 function renderCampaignFrame(dt:number,elapsed:number,time:number,frameStart:number,stage:CampaignPerformanceScene){
   const renderStart=campaignPerformance?.beforeRender(time,copaLab?"copa-lab":stage)??0;
   const labRenderStart=copaMetrics?performance.now():0;
   ocean.render(dt);
+  if(yardFrameProbe?.__yardFrame){
+    const {drawCalls,triangles}=renderer.info.render;
+    yardFrameProbe.__yardFrame(time,performance.now()-frameStart,drawCalls,triangles);
+  }
   campaignPerformance?.record(time,frameStart,renderStart,district,!!ocean.post);
   if(copaMetrics&&elapsed>0){
     const end=performance.now();
@@ -874,7 +889,7 @@ function frame(time: number) {
     copaMetrics?.reset();
     return;
   }
-  const frameStart = campaignPerformance||copaMetrics ? performance.now() : 0;
+  const frameStart = campaignPerformance||copaMetrics||yardFrameProbe ? performance.now() : 0;
   const talking=!!missions?.inCall || hudView.inCall || el("subtitles").hasChildNodes();
   music.duck(talking);
   music.select(scoreCue());
