@@ -12,7 +12,9 @@ const endingCheckpoints:Record<string,string>={
   deadline:"ending:courier",ransom:"money:departure",police:"film:police",
   "rival-kill":"film:rival-kill","rival-spare":"film:rival-spare",
 };
-const visitCheckpoint=endingPreview && Object.hasOwn(endingCheckpoints,endingPreview)?endingCheckpoints[endingPreview]:visitId;
+// ?gang=<step> (dev): opens a gang-route test start directly, e.g. ?gang=gate or ?gang=assault. Ids as in the Load game Test starts.
+const gangStart=import.meta.env.DEV?new URLSearchParams(location.search).get("gang"):null;
+const visitCheckpoint=gangStart?"gang:"+gangStart:endingPreview && Object.hasOwn(endingCheckpoints,endingPreview)?endingCheckpoints[endingPreview]:visitId;
 export const visitSave=visitCheckpoint?()=>qaCheckpoint(visitCheckpoint):undefined;
 export const QA_SAVE=visitSave?"rio-location-visit":"rio-qa-save";
 const qaOn="rio-qa-on",qaScene="rio-qa-scene",qaPending="rio-qa-pending";
