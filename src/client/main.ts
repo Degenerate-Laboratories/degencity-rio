@@ -23,6 +23,7 @@ import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../camp
 import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
+import {clinicExit} from "../campaign/gang-clinic";
 import {gateBell,siteDistance} from "../world/coruja-site";
 import {stationAddress,stationKerb} from "../world/praia-vermelha";
 import {atStationEntrance,baseStationHeight,mountainStationName} from "../world/bondinho";
@@ -453,6 +454,7 @@ function track(x:number,z:number) {
   const neighbourhood=bairro||districtNames[district];
   setUiText(el("place"), atCompound?compoundLocation:nearBoteco(x,z)?aurelioBar.name:mountainStationName(x,z)??(
     missions?.sightseeing?"Bondinho · Morro da Urca – Pão de Açúcar":
+    save.campaign?.flags.gangBatismo&&Math.hypot(x-clinicExit.x,z-clinicExit.z)<12?clinicExit.name:
     inBabilonia(x,z)?"Morro da Babilônia · Leme":onMusterStreet?"Leme":
     tabajarasFace(x,z)?"Tabajaras · Copacabana":
     Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":neighbourhood));
@@ -460,7 +462,8 @@ function track(x:number,z:number) {
 
 /** The Copacabana face of the Tabajaras, from the boca on the Ladeira up to Casa do Neblina (gang-places.ts). */
 function tabajarasFace(x:number,z:number){
-  const {boca,quadra,casa}=gangCompound;
+  const {boca,quadra,casa,lookout}=gangCompound;
+  if(Math.hypot(x-lookout.x,z-lookout.z)<12)return true;
   return Math.hypot(x-boca.x,z-boca.z)<45||Math.hypot(x-quadra.x,z-quadra.z)<70||Math.hypot(x-casa.x,z-casa.z)<60||
     x>-1000&&x<-900&&z>5390&&z<5530;
 }
@@ -901,6 +904,7 @@ function frame(time: number) {
     cashDrops?.update(dt,chest,story?.quiet||down?0:inCar?2.8:1.3);
     weaponDrops?.update(dt,chest,story?.quiet||down||inCar||missionShot?0:1.4);
     if(!story?.quiet){deliveries?.update(dt,controller.state);jobs?.update(dt,controller.state,!gun?.scoped);}
+    else jobs?.hideMarker();
   }
   fauna.update(dt,x,z);encounters.update(dt);
   lighting.tick(dt,camera);
@@ -1331,7 +1335,7 @@ async function boot() {
     repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
       else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
   scene.add(venues.group);
-  jobs=createJobs(scene,{campaignTarget:()=>{if(!missions)return undefined;if(missionShot)return null;const a=missions.objective();return a?{at:a.at,text:a.label,color:0xe9c55a,worldMarker:!missions.sightseeing}:null;},ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
+  jobs=createJobs(scene,{campaignTarget:()=>{if(!missions)return undefined;if(missionShot||story?.quiet)return null;const a=missions.objective();return a?{at:a.at,text:a.label,color:0xe9c55a,worldMarker:!missions.sightseeing}:null;},ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
     gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&(!!fleet?.current.skin&&!fleet.current.personal),health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.hide()??false,saved:keep,look:()=>save.look||"leo",camera});
   jobs.armaria=venues.spots.gun;jobs.paint=venues.spots.paint;jobs.dress();
   const start=region.spawn(copaLab?"copa":"lapa");details.stream(start.x,start.z);

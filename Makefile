@@ -477,7 +477,9 @@ check-campaign-qa:
 
 # The gang route's S1 (docs/GANG-ROUTE.md): the compound places, the G2 line through the car physics at 45 km/h (no
 # flights), and the slice played in Chrome from breakfast to "Stay close" on a regular save.
-.PHONY: check-gang-places check-gang-drive check-campaign-gang
+.PHONY: check-gang-places check-gang-drive check-campaign-gang gang-batismo-film
+gang-batismo-film:
+	node tools/gang-film/batismo.mjs "$(BASE)" $(if $(OUT),"$(OUT)")
 check-gang-places:
 	node scripts/check-gang-places.mjs
 check-gang-drive:

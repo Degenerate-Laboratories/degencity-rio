@@ -77,7 +77,8 @@ export const wingApproaches:Partial<Record<"party"|"rehearsal"|"stash",{a:[numbe
   stash:{a:[4.7,0],b:[2.5,0],half:.8},
 };
 /** Neide's kiosk inside the quadra gate (gang-compound.ts buildQuadra): where the baile is skipped to its end. */
-export const neideKiosk=frameMark(quadraFrame,9.5,-4.1,"Barraca da Neide");
+export const neideKiosk=frameMark(quadraFrame,9.5,.3,"Barraca da Neide");
+export const neideSkewers=frameMark(quadraFrame,8,-3.6,"Barraca da Neide · churrasquinho");
 /** The middle of the court, where the batismo is fought. */
 export const quadraCentre=frameMark(quadraFrame,-1,0,"Quadra · Tabajaras");
 const up:[number,number][]=[[quadraGate.x,quadraGate.z],[-1045.3,5475.5],[-1021,5487],[-1004,5496],[-981,5511],[-978,5508]];

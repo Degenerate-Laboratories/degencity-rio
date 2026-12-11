@@ -12,6 +12,10 @@
 .campaign-phone form [role=status]:empty{display:none}
 
 #hud[data-cinematic]>:not(#subtitles){visibility:hidden}
+#batismo-black{position:absolute;inset:0;background:#000;z-index:10;pointer-events:none}
+#hud:has(#batismo-black)>:not(#batismo-black,#subtitles){visibility:hidden}
+#hud:has(#batismo-black)>#subtitles{z-index:11}
+body:has(#batismo-black) #run-timer{visibility:hidden}
 #shot-loading{position:absolute;inset:0;background:var(--ink);color:var(--paper);display:grid;align-content:center;justify-items:center;gap:1rem}
 .campaign-call{align-self:start;display:grid;grid-template-columns:2rem minmax(0,1fr);align-items:center;gap:.4rem .6rem;padding:.55rem .65rem;border-left:3px solid var(--gold);background:var(--panel);color:var(--paper);box-shadow:3px 3px var(--pink);max-width:min(100%,18rem)}
 .campaign-call .call-icon{display:grid;place-items:center;width:2rem;height:2rem;border:1px solid var(--gold);color:var(--gold)}

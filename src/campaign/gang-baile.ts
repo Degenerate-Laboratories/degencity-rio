@@ -8,14 +8,14 @@ import {CastPerson} from "../client/cast-person";
 import {swingKinds} from "../drive/street";
 import {buildBaile,type Baile} from "./gang-baile-set";
 import {disposeSet} from "./gang-compound";
-import {frameHeading,frameMark,neideKiosk,partyEdge,quadraCentre,quadraFrame} from "./gang-places";
-import {hospital} from "./ridge-warning";
+import {frameHeading,frameMark,neideKiosk,neideSkewers,partyEdge,quadraCentre,quadraFrame} from "./gang-places";
+import {clinicExit,clinicSign,clinicWake} from "./gang-clinic";
 import {logDecision} from "./save";
 import type {CampaignContext,MissionAction,Place} from "./types";
 
 export const G6={golden:15,scene:16,baile:17,batismo:18,out:19,hospital:20} as const;
 /** Game minutes from 06:12 Day 1 (types.ts). */
-export const CLOCK={golden:728,night:948,dawn:1398,day2At14:1908,deadline:2388};
+export const CLOCK={golden:658,night:948,dawn:1428,day2At14:1908,deadline:2388};
 /** The knockout rule (GANG-ROUTE §6 clock): the later of the batismo + 6 h and Day 2 14:00, an hour more with no
  *  ally, and never later than an hour before the 22:00 deadline. */
 export const wakeMinutes=(batismo:number,ally:boolean)=>Math.min(CLOCK.deadline-60,Math.max(batismo+360,CLOCK.day2At14)+(ally?0:60));
@@ -30,6 +30,7 @@ type Fight={t:number;phase:"intro"|"count"|"turn"|"out";count:number;fighters:Fi
 export function createGangBaile(play:(c:CampaignContext,from:string,through:string,done:()=>void)=>void){
   let set:Baile|undefined,fight:Fight|undefined,hud:HTMLElement|undefined,cover:HTMLElement|undefined;
   const said=new Set<string>();let drawnAt=-99;
+  let sign:ReturnType<typeof clinicSign>|undefined,wake:ReturnType<typeof clinicWake>|undefined,wakeLeft=0;
   function line(c:CampaignContext,id:string){return c.sayLine?.(id)??0;}
   function dressing(c:CampaignContext){
     const step=n(c),mode=c.state.flags.gangBaile?(step===G6.baile?"night":step===G6.batismo||step===G6.out?"dawn":undefined):undefined;
@@ -47,8 +48,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     if(!on){cover?.remove();cover=undefined;return;}
     const host=document.getElementById("hud")??document.body;
     cover??=Object.assign(document.createElement("div"),{id:"batismo-black"});
-    cover.style.cssText="position:absolute;inset:0;background:#000;pointer-events:none";
-    host.prepend(cover);
+    host.append(cover);
   }
 
   // --- the golden hour and the MC (stories), then the night ---------------------------------------------------------
@@ -66,7 +66,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     c.state.steps.gang=G6.batismo;c.state.minutes=Math.max(c.state.minutes,CLOCK.dawn);
     logDecision(c.state,"gang:batismo",skipped?"Skipped the baile at Neide's kiosk":"Stayed to the end of the baile");
     c.save();
-    if(skipped)c.clip?.("","05:30 · the end of the night");
+    if(skipped)c.clip?.("","06:00 · the end of the night");
   }
 
   // --- the batismo ------------------------------------------------------------------------------------------------
@@ -156,10 +156,11 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     c.state.minutes=wakeMinutes(Math.min(at,CLOCK.dawn+60),ally);
     delete c.state.flags.gangBaile;c.state.flags.gangBatismo=true;c.state.flags.gangBandage=true;
     c.state.steps.gang=G6.hospital;
-    (c.state.notes??={})["Neblina"]="Batismo done. Léo woke up at Hospital do Leme. The crew comes for him next (G7).";
+    (c.state.notes??={})["Neblina"]="Léo woke up at Hospital do Leme. Neblina knows where to find him.";
     logDecision(c.state,"gang:hospital","Woke at Hospital do Leme"+(ally?"":" · no ally, Tiziu's belt: an hour longer"));
     endFight(c);black(false);
-    c.travel(hospital,hospital.yaw);c.recoverAtClinic?.();c.save();
+    c.travel(clinicExit,clinicExit.yaw);c.recoverAtClinic?.();c.save();
+    wake=clinicWake(c);wakeLeft=2.6;
     c.notice("Hospital do Leme · "+clock(c.state.minutes));
   }
   function endFight(_c:CampaignContext){
@@ -179,15 +180,15 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
   return {
     objective(c:CampaignContext):MissionAction|undefined{
       switch(n(c)){
-        case G6.golden:case G6.scene:return at(G6.golden,partyEdge,"Go up to the party laje · the paredão goes up at sundown",goldenHour,4);
-        case G6.baile:return at(G6.baile,neideKiosk,"The baile · walk it, or hold F at Neide's kiosk to skip to dawn",c=>toDawn(c,true),3,1.2);
+        case G6.golden:case G6.scene:return at(n(c),partyEdge,"Go up to the party laje · soundcheck at golden hour",goldenHour,4);
+        case G6.baile:return at(G6.baile,neideKiosk,"Hold F to leave the baile · wait until morning",c=>toDawn(c,true),1.8,1.2);
         case G6.batismo:case G6.out:return {at:quadraCentre,label:"Batismo · take it for twenty seconds",radius:30,use(){}};
-        case G6.hospital:return {at:{...hospital},label:"Hospital do Leme · the crew comes for Léo next (G7, not built yet)",radius:6,use(c){c.notice("G7, the hospital kerb and the convoy, is the next slice.");}};
+        case G6.hospital:return {at:{...clinicExit},label:"Recover at Hospital do Leme",radius:6,use(c){c.notice("Neblina knows where to find you.");}};
       }
     },
     actions(c:CampaignContext):MissionAction[]{
       if(n(c)!==G6.baile)return [];
-      return [{at:neideKiosk,radius:3,label:"Buy a churrasquinho · R$ 10",use(c){
+      return [{at:neideSkewers,radius:1.5,label:"Buy a churrasquinho · R$ 10",use(c){
         if(!c.spend(10)){c.notice("Ten reais. You don't have it.");return;}
         c.notice("Neide hands over a skewer off the grill. R$ 10.");
       }}];
@@ -195,7 +196,11 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     update(c:CampaignContext,dt:number){
       dressing(c);
       const step=n(c);
-      if(step===G6.scene)return;
+      const atClinic=c.state.track==="gang"&&step===G6.hospital&&gap(c.player,clinicExit)<90;
+      if(atClinic&&!sign)sign=clinicSign(c);
+      if(!atClinic&&sign){sign.dispose();sign=undefined;}
+      if(wake&&(wakeLeft-=dt)<=0){wake.dispose();wake=undefined;}
+      if(step===G6.scene){if(!c.scenePending&&gap(c.player,partyEdge)<4)goldenHour(c);return;}
       if(step===G6.baile){
         // The night runs on its own clock; at dawn the batismo starts whether he skipped or stayed.
         if(c.state.minutes>=CLOCK.dawn){toDawn(c,false);return;}
@@ -220,8 +225,9 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
         else knockout(c);
       }
     },
+    blocks:(x:number,z:number,r:number)=>set?.blocks(x,z,r)??false,
     inspect:()=>({baile:set?{mode:set.mode,crowd:set.crowd.length,projector:!!set.projector,floods:set.floods.length}:undefined,
       fight:fight?{phase:fight.phase,count:+fight.count.toFixed(2),fighters:fight.fighters.map(f=>({id:f.p.id,pose:f.p.pose})),restarts:fight.restarts}:undefined}),
-    dispose(){if(fight)for(const p of fight.extra)p.dispose();fight=undefined;showHud();black(false);if(set){disposeSet(set);set=undefined;}},
+    dispose(){wake?.dispose();sign?.dispose();if(fight)for(const p of fight.extra)p.dispose();fight=undefined;showHud();black(false);if(set){disposeSet(set);set=undefined;}},
   };
 }

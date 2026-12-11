@@ -121,7 +121,7 @@ export function buildQuadra(c:CampaignContext,open=false):Set{
   }
   // Last week's bunting, faded, strung across the court.
   const bunting=[0xd8322a,0x2f6fb0,0xf0c419,0x3b8f3a,0xffffff,0xe06ab0];
-  for(const lz of [-4,0,4]){
+  if(!open)for(const lz of [-4,0,4]){
     k.beam(0x333333,[-hw,5.4,lz],[hw,5.4,lz],.008);
     for(let x=-hw+.4,i=0;x<hw;x+=.55,i++)k.part("blade","paint",bunting[i%bunting.length],x,5.15,lz,.32,.4,.02,0,0,Math.PI);
   }

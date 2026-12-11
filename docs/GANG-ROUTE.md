@@ -32,6 +32,7 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S3 | 5.05 is one scene, not 5.05a–e: the screenplay parser takes numeric scene ids only, so its lines are gated on the outcome flag (`when`) | Decision | |
 | S3 | Shots from the pool laje: the gang sets block on their 2D footprint, so above the Casa's parapet the Casa no longer stops a round (`blocks(x,z,r,y)` in `campaign/gang.ts`) | Built | |
 | S3 | Voices: Fabinho on Pioneer (take A1, figure `local-flanelinha`, no face rig); Ferraz's phone line on his existing voice; faces for every new line | Recorded | |
+| S2 follow-up | Bar furniture collision, QA roam without the scheduled bucket pull, revised soundcheck and moto-taxi staging, separate skewer and hold points, court lighting, subtitle-only blackout, and signed hospital arrival | Code updated | Browser verification and a fresh phone video still pending |
 | S3 | Until G5 is built, the end of the bucket goes on to the paredão at sundown | Stand-in | |
 | S3 | Verifier fixes: Bruna cuts Neblina's hair with both hands at his crown and his head down; Fabinho on the flanelinha skin without the rag and sandals, in black lace-up boots, a pistol in both hands on the draw; Léo's seated pistol rests low and right so it never covers the table; the dead fall the way the shot sends them (`fallToward`); the wrong-man retry clears the blood and refills the magazine; Tiziu stands up three-quarter to the table after the shot; the objective after the bucket reads the back gate and the paredão, not the boat | Built | `campaign/gang-wounds.ts` (`noWings`, `dressFabinho`, `reach`, `bower`), `story/stage/bucket.ts`, `client/city-gun.ts` (`lowered`) |
 | S3 | Bruna's wings come off only in part: on passista-gold the feathers are welded into the body skin and bound to the same back bones as the skin, so a cut by depth leaves short feathers over the shoulders. A wingless passista skin is the fix | Open | |
@@ -408,18 +409,18 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
 - **Getting back.** A cut: Biel collects them in the club van on Av. Atlântica. The next shot is the party laje on the Tabajaras at about 18:30.
 
 ### G6 · "Batismo": the baile, then the initiation · Size M
-- **Golden hour, about 18:30.** On the party laje, the crew stacks the paredão in the last light: black cabinets, horn tweeters and moving-head lights on top, and a hand-painted canvas of a giant wasp hung across the front (mood reference r1 only). Below the roof edge are the Copacabana rooftops and the sea. Biel tests the bass, and up the hill the water in Neblina's pool shivers. This is a short scene with no play.
+- **Golden hour, about 17:10.** On the party laje, the crew stacks the paredão in the last light: black cabinets, horn tweeters and moving-head lights on top, and a hand-painted canvas of a giant wasp hung across the front (mood reference r1 only). Below the roof edge are the Copacabana rooftops and the sea. Biel tests the bass, and up the hill the water in Neblina's pool shivers. This is a short scene with no play.
 - **About 22:00.** An establishing shot of the boca at night: the MC arrives on the back of a moto-taxi, and the lookouts let the line of baile-goers up the Ladeira. There is no play.
-- **The baile, about 22:00 to 05:30.** The quadra, under bunting, with a face projected huge on the end wall, the DJ's booth and its lit LED sign at the side, the LED speaker rig at the far end and a packed crowd (mood reference r3 only). The paredão on the party laje can be heard from the court. Neblina's crew watches from the raised step along the side wall, and Neide's kiosk is grilling.
+- **The baile, about 22:00 to 06:00.** The quadra, under bunting, with a face projected huge on the end wall, the DJ's booth and its lit LED sign at the side, the LED speaker rig at the far end and a packed crowd (mood reference r3 only). The paredão on the party laje can be heard from the court. Neblina's crew watches from the raised step along the side wall, and Neide's kiosk is grilling.
   - Léo can walk the baile, buy a skewer, find Bruna dancing and Tiziu watching him. He carries no gun here, because Biel checks everyone at the court gate.
-  - Hold F at Neide's kiosk to skip to the end of the night. Nobody fires a gun at the baile, and nothing in it can fail.
-- **Where the batismo happens.** The same court at dawn on Day 2, about 05:30. The paredão has stopped, the floodlights click off one by one, and the floor is cans, cups and bunting. About forty people from the end of the night stay on the walls with their phones out.
+  - Hold F at the marked spot facing Neide's kiosk, a few metres from the skewer counter, to skip to the end of the night. Nobody fires a gun at the baile, and nothing in it can fail.
+- **Where the batismo happens.** The same court at dawn on Day 2, about 06:00. The paredão has stopped, the floodlights stay on through the fight, and the floor is cans, cups and bunting. About forty people from the end of the night stay on the walls with their phones out.
 - **Play.**
   - About 20 s of first-person fists (fp-fists.ts). Biel and two soldiers come at Léo, and Tiziu joins them.
   - Léo can hit back. His health can't drop below 1 until the count ends.
   - If Léo draws a gun, the count restarts.
 - **The turn.** At 0:20 Thaís calls time, Neblina checks his watch and says it isn't, and a gun-butt hit cuts to a **10 s clip**. The clip is Kauã's vertical phone video: the last floodlight against a grey dawn, Bruna shouting, and Neblina's watch going in and out of focus.
-- **After the clip.** Two lines over black, then the existing capture-to-hospital handoff (ridge-warning.ts:132-143, play.ts:385-397), with the knockout time rule above.
+- **After the clip.** Two lines over black with subtitles only, then a brief bedside shot at Hospital do Leme. Control returns on the pavement facing the clinic sign. The knockout time rule still applies.
 - **Fail.** None. You can't lose a beating.
 - **Systems.**
   - Reused: fists and the hospital handoff.

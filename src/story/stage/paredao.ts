@@ -5,7 +5,7 @@ import * as T from "three/webgpu";
 import { CastPerson } from "../../client/cast-person";
 import { hasFaceRig } from "../../client/street-actor";
 import { exhibit } from "../../campaign/evidence-art";
-import { bocaFrame, casaFrame, casaRoof, frameMark, gangCompound, partyEdge, partyFrame, quadraKerb, speedBump, type Frame } from "../../campaign/gang-places";
+import { casaFrame, casaRoof, frameMark, gangCompound, partyEdge, partyFrame, quadraKerb, speedBump, type Frame } from "../../campaign/gang-places";
 import { dressWound, wounds } from "../../campaign/gang-wounds";
 import { performer } from "../performance";
 import type { LineStage, SceneContext, SceneStage, StoryWorld } from "../types";
@@ -27,14 +27,17 @@ const wide = glide([-6.2, 2.4, -4.4], [5.4, 2.2, 1.2], 52, .5, .25);
 const onBiel = glide([2.4, 1.55, 1.1], head(marks.biel), 30, .12, .1);
 const onLeo = glide([4.1, 1.5, .4], head(marks.leo), 34, -.1, .1);
 const onRig = glide([.2, 1.2, 3.6], [5.6, 2.6, -.4], 44, .2, 0);
-// Up the hill to Neblina's pool from the roof's north-west corner, on a long lens.
+// Cut beneath the awning, with a rim and waterline in the same frame.
 const casaPool = () => ({ ...frameMark(casaFrame, -1.2, 2, ""), y: gangCompound.casa.y + casaRoof + .8 });
-const toPool = () => shot(onRoof([-5.6, 1.7, -4.6]), casaPool(), 9);
+const toPool = () => shot(spot(casaFrame, () => gangCompound.casa.y + casaRoof, [1.6, 1.9, .75]), casaPool(), 46);
 
 function makeParedao(world: StoryWorld) {
   const group = new T.Group();
   group.name = "Party laje · story cast";
   world.scene.add(group);
+  const key = new T.PointLight(0xffdaba, 35, 8, 2);
+  const keyAt = onRoof([3.4, 2.2, .6]);
+  key.position.set(keyAt.x, keyAt.y, keyAt.z);group.add(key);
   const cast: CastPerson[] = [];
   const put = (id: string, m: Mark, yaw: number, face = false) => {
     const p = new CastPerson(id, "story", group, cast.length * 4.3 + 7), at = onRoof(m);
@@ -57,7 +60,7 @@ function makeParedao(world: StoryWorld) {
       const from = onRoof([0, 0, -5]), to = onRoof(marks.leo);
       for (const p of lifters) p.pose = "idle";
       leo.pose = "walk";
-      const top = onRoof([5.8, 2.9, -2.25]);
+      const top = onRoof([5.8, 2.09, -1.8]);
       let t = 0;
       const stop = ctx.eachFrame(dt => {
         t = Math.min(1, t + dt / 3);
@@ -95,7 +98,6 @@ function makeParedao(world: StoryWorld) {
 }
 
 // The MC at the boca: a moto-taxi up from Siqueira Campos to the speed bump, the MC off the back, the line going up.
-const bocaCamera = () => frameMark(bocaFrame, 9, -6.5, "");
 function makeBoca(world: StoryWorld) {
   const group = new T.Group();
   group.name = "The boca · story cast";
@@ -108,14 +110,14 @@ function makeBoca(world: StoryWorld) {
   rider.pose = "seat"; rider.motorcycleClip = "motorcycle"; mc.pose = "seat"; mc.motorcycleClip = "pillion";
   const line = ["bikini-leme", "beach-altinha", "bikini-barra", "city-student", "local-biscoito", "bikini-ipanema", "beach-volley", "protester-resident"].map((id, i) => person(id, 60 + i));
   // From Siqueira Campos up the Ladeira's foot to the speed bump.
-  const a = { x: -781.5, z: 5694 }, b = { x: speedBump.x + 2.6, z: speedBump.z + 6.5 };
+  const a = { x: -791, z: 5664 }, b = { x: speedBump.x + 1.5, z: speedBump.z + 3 };
   const len = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / len, dz = (b.z - a.z) / len, turn = Math.atan2(dx, dz);
-  const place = (o: T.Object3D, x: number, z: number, yaw: number, lift = 0) => { o.position.set(x, world.ground(x, z) + lift, z); o.rotation.y = yaw; };
-  const walkers = line.map((p, i) => ({ p, s: -6 - i * 2.1, side: i % 2 ? .9 : -.9 }));
+  const place = (o: T.Object3D, x: number, z: number, yaw: number, lift = 0) => { o.position.set(x, world.ground(x, z, world.ground(b.x, b.z) + 4) + lift, z); o.rotation.y = yaw; };
+  const walkers = line.map((p, i) => ({ p, s: -3 - i * 1.3, side: i % 2 ? .9 : -.9 }));
   return {
     async mc(ctx: SceneContext) {
       let t = 0;
-      ctx.eachFrame(dt => {
+      const stop = ctx.eachFrame(dt => {
         t += dt;
         // The moto brakes to the bump over five seconds; the MC swings off and walks up past the lookouts.
         const along = len * (1 - (1 - Math.min(1, t / 5)) ** 2), x = a.x + dx * along, z = a.z + dz * along;
@@ -128,9 +130,11 @@ function makeBoca(world: StoryWorld) {
           place(w.p.root, a.x + dx * s - dz * w.side, a.z + dz * s + dx * w.side, turn);
         }
       });
-      const cam = bocaCamera();
-      ctx.cut(shot({ x: cam.x, y: world.ground(cam.x, cam.z) + 6.5, z: cam.z }, { x: speedBump.x, y: world.ground(speedBump.x, speedBump.z) + 1, z: speedBump.z }, 46));
+      const cam = { x: b.x + dx * 5 - dz * 3, z: b.z + dz * 5 + dx * 3 };
+      const deck = world.ground(b.x, b.z);
+      ctx.cut(shot({ ...cam, y: deck + 3.8 }, { x: b.x - dx * 6, y: deck + .8, z: b.z - dz * 6 }, 60));
       await ctx.wait(7.5);
+      stop();
     },
     stop() { for (const p of people) p.dispose(); prop.dispose(); group.removeFromParent(); },
   };
@@ -145,7 +149,7 @@ const lines: Record<string, LineStage> = {
 
 export const paredaoStage: Record<string, SceneStage> = {
   "5.20": {
-    at: { x: partyEdge.x, z: partyEdge.z, yaw: 0 }, car: { x: quadraKerb.x, z: quadraKerb.z, yaw: quadraKerb.yaw }, hour: 18.45,
+    at: { x: partyEdge.x, z: partyEdge.z, yaw: 0 }, car: { x: quadraKerb.x, z: quadraKerb.z, yaw: quadraKerb.yaw }, hour: 17.15,
     enter(world) { paredao ??= makeParedao(world); },
     leave() { paredao?.stop(); paredao = undefined; },
     shot: wide,

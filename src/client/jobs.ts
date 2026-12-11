@@ -240,6 +240,7 @@ export function createJobs(scene:T.Scene,hooks:{
     drop(){if(save.work.job){save.work.job=undefined;hooks.saved();}},
     /** New game. */
     clear(){save.work={done:[]};hooks.saved();},
+    hideMarker(){marker.visible=false;pointer.visible=false;chevrons.count=0;},
     update(dt:number,s:Player,showPointer=true){
       time+=dt;
       for(const g of givers){

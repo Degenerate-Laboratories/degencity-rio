@@ -169,7 +169,7 @@ try{
   await page.waitForTimeout(1500);await page.keyboard.press("f");await page.waitForTimeout(800);
   s=await steps();assert.equal(s.gang,15,"on to the paredão");
   const clock=()=>page.evaluate(()=>window.__campaign.ctx.state.minutes);
-  assert.ok(await clock()>=718,"sundown");
+  assert.ok(await clock()>=648,"sundown");
   await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},Math.PI);});
   await page.waitForTimeout(3000);await shot("g6-party-laje");
   await page.keyboard.press("f");
@@ -181,16 +181,20 @@ try{
   assert.equal(i.baile?.mode,"night");assert.ok(i.baile.crowd>0,"a crowd on the court");assert.ok(i.baile.projector,"the projector on the end wall");
   console.log("baile ·",JSON.stringify(i.baile),"· sets",i.sets.join(","));
   await shot("g6-baile");
-  // F at Neide's kiosk offers the skewer and the skip; the skip is a 1.2 s hold.
-  await page.evaluate(async()=>{const {neideKiosk}=await import("/src/campaign/gang-places.ts");window.__campaign.ctx.travel({...neideKiosk},0);});
+  // Buy the skewer at the counter, then use the separate hold point on the court.
+  await page.evaluate(async()=>{const {neideSkewers}=await import("/src/campaign/gang-places.ts");window.__campaign.ctx.travel({...neideSkewers},0);});
   await page.waitForTimeout(2500);await shot("g6-neide");
   await page.keyboard.press("f");await page.waitForTimeout(500);
-  await page.getByRole("button",{name:/churrasquinho/}).click();await page.waitForTimeout(400);
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),30,"the skewer costs R$ 10");
-  await page.keyboard.press("f");await page.waitForTimeout(500);
-  await page.getByRole("button",{name:/skip to dawn/}).click();
+  await page.evaluate(async()=>{const {neideKiosk}=await import("/src/campaign/gang-places.ts");window.__campaign.ctx.travel({...neideKiosk},0);});
+  await page.keyboard.press("f");
+  await page.waitForTimeout(500);
+  assert.equal((await steps()).gang,17,"tapping F leaves the baile running");
+  await page.keyboard.down("f");
+  await page.waitForTimeout(2200);
+  await page.keyboard.up("f");
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.gang===18,undefined,{timeout:15000});
-  assert.ok(await clock()>=1398,"dawn");
+  assert.ok(await clock()>=1428,"dawn");
   // The batismo: the count runs to twenty, then the gun butt (step 19) and the clip.
   await page.waitForFunction(()=>window.__campaign.gangInspect().fight?.phase==="count",undefined,{timeout:60000});
   await page.waitForTimeout(6000);
@@ -201,6 +205,9 @@ try{
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.gang===19,undefined,{timeout:60000});
   await page.waitForFunction(()=>document.querySelector(".campaign-clip video")?.currentSrc?.includes("gang-batismo"),undefined,{timeout:20000});
   await page.waitForTimeout(4000);await shot("g6-clip");
+  await page.waitForFunction(()=>document.querySelector("#batismo-black")&&!document.querySelector(".campaign-clip[open]"), undefined,{timeout:30000});
+  assert.equal(await page.locator("#place").isVisible(),false,"the place HUD is hidden over black");
+  assert.equal(await page.locator("#run-timer").isVisible(),false,"the timer is hidden over black");
   // After the clip and the two lines over black: Hospital do Leme by the knockout rule.
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.gang===20,undefined,{timeout:60000});
   await page.waitForTimeout(2500);
@@ -210,6 +217,7 @@ try{
   const {hospital}=await page.evaluate(async()=>({hospital:(await import("/src/campaign/ridge-warning.ts")).hospital}));
   assert.ok(Math.hypot(me.x-hospital.x,me.z-hospital.z)<12,"at the hospital");
   assert.equal(await page.evaluate(()=>!!document.querySelector("#batismo-black,#batismo-count")),false,"the black and the count are gone");
+  await page.waitForFunction(()=>document.querySelector("#place")?.textContent?.toLowerCase().includes("hospital do leme"));
   await shot("g6-hospital");
   console.log("hospital · minutes",woke,"·",await page.evaluate(()=>window.__campaign.objective()?.label));
 

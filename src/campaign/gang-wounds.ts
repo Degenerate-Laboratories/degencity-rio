@@ -12,6 +12,7 @@ import type {CastPerson} from "../client/cast-person";
 export const wounds={shoulder:false,sling:false};
 const gauze=new T.MeshStandardMaterial({color:0xece6d6,roughness:1});
 const polish=new T.MeshStandardMaterial({color:0x0b0b0d,roughness:.2,metalness:.2});
+const lace=new T.MeshStandardMaterial({color:0x59504a,roughness:.85});
 const sole=new T.MeshStandardMaterial({color:0x1c1a18,roughness:.85});
 const cloth=new T.MeshStandardMaterial({color:0x2b3d52,roughness:.92});
 const band=new T.CylinderGeometry(1,1,1,14,1,true),strap=new T.BoxGeometry(1,1,1);
@@ -174,16 +175,21 @@ function boots(actor:Actor){
     const heel=ankle.clone().addScaledVector(f,-.07),tip=toe.clone().addScaledVector(f,.06),len=heel.distanceTo(tip.setY(heel.y));
     const look=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),f);
     const upper=new T.Mesh(new T.CapsuleGeometry(.05,Math.max(.05,len-.1),4,10).rotateX(Math.PI/2),polish);
-    upper.position.copy(heel).lerp(tip,.5).setY(ground+.055);upper.quaternion.copy(look);upper.scale.set(1.08,1.05,1);
+    upper.position.copy(heel).lerp(tip,.5).setY(ground+.055);upper.quaternion.copy(look);upper.scale.set(.94,.79,1);
     const base=new T.Mesh(new T.BoxGeometry(.112,.026,len+.012),sole);
     base.position.copy(upper.position).setY(ground+.013);base.quaternion.copy(look);
     // The shaft: from inside the upper to a hand's width above the ankle, along the shin.
     const along=knee.clone().sub(ankle).normalize(),top=ankle.clone().addScaledVector(along,.17),bottom=ankle.clone().setY(ground+.06);
-    const shaft=new T.Mesh(new T.CylinderGeometry(.06,.058,1,14),polish);
+    const shaft=new T.Mesh(new T.CylinderGeometry(.052,.048,1,14),polish);
     shaft.position.copy(top).lerp(bottom,.5);shaft.quaternion.setFromUnitVectors(up,top.clone().sub(bottom).normalize());shaft.scale.set(1,top.distanceTo(bottom),1.12);
     const rim=new T.Mesh(new T.TorusGeometry(.061,.008,6,16).rotateX(Math.PI/2),sole);
     rim.position.copy(top);rim.quaternion.copy(shaft.quaternion);
     for(const m of [upper,base])foot.attach(m);
+    for(let i=0;i<4;i++){
+      const chord=new T.Mesh(new T.BoxGeometry(.066,.006,.009),lace);
+      chord.position.copy(ankle).addScaledVector(f,.025+i*.018).setY(ground+.095);
+      chord.quaternion.copy(look);chord.rotateY(i%2?.24:-.24);foot.attach(chord);
+    }
     for(const m of [shaft,rim])shin.attach(m);
   }
 }

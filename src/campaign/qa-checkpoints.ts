@@ -193,6 +193,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       if(!campaign.flags.gangBaile)delete campaign.flags.gangBaile;
       campaign.steps.gang=id==="gang:roam"?5:id==="gang:baile"?G6.golden:G6.batismo;
       at={...place,yaw:id==="gang:baile"?Math.PI:0};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};
+      if(id==="gang:roam")campaign.flags.gangRoam=true;
       campaign.minutes=id==="gang:roam"?420:id==="gang:baile"?CLOCK.golden-10:CLOCK.dawn;break;
     }
     case "dispatch":route(dudaStand,"money");break;

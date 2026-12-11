@@ -84,7 +84,7 @@ export class VenueKit {
     for(const value of Object.values(material))if(value instanceof T.Texture)this.textures.add(value);
     return mesh;
   }
-  label(text: string, x: number, y: number, z: number, w: number, h: number, background = "#23413e", ink = "#fff4ce") {
+  label(text: string, x: number, y: number, z: number, w: number, h: number, background = "#23413e", ink = "#fff4ce", emissive = false) {
     const canvas = document.createElement("canvas");
     canvas.width = 768;
     canvas.height = Math.max(64, Math.round(768 * h / w));
@@ -98,7 +98,8 @@ export class VenueKit {
     ctx.fillText(text, canvas.width / 2, canvas.height * .53, canvas.width * .93);
     const map = new T.CanvasTexture(canvas);
     map.colorSpace = T.SRGBColorSpace;
-    this.custom(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: .78 }), x, y, z);
+    const material=emissive?new T.MeshBasicMaterial({map,toneMapped:false}):new T.MeshStandardMaterial({map,roughness:.78});
+    return this.custom(new T.PlaneGeometry(w, h), material, x, y, z);
   }
   plant(x: number, y: number, z: number, s: number, seed: number) {
     const rnd = random(seed);

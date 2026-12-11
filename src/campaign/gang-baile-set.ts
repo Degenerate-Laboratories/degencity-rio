@@ -8,7 +8,7 @@ import * as T from "three/webgpu";
 import {CastPerson,sitLift} from "../client/cast-person";
 import type {Pose} from "../client/cast-person";
 import {VenueKit,random} from "../world/venue-kit";
-import type {GangSet} from "./gang-compound";
+import {solid,type GangSet} from "./gang-compound";
 import {frameMark,gangCompound,quadraFrame} from "./gang-places";
 import type {CampaignContext} from "./types";
 
@@ -64,7 +64,7 @@ export type Baile=GangSet&{
   named:Record<"bruna"|"tiziu"|"neblina"|"thais"|"biel"|"neide"|"kaua",CastPerson>;
   crowd:CastPerson[];
   projector?:T.Mesh;
-  /** Floodlight lenses that can be switched off one by one at dawn. */
+  /** Floodlight lenses on the uphill poles. */
   floods:T.Mesh[];
 };
 type Spot=readonly [string,number,number,number,Pose,number?];
@@ -84,8 +84,8 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn"):Baile{
   const bx=-7.6,bz=hd-2.6;
   k.box(0x18181a,bx,.55,bz,2.4,1.1,.9,"paint");k.box(0x2a2a2d,bx,1.12,bz,2.2,.06,.7,"metal");
   for(const dx of [-.6,.6])k.part("column","metal",0x111111,bx+dx,1.17,bz,.5,.03,.5);
-  k.box(night?0xff3fa0:0x3a2030,bx,1.9,bz+.45,2.4,.5,.08,night?"light":"paint");
-  if(night)k.label("DJ TONINHO DA TABAJARAS",bx,1.9,bz-.0,2.3,.42,"#ff3fa0","#fff6ff");
+  k.box(0x231425,bx,1.9,bz+.45,2.4,.5,.08,"paint");
+  if(night)k.label("DJ TONINHO",bx,1.9,bz+.4,2.3,.42,"#32102e","#fff6ff",true).rotation.y=Math.PI;
   for(const dx of [-1.1,1.1])k.beam(0x9aa0a6,[bx+dx,0,bz+.45],[bx+dx,1.7,bz+.45],.03);
   // The projector on a scaffold tower in front of the rig, pointed at the white end wall.
   k.beam(0x9aa0a6,[-hw+3.2,0,0],[-hw+3.2,4.2,0],.05);k.box(0x2a2a2d,-hw+3.2,4.35,0,.5,.3,.4,"metal");
@@ -101,6 +101,7 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn"):Baile{
     if(rnd()<.5)k.part("column","metal",[0xd8322a,0xc0c0c0,0x2e5fb1,0xf0c419][i%4],x,.06,z,.065,.12,.065,Math.PI/2,rnd()*3,0);
     else k.part("column","paint",0xf6f6f2,x,.05,z,.08,.1,.08,Math.PI/2*(rnd()<.6?1:0),rnd()*3,0);
   }
+  k.block(9.5,-3.9,1.1,.45);
   const set=k.finish({x:quadraFrame.x,y:base,z:quadraFrame.z,yaw:quadraFrame.yaw});
   const released:(()=>void)[]=[];
   // The projection on the end wall: an unlit picture so it reads as light thrown on paint.
@@ -109,35 +110,33 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn"):Baile{
     const map=projectedFace(),mat=new T.MeshBasicMaterial({map,toneMapped:false,transparent:true,opacity:.92});
     projector=new T.Mesh(new T.PlaneGeometry(9.6,6),mat);
     projector.position.set(hw-.02,3.4,0);projector.rotation.y=-Math.PI/2;set.group.add(projector);
-    const beam=new T.Mesh(new T.ConeGeometry(3.4,w-3.5,24,1,true).rotateZ(Math.PI/2).translate(-(w-3.5)/2,0,0),
-      new T.MeshBasicMaterial({color:0xb0d8ff,transparent:true,opacity:.045,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));
-    beam.position.set(hw-.1,3.6,0);set.group.add(beam);
-    released.push(()=>{map.dispose();mat.dispose();projector!.geometry.dispose();beam.geometry.dispose();(beam.material as T.Material).dispose();});
+    released.push(()=>{map.dispose();mat.dispose();projector!.geometry.dispose();});
   }
-  // Three coloured washes for the night (the light budget: one at the DJ, one on the rig, one at Neide's grill).
-  if(night)for(const [colour,x,y,z,power] of [[0xff3fa0,bx,3,bz-1.5,60],[0x3fd0ff,-hw+3,3.5,0,70],[0xffa25a,9.5,2.4,-3.2,22]] as const){
+  // Two coloured washes for the night; the grill and sign carry their own emissive surfaces.
+  if(night)for(const [colour,x,y,z,power] of [[0xff3fa0,bx,3,bz-1.5,60],[0x3fd0ff,-hw+3,3.5,0,70]] as const){
     const l=new T.PointLight(colour,power,18,1.6);l.position.set(x,y,z);set.group.add(l);
   }
-  // The two floodlight lenses on the uphill poles (buildQuadra), as lamps that can go off.
+  // The two floodlights on the uphill poles stay on through the batismo.
   const floods:T.Mesh[]=[];
   for(const fx of [-8,8]){
     const lens=new T.Mesh(new T.BoxGeometry(1.22,.38,.05),new T.MeshStandardMaterial({color:0xfff6d8,emissive:0xfff2c8,emissiveIntensity:night?1.2:2.4}));
     lens.position.set(fx,10.2,hd-1.95);set.group.add(lens);floods.push(lens);
+    if(!night){const wash=new T.PointLight(0xffecd0,210,24,1.6);wash.position.set(fx,9,hd-2.1);set.group.add(wash);}
     released.push(()=>{lens.geometry.dispose();(lens.material as T.Material).dispose();});
   }
   const person=(id:string,x:number,z:number,yaw:number,pose:Pose,y=0,seed=0)=>{
     const p=new CastPerson(id,"campaign",c.scene,seed),at=frameMark(quadraFrame,x,z,"");
-    p.root.position.set(at.x,base+y+(pose==="seat"?.19+sitLift:0),at.z);p.root.rotation.y=quadraFrame.yaw+yaw;p.pose=pose;
+    p.root.position.set(at.x,base+y+(pose==="seat"?sitLift:0),at.z);p.root.rotation.y=quadraFrame.yaw+yaw;p.pose=pose;
     return p;
   };
   const toward=(x:number,z:number,tx:number,tz:number)=>Math.atan2(tx-x,tz-z);
   const crew:Spot[]=night?[
     ["passista-gold",-1,-.5,0,"dance"],["serginho",-3,hd-.9,Math.PI,"idle",.5],["davi-19",-4.6,hd-.75,Math.PI,"seat",.5],
-    ["carol",-5.4,hd-.9,Math.PI,"idle",.5],["gilvan-30",4,-hd+.9,0,"idle"],["local-mate-vendor",10.6,-3.6,0,"idle"],
+    ["carol",-5.4,hd-.9,Math.PI,"idle",.5],["gilvan-30",4,-hd+.9,0,"idle"],["protester-teacher",10.6,-3.6,0,"idle"],
     ["city-motoboy",bx+.2,bz-.8,Math.PI,"dance"],
   ]:[
-    ["passista-gold",-6,hd-.9,Math.PI,"idle",.5],["serginho",-1,2.5,Math.PI,"fight"],["davi-19",-4.2,hd-.9,Math.PI,"idle",.5],
-    ["carol",-5,hd-.9,Math.PI,"idle",.5],["gilvan-30",-1,-2.6,0,"fight"],["local-mate-vendor",10.2,-3.4,Math.PI*.8,"idle"],
+    ["passista-gold",-6,hd-.9,Math.PI,"idle",.5],["serginho",3,2.5,Math.PI,"fight"],["davi-19",-4.2,hd-.9,Math.PI,"idle",.5],
+    ["carol",-5,hd-.9,Math.PI,"idle",.5],["gilvan-30",-1,2.6,Math.PI,"fight"],["protester-teacher",10.2,-3.4,Math.PI*.8,"idle"],
     ["city-motoboy",2.4,hd-1.4,Math.PI,"film"],
   ];
   // The night's crowd dances in the middle of the court, the gate path and Neide's corner left clear.
@@ -162,6 +161,8 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn"):Baile{
     }
   }
   const [bruna,tiziu,neblina,thais,biel,neide,kaua]=crew.map(([id,x,z,yaw,pose,y],i)=>{const p=person(id,x,z,yaw,pose,y??0,700+i);p.forced=i<5;return p;});
-  return {...set,colliders:[],cast:[...crowd,bruna,tiziu,neblina,thais,biel,neide,kaua],mode,crowd,projector,floods,
+  const colliders:(()=>void)[]=[];
+  solid(c,quadraFrame,base,colliders,9.5,.44,-3.9,1.1,.88,.45);
+  return {...set,colliders,cast:[...crowd,bruna,tiziu,neblina,thais,biel,neide,kaua],mode,crowd,projector,floods,
     named:{bruna,tiziu,neblina,thais,biel,neide,kaua},release(){for(const r of released)r();}};
 }

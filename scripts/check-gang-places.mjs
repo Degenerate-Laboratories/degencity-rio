@@ -6,7 +6,7 @@
 //   make check-gang-places
 import {readFileSync,existsSync} from "node:fs";
 import {createServer} from "vite";
-const server=await createServer({server:{middlewareMode:true},appType:"custom",logLevel:"error"});
+const server=await createServer({configLoader:"runner",server:{middlewareMode:true},appType:"custom",logLevel:"error"});
 const failures=[];
 const fail=(what)=>{failures.push(what);console.log("  ✗ "+what);};
 const ok=(what)=>console.log("  ✓ "+what);

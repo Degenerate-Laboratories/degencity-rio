@@ -75,7 +75,7 @@ function people(c:CampaignContext,f:Frame,list:readonly (readonly [string,number
 /** The party laje: the highest roof on the face's east edge. The paredão stands on the east edge, facing back across
  *  the roof (the golden-hour sun comes from the west, over the shoulder): three rows of black cabinets, horn tweeters,
  *  a truss of moving heads and the wasp canvas across it. The north edge is open to the beco. */
-export function buildParty(c:CampaignContext,dressed=true):GangSet{
+export function buildParty(c:CampaignContext,dressed=true,complete=true):GangSet{
   const {w,d,y:base}=gangCompound.party,hw=w/2,hd=d/2,k=new VenueKit(),colliders:(()=>void)[]=[];
   houseUnder(k,w,d,base-68,9052,["s","w"]);
   k.floor(0,0,w,d,0);
@@ -90,12 +90,13 @@ export function buildParty(c:CampaignContext,dressed=true):GangSet{
     // The paredão: cabinets three high along the east edge, fronts to the west.
     const px=hw-1.2;
     for(let row=0;row<3;row++)for(let col=-3;col<=3;col++){
+      if(!complete&&row===2&&col===-2)continue;
       const y=.45+row*.82,z=col*.9;
       k.box(0x111113,px,y,z,.85,.8,.86,"paint");
       if(row<2){k.part("column","metal",0x2b2c30,px-.44,y,z,.62,.04,.62,0,0,Math.PI/2);k.part("ball","paint",0x1b1b1d,px-.45,y,z,.22,.22,.08);}
       else for(const dz of [-.2,.2]){k.box(0x202124,px-.42,y,z+dz,.1,.34,.3,"metal");k.box(0x3a3b3f,px-.47,y,z+dz,.02,.24,.2,"metal");}
     }
-    k.wall(0x111113,px,1.2,0,.85,2.4,6.4);solid(c,partyFrame,base,colliders,px,1.2,0,.85,2.4,6.4);
+    solid(c,partyFrame,base,colliders,px,1.2,0,.85,2.4,6.4);
     // The truss over it, the moving heads on top, the canvas hung under the truss.
     for(const z of [-3.4,3.4])k.beam(0x9aa0a6,[px,0,z],[px,4.6,z],.06);
     k.beam(0x9aa0a6,[px,4.6,-3.4],[px,4.6,3.4],.07);
@@ -156,10 +157,14 @@ export function buildJurandir(c:CampaignContext,regulars=true):GangSet{
   k.label("BAR DO JURANDIR",0,3.2,-hd-.09,w-1,.5,"#1f6b45","#fff4d6");
   // The counter along the back left, tiled blue and white, bottles on a shelf behind.
   k.box(0x2e5fb1,-1.6,.75,1.7,3.6,1.1,.7);k.box(0xf2f0ea,-1.6,1.32,1.7,3.8,.06,.8,"paint");
+  k.block(-1.6,1.7,3.8,.8);
+  solid(c,jurandirFrame,base,colliders,-1.6,.68,1.7,3.8,1.36,.8);
   for(let i=0;i<14;i++)k.part("column","glass",[0x3b8f3a,0x8a5a2a,0xd8e8e8][i%3],-3.3+i*.24,2.12,hd-.25,.07,.3,.07);
   k.box(0x6f4e37,-1.6,1.95,hd-.25,3.8,.04,.3);
   // The sinuca table, the tube over it, a cue on the wall.
   k.box(0x5a3a22,1.7,.92,-.2,1.3,.14,2.3);k.box(0x1f6b3a,1.7,1.0,-.2,1.1,.02,2.1,"paint");
+  k.block(1.7,-.2,1.3,2.3);
+  solid(c,jurandirFrame,base,colliders,1.7,.5,-.2,1.3,1,2.3);
   for(const [a,b] of [[-.55,-1],[.55,-1],[.55,1],[-.55,1]])k.box(0x5a3a22,1.7+a,.55,-.2+b,.12,.7,.12);
   k.box(0xf4fbff,1.7,3.1,-.2,.12,.06,1.3,"light");
   k.beam(0xc8a070,[hw-.15,.6,-.9],[hw-.15,2,-.6],.015,"paint");

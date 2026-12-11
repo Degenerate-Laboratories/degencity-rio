@@ -109,7 +109,7 @@ export function createGangRoute(){
       case G4.wait:case G4.scene:case G4.window:case G4.branch:return bucket.objective(c);
       // G5 (the boat to the rat's beach) is the next slice: until it is built, the end of the bucket goes on to the
       // paredão at sundown.
-      case G4.done:return at(G4.done,casaGate,"Hold F at the back gate · on to sundown and the paredão",c=>{
+      case G4.done:return at(G4.done,casaGate,"Meet at the back gate · on to the paredão",c=>{
         c.state.steps.gang=G6.golden;c.state.minutes=Math.max(c.state.minutes,CLOCK.golden-10);
         (c.state.notes??={})["Neblina"]="The paredão goes up on the party laje at sundown. Then the baile on the quadra.";
         logDecision(c.state,"gang:close","Stand-in: G5 not built, on to G6");
@@ -165,8 +165,8 @@ export function createGangRoute(){
     addSet(c,"quadra",g.quadra,open?"open":"",()=>buildQuadra(c,open));
     addSet(c,"casa",g.casa,"",()=>buildCasa(c));
     // The paredão stands on the party laje from the afternoon of the baile; the girls rehearse on their roof by day.
-    const paredao=s.track==="gang"&&step>=5;
-    addSet(c,"party",g.party,paredao?"paredao":"",()=>buildParty(c,paredao));
+    const paredao=s.track==="gang"&&step>=G6.golden,complete=step>=G6.baile;
+    addSet(c,"party",g.party,complete?"paredao":paredao?"soundcheck":"",()=>buildParty(c,paredao,complete));
     const rehearse=gangActive(s)&&step>=5&&step<G6.golden&&hour>9&&hour<18;
     addSet(c,"rehearsal",g.rehearsal,rehearse?"dancers":"",()=>buildRehearsal(c,rehearse));
     const regulars=!(s.flags.gangBaile);
@@ -221,6 +221,7 @@ export function createGangRoute(){
     roadUsers(out:{x:number;y:number;z:number}[]){drive?.roadUsers(out);},
     blocks(x:number,z:number,r:number,y?:number){
       if(!nearCompound(x,z))return false;
+      if(baile.blocks(x,z,r))return true;
       // A shot from the pool laje (the bucket) passes over the Casa's own footprint; only the 1 m parapet is below it.
       for(const [key,{set}] of sets)if(set.group.visible&&!(key==="casa"&&y!==undefined&&y>casaRoofY()+1.1)&&set.blocks(x,z,r))return true;
       return false;

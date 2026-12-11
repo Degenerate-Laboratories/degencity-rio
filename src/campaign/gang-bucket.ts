@@ -54,6 +54,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
 
   // --- the set-up, then the window ---------------------------------------------------------------------------------
   function begin(c:CampaignContext){
+    delete c.state.flags.gangRoam;
     c.state.steps.gang=G4.scene;c.state.minutes=Math.max(c.state.minutes,BUCKET_AT);c.save();
     busy=true;
     play(c,"5.04","5.04",()=>{busy=false;c.state.steps.gang=G4.window;c.save();open(c);});
@@ -256,7 +257,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
     objective(c:CampaignContext):MissionAction|undefined{
       switch(n(c)){
         case G4.wait:{
-          const late=c.state.minutes>=BUCKET_AT;
+          const late=!c.state.flags.gangRoam&&c.state.minutes>=BUCKET_AT;
           return {at:casaGate,label:late?"15:00 · Neblina's table on the pool laje":"Stay close · Neblina's table at 15:00 · hold F at the back gate to go up now",radius:4,holdSeconds:late?undefined:1.2,use(c){
             if(n(c)!==G4.wait||gap(c.player,casaGate)>4)return;
             if(c.player.mode!=="foot"){c.notice("Get out and walk.");return;}
@@ -274,7 +275,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
       if(busy||step<G4.wait||step>G4.done)return;
       if(step===G4.wait){
         // At 15:00 the crew sits down: Léo goes up if he is on the hill by the Casa.
-        if(c.state.minutes>=BUCKET_AT&&c.player.mode==="foot"&&gap(c.player,casaGate)<60&&!c.scenePending)begin(c);
+        if(!c.state.flags.gangRoam&&c.state.minutes>=BUCKET_AT&&c.player.mode==="foot"&&gap(c.player,casaGate)<60&&!c.scenePending)begin(c);
         return;
       }
       if(step!==G4.window&&table)close();
