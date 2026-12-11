@@ -91,7 +91,7 @@ try {
   await page.evaluate(() => document.exitPointerLock());
 
   await checkpoint("pay3");
-  await interact("Call Tomé");
+  await page.getByRole("button",{name:"Pay Tomé the R$ 100,000",exact:true}).click();
   await interact("Ring the bell");
   await interact("Inspect the framed photo", 0.5);
   await page.locator("#subtitles").filter({ hasText: "LÉO · August." }).waitFor();

@@ -28,6 +28,17 @@ const armoryLine="Valmir’s at the open van. I put twenty-five thousand on the 
 const gap=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 const n=(ctx:CampaignContext)=>ctx.state.steps.rival??0;
 const leader="Seu Aurélio";
+export function prepareRivalVans(c:CampaignContext){
+  const s=c.state;
+  if((s.steps.rival??0)<8){
+    c.cancelCall?.("tunnel");
+    s.steps.rival=8;
+    c.say("Nando","I spoke to Aurélio. His vans will be waiting at Bete’s loading bay.");
+  }
+  s.track="rival";
+  s.flags.travelRival=true;
+  (s.notes??={})["Van muster"]=vanMusterNote;
+}
 function at(step:number,place:Place,label:string,run:(ctx:CampaignContext)=>void,radius=4):MissionAction{
   return {at:place,label,radius,use(c){
     if(c.state.track!=="rival"||c.state.flags.rivalClosed||c.state.ending||n(c)!==step||gap(c.player,place)>radius||Math.abs(c.player.speedKmh)>15)return;

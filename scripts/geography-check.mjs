@@ -89,8 +89,7 @@ try{
     if(!approach)throw new Error("No named road outside the gate");
     ctx.travel({...approach,name:"Gate approach"},Math.atan2(x-approach.x,approach.z-z));
   });
-  await page.keyboard.press("p");
-  await page.getByRole("button",{name:"Call Tomé · R$ 100,000 in cash"}).click();
+  await page.getByRole("button",{name:"Pay Tomé the R$ 100,000",exact:true}).click();
   await expect(page.locator("#subtitles")).toContainText("Rua Mário de Carvalho, in Leme.");
   await expect(page.locator("#street")).toHaveText("Rua Mário de Carvalho");
   await still("payment");

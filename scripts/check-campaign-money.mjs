@@ -27,6 +27,9 @@ try{
   async function expectJob(fragment){
     await page.waitForFunction(t=>window.__campaign?.objective()?.label.includes(t),fragment,{timeout:10000});
   }
+  const legitChoice=page.locator(".campaign-phone[open]").filter({has:page.getByRole("heading",{name:"Choose how to reach Tomé"})});
+  const pay=legitChoice.getByRole("button",{name:"Pay Tomé the R$ 100,000",exact:true});
+  const vans=legitChoice.getByRole("button",{name:"Take the vans and go in",exact:true});
   // Approach with the player's actual street camera, a step back so the person/counter is visible.
   async function approach(dx=1,dz=2){
     await page.evaluate(([dx,dz])=>{
@@ -120,7 +123,20 @@ try{
     },key);
   }
   await expectJob("Return the till");assert.ok(await page.evaluate(()=>window.__weaponDrops.count>=1));
-  await go("Return the till");await paid(4);await expectJob("Call Tomé");
+  await go("Return the till");await paid(4);
+  await legitChoice.waitFor();
+  assert.match(await legitChoice.textContent(),/Fetch.*Luana stays.*spare or kill/);
+  assert.deepEqual(await page.evaluate(()=>{
+    const {data}=JSON.parse(localStorage.getItem("rio-test-saves"))[0];
+    return [data.cash,data.campaign.track,data.campaign.flags.legitCashChosen,data.campaign.flags.paymentMeeting];
+  }),[100040,"money",undefined,undefined],"Autosave precedes the funded choice");
+  await page.reload();await play();
+  await vans.click();
+  await expectJob("Arm up at Valmir’s van");
+  assert.deepEqual(await page.evaluate(()=>{
+    const {ctx}=window.__campaign;
+    return [ctx.cash(),ctx.state.track,ctx.state.steps.rival,ctx.state.clues.includes("C8"),!!ctx.state.flags.ridgeCommitted];
+  }),[100040,"rival",8,false,false],"Funded Duda work leads straight to the vans without paying the ransom or granting C8");
   // pay2 is still the fourth job. Take the getaway this time, with its save restored in the middle.
   await code("pay2");assert.equal((await snapshot()).cash,75040);
   await go("Last takings");await go("Collect the takings");await expectJob("Escape the two");
@@ -131,7 +147,8 @@ try{
   await page.waitForFunction(()=>window.__heat.health===100);
   assert.equal((await snapshot()).steps.runsDone,3);
   await go("Collect the takings");await expectJob("Escape the two");
-  await code("pay3");await go("Call Tomé");await go("Ring the bell");await expectJob("Inspect the framed photo");await approach(0,.5);await use();
+  await code("pay3");await pay.click();assert.equal((await snapshot()).cash,100040);
+  await go("Ring the bell");await expectJob("Inspect the framed photo");await approach(0,.5);await use();
   await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));await expectJob("Pay Tomé");await approach(-4.8,6);await page.waitForTimeout(1300);await still("05-ransom-gate");await approach();
   await use();await page.waitForFunction(()=>window.__campaign.ctx.state.ending==="ransom");
   assert.equal((await snapshot()).cash,40);assert.deepEqual(errors,[]);

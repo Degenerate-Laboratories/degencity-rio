@@ -20,7 +20,7 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
   {name:"Independent route",about:"Drive for Duda, collect the ransom or go straight to the handoff.",items:[
     {code:"pay1",label:"Collect Duda’s first parcel"},
     {code:"pay2",label:"Start the fourth dispatch with R$75,040"},
-    {code:"pay3",label:"Call Tomé with the full ransom"},
+    {code:"pay3",label:"Choose how to reach Tomé with the full ransom"},
     {code:"pay4",label:"Meet Tomé at the gate"},
     {code:"pay5",label:"See the handoff after paying Tomé"},
   ]},

@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'aurelio-ransom-or-vans', date: '2026-12-11', status: 'draft', order: 39, topic: 'Campaign',
+    title: 'Pay Tomé or take Aurélio’s vans',
+    hook: 'Reading the blue ledger or raising R$ 100,000 opens the same choice.',
+    stack: ['TypeScript'],
+    broke: ['The blue ledger sent Léo straight to the vans. Raising the ransom only prompted a call to Tomé. Changing between the two meant looking up the other lead on the phone.'],
+    how: ['The game saves before offering both plans. Léo can work for Duda to cover the shortfall, keep his cash and head to the vans, or ride to Tomé’s gate to pay. The campaign checks cover both starting points and the failed rescue. Chrome stopped at launch during verification.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'alto-da-coruja-finale-pass', date: '2026-12-11', status: 'draft', order: 38, topic: 'Campaign',
     title: 'The last walk into Alto da Coruja',
     hook: 'The convoy stays at the gate while Léo and the Marimbondos go in on foot.',

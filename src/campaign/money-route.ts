@@ -9,7 +9,7 @@ import type {CampaignContext,MissionAction,MissionRoute,Place} from "./types";
 
 import {blueCrate,carryingTill,collector,costumes,createDispatch,drumPickup,originalDrops,stageDoor,ticketWindow,upholstery,vanStop} from "./duda-dispatch";
 
-const price=100_000;
+export const ransomPrice=100_000;
 export const till=place("Farol do Lido · cashier",dudaStand.x-2.6,dudaStand.z+.9);
 const pickupCorners=[dudaStand,...originalDrops,collector,jeweller];
 function nearestPickup(c:CampaignContext){
@@ -24,7 +24,7 @@ const pickup=(c:CampaignContext)=>pickupCorners[step(c,"escortCorner")]??dudaSta
 const has=(ctx:CampaignContext,id:string)=>ctx.state.clues.includes(id);
 const step=(ctx:CampaignContext,key:string)=>Math.max(0,Math.trunc(ctx.state.steps[key]??0));
 const onTrack=(ctx:CampaignContext)=>ctx.state.opening==="routes"&&ctx.state.track==="money"&&!ctx.state.ending;
-const available=(ctx:CampaignContext)=>ctx.state.opening==="routes"&&!ctx.state.ending&&!ctx.state.flags.ridgeCommitted&&!ctx.state.flags.ransomPaid&&!ctx.state.flags.policeDetained&&!ctx.state.flags.policeCinematic&&!ctx.state.flags.courierRide;
+export const ransomAvailable=(ctx:CampaignContext)=>ctx.state.opening==="routes"&&!ctx.state.ending&&!ctx.state.flags.ridgeCommitted&&!ctx.state.flags.ransomPaid&&!ctx.state.flags.policeDetained&&!ctx.state.flags.policeCinematic&&!ctx.state.flags.courierRide;
 const money=(n:number)=>"R$ "+n.toLocaleString("en-US");
 function stopped(ctx:CampaignContext){
   if(ctx.player.mode==="drive"&&Math.abs(ctx.player.speedKmh)>5){
@@ -40,23 +40,30 @@ function claim(ctx:CampaignContext,key:string,amount:number,line:string){
   if(key==="goldSold")logDecision(ctx.state,"money:gold","Sold the gold");
   ctx.state.flags[key]=true;ctx.state.steps.moneyJob=0;ctx.earn(amount);ctx.say("Léo",line);ctx.save();
 }
-function book(ctx:CampaignContext){
-  if(!available(ctx)||ctx.state.flags.paymentMeeting)return;
-  if(ctx.cash()<price)return;
+export function bookRansom(ctx:CampaignContext){
+  if(!ransomAvailable(ctx)||ctx.state.flags.paymentMeeting)return;
+  if(ctx.cash()<ransomPrice)return;
   choicesClear(ctx);delete ctx.state.steps.trackedClue;ctx.state.flags.paymentMeeting=true;ctx.state.flags.paymentVisit=false;ctx.state.track="money";
   ctx.state.steps.escortCorner=nearestPickup(ctx);ctx.state.flags.escortArrived=false;ctx.state.flags.meetEscort=false;
   const arrange=()=>ctx.say("Tomé","Rua Mário de Carvalho, in Leme. Ring the gate bell. I count.");
   if(ctx.makeCall)ctx.makeCall("Tomé",arrange);else arrange();
-  (ctx.state.notes??={})["Tomé · payment"]="Bring "+money(price)+" to the gate on Rua Mário de Carvalho.";
+  (ctx.state.notes??={})["Tomé · payment"]="Bring "+money(ransomPrice)+" to the gate on Rua Mário de Carvalho.";
   ctx.save();
 }
-export function moneyPhoneActions(ctx:CampaignContext):{label:string;use(ctx:CampaignContext):void}[]{
-  if(!available(ctx))return [];
+export function cancelRansomMeeting(ctx:CampaignContext){
+  if(!ctx.state.flags.paymentMeeting)return;
+  logDecision(ctx.state,"money:meeting","Cancelled the meeting");
+  ctx.state.flags.paymentMeeting=false;
+  choicesClear(ctx);
+  if(ctx.state.notes)delete ctx.state.notes["Tomé · payment"];
+}
+export function moneyPhoneActions(ctx:CampaignContext,offerDirectCall=true):{label:string;use(ctx:CampaignContext):void}[]{
+  if(!ransomAvailable(ctx))return [];
   const f=ctx.state.flags,actions:{label:string;use(ctx:CampaignContext):void}[]=[];
-  if(!f.paymentMeeting && ctx.cash()>=price)actions.push({label:"Call Tomé · R$ 100,000 in cash",use:book});
+  if(offerDirectCall&&!f.paymentMeeting&&ctx.cash()>=ransomPrice)actions.push({label:"Call Tomé · R$ 100,000 in cash",use:bookRansom});
   if(f.paymentMeeting){
     if(f.escortRiding)return [];
-    actions.push({label:"Cancel the gate meeting · keep my money",use:c=>{if(c.state.flags.ransomPaid)return;logDecision(c.state,"money:meeting","Cancelled the meeting");c.state.flags.paymentMeeting=false;choicesClear(c);c.say("Léo","Leave the envelope here. I’m keeping my options open.");c.save();}});return actions;}
+    actions.push({label:"Cancel the gate meeting · keep my money",use:c=>{if(c.state.flags.ransomPaid)return;cancelRansomMeeting(c);c.say("Léo","Leave the envelope here. I’m keeping my options open.");c.save();}});return actions;}
   if(!onTrack(ctx))return actions;
   // An accepted parcel stays on the bike across calls and changes of lead.
   if(step(ctx,"moneyJob")!==1){
@@ -94,15 +101,15 @@ function gateAction(ctx:CampaignContext):MissionAction{
   if(ctx.state.flags.paymentVisit&&!ctx.state.flags.poolPhotoTaken)return photoAction;
   const label=ctx.state.flags.poolPhotoTaken?"Pay Tomé · R$ 100,000":"Ring the bell · visit the upper bedroom";
   return {at:compoundGate,radius:5,label,use:c=>{
-    if(!available(c)||!c.state.flags.paymentMeeting)return;
+    if(!ransomAvailable(c)||!c.state.flags.paymentMeeting)return;
     if(c.player.mode!=="foot"){c.say("Tomé","Leave your motor outside. Come to the bell.");return;}
-    if(!c.state.flags.poolPhotoTaken&&c.cash()>=price){
+    if(!c.state.flags.poolPhotoTaken&&c.cash()>=ransomPrice){
       c.state.flags.paymentVisit=true;
       c.notice("Take the exterior stair to the bedroom. Return to this bell to pay.");
       c.save();return;
     }
-    if(!c.spend(price)){
-      c.state.flags.paymentMeeting=false;choicesClear(c);
+    if(!c.spend(ransomPrice)){
+      cancelRansomMeeting(c);
       c.say("Tomé","Count it again. Ring me when you have the whole price.");c.save();return;
     }
     logDecision(c.state,"money:meeting",c.state.flags.escortArrived?"Paid after riding with the driver":"Paid after travelling independently");c.state.flags.ransomPaid=true;c.state.flags.paymentMeeting=false;c.state.track="money";
@@ -116,8 +123,8 @@ function moneyObjective(ctx:CampaignContext,dispatch:ReturnType<typeof createDis
     if(ctx.state.flags.escortRiding)return;
     return gateAction(ctx);
   }
-  if(ctx.cash()>=price)
-    return {at:{...ctx.player,name:"Léo’s phone"},label:"Call Tomé · R$ 100,000 ready",use:book};
+  if(ctx.cash()>=ransomPrice)
+    return {at:{...ctx.player,name:"Léo’s phone"},label:"Call Tomé · R$ 100,000 ready",use:bookRansom};
   switch(step(ctx,"moneyJob")){
     case 2:return {at:collector,radius:3.7,label:"Talk to the collector on Belfort Roxo",use:c=>{
       if(!stopped(c)||c.state.flags.collectorPaid)return;
@@ -158,7 +165,7 @@ export function createMoneyRoute():MissionRoute{
  ]);
  let escortTime=0;
  return {film:ransomWorld,objective:c=>moneyObjective(c,dispatch),actions(ctx){
-   if(!available(ctx)||!ctx.state.flags.paymentMeeting||ctx.state.flags.escortRiding)return [];
+   if(!ransomAvailable(ctx)||!ctx.state.flags.paymentMeeting||ctx.state.flags.escortRiding)return [];
    return [gateAction(ctx)];
  },update(ctx,dt){
    if(ctx.state.opening!=="routes"||ctx.state.ending)return;

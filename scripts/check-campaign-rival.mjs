@@ -268,10 +268,36 @@ async function run(){
   await page.waitForFunction(()=>document.querySelector("#subtitles").textContent.includes("bar’s tab"));
   await clearDialogue();
   assert.ok(await page.evaluate(()=>window.__campaign.ctx.state.clues.includes("C8")));
+  const choice=page.locator(".campaign-phone[open]").filter({has:page.getByRole("heading",{name:"Choose how to reach Tomé"})});
+  await choice.waitFor();
+  assert.match(await choice.textContent(),/Duda’s jobs at the Farol cover what you still need/);
+  assert.deepEqual(await page.evaluate(()=>{
+    const {data}=JSON.parse(localStorage.getItem("rio-test-saves"))[0];
+    return [data.cash,data.campaign.track,data.campaign.steps.rival,data.campaign.flags.legitLedgerChosen];
+  }),[5040,"rival",8,undefined],"Autosave follows the ledger scene and precedes the choice");
+  await choice.getByRole("button",{name:"Pay Tomé the R$ 100,000",exact:true}).click();
+  await page.waitForFunction(()=>window.__campaign.ctx.state.track==="money"&&window.__campaign.objective()?.label.includes("Closing bell"));
+  await clearDialogue();
+  assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),5040);
+  assert.ok(await page.evaluate(()=>{
+    const option=window.__campaign.phoneActions().find(a=>a.label==="Choose how to reach Tomé");
+    if(!option)return false;
+    option.pick();
+    return true;
+  }),"The phone can reopen the choice after picking Duda’s work");
+  await choice.getByRole("button",{name:"Take the vans and go in",exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.steps.rival),8);
   await code("gang2",5);await use();
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===6);
   await page.evaluate(()=>{const s=window.__campaign.ctx.state;s.minutes=s.steps.rescueUntil+1;});
   await page.waitForFunction(()=>window.__campaign.ctx.state.flags.rivalClosed&&!window.__campaign.ctx.state.track);
+  await clearDialogue();
+  assert.ok(await page.evaluate(()=>{
+    const m=window.__campaign;
+    m.leadChoices().find(item=>item.label==="Work for yourself").pick();
+    m.ctx.earn(100000);
+    return m.objective()?.label.includes("Call Tomé")&&!m.phoneActions().some(item=>item.label==="Choose how to reach Tomé");
+  }),"An expired rescue still permits the ransom and keeps Aurélio’s raid closed");
   await code("gang4",8);await stand("beteSite",9.5,15,1.2,1);await page.waitForFunction(()=>[...window.__castPeople].filter(p=>p.kind==="rival ally"&&p.actor?.root.visible).length>=5);await still("vans-street");await stand("beteSite",2.3,7);await cross("beteSite","KeyW","z",3.7,-1);await stand("beteSite",1.6,3.8,4.1,1.5);await still("vans-inside");await use();
   await pick("Start the raid");
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===9&&window.__campaign.ctx.state.flags.rivalClimbing);

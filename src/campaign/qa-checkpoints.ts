@@ -167,7 +167,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       campaign.steps.rival=id==="rival:face"?9:10;break;
     case "rival:suv":rival(tunnel,5);arm();break;
     case "rival:ledger":rival(aurelioBar,7);arm();break;
-    case "rival:vans":rival(vans,8);arm();break;
+    case "rival:vans":rival(vans,8);campaign.flags.legitLedgerChosen=true;arm();break;
     case "rival:climb":case "rival:climb-half":case "rival:climb-top":{
       const stop=id==="rival:climb"?0:id==="rival:climb-half"?1:2,mark=rivalMap().marks[stop];
       rival(mark,9);at=mark;
@@ -233,7 +233,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "money:pickup":route(vanStop,"money");campaign.steps.moneyJob=4;campaign.minutes=228;break;
     case "money:gold":route(jeweller,"money");campaign.steps.moneyJob=5;break;
     case "money:last-run":route(dudaStand,"money");cash=75040;campaign.steps.runsDone=3;campaign.clues.push("C10");break;
-    case "buyback":route(compoundGate,"money");cash=100040;break;
+    case "buyback":case "legit:choice":route(compoundGate,"money");cash=100040;break;
     case "money:meeting":route(compoundGate,"money");cash=100040;campaign.flags.paymentMeeting=true;break;
     case "money:departure":route(compoundGate,"money");campaign.flags.ransomPaid=true;campaign.steps.fetchPhase=1;break;
     case "ending:fetch":

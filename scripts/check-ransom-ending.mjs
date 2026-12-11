@@ -62,7 +62,7 @@ try{
     const menu=page.locator(".campaign-phone[open]");
     if(await menu.count())await menu.getByRole("button",{name:label,exact:true}).click();
   };
-  await useObjective("Call Tomé");
+  await page.getByRole("button",{name:"Pay Tomé the R$ 100,000",exact:true}).click();
   await page.evaluate(()=>{const {ctx,objective}=window.__campaign;const at=objective().at;ctx.travel({...at,z:at.z+6},0);});
   await page.waitForTimeout(1200);
   await page.screenshot({path:out+"/00-player-gate.jpg"});

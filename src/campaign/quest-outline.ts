@@ -43,6 +43,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["rival","Meet Aurélio on the Ladeira dos Tabajaras"],["rival:envelope","Carry Luz’s lunches from the Farol to the calçadão"],["rival:radio","Tune the radio on Nossa Senhora"],
     ["rival:return","Ride the radio back to Farol do Lido"],["rival:tickets","Check Bete’s proof on Aires Saldanha"],["rival:suv","Find the stalled SUV"],
     ["rival:rescue","Rescue Aurélio","Save him before the riders finish the ambush or lose his lead."],["rival:ledger","Read the ledger at the Tabajaras bar"],
+    ["legit:choice","Choose how to reach Tomé","Pay the ransom for Fetch or take Aurélio’s vans to the standoff."],
     ["rival:vans","Arm up at Valmir’s van","Spend the bar’s R$ 25,000 tab at Bete’s loading bay, then start the raid. The vans wait until the Day 2 deadline."],
     ["rival:climb","Fight up Morro da Babilônia"],["rival:climb-half","Push past the halfway point"],["rival:climb-top","Follow the lane around the compound"],
     ["assault","Open the east gate"],["rival:kennel","Free Farofa"],["rival:yard","Clear the courtyard"],["rival:boss","Face Tomé on the terrace"],
@@ -55,7 +56,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ]),
     ["money:collector","Meet the collector"],["money:envelope","Return the collector’s envelope"],["money:pickup","Armoured pickup"],
     ["money:gold","Appraise the gold","Confirm a sale or keep the evidence."],["buyback","Call Tomé with R$ 100,000"],
-    ["money:meeting","Arrange the handoff","Travel independently, take the driver’s offer or cancel the meeting."],
+    ["money:meeting","Arrange the handoff","Ride to the gate to pay or cancel the meeting."],
   ]},
   {name:"Neblina · Os Marimbondos",rows:[
     ["gang","Find Neblina at Pluma Dourada","The club sit-down on Rua Djalma Ulrich. Neblina lends Léo a pistol and a car."],

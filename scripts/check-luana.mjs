@@ -135,8 +135,7 @@ async function checkBeats(){
       await page.keyboard.press("Slash");await page.keyboard.press("x");
       const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
       await field.fill("pay3");await field.press("Enter");
-      await page.waitForFunction(()=>__campaign.objective()?.label.includes("Call Tomé"));
-      await atObjective();await use();
+      await page.getByRole("button",{name:"Pay Tomé the R$ 100,000",exact:true}).click();
       await page.waitForFunction(()=>__campaign.objective()?.label.includes("Ring the bell"));
       await atObjective();await use();
     }else if(route==="police"){

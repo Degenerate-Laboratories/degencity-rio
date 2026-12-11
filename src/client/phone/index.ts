@@ -235,8 +235,10 @@ export function createPhone(root:HTMLElement,h:Hooks){
       const pick=button(lead.label,()=>{lead.pick();if(open)sync(false);},"ph-chip");
       pick.title=lead.note??"";chips.append(pick);
     }
-    const tomesCall=who==="Tomé"&&mission?.phoneActions().find(a=>a.label.startsWith("Call Tomé ·"));
-    if(tomesCall)chips.append(button(tomesCall.label,tomesCall.pick,"ph-chip","call"));
+    if(who==="Tomé"||who==="Nando"){
+      const action=mission?.phoneActions().find(a=>a.label==="Choose how to reach Tomé"||who==="Tomé"&&a.label.startsWith("Call Tomé ·"));
+      if(action)chips.append(button(action.label,action.pick,"ph-chip","call"));
+    }
     if(canCall(who,p))chips.append(button("Call",()=>call(who,p),"ph-chip","call"));
     if(objective&&who!==notes)chips.append(button("Where do I go?",()=>{
       const current=mission?.objective();if(!current)return;

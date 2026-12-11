@@ -68,7 +68,7 @@ Run `make check-rival-scenes PORT=4507` against the running dev server for gang1
 
 ## Duda’s four dispatches
 
-Start with `pay1` at the Farol. Beat the curtain on Bolívar, catch Beto for the missing rolls, lose the police before the Duvivier handoff, then bring home the ticket till. Tomé’s collectors can be fought or outrun. Each hand-in pays R$ 25,000. `pay2` starts the fourth job with R$ 75,040. `pay3` starts with R$ 100,040 for the call to Tomé.
+Start with `pay1` at the Farol. Beat the curtain on Bolívar, catch Beto for the missing rolls, lose the police before the Duvivier handoff, then bring home the ticket till. Tomé’s collectors can be fought or outrun. Each hand-in pays R$ 25,000. `pay2` starts the fourth job with R$ 75,040. `pay3` opens the ransom or vans choice with R$ 100,040.
 
 With the dev server on 4508, run `make check-campaign-money PORT=4508`. Chrome plays the three codes at 1280 × 720 and writes player-camera stills to `artifacts/duda/after`. Use `OUT=artifacts/duda/webgl2 RENDERER=webgl2` for the fallback renderer. The check skips long road legs, expires one delivery clock, reloads the chase and the getaway, and checks the police search, offline hand-in, hunter injuries and gun drops, hospital recovery and ransom debit. The routed distances from dispatch through settlement are approximately 1.95, 2.28, 3.72 and 3.06 km. Return travel between jobs is additional.
 
@@ -86,7 +86,7 @@ With the dev server running, use `make check-rival-fight PORT=4507` for the six 
 
 ### Fetch at the gate
 
-On port 4517, press Play and enter `pay3` in the QA console. Call Tomé, ring the gate bell on foot, climb the exterior stair and inspect the photograph on the bedroom wall, and return to the bell to pay him. For a film-only preview, open `/?ending=ransom` and press Play. The preview starts with its own temporary campaign. Space advances through the lines and action shots. The results menu can replay the cut or restart at dawn.
+On port 4517, press Play and enter `pay3` in the QA console. Choose **Pay Tomé the R$ 100,000**, ring the gate bell on foot, climb the exterior stair and inspect the photograph on the bedroom wall, and return to the bell to pay him. For a film-only preview, open `/?ending=ransom` and press Play. The preview starts with its own temporary campaign. Space advances through the lines and action shots. The results menu can replay the cut or restart at dawn.
 
 With the game served on that port, `make check-ransom-ending` checks the debit, checks all three 10-second inserts through their final second, captures the shots, steps through the replay and restarts. Set `RENDERER=webgl2` to check the fallback renderer. `BLOCK_CLIPS=1` exercises a missing insert. With `make preview PORT=4517` serving the production build, `OFFLINE=1` waits for installation and disconnects before payment.
 

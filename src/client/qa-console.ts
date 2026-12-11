@@ -76,7 +76,7 @@ export const testStarts:[string,string][]=[
   ["rival:radio","Rival · Rádios Sabiá on Nossa Senhora"],["rival:return","Rival · Farol delivery kerb"],
   ["rival:tickets","Rival · Bete’s print shop on Aires Saldanha"],["rival:suv","Rival · the stalled SUV"],["rival:ledger","Rival · the blue ledger"],
   ["rival:vans","Rival · the vans at Bete’s loading bay"],["assault","Rival · the east gate"],
-  ["dispatch","Money · Duda’s first parcel"],["money:last-run","Money · the fourth run"],["buyback","Money · call Tomé"],
+  ["dispatch","Money · Duda’s first parcel"],["money:last-run","Money · the fourth run"],["buyback","Money · choose with the full ransom"],
   ["money:meeting","Money · pay at the gate"],
   ["gang","Neblina · Pluma Dourada"],["gang:drive","Neblina · the drive with Thaís and Bruna"],["gang:boca","Neblina · the police to the boca"],
   ["gang:climb","Neblina · up the Ladeira to the quadra"],["gang:vouch","Neblina · walk up to Casa do Neblina"],["gang:bucket","Neblina · the bucket at 15:00"],

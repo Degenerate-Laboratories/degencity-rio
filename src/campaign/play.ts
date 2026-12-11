@@ -22,14 +22,14 @@ import type {Point3,RadioChannel,RivalRecovery} from "./types";
 import {dropGuards,isRivalAssault} from "./coruja-crew";
 import {gondolaActive,gondolaFinale} from "./gondola";
 import {stationExit,muster} from "./police-places";
-import {aurelioBar,tunnel,createRivalRoute} from "./rival";
+import {aurelioBar,tunnel,createRivalRoute,prepareRivalVans} from "./rival";
 import {rivalLead,threeLeads} from "./rival-places";
 import {climbTuning,residentDown,rivalMission,seedRivalRecovery} from "./rival-climb";
 import {eastApproach} from "../world/coruja-site";
 import type {CastPerson} from "../client/cast-person";
 import {createPoliceRoute} from "./police";
 import {carryingTill} from "./duda-dispatch";
-import {createMoneyRoute, moneyPhoneActions} from "./money-route";
+import {bookRansom,cancelRansomMeeting,createMoneyRoute,moneyPhoneActions,ransomAvailable,ransomPrice} from "./money-route";
 import {createClues, crashSite, openingKerb, dudaStand, inspectCrash, clueLeads, trackedEvidence} from "./clues";
 import {createGangRoute} from "./gang";
 import {gangLead,gangLeadName,plumaDoor} from "./gang-places";
@@ -37,9 +37,10 @@ import {gangLead,gangLeadName,plumaDoor} from "./gang-places";
 const routes:Record<Track,{name:string;about:string}>={
   police:{name:"Go to the police",about:"Show the gold at the DOPA station at Posto 6. Ask Capitão Ferraz for help."},
   rival:{name:"Talk to Aurélio",about:rivalLead},
-  money:{name:"Work for yourself",about:"Earn R$ 100,000 and buy Luana and Farofa back."},
+  money:{name:"Work for yourself",about:"Work for Duda and raise R$ 100,000. Then choose the ransom or Aurélio’s vans."},
   gang:{name:gangLeadName,about:gangLead},
 };
+const legitChoiceTitle="Choose how to reach Tomé";
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save"> & {
   gallerySave():GallerySave; current():CampaignState; write():void; autosave?(label:string):void; caption(who:string,text:string,channel?:RadioChannel):number;
   dropOff(at:Place):void; bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
@@ -104,8 +105,7 @@ export function startCampaign(h:Hooks) {
       if(h.shotWaiting?.()){talking=0;say(who,text);}else speak(who,text);
     },
     clue(id,text){if(state().clues.includes(id))return;state().clues.push(id);note(id,text);h.notice("Clue found · "+id+" · P for Rota");h.write();},
-    choose(title,items,about,required){
-      const id=questStage(state(),h.cash());
+    choose(title,items,about,required,id=questStage(state(),h.cash())){
       h.autosave?.(title);
       show(title,items.map(item=>({label:item.label,pick(){logDecision(state(),id,item.label);close();item.pick();}})),about,required);
     },
@@ -298,10 +298,55 @@ export function startCampaign(h:Hooks) {
     else return;
     h.write();
   }
-  const phoneActions=():MenuItem[]=>[
-    ...moneyPhoneActions(ctx).map(a=>({label:a.label,pick(){h.closePhone();a.use(ctx);h.write();}})),
-    ...nearby().filter(a=>a.use!==choices).map(a=>({label:a.label,pick(){h.closePhone();useAction(a);}})),
-  ];
+  const vansReady=()=>state().steps.rival===8;
+  const cashReady=()=>h.cash()>=ransomPrice;
+  function canChooseLegit(){
+    const s=state(),f=s.flags;
+    return ransomAvailable(ctx)&&!routeLocked()&&!f.rivalClosed&&!f.escortRiding&&!f.ridgeCaptured&&
+      (s.track==="rival"||s.track==="money")&&(vansReady()||cashReady())&&
+      !(s.steps.rival===6&&s.minutes>(s.steps.rescueUntil??Infinity));
+  }
+  const readyForLegitMenu=()=>!scenePending()&&!calls.busy&&!h.shotWaiting?.();
+  function chooseLegit(){
+    if(!canChooseLegit()||!readyForLegitMenu())return;
+    const consequences="Pay at the gate for Fetch. Farofa comes home and Luana stays with Tomé. Take Aurélio’s vans to face Tomé and choose whether to spare or kill him.";
+    const beforePick=()=>{
+      const s=state();
+      if(vansReady())s.flags.legitLedgerChosen=true;
+      if(cashReady())s.flags.legitCashChosen=true;
+      delete s.steps.trackedClue;
+      delete s.flags.corujasPinned;
+    };
+    ctx.choose(legitChoiceTitle,[
+      {label:"Pay Tomé the R$ 100,000",pick(){
+        beforePick();
+        const s=state();
+        s.track="money";
+        s.flags.travelMoney=true;
+        if(cashReady())bookRansom(ctx);
+        else{
+          cancelRansomMeeting(ctx);
+          ctx.say("Léo","I’ll take Duda’s jobs at the Farol until I have the full ransom.");
+        }
+        h.write();
+      }},
+      {label:"Take the vans and go in",pick(){
+        beforePick();
+        cancelRansomMeeting(ctx);
+        prepareRivalVans(ctx);
+        state().flags.legitLedgerChosen=true;
+        h.write();
+      }},
+    ],cashReady()?consequences:consequences+" Duda’s jobs at the Farol cover what you still need.",true,"legit:choice");
+  }
+  function phoneActions():MenuItem[]{
+    const legit=canChooseLegit();
+    return [
+      ...(legit&&readyForLegitMenu()?[{label:legitChoiceTitle,pick:chooseLegit}]:[]),
+      ...moneyPhoneActions(ctx,!legit).map(a=>({label:a.label,pick(){h.closePhone();a.use(ctx);h.write();}})),
+      ...nearby().filter(a=>a.use!==choices&&a.use!==chooseLegit).map(a=>({label:a.label,pick(){h.closePhone();useAction(a);}})),
+    ];
+  }
   let offeredSeat=false;
   function chooseDriver(){
     const pick=(nando:boolean)=>{
@@ -374,6 +419,8 @@ export function startCampaign(h:Hooks) {
     if(s.opening==="briefing"&&!s.flags.ransomHeard)return {at:{...h.player,name:"Tomé’s call"},label:"Listen to Tomé’s ransom call",radius:3,use:hearRansom};
     if(s.opening==="briefing")return {at:{...h.player,name:"Nando’s leads"},label:"Hear Nando’s three leads",radius:3,use:()=>{if(!s.flags.ransomReactionDue)brief();}};
     const pinned=!routeLocked()&&trackedEvidence(ctx);if(pinned)return pinned;
+    if(s.track==="money"&&!s.flags.paymentMeeting&&cashReady()&&canChooseLegit())
+      return {at:{...h.player,name:"Léo’s phone"},label:legitChoiceTitle,use:chooseLegit};
     return s.track?routesById[s.track].objective(ctx):{at:{...h.player,name:"Léo’s phone"},label:"Choose a lead",radius:3,use:choices};
   }
   function nearby(){
@@ -484,6 +531,11 @@ export function startCampaign(h:Hooks) {
     if(s.opening==="bike"){
       if(!h.ridingBike())offeredSeat=false;
       else if(!offeredSeat){offeredSeat=true;chooseDriver();return;}
+    }
+    if(elapsed>0&&!pendingHold&&!(s.track==="money"&&s.flags.paymentMeeting)&&
+      (vansReady()&&!s.flags.legitLedgerChosen||cashReady()&&!s.flags.legitCashChosen)){
+      chooseLegit();
+      if(menu.open)return;
     }
     const freeToCall=!s.flags.ransomReactionDue&&elapsed>0&&!queued.length&&talking<=0&&!routeLocked();
     openingRide(ctx,elapsed,h.ridingBike(),!calls.busy&&freeToCall,beat=>calls.schedule("ride"+beat));
