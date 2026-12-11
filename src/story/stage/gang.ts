@@ -11,6 +11,7 @@ import type { Beat, LineStage, SceneContext, SceneStage, StoryWorld } from "../t
 import { plumaSong, plumaWarning } from "./pluma-song";
 import { vouchStage } from "./vouch";
 import { paredaoStage } from "./paredao";
+import { bucketStage } from "./bucket";
 
 type Mark = [x: number, y: number, z: number];
 const club = clubs.venus, c = Math.cos(club.yaw), s = Math.sin(club.yaw);
@@ -430,6 +431,7 @@ const lines: Record<string, LineStage> = Object.fromEntries(lineShots.map(([shot
 export const gangStage: Record<string, SceneStage> = {
   ...vouchStage,
   ...paredaoStage,
+  ...bucketStage,
   "5.01": {
     ...seats, enter, leave, shot: fromStreet,
     on: {

@@ -30,7 +30,7 @@ export function createWeaponDrops(scene:T.Scene,take:(weapon:WeaponId)=>void){
     /** Each frame: new bodies drop their guns; Léo takes one within `reach` of `player` (0 for none). */
     update(dt:number,player:{x:number;y:number;z:number},reach:number){
       for(const p of people){
-        const weapon=armed[p.kind];
+        const weapon=p.noDrop?undefined:armed[p.kind];
         if(!weapon||seen.has(p))continue;
         if(p.health<=0||p.ped?.state==="down"){seen.add(p);if(p.root.visible){
           p.root.getWorldPosition(at);

@@ -106,6 +106,8 @@ export class CastPerson {
   /** Where an adopted walker came from, to hand it back to once it is calm. */
   home?:T.Object3D;
   hideBody=false;
+  /** Armed figures (officer, coruja) leave their gun on the ground when they go down, unless this is set. */
+  noDrop=false;
   fall=0;
   readonly position=new T.Vector3();
   readonly worldMatrix=new T.Matrix4();

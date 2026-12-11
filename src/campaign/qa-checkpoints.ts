@@ -25,6 +25,7 @@ import {weapons, type WeaponId} from "../gyms/combat/weapons";
 import {atBreakfast} from "./copa-opening";
 import {casaGate,plumaDoor,quadraCentre,quadraGate} from "./gang-places";
 import {CLOCK,G6} from "./gang-baile";
+import {BUCKET_AT,G4} from "./gang-bucket";
 import {drivePoints} from "./gang-drive";
 export const qaScenes=["0.01","0.02","0.03","0.04","0.05","0.06","0.07","0.08"] as const;
 export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
@@ -181,6 +182,10 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "gang:vouch":case "gang:close":
       route(id==="gang:vouch"?quadraGate:casaGate,"gang");arm();campaign.steps.gang=id==="gang:vouch"?4:5;campaign.flags.gangBoca=true;
       at={...(id==="gang:vouch"?quadraGate:casaGate),yaw:0};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};campaign.minutes=360;break;
+    // S3: G4, the bucket: the set-up (5.04) plays at once at 15:00, then the live window at Neblina's table.
+    case "gang:bucket":
+      route(casaGate,"gang");arm();campaign.steps.gang=G4.scene;campaign.flags.gangBoca=true;
+      at={...casaGate,yaw:casaGate.arrivalHeading};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};campaign.minutes=BUCKET_AT;break;
     // S2: the hill to roam after the vouch, then G6 from the beco below the party laje at sundown, or the court at dawn.
     case "gang:roam":case "gang:baile":case "gang:batismo":{
       const place=id==="gang:roam"?quadraGate:id==="gang:baile"?{x:-905,z:5441,name:"Beco to the party laje"}:quadraCentre;

@@ -49,6 +49,9 @@ export function createStory(world: StoryWorld, options: {
   const updaters = new Set<(dt: number) => void>();
   let scene: SceneScript | undefined, stage: SceneStage = {}, row = -1;
   let watched = false, skipping = false, quiet = true, disposed = false, weathered = false;
+  // Still on the black a scene opened behind: one skipped while it loaded never lifts it, so the next scene cannot
+  // match-cut out of it.
+  let dark = false;
   let hour: number | undefined, ride: Ride | undefined;
   // The scene's route, the metres from its start to each point, and how far along it the player has come.
   let course: CoursePoint[] = [], along = [0], reached = 0;
@@ -117,8 +120,8 @@ export function createStory(world: StoryWorld, options: {
     watched = next.mode === "STORY" || next.mode === "RIDE";
     document.body.dataset.storyScene = next.id;
     document.body.dataset.storyRow = "-1";
-    const matchCut = nextStage.cutFromPrevious?.(previous, flags);
-    if (!matchCut) await real(ui.black(true));
+    const matchCut = dark ? undefined : nextStage.cutFromPrevious?.(previous, flags);
+    if (!matchCut) { await real(ui.black(true)); dark = true; }
     stage.leave?.(next.id);
     stage = nextStage;
     strike();
@@ -164,7 +167,7 @@ export function createStory(world: StoryWorld, options: {
     }
     await castReady();
     if (skipping) return;
-    if (!matchCut) await real(ui.black(false));
+    if (!matchCut) { await real(ui.black(false)); dark = false; }
     ui.hint(watched ? "Space · Skip" : "");
   }
 

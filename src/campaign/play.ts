@@ -532,6 +532,7 @@ export function startCampaign(h:Hooks) {
     roundImpact(at:Point3){rival.round(at);},
     rivalBlast(at:Point3){return rival.blast(ctx,at);},
     castHit(person:CastPerson,at:Point3,killed:boolean){
+      if(state().track==="gang"&&!closeClip)gang.castHit(ctx,person);
       if(!rivalMission(state())||closeClip)return;
       rival.castHit(person);compound.castHit(person,at,killed);
       if(killed&&person.kind==="resident")residentDown(ctx,at);

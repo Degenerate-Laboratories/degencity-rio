@@ -332,6 +332,7 @@ function beginMissions(resuming=false){
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!phone.open);},
     shotWaiting:()=>!!missionShot?.waiting,
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
+    seat:at=>controller.seat(at),
     hideTraffic:hide=>{traffic.group.visible=!hide;},
     shot:(from,to,seconds,asset,sceneryOnly)=>{phone.close();missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:(!!asset||!sceneryOnly)&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
     story:(from,through,done,flags)=>playStory(from,through,done,flags),

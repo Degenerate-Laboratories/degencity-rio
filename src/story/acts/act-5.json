@@ -267,6 +267,291 @@
       ]
     },
     {
+      "id": "5.04",
+      "title": "O balde",
+      "mode": "STORY",
+      "slug": "EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · AFTERNOON",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "clippers",
+          "note": "The table from the tanks: the clippers buzzing over Neblina's head, the crew round the table, Fabinho standing."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.01",
+          "speaker": "KAUÃ",
+          "channel": "RADIO",
+          "text": "Neblina, papo reto: raid's booked. Tomorrow, ten at night. Here on the Tabajaras."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.02",
+          "speaker": "NEBLINA",
+          "note": "head bowed for the clippers",
+          "text": "Says who?"
+        },
+        {
+          "kind": "line",
+          "id": "5.04.03",
+          "speaker": "KAUÃ",
+          "channel": "RADIO",
+          "text": "The cleaner at the station. Her nephew lives up here."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.04",
+          "speaker": "NEBLINA",
+          "text": "Tomé pays. Ferraz comes up."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.05",
+          "speaker": "BRUNA",
+          "note": "clippers",
+          "text": "Hold still or it comes out crooked."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.06",
+          "speaker": "TIZIU",
+          "text": "Where's Sorriso?"
+        },
+        {
+          "kind": "line",
+          "id": "5.04.07",
+          "speaker": "THAÍS",
+          "text": "Went to get the car. Two hours ago."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.08",
+          "speaker": "TIZIU",
+          "note": "pushes a can across",
+          "text": "Have a drink, Fabinho."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.09",
+          "speaker": "FABINHO",
+          "text": "I don't drink on duty."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.10",
+          "speaker": "TIZIU",
+          "text": "Duty?"
+        },
+        {
+          "kind": "line",
+          "id": "5.04.11",
+          "speaker": "FABINHO",
+          "text": "Figure of speech."
+        },
+        {
+          "kind": "event",
+          "family": "boots",
+          "note": "Under the table: polished black boots among everyone's slides. No line."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.12",
+          "speaker": "NEBLINA",
+          "text": "Biel, pass the bucket. Everybody's phone."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.13",
+          "speaker": "BRUNA",
+          "note": "drops hers in",
+          "text": "Whoever reads my messages dies."
+        },
+        {
+          "kind": "line",
+          "id": "5.04.14",
+          "speaker": "FABINHO",
+          "note": "stands, phone still in his pocket",
+          "text": "Going to the bathroom."
+        }
+      ]
+    },
+    {
+      "id": "5.05",
+      "title": "Coturno",
+      "mode": "STORY",
+      "slug": "EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · AFTERNOON",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "aftermath",
+          "note": "Fabinho on the floor behind Neblina's chair. The table as the window left it."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.01",
+          "speaker": "THAÍS",
+          "note": "early shot",
+          "text": "You shot before you knew."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.02",
+          "speaker": "TIZIU",
+          "note": "pulls the pistol from Fabinho's waistband",
+          "text": "You were right, though."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.03",
+          "speaker": "TIZIU",
+          "note": "turns the boot over with his toe",
+          "text": "Police boots. Nobody looked at his feet."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.04",
+          "speaker": "NEBLINA",
+          "note": "wiping his cheek",
+          "text": "Six months. I went to his daughter's birthday."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.05",
+          "speaker": "NEBLINA",
+          "note": "touches his half-cut hair",
+          "text": "Finish it, Bruna."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.06",
+          "speaker": "TIZIU",
+          "note": "hands Léo the pistol",
+          "text": "Keep his. It's better than Neblina's."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.07",
+          "speaker": "NEBLINA",
+          "text": "I heard that."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.08",
+          "speaker": "NEBLINA",
+          "note": "pressing a bar towel on Léo's shoulder",
+          "text": "Press."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.09",
+          "speaker": "TIZIU",
+          "text": "Alive?"
+        },
+        {
+          "kind": "line",
+          "id": "5.05.10",
+          "speaker": "LÉO",
+          "text": "Yeah."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.11",
+          "speaker": "NEBLINA",
+          "note": "does not let go of the towel",
+          "text": "Idiot."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.12",
+          "speaker": "TIZIU",
+          "note": "drops Fabinho's pistol in Léo's lap",
+          "text": "Next time, jump faster."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.13",
+          "speaker": "NEBLINA",
+          "note": "clutching his arm",
+          "text": "You were sitting right next to me."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.14",
+          "speaker": "THAÍS",
+          "text": "He's new, Robson."
+        },
+        {
+          "kind": "line",
+          "id": "5.05.15",
+          "speaker": "NEBLINA",
+          "text": "New gets killed."
+        }
+      ]
+    },
+    {
+      "id": "5.06",
+      "title": "F.",
+      "mode": "STORY",
+      "slug": "EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · AFTERNOON",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "phone",
+          "note": "Fabinho's phone buzzes on the floor. On the screen: F."
+        },
+        {
+          "kind": "line",
+          "id": "5.06.01",
+          "speaker": "FERRAZ",
+          "channel": "PHONE",
+          "text": "Fabinho? Is it done?"
+        },
+        {
+          "kind": "event",
+          "family": "hangup",
+          "note": "Neblina picks it up and ends the call without a word."
+        },
+        {
+          "kind": "line",
+          "id": "5.06.02",
+          "speaker": "TIZIU",
+          "note": "scrolling the phone",
+          "text": "Sorriso's the one who brought him in."
+        },
+        {
+          "kind": "line",
+          "id": "5.06.03",
+          "speaker": "THAÍS",
+          "text": "New teeth."
+        },
+        {
+          "kind": "line",
+          "id": "5.06.04",
+          "speaker": "BRUNA",
+          "note": "her phone, out of the bucket",
+          "text": "Sorriso's asked me to the beach. Arpoador, with champagne."
+        },
+        {
+          "kind": "line",
+          "id": "5.06.05",
+          "speaker": "NEBLINA",
+          "text": "Tell him you're coming."
+        },
+        {
+          "kind": "line",
+          "id": "5.06.06",
+          "speaker": "TIZIU",
+          "text": "Two cops in a car on Francisco Otaviano. You can't get there by road."
+        },
+        {
+          "kind": "line",
+          "id": "5.06.07",
+          "speaker": "NEBLINA",
+          "text": "Then it's the boat."
+        }
+      ]
+    },
+    {
       "id": "5.20",
       "title": "O paredão",
       "mode": "STORY",
@@ -433,6 +718,21 @@
           "speaker": "BIEL",
           "note": "if Léo draws on the court",
           "text": "Put it away. Nobody shoots at the baile."
+        }
+      ]
+    },
+    {
+      "id": "5.92",
+      "title": "O balde, a janela",
+      "mode": "PLAY",
+      "slug": "EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · AFTERNOON",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.92.01",
+          "speaker": "NEBLINA",
+          "note": "not looking up, the clippers going",
+          "text": "Sit."
         }
       ]
     },

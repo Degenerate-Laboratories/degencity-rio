@@ -78,6 +78,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   const footLevel = () => eyeY - 1.65;
   let cameraYaw = foot.yaw;
   let active = true, driving = false, crouched = false, frontView = false, cruise = false, cruiseTarget = 0;
+  // Sat in a chair (a mission's table): the feet stay put and the eyes at seated height; looking and the gun still work.
+  let seated: { y: number } | undefined;
   const bigRig = () => (raceCar?.footprint?.length ?? 4.5) >= 6 || (raceCar?.footprint?.height ?? 1.45) >= 2.4;
   let accumulator = 0;
   let drag: number | null = null;
@@ -160,7 +162,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
         typingTarget(event.target) || !keysUsed.has(event.code)) return;
     event.preventDefault();
     keys.add(event.code);
-    if (!event.repeat && event.code === "KeyE") interact();
+    if (!event.repeat && event.code === "KeyE" && !seated) interact();
     if (!event.repeat && event.code === "KeyC" && !driving) crouched = !crouched;
     if (!event.repeat && event.code === "Space" && !driving) jumpBuffer = 0.12;   // jump on foot; the hop fires in advance()
     if (!event.repeat && event.code === "KeyT" && driving) frontView = !frontView;   // camera view (was V; V now marks playtest steps)
@@ -267,6 +269,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       // Jump: only off solid ground (over deep water Space is the swim-rise in walk). Buffer the press, launch when
       // grounded and standing, then integrate the hop against gravity and settle back onto the ground.
       jumpBuffer = Math.max(0, jumpBuffer - step);
+      if (seated) { footVX = footVZ = 0; jumpBuffer = 0; return; }
       if (-surface.groundHeight(foot.x, foot.z, footLevel()) <= swimDepth) {
         const grounded = footLift <= 0 && liftVel <= 0;
         if (grounded && jumpBuffer > 0 && !crouched) { liftVel = JUMP_V; jumpBuffer = 0; footLift = 1e-4; }
@@ -336,7 +339,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     } else {
       const ground = surface.groundHeight(foot.x, foot.z, footLevel());
       // Past chest depth the body floats and swims (see walk); the surface it floats up to is the live swell.
-      const targetEye = ground < -swimDepth ? swimEye : ground + (crouched ? 1.12 : 1.65);
+      const targetEye = seated ? seated.y + 1.18 : ground < -swimDepth ? swimEye : ground + (crouched ? 1.12 : 1.65);
       eyeY += (targetEye - eyeY) * blend;
       camera.position.set(foot.x, eyeY + footLift, foot.z);   // the hop rides crisply on top of the smoothed ground-follow
       camera.rotation.set(pitch, -foot.yaw, 0, "YXZ");
@@ -377,9 +380,23 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       foot.x=at.x;foot.z=at.z;foot.yaw=cameraYaw=yaw;eyeY=at.y+1.65;
       footVX=footVZ=footVY=0;footLift=liftVel=jumpBuffer=0;sync(0);
     },
+    /** Sits Léo down at `at` (`y` is the floor under the chair), or stands him up with no argument. */
+    seat(at?: WorldPose & { y: number }) {
+      seated = at && { y: at.y };
+      if (at) {
+        driving = crouched = false;
+        foot = { x: at.x, z: at.z, yaw: at.yaw };
+        cameraYaw = at.yaw; pitch = 0;
+        footVX = footVZ = footVY = 0; footLift = liftVel = jumpBuffer = 0;
+        eyeY = at.y + 1.18;
+      }
+      sync(0);
+    },
+    get seated() { return !!seated; },
     reset(nextSpawn: WorldPose, nextCar: WorldPose) {
       neutralize();
       driving = crouched = false;
+      seated = undefined;
       foot = { ...nextSpawn };
       eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
       carLevel = surface.groundHeight(nextCar.x, nextCar.z);

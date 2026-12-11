@@ -62,6 +62,8 @@ export interface CampaignContext {
   save():void;
   travel(at:Place,yaw?:number,parkedBike?:CampaignState["bikePlace"]):void;
   carryPassenger?(at:{x:number;y:number;z:number},yaw:number):void;
+  /** Sits Léo in a chair: the feet locked, the eyes at seated height, looking and the gun free. No argument stands him up. */
+  seat?(at?:{x:number;y:number;z:number;yaw:number}):void;
   /** Hides the random street traffic, for a cutscene that stages its own. */
   hideTraffic?(hide:boolean):void;
   hurt?(amount:number):void;

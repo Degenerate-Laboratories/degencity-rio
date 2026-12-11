@@ -79,7 +79,7 @@ export const testStarts:[string,string][]=[
   ["dispatch","Money · Duda’s first parcel"],["money:last-run","Money · the fourth run"],["buyback","Money · call Tomé"],
   ["money:meeting","Money · pay at the gate"],
   ["gang","Neblina · Pluma Dourada"],["gang:drive","Neblina · the drive with Thaís and Bruna"],["gang:boca","Neblina · the police to the boca"],
-  ["gang:climb","Neblina · up the Ladeira to the quadra"],["gang:vouch","Neblina · walk up to Casa do Neblina"],
+  ["gang:climb","Neblina · up the Ladeira to the quadra"],["gang:vouch","Neblina · walk up to Casa do Neblina"],["gang:bucket","Neblina · the bucket at 15:00 (G4)"],
   ["gang:roam","Neblina · roam the Tabajaras compound"],["gang:baile","Neblina · the paredão and the baile (G6)"],["gang:batismo","Neblina · the batismo at dawn"],
   ["courier","Deadline · the last ten minutes"],
 ];

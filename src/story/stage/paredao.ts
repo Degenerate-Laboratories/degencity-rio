@@ -6,6 +6,7 @@ import { CastPerson } from "../../client/cast-person";
 import { hasFaceRig } from "../../client/street-actor";
 import { exhibit } from "../../campaign/evidence-art";
 import { bocaFrame, casaFrame, casaRoof, frameMark, gangCompound, partyEdge, partyFrame, quadraKerb, speedBump, type Frame } from "../../campaign/gang-places";
+import { dressWound, wounds } from "../../campaign/gang-wounds";
 import { performer } from "../performance";
 import type { LineStage, SceneContext, SceneStage, StoryWorld } from "../types";
 
@@ -45,6 +46,7 @@ function makeParedao(world: StoryWorld) {
   const leo = put("leo", [0, 0, -5], toward([0, 0, -5], marks.leo), true);
   const lifters = [put("protester-masked", marks.liftA, Math.PI / 2), put("local-flanelinha", marks.liftB, Math.PI / 2)];
   for (const p of [biel, leo]) p.perform = performer(p);
+  dressWound(leo, "shoulder", () => wounds.shoulder);
   // The last cabinet, carried between the two and set on top of the stack at the paredão event.
   const cabinet = new T.Mesh(new T.BoxGeometry(.85, .8, .86), new T.MeshStandardMaterial({ color: 0x111113, roughness: .44 }));
   const carry = onRoof([4.85, 1.05, -1.8]);

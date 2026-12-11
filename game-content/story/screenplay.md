@@ -551,6 +551,68 @@ The roof of Neblina's house above the Copacabana face. Four dancers rehearse ton
 - `5.03.12` SORRISO: My own money, duh.
 - `5.03.13` NEBLINA (to Léo): Stay close, Santa Marta.
 
+### 5.04 · O balde
+
+**STORY · EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · AFTERNOON**
+
+Three in the afternoon at the plastic table under the water tanks. Bruna runs the clippers over Neblina's bowed head. The first cabinets for tonight's paredão stand under a tarp by the stair. Fabinho, the boca's guard for six months, stands by the tanks. The tells come before the window and nobody remarks on them. The live window after this scene is campaign play (campaign/gang-bucket.ts).
+
+- EVENT `clippers` · The table from the tanks: the clippers buzzing over Neblina's head, the crew round the table, Fabinho standing.
+- `5.04.01` KAUÃ (RADIO): Neblina, papo reto: raid's booked. Tomorrow, ten at night. Here on the Tabajaras.
+- `5.04.02` NEBLINA (head bowed for the clippers): Says who?
+- `5.04.03` KAUÃ (RADIO): The cleaner at the station. Her nephew lives up here.
+- `5.04.04` NEBLINA: Tomé pays. Ferraz comes up.
+- `5.04.05` BRUNA (clippers): Hold still or it comes out crooked.
+- `5.04.06` TIZIU: Where's Sorriso?
+- `5.04.07` THAÍS: Went to get the car. Two hours ago.
+- `5.04.08` TIZIU (pushes a can across): Have a drink, Fabinho.
+- `5.04.09` FABINHO: I don't drink on duty.
+- `5.04.10` TIZIU: Duty?
+- `5.04.11` FABINHO: Figure of speech.
+- EVENT `boots` · Under the table: polished black boots among everyone's slides. No line.
+- `5.04.12` NEBLINA: Biel, pass the bucket. Everybody's phone.
+- `5.04.13` BRUNA (drops hers in): Whoever reads my messages dies.
+- `5.04.14` FABINHO (stands, phone still in his pocket): Going to the bathroom.
+
+### 5.05 · Coturno
+
+**STORY · EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · AFTERNOON**
+
+The table after the window. The rows play by how it went (campaign/gang-bucket.ts sets `gangOutcome`): an early shot plays 5.05.01–02 and then the kill-first rows 5.05.03–07; taking the bullet plays 5.05.08–12; doing nothing plays 5.05.13–15. A wrong man is a retry, with no scene.
+
+- EVENT `aftermath` · Fabinho on the floor behind Neblina's chair. The table as the window left it.
+- `5.05.01` THAÍS (early shot): You shot before you knew.
+- `5.05.02` TIZIU (pulls the pistol from Fabinho's waistband): You were right, though.
+- `5.05.03` TIZIU (turns the boot over with his toe): Police boots. Nobody looked at his feet.
+- `5.05.04` NEBLINA (wiping his cheek): Six months. I went to his daughter's birthday.
+- `5.05.05` NEBLINA (touches his half-cut hair): Finish it, Bruna.
+- `5.05.06` TIZIU (hands Léo the pistol): Keep his. It's better than Neblina's.
+- `5.05.07` NEBLINA: I heard that.
+- `5.05.08` NEBLINA (pressing a bar towel on Léo's shoulder): Press.
+- `5.05.09` TIZIU: Alive?
+- `5.05.10` LÉO: Yeah.
+- `5.05.11` NEBLINA (does not let go of the towel): Idiot.
+- `5.05.12` TIZIU (drops Fabinho's pistol in Léo's lap): Next time, jump faster.
+- `5.05.13` NEBLINA (clutching his arm): You were sitting right next to me.
+- `5.05.14` THAÍS: He's new, Robson.
+- `5.05.15` NEBLINA: New gets killed.
+
+### 5.06 · F.
+
+**STORY · EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · AFTERNOON**
+
+Every branch closes here. Then Neblina goes out the back way, down the beco.
+
+- EVENT `phone` · Fabinho's phone buzzes on the floor. On the screen: F.
+- `5.06.01` FERRAZ (PHONE): Fabinho? Is it done?
+- EVENT `hangup` · Neblina picks it up and ends the call without a word.
+- `5.06.02` TIZIU (scrolling the phone): Sorriso's the one who brought him in.
+- `5.06.03` THAÍS: New teeth.
+- `5.06.04` BRUNA (her phone, out of the bucket): Sorriso's asked me to the beach. Arpoador, with champagne.
+- `5.06.05` NEBLINA: Tell him you're coming.
+- `5.06.06` TIZIU: Two cops in a car on Francisco Otaviano. You can't get there by road.
+- `5.06.07` NEBLINA: Then it's the boat.
+
 ### 5.20 · O paredão
 
 **STORY · EXT. THE PARTY LAJE, TABAJARAS · GOLDEN HOUR**
@@ -599,6 +661,14 @@ The baile's barks, said one at a time by where Léo goes (campaign/gang-baile.ts
 - `5.91.02` BRUNA (dancing, as Léo comes close): Look who came down! Dance, Santa Marta, nobody's filming.
 - `5.91.03` TIZIU (on the crew step, not getting up): Don't get comfortable.
 - `5.91.04` BIEL (if Léo draws on the court): Put it away. Nobody shoots at the baile.
+
+### 5.92 · O balde, a janela
+
+**PLAY · EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · AFTERNOON**
+
+The live window's one bark, said by the campaign (campaign/gang-bucket.ts) when Léo stands before Fabinho draws.
+
+- `5.92.01` NEBLINA (not looking up, the clippers going): Sit.
 
 ### 5.90 · Carro errado
 
