@@ -55,9 +55,13 @@ function sail(g:PropMesh,L:number,W:number,H:number,covered:boolean) {
   g.part("roundBox",0x4b6260,[0,H+.015,-L*.32],[W*.31,.06,L*.20]);
   for(const z of [-L*.29,L*.16])for(const s of [-1,1])g.part("sphere",0xd8d6c5,[s*W*.48,H*.42,z],[.22,.54,.22]);
 }
-export function boatGeometry(type:"sloop"|"launch"|"catamaran",variant:number) {
+export function boatGeometry(type:"sloop"|"launch"|"catamaran"|"fishing",variant:number) {
   const g=new PropMesh(),colors=[0xe4e6dd,0x4c6c7e,0x658782,0xdbd3ba],color=colors[variant%colors.length];
-  if(type==="sloop"){
+  if(type==="fishing"){
+    shell(g,6.8,2.45,.65,color);
+    for(const z of [-2.05,-.2,1.8])g.part("box",teak,[0,.73,z],[1.82,.12,.32]);
+    g.part("roundBox",0x293039,[0,.46,-3.45],[.52,.96,.44]);
+  }else if(type==="sloop"){
     shell(g,10.6,3.35,.85,color);rail(g,10.6,3.35,.87);sail(g,10.6,3.35,.88,variant%2===0);
   }else if(type==="catamaran"){
     for(const x of [-2.12,2.12])shell(g,12.9,1.48,.99,color,x);
