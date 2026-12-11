@@ -1,5 +1,6 @@
 import {Object3D,Vector3} from "three/webgpu";
 import {CastPerson} from "../client/cast-person";
+import {carryRaidBody,hasRaidBody,startRaidBody} from "../client/raid-body";
 import {cityOutput} from "../client/audio-context";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {convoyCrew,holdCarbine} from "./gang-convoy-kit";
@@ -93,7 +94,7 @@ export function createGangConvoy(play:Play){
   const holdTraffic=(c:CampaignContext)=>{
     if(!trafficOwner){trafficOwner=c;c.hideTraffic?.(true);}
   };
-  let flank:ReturnType<typeof exhibit>|undefined,flankCast:{rider:CastPerson;bike:Object3D}[]=[];
+  let flank:ReturnType<typeof exhibit>|undefined,flankCast:{rider:CastPerson;bike:Object3D;velocity:{x:number;z:number}}[]=[];
   let flankTime=0,flankNext=0;
   const queued:string[]=[],heard=new Set<string>();
   const focus=new Vector3();
@@ -135,10 +136,14 @@ export function createGangConvoy(play:Play){
       else place(c,root,distance-7-(i-3)*2,((i-3)%2?1:-1)*(1.65+.25*Math.sin(distance*.12+i)));
     });
   }
+  function clearFlank(keepBodies:boolean){
+    for(const {rider} of flankCast)if(!keepBodies||!hasRaidBody(rider))rider.dispose();
+    flank?.dispose();flank=undefined;flankCast.length=0;
+  }
   function flankers(c:CampaignContext,dt:number){
     const since=distance-(path!.halfway-85);
     if(since<0||since>130){
-      if(flank){flank.dispose();flank=undefined;flankCast=[];}
+      if(flank)clearFlank(true);
       return;
     }
     if(!flank){
@@ -146,36 +151,42 @@ export function createGangConvoy(play:Play){
       flankTime=0;flankNext=0;
       for(const side of [-1,1]){
         const bike=flank.vehicle("bike",0x66552a);
-        const rider=flank.actor("coruja-rider",0,0,0);
+        const rider=new CastPerson("coruja-rider","coruja",flank.root,side+14);
         raidFighter(rider,"enemy",2);rider.preload=true;bike.visible=false;
         rider.pose="seat";rider.gesture="rifleAim";holdCarbine(rider);
         rider.root.visible=false;
-        flankCast.push({rider,bike});
+        const velocity={x:0,z:0};
+        run!.armBody(rider);carryRaidBody(rider,velocity);
+        flankCast.push({rider,bike,velocity});
       }
     }
     flankTime+=dt;
 
-    flankCast.forEach(({rider,bike},i)=>{
+    for(let i=0;i<flankCast.length;i++){
+      const {rider,bike,velocity}=flankCast[i];
+      if(rider.health<=0){startRaidBody(rider);bike.rotation.z=i?.45:-.45;continue;}
       const arrival=Number(bike.userData.arrival??0);
+      const oldX=bike.position.x,oldZ=bike.position.z;
       place(c,bike,distance-43+Math.min(arrival?Math.max(0,flankTime-arrival)*3:0,31)-i*5,(i?1:-1)*2.35);
+      if(bike.visible&&dt>0){velocity.x=(bike.position.x-oldX)/dt;velocity.z=(bike.position.z-oldZ)/dt;}
       if(!bike.visible){
-        if(flankTime<flankNext||!rider.actor||!raidEntryClear(c,gun!.eye,bike.position))return;
+        if(flankTime<flankNext||!rider.actor||!raidEntryClear(c,gun!.eye,bike.position))continue;
         bike.add(rider.root);rider.root.position.set(0,.53,0);
         bike.visible=true;revealRaidCast(rider,gun!.eye,bike.position);
         bike.userData.arrival=flankTime;flankNext=flankTime+raidPacing.arrivalGap;
       }
-      if(rider.health<=0){rider.root.getObjectByName("raid-marker")!.visible=false;rider.pose="ko";rider.gesture=undefined;bike.rotation.z=i?.45:-.45;return;}
       const engaged=arrival>0&&flankTime-arrival>=raidPacing.grace;
       rider.raidMarker!.visible=engaged;
-      if(engaged && Math.floor(flankTime/3.5+i*.5)!==Math.floor((flankTime-dt)/3.5+i*.5)){
+      if(engaged && rider.flinch<=0 && Math.floor(flankTime/3.5+i*.5)!==Math.floor((flankTime-dt)/3.5+i*.5)){
         c.incoming?.(rider.root.getWorldPosition(new Vector3()).add(new Vector3(0,.8,0)),gun!.eye);
         c.hurt?.(2);gun!.hit();
       }
-    });
+    }
   }
-  function stop(c?:CampaignContext){
-    run?.dispose();gun?.dispose();fleet?.dispose();wake?.dispose();flank?.dispose();parked?.dispose();smoke?.dispose();
-    flank=undefined;flankCast=[];staticDue=false;
+  function stop(c?:CampaignContext,keepBodies=false){
+    clearFlank(keepBodies);
+    run?.dispose(keepBodies);gun?.dispose();fleet?.dispose();wake?.dispose();parked?.dispose();smoke?.dispose();
+    staticDue=false;
     if(gun||wake)(c??trafficOwner)?.endShot?.();
     trafficOwner?.hideTraffic?.(false);trafficOwner=undefined;
     parked=undefined;smoke=undefined;lossView=false;
@@ -346,7 +357,7 @@ export function createGangConvoy(play:Play){
       radio(c,dt);
       if(distance>=path!.gate&&!battle.failing){
         if(queued.length||radioLeft>0)return;
-        stop(c);s.steps.gang=G8.gate;
+        stop(c,true);s.steps.gang=G8.gate;
         (s.notes??={})["Neblina"]="The convoy made it to Alto da Coruja. Kauã went quiet on the radio.";
         logDecision(s,"gang:gate","Reached Alto da Coruja with Neblina's pickup.");
         dismount(c);park(c,true);c.save();

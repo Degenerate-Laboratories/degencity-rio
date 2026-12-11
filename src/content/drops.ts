@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'convoy-hit-reactions', date: '2026-12-11', status: 'draft', order: 43, topic: 'Campaign',
+    title: 'The Corujas go down on the climb',
+    hook: 'Riders come off their bikes and launcher crews tumble from the lajes.',
+    stack: ['Three.js', 'TypeScript', 'Mixamo'],
+    broke: ['Convoy enemies could die upright. Roadside blasts and bike riders each took a different path through the combat code.'],
+    how: ['The Bonde and police raids share the knockout motion with the yard fight. Shot direction and vehicle momentum carry a body into the road. Up to 12 bodies stay where they land, then sink. The local cast check verified a horizontal fall within 1.5 seconds, a roof tumble and a rider separating from the bike. Chrome aborted before the browser playthrough.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'copacabana-swimmer-animation', date: '2026-12-11', status: 'draft', order: 42, topic: 'World · Beach',
     title: 'Freestyle off Copacabana',
     hook: 'Swimmers turn to breathe, and treaders scull with their heads up.',

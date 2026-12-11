@@ -2,6 +2,7 @@
 // All timers and damage here are game tuning for the fictional compound.
 import * as T from "three/webgpu";
 import { CastPerson } from "../client/cast-person";
+import {armRaidBody,startRaidBody} from "../client/raid-body";
 import {raidCarbine} from "./gang-convoy-kit";
 import {raidFighter} from "./raid-combat";
 import {warRoute} from "./war-route";
@@ -49,12 +50,14 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
   p.root.position.set(post.x,ctx.ground(post.x,post.z)+(post.height??0),post.z);
   p.root.rotation.y=post.yaw;p.gesture="rifleAim";
   const raid=rival||!!ctx.state.flags.policeAssault||!!ctx.state.flags.convoyRiding;
+  const raidFall=!post.boss&&(ctx.state.track==="police"||rival&&ctx.state.track==="gang");
+  if(raidFall)armRaidBody(p,{scene:ctx.scene,ground:ctx.ground,blocked:ctx.streetBlocked});
   const marker=raid?raidFighter(p,"enemy",2.7):new T.Mesh(markerShape,markerInk);
   if(!raid){marker.name="raid-marker";marker.position.y=2.7;marker.visible=false;p.root.add(marker);}
   const max=post.boss?600:100;
   p.health=rival?max:Math.max(0,Math.min(max,ctx.state.steps[post.key]??max));
   p.raidFallback=rival;
-  if(!p.health)p.pose="ko";
+  if(!p.health){p.pose="ko";if(raidFall)p.root.visible=false;}
   let lastHealth=p.health, sight=0, wait=.7+Math.abs(post.x%3)*.27;
   let held:typeof p.actor;
   // A gunman fires, then ducks or runs to a new angle near his post. A hit staggers him and moves him.
@@ -167,7 +170,10 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
       if(!rival){ctx.state.steps[post.key]=p.health;ctx.save();}
       lastHealth=p.health;
     }
-    if(!p.health){nav?.forget(p);p.pose="ko";p.gesture=undefined;return false;}
+    if(!p.health){
+      if(raidFall)startRaidBody(p,at.x-(air?.eye.x??ctx.player.x),at.z-(air?.eye.z??ctx.player.z));
+      nav?.forget(p);p.pose="ko";p.gesture=undefined;return false;
+    }
     if(p.actor && held!==p.actor){p.actor.hold(raidCarbine());held=p.actor;}
     if(!active){sight=0;goal=undefined;canFire=false;threatening=false;windup=0;p.pose="idle";p.gesture="rifleAim";return false;}
     if(nav)return pursue(dt,alert,hit);

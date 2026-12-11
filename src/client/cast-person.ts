@@ -4,6 +4,7 @@ import {loadStreetActor} from "./street-actor";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {isWaterPose,placeSwimmer,swimCycle,swimDuration,swimmerRipples,swimwear,swimwearId,type WaterPose} from "./swimming";
 import {roster} from "./street-roster";
+import {forgetRaidBody,hasRaidBody,poseRaidBody,raidFlinchTime,stepRaidBodies} from "./raid-body";
 import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
 import type {MotorcycleClip} from "./seated-clip";
@@ -162,6 +163,7 @@ export class CastPerson {
     this.detachRaidBand?.();this.actor?.dispose();this.actor=undefined;this.raidShadows=undefined;
   }
   dispose(){
+    forgetRaidBody(this);
     this.pending?.abort();this.injury?.dispose();this.releaseActor();
     this.releasePed?.();if(this.ped)this.ped.makeRagdoll=undefined;
     this.root.removeFromParent();people.delete(this);
@@ -171,6 +173,16 @@ const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quate
 /** How many people nearest the camera get the rigged model, and within what range; the graphics panel sets these. */
 export const castDetail={count:24,range:38};
 const axis=new T.Vector3(1,0,0),axisY=new T.Vector3(0,1,0),fallAxis=new T.Vector3(),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","ko","getUp"]);
+function tipOver(person:CastPerson){
+  person.worldMatrix.decompose(p,q,s);p.y+=.19*person.fall;
+  if(person.fallToward===undefined)q.multiply(fallQ.setFromAxisAngle(axis,-person.fall*Math.PI/2));
+  else{
+    // Head toward the heading: about up × that way, in the body's own frame.
+    const h=person.fallToward-person.root.rotation.y;
+    q.multiply(fallQ.setFromAxisAngle(fallAxis.set(Math.cos(h),0,-Math.sin(h)),person.fall*Math.PI/2));
+  }
+  person.worldMatrix.compose(p,q,s);
+}
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
   const batches=castBatches(scene),ripples=swimmerRipples(scene);
@@ -178,6 +190,7 @@ export async function createCastRenderer(scene:T.Scene){
   return {
     update(dt:number,camera:T.Camera,cinematic=false,waterPass=false){
       clock+=dt;
+      stepRaidBodies(scene,dt);
       // The distance crowd is one unculled draw: people out of view stay out of it.
       camera.updateWorldMatrix(true,false);eye.setFromMatrixPosition(camera.matrixWorld);
       view.setFromProjectionMatrix(viewM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
@@ -191,16 +204,9 @@ export async function createCastRenderer(scene:T.Scene){
         person.root.updateWorldMatrix(true,false);
         person.worldMatrix.copy(person.root.matrixWorld);
         if(person.ragdoll)person.ragdoll.matrix(person.worldMatrix);
-        else if(person.health<=0 && !person.ped) {
+        else if(person.health<=0 && !person.ped && !hasRaidBody(person)) {
           person.fall=Math.min(1,person.fall+dt*2.8);
-          person.worldMatrix.decompose(p,q,s);p.y+=.19*person.fall;
-          if(person.fallToward===undefined)q.multiply(fallQ.setFromAxisAngle(axis,-person.fall*Math.PI/2));
-          else{
-            // Head toward the heading: about up × that way, in the body's own frame.
-            const h=person.fallToward-person.root.rotation.y;
-            q.multiply(fallQ.setFromAxisAngle(fallAxis.set(Math.cos(h),0,-Math.sin(h)),person.fall*Math.PI/2));
-          }
-          person.worldMatrix.compose(p,q,s);
+          tipOver(person);
         }
         person.position.setFromMatrixPosition(person.worldMatrix);
         const d=person.position.distanceToSquared(eye);
@@ -254,6 +260,7 @@ export async function createCastRenderer(scene:T.Scene){
         const pose=person.pose,wet=isWaterPose(pose),skin=person.renderSkin;
         const loaded=person.actor;
         const actor=loaded?.id===skin&&(!wet||loaded.has(pose))?loaded:undefined;
+        const raidBody=person.health<=0&&hasRaidBody(person);
         const detailedOnly=person.raidDetail&&!person.raidFallback&&(distance.get(person)??Infinity)<45**2;
         if(detailedOnly&&!actor)person.visible=false;
         if(person.raidArt)person.raidArt.visible=person.visible;
@@ -268,6 +275,8 @@ export async function createCastRenderer(scene:T.Scene){
           const {x,z}=person.position;
           ripples.add(x,person.waterSurface,z,person.root.rotation.y,pose,person.waterTime);
         }
+        const knockout=raidBody&&!!actor?.has("ko");
+        if(raidBody&&!knockout)tipOver(person);
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
           const farRaid=person.raidDetail&&d>30**2&&!cinematic;
@@ -279,7 +288,8 @@ export async function createCastRenderer(scene:T.Scene){
           const poseDt=farRaid?Math.min(.1,clock-person.lastRaidPose):dt;
           person.lastRaidPose=clock;person.nextRaidPose=clock+1/15;
           const clip=wet?pose:clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
-          if(wet){
+          if(raidBody)poseRaidBody(person,actor,knockout);
+          else if(wet){
             const time=pose==="waterDive"?Math.min(person.waterTime,swimDuration.waterDive-.001):person.waterTime;
             actor.poseAt(clip,time);
           }else{
@@ -291,13 +301,19 @@ export async function createCastRenderer(scene:T.Scene){
           else if(pose==="seat"&&!person.motorcycleClip&&clip!=="hospital")actor.seat(person.table);
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
-          if(!wet)person.perform?.(actor,poseDt);
+          if(!wet&&!raidBody)person.perform?.(actor,poseDt);
           actor.place(person.health>0 && !person.ragdoll);
         } else if(wet&&!person.hideBody&&view.intersectsSphere(body.set(person.position,2.2))){
           batches.add(skin,pose,swimCycle(pose,person.waterTime),person.worldMatrix);
         } else if((!cinematic||person.raidDetail) && (!close||person.raidFallback) && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
           const clip=pose==="seat"||pose==="sit"?"seat":pose==="jog"||pose==="walk"?pose:"idle";
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
+          if(person.raidDetail&&person.health>0&&person.flinch>0){
+            person.worldMatrix.decompose(p,q,s);
+            const recoil=Math.sin(Math.PI*Math.min(1,person.flinch/raidFlinchTime));
+            p.y-=recoil*.11;q.multiply(fallQ.setFromAxisAngle(axis,-recoil*.24));
+            person.worldMatrix.compose(p,q,s);
+          }
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
           if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
           const drawnDistance=p.setFromMatrixPosition(person.worldMatrix).distanceToSquared(eye);

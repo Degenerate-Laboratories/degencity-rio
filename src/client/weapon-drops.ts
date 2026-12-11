@@ -2,6 +2,7 @@
 // already carries one. Officers and Os Corujas carry carbines (cast-person.ts, coruja-crew.ts).
 import * as T from "three/webgpu";
 import { people, type CastPerson } from "./cast-person";
+import { raidDropHeight } from "./raid-body";
 import { createWeaponArt } from "../gyms/combat/weapon-art";
 import type { WeaponId } from "../gyms/combat/weapons";
 
@@ -36,6 +37,7 @@ export function createWeaponDrops(scene:T.Scene,take:(weapon:WeaponId)=>void){
           p.root.getWorldPosition(at);
           const angle=Math.random()*Math.PI*2;
           at.x+=Math.cos(angle)*.6;at.z+=Math.sin(angle)*.6;
+          at.y=raidDropHeight(p,at.x,at.z,at.y);
           place(weapon,at,angle);
         }}
       }

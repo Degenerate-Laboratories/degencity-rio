@@ -6,6 +6,7 @@ import {dimensions} from "../world/traffic-fleet";
 import type {TrafficCar} from "../world/traffic";
 import type {CityDrive} from "../drive/city";
 import {people,type CastPerson} from "./cast-person";
+import {clearRaidBodies,hasRaidBody,hitRaidBody,nudgeRaidBody} from "./raid-body";
 import {boxer} from "../drive/street";
 import {loadModel} from "../gyms/combat/assets";
 import {DestructibleBody,injuryRoles} from "../gyms/combat/destruction";
@@ -145,8 +146,14 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     // A body shot to the liver drops it to a knee whatever it was doing; otherwise a reaction lasts while it reels.
     if(walking){if(clip==="liver")ped!.held=0;person.flinch=Math.min(person.flinch,street.stagger(ped!,clip==="liver"?2.4:person.flinch)+.15);}
   }
-  function hit(person:CastPerson,at:V3,dir:V3,amount:number,blade=false,blow:Blow={}){
+  function hit(person:CastPerson,at:V3,dir:V3,amount:number,blade=false,blow:Blow={},source?:"mounted"|"blast"){
     if(!person.damageable||person.kind==="finale"||person.id==="tome")return false;
+    const raid=hitRaidBody(person,dir.x,dir.z,amount,source);
+    if(raid!==undefined){
+      if(!blow.quiet)street.scare(at.x,at.z,28,7);
+      fx.impact(at,{x:-dir.x,y:-dir.y,z:-dir.z},blade,raid);
+      return raid;
+    }
     const alive=person.health>0,before=person.health;
     if(blow.blunt && alive && person.guard>0){amount*=.25;blow.blocked=true;}
     person.health=Math.max(0,person.health-amount);
@@ -201,7 +208,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       ray.origin.copy(o);ray.direction.copy(d);
       let best=reach,person:CastPerson|undefined,role=1;
       for(const candidate of people){
-        if(mounted && (candidate.kind!=="coruja" || candidate.id==="tome" || candidate.health<=0))continue;
+        if(mounted && (candidate.kind!=="coruja" || candidate.health<=0&&!hasRaidBody(candidate)))continue;
         if(candidate.raidSide==="ally"||candidate.kind==="finale"||candidate.id==="tome"||!candidate.visible || candidate.kind==="player" || candidate.kind==="remote")continue;
         const m=candidate.worldMatrix;
         center.set(0,candidate.pose==="seat"?1.2:.9,0).applyMatrix4(m);
@@ -238,7 +245,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     raidImpact(at:V3,dir:V3){
       let bystanders=0;
       for(const person of people){
-        if(person.health<=0)continue;
+        if(person.health<=0){nudgeRaidBody(person,at,dir);continue;}
         if(person.kind!=="coruja"){
           if(!raidBystander.has(person.kind) || !person.visible || (person.ped?.spawn.look??0)<0)continue;
           center.copy(person.position);center.y+=.9;
@@ -246,8 +253,8 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
           continue;
         }
         if(person.id==="tome" || !person.visible)continue;
-        center.copy(person.root.position);center.y+=.9;
-        if(center.distanceToSquared(at)<4.5**2)hit(person,center,dir,150);
+        center.copy(person.position);center.y+=.9;
+        if(center.distanceToSquared(at)<4.5**2)hit(person,center,dir,150,false,undefined,"mounted");
       }
       return bystanders;
     },
@@ -258,7 +265,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       for(const p of people)if(p.visible && p.kind!=="player" && p.kind!=="remote"){
         const here=p.position.clone();here.y+=1;
         const d=here.distanceTo(at);if(d>=7)continue;
-        const before=p.health,down=hit(p,here,here.clone().sub(at).normalize(),200*(1-d/8));
+        const before=p.health,down=hit(p,here,here.clone().sub(at).normalize(),200*(1-d/8),false,undefined,"blast");
         if(p.health<before)castHit?.(p,here,down);
         if(down&&(p.ped?.spawn.look??0)>=0)killed++;
       }
@@ -286,6 +293,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
           const along=dx*fx+dz*fz;
           if(along>car.length*.5+.2 || along< -car.length*.5-reach)continue;
           const v={x:car.vx*.8,y:1.3+Math.min(3,car.speed*.09),z:car.vz*.8};
+          if(hitRaidBody(p,v.x,v.z,220,"vehicle")!==undefined)continue;
           knock(p,v);hit(p,p.position.clone().add(new T.Vector3(0,.9,0)),new T.Vector3().copy(v).normalize(),Math.min(220,40+car.speed*4));p.health=0;
         }
       }
@@ -302,6 +310,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       fx.update(dt,p=>ground(p.x,p.z,p.y+.4));
     },
     clear(){
+      clearRaidBodies(scene);
       falling.clear();
       for(const p of people){p.injury?.dispose();p.injury=undefined;p.releasePed?.();p.ragdoll=undefined;p.forced=false;p.health=100;p.fall=0;}
       fx.clear();

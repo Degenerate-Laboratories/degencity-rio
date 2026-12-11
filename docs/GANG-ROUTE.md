@@ -441,6 +441,7 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
   - Biel drives the pickup. Roadside crews stage 25 m or more away and reveal behind cover or outside Léo’s view. The first contact begins at 110 m along the route. Two rifles and one launcher can work at once during the first minute.
   - **Corujas fire RPGs from the lajes at Neblina's lead pickup.** Each roadside site fields one fixed crew per attempt. The two bikes make one pass, then the final launcher holds the road. The convoy has green markers and radar dots. Corujas show red when engaged.
 - **No civilian failure.** For this run, drop `runTuning.residents` and skip `fail("residents")` (raid-run.ts:149-156).
+- Roadside crews and bike riders stagger when wounded. A fatal hit plays the knockout fall with a directional push in world space. Rockets throw fighters farther, and Corujas at roof edges can tumble into the lane. Carbines drop as pickups and RPG tubes fall as props. The raid keeps up to 12 bodies, which settle, then sink after about 20 seconds.
 - **Fail and recovery.**
   - Fails: the lead pickup's armour runs out (6 armour points per direct rocket hit), or Léo dies.
   - Armour loss holds on the burning lead pickup before restarting at the foot or halfway. The checkpoint gives Léo a few seconds to reorient the gun. Radio lines already played stay heard.
@@ -457,6 +458,7 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
 - Opening the wicket starts an eight-second approach. Defenders have 65% of their usual accuracy for the first 20 seconds of contact. One defender can aim during the first minute and two thereafter. Léo recovers two health per second after five seconds out of fire. Nine residents take cover. Five resident deaths caused by Léo return him to the convoy’s arrival. Position, cash and kit follow the recovery point, and confirmed yard casualties stay credited.
 - Verification runs the ledger, two relief groups and retry through the game’s simulation. `node scripts/check-yard-frame.mjs` compares 360 High frame intervals with a cleared yard at the same camera mark. It fails above 33 ms p95. The G9 browser check also captures Neblina’s green marker at 40 m.
 - Keep the canon bedroom beat: Luana says "I opened the door", then the choice *Let Tomé live* or *Raise the gun*.
+- Yard defenders use the convoy hit and fall reactions, including when Neblina's crew lands the final shot.
 
 ## 7. Dialogue
 

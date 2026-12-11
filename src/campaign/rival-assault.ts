@@ -3,6 +3,7 @@ import {setUiText} from "../client/ui-text";
 import {mark} from "./coruja-set";
 import type {CrewNav,Spot} from "./crew-nav";
 import {CastPerson} from "../client/cast-person";
+import {hitRaidBody,raidBodyLife,raidBodyLimit,startRaidBody} from "../client/raid-body";
 import {aurelioSkins,raidEntryClear,raidEye,raidFighter,raidOpening,raidPacing,revealRaidCast,wicketSkins} from "./raid-combat";
 import {holdCarbine} from "./gang-convoy-kit";
 import type {CampaignContext,RivalGuardState} from "./types";
@@ -125,6 +126,7 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
     if(entry.post>=0)steps.rivalPosts=(steps.rivalPosts??0)|(1<<entry.post);
     steps.rivalCorujas--;
     nav.forget(g.p);g.p.pose="ko";g.p.gesture=undefined;
+    if(gang)startRaidBody(g.p,g.p.root.position.x-ctx.player.x,g.p.root.position.z-ctx.player.z);
     g.p.root.getObjectByName("raid-marker")!.visible=false;
     fallen.push({g,at:clock});
   }
@@ -147,7 +149,7 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
       opening.update(dt);
       fightTime+=dt;
     }
-    while(fallen.length&&(fallen.length>4||clock-fallen[0].at>8))fallen.shift()!.g.dispose();
+    while(fallen.length&&(fallen.length>(gang?raidBodyLimit:4)||clock-fallen[0].at>(gang?raidBodyLife:8)))fallen.shift()!.g.dispose();
     positions.length=0;
     for(const g of live.keys())positions.push(g.p.root.position);
     if(reserve()>0&&live.size<t.alive&&clock>=readyAt){
@@ -237,7 +239,7 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
           ally.fireAt=clock+1.9;
           const impact={x:there.x,y:there.y+1,z:there.z};
           ctx.incoming?.(muzzle,impact);
-          target.p.health=Math.max(0,target.p.health-24);
+          if(hitRaidBody(target.p,impact.x-muzzle.x,impact.z-muzzle.z,24)===undefined)target.p.health=Math.max(0,target.p.health-24);
           p.pose="fire";p.gesture="rifleFire";
         }
       }

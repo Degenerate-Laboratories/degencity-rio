@@ -273,8 +273,8 @@ export function createPoliceWorld(){
     ctx.endShot?.();
   }
   if(import.meta.env.DEV)Object.assign(globalThis,{__stationShot:stationShot,__stationMarks:marks}); // scripts/station-stills.mjs
-  function clearConvoy(){
-    run?.dispose();run=undefined;
+  function clearConvoy(keepBodies=false){
+    run?.dispose(keepBodies);run=undefined;
     column?.forEach(v=>v.dispose());column=undefined;
     aircraft?.dispose();aircraft=undefined;
   }
@@ -408,7 +408,7 @@ export function createPoliceWorld(){
         run.update(held?0:dt,m,aircraft.eye,dt);
         if(run.lost&&!ctx.scenePending)retreat(ctx,run.lost);
       }
-    }else if(column)clearConvoy();
+    }else if(column)clearConvoy(ctx.state.track==="police"&&(ctx.state.steps.raidCheckpoint??0)>=RaidStage.Landed);
     if(ctx.state.track==="police"&&ctx.state.steps.raidCheckpoint===RaidStage.Landed&&!ctx.state.flags.poolScene){
       squad??=raidSquad(ctx);squad.onFoot(dt);
     }else if(!aboard&&squad){squad.dispose();squad=undefined;}

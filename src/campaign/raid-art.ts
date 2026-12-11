@@ -286,7 +286,8 @@ function roundNose(k:Kit,at:P,part:T.Group){
   disc(k,0xe9cd84,[at[0],at[1],at[2]+.055],.091,.031,forwardAxis,part);
 }
 export function raidLauncher(){
-  const k=new Kit(),tube=group(k.root,"launcher",[-.235,1.495,0]);
+  const k=new Kit(),tube=k.root;
+  tube.position.set(-.235,1.495,0);
   k.turn(0x495b51,zero,[[.073,-.51],[.124,-.54],[.129,-.50],[.089,-.36],[.081,.29],[.099,.32],[.10,.37],[.071,.37]],forwardAxis,tube);
   disc(k,ink,[0,0,-.498],.087,.012,forwardAxis,tube);
   k.turn(0xab7550,zero,[[.083,-.27],[.10,-.255],[.102,-.045],[.086,-.022]],forwardAxis,tube,16);
