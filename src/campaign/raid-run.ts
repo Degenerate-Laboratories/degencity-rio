@@ -10,7 +10,7 @@ import {raidEffects} from "./raid-fx";
 import {barricade,burntCar,raidLauncher,raidRocket,raidTankWreck,wallBreach} from "./raid-art";
 import type {CampaignContext,Point3} from "./types";
 
-type Path={length:number;gate:number;at(d:number):{x:number;z:number;yaw:number}};
+export type RaidPath={length:number;gate:number;at(d:number):{x:number;z:number;yaw:number}};
 type Spot={x:number;z:number};
 export const runTuning={
   /** Where the first crew waits, and where the lanes of the morro begin, in metres along the route. */
@@ -35,14 +35,14 @@ const markerInk=new T.MeshBasicMaterial({color:0xffcf71,toneMapped:false}),alarm
 const charred=new T.MeshStandardMaterial({color:0x17140f,roughness:1});
 
 type Model={root:T.Group;dispose():void};
-type Gang={p:CastPerson;marker:T.Mesh;tube?:Model;rpg:boolean;wait:number;aiming:number;dead:boolean;spot:Spot;out:number;moving:boolean};
+type Gang={p:CastPerson;roof:boolean;marker:T.Mesh;tube?:Model;rpg:boolean;wait:number;aiming:number;dead:boolean;spot:Spot;out:number;moving:boolean};
 type Resident={p:CastPerson;home:Spot;along:Spot;walk:number;turn:number;scared:number;down:boolean};
 type Car={art:ReturnType<typeof exhibit>;kind:"hatch"|"sedan"|"van";wreck?:Model;at:T.Vector3;health:number;blown:boolean;lift:number;vy:number;roll:number;spin:number;fuse:number};
 type Site={m:number;index:number;gang:Gang[];residents:Resident[];cars:Car[];cover?:Model;built:boolean;shelled:number;seen:boolean;look:number};
 type Rocket={mesh:T.Group;model:Model;p:T.Vector3;v:T.Vector3;target:number;miss?:T.Vector3;smoke:number;life:number};
 
-export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],shake:()=>void){
-  const fx=raidEffects(ctx.scene),t=runTuning,steps=ctx.state.steps,flags=ctx.state.flags;
+export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[],shake:()=>void,options?:{residents:false;foot:number;halfway:number;ally?:boolean; roof?(x:number,z:number):number; bark?(event:"launch"|"hit"|"low"):void}){
+  const fx=raidEffects(ctx.scene),t=options?{...runTuning,foot:options.foot,halfway:options.halfway,firstContact:90,streetGap:75,morroGap:36}:runTuning,steps=ctx.state.steps,flags=ctx.state.flags;
   const sites:Site[]=[],rockets:Rocket[]=[],wrecked=new Set<number>(),escortHealth=new Map<number,number>();
   const blocked=(x:number,z:number,r=.35)=>!!ctx.streetBlocked?.(x,z,r);
   // A fixed scatter per site, so a restart meets the same ambush.
@@ -80,18 +80,28 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
     site.built=true;seed=site.index*7919+17;
     const morro=site.m>=t.foot,crew=morro?4+Math.floor(rnd()*3):2+Math.floor(rnd()*2),launchers=morro?1+Math.floor(rnd()*2):site.index%2;
     for(let i=0;i<crew;i++){
-      const at=beside(site.m+pick(-7,7),i%2?1:-1,pick(3.2,7.5))??beside(site.m+pick(-7,7),i%2?-1:1,pick(3.2,7.5));
+      const side=i%2?1:-1,rpg=i<launchers;
+      let at=beside(site.m+pick(-7,7),side,pick(3.2,7.5))??beside(site.m+pick(-7,7),-side,pick(3.2,7.5));
+      let roof:number|undefined;
+      if(options?.roof&&morro&&rpg){
+        const edge=wall(site.m,side)??wall(site.m,-side);
+        if(edge){
+          const x=edge.x-edge.normal.x*1.5,z=edge.z-edge.normal.z*1.5,y=options.roof(x,z);
+          const ground=ctx.ground(path.at(site.m).x,path.at(site.m).z);
+          if(y>ground+2&&y<ground+15){at={x,z};roof=y;}
+        }
+      }
       if(!at)continue;
-      const rpg=i<launchers,p=new CastPerson(gangSkins[(site.index+i)%gangSkins.length],"coruja",ctx.scene,site.index*13+i*5+1);
+      const p=new CastPerson(gangSkins[(site.index+i)%gangSkins.length],"coruja",ctx.scene,site.index*13+i*5+1);
       // He waits out of sight against the wall behind his spot and breaks cover when the tank comes into the street.
       const road=path.at(site.m),ox=at.x-road.x,oz=at.z-road.z,o=Math.hypot(ox,oz)||1;
       let door=at;
-      for(let k=1;k<=7;k+=.5){const x=at.x+ox/o*k,z=at.z+oz/o*k;if(blocked(x,z,.35))break;door={x,z};}
-      p.root.position.set(door.x,ctx.ground(door.x,door.z),door.z);p.root.visible=false;p.gesture="rifleAim";
+      for(let k=1;roof===undefined&&k<=7;k+=.5){const x=at.x+ox/o*k,z=at.z+oz/o*k;if(blocked(x,z,.35))break;door={x,z};}
+      p.root.position.set(door.x,roof??ctx.ground(door.x,door.z),door.z);p.root.visible=false;p.gesture="rifleAim";
       const marker=new T.Mesh(markerShape,markerInk);marker.name="raid-marker";marker.position.y=2.7;marker.visible=false;p.root.add(marker);
       let tube:Model|undefined;
       if(rpg){tube=raidLauncher();p.root.add(tube.root);}
-      site.gang.push({p,marker,tube,rpg,wait:rpg?pick(.5,1.5):pick(.4,1.6),aiming:0,dead:false,spot:at,out:rpg?pick(.4,2.8):pick(0,1.8),moving:true});
+      site.gang.push({p,roof:roof!==undefined,marker,tube,rpg,wait:rpg?pick(.5,1.5):pick(.4,1.6),aiming:0,dead:false,spot:at,out:rpg?pick(.4,2.8):pick(0,1.8),moving:roof===undefined});
     }
     if(morro&&site.index%3===0){
       const side=rnd()<.5?1:-1,at=beside(site.m+2,side,4.2);
@@ -139,7 +149,7 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
       const tank=column()[0];
       if(tank){
         const at=tank.position.clone();at.y+=1.4;fx.explode(at,2,tank.position.y);fx.burn(at,90,1.8);ctx.blastFx?.(at,true);
-        hulk=raidTankWreck();hulk.root.position.copy(tank.position);hulk.root.rotation.copy(tank.rotation);ctx.scene.add(hulk.root);tank.visible=false;
+        hulk=options?burntCar("van"):raidTankWreck();hulk.root.position.copy(tank.position);hulk.root.rotation.copy(tank.rotation);ctx.scene.add(hulk.root);tank.visible=false;
       }
     }
   }
@@ -147,7 +157,7 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
     vehicle.traverse(o=>{const mesh=o as T.Mesh;if(mesh.isMesh&&mesh.name!=="raid-marker")mesh.material=charred;});
   }
   function resident(count:number,at:Point3){
-    if(!count||failed)return;
+    if(!count||failed||options?.residents===false)return;
     hurt+=count;steps.raidResidents=hurt;
     for(const s of sites)for(const r of s.residents)if(Math.hypot(r.home.x-at.x,r.home.z-at.z)<40)r.scared=Math.max(r.scared,9);
     ctx.notice(hurt>=t.residents?"Too many residents hit":"Resident hit · "+hurt+" of "+t.residents);
@@ -161,7 +171,7 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
     const reach=4.2*size;
     for(const s of sites){
       if(!s.built)continue;
-      for(const g of s.gang)if(!g.dead&&Math.hypot(g.p.root.position.x-at.x,g.p.root.position.z-at.z)<reach)g.p.health=0;
+      for(const g of s.gang)if(!g.dead&&Math.hypot(g.p.root.position.x-at.x,g.p.root.position.z-at.z)<reach&&(!g.roof||Math.abs(g.p.root.position.y-at.y)<reach))g.p.health=0;
       let caught=0;
       for(const r of s.residents){
         const d=Math.hypot(r.p.root.position.x-at.x,r.p.root.position.z-at.z);
@@ -198,8 +208,9 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
     if(i===0){
       const left=Math.max(0,armour()-t.rocket);
       steps.raidTank=left;
-      if(left<=50&&!flags.raidTankHalf){flags.raidTankHalf=true;ctx.say("Tank driver","Rockets on the hull. Armour’s at half.","POLICE");}
-      if(left<=22&&!flags.raidTankLow){flags.raidTankLow=true;ctx.say("Tank driver","One more and we burn! Get them off me!","POLICE");}
+      if(options)options.bark?.(left<=28?"low":"hit");
+      if(!options&&left<=50&&!flags.raidTankHalf){flags.raidTankHalf=true;ctx.say("Tank driver","Rockets on the hull. Armour’s at half.","POLICE");}
+      if(!options&&left<=22&&!flags.raidTankLow){flags.raidTankLow=true;ctx.say("Tank driver","One more and we burn! Get them off me!","POLICE");}
       ctx.save();
       if(left<=0)fail("tank");
     }else if(i>=4){
@@ -214,7 +225,7 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
   }
   function launch(g:Gang){
     const at=g.p.root.position,escorts=[4,5].filter(i=>!wrecked.has(i)&&column()[i]);
-    const i=escorts.length&&Math.random()<.24?escorts[Math.floor(Math.random()*escorts.length)]:0;
+    const i=!options&&escorts.length&&Math.random()<.24?escorts[Math.floor(Math.random()*escorts.length)]:0;
     const model=raidRocket(),mesh=model.root;mesh.scale.setScalar(1.6);ctx.scene.add(mesh);
     const r:Rocket={mesh,model,p:new T.Vector3(at.x,at.y+1.55,at.z),v:new T.Vector3(),target:i,smoke:0,life:5};
     target(i,aim);
@@ -226,7 +237,8 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
     rockets.push(r);
     fx.muzzle({x:at.x,y:at.y+1.55,z:at.z},{x:-r.v.x/36,y:.1,z:-r.v.z/36},.8); // back-blast
     ctx.incoming?.({x:at.x,y:at.y+1.55,z:at.z},{x:r.p.x+r.v.x*.2,y:r.p.y+r.v.y*.2,z:r.p.z+r.v.z*.2});
-    if(!flags.raidRocketLine){flags.raidRocketLine=true;ctx.say("Tank driver","Rocket! They’ve got launchers on the corners!","POLICE");}
+    if(options)options.bark?.("launch");
+    if(!options&&!flags.raidRocketLine){flags.raidRocketLine=true;ctx.say("Tank driver","Rocket! They’ve got launchers on the corners!","POLICE");}
   }
   let cannon=3.5,recoil=0;
   /** The tank answers the nearest crew ahead with its main gun and opens the wall behind them. */
@@ -257,8 +269,8 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
   }
   const hud=document.createElement("div");hud.className="raid-run";hud.hidden=true;
   const tankLabel=document.createElement("span"),tankMeter=document.createElement("meter"),homes=document.createElement("span");
-  tankMeter.min=0;tankMeter.max=100;tankMeter.low=30;tankMeter.high=60;tankMeter.optimum=100;tankMeter.setAttribute("aria-label","Tank armour");
-  setUiText(tankLabel, "Tank");hud.append(tankLabel,tankMeter,homes);document.body.append(hud);
+  tankMeter.min=0;tankMeter.max=100;tankMeter.low=30;tankMeter.high=60;tankMeter.optimum=100;tankMeter.setAttribute("aria-label",options?"Lead pickup armour":"Tank armour");
+  setUiText(tankLabel, options?"Lead pickup":"Tank");hud.append(tankLabel,tankMeter,homes);document.body.append(hud);
   let live=0,launchers=0;
   /** `m` is how far the tank's nose has come; `eye` is the door gun. `dt` is 0 while a scene holds the column. */
   function update(dt:number,m:number,eye:Point3,frame:number){
@@ -266,7 +278,7 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
     if(failed){since+=frame;return;}
     // Two places to start again from: the foot of the morro and halfway up it. The tank is whole at each.
     if(m>=t.foot&&(steps.raidRunFrom??0)<t.foot-30){
-      steps.raidRunFrom=t.foot-30;ctx.say("Pilot","Morro ahead. They’ll be on every corner.","POLICE");ctx.save();
+      steps.raidRunFrom=t.foot-30;if(!options)ctx.say("Pilot","Morro ahead. They’ll be on every corner.","POLICE");ctx.save();
     }
     if(m>=t.halfway+12&&(steps.raidRunFrom??0)<t.halfway&&armour()>0){steps.raidRunFrom=t.halfway;ctx.save();}
     const fighting=m<path.gate-10;
@@ -317,7 +329,7 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
             if(high)to.set(eye.x+(near?0:pick(-3,3)),eye.y+(near?0:pick(-2,2)),eye.z+(near?0:pick(-3,3)));
             else target(1+Math.floor(Math.random()*3),to);
             ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},to);
-            if(high&&near)shake();
+            if(high&&near){shake();if(options)ctx.hurt?.(1.6);}
           }
         }
       }
@@ -367,10 +379,21 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
     }
     const tank=column()[0];
     if(recoil>0&&tank){recoil-=frame;tank.position.y+=Math.sin(recoil*30)*.03;}
-    if(fighting&&m>t.firstContact-60&&(cannon-=dt)<=0)cannon=shell(m)?pick(3.2,5.2):.8;
+    if(fighting&&m>t.firstContact-60&&(cannon-=dt)<=0){
+      if(!options)cannon=shell(m)?pick(3.2,5.2):.8;
+      else if(options.ally){
+        const launcher=sites.find(s=>s.seen&&s.m>m-20&&s.m<m+65)?.gang.find(g=>g.rpg&&!g.dead&&g.p.root.visible);
+        if(launcher&&column()[1]){
+          const at=launcher.p.root.position;
+          ctx.incoming?.(column()[1].localToWorld(from.set(-.7,2,-1.4)),to.set(at.x,at.y+1.25,at.z));
+          launcher.p.health-=35;
+        }
+        cannon=.8;
+      }
+    }
     hud.hidden=false;
     tankMeter.value=armour();
-    setUiText(homes, "Residents hit "+hurt+" / "+t.residents+(launchers?"  ·  "+launchers+" launcher"+(launchers>1?"s":"")+" up":""));
+    setUiText(homes, (options?"":"Residents hit "+hurt+" / "+t.residents)+(launchers?"  ·  "+launchers+" launcher"+(launchers>1?"s":"")+" up":""));
     hud.dataset.state=launchers?"rockets":armour()<=30?"low":"";
   }
   /** A round from the door gun landed at `at`. */
@@ -398,6 +421,6 @@ export function raidRun(ctx:CampaignContext,path:Path,column:()=>T.Object3D[],sh
       if(hulk){hulk.root.removeFromParent();hulk.dispose();}
       rockets.length=breaches.length=0;hud.remove();fx.dispose();
     }};
-  if(import.meta.env.DEV)Object.assign(globalThis,{__raidRun:api}); // read by scripts/check-raid-run.mjs
+  if(import.meta.env.DEV)Object.assign(globalThis,{__raidRun:options?Object.assign(api,{testRocket:()=>struck(0,target(0,new T.Vector3()))}):api}); // read by scripts/check-raid-run.mjs
   return api;
 }

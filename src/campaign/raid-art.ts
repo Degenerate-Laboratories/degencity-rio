@@ -203,15 +203,16 @@ function rim(k:Kit,at:P,r:number,w:number,s:number,burned:boolean,part=k.root){
     const a=i*Math.PI/3;disc(k,ink,[at[0]+s*w*.187,at[1]+Math.sin(a)*r*.63,at[2]+Math.cos(a)*r*.63],r*.15,w*.23,wheelAxis,part,8);
   }
 }
-export function raidPickup(){
+export function raidPickup(crew?:"lead"|"gun"){
   const k=new Kit(),bedFloor=group(k.root,"bedFloor"),benches=group(k.root,"benches");
+  const paint=crew==="lead"?0x424b38:crew==="gun"?0x48393a:navy;
   const w=.947,back=-2.58,front=2.58,axles=[-1.61,1.59],r=.37;
   k.box(ink,[0,.56,0],[1.39,.27,4.77]);
   const outline:Pair[]=[[back,.61],[back+.08,.39],...arch(axles[0],.39,.43),...arch(axles[1],.39,.43),
     [front-.10,.39],[front,.58],[front,.95],[front-.22,1.12],[1.39,1.24],[.28,1.23],
     [.18,1.42],[back+.10,1.42],[back,1.30]];
   for(const s of [-1,1]){
-    k.sheet(navy,s*w,outline,.076,k.root,"satin");
+    k.sheet(paint,s*w,outline,.076,k.root,"satin");
     for(const z of axles){
       const outside=arch(z,.39,.468),inside=arch(z,.39,.432).reverse();
       k.sheet(ink,s*(w+.043),[...outside,...inside],.044);
@@ -220,7 +221,7 @@ export function raidPickup(){
     k.box(ivory,[s*.987,1.035,-.12],[.008,.09,4.62],zero,k.root,"satin");
     // The off-white stripe jogs up over the rear lamp.
     k.face(ivory,[[s*.991,.99,-2.43],[s*.991,1.08,-2.43],[s*.991,1.24,-2.56],[s*.991,1.15,-2.56]],k.root,"satin");
-    stencil(k,"PATRULHA 12",.032,(u,v)=>[s*.989,1.144+v,.86-s*u],ivory);
+    if(!crew)stencil(k,"PATRULHA 12",.032,(u,v)=>[s*.989,1.144+v,.86-s*u],ivory);
     k.box(ink,[s*.993,1.159,.31],[.025,.036,.145]);
     // Bench and bed heights match police-world's seat pose. Side rails leave the upper bodies clear.
     k.box(0x434b50,[s*.66,1.325,-1.23],[.40,.08,2.39],zero,benches);
@@ -233,40 +234,49 @@ export function raidPickup(){
   k.beam(steel,[-.73,2.03,.12],[.73,2.03,.12],.045);
   k.box(0x454b4c,[0,.895,-1.23],[1.83,.07,2.66],zero,bedFloor);
   for(let i=-4;i<=4;i++)k.box(steel,[i*.17,.934,-1.24],[.048,.009,2.51],zero,bedFloor);
-  k.box(navy,[0,1.15,back+.036],[1.86,.51,.076],zero,k.root,"satin");
+  k.box(paint,[0,1.15,back+.036],[1.86,.51,.076],zero,k.root,"satin");
   k.box(ink,[0,1.34,back-.006],[.23,.042,.018]);
-  stencil(k,"12",.041,(u,v)=>[-u,1.18+v,back-.008],ivory);
+  if(!crew)stencil(k,"12",.041,(u,v)=>[-u,1.18+v,back-.008],ivory);
   for(const s of [-1,1]){
     k.box(0xb43d38,[s*.83,1.18,back-.012],[.17,.30,.036],zero,k.root,"glass");
     k.box(0xe3bb84,[s*.83,1.105,back-.036],[.16,.046,.014],zero,k.root,"glass");
   }
   // Folded bonnet with a raised crown and raked nose.
   shell(k,[plateRing(.86,1.26,2.57,.83,.12),plateRing(.944,1.24,2.49,1.04,.13),
-    plateRing(.82,1.22,2.33,1.206,.14)],[navy,navy,0x314d64],k.root,"satin");
+    plateRing(.82,1.22,2.33,1.206,.14)],[paint,paint,0x314d64],k.root,"satin");
   k.box(ink,[0,.805,2.575],[1.31,.24,.036]);
   for(let i=0;i<3;i++)k.box(steel,[0,.737+i*.072,2.60],[1.23,.022,.033]);
   for(const s of [-1,1])k.box(0xe7dcc2,[s*.752,.955,2.558],[.29,.15,.04],[-.12,s*.15,0],k.root,"glass");
   k.box(0x494e51,[0,.55,2.52],[1.88,.15,.21]);
   k.box(0x494e51,[0,.49,-2.55],[1.88,.13,.18]);
   // Window belt and roof are different sections. Glass sits inside the painted pillars.
-  shell(k,[plateRing(.91,.17,1.65,.95,.10),plateRing(.92,.16,1.61,1.24,.11)],[navy,navy],k.root,"satin");
+  shell(k,[plateRing(.91,.17,1.65,.95,.10),plateRing(.92,.16,1.61,1.24,.11)],[paint,paint],k.root,"satin");
   const glass=0x68878e;
   for(const s of [-1,1]){
     const bottom:P=[s*.904,1.25,1.55],top:P=[s*.751,1.922,1.19],rear:P=[s*.91,1.25,.205],cap:P=[s*.771,1.922,.285];
     k.face(glass,[bottom,top,cap,rear],k.root,"window");
-    k.beam(navy,bottom,top,.052);k.beam(navy,rear,cap,.056);
+    k.beam(paint,bottom,top,.052);k.beam(paint,rear,cap,.056);
     k.beam(ink,[s*.898,1.26,.54],[s*.758,1.918,.55],.023);
     k.beam(ink,[s*.907,1.39,1.54],[s*1.045,1.45,1.46],.025);
-    k.box(navy,[s*1.07,1.46,1.43],[.13,.10,.18],[0,s*.23,0],k.root,"satin");
+    k.box(paint,[s*1.07,1.46,1.43],[.13,.10,.18],[0,s*.23,0],k.root,"satin");
     k.box(0x4e5454,[s*.43,1.41,.58],[.47,.51,.15],[-.12,0,0]);
   }
   k.face(glass,[[-.904,1.25,1.55],[.904,1.25,1.55],[.751,1.922,1.19],[-.751,1.922,1.19]],k.root,"window");
   k.face(glass,[[.91,1.25,.205],[-.91,1.25,.205],[-.771,1.922,.285],[.771,1.922,.285]],k.root,"window");
   shell(k,[plateRing(.81,.211,1.275,1.913,.08),plateRing(.765,.248,1.231,1.991,.10)],[navy,0x3e5869],k.root,"satin");
-  for(const x of [-.35,.35])k.box(ink,[x,2.029,.78],[.105,.081,.14]);
-  k.box(ink,[0,2.09,.78],[1.17,.085,.22]);
-  for(const s of [-1,1])k.box(s<0?0x3568bb:0xc44842,[s*.334,2.15,.78],[.48,.09,.202],zero,k.root,"glass");
-  stencil(k,"12",.075,(u,v)=>[u,1.994,.78-v-.34],ivory);
+  if(!crew){
+    for(const x of [-.35,.35])k.box(ink,[x,2.029,.78],[.105,.081,.14]);
+    k.box(ink,[0,2.09,.78],[1.17,.085,.22]);
+    for(const side of [-1,1])k.box(side<0?0x3568bb:0xc44842,[side*.334,2.15,.78],[.48,.09,.202],zero,k.root,"glass");
+    stencil(k,"12",.075,(u,v)=>[u,1.994,.78-v-.34],ivory);
+  }else if(crew==="lead"){
+    k.box(steel,[0,.88,2.65],[1.43,.58,.10]);
+    for(const x of [-.6,.6])for(const y of [.68,1.08])k.box(ink,[x,y,2.71],[.065,.065,.035]);
+  }else{
+    benches.visible=false;
+    k.box(ink,[0,1.46,-1.20],[.16,1.03,.16]);
+    k.box(steel,[0,.98,-1.20],[.64,.08,.55]);
+  }
   return k.finish("raidPickup");
 }
 
