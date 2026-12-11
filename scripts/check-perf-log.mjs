@@ -62,7 +62,7 @@ try{
 
   let file,rows=[];
   for(let attempt=0;attempt<30;attempt++){
-    const candidate=(await files()).find(name=>!before.has(name)&&sessions.has(name.slice(0,-6)));
+    const candidate=(await files()).find(name=>!before.has(name)&&(!sessions.size||sessions.has(name.slice(0,-6))));
     if(candidate){
       file=resolve(dir,candidate);
       rows=(await readFile(file,"utf8")).trim().split("\n").map(line=>JSON.parse(line));
