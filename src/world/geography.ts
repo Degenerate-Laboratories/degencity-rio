@@ -29,9 +29,20 @@ export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0
 /** Aurélio's crew yard: a level, drivable terrace cut at road height into the slope west of the top hairpin of the
  * Ladeira dos Tabajaras (campaign/rival-places.ts). A forecourt pad (regional.ts) levels it and keeps houses off. */
 export const tabajarasYard={x:-1309.5,z:5160,r:12,y:58.1};
+/** Os Marimbondos' compound on the Copacabana face of the Tabajaras (docs/GANG-ROUTE.md §3, campaign/gang-places.ts).
+ * The boca sits on the Ladeira's first bend, its frame along the road uphill. The quadra is a 28 × 16 m court cut into
+ * the slope beside the quadra bend, its long side on the road (local −z), levelled to the gate. The Casa do Neblina is
+ * a four-storey house at the top of stair 535846712, its front to the south. Every place is over 365 m from
+ * Bar do Aurélio (tabajarasYard). */
+export const gangCompound={
+  boca:{x:-812,z:5636,yaw:2.232},
+  quadra:{x:-1038.2,z:5463.7,yaw:2.7506,y:29.9,w:28,d:16},
+  casa:{x:-945,z:5397,yaw:0,y:99.8,w:10,d:10},
+};
 /** Building clearances include the mapped platform footprint and overhanging crowns. */
 export const clearings=[{x:-1580.06,z:3400.59,r:13},
   {x:tabajarasYard.x,z:tabajarasYard.z,r:tabajarasYard.r+4}, // the crew yard and the bank behind its walls
+  {x:gangCompound.quadra.x,z:gangCompound.quadra.z,r:19},{x:gangCompound.casa.x,z:gangCompound.casa.z,r:12},
   {x:1240.7,z:4480.1,r:24},{x:1437,z:4034.6,r:24},
   {x:1585.6,z:3972.7,r:24},{x:2297.1,z:3797.7,r:24}];
 export const pedestrianRoads = new Set(["footway","steps","pedestrian","path","cycleway"]);

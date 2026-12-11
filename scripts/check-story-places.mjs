@@ -28,7 +28,7 @@ try {
     const { region } = await import(address("/src/world/regional.ts"));
     const { courseThrough, raceStarts } = await import(address("/src/world/circuits.ts"));
     const { acts } = await import("/src/story/script.ts");
-    if (region.pads.length !== raceStarts.length) throw new Error("The page holds more than one copy of the world");
+    if (!raceStarts.every(start => region.pads.includes(start.pad))) throw new Error("The page holds more than one copy of the world");
 
     const lines = [], failures = [], fixed = n => n.toFixed(1);
     const segment = (x, z, a, b) => {

@@ -12,7 +12,7 @@ import {regionalData as data} from "./map-data";
 import bairros from "./data/bairros.json";
 import sandy from "./data/shore-sand.json";
 import waterfront from "./data/waterfront.json";
-import {districtNames, getDistrict, insideShape, pedestrianRoads, tabajarasYard, type DistrictId, type Point, type Pose, type Road} from "./geography";
+import {districtNames, gangCompound, getDistrict, insideShape, pedestrianRoads, tabajarasYard, type DistrictId, type Point, type Pose, type Road} from "./geography";
 import {findDriveRoute,findGuideRoute} from "./regional-route";
 
 type Location = {x:number;z:number};
@@ -164,7 +164,10 @@ export class Region {
   private solidTiles=new Map<string,Point[][][]>();
   /** Level, drivable forecourts beside the road, such as the race start venues; a `level` pad only levels the ground,
    * as under an indoor venue, and clears and opens nothing. */
-  readonly pads:{x:number;z:number;r:number;y:number;level?:boolean}[]=[{...tabajarasYard}];
+  readonly pads:{x:number;z:number;r:number;y:number;level?:boolean}[]=[{...tabajarasYard},
+    // The Tabajaras compound (geography.ts gangCompound): the quadra cut level to its gate, and the Casa's lot.
+    {x:gangCompound.quadra.x,z:gangCompound.quadra.z,r:16,y:gangCompound.quadra.y},
+    {x:gangCompound.casa.x,z:gangCompound.casa.z,r:8,y:gangCompound.casa.y}];
   /** Smoothed heights of the drivable network, and the cut and fill that brings the ground to them. */
   readonly grade:RoadGrade;
   constructor(){
