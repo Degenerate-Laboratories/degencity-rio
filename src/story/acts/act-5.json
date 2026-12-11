@@ -824,6 +824,168 @@
       ]
     },
     {
+      "id": "5.30",
+      "title": "Alta",
+      "mode": "STORY",
+      "slug": "EXT. HOSPITAL DO LEME · AFTERNOON",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.30.01",
+          "speaker": "JOANA",
+          "channel": "O.S.",
+          "text": "Seu Léo! O senhor não teve alta!"
+        },
+        {
+          "kind": "line",
+          "id": "5.30.02",
+          "speaker": "BIEL",
+          "text": "Bom dia, cria."
+        },
+        {
+          "kind": "line",
+          "id": "5.30.03",
+          "speaker": "LÉO",
+          "text": "Que horas são?"
+        },
+        {
+          "kind": "line",
+          "id": "5.30.04",
+          "speaker": "THAÍS",
+          "text": "Mandei."
+        },
+        {
+          "kind": "line",
+          "id": "5.30.05",
+          "speaker": "BIEL",
+          "text": "Foi mal a coronhada. O relógio dele tava adiantado."
+        },
+        {
+          "kind": "line",
+          "id": "5.30.06",
+          "speaker": "NEBLINA",
+          "text": "Meu relógio tá certo. Tu vai na caçamba."
+        },
+        {
+          "kind": "line",
+          "id": "5.30.07",
+          "speaker": "BIEL",
+          "text": "Essa é a Patroa. Hoje tu encosta nela."
+        },
+        {
+          "kind": "line",
+          "id": "5.30.08",
+          "speaker": "TIZIU",
+          "text": "Era do Fabinho."
+        },
+        {
+          "kind": "line",
+          "id": "5.30.09",
+          "speaker": "THAÍS",
+          "text": "Veste."
+        }
+      ]
+    },
+    {
+      "id": "5.31",
+      "title": "Bonde",
+      "mode": "PLAY",
+      "slug": "EXT. LEME TO ALTO DA CORUJA · AFTERNOON",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.31.01",
+          "speaker": "KAUÃ",
+          "channel": "PHONE",
+          "text": "Coé, bonde. Tô na escuta até a bateria acabar."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.02",
+          "speaker": "KAUÃ",
+          "channel": "PHONE",
+          "text": "Laje da Babilônia acesa. Tem gente de tubo no ombro."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.03",
+          "speaker": "BIEL",
+          "channel": "PHONE",
+          "text": "Tubo! Laje da direita!"
+        },
+        {
+          "kind": "line",
+          "id": "5.31.04",
+          "speaker": "NEBLINA",
+          "channel": "PHONE",
+          "text": "Tomei. Ainda anda."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.05",
+          "speaker": "NEBLINA",
+          "channel": "PHONE",
+          "text": "A frente aguenta mais duas."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.06",
+          "speaker": "KAUÃ",
+          "channel": "PHONE",
+          "text": "Fogos na Tabajaras! Os homi tão subindo a Ladeira!"
+        },
+        {
+          "kind": "line",
+          "id": "5.31.07",
+          "speaker": "KAUÃ",
+          "channel": "PHONE",
+          "text": "Acharam a casa vazia. Tão abrindo a geladeira do Neblina."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.08",
+          "speaker": "NEBLINA",
+          "channel": "PHONE",
+          "text": "Deixa. Só tem cerveja."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.09",
+          "speaker": "KAUÃ",
+          "channel": "PHONE",
+          "text": "Ih. Me viram. Tão subindo pro—"
+        },
+        {
+          "kind": "line",
+          "id": "5.31.10",
+          "speaker": "THAÍS",
+          "channel": "PHONE",
+          "text": "Kauã? Kauã."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.11",
+          "speaker": "NEBLINA",
+          "channel": "PHONE",
+          "text": "Depois."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.12",
+          "speaker": "THAÍS",
+          "channel": "PHONE",
+          "text": "De novo."
+        },
+        {
+          "kind": "line",
+          "id": "5.31.13",
+          "speaker": "NEBLINA",
+          "channel": "PHONE",
+          "text": "Biel, não freia."
+        }
+      ]
+    },
+    {
       "id": "5.91",
       "title": "Baile",
       "mode": "PLAY",

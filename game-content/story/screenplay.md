@@ -691,6 +691,42 @@ The same court at dawn on Day 2. The paredão has stopped, the floodlights go of
 - `5.22.09` BIEL (over black): He's not waking up, Robson.
 - `5.22.10` NEBLINA (over black): Take him to Leme. Leave him at the door.
 
+### 5.30 · Alta
+
+**STORY · EXT. HOSPITAL DO LEME · AFTERNOON**
+
+ Léo walks out in his bandages. The crew is waiting at the curb.
+
+- `5.30.01` JOANA (O.S.): Seu Léo! O senhor não teve alta!
+- `5.30.02` BIEL: Bom dia, cria.
+- `5.30.03` LÉO: Que horas são?
+- `5.30.04` THAÍS: Mandei.
+- `5.30.05` BIEL: Foi mal a coronhada. O relógio dele tava adiantado.
+- `5.30.06` NEBLINA: Meu relógio tá certo. Tu vai na caçamba.
+- `5.30.07` BIEL: Essa é a Patroa. Hoje tu encosta nela.
+- `5.30.08` TIZIU: Era do Fabinho.
+- `5.30.09` THAÍS: Veste.
+
+### 5.31 · Bonde
+
+**PLAY · EXT. LEME TO ALTO DA CORUJA · AFTERNOON**
+
+ The crew's radio, over the convoy.
+
+- `5.31.01` KAUÃ (PHONE): Coé, bonde. Tô na escuta até a bateria acabar.
+- `5.31.02` KAUÃ (PHONE): Laje da Babilônia acesa. Tem gente de tubo no ombro.
+- `5.31.03` BIEL (PHONE): Tubo! Laje da direita!
+- `5.31.04` NEBLINA (PHONE): Tomei. Ainda anda.
+- `5.31.05` NEBLINA (PHONE): A frente aguenta mais duas.
+- `5.31.06` KAUÃ (PHONE): Fogos na Tabajaras! Os homi tão subindo a Ladeira!
+- `5.31.07` KAUÃ (PHONE): Acharam a casa vazia. Tão abrindo a geladeira do Neblina.
+- `5.31.08` NEBLINA (PHONE): Deixa. Só tem cerveja.
+- `5.31.09` KAUÃ (PHONE): Ih. Me viram. Tão subindo pro—
+- `5.31.10` THAÍS (PHONE): Kauã? Kauã.
+- `5.31.11` NEBLINA (PHONE): Depois.
+- `5.31.12` THAÍS (PHONE): De novo.
+- `5.31.13` NEBLINA (PHONE): Biel, não freia.
+
 ### 5.91 · Baile
 
 **PLAY · EXT. THE QUADRA, TABAJARAS · NIGHT**

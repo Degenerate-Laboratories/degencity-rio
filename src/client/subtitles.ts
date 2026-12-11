@@ -4,6 +4,27 @@ import {onLocaleChange, gameLocale} from "./locale";
 const english: Readonly<Record<string, string>> = {
   "Três": "Three", "Dois": "Two", "Um": "One", "Valeu!": "Thanks!",
   "Sim, chefe.": "Yes, boss.", "Vem cá.": "Come here.",
+  "Seu Léo! O senhor não teve alta!": "Mr. Léo! You haven't been discharged!",
+  "Bom dia, cria.": "Morning, cria.",
+  "Que horas são?": "What time is it?",
+  "Mandei.": "Sent it.",
+  "Foi mal a coronhada. O relógio dele tava adiantado.": "Sorry about the gun butt. His watch was fast.",
+  "Meu relógio tá certo. Tu vai na caçamba.": "My watch is right. You're in the back.",
+  "Essa é a Patroa. Hoje tu encosta nela.": "This is the Missus. Today you get to touch her.",
+  "Era do Fabinho.": "Was Fabinho's.",
+  "Veste.": "Put it on.",
+  "Coé, bonde. Tô na escuta até a bateria acabar.": "Coé, bonde. I'm on the radio till the battery dies.",
+  "Laje da Babilônia acesa. Tem gente de tubo no ombro.": "Babilônia rooftops are lit. Guys with tubes on their shoulders.",
+  "Tubo! Laje da direita!": "Rocket! Right-hand roof!",
+  "Tomei. Ainda anda.": "Took one. Still rolling.",
+  "A frente aguenta mais duas.": "The front takes two more.",
+  "Fogos na Tabajaras! Os homi tão subindo a Ladeira!": "Fireworks on the Tabajaras! The cops are coming up the Ladeira!",
+  "Acharam a casa vazia. Tão abrindo a geladeira do Neblina.": "They found the house empty. They're opening Neblina's fridge.",
+  "Deixa. Só tem cerveja.": "Let them. It's only beer.",
+  "Ih. Me viram. Tão subindo pro—": "Uh-oh. They've seen me. They're coming up to—",
+  "Depois.": "Later.",
+  "De novo.": "Again.",
+  "Biel, não freia.": "Biel, don't brake.",
 };
 const ptBR: Readonly<Record<string, string>> = portuguese;
 const ptChannels: Readonly<Record<string, string>> = {
