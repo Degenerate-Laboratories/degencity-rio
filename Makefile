@@ -521,3 +521,8 @@ check-tabajaras:
 
 shot-tabajaras:
 	node scripts/shot-tabajaras.mjs
+
+RIO_CAPTURES ?= artifacts/club-scene
+.PHONY: check-club-scene
+check-club-scene:
+	RIO_CAPTURES="$(RIO_CAPTURES)" node scripts/check-club-scene.mjs "$(BASE)"
