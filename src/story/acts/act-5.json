@@ -3,6 +3,20 @@
   "title": "A ÚLTIMA MÚSICA",
   "scenes": [
     {
+      "id": "5.00",
+      "title": "A pista",
+      "mode": "PLAY",
+      "slug": "EXT. FAROL DO LIDO · MORNING",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.00.01",
+          "speaker": "LÉO",
+          "text": "Give me the address for the Pluma."
+        }
+      ]
+    },
+    {
       "id": "5.01",
       "title": "Pluma Dourada",
       "mode": "STORY",
@@ -101,7 +115,7 @@
           "id": "5.02.12",
           "speaker": "NEBLINA",
           "note": "slides keys across",
-          "text": "Thaís and Bruna take the week's takings up to the Borel, in Tijuca. Two Corujas on Djalma Ulrich are waiting for that car."
+          "text": "Thaís and Bruna take the week's takings up the Tabajaras. Two Corujas on Djalma Ulrich are waiting for that car."
         },
         {
           "kind": "line",
@@ -153,6 +167,304 @@
           "kind": "event",
           "family": "keys",
           "note": "Hold on the car keys on the table, then hand over."
+        }
+      ]
+    },
+    {
+      "id": "5.03",
+      "title": "Não correu",
+      "mode": "STORY",
+      "slug": "EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · MIDDAY",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.03.01",
+          "speaker": "NEBLINA",
+          "note": "in a pool chair",
+          "text": "You took your time."
+        },
+        {
+          "kind": "line",
+          "id": "5.03.02",
+          "speaker": "BRUNA",
+          "note": "stepping out of the rehearsal line",
+          "text": "Took our time? We got shot at from Djalma Ulrich to the boca!"
+        },
+        {
+          "kind": "line",
+          "id": "5.03.03",
+          "speaker": "THAÍS",
+          "note": "tips the bag out on the plastic table",
+          "text": "It's all here. Minus two hundred. That's the back window."
+        },
+        {
+          "kind": "line",
+          "id": "5.03.04",
+          "speaker": "NEBLINA",
+          "text": "So? Did he run?"
+        },
+        {
+          "kind": "line",
+          "id": "5.03.05",
+          "speaker": "BRUNA",
+          "note": "if Léo rammed a Coruja",
+          "text": "Run? He knocked an owl off with the door."
+        },
+        {
+          "kind": "line",
+          "id": "5.03.06",
+          "speaker": "BRUNA",
+          "note": "if he did not",
+          "text": "No. He held the wheel with rounds coming in."
+        },
+        {
+          "kind": "line",
+          "id": "5.03.07",
+          "speaker": "BRUNA",
+          "note": "if Léo stopped at a light",
+          "text": "And he only stopped on yellow once."
+        },
+        {
+          "kind": "line",
+          "id": "5.03.08",
+          "speaker": "THAÍS",
+          "text": "He didn't run."
+        },
+        {
+          "kind": "line",
+          "id": "5.03.09",
+          "speaker": "TIZIU",
+          "note": "from the stairs",
+          "text": "Lovely. Now explain how the Corujas knew which car."
+        },
+        {
+          "kind": "line",
+          "id": "5.03.10",
+          "speaker": "SORRISO",
+          "note": "coming up, all veneers",
+          "text": "Who's the pretty boy?"
+        },
+        {
+          "kind": "line",
+          "id": "5.03.11",
+          "speaker": "THAÍS",
+          "note": "not looking up",
+          "text": "New teeth, Sorriso? Paid with what?"
+        },
+        {
+          "kind": "line",
+          "id": "5.03.12",
+          "speaker": "SORRISO",
+          "text": "My own money, duh."
+        },
+        {
+          "kind": "line",
+          "id": "5.03.13",
+          "speaker": "NEBLINA",
+          "note": "to Léo",
+          "text": "Stay close, Santa Marta."
+        }
+      ]
+    },
+    {
+      "id": "5.90",
+      "title": "Carro errado",
+      "mode": "PLAY",
+      "slug": "EXT. COPACABANA, THE CREW'S OLD SEDAN · MORNING",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.90.01",
+          "speaker": "THAÍS",
+          "note": "as they pull off",
+          "text": "Down the Atlântica, then up Figueiredo. Don't stop at lights."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.02",
+          "speaker": "THAÍS",
+          "note": "a bike on the left",
+          "text": "Bike on my side. Get me close."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.03",
+          "speaker": "BRUNA",
+          "note": "a bike on the right",
+          "text": "Bike on us! Right side, give him to me!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.04",
+          "speaker": "THAÍS",
+          "note": "rounds coming in",
+          "text": "Head down, Santa Marta."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.05",
+          "speaker": "BRUNA",
+          "note": "a miss",
+          "text": "Missed! Porra, missed! He's laughing at me!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.06",
+          "speaker": "THAÍS",
+          "note": "after Bruna misses",
+          "text": "Count your rounds, Bruna."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.07",
+          "speaker": "BRUNA",
+          "note": "a hit",
+          "text": "Got him! Bye-bye, owl!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.08",
+          "speaker": "THAÍS",
+          "note": "counting it like cash",
+          "text": "One."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.09",
+          "speaker": "THAÍS",
+          "text": "Two."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.10",
+          "speaker": "THAÍS",
+          "text": "Three."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.11",
+          "speaker": "THAÍS",
+          "note": "the hatchback behind",
+          "text": "Silver car behind. The tyre, not the glass."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.12",
+          "speaker": "BRUNA",
+          "note": "a bike alongside",
+          "text": "Hit him with the door! The door!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.13",
+          "speaker": "THAÍS",
+          "note": "reloading",
+          "text": "Reloading. Don't brake."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.14",
+          "speaker": "THAÍS",
+          "note": "rounds in the boot",
+          "text": "They're hitting the boot. The money's in the boot."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.15",
+          "speaker": "BRUNA",
+          "note": "a hard swerve",
+          "text": "Learn to drive! My feathers are on your seat!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.16",
+          "speaker": "THAÍS",
+          "note": "after a crash",
+          "text": "You ride bikes, right? It shows."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.17",
+          "speaker": "BRUNA",
+          "note": "the speed bump",
+          "text": "Speed bump! Speed bump!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.18",
+          "speaker": "BRUNA",
+          "note": "stopped with the Corujas behind",
+          "text": "You're stopping on yellow?!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.19",
+          "speaker": "BRUNA",
+          "note": "the car badly hit",
+          "text": "Ow, porra, it got my arm. I'm fine, I'm fine, drive!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.20",
+          "speaker": "BRUNA",
+          "note": "sirens",
+          "text": "Sirens. Great, now the cops."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.21",
+          "speaker": "THAÍS",
+          "note": "sirens",
+          "text": "Get on Siqueira, straight up the Ladeira. They don't come up there."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.22",
+          "speaker": "BRUNA",
+          "note": "out of the window, the viatura stopped at the speed bump",
+          "text": "Bye, officer! Kiss your mum for me!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.23",
+          "speaker": "THAÍS",
+          "note": "a wrong turn",
+          "text": "Wrong way. Turn around."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.24",
+          "speaker": "THAÍS",
+          "note": "Léo out of the car",
+          "text": "Back in the car, Santa Marta."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.25",
+          "speaker": "BRUNA",
+          "note": "onto the Atlântica, the beach side",
+          "text": "Look at the beach, Santa Marta! No, don't look! Drive!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.26",
+          "speaker": "BRUNA",
+          "note": "the first shot, near a kiosk",
+          "text": "Sorry, coconut man!"
+        },
+        {
+          "kind": "line",
+          "id": "5.90.27",
+          "speaker": "THAÍS",
+          "note": "turning inland",
+          "text": "Figueiredo. Right on Joseph Bloch, then down Siqueira."
+        },
+        {
+          "kind": "line",
+          "id": "5.90.28",
+          "speaker": "THAÍS",
+          "note": "taps the horn twice at the boca",
+          "text": "Two on the horn. It's us."
         }
       ]
     }

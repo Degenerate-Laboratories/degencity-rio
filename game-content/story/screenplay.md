@@ -487,6 +487,16 @@ Still open in Act IV: what Léo does about Gilvan. The drafts put him back in re
 
 ## ACT V · A ÚLTIMA MÚSICA
 
+The gang lead (docs/GANG-ROUTE.md). These scenes play mid-campaign through the story bridge; 5.90 is never staged, its lines are said one at a time by the drive.
+
+### 5.00 · A pista
+
+**PLAY · EXT. FAROL DO LIDO · MORNING**
+
+At breakfast Léo takes Neblina's lead. Nando says no.
+
+- `5.00.01` LÉO: Give me the address for the Pluma.
+
 ### 5.01 · Pluma Dourada
 
 **STORY · INT. PLUMA DOURADA, AV. ATLÂNTICA · MORNING**
@@ -511,7 +521,7 @@ Daylight follows Léo through the door while Bruna and the passistas sing the la
 - `5.02.09` NEBLINA: Alone, you go up and come down in a bag.
 - `5.02.10` NEBLINA: You drive?
 - `5.02.11` LÉO: Bikes.
-- `5.02.12` NEBLINA (slides keys across): Thaís and Bruna take the week's takings up to the Borel, in Tijuca. Two Corujas on Djalma Ulrich are waiting for that car.
+- `5.02.12` NEBLINA (slides keys across): Thaís and Bruna take the week's takings up the Tabajaras. Two Corujas on Djalma Ulrich are waiting for that car.
 - `5.02.13` LÉO: And mine?
 - `5.02.14` NEBLINA: Mine first.
 - `5.02.15` BRUNA (off the stage, sweating, sizing Léo up): That's the driver? He looks like he stops on yellow.
@@ -520,6 +530,61 @@ Daylight follows Léo through the door while Bruna and the passistas sing the la
 - `5.02.18` NEBLINA (walking into the back corridor): I'm already gone.
 - `5.02.19` THAÍS (zipping the bag): Scratch the car, you pay. Scratch me, he kills you.
 - EVENT `keys` · Hold on the car keys on the table, then hand over.
+
+### 5.03 · Não correu
+
+**STORY · EXT. CASA DO NEBLINA, POOL LAJE, TABAJARAS · MIDDAY**
+
+The roof of Neblina's house above the Copacabana face. Four dancers rehearse tonight's routine barefoot to a phone on a speaker at the far end of the laje. The bag goes on the plastic table. Bruna's take depends on the drive: 5.03.05 if Léo knocked a Coruja off with the door, 5.03.06 if not, 5.03.07 if he stopped at a light with the Corujas behind.
+
+- `5.03.01` NEBLINA (in a pool chair): You took your time.
+- `5.03.02` BRUNA (stepping out of the rehearsal line): Took our time? We got shot at from Djalma Ulrich to the boca!
+- `5.03.03` THAÍS (tips the bag out on the plastic table): It's all here. Minus two hundred. That's the back window.
+- `5.03.04` NEBLINA: So? Did he run?
+- `5.03.05` BRUNA (if Léo rammed a Coruja): Run? He knocked an owl off with the door.
+- `5.03.06` BRUNA (if he did not): No. He held the wheel with rounds coming in.
+- `5.03.07` BRUNA (if Léo stopped at a light): And he only stopped on yellow once.
+- `5.03.08` THAÍS: He didn't run.
+- `5.03.09` TIZIU (from the stairs): Lovely. Now explain how the Corujas knew which car.
+- `5.03.10` SORRISO (coming up, all veneers): Who's the pretty boy?
+- `5.03.11` THAÍS (not looking up): New teeth, Sorriso? Paid with what?
+- `5.03.12` SORRISO: My own money, duh.
+- `5.03.13` NEBLINA (to Léo): Stay close, Santa Marta.
+
+### 5.90 · Carro errado
+
+**PLAY · EXT. COPACABANA, THE CREW'S OLD SEDAN · MORNING**
+
+The drive's barks, said one at a time by what happens (campaign/gang-drive.ts). Thaís sits behind the driver, Bruna behind the passenger.
+
+- `5.90.01` THAÍS (as they pull off): Down the Atlântica, then up Figueiredo. Don't stop at lights.
+- `5.90.02` THAÍS (a bike on the left): Bike on my side. Get me close.
+- `5.90.03` BRUNA (a bike on the right): Bike on us! Right side, give him to me!
+- `5.90.04` THAÍS (rounds coming in): Head down, Santa Marta.
+- `5.90.05` BRUNA (a miss): Missed! Porra, missed! He's laughing at me!
+- `5.90.06` THAÍS (after Bruna misses): Count your rounds, Bruna.
+- `5.90.07` BRUNA (a hit): Got him! Bye-bye, owl!
+- `5.90.08` THAÍS (counting it like cash): One.
+- `5.90.09` THAÍS: Two.
+- `5.90.10` THAÍS: Three.
+- `5.90.11` THAÍS (the hatchback behind): Silver car behind. The tyre, not the glass.
+- `5.90.12` BRUNA (a bike alongside): Hit him with the door! The door!
+- `5.90.13` THAÍS (reloading): Reloading. Don't brake.
+- `5.90.14` THAÍS (rounds in the boot): They're hitting the boot. The money's in the boot.
+- `5.90.15` BRUNA (a hard swerve): Learn to drive! My feathers are on your seat!
+- `5.90.16` THAÍS (after a crash): You ride bikes, right? It shows.
+- `5.90.17` BRUNA (the speed bump): Speed bump! Speed bump!
+- `5.90.18` BRUNA (stopped with the Corujas behind): You're stopping on yellow?!
+- `5.90.19` BRUNA (the car badly hit): Ow, porra, it got my arm. I'm fine, I'm fine, drive!
+- `5.90.20` BRUNA (sirens): Sirens. Great, now the cops.
+- `5.90.21` THAÍS (sirens): Get on Siqueira, straight up the Ladeira. They don't come up there.
+- `5.90.22` BRUNA (out of the window, the viatura stopped at the speed bump): Bye, officer! Kiss your mum for me!
+- `5.90.23` THAÍS (a wrong turn): Wrong way. Turn around.
+- `5.90.24` THAÍS (Léo out of the car): Back in the car, Santa Marta.
+- `5.90.25` BRUNA (onto the Atlântica, the beach side): Look at the beach, Santa Marta! No, don't look! Drive!
+- `5.90.26` BRUNA (the first shot, near a kiosk): Sorry, coconut man!
+- `5.90.27` THAÍS (turning inland): Figueiredo. Right on Joseph Bloch, then down Siqueira.
+- `5.90.28` THAÍS (taps the horn twice at the boca): Two on the horn. It's us.
 
 ## What Act I needs built
 
