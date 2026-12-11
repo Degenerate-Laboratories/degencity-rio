@@ -1,0 +1,3 @@
+"Pluma Dourada" (pluma-dourada.ogg)
+Original song with original lyrics written for DegenCity Rio. Generated with the ElevenLabs Music API (music_v2_5, vocals on), 10 December 2026, Creator tier; commercial indie-game use under https://elevenlabs.io/music-terms (ElevenLabs Music • Creator • 2026-12-10). No audio or source reference.
+Trailing silence trimmed, loudness set to -18 LUFS and encoded as Opus with ffmpeg. Prompt, lyrics and receipt are in the project's private authoring record.
