@@ -15,6 +15,7 @@ import {flags} from "../content/flags";
 import {copaWorkrooms} from "./copa-workrooms";
 import {lidoSite} from "../world/copa-workplaces";
 import {casa} from "./casa";
+import {featherFan} from "./pluma-feathers";
 export {casa,casaProps} from "./casa";
 
 type Spot={x:number;z:number};
@@ -258,24 +259,61 @@ function carpet(w:number,d:number){
   return new T.MeshStandardMaterial({map,roughness:.95});
 }
 
+function hazeBeams() {
+  const positions:number[]=[], uvs:number[]=[], colors:number[]=[];
+  const shades=[0xff3d9a,0xffc24a,0x3fd6e8];
+  for(let i=0;i<6;i++){
+    const tip=new T.Vector3(-5.2+i*1.7,3.38,-3.5);
+    const end=new T.Vector3(-4.2+Math.min(i,4)*1.6,.84,-4.7);
+    const axis=end.clone().sub(tip).normalize();
+    const right=new T.Vector3(0,0,1).cross(axis).normalize(), up=axis.clone().cross(right);
+    const edge=(j:number)=>end.clone().addScaledVector(right,.58*Math.cos(j*Math.PI/6)).addScaledVector(up,.58*Math.sin(j*Math.PI/6));
+    const tint=new T.Color(shades[i%shades.length]);
+    for(let j=0;j<12;j++){
+      positions.push(...tip.toArray(),...edge(j).toArray(),...edge(j+1).toArray());
+      uvs.push(.5,1,.5,0,.5,0);
+      for(let v=0;v<3;v++)colors.push(tint.r,tint.g,tint.b);
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("uv",new T.Float32BufferAttribute(uvs,2));
+  geometry.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  const map=canvasMap(2,64,c=>{
+    const fade=c.createLinearGradient(0,0,0,64);
+    fade.addColorStop(0,"transparent");fade.addColorStop(.18,"white");fade.addColorStop(1,"transparent");
+    c.fillStyle=fade;c.fillRect(0,0,2,64);
+  });
+  return new T.Mesh(geometry,new T.MeshBasicMaterial({map,vertexColors:true,side:T.DoubleSide,
+    transparent:true,opacity:.08,depthWrite:false,blending:T.AdditiveBlending,forceSinglePass:true}));
+}
+
 /**
- * Boate Vênus: a nightclub on the corner of Avenida Atlântica and a side street in Copacabana, in the ground floor
+ * Pluma Dourada: a nightclub on the corner of Avenida Atlântica and a side street in Copacabana, in the ground floor
  * of the mapped block that stood there (the city no longer draws or collides with it; its storeys are drawn again
  * over the club from the same seed and height). Steps up to a door on the avenue under a canopy and a neon name,
- * a doorman and a rope; inside, a vestibule, then the main room: a raised stage with a runway and three poles, a
+ * a doorman and a rope; inside, a vestibule, then the main room: a raised stage with a runway, a
  * bar down the side-street wall, booths down the other, a light rig and a mirror ball; a back corridor to the
  * dressing room and toilets. Local +z faces the avenue, +x the side street.
  */
-const venus:Room={name:"Boate Vênus",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45,d:22.2,door:3.2,wide:1.8,shell:31.5,seed:0x3c26c678,dot:"#ff4fa8",zone:"copa",gates:[[3.2,7.6,1.8],[5.6,-6.8,1.9]],
-  lights:[[-1,3.4,-2.6,0xff3d9a,30,5.5],[-1.5,3.4,4,0x8f5cff,20,5],[2.5,3.2,.2,0xffb070,14,4]],music:[-1,-4],
+let plumaCurtain: T.Mesh[] = [];
+export function setPlumaCurtain(open: number) {
+  for (const [i, curtain] of plumaCurtain.entries()) {
+    const side = i ? 1 : -1;
+    curtain.position.x = 3.2 + side * (.76 + open * .26);
+    curtain.rotation.y = side * open * .38;
+  }
+}
+const venus:Room={name:"Pluma Dourada",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45,d:22.2,door:3.2,wide:1.8,shell:31.5,seed:0x3c26c678,dot:"#ff4fa8",zone:"copa",gates:[[3.2,7.6,1.8],[5.6,-6.8,1.9]],
+  lights:[[-1,3.4,-3.8,0xff3d9a,32,6],[-1.5,3.4,3.5,0xffc24a,20,5.5],[2.5,3.2,.2,0x3fd6e8,14,4]],music:[-1,-4],
   // The back corridor, behind the stage wall, takes two of them: the stage's stays, seen through the way by the bar.
   back:[-6.8,[null,[-3.4,2.8,-7.8,0xffa6c9,16,3.25],[3,2.8,-7.8,0xffa6c9,16,3.25]]],
   spots:{stage:[-1,2.15]},
   guests:[
-    {id:"stripper-neon",kind:"plaza",x:-3.25,z:-4.95,yaw:.35,seed:1,role:"dancer",pose:"dance"},
-    {id:"stripper-velvet",kind:"plaza",x:1.25,z:-4.95,yaw:-.35,seed:4,role:"dancer",pose:"dance"},
-    {id:"stripper-gold",kind:"plaza",x:-1,z:-.15,yaw:0,seed:7,role:"dancer",pose:"dance"},
-    {id:"stripper-carnaval",kind:"plaza",x:-1,z:-5.6,yaw:0,seed:10,role:"dancer",pose:"dance"},
+    {id:"stripper-neon",kind:"plaza",x:.6,z:-4.7,yaw:.35,seed:1,role:"dancer",pose:"dance"},
+    {id:"stripper-velvet",kind:"plaza",x:-4.2,z:-4.7,yaw:-.35,seed:4,role:"dancer",pose:"dance"},
+    {id:"stripper-gold",kind:"plaza",x:-2.6,z:-4.7,yaw:0,seed:7,role:"dancer",pose:"dance"},
+    {id:"stripper-carnaval",kind:"plaza",x:-1,z:-4.5,yaw:0,seed:10,role:"dancer",pose:"dance"},
     {id:"city-busdriver",kind:"staff",x:5.3,z:12.75,yaw:-.5,seed:0},
     {id:"city-office",kind:"staff",x:5.85,z:.6,yaw:-Math.PI/2,seed:6},
     {id:"local-arpoador-uncle",kind:"plaza",x:.75,z:-2,yaw:-Math.PI/2,seed:12},
@@ -300,22 +338,29 @@ const venus:Room={name:"Boate Vênus",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45,
     // A black wainscot under the plum walls.
     for(const [x,z,w,dd] of [[-h+.31,.4,.02,14.2],[h-.31,.4,.02,14.2],[-1,-6.68,W-.6,.02]])k.box(black,x,.55,z,w,1.1,dd,"paint");
 
-    // The stage at the back: a platform, a runway into the room with a round end, and three poles; light runs
+    // The stage at the back: a platform, a runway into the room with a round end; light runs
     // round its edges and a rig hangs over it.
     k.box(black,-1,.4,-5.03,7.6,.8,3.25,"paint");k.box(black,-1,.4,-1.65,2,.8,3.6,"paint");k.part("column","paint",black,-1,.4,.15,2.4,.8,2.4);
     k.box(0x241c28,-1,.81,-5.03,7.6,.02,3.25,"metal");k.box(0x241c28,-1,.81,-1.65,2,.02,3.6,"metal");k.part("column","metal",0x241c28,-1,.81,.15,2.4,.02,2.4);
     k.floor(-1,-5.03,7.6,3.25,.82);k.floor(-1,-1.65,2,3.6,.82);k.floor(-1,.15,2.4,2.4,.82);
     low({x:-1,z:-5.03,w:7.6,d:3.25});low({x:-1,z:-1.65,w:2,d:3.6});low({x:-1,z:.15,w:2.4,d:2.4});
-    lit.push([pink,-1,.79,-3.39,7.6,.04,.04],[pink,-2.01,.79,-1.65,.04,.04,3.6],[pink,.01,.79,-1.65,.04,.04,3.6],[violet,-1,.04,-3.38,7.6,.06,.03]);
+    lit.push([pink,-1,.79,-3.39,7.6,.04,.04],[pink,-2.01,.79,-1.65,.04,.04,3.6],[pink,.01,.79,-1.65,.04,.04,3.6],[0xffc24a,-1,.04,-3.38,7.6,.06,.03]);
     k.custom(new T.TorusGeometry(1.21,.025,6,48,Math.PI*1.62).rotateX(-Math.PI/2).rotateY(Math.PI*.69),glow(pink),-1,.79,.15);
-    for(const [x,z] of [[-3.6,-4.95],[1.6,-4.95],[-1,.15]]){
-      k.part("column","metal",0xe6e6ee,x,2.41,z,.09,3.2,.09);k.part("column","metal",0x8a8a92,x,.86,z,.32,.06,.32);k.part("column","metal",0x8a8a92,x,3.97,z,.3,.06,.3);
-    }
-    // The wall behind the stage: a glossy panel, the name in neon with a ringed planet, violet light bars.
     k.box(0x0d0b10,-1,2.2,-6.6,8.6,3.6,.04,"metal");
-    sign(k,"VÊNUS",-1.4,2.55,-6.55,3.6,1.1,"#ff4fb0");
-    k.custom(new T.CircleGeometry(.4,32),glow(0xffb84a,.8),1.55,2.6,-6.56);k.custom(new T.TorusGeometry(.42,.035,8,40),glow(0xffd36a),1.55,2.6,-6.55);
-    const rim=k.custom(new T.TorusGeometry(.7,.03,8,48),glow(0xffd36a),1.55,2.6,-6.54);rim.scale.set(1,.3,1);rim.rotation.z=.4;
+    sign(k,"PLUMA DOURADA",-1,3.22,-6.55,5.5,.58,"#ffcf70");
+    for(let i=-2;i<=2;i++){
+      const curve=new T.QuadraticBezierCurve3(new T.Vector3(-1,1.95,-6.55),
+        new T.Vector3(-1+i*.29,2.75,-6.55),new T.Vector3(-1+i*.56,2.82-.08*Math.abs(i),-6.55));
+      k.custom(new T.TubeGeometry(curve,16,.018,6,false),glow(0xffc24a));
+    }
+    for(const x of [-4.4,2.4]){
+      k.part("column","metal",gilt,x,1.36,-6.2,.036,1.08,.036);
+      k.part("column","metal",gilt,x,.85,-6.2,.24,.06,.24);
+      const fan=featherFan(x<0?0xffbd49:0xffecd1);
+      k.custom(fan.geometry,fan.material,x,1.9,-6.2);
+    }
+    const haze=hazeBeams();
+    k.custom(haze.geometry,haze.material);
     for(const x of [-5,-4.3,2.3,3])lit.push([violet,x,2.2,-6.56,.06,3.2,.02]);
     k.box(0x2a2a2e,-1,3.72,-3.5,9.4,.16,.16,"metal");k.box(0x2a2a2e,-1,3.72,-6.1,9.4,.16,.16,"metal");
     for(const z of [-3.5,-6.1])for(let i=0;i<6;i++){const x=-5.2+i*1.7;k.box(0x1d1d20,x,3.52,z,.26,.26,.3,"metal");lit.push([[pink,violet,0xffd36a][i%3],x,3.38,z,.18,.02,.18]);}
@@ -345,6 +390,9 @@ const venus:Room={name:"Boate Vênus",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45,
       k.part("column","metal",gilt,-4.95,.3,z,.08,.6,.08);k.part("column","paint",0x0d0b10,-4.95,.62,z,.9,.04,.9);
       lit.push([0xffb070,-6.5,2.1,z,.03,.24,.24]);low({x:-5.6,z,w:2.2,d:2.5});
     }
+    k.part("column","metal",gilt,-4.15,.045,3.3,.52,.09,.52);
+    k.part("column","paint",leather,-4.15,.25,3.3,.56,.42,.56);
+    low({x:-4.15,z:3.3,w:.56,d:.56});
     // High tables for those who stand.
     for(const [x,z] of [[2.2,-1.6],[2.2,1.2],[-3.4,4.3]]){
       k.part("column","metal",gilt,x,.53,z,.07,1.06,.07);k.part("column","metal",0x2a2a2e,x,.02,z,.45,.04,.45);k.part("column","paint",0x0d0b10,x,1.07,z,.7,.04,.7);
@@ -368,7 +416,17 @@ const venus:Room={name:"Boate Vênus",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45,
     k.wall(plum,1.05,2,9.35,.2,4,3.3);k.wall(plum,(-h+2.6)/2,2,7.6,h+2,4,.2);k.wall(plum,(4.1+h-.3)/2,2,7.6,h-4.4,4,.2);k.box(plum,3.2,3.4,7.6,1.8,1.2,.2);
     k.box(0x8e1630,dr,.02,9.3,1.4,.02,3.6,"paint");
     k.box(0x0d0b10,1.16,1.1,9.2,.06,.9,1.4,"glass");lit.push([0xffd36a,1.18,1.6,9.2,.02,.03,1.4]);sign(k,"CAIXA",1.17,2.15,9.2,1.1,.3,"#ffd36a",undefined,Math.PI/2);
-    for(const s of [-1,1])k.part("box","paint",0x5a0e22,dr+s*1.02,1.4,7.4,.34,2.8,.12);
+    const velvet=new T.MeshStandardMaterial({color:0x5a0e22,roughness:.94});
+    plumaCurtain=[-1,1].map(s=>{
+      const folds=new T.Shape();
+      for(let i=0;i<=16;i++){
+        const x=(i/16-.5)*.46,y=Math.cos(i*Math.PI/2)*.042;
+        if(i===0)folds.moveTo(x,y);else folds.lineTo(x,y);
+      }
+      folds.lineTo(.23,-.07);folds.lineTo(-.23,-.07);folds.closePath();
+      return k.custom(new T.ExtrudeGeometry(folds,{depth:2.75,bevelEnabled:false}).rotateX(-Math.PI/2),
+        velvet,dr+s*1.02,.02,7.38);
+    });
     lit.push([pink,dr,2.75,7.48,1.8,.04,.04]);
     for(const z of [8.6,10.2])k.box(0xfff4dc,dr+1.5,3.99,z,.5,.03,.5,"light");
 
@@ -379,8 +437,8 @@ const venus:Room={name:"Boate Vênus",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45,
     k.floor(dr,11.75,3.2,1.3,(_x,z)=>-(z-11.1)/1.3*.95);
     k.part("box","paint",black,dr,3.02,d+1.15,3.6,.14,2.3);k.custom(new T.PlaneGeometry(3.5,2.2).rotateX(Math.PI/2),glow(0x6a1a4c),dr,2.945,d+1.15);lit.push([pink,dr-1.79,2.94,d+1.15,.04,.04,2.3],[pink,dr+1.79,2.94,d+1.15,.04,.04,2.3]);
     // The name on the canopy's front, where the forecourt and the rope see it, and small over the door under it.
-    sign(k,"VÊNUS",dr,2.78,d+.02,1.3,.3,"#ff4fb0");
-    k.box(black,dr,3,d+2.33,3.6,.52,.05,"paint");sign(k,"BOATE VÊNUS",dr,3,d+2.37,3.4,.48,"#ff4fb0");lit.push([pink,dr,2.73,d+2.36,3.6,.035,.035],[pink,dr,3.27,d+2.36,3.6,.035,.035]);
+    sign(k,"PLUMA DOURADA",dr,2.78,d+.02,1.76,.3,"#ffcf70");
+    k.box(black,dr,3,d+2.33,3.6,.52,.05,"paint");sign(k,"PLUMA DOURADA",dr,3,d+2.37,3.4,.48,"#ff4fb0");lit.push([pink,dr,2.73,d+2.36,3.6,.035,.035],[pink,dr,3.27,d+2.36,3.6,.035,.035]);
     for(const x of [dr-1.6,dr+1.6])for(const z of [d+.5,d+2.1])k.box(0xfff0f8,x,2.92,z,.18,.02,.18,"light");
     for(const x of [-1.4,.1,1.5]){k.part("column","metal",gilt,x,-.55,12.9,.08,.95,.08);k.part("ball","metal",gilt,x,-.06,12.9,.12,.12,.12);k.block(x,12.9,.16,.16);}
     for(const [x0,x1] of [[-1.4,.1],[.1,1.5]])k.beam(0xa3122e,[x0,-.22,12.9],[x1,-.22,12.9],.03,"paint");
@@ -396,8 +454,8 @@ const venus:Room={name:"Boate Vênus",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45,
     }
     lit.push([pink,0,4.42,d+.04,W,.05,.05],[pink,h+.04,4.42,0,.05,.05,D]);
     k.box(black,h-.55,6.3,d+.55,.14,4.2,.9,"paint");
-    for(const s of [-1,1])sign(k,"VÊNUS",h-.55+s*.08,6.3,d+.55,3.6,.74,"#ff4fb0",undefined,s*Math.PI/2).rotation.z=Math.PI/2;
-    sign(k,"VÊNUS",h+.05,3.2,4.5,4.2,1.1,"#ff4fb0",undefined,Math.PI/2);
+    for(const s of [-1,1])sign(k,"PLUMA DOURADA",h-.55+s*.08,6.3,d+.55,3.6,.74,"#ff4fb0",undefined,s*Math.PI/2).rotation.z=Math.PI/2;
+    sign(k,"PLUMA DOURADA",h+.05,3.2,4.5,4.2,1.1,"#ff4fb0",undefined,Math.PI/2);
     k.custom(new T.TorusGeometry(.4,.035,8,40),glow(0xffd36a),h+.05,3.25,1.7).rotation.set(0,Math.PI/2,.5);
     neon(k,lit);
   },
@@ -572,7 +630,12 @@ export const rooms=[farol,venus,orion,casa,...copaWorkrooms];
 export const clubs={venus,orion};
 /** Without flags.clubs (src/content/flags.ts) the two clubs stand closed: their buildings and fronts as ever, a shutter
  * down over the door, nobody inside and no counter. */
-const closed=(r:Room)=>!flags.clubs&&(r===venus||r===orion);
+const staged = new Set<Room>();
+export function setStaged(room: Room, on: boolean) {
+  if (on) staged.add(room); else staged.delete(room);
+  if (room === venus) setPlumaCurtain(on ? 0 : 1);
+}
+const closed=(r:Room)=>!flags.clubs&&!staged.has(r)&&(r===venus||r===orion);
 // Under a room put up where the ground ran uneven, the ground is levelled to the street (regional.ts pads).
 for(const r of rooms)if(r.level)region.pads.push({x:r.x,z:r.z,...r.level,level:true});
 
@@ -586,9 +649,14 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
     const k=new VenueKit(),lows:Rect[]=[],walls:Rect[]=[],rings:Record<string,T.Mesh>={},wall=k.wall.bind(k);
     // Its walls, outer and inner (the doorways left out of them), for sight and shots to stop at.
     k.wall=(c,x,y,z,w,h,d,f)=>{walls.push({x,z,w,d});wall(c,x,y,z,w,h,d,f);};
-    room.build(k,r=>lows.push(r));k.inside=true;
+    room.build(k,r=>lows.push(r));
     // Closed: a dark shutter fills the doorway in the front wall.
-    if(closed(room))k.wall(0x24242a,room.door,1.31,room.d/2-.15,room.wide+.04,2.62,.34,"metal");
+    const shutterRect={x:room.door,z:room.d/2-.15,w:room.wide+.04,d:.34};
+    k.inside=false;
+    const shutter=room===venus||room===orion?k.custom(new T.BoxGeometry(shutterRect.w,2.62,shutterRect.d),
+      new T.MeshStandardMaterial({color:0x24242a,metalness:.55,roughness:.5}),shutterRect.x,1.31,shutterRect.z):undefined;
+    if(shutter)shutter.visible=closed(room);
+    k.inside=true;
     if(!closed(room))for(const [id,[x,z]] of Object.entries(room.spots))rings[id]=ring(k,{meal:0x4fe36a,stage:0xff4fa8}[id]??0xffb34a,x,z,id==="meal"||id==="dose"?.9:1,.04);
     k.group.name=room.name;
     const fit=k.finish({x:room.x,y:room.y,z:room.z,yaw:room.yaw});
@@ -610,7 +678,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
     const shell=new T.Group();shell.name=room.name+" storeys";
     surfaces.walls.forEach((f,i)=>f.xyz.length&&f.mesh(shell,facadeMaterial(i),"Storeys",true));surfaces.masonry.mesh(shell,roof,"Roof",true);
     group.add(k.group,shell);
-    return {room,fit,lows,walls,rings,local,world,within,shell,inner:k.inner,people:undefined as CastPerson[]|undefined,dark:false};
+    return {room,fit,lows,walls,rings,local,world,within,shell,shutter,shutterRect,inner:k.inner,people:undefined as CastPerson[]|undefined,dark:false};
   });
   const spots:Record<string,Spot>={};
   for(const p of placed)if(!closed(p.room))for(const [id,[x,z]] of Object.entries(p.room.spots))spots[id]=p.world(x,z);
@@ -650,7 +718,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
     for(const p of placed){
       const [x0,z0]=p.local(ax,az),[x1,z1]=p.local(bx,bz),dx=x1-x0,dz=z1-z0;
       if(enter(x0,z0,dx,dz,{x:0,z:0,w:p.room.w,d:p.room.d})===undefined)continue;
-      for(const q of p.walls){const t=enter(x0,z0,dx,dz,q);if(t!==undefined&&(first===undefined||t.enter<first.enter))first=t;}
+      for(const q of p.shutter&&closed(p.room)?[...p.walls,p.shutterRect]:p.walls){const t=enter(x0,z0,dx,dz,q);if(t!==undefined&&(first===undefined||t.enter<first.enter))first=t;}
     }
     return first;
   }
@@ -668,7 +736,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
       if(q)turned.set(q,{left:5,yaw:turned.get(q)?.yaw??q.root.rotation.y});
     },
     /** Where a room's soundsystem plays from, while its people are there. */
-    party:()=>{for(const p of placed)if(p.people&&p.room.music)return p.world(...p.room.music);},
+    party:()=>{for(const p of placed)if(p.people&&p.room.music&&!staged.has(p.room))return p.world(...p.room.music);},
     /** Under a roof: the helicopter cannot see or shoot in. */
     roofed:(x:number,z:number)=>!!inside(x,z),
     heightAt:(x:number,z:number)=>{for(const p of placed)if(near(p,x,z,0)){const h=p.fit.heightAt(x,z);if(h!==undefined)return h;}},
@@ -676,8 +744,16 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
      * Walls stop everything; `low` adds the furniture, which stops people but not shots or sight. Nothing car-sized
      * (a respawn's circle) fits in a room; a car driven at a doorway asks `inside` as well (main.ts).
      */
-    blocks:(x:number,z:number,r:number,low=false)=>placed.some(p=>near(p,x,z,r)&&(p.fit.blocks(x,z,r)||(r>=1||closed(p.room))&&p.within(p.local(x,z))||
-      low&&p.lows.some(q=>{const [lx,lz]=p.local(x,z),dx=Math.max(Math.abs(lx-q.x)-q.w/2,0),dz=Math.max(Math.abs(lz-q.z)-q.d/2,0);return dx*dx+dz*dz<=r*r;}))),
+    blocks:(x:number,z:number,r:number,low=false)=>placed.some(p=>{
+      if(!near(p,x,z,r))return false;
+      const at=p.local(x,z),shut=closed(p.room);
+      const touches=(q:Rect)=>{
+        const dx=Math.max(Math.abs(at[0]-q.x)-q.w/2,0),dz=Math.max(Math.abs(at[1]-q.z)-q.d/2,0);
+        return dx*dx+dz*dz<=r*r;
+      };
+      return p.fit.blocks(x,z,r)||(r>=1||shut)&&p.within(at)||
+        !!p.shutter&&shut&&touches(p.shutterRect)||low&&p.lows.some(touches);
+    }),
     /**
      * Where someone at `f` going for `t` should head when one is inside a room and the other is not: the point just
      * outside the doorway, then once lined up with it the point just inside (or the other way round). Undefined when
@@ -716,8 +792,10 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
         p.inner.visible=d<120;
         if(d<120)p.room.tick?.(dt,s);
         if(p.people&&away!==previousAway&&p.room.guests.some(g=>away.includes(g.id)!==previousAway.includes(g.id)))scatter(p);
-        if(!quiet&&!p.people&&d<120)gather(p);
-        else if(p.people&&(quiet||d>160||(hooks.night()>.5)!==p.dark&&d>60))scatter(p);
+        if(p.shutter)p.shutter.visible=closed(p.room);
+        const empty=quiet||closed(p.room)||staged.has(p.room);
+        if(!empty&&!p.people&&d<120)gather(p);
+        else if(p.people&&(empty||d>160||(hooks.night()>.5)!==p.dark&&d>60))scatter(p);
         if(d<bestD){best=p;bestD=d;}
         const pulse=1+.08*Math.sin(time*3.2);
         for(const r of Object.values(p.rings))r.scale.set(pulse,1,pulse);

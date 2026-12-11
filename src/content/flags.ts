@@ -2,7 +2,7 @@
 const query = typeof location === "undefined" ? new URLSearchParams() : new URLSearchParams(location.search);
 
 export const flags = {
-  /** The two nightclubs, Boate Vênus and Clube Órion (dancers, tips). Off for the OpenGame entry, whose rules ask
+  /** The two nightclubs, Pluma Dourada and Clube Órion (dancers, tips). Off for the OpenGame entry, whose rules ask
    * for no sexual content. Off, neither building has a door, sign or room: each is an ordinary city block. */
   clubs: query.has("clubs"),
 };

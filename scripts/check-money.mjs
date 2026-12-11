@@ -13,7 +13,7 @@
 // - F at Gerente Duda, in Farol do Lido, starts a delivery, which pays once picked up and dropped off;
 // - inside the Farol with three stars: the helicopter comes but cannot see the player, and the clock that loses stars
 //   stands still while nobody sees them; once outside the helicopter sees them;
-// - Boate Vênus: its front wall stops the player beside the door, in through it, four dancers on the stage, a tip there
+// - Pluma Dourada: its front wall stops the player beside the door, in through it, four dancers on the stage, a tip there
 //   costs R$ 20, and out again; a brawler follows the player in through the door and the curtain; Restart on the map
 //   from inside puts the player back outside;
 // - Clube Órion: in through its door (the hall's back wall stops the player) and the hall's curtain, a dose of whisky
@@ -325,12 +325,12 @@ await shot("money-farol-wanted");
 fail(seenOut, "outside on the beach the helicopter sees the player");
 await page.evaluate(() => { globalThis.__heat.clear(); globalThis.__chopper.clear(); globalThis.__heat.immortal = false; });
 
-// Boate Vênus: the front wall, in through the door, the dancers, a tip, and out again.
+// Pluma Dourada: the front wall, in through the door, the dancers, a tip, and out again.
 // Bare-handed: a gun pointed at a dancer puts her hands up and sends her off the stage.
 await page.evaluate(() => globalThis.__gun.equip(0));
-const front1 = await bump("Boate Vênus", -2.5);
+const front1 = await bump("Pluma Dourada", -2.5);
 fail(!front1.inside && front1.z > 11.1 && front1.z < 12.2, `the club's front wall stops the player beside the door (z ${front1.z.toFixed(2)})`);
-const street = await local("Boate Vênus", 3.2, 16), hall = await local("Boate Vênus", 3.2, 0), stage = await local("Boate Vênus", -1, -4);
+const street = await local("Pluma Dourada", 3.2, 16), hall = await local("Pluma Dourada", 3.2, 0), stage = await local("Pluma Dourada", -1, -4);
 await stand(street.x, street.z, hall.x, hall.z); await page.waitForTimeout(3000);
 await shot("money-venus-door");
 await page.keyboard.down("KeyW"); await page.waitForTimeout(4500); await page.keyboard.up("KeyW");
@@ -348,7 +348,7 @@ await stand(hall.x, hall.z, street.x, street.z); await page.waitForTimeout(300);
 await page.keyboard.down("KeyW"); await page.waitForTimeout(5000); await page.keyboard.up("KeyW");
 fail(!await inside(), "walks out through the door");
 // A brawler punched on the pavement follows the player, who backs in, through the door and the curtain.
-const pavement = await local("Boate Vênus", 3.2, 13.6), avenue = await local("Boate Vênus", 3.2, 30);
+const pavement = await local("Pluma Dourada", 3.2, 13.6), avenue = await local("Pluma Dourada", 3.2, 30);
 await stand(pavement.x, pavement.z, avenue.x, avenue.z); await page.waitForTimeout(3000);
 await calm(); await page.evaluate(() => globalThis.__heat.immortal = true);
 const chaser = await bring(true, 1.0);
@@ -359,7 +359,7 @@ await page.keyboard.down("KeyS");
 for (let i = 0; i < 20; i++) {
   await page.waitForTimeout(500);
   if (i === 14) await page.keyboard.up("KeyS");
-  const f = await page.evaluate(() => { const p = globalThis.__picked.ped, s = globalThis.__controller.state, g = globalThis.__venues.group.getObjectByName("Boate Vênus"), v = g.worldToLocal(globalThis.__camera.position.clone().set(p.x, 0, p.z));
+  const f = await page.evaluate(() => { const p = globalThis.__picked.ped, s = globalThis.__controller.state, g = globalThis.__venues.group.getObjectByName("Pluma Dourada"), v = g.worldToLocal(globalThis.__camera.position.clone().set(p.x, 0, p.z));
     return { z: +v.z.toFixed(2), mood: p.mood, state: p.state, off: +Math.hypot(p.x - s.x, p.z - s.z).toFixed(2) }; });
   followed.push(f);
   if (i === 7) await shot("money-venus-brawler");
@@ -446,7 +446,7 @@ fail(downIn && !await inside(), "knocked down inside the lounge, the player wake
 // beside the car in the paint booth), clear of every wall, facing it, with the car on a road near by; from there the
 // door leads in, and at the counter the venue's prompt shows.
 const stops = { "gun-shop": ["Armaria Tiro Certo", 0, 2, "lapa", "gun", "Armaria"], "paint-shop": ["Pintura Rápida Copa", 0, 0, "copa", "", "Repaint"],
-  farol: ["Farol do Lido", 0, 8.5, "copa", "meal", "Plate lunch"], venus: ["Boate Vênus", 3.2, 11.1, "copa", "stage", "Tip"], orion: ["Clube Órion", 3.8, 13.7, "copa", "dose", "Shot of whisky"] };
+  farol: ["Farol do Lido", 0, 8.5, "copa", "meal", "Plate lunch"], venus: ["Pluma Dourada", 3.2, 11.1, "copa", "stage", "Tip"], orion: ["Clube Órion", 3.8, 13.7, "copa", "dose", "Shot of whisky"] };
 for (const [id, [venue, dx, dz, district, spot, prompt]] of Object.entries(stops)) {
   await page.keyboard.press("KeyM"); await page.waitForTimeout(400);
   const button = page.locator(`#places [data-id=${id}]`), listed = await button.count();

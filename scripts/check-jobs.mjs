@@ -10,7 +10,7 @@
 // - a reload keeps the jobs done and the step in hand, and the picked look;
 // - wanted at a turn-in, the giver refuses and the marker goes to cover, where lying low (free, out of sight) runs the
 //   star off three times as fast, never at once;
-// - the nightclubs are off: not on the map, and Boate Vênus's door is shut;
+// - the nightclubs are off: not on the map, and Pluma Dourada's door is shut;
 // - New game clears the jobs.
 // Usage: node scripts/check-jobs.mjs [base url] [--headed]
 import { chromium } from "@playwright/test";
@@ -173,7 +173,7 @@ s = await state();
 fail(!s.job && s.cash === cash4 + 300 && ["nando-1", "nando-2", "nando-3"].every(id => s.done.includes(id)), `nando-3 pays R$ 300; three jobs done (${cash4} → ${s.cash})`);
 fail(!s.target, `Nando has no more work for now (${s.target?.text})`);
 
-// The clubs are closed: walking straight at Boate Vênus's door for 2.5 s leaves the player outside.
+// The clubs are closed: walking straight at Pluma Dourada's door for 2.5 s leaves the player outside.
 const venusShut = await page.evaluate(() => {
   const r = { x: -1102, z: 7082.95, yaw: 1.362, door: 3.2, d: 22.2 }, c = Math.cos(r.yaw), s = Math.sin(r.yaw);
   const lx = r.door, lz = r.d / 2 + 1.6, x = r.x + c * lx + s * lz, z = r.z - s * lx + c * lz, car = globalThis.__raceCar.car;
@@ -183,7 +183,7 @@ const venusShut = await page.evaluate(() => {
 await page.waitForTimeout(3000);
 await page.keyboard.down("KeyW"); await page.waitForTimeout(2500); await page.keyboard.up("KeyW");
 const venusIn = await page.evaluate(() => { const s = globalThis.__controller.state; return { inside: !!globalThis.__venues.rooms.inside(s.x, s.z), moved: 0, x: s.x, z: s.z }; });
-fail(!venusIn.inside, `Boate Vênus is shut: walking at its door leaves the player outside (${JSON.stringify(venusIn)})`);
+fail(!venusIn.inside, `Pluma Dourada is shut: walking at its door leaves the player outside (${JSON.stringify(venusIn)})`);
 
 // New game clears them.
 await page.evaluate(() => { globalThis.__controller.setActive(false); document.getElementById("new-game").click(); document.getElementById("new-game").click(); });
