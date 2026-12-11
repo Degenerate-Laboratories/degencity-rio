@@ -4,7 +4,6 @@ import { CastPerson, sitLift } from "../../client/cast-person";
 import { kerb } from "../../client/destinations";
 import { clubs, setPlumaCurtain, setStaged } from "../../client/interiors";
 import { hasFaceRig } from "../../client/street-actor";
-import { featherFan } from "../../client/pluma-feathers";
 import { sampleFace } from "../../dialogue/player";
 import { createWeaponArt } from "../../gyms/combat/weapon-art";
 import { performer, sing } from "../performance";
@@ -34,11 +33,11 @@ const arrival = { ...room(3.2, 13.45), yaw: -club.yaw };
 const seats = { at: arrival, car: kerb(room(3.2, 16)) ?? { ...room(7, 18.6), yaw: Math.PI / 2 - club.yaw },
   hour: 8.5, weather: "clear" as const };
 const singerMarks = [
-  { x: -4.2, z: -4.7, id: "stripper-velvet", tint: 0x3fd6e8, dance: "samba" },
-  { x: -2.6, z: -4.7, id: "stripper-gold", tint: 0xffc24a, dance: "samba2" },
+  { x: -4.2, z: -4.7, id: "stripper-velvet", dance: "samba" },
+  { x: -2.6, z: -4.7, id: "stripper-gold", dance: "samba2" },
   { x: -1, z: -4.5, id: "stripper-carnaval", dance: "samba3" },
-  { x: .6, z: -4.7, id: "stripper-neon", tint: 0xff3d9a, dance: "samba4" },
-  { x: 2.2, z: -4.7, id: "bikini-ipanema", tint: 0xffefd2, dance: "samba" },
+  { x: .6, z: -4.7, id: "stripper-neon", dance: "samba4" },
+  { x: 2.2, z: -4.7, id: "bikini-ipanema", dance: "samba" },
 ];
 const up = new T.Vector3(0, 1, 0);
 const rowKey = (n: number) => `5.02.${String(n).padStart(2, "0")}`;
@@ -84,13 +83,11 @@ function makeGang(world: StoryWorld) {
   }
 
   let brunaLeft = false, brunaSpeaking = false, playbackBound = false, alive = true;
-  const singers = singerMarks.map(({ x, z, id, tint, dance }, i) => {
+  const singers = singerMarks.map(({ x, z, id, dance }, i) => {
     const lead = i === 2, person = put(id, [x, .82, z], -Math.sign(x + 1) * .12, lead);
     person.pose = "dance";
     person.gesture = dance;
     const mic = prop(microphone());
-    const back = tint === undefined ? undefined : prop(featherFan(tint));
-    const crown = tint === undefined ? undefined : prop(featherFan(tint, true));
     let samples = new Float32Array(0);
     const mouthChannels = ["aa"], envelope = new Float32Array(1);
     const face = sing(person, () => {
@@ -115,17 +112,6 @@ function makeGang(world: StoryWorld) {
       target.set(0, -.015, .15).applyQuaternion(actor.root.getWorldQuaternion(body)).add(head.getWorldPosition(direction));
       direction.copy(target).sub(mic.getWorldPosition(grip)).normalize();
       mic.quaternion.setFromUnitVectors(up, direction).premultiply(hand.getWorldQuaternion(inverse).invert());
-      const chest = actor.bone("upperChest") ?? actor.bone("chest") ?? actor.bone("spine");
-      if (back && chest && back.parent !== chest) {
-        back.position.copy(chest.worldToLocal(actor.root.localToWorld(grip.set(0, 1.18, -.18))));
-        back.quaternion.copy(chest.getWorldQuaternion(inverse).invert().multiply(actor.root.getWorldQuaternion(body)));
-        chest.add(back);
-      }
-      if (crown && crown.parent !== head) {
-        crown.position.copy(head.worldToLocal(target.copy(head.getWorldPosition(direction)).add(grip.set(0, .18, .015).applyQuaternion(body))));
-        crown.quaternion.copy(head.getWorldQuaternion(inverse).invert().multiply(actor.root.getWorldQuaternion(body)));
-        head.add(crown);
-      }
     };
     return { person, dance, lead };
   });

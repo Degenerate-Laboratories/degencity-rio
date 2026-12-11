@@ -15,7 +15,6 @@ import {flags} from "../content/flags";
 import {copaWorkrooms} from "./copa-workrooms";
 import {lidoSite} from "../world/copa-workplaces";
 import {casa} from "./casa";
-import {featherFan} from "./pluma-feathers";
 export {casa,casaProps} from "./casa";
 
 type Spot={x:number;z:number};
@@ -352,12 +351,6 @@ const venus:Room={name:"Pluma Dourada",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45
       const curve=new T.QuadraticBezierCurve3(new T.Vector3(-1,1.95,-6.55),
         new T.Vector3(-1+i*.29,2.75,-6.55),new T.Vector3(-1+i*.56,2.82-.08*Math.abs(i),-6.55));
       k.custom(new T.TubeGeometry(curve,16,.018,6,false),glow(0xffc24a));
-    }
-    for(const x of [-4.4,2.4]){
-      k.part("column","metal",gilt,x,1.24,-6.2,.036,.84,.036);
-      k.part("column","metal",gilt,x,.85,-6.2,.24,.06,.24);
-      const fan=featherFan(x<0?0xffbd49:0xffecd1);
-      k.custom(fan.geometry.scale(.6,.6,.6),fan.material,x,1.66,-6.2);
     }
     const haze=hazeBeams();
     k.custom(haze.geometry,haze.material);
