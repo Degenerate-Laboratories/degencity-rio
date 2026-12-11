@@ -1,8 +1,8 @@
 import {prepareGangFinale} from "./gang-finale";
 import {G8,convoyArrival,convoyKerb} from "./gang-convoy";
 import {clinicExit} from "./gang-clinic";
-import {G5} from "./gang-boat";
-import {departure,offshore} from "./gang-boat-places";
+import {G5,gangBaileArrival} from "./gang-boat";
+import {departure,garageInside,harbourStart,marinaFoot,offshore,TRANSFER} from "./gang-boat-places";
 import {bedroomEntry,bedroomMeet,landing,poolDoor,RaidStage} from "./raid-checkpoint";
 import {beteSite,copaErrandNote,kitchen,lidoKerb,lidoSite,printer,radio,sabiaSite,vans,workplaceMark} from "../world/copa-workplaces";
 import {rivalParking} from "./motorcycle-parking";
@@ -28,7 +28,7 @@ import {cell, firstPost, secondPost, rally, interview, marchStart, helicopterDoo
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
 import {atBreakfast} from "./copa-opening";
-import {casaGate,plumaDoor,quadraCentre,quadraGate} from "./gang-places";
+import {casaGate,plumaDoor,quadraCentre,quadraGate,quadraKerb} from "./gang-places";
 import {CLOCK,G6} from "./gang-baile";
 import {BUCKET_AT,G4} from "./gang-bucket";
 import {drivePoints} from "./gang-drive";
@@ -191,20 +191,23 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "gang:bucket":
       route(casaGate,"gang");arm();campaign.steps.gang=G4.scene;campaign.flags.gangBoca=true;
       at={...casaGate,yaw:casaGate.arrivalHeading};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};campaign.minutes=BUCKET_AT;break;
-    // S2: the hill to roam after the vouch, then G6 from the beco below the party laje at sundown, or the court at dawn.
-    case "gang:boat":case "gang:escape":{
-      const ride=id==="gang:boat",place=ride?departure:offshore;
+    // G5 test starts on the water, at the quay and inside the garage.
+    case "gang:boat":case "gang:escape":case "gang:harbour":case "gang:motorcycle":case "gang:garage":{
+      const ride=id==="gang:boat",chase=id==="gang:escape",garage=id==="gang:garage";
+      const place=ride?departure:chase?offshore:garage?garageInside:id==="gang:motorcycle"?marinaFoot:harbourStart;
       route(place,"gang");arm();
-      campaign.steps.gang=ride?G5.ride:G5.escape;
+      campaign.steps.gang=ride?G5.ride:chase?G5.escape:G5.transfer;
+      if(!ride&&!chase)campaign.steps.gangEscape=garage?TRANSFER.garage:id==="gang:motorcycle"?TRANSFER.quay:TRANSFER.harbour;
       campaign.flags.gangBoca=true;campaign.minutes=555;
       at={...place,yaw:0};break;
     }
     case "gang:roam":case "gang:baile":case "gang:batismo":{
-      const place=id==="gang:roam"?quadraGate:id==="gang:baile"?{x:-905,z:5441,name:"Beco to the party laje"}:quadraCentre;
+      const place=id==="gang:roam"?quadraGate:id==="gang:baile"?gangBaileArrival:quadraCentre;
       route(place,"gang");arm();Object.assign(campaign.flags,{gangBoca:true,gangBaile:id==="gang:batismo"||undefined});
       if(!campaign.flags.gangBaile)delete campaign.flags.gangBaile;
       campaign.steps.gang=id==="gang:roam"?5:id==="gang:baile"?G6.golden:G6.batismo;
-      at={...place,yaw:id==="gang:baile"?Math.PI:0};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};
+      at={...place,yaw:id==="gang:baile"?gangBaileArrival.yaw:0};
+      campaign.bikePlace=id==="gang:baile"?quadraKerb:{x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};
       if(id==="gang:roam")campaign.flags.gangRoam=true;
       campaign.minutes=id==="gang:roam"?420:id==="gang:baile"?CLOCK.golden-10:CLOCK.dawn;break;
     }

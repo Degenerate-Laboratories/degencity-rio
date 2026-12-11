@@ -68,7 +68,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["gang:bucket","The bucket","Phones in the bucket at Neblina's table. Fabinho gets up for the bathroom. Stand, shoot or sit still."],
     ["gang:rat","Revenge on the rat","Sorriso brought the cop in. He is on the sand at Posto 5 with girls, and two cops watch the road: it's the boat."],
     ["gang:boat","Sorriso at Posto 5","Ride with Peixe, dive past the breakers and wait for Bruna."],
-    ["gang:escape","The blue boats","Lose the patrols at the Posto 6 fishing colony."],
+    ["gang:escape","The marina getaway","Lose the launches at the Forte, then take Peixe’s motorcycle to the marina garage."],
     ["gang:baile","The paredão at sundown","Up the beco to the party laje: the paredão goes up in the last light, then the MC at the boca."],
     ["gang:party","The baile on the quadra","Walk the court, buy a skewer, find Bruna; or hold F at Neide's kiosk to skip to dawn."],
     ["gang:batismo","Batismo","Twenty seconds of fists at dawn. A gun out starts the count again."],

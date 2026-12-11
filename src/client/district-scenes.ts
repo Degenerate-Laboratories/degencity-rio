@@ -2,6 +2,7 @@ import * as T from "three/webgpu";
 import {createCity} from "../world/city";
 import {createVenue} from "../world/venues";
 import {createPopulation} from "../world/population";
+import {createMarinaGarage} from "../world/marina-garage";
 import {getDistrict,type DistrictId} from "../world/geography";
 import {region} from "../world/regional";
 import {aqueductBlocks} from "../world/lapa-aqueduct";
@@ -36,10 +37,12 @@ function districtScene(id:DistrictId) {
   group.position.set(o.x,o.y,o.z);group.add(city);
   const venue=p && id!=="hillside" && id!=="copa"?createVenue(id,{...p,y:id==="marina"?0:d.groundHeight(p.x,p.z)}):undefined;
   if(venue)group.add(venue.group);
+  const garage=id==="marina"?createMarinaGarage(o):undefined;
+  if(garage)group.add(garage.group);
   const localSurface={
-    groundHeight(x:number,z:number,from?:number){return venue?.heightAt(x,z)??region.groundHeight(x+o.x,z+o.z,from===undefined?from:from+o.y)-o.y;},
+    groundHeight(x:number,z:number,from?:number){return garage?.heightAt(x,z)??venue?.heightAt(x,z)??region.groundHeight(x+o.x,z+o.z,from===undefined?from:from+o.y)-o.y;},
     canMove(x:number,z:number,r:number,driving=false){
-      if(venue?.blocks(x,z,r) || aqueductBlocks(x+o.x,z+o.z,r) || blocksBoulevardBed(x+o.x,z+o.z,r))return false;
+      if(garage?.blocks(x,z,r) || venue?.blocks(x,z,r) || aqueductBlocks(x+o.x,z+o.z,r) || blocksBoulevardBed(x+o.x,z+o.z,r))return false;
       if(venue?.heightAt(x,z)!==undefined)return !driving;
       return d.canMove(x,z,r,driving);
     }
@@ -47,7 +50,7 @@ function districtScene(id:DistrictId) {
   const people=createPopulation(d,localSurface,venue?.anchors??[]);
   group.add(people.group);
   const anchors=venue?.anchors.map(a=>({...a,x:a.x+o.x,y:a.y+o.y,z:a.z+o.z}))??[];
-  return {group,venue,o,people,anchors,dispose(){districtPlants(trees,null);people.dispose();venue?.dispose();disposeGroup(city);group.removeFromParent();}};
+  return {group,venue,garage,o,people,anchors,dispose(){garage?.dispose();districtPlants(trees,null);people.dispose();venue?.dispose();disposeGroup(city);group.removeFromParent();}};
 }
 export function createDistrictScenes(scene:T.Scene) {
   const live=new Map<DistrictId,ReturnType<typeof districtScene>>();
@@ -66,12 +69,15 @@ export function createDistrictScenes(scene:T.Scene) {
   const local=(x:number,z:number)=>{const id=region.districtAt(x,z);return id?live.get(id):undefined;};
   const surface={
     groundHeight(x:number,z:number,from?:number){
-      const d=local(x,z);if(d?.venue){const h=d.venue.heightAt(x-d.o.x,z-d.o.z);if(h!==undefined)return h+d.o.y;}
+      const d=local(x,z);
+      const garage=d?.garage?.heightAt(x-d.o.x,z-d.o.z);if(garage!==undefined)return garage+d!.o.y;
+      if(d?.venue){const h=d.venue.heightAt(x-d.o.x,z-d.o.z);if(h!==undefined)return h+d.o.y;}
       return region.groundHeight(x,z,from);
     },
     canMove(x:number,z:number,r:number,driving=false,beds=true){
       if(aqueductBlocks(x,z,r))return false;
       const d=local(x,z);
+      if(d?.garage?.blocks(x-d.o.x,z-d.o.z,r))return false;
       if(d?.venue){
         const lx=x-d.o.x,lz=z-d.o.z;
         if(d.venue.blocks(lx,lz,r))return false;
@@ -82,7 +88,8 @@ export function createDistrictScenes(scene:T.Scene) {
   };
   const streetUsers:{x:number;y:number;z:number}[]=[];
   return {stream,surface,streetUsers,anchors:(id:DistrictId)=>live.get(id)?.anchors??[],
-    update(dt:number){
+    update(dt:number,garageOpen=false){
+      live.get("marina")?.garage?.update(dt,garageOpen);
       let count=0;
       for(const d of live.values()) {
         const x=viewerX-d.o.x,z=viewerZ-d.o.z;

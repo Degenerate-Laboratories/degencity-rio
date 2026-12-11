@@ -116,7 +116,7 @@ export function createGangRoute(){
       case G8.kerb:case G8.convoy:return convoy.objective(c);
       case G8.gate:return finale.entry(compoundGate);
       case G9.assault:return finale.objective(c);
-      case G5.ride:case G5.surf:case G5.return:case G5.escape:case G5.tarp:return boat.objective(c);
+      case G5.ride:case G5.surf:case G5.return:case G5.escape:case G5.transfer:return boat.objective(c);
       default:return convoy.objective(c)??baile.objective(c);
     }
   }
@@ -178,7 +178,7 @@ export function createGangRoute(){
   }
   return {
     objective,
-    actions(c:CampaignContext){return gangActive(c.state)?baile.actions(c):[];},
+    actions(c:CampaignContext){return gangActive(c.state)?[...boat.actions(c),...baile.actions(c)]:[];},
     update(c:CampaignContext,dt:number){
       // The compound stands for everyone: it is part of the Tabajaras whatever the lead.
       stream(c);

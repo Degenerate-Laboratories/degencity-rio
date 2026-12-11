@@ -631,27 +631,37 @@ Peixe takes Léo and Neblina to Posto 5 in his blue fishing boat. Léo goes over
 Sorriso stays on his towel while Bruna watches the boat. Her wave gives Léo the signal. If he gives himself away, Sorriso runs for Atlântica.
 
 - `5.08.01` SORRISO: I don't swim, gorgeous. I float.
-- `5.08.02` BRUNA: Look at the little boat, Sorriso!
+- `5.08.02` BRUNA: Look at that speedboat, Sorriso!
 - `5.08.03` SORRISO: Who's that in the water?
 - `5.08.04` SORRISO: Neblina?
 - `5.08.05` BEACH GIRL: He told me he was a lawyer!
 - `5.08.06` BRUNA: Come in the water, Sorriso! It’s lovely!
 
-### 5.09 · Blue boats
+### 5.09 · Around the Forte
 
-**PLAY · EXT. COPACABANA BAY · AFTERNOON**
+**PLAY · EXT. COPACABANA BAY AND MARINA DA GLÓRIA · AFTERNOON**
 
-Peixe goes overboard when the police helicopter arrives. Neblina fires from the stern. Léo takes the fishing boat to the tarp at Posto 6.
+Peixe goes overboard when the police helicopter arrives. Léo takes his speedboat around the Forte. After the launches lose him, he ties up at Glória, takes Peixe's motorcycle and rides into the service garage.
 
 - `5.09.01` NEBLINA: You ride a bike. Pretend it's a bike.
 - `5.09.02` NEBLINA: Launch on the right!
-- `5.09.03` NEBLINA: Into the blue boats.
+- `5.09.03` NEBLINA: Glória. Take the berth by the ramp.
 - `5.09.04` PEIXE: I'm sixty-one, Neblina! Your rat's not worth one of my teeth!
-- `5.09.05` PEIXE: You scratched her.
-- `5.09.06` NEBLINA: You drive boats?
+- `5.09.05` NEBLINA: There. He lost us in the smoke.
+- `5.09.06` NEBLINA: Ever driven one of these?
 - `5.09.07` LÉO: Bikes.
 - `5.09.08` NEBLINA: Chopper. Don’t go straight!
-- `5.09.09` PEIXE: One more blue boat.
+- `5.09.09` PEIXE (RADIO): Keys are in the bike. Garage past the access road.
+
+### 5.10 · A oficina
+
+**STORY · INT. MARINA DA GLÓRIA SERVICE GARAGE · AFTERNOON**
+
+The steel shutter drops behind the bike. Neblina looks at Léo, then at the door. Tiziu listens for the sirens.
+
+- `5.10.01` NEBLINA: I thought you'd put it on the rocks. You know how to drive.
+- `5.10.02` TIZIU: Even parked the bike straight. Look at him.
+- `5.10.03` NEBLINA: Leave the key. Come up to the baile.
 
 ### 5.20 · O paredão
 

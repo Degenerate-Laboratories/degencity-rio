@@ -261,7 +261,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     const leftArrow = Number(keys.has("ArrowLeft")), rightArrow = Number(keys.has("ArrowRight"));
     const horizontal = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
     if(boat){
-      boat.drive({throttle:Number(forward)-Number(reverse),steer:Math.max(-1,Math.min(1,horizontal+rightArrow-leftArrow))},step);
+      boat.drive({throttle:Number(forward)-Number(reverse),steer:Math.max(-1,Math.min(1,horizontal+rightArrow-leftArrow)),
+        boost:keys.has("ShiftLeft")||keys.has("ShiftRight")},step);
     }else if (driving) {
       const steer = Math.max(-1, Math.min(1, horizontal + rightArrow - leftArrow));
       let throttle = +forward, brake = +reverse;

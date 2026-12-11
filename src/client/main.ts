@@ -27,7 +27,7 @@ import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
 import {G5} from "../campaign/gang-boat";
-import {departure} from "../campaign/gang-boat-places";
+import {departure,TRANSFER} from "../campaign/gang-boat-places";
 import {plumaKerb} from "../campaign/gang-places";
 import {clinicExit} from "../campaign/gang-clinic";
 import {gateBell,siteDistance} from "../world/coruja-site";
@@ -324,9 +324,10 @@ function showArrival(){
   stopArrival=close;
   void tile.finally(()=>{if(stopArrival===close)close();});
 }
+let marinePursuit=false,marineScreened=false;
 function relocate(at:Place,yaw=dawn.yaw,bike=fleet?.bike??save.campaign?.bikePlace){
   const gangStep=save.campaign?.track==="gang"?save.campaign.steps.gang:undefined;
-  const gangAtSea=gangStep!==undefined&&(at===departure||gangStep>=G5.ride&&gangStep<=G5.tarp);
+  const gangAtSea=gangStep!==undefined&&(at===departure||gangStep>=G5.ride&&gangStep<=G5.escape);
   const foot={...at,yaw},car=gangAtSea?plumaKerb:
     Math.hypot(at.x-home.x,at.z-home.z)<15?homeCar:{x:at.x+22,z:at.z+18,yaw};
   storyWorld().moveTo(foot,car);parkBike(bike);showArrival();
@@ -394,6 +395,8 @@ function beginMissions(resuming=false){
     get swim(){return controller.swim;},
     swell:()=>ocean?.waterHeight??0,
     helm:boat=>controller.helm(boat),
+    marinePursuit:(active,screened=false)=>{marinePursuit=active;marineScreened=screened;},
+    boatObstacles:()=>harbour?.obstacles??[],
     surfMeters:(spotted,hull)=>hudView.surf(controller.swim.underwater?controller.swim.breath/12*100:undefined,spotted,hull),
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
     seat:at=>{controller.seat(at);if(gun)gun.lowered=!!at;},
@@ -560,11 +563,11 @@ function hud(time: number) {
   el("aim").hidden = driving || !!missions?.sightseeing || !gun?.firearm;
   el("cash").hidden = !!story?.quiet;
   const boat=controller.boat,car=boat?undefined:cityCar?.city.car;
-  hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:0,driving?(boat?"Peixe’s skiff":car?.spec.name??""):"");
+  hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:boat?.boost??0,driving?(boat?.name??car?.spec.name??""):"");
   const held=gun?.weapons()[gun.held];
   hudView.weapon(!driving&&held?held:undefined);
   hudView.clock(lighting.clock.hour,lighting.clock.weather);
-  if(heat)hudView.heat(heat.stars,heat.searching);
+  if(heat)hudView.heat(heat.stars,heat.searching||marineScreened);
   // Responders flash red and blue on the radar; the helicopter is a larger white dot.
   cellRadar.length=0;
   const flash=Math.floor(time/300)%2;
@@ -926,7 +929,10 @@ function frame(time: number) {
       player.root.rotateY(Math.PI);
     }else if(controller.boat){
       const {x,y,z,yaw}=controller.boat;
-      player.root.position.set(x,y+.65,z);player.root.rotation.set(0,Math.PI-yaw,0);
+      player.pose="seat";
+      const seat=controller.boat.passenger?-.57:.57;
+      player.root.position.set(x+Math.cos(yaw)*seat-Math.sin(yaw)*1.1,y+1.02,z+Math.sin(yaw)*seat+Math.cos(yaw)*1.1);
+      player.root.rotation.set(-controller.boat.pitch,Math.PI-yaw,controller.boat.roll,"YXZ");
     }else if(swim.swimming&&!down){
       const moving=swim.speed>.13,pose=moving||swim.underwater?"swim":"tread";
       const water=ocean?.waterHeight??0,depth=Math.max(0,water+.16-swim.eye);
@@ -966,16 +972,16 @@ function frame(time: number) {
   track(x,z);
   const camE=camera.matrixWorld.elements,camL=Math.hypot(camE[8],camE[10])||1,focusSpeed=(focus as {speedKmh?:number}).speedKmh??0;
   speedRush?.update(focusSpeed);
-  details.update(dt);publicWalkers.update(dt,x,z,-camE[8]/camL,-camE[10]/camL,focusSpeed);beachPeople.update(dt,x,z,ocean.waterHeight,ocean.swimmerHeight);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
+  details.update(dt,save.campaign?.track==="gang"&&save.campaign.steps.gang===G5.transfer&&save.campaign.steps.gangEscape===TRANSFER.street);publicWalkers.update(dt,x,z,-camE[8]/camL,-camE[10]/camL,focusSpeed);beachPeople.update(dt,x,z,ocean.waterHeight,ocean.swimmerHeight);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);missions?.roadUsers(roadUsers);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
     if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,!onFoot&&!!fleet?.current.personal,groundHeightAt);
     const inCar=controller.state.mode==="drive";
     const chest=inCar?{x,y:controller.boat?controller.boat.y+1:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
-    if(!castHolding&&!story?.quiet&&!missions?.ridingCableLine&&!missions?.filming)heat?.update(dt,chest,speed,inCar,inCar&&!controller.boat&&(!!fleet?.current.skin&&!fleet.current.personal));
+    if(!marinePursuit&&!castHolding&&!story?.quiet&&!missions?.ridingCableLine&&!missions?.filming)heat?.update(dt,chest,speed,inCar,inCar&&!controller.boat&&(!!fleet?.current.skin&&!fleet.current.personal));
     if(heat&&chopper&&!castHolding&&!story?.quiet&&!missions?.ridingCableLine){
-      chopper.update(dt,chest,heat.stars,speed,inCar,lighting.clock.night);
+      chopper.update(dt,chest,heat.stars,speed,inCar,lighting.clock.night,marinePursuit?{screened:marineScreened}:undefined);
       if(chopper.spotted)heat.spot();
       if(chopper.firing&&chopper.position)citySound.gatling(chopper.position,14);
     }

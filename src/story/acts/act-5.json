@@ -599,7 +599,7 @@
           "kind": "line",
           "id": "5.08.02",
           "speaker": "BRUNA",
-          "text": "Look at the little boat, Sorriso!"
+          "text": "Look at that speedboat, Sorriso!"
         },
         {
           "kind": "line",
@@ -629,9 +629,9 @@
     },
     {
       "id": "5.09",
-      "title": "Blue boats",
+      "title": "Around the Forte",
       "mode": "PLAY",
-      "slug": "EXT. COPACABANA BAY · AFTERNOON",
+      "slug": "EXT. COPACABANA BAY AND MARINA DA GLÓRIA · AFTERNOON",
       "rows": [
         {
           "kind": "line",
@@ -649,7 +649,7 @@
           "kind": "line",
           "id": "5.09.03",
           "speaker": "NEBLINA",
-          "text": "Into the blue boats."
+          "text": "Glória. Take the berth by the ramp."
         },
         {
           "kind": "line",
@@ -660,14 +660,14 @@
         {
           "kind": "line",
           "id": "5.09.05",
-          "speaker": "PEIXE",
-          "text": "You scratched her."
+          "speaker": "NEBLINA",
+          "text": "There. He lost us in the smoke."
         },
         {
           "kind": "line",
           "id": "5.09.06",
           "speaker": "NEBLINA",
-          "text": "You drive boats?"
+          "text": "Ever driven one of these?"
         },
         {
           "kind": "line",
@@ -685,7 +685,34 @@
           "kind": "line",
           "id": "5.09.09",
           "speaker": "PEIXE",
-          "text": "One more blue boat."
+          "channel": "RADIO",
+          "text": "Keys are in the bike. Garage past the access road."
+        }
+      ]
+    },
+    {
+      "id": "5.10",
+      "title": "A oficina",
+      "mode": "STORY",
+      "slug": "INT. MARINA DA GLÓRIA SERVICE GARAGE · AFTERNOON",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.10.01",
+          "speaker": "NEBLINA",
+          "text": "I thought you'd put it on the rocks. You know how to drive."
+        },
+        {
+          "kind": "line",
+          "id": "5.10.02",
+          "speaker": "TIZIU",
+          "text": "Even parked the bike straight. Look at him."
+        },
+        {
+          "kind": "line",
+          "id": "5.10.03",
+          "speaker": "NEBLINA",
+          "text": "Leave the key. Come up to the baile."
         }
       ]
     },

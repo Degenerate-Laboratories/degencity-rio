@@ -9,7 +9,7 @@
 // window, where Léo shoots Fabinho after the hand → the table after and the close (5.05–5.06) → Neblina down the back
 // route → a reload at step 9. Then the gang:bucket jump scripts all five outcomes from a fresh page each: shoot at
 // +1 s (kill first), shoot at −0.5 s (early), F at +2 s (the bullet), nothing (miss), shoot Tiziu (wrong man).
-// S4 (G5) runs from the regular back gate through the surf, waterborne shot, drive and tarp. Fresh checkpoint
+// S4 (G5) runs from the regular back gate through the surf, waterborne shot, Forte chase, marina and garage. Fresh checkpoint
 // runs verify the spotted branch and the road retry. Keyboard drives and swims; target coordinates aim the test round.
 import assert from "node:assert/strict";
 import {mkdirSync} from "node:fs";
@@ -17,7 +17,10 @@ import {join} from "node:path";
 import {chromium} from "@playwright/test";
 
 const args=process.argv.slice(2);
-const [base="http://127.0.0.1:4440",out=args.includes("--kill")?"artifacts/gang-check/kill":"artifacts/gang-check"]=args.filter(arg=>!arg.startsWith("--"));
+const [address="http://127.0.0.1:4440",out=args.includes("--kill")?"artifacts/gang-check/kill":"artifacts/gang-check"]=args.filter(arg=>!arg.startsWith("--"));
+const startUrl=new URL(address);
+if(args.includes("--gl")||args.includes("--g5-offline"))startUrl.searchParams.set("renderer","webgl2");
+const base=startUrl.href;
 mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 const errors=[];
@@ -91,27 +94,83 @@ try{
     await page.keyboard.press("f");
     await boatPhase(13);
   }
-  async function driveTo(at,radius){
-    let turn="";
-    await page.keyboard.down("w");
+  async function driveTo(at,radius,{until={},bike=false,limit=65}={}){
+    const pressed=new Set();
+    const stop=async()=>{for(const key of pressed)await page.keyboard.up(key);};
+    const began=Date.now();
     try{
-      for(let tick=0;tick<360;tick++){
-        const me=await helmState();
-        if((await steps()).gang===14||Math.hypot(me.x-at.x,me.z-at.z)<radius)return;
+      while(Date.now()-began<55000){
+        const {me,stage}=await page.evaluate(()=>({me:{...window.__controller.state},stage:{...window.__campaign.ctx.state.steps}}));
+        if(Object.keys(until).length&&Object.entries(until).every(([key,value])=>stage[key]===value))return;
+        const distance=Math.hypot(me.x-at.x,me.z-at.z);
+        if(distance<radius)return;
         const wanted=Math.atan2(at.x-me.x,me.z-at.z)-me.heading;
-        const delta=Math.atan2(Math.sin(wanted),Math.cos(wanted)),next=delta>.11?"d":delta<-.11?"a":"";
-        if(next!==turn){
-          if(turn)await page.keyboard.up(turn);
-          if(next)await page.keyboard.down(next);
-          turn=next;
-        }
-        await page.waitForTimeout(100);
+        const delta=Math.atan2(Math.sin(wanted),Math.cos(wanted));
+        const deadband=bike?.075:.13,brake=bike&&(me.speedKmh>limit||Math.abs(delta)>.43&&me.speedKmh>17);
+        const keys=[brake?"s":"w",delta>deadband?"d":delta< -deadband?"a":""].filter(Boolean);
+        for(const key of pressed)if(!keys.includes(key)){await page.keyboard.up(key);pressed.delete(key);}
+        for(const key of keys)if(!pressed.has(key)){await page.keyboard.down(key);pressed.add(key);}
+        await page.waitForTimeout(bike?65:85);
       }
-      assert.fail("Boat never reached "+JSON.stringify(at));
-    }finally{
-      if(turn)await page.keyboard.up(turn);
-      await page.keyboard.up("w");
+      assert.fail("Vehicle never reached "+JSON.stringify(at)+" from "+JSON.stringify(await helmState()));
+    }finally{await stop();}
+  }
+  const transferBeat=beat=>page.waitForFunction(beat=>window.__campaign.gangInspect().garageBeat===beat,beat,{timeout:20000});
+  async function checkGetaway(reloadAtQuay=false){
+    const route=await page.evaluate(async()=>{
+      const {seaCourse,harbourChannel,marinaMoor,marinaBike,streetCourse,garageMouth,garageInside}=await import("/src/campaign/gang-boat-places.ts");
+      return {seaCourse,harbourChannel,marinaMoor,marinaBike,streetCourse,garageMouth,garageInside};
+    });
+    const began=Date.now();
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),3);
+    assert.equal((await boatView()).launches,2);
+    await page.keyboard.press("f");
+    await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.screen>0);
+    await shot("g5-escape-start");
+    for(const [i,at] of route.seaCourse.entries()){
+      await driveTo(at,i===2?10:at.radius-4,{until:{gang:14}});
+      if(i===1)await shot("g5-patrol-pass");
     }
+    await boatPhase(14);
+    await transferBeat(0);
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0,"Forte breaks pursuit before the marina");
+    for(const at of route.harbourChannel)await driveTo(at,at.radius-2);
+    await driveTo(route.marinaMoor,7);
+    await page.waitForFunction(()=>Math.abs(window.__controller.boat?.speed??0)<7);
+    await page.keyboard.press("f");
+    await transferBeat(1);
+    await shot("g5-mooring");
+    if(reloadAtQuay){
+      await page.reload();await play();await transferBeat(1);
+      assert.equal(await page.evaluate(()=>!!window.__controller.boat),false,"quay reload keeps the mooring");
+    }
+    const bike=route.marinaBike;
+    // Face the waiting bike from the actual disembark point, then walk and mount it.
+    const at=await helmState(),yaw=Math.atan2(bike.x-at.x,at.z-bike.z);
+    await page.evaluate(yaw=>{const {ctx}=window.__campaign;ctx.travel({...ctx.player,name:"Marina da Glória · quay"},yaw,ctx.state.bikePlace);},yaw);
+    await page.locator("#view").focus();
+    await page.keyboard.down("w");
+    try{await page.waitForFunction(()=>window.__controller.state.canEnter,undefined,{timeout:15000});}
+    finally{await page.keyboard.up("w");}
+    await page.keyboard.press("e");
+    await transferBeat(2);
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.ridingBike()),true);
+    assert.ok(await page.evaluate(()=>window.__campaign.ctx.stars())>=2);
+    for(const at of route.streetCourse)await driveTo(at,at.radius-5,{bike:true});
+    await page.waitForFunction(()=>window.__heat.unitList.some(unit=>unit.type==="viatura"),undefined,{timeout:12000});
+    await shot("g5-street-pursuit");
+    await driveTo(route.garageMouth,3,{bike:true,limit:26});
+    await driveTo(route.garageInside,2,{bike:true,limit:18,until:{gangEscape:3}});
+    await transferBeat(3);
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0);
+    await page.waitForFunction(()=>window.__story?.scene==="5.10",undefined,{timeout:30000});
+    await shot("g5-garage");
+    // Let the three recorded lines and the story director's hand-off run.
+    await boatPhase(15);
+    const arrival=await helmState();
+    assert.ok(Math.hypot(arrival.x+945,arrival.z-5397)<100,"back at the Casa do Neblina path");
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0);
+    console.log("G5 · Forte, marina, motorcycle and garage",((Date.now()-began)/1000).toFixed(1),"s wall time");
   }
   async function openBoatCheckpoint(id){
     await page.goto(base);
@@ -303,7 +362,57 @@ try{
     console.log("G9 ·",title,"·",ending,"· clock",stopped);
   }
 
-  if(args.includes("--s6")){
+  if(args.includes("--g5-offline")){
+    // Serve the production build. A Test start and every recording must survive an offline reload.
+    await page.goto(base);
+    await page.locator('#view[data-ready="true"]').waitFor();
+    await page.locator("#play").click();
+    await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:240000});
+    await page.keyboard.press("Slash");await page.keyboard.press("x");
+    const code=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
+    await code.fill("playtest");
+    await Promise.all([page.waitForEvent("domcontentloaded"),code.press("Enter")]);
+    await play();
+    await page.locator("#map-button").click();await page.locator("#game-tab").click();await page.locator("#load-game").click();
+    await page.getByRole("button",{name:"Neblina · inside the garage",exact:true}).click();
+    await transferBeat(3);
+    await page.context().setOffline(true);
+    const navigation=await page.reload();
+    assert(navigation?.fromServiceWorker(),"production reload used the installed offline worker");
+    await play();
+    await page.waitForFunction(()=>window.__story?.scene==="5.10");
+    const localLines=await page.evaluate(async()=>{
+      const ids=["5.08.02","5.09.03","5.09.05","5.09.06","5.09.09","5.10.01","5.10.02","5.10.03"];
+      return (await Promise.all(ids.map(async id=>{
+        const voice=await fetch("./sound/story/"+id+".ogg");
+        return voice.ok&&(await voice.arrayBuffer()).byteLength>2000;
+      }))).every(Boolean);
+    });
+    assert(localLines,"G5 recordings are available while disconnected");
+    await boatPhase(15);
+    assert.equal(await page.locator("#view").getAttribute("data-renderer"),"WebGL 2");
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0);
+    assert.deepEqual(errors,[]);
+    console.log("G5 installed game check ok · WebGL 2, offline garage reload, local recordings and G6");
+  }else if(args.includes("--g5")){
+    await openBoatCheckpoint("gang:escape");
+    await page.waitForFunction(()=>window.__controller.boat&&window.__campaign.ctx.stars()===3);
+    await page.reload();await play();
+    await page.waitForFunction(()=>window.__controller.boat&&window.__campaign.ctx.stars()===3);
+    assert.ok((await boatView()).hull>=95);
+    await checkGetaway(true);
+    if(args.includes("--gl"))assert.equal(await page.locator("#view").getAttribute("data-renderer"),"WebGL 2");
+    await openBoatCheckpoint("gang:harbour");await transferBeat(0);
+    await page.waitForFunction(()=>window.__controller.boat&&window.__campaign.ctx.stars()===0);
+    await openBoatCheckpoint("gang:motorcycle");await transferBeat(1);
+    await openBoatCheckpoint("gang:garage");
+    await page.waitForFunction(()=>window.__story?.scene==="5.10");
+    await page.reload();await play();
+    await page.waitForFunction(()=>window.__story?.scene==="5.10");
+    await boatPhase(15);
+    assert.deepEqual(errors,[],"page errors");
+    console.log("G5 chase and checkpoint check ok");
+  }else if(args.includes("--s6")){
     await openBoatCheckpoint("gang:assault");
     await page.waitForFunction(()=>{
       const {ctx}=window.__campaign;
@@ -457,22 +566,7 @@ try{
   await shootRat();
   await shot("g5-sorriso-down");
   await swimToBoat();
-  assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),3);
-  assert.equal((await boatView()).launches,2);
-  const began=Date.now();
-  await shot("g5-escape-start");
-  await driveTo({x:-970,z:7360},24);
-  assert.ok((await boatView()).hull>40,"a direct escape retains a usable hull");
-  await shot("g5-patrol-pass");
-  await driveTo({x:-995,z:7480},6);
-  await driveTo({x:-1043,z:7480},9);
-  await boatPhase(14);
-  await shot("g5-tarp");
-  await page.waitForFunction(()=>window.__campaign.objective().radius>0);
-  await page.keyboard.press("f");
-  await boatPhase(15);
-  assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0);
-  console.log("G5 · boat escape",((Date.now()-began)/1000).toFixed(1),"s wall time");
+  await checkGetaway();
   // G6 starts at the compound with G4's wounds and ally outcome preserved.
   assert.ok(await clock()>=648,"sundown");
   await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},Math.PI);});

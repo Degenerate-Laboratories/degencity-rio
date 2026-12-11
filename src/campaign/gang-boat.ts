@@ -3,51 +3,54 @@ import {CastPerson} from "../client/cast-person";
 import {swimDuration,swimRate} from "../client/swimming";
 import {beachWaterline,isBeach} from "../world/beach-ground";
 import type {TrafficPose} from "../world/traffic-fleet";
+import {harbourDeck} from "../world/marina-harbour";
+import {boatPoint} from "../world/boat-motion";
+import {garageLocal,marinaGarage} from "../world/marina-garage-plan";
 import {createBoat,steerBoat} from "../world/boat";
 import {region} from "../world/regional";
 import {holdInHand} from "../story/stage/bucket";
-import {casaGate,casaWalk} from "./gang-places";
+import {casaGate,casaWalk,quadraKerb} from "./gang-places";
 import {CLOCK,G6} from "./gang-baile";
-import {approach,colony,departure,landing,offshore,patrolFlank,patrolGrace,patrolSpawns,patrolVolleyDamage,patrolVolleyInterval,sand,surf,surfaceExposure} from "./gang-boat-places";
+import {
+  approach,boostTop,charterBlocksBoat,departure,fishingBoats,gap,garageInside,garageMouth,harbourChannel,harbourStart,heading,
+  marinaBike,marinaFoot,marinaMoor,offshore,patrolGrace,patrolInput,patrolSpawns,patrolVolleyDamage,
+  patrolVolleyInterval,pointMasks,ramp,sand,seaCourse,signalSide,speedboatTop,streetCourse,surf,surfaceExposure,TRANSFER,
+} from "./gang-boat-places";
 import {logDecision} from "./save";
 import type {CampaignContext,Place} from "./types";
 
-export const G5={ride:10,surf:11,return:12,escape:13,tarp:14} as const;
-const gap=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
-const heading=(from:{x:number;z:number},to:{x:number;z:number})=>Math.atan2(to.x-from.x,from.z-to.z);
+export const G5={ride:10,surf:11,return:12,escape:13,transfer:14} as const;
 const step=(c:CampaignContext)=>c.state.steps.gang??0;
+const transfer=(c:CampaignContext)=>c.state.steps.gangEscape??TRANSFER.harbour;
 type Boat=ReturnType<typeof createBoat>;
-type Cast={rat:CastPerson;bruna:CastPerson;girls:CastPerson[];neblina:CastPerson;peixe:CastPerson;minders:CastPerson[];fishers:CastPerson[]};
+type Cast={rat:CastPerson;bruna:CastPerson;girls:CastPerson[];neblina:CastPerson;peixe:CastPerson;minders:CastPerson[]};
 const still={throttle:0,steer:0};
 const road={x:-1008,z:7052};
 const defender={x:-1013,z:7055};
-const coverAt={...colony,x:-1043};
-const tarpFoot={...coverAt,x:coverAt.x-4};
 const [pathX,pathZ]=casaWalk[casaWalk.length-2];
-const gangArrival={...casaGate,x:pathX,z:pathZ};
-const helmsman={x:-906,z:7040};
+export const gangBaileArrival={...casaGate,x:pathX,z:pathZ,yaw:heading(casaGate,{x:pathX,z:pathZ})};
 const escapeDialogue=[
-  {at:2,id:"5.09.06",neblina:true},
+  {at:1,id:"5.09.06",neblina:true},
   {at:3,id:"5.09.07"},
   {at:4,id:"5.09.01",neblina:true},
-  {at:8,id:"5.09.02",neblina:true},
-  {at:12,id:"5.09.08",neblina:true},
-  {at:17,id:"5.09.03",neblina:true},
+  {at:10,id:"5.09.02",neblina:true},
+  {at:15,id:"5.09.08",neblina:true},
 ];
-
 
 export function createGangBoat(){
   let owner:CampaignContext|undefined,boat:Boat|undefined,cast:Cast|undefined;
   let launches:Boat[]=[],props:Boat[]=[],set:T.Group|undefined;
-  let cap:T.Group|undefined,tarp:T.Mesh|undefined,sedan:TrafficPose|undefined;
+  let cap:T.Group|undefined,sedan:TrafficPose|undefined;
   let attached=false,attempt=0,spotted=0,submerged=0,signal=0,bolting=false,shot=0,hull=100,leg=0;
   let nextFire=0,escapeTime=0,boarding=false,rideHold=0,lineAt=0;
   let bag:T.Mesh<T.BoxGeometry,T.MeshStandardMaterial>|undefined;
-  let beachLineAt=0,escapeLineAt=0,escapeLine=0,capLift=0,tarpTime=0;
-  let tarpRemark=false;
+  let beachLineAt=0,escapeLineAt=0,escapeLine=0,capLift=0;
+  let seaLeg=0,harbourLeg=0,streetLeg=0,screen=0,coverTime=0,boost=2,jump=0,hitAt=0,garageAt=0;
+  let flareUsed=false,jumped=false,garageScene=false,flare:T.Group|undefined;
 
-  function coast(c:CampaignContext){
-    return {water:(x:number,z:number)=>region.isOcean(x,z),sand:isBeach,ground:(x:number,z:number)=>c.ground(x,z)};
+  function coast(c:CampaignContext,berth=false){
+    const water=(x:number,z:number)=>region.isOcean(x,z)&&(!berth||harbourDeck(x,z)===undefined&&!charterBlocksBoat(x,z));
+    return {water,sand:isBeach,ground:(x:number,z:number)=>c.ground(x,z)};
   }
   function say(c:CampaignContext,id:string,person?:CastPerson){return c.sayLine?.(id,person)??0;}
   function place(c:CampaignContext,p:CastPerson,x:number,z:number){
@@ -60,7 +63,7 @@ export function createGangBoat(){
   function clean(){
     if(!owner)return;
     if(attached)owner.helm?.();
-    owner.surfMeters?.();attached=false;
+    owner.surfMeters?.();owner.marinePursuit?.(false);attached=false;
     boat?.dispose();boat=undefined;
     for(const launch of launches.splice(0))launch.dispose();
     for(const extra of props.splice(0))extra.dispose();
@@ -69,34 +72,56 @@ export function createGangBoat(){
       bag.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose();}});
       bag=undefined;
     }
-    if(cast){for(const p of [cast.rat,cast.bruna,...cast.girls,cast.neblina,cast.peixe,...cast.minders,...cast.fishers])p.dispose();cast=undefined;}
-    set?.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();o.material.dispose();}});
+    if(cast){for(const p of [cast.rat,cast.bruna,...cast.girls,cast.neblina,cast.peixe,...cast.minders])p.dispose();cast=undefined;}
+    set?.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Line){o.geometry.dispose();o.material.dispose();}});
     if(sedan&&owner.roadVehicles){
       const i=owner.roadVehicles.indexOf(sedan);
       if(i>=0)owner.roadVehicles.splice(i,1);
     }
-    set?.removeFromParent();set=undefined;owner=undefined;cap=undefined;tarp=undefined;sedan=undefined;
+    set?.removeFromParent();set=undefined;owner=undefined;cap=undefined;sedan=undefined;flare=undefined;
   }
   const capHead=new T.Vector3(),capHand=new T.Vector3(),handoffPoint=new T.Vector3();
   const diveOrigin={x:0,z:0,yaw:0};
-  function attach(c:CampaignContext,driven:boolean){
+  function attach(c:CampaignContext,driven:boolean,harbour=false){
     attached=true;
-    c.helm?.({pose:boat!.pose,drive(input,dt){
-      if(driven){boat?.update(input,dt,c.swell?.()??0,24,launches.map(launch=>launch.pose));return;}
-      if(!boat)return;
+    const helm=boat!;
+    helm.pose.passenger=!driven;
+    const others=harbour?c.boatObstacles?.()??[]:[...launches,...props].map(other=>other.pose);
+    c.helm?.({pose:helm.pose,drive(input,dt){
+      if(driven){
+        const burning=!harbour&&input.boost&&input.throttle>0&&boost>0;
+        if(burning)boost=Math.max(0,boost-dt);
+        helm.pose.boost=harbour?0:boost/4;
+        if(!harbour&&!jumped&&gap(helm.pose,ramp)<12&&helm.pose.speed>16){
+          jumped=true;jump=1.05;c.notice("Clean jump");
+        }
+        jump=Math.max(0,jump-dt);
+        const lift=2.6*Math.sin(Math.PI*jump/1.05);
+        const impact=helm.update(input,dt,c.swell?.()??0,harbour?19:burning?boostTop:speedboatTop,others,lift);
+        if(!harbour&&impact>4&&attempt>=hitAt){
+          hitAt=attempt+.75;hull-=Math.min(18,impact*.52);
+        }
+        return;
+      }
       const at=approach[leg];
-      const drive=boarding||attempt<rideHold?still:steerBoat(boat.pose,at);
-      boat.update(drive,dt,c.swell?.()??0,18);
-      if(!boarding&&gap(boat.pose,at)<8&&leg<approach.length-1)leg++;
+      const drive=boarding||attempt<rideHold?still:steerBoat(helm.pose,at);
+      helm.update(drive,dt,c.swell?.()??0,21);
+      if(!boarding&&gap(helm.pose,at)<8&&leg<approach.length-1)leg++;
     }});
   }
-  function spawn(c:CampaignContext,phase:number){
-    clean();owner=c;
+  function setup(c:CampaignContext){
+    clean();owner=c;set=new T.Group();c.scene.add(set);
     attempt=spotted=submerged=signal=shot=nextFire=escapeTime=leg=rideHold=lineAt=0;
-    bolting=boarding=false;hull=100;beachLineAt=escapeLineAt=escapeLine=capLift=tarpTime=0;tarpRemark=false;
-    const spawnAt=phase===G5.ride?departure:phase===G5.tarp?coverAt:offshore;
-    boat=createBoat(c.scene,{...spawnAt,yaw:phase===G5.ride?heading(departure,approach[0]):phase===G5.tarp?-Math.PI/2:heading(offshore,landing)},coast(c));
-    set=new T.Group();c.scene.add(set);
+
+    bolting=boarding=flareUsed=jumped=garageScene=false;
+    hull=100;boost=2;beachLineAt=escapeLineAt=escapeLine=capLift=0;
+    seaLeg=harbourLeg=streetLeg=screen=coverTime=jump=hitAt=garageAt=0;
+    return set;
+  }
+  function spawn(c:CampaignContext,phase:number){
+    const stage=setup(c);
+    const spawnAt=phase===G5.ride?departure:offshore;
+    boat=createBoat(c.scene,{...spawnAt,yaw:phase===G5.ride?heading(departure,approach[0]):heading(offshore,seaCourse[0])},coast(c));
     function person(id:string,seed:number,face=false){
       const p=new CastPerson(id,"campaign",c.scene,seed);
       p.forced=true;p.noDrop=true;p.face=face;
@@ -104,17 +129,11 @@ export function createGangBoat(){
     }
     cast={rat:person("faisca",661,true),bruna:person("passista-gold",662,true),
       girls:[person("bia",663,true),person("joana",664)],neblina:person("davi-19",665,true),peixe:person("gilvan-60",666,true),
-      minders:[person("city-office",667),person("rafa",668)],
-      fishers:[person("local-arpoador-uncle",671),person("local-biscoito",672)]};
+      minders:[person("city-office",667),person("rafa",668)]};
     cast.bruna.skin="bikini-arpoador";
     cast.girls[0].skin="bikini-copacabana";cast.girls[1].skin="bikini-leme";
     for(const p of [cast.bruna,...cast.girls])p.gesture="idle";
-    for(const [i,p] of cast.fishers.entries()){
-      place(c,p,coverAt.x-2-i*1.4,coverAt.z+2+i*1.6);
-      p.root.rotation.y=Math.PI;
-      p.root.visible=phase===G5.tarp;
-    }
-    bag=prop(set,[.19,.24,.045],0x78989a,[0,0,0]);
+    bag=prop(stage,[.19,.24,.045],0x78989a,[0,0,0]);
     bag.name="Zip bag";bag.visible=false;
     prop(bag,[.18,.019,.047],0x294c54,[0,.103,0]);
     holdInHand(cast.neblina,bag,[0,.035,.065]);
@@ -127,7 +146,7 @@ export function createGangBoat(){
         type:"sedan",taxi:false,paint:0x444e50,braking:false,signal:0,badge:0,driverTaken:true};
       c.roadVehicles.push(sedan);
     }
-    cap=new T.Group();set.add(cap);
+    cap=new T.Group();stage.add(cap);
     const crown=new T.Mesh(new T.SphereGeometry(.122,12,6,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:0xb8945a}));
     cap.add(crown);prop(cap,[.19,.015,.15],0xb8945a,[0,.012,.11]);
     place(c,cast.rat,sand.x,sand.z);
@@ -139,34 +158,40 @@ export function createGangBoat(){
     cast.rat.root.rotation.y=Math.PI/2;
     place(c,cast.bruna,sand.x-2,sand.z-1.9);
     for(const [i,p] of cast.girls.entries())place(c,p,sand.x-2,sand.z+1.8+i*1.6);
-    prop(set,[1.2,.025,2],0xd99e56,[sand.x,c.ground(sand.x,sand.z)+.015,sand.z]);
-    prop(set,[.08,.27,.08],0x284c36,[sand.x-.65,c.ground(sand.x-.65,sand.z)+.14,sand.z+.6]);
-    for(const z of [7470,7491]){
-      props.push(createBoat(c.scene,{x:colony.x-4,z,yaw:-1.3},coast(c)));
-    }
+    prop(stage,[1.2,.025,2],0xd99e56,[sand.x,c.ground(sand.x,sand.z)+.015,sand.z]);
+    prop(stage,[.08,.27,.08],0x284c36,[sand.x-.65,c.ground(sand.x-.65,sand.z)+.14,sand.z+.6]);
     if(phase===G5.escape){
-      for(const at of patrolSpawns)launch(c,at.x,at.z);
-    }else if(phase===G5.tarp)cover();
-  }
-  function launch(c:CampaignContext,x:number,z:number){
-    launches.push(createBoat(c.scene,{x,z,yaw:heading({x,z},offshore)},coast(c),true));
-  }
-  function cover(){
-    // Cross sections drape over the skiff's benches and narrow over its bow.
-    const ribs=[[-3.65,.67,.75],[-2.1,1.31,1.07],[0,1.34,1.04],[1.9,1.24,1.09],[3.67,.27,.68]];
-    const vertices:number[]=[],indices:number[]=[];
-    for(const [z,width,height] of ribs)for(const cross of [-1,-.67,0,.67,1]){
-      vertices.push(cross*width,height-(Math.abs(cross)===1?.57:.06*Math.abs(cross)),z);
+      for(const at of patrolSpawns)launches.push(createBoat(c.scene,{...at,yaw:heading(at,offshore)},coast(c),"launch"));
+      for(const at of fishingBoats)props.push(createBoat(c.scene,at,coast(c),"fishing"));
+      const orange=0xff7938;
+      for(const index of [0,1,2,3,4,5,6]){
+        const mark=seaCourse[index],yaw=heading(index?seaCourse[index-1]:offshore,mark);
+        for(const side of [-1,1]){
+          const at=boatPoint({...mark,yaw},side*(index===1?8:10),0);
+          const buoy=prop(stage,[.85,.43,.85],index===6?0x63c597:orange,[at.x,.13,at.z]);
+          prop(buoy,[.13,.78,.13],0xf4dfb6,[0,.56,0]);
+        }
+      }
+      const yaw=heading(seaCourse[1],ramp);
+      const float=new T.Group();
+      float.position.set(ramp.x,-.11,ramp.z);float.rotation.y=Math.PI-yaw;stage.add(float);
+      prop(float,[8,.28,7.8],0x304042,[0,0,0]);
+      const deck=prop(float,[7.8,.24,7.6],0x63574b,[0,.55,0]);
+      deck.rotation.x=-.12;
+      for(const x of [-3.55,3.55])prop(deck,[.30,.06,7.5],0xffad43,[x,.15,0]);
     }
-    for(let row=0;row<ribs.length-1;row++)for(let column=0;column<4;column++){
-      const a=row*5+column;indices.push(a,a+5,a+1,a+1,a+5,a+6);
+  }
+  function smoke(c:CampaignContext){
+    if(flareUsed||!boat||step(c)!==G5.escape)return;
+    flareUsed=true;screen=7;
+    flare=new T.Group();flare.position.set(boat.pose.x,.6,boat.pose.z);set!.add(flare);
+    for(let i=0;i<12;i++){
+      const dust=new T.Mesh(new T.SphereGeometry(1,8,6),new T.MeshBasicMaterial({color:0xc7d8d5,transparent:true,depthWrite:false,opacity:.36}));
+      dust.position.set(Math.sin(i*2.4)*i*.55,i*.25,Math.cos(i*2.4)*i*.55);dust.scale.setScalar(.55+i*.15);
+      flare.add(dust);
     }
-    const geometry=new T.BufferGeometry();
-    geometry.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
-    geometry.setIndex(indices);geometry.computeVertexNormals();
-    tarp=new T.Mesh(geometry,new T.MeshStandardMaterial({color:0x354d39,roughness:.98,side:T.DoubleSide}));
-    tarp.position.copy(boat!.group.position);tarp.rotation.copy(boat!.group.rotation);set!.add(tarp);
-    cast!.peixe.pose="sit";cast!.peixe.gesture=undefined;
+    c.notice("Smoke out · searchlight lost");
+    escapeLineAt=escapeTime+say(c,"5.09.05",cast?.neblina)+.15;
   }
   function change(c:CampaignContext,phase:number){c.state.steps.gang=phase;c.save();}
   function reachSurf(c:CampaignContext,fresh:boolean){
@@ -187,11 +212,10 @@ export function createGangBoat(){
   function escape(c:CampaignContext,first=false){
     spawn(c,G5.escape);
     c.recoverAtClinic?.();c.clearHeat?.();
-    c.travel(helmsmanPlace(),heading(offshore,landing),c.state.bikePlace);
-    attach(c,true);c.wanted?.(3);change(c,G5.escape);
+    c.travel(offshore,heading(offshore,seaCourse[0]),c.state.bikePlace);
+    attach(c,true);c.marinePursuit?.(true);c.wanted?.(3);change(c,G5.escape);
     escapeLineAt=first?say(c,"5.09.04",cast?.peixe)+.15:0;
   }
-  function helmsmanPlace(){return {...helmsman,name:offshore.name};}
   function dressBoat(c:CampaignContext,phase:number){
     if(!boat||!cast)return;
     const p=boat.pose,along={x:Math.sin(p.yaw),z:-Math.cos(p.yaw)};
@@ -200,6 +224,11 @@ export function createGangBoat(){
     cast.neblina.root.rotation.y=phase>=G5.escape?Math.PI-p.yaw:-p.yaw;
     cast.peixe.root.position.set(p.x-along.x*2.65,p.y+.71,p.z-along.z*2.65);
     cast.peixe.root.rotation.y=Math.PI-p.yaw;
+    if(phase===G5.ride){
+      const helm=boatPoint(p,.57,-1.1);
+      cast.peixe.root.position.set(helm.x,p.y+1.02,helm.z);
+      cast.peixe.pose="seat";
+    }
     if(phase===G5.ride&&bag){
       bag.visible=attempt>=lineAt&&attempt<rideHold;
       cast.neblina.gesture=bag.visible?"talk":undefined;
@@ -238,12 +267,6 @@ export function createGangBoat(){
           dive?pastRail:(pastRail-diveTime)*swimRate(pace));
       }
     }else if(phase===G5.escape)cast.peixe.root.visible=false;
-    if(phase===G5.tarp){
-      for(const fisher of cast.fishers)fisher.gesture=tarpTime<1.25&&lineAt?"handsUp":"idle";
-      place(c,cast.peixe,colony.x-1,colony.z+3);
-      cast.peixe.root.rotation.set(0,Math.PI/2,0);
-      place(c,cast.neblina,colony.x-4,colony.z-2);
-    }
   }
   function fireFrom(c:CampaignContext,from:{x:number;z:number},damage:number){
     c.incoming?.({...from,y:Math.max(.6,c.ground(from.x,from.z)+1.2)},
@@ -258,13 +281,80 @@ export function createGangBoat(){
     lineAt=say(c,"5.07.04",cast?.peixe)+.2;
     rideHold=lineAt+3.5;
   }
+  function setTransfer(c:CampaignContext,beat:number){
+    c.state.steps.gangEscape=beat;
+    change(c,G5.transfer);
+  }
+  function harbour(c:CampaignContext){
+    setup(c);c.clearHeat?.();
+    const yaw=heading(harbourStart,harbourChannel[0]);
+    boat=createBoat(c.scene,{...harbourStart,yaw},coast(c,true));
+    c.travel(harbourStart,yaw,c.state.bikePlace);
+    attach(c,true,true);
+    setTransfer(c,TRANSFER.harbour);
+  }
+  function quay(c:CampaignContext,arrived=false){
+    setup(c);c.clearHeat?.();
+    const yaw=heading(marinaMoor,{x:marinaMoor.x-2,z:marinaMoor.z-4});
+    boat=createBoat(c.scene,{...marinaMoor,yaw},coast(c,true));
+    boat.update(still,0,c.swell?.()??0);
+    const cleat=boatPoint(boat.pose,-1.1,-2.2);
+    const line=new T.Line(new T.BufferGeometry().setFromPoints([
+      new T.Vector3(cleat.x,.75,cleat.z),new T.Vector3(marinaFoot.x,1.52,marinaFoot.z),
+    ]),new T.LineBasicMaterial({color:0x8b8069}));
+    set!.add(line);
+    c.travel(marinaFoot,marinaFoot.yaw,marinaBike);
+    setTransfer(c,TRANSFER.quay);
+    if(arrived)say(c,"5.09.09");
+  }
   function finish(c:CampaignContext){
     c.clearHeat?.();clean();
     c.state.minutes=Math.max(c.state.minutes,CLOCK.golden-10);
-    (c.state.notes??={})["Neblina"]="Sorriso is dead. The boat is covered at Posto 6. Back up the Tabajaras for the paredão.";
-    logDecision(c.state,"gang:escape","Lost the patrols under the tarp at Posto 6");
-    c.travel(gangArrival,heading(casaGate,gangArrival),c.state.bikePlace);
+    (c.state.notes??={})["Neblina"]="Sorriso is dead. Lost the police at the marina. Back up the Tabajaras for the paredão.";
+    logDecision(c.state,"gang:escape","Lost the launches at the Forte and the cars at the marina garage");
+    delete c.state.steps.gangEscape;
+    c.travel(gangBaileArrival,gangBaileArrival.yaw,quadraKerb);
     change(c,G6.golden);
+  }
+  function garage(c:CampaignContext){
+    setup(c);
+    c.clearHeat?.();
+    c.travel(garageInside,garageInside.yaw,{...garageInside,z:garageInside.z-1.4});
+    setTransfer(c,TRANSFER.garage);
+    const height=marinaGarage.y;
+    c.shot({...garageMouth,y:height+1.3},{x:marinaGarage.x,y:height+1.25,z:marinaGarage.z},1.25,undefined,true);
+    garageAt=1.25;
+  }
+  function street(c:CampaignContext){
+    quay(c);
+    setTransfer(c,TRANSFER.street);
+  }
+  function updateTransfer(c:CampaignContext,dt:number){
+    const beat=transfer(c);
+    attempt+=dt;
+    if(beat===TRANSFER.harbour){
+      const at=harbourChannel[harbourLeg];
+      if(at&&boat&&gap(boat.pose,at)<at.radius)harbourLeg++;
+    }else if(beat===TRANSFER.quay&&c.ridingBike?.()){
+      setTransfer(c,TRANSFER.street);c.wanted?.(2);
+    }else if(beat===TRANSFER.street){
+      c.wanted?.(2);
+      const at=streetCourse[streetLeg];
+      if(at&&gap(c.player,at)<at.radius)streetLeg++;
+      const local=garageLocal(c.player.x,c.player.z);
+      if(c.ridingBike?.()&&Math.abs(local.x)<marinaGarage.doorWidth/2&&local.z>-2.8&&local.z<marinaGarage.d/2-1)garage(c);
+    }else if(beat===TRANSFER.garage&&!garageScene&&attempt>=garageAt){
+      garageScene=true;c.endShot?.();
+      if(c.story)c.story("5.10","5.10",()=>finish(c));
+      else finish(c);
+    }
+  }
+  function resumeTransfer(c:CampaignContext){
+    const beat=transfer(c);
+    if(beat===TRANSFER.garage)garage(c);
+    else if(beat===TRANSFER.street)street(c);
+    else if(beat===TRANSFER.quay)quay(c);
+    else harbour(c);
   }
   function resumeReturn(c:CampaignContext){
     spawn(c,G5.return);
@@ -274,9 +364,10 @@ export function createGangBoat(){
   }
   function down(c:CampaignContext){
     const phase=step(c);
-    if(phase<G5.surf||phase>G5.escape)return false;
+    if(phase<G5.surf||phase>G5.transfer)return false;
     c.recoverAtClinic?.();c.clearHeat?.();c.clearWounds?.();
-    if(phase===G5.escape){c.notice("Boat escape · try again");escape(c);}
+    if(phase===G5.transfer){c.notice("Marina getaway · try again");resumeTransfer(c);}
+    else if(phase===G5.escape){c.notice("Boat escape · try again");escape(c);}
     else if(phase===G5.return){c.notice("Back to the swim to Peixe");resumeReturn(c);}
     else {c.notice("Back to the breakers");reachSurf(c,true);}
     return true;
@@ -286,10 +377,6 @@ export function createGangBoat(){
     down,
     restart(c:CampaignContext){
       if(step(c)===G5.ride){go(c);return true;}
-      if(step(c)===G5.tarp){
-        spawn(c,G5.tarp);c.travel(tarpFoot,Math.PI/2,c.state.bikePlace);c.wanted?.(3);c.save();
-        return true;
-      }
       return down(c);
     },
     objective(c:CampaignContext){
@@ -302,20 +389,49 @@ export function createGangBoat(){
         case G5.surf:return signal||bolting?{...at(sand,bolting?"Sorriso is running · stop him before the road":"Bruna’s signal · surface and shoot Sorriso"),worldMarker:false}:
           at(surf,gap(c.player,surf)<18?"Wait below the surface · C to dive · Space to rise":"Swim to the breakers · C to dive · Space to rise");
         case G5.return:return at(boat?{...offshore,x:boat.pose.x,z:boat.pose.z}:offshore,"Swim back and take the helm",6,()=>escape(c,true));
-        case G5.escape:return at(gap(c.player,landing)<50?coverAt:landing,"Drive to the blue boats · Posto 6");
-        case G5.tarp:return at(coverAt,"Get under the tarp",lineAt?0:5,()=>finish(c));
+        case G5.escape:{
+          const target=seaCourse[Math.min(seaLeg,seaCourse.length-1)];
+          return at(target,seaLeg===seaCourse.length?"Stay behind the Forte · losing three stars":target.name);
+        }
+        case G5.transfer:{
+          switch(transfer(c)){
+            case TRANSFER.harbour:{
+              const mark=harbourChannel[harbourLeg];
+              if(mark)return at(mark,mark.name);
+              const fast=!!boat&&Math.abs(boat.pose.speed)>7;
+              return at(marinaMoor,fast?"Ease off · tie up at the quay":"Tie up at the quay",fast?0:11,()=>{
+                if(boat&&Math.abs(boat.pose.speed)<=7)quay(c,true);
+              });
+            }
+            case TRANSFER.quay:return at(marinaBike,"E · Get on Peixe’s motorcycle");
+            case TRANSFER.street:{
+              if(!c.ridingBike?.()){
+                const parked=c.state.bikePlace??marinaBike;
+                return at({...parked,name:marinaBike.name},"E · Get back on the motorcycle");
+              }
+              const local=garageLocal(c.player.x,c.player.z);
+              const mark=streetCourse[streetLeg]??(gap(c.player,garageMouth)>15&&local.z< -4?garageMouth:garageInside);
+              return at(mark,mark.name);
+            }
+          }
+        }
       }
+    },
+    actions(c:CampaignContext){
+      if(step(c)!==G5.escape||flareUsed)return [];
+      return [{at:{...c.player,name:"Smoke flare"},label:"Pop smoke · hide from the searchlight",radius:2,worldMarker:false,use:()=>smoke(c)}];
     },
     update(c:CampaignContext,dt:number){
       const phase=step(c);
-      if(phase<G5.ride||phase>G5.tarp){clean();return;}
+      if(phase<G5.ride||phase>G5.transfer){clean();return;}
       if(!owner){
         if(phase===G5.ride)go(c);
         if(phase===G5.surf)reachSurf(c,true);
         if(phase===G5.return)resumeReturn(c);
         if(phase===G5.escape)escape(c);
-        if(phase===G5.tarp){spawn(c,phase);c.travel(tarpFoot,Math.PI/2,c.state.bikePlace);c.wanted?.(3);}
+        if(phase===G5.transfer)resumeTransfer(c);
       }
+      if(phase===G5.transfer){updateTransfer(c,dt);return;}
       if(!cast||!boat)return;
       attempt+=dt;
       dressBoat(c,phase);
@@ -364,46 +480,41 @@ export function createGangBoat(){
         }
       }
       if(phase===G5.escape){
-        escapeTime+=dt;c.wanted?.(3);
+        escapeTime+=dt;
+        screen=Math.max(0,screen-dt);
+        if(flare){
+          flare.visible=screen>0;
+          flare.scale.setScalar(1+(7-screen)*.19);
+        }
+        const p=boat.pose,water=(x:number,z:number)=>region.isOcean(x,z);
+        const rounding=seaLeg>=4,masked=rounding&&pointMasks(signalSide,p,water);
+        c.marinePursuit?.(true,screen>0||masked);
+        if(!masked)c.wanted?.(3);
+        const target=seaCourse[seaLeg];
+        if(target&&gap(p,target)<target.radius){
+          if(seaLeg<3){boost=4;c.notice("Boost full · hold Shift");}
+          seaLeg++;
+        }
+        coverTime=seaLeg>=seaCourse.length&&masked?coverTime+dt:0;
+        if(coverTime>=2.3){
+          c.notice("Stars lost · Marina da Glória");
+          harbour(c);say(c,"5.09.03");return;
+        }
         const dialogue=escapeDialogue[escapeLine];
         if(dialogue&&escapeTime>=Math.max(escapeLineAt,dialogue.at)){
           escapeLineAt=escapeTime+say(c,dialogue.id,dialogue.neblina?cast.neblina:undefined)+.15;
           escapeLine++;
         }
         for(const [i,patrol] of launches.entries()){
-          const p=boat.pose,flank=patrolFlank(patrol.pose,p,i);
-          patrol.update(steerBoat(patrol.pose,flank.at),dt,c.swell?.()??0,flank.speed,[p,launches[1-i].pose]);
-          const damage=patrolVolleyDamage(gap(patrol.pose,p));
-          if(escapeTime>patrolGrace&&damage&&escapeTime>nextFire){
+          const drive=patrolInput(patrol.pose,p,i,rounding,water);
+          patrol.update(drive.input,dt,c.swell?.()??0,drive.speed,[p,launches[1-i].pose,...props.map(other=>other.pose)]);
+          const distance=gap(patrol.pose,p),damage=patrolVolleyDamage(distance);
+          if(!masked&&escapeTime>patrolGrace&&damage&&escapeTime>nextFire){
             nextFire=escapeTime+patrolVolleyInterval;
             fireFrom(c,patrol.pose,0);hull-=damage;
-            c.incoming?.({x:cast.neblina.root.position.x,y:p.y+1.6,z:cast.neblina.root.position.z},
-              {x:patrol.pose.x,y:patrol.pose.y+1.2,z:patrol.pose.z});
           }
         }
-        if(hull<=0){c.notice("Hull lost · back at the boat");escape(c);return;}
-        if(gap(boat.pose,coverAt)<10&&isBeach(boat.pose.x,boat.pose.z)){
-          c.helm?.();attached=false;
-          c.travel(tarpFoot,Math.PI/2,c.state.bikePlace);
-          for(const patrol of launches.splice(0))patrol.dispose();
-          Object.assign(boat.pose,{x:coverAt.x,z:coverAt.z,yaw:-Math.PI/2,speed:0});
-          boat.update(still,0,0);
-          cover();tarp?.scale.set(.35,1,1);cast.peixe.root.visible=true;
-          for(const fisher of cast.fishers)fisher.root.visible=true;
-          lineAt=attempt+say(c,"5.09.09",cast.peixe)+.15;
-          change(c,G5.tarp);
-        }
-      }
-      if(phase===G5.tarp){
-        c.wanted?.(3);
-        if(lineAt){
-          tarpTime+=dt;
-          tarp?.scale.set(Math.min(1,.35+tarpTime*.52),1,1);
-          if(attempt>=lineAt){
-            if(!tarpRemark){tarpRemark=true;lineAt=attempt+say(c,"5.09.05",cast.peixe)+.15;}
-            else lineAt=0;
-          }
-        }
+        if(hull<=0){c.notice("Hull lost · back at the boat");escape(c);}
       }
     },
     hit(c:CampaignContext,person:CastPerson,killed:boolean){
@@ -415,7 +526,7 @@ export function createGangBoat(){
       logDecision(c.state,"gang:boat",bolting?"Sorriso fell before the road":"Sorriso fell on the sand");
       change(c,G5.return);
     },
-    inspect:()=>({boat:boat&&{...boat.pose,boarding:boarding&&attempt>=lineAt,spotted,submerged,signal,bolting,hull,escapeTime,launches:launches.length,
+    inspect:()=>({garageBeat:owner&&step(owner)===G5.transfer?transfer(owner):undefined,streetLeg,boat:boat&&{...boat.pose,boarding:boarding&&attempt>=lineAt,spotted,submerged,signal,bolting,hull,escapeTime,seaLeg,harbourLeg,boost,screen,coverTime,jumped,launches:launches.length,
       rat:cast&&{x:cast.rat.root.position.x,y:cast.rat.root.position.y,z:cast.rat.root.position.z,health:cast.rat.health}}}),
     dispose:clean,
   };

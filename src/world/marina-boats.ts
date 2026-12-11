@@ -55,9 +55,25 @@ function sail(g:PropMesh,L:number,W:number,H:number,covered:boolean) {
   g.part("roundBox",0x4b6260,[0,H+.015,-L*.32],[W*.31,.06,L*.20]);
   for(const z of [-L*.29,L*.16])for(const s of [-1,1])g.part("sphere",0xd8d6c5,[s*W*.48,H*.42,z],[.22,.54,.22]);
 }
-export function boatGeometry(type:"sloop"|"launch"|"catamaran"|"fishing",variant:number) {
+export function boatGeometry(type:"sloop"|"launch"|"catamaran"|"fishing"|"speedboat",variant:number) {
   const g=new PropMesh(),colors=[0xe4e6dd,0x4c6c7e,0x658782,0xdbd3ba],color=colors[variant%colors.length];
-  if(type==="fishing"){
+  if(type==="speedboat"){
+    shell(g,9.5,2.72,.76,0xd85031);
+    // A long closed foredeck and a low wraparound screen leave the driver exposed.
+    g.part("roundBox",0xe8e4d4,[0,.81,1.55],[2.13,.19,4.05]);
+    g.part("roundBox",0xe8e4d4,[0,.82,-3.27],[2.05,.20,1.89]);
+    g.part("roundBox",0x202b35,[0,.95,.18],[1.96,.22,.42]);
+    for(const side of [-1,1]){
+      g.beam([side*1.06,.89,-1.1],[side*.94,1.26,.25],.035,stainless);
+      g.surface([side*1.05,.88,-1.1,side*.94,1.26,.25,side*.94,.9,.65],glass,.19,.31);
+      g.part("roundBox",0x323b41,[side*.57,.99,-1.16],[.59,.41,.64]);
+      g.part("roundBox",0x323b41,[side*.57,1.17,-1.47],[.59,.71,.18],[-.15,0,0]);
+      g.part("roundBox",0x303539,[side*.56,.53,-4.79],[.62,.92,.59]);
+      g.part("roundBox",0x383e46,[side*.56,.05,-4.8],[.16,.69,.23]);
+    }
+    g.surface([-.94,.9,.65,-.94,1.26,.25,.94,1.26,.25,-.94,.9,.65,.94,1.26,.25,.94,.9,.65],glass,.19,.31);
+    g.part("roundBox",0x303438,[-.57,1.05,-.22],[.32,.13,.28]);
+  }else if(type==="fishing"){
     shell(g,6.8,2.45,.65,color);
     for(const z of [-2.05,-.2,1.8])g.part("box",teak,[0,.73,z],[1.82,.12,.32]);
     g.part("roundBox",0x293039,[0,.46,-3.45],[.52,.96,.44]);

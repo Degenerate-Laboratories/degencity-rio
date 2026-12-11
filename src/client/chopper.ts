@@ -30,7 +30,13 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
   // The searchlight stays in the scene, dark when unused: adding or hiding a light makes WebGPU rebuild every
   // material in view, a stall of seconds.
   const light = new T.SpotLight(0xf2f6ff, 0, 140, 0.22, 0.5, 1.2);
-  body.visible = false; scene.add(body, light, light.target);
+  const beam=new T.Mesh(new T.CylinderGeometry(.25,6,1,20,1,true),new T.MeshBasicMaterial({
+    color:0xc9e3ff,opacity:.10,transparent:true,depthWrite:false,side:T.DoubleSide,
+  }));
+  beam.name="Coastal patrol searchlight";beam.visible=false;
+  const beamAxis=new T.Vector3(0,1,0),beamDirection=new T.Vector3();
+  body.visible = false; scene.add(body, light, light.target,beam);
+  const lastSeen={x:0,y:0,z:0};
   const pos = { x: 0, y: 0, z: 0 }, vel = { x: 0, y: 0, z: 0 };
   let phase: "gone" | "hunting" | "leaving" | "falling" = "gone", wait = 0, hp = tough, yaw = 0, spin = 0, angle = 0, cooldown = 4, rounds = 0, roundWait = 0, seen = false, blink = 0;
 
@@ -47,6 +53,7 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
     const a = Math.random() * Math.PI * 2;
     Object.assign(pos, { x: at.x + Math.cos(a) * 260, y: world.ground(at.x, at.z) + altitude + 40, z: at.z + Math.sin(a) * 260 });
     Object.assign(vel, { x: 0, y: 0, z: 0 });
+    Object.assign(lastSeen,at);
     hp = tough; phase = "hunting"; cooldown = 5; rounds = 0; angle = a; body.visible = true;
   }
 
@@ -57,7 +64,7 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
     /** True when its crew could see the player during the last update. */
     get spotted() { return seen; },
     /** `at` is the player's chest; `night` 0–1 lights the searchlight. */
-    update(dt: number, at: V3, stars: number, speed: number, inCar: boolean, night: number) {
+    update(dt: number, at: V3, stars: number, speed: number, inCar: boolean, night: number, marine?:{screened:boolean}) {
       seen = false;
       if (phase === "gone") { if (stars >= 3 && (wait -= dt) <= 0) spawn(at); else return; }
       if (phase === "hunting" && stars < 3) phase = "leaving";
@@ -75,7 +82,10 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
           if (d > 420) { phase = "gone"; body.visible = false; light.intensity = 0; wait = 6; return; }
         } else {
           angle += dt * 0.22;
-          goal = { x: at.x + Math.cos(angle) * orbit, y: world.ground(at.x, at.z, at.y) + altitude, z: at.z + Math.sin(angle) * orbit };
+          if(!marine?.screened)Object.assign(lastSeen,at);
+          const target=marine?.screened?lastSeen:at;
+          const height=marine?Math.max(0,target.y):world.ground(target.x,target.z,target.y);
+          goal = { x: target.x + Math.cos(angle) * orbit, y: height + altitude, z: target.z + Math.sin(angle) * orbit };
         }
         const dx = goal.x - pos.x, dy = goal.y - pos.y, dz = goal.z - pos.z, d = Math.hypot(dx, dy, dz) || 1, top = Math.min(32, d * 0.8);
         const k = Math.min(1, dt * 0.9);
@@ -90,23 +100,30 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
       body.rotation.set(-ahead * 0.012, -(yaw + spin), -across * 0.012, "YXZ");
       frame.rotor.rotation.y += dt * 42; frame.tail.rotation.x += dt * 60;
       blink += dt; frame.beacons[0].visible = blink % 0.6 < 0.3; frame.beacons[1].visible = !frame.beacons[0].visible;
-      light.intensity = phase === "hunting" ? 2600 * night : 0;
+      light.intensity = phase === "hunting" && !marine?.screened ? 2600 * (marine?Math.max(.7,night):night) : 0;
       light.position.set(pos.x, pos.y - 1, pos.z); light.target.position.set(at.x, at.y - 1.4, at.z);
+      beam.visible=!!marine&&!marine.screened&&phase==="hunting"&&light.position.distanceTo(light.target.position)<150;
+      if(beam.visible){
+        beam.position.copy(light.position).lerp(light.target.position,.5);
+        beamDirection.subVectors(light.position,light.target.position);
+        beam.scale.y=beamDirection.length();
+        beam.quaternion.setFromUnitVectors(beamAxis,beamDirection.normalize());
+      }
       if (phase !== "hunting") return;
 
       // The door gun: a burst of rounds at a few seconds' interval while it can see the player within range.
       const far = Math.hypot(at.x - pos.x, at.y - pos.y, at.z - pos.z);
-      seen = far < 150 && sees(at);
+      seen = !marine?.screened && far < 150 && (!!marine || sees(at));
       cooldown -= dt;
       if (rounds === 0 && cooldown <= 0 && seen && far < 115) { rounds = burstRounds; roundWait = 0; cooldown = 3.4; }
       // A burst started outside stops once the player is under a roof.
-      if (rounds > 0 && world.roofed?.(at.x, at.z)) rounds = 0;
+      if (rounds > 0 && (marine?.screened||world.roofed?.(at.x, at.z))) rounds = 0;
       if (rounds > 0 && (roundWait -= dt) <= 0) {
         rounds--; roundWait = 1 / 18;
         const muzzle = { x: pos.x + Math.cos(yaw) * 1.3, y: pos.y - 0.5, z: pos.z + Math.sin(yaw) * 1.3 };
         const hit = Math.random() < (inCar ? 0.1 : 0.14) * (speed > 12 ? 0.5 : 1) * Math.max(0.35, 1 - far / 160);
         world.shot(muzzle, hit ? at : { x: at.x + (Math.random() - 0.5) * 6, y: world.ground(at.x, at.z, at.y), z: at.z + (Math.random() - 0.5) * 6 });
-        if (hit) world.hurt(inCar ? 3 : 5);
+        if (hit) world.hurt(marine ? 1.4 : inCar ? 3 : 5);
       }
     },
     /** The rounds left in a burst that has just started, for its sound. */
@@ -125,7 +142,7 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
       if (phase !== "hunting" && phase !== "leaving") return;
       if (--hp <= 0) { phase = "falling"; vel.y = 2; world.downed(); }
     },
-    clear() { phase = "gone"; body.visible = false; light.intensity = 0; wait = 0; },
-    dispose() { frame.dispose(); light.removeFromParent(); light.target.removeFromParent(); },
+    clear() { phase = "gone"; body.visible = false; light.intensity = 0; beam.visible=false; wait = 0; },
+    dispose() { frame.dispose(); light.removeFromParent(); light.target.removeFromParent(); beam.removeFromParent();beam.geometry.dispose();beam.material.dispose(); },
   };
 }

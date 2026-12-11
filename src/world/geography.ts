@@ -1,3 +1,4 @@
+import {marinaGarage} from "./marina-garage-plan";
 import {sabiaSite,beteSite} from "./copa-workplaces";
 import {berthPoint, berthLocal, charterBerth, marinaLandHeight, marinaQuayBlocks} from "./marina-shore";
 import {plazaGround} from "./regional-landmark-ground";
@@ -31,7 +32,7 @@ const data = raw as unknown as Record<DistrictId, Data>;
 export const gangOpened = ["-971167","-973385","-964159","-2134005","-982658","-991229","-2133530","-964160","-994221","-987922","-2133478","-972755","-991166","-991168",
   // The back route (S1) through the houses: its new beco and the stair landings.
   "-984148","-2133485","-971166","-984135","-985774","-991073","-988469"];
-export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0","94053123",sabiaSite.way,beteSite.way,...gangOpened]);
+export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0","94053123",sabiaSite.way,beteSite.way,marinaGarage.id,...gangOpened]);
 /** Aurélio's crew yard: a level, drivable terrace cut at road height into the slope west of the top hairpin of the
  * Ladeira dos Tabajaras (campaign/rival-places.ts). A forecourt pad (regional.ts) levels it and keeps houses off. */
 export const tabajarasYard={x:-1309.5,z:5160,r:12,y:58.1};

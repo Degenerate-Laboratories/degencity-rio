@@ -25,7 +25,7 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S2 | The wings: the party laje with its paredão, the rehearsal roof, Bar do Jurandir, the stash and armory house, the lookout. Each sits on the slope with its floor flush with its beco, a short concrete ramp up from the beco where the slope dips under the edge (`wingApproaches`), and a walk to the quadra | Built, code only | `campaign/gang-wings.ts`, marks and walks in `campaign/gang-places.ts`; frames and clearings in `world/geography.ts`; `make check-gang-places` (365 m from the bar, no survey house on a wing or its walk, no step over 0.5 m in 10 cm, flush entries) |
 | S2 | Survey houses under the wings and on their walks are dropped by id (`gangOpened` in `world/geography.ts`, spread into `opened`) rather than levelled with pads: the face is about 1:1, and a pad would terrace it | Decision | Twenty ids, seven of them on S1's back route, which ran through houses and could not be walked |
 | S2 | Baile dressing on `flags.gangBaile`: bunting, the projected MC on the end wall, DJ Toninho's booth and LED sign, the LED speaker rig, 18 dancers (no Coruja, crew, streetwalker or stripper skins), two coloured washes; Neide's kiosk opens on the court side. At dawn the same court is littered, the bunting down and the night's last people on the walls with their phones out | Built | `campaign/gang-baile-set.ts`. The night crowd was cut from 38 to 18: at 38 the quadra's CPU p95 went from about 9 to 30–50 ms on High (24 rigs); at 18 it is within the run-to-run noise of the quadra without the baile on High and Low. GPU median on High rises from about 2.8 to 4.4 ms |
-| S2 | G6: the tarp at the end of G5 leads into golden hour; the party laje at golden hour (5.20), the MC at the boca (5.21), the baile as free play (a skewer at Neide's for R$ 10, or hold F there to skip to dawn; barks 5.91), the batismo (a twenty-second count against Biel, two soldiers and Tiziu, health floored at 1, a drawn gun takes the count back to zero), the gun butt, Kauã's phone clip, 5.22.09–10 over black, and Hospital do Leme by the knockout rule (from a 06:00 batismo with no ally, Day 2 15:00) | Built | `campaign/gang-baile.ts`, `story/stage/paredao.ts`; Quest jumps `gang:roam`, `gang:baile`, `gang:batismo`; `make check-campaign-gang` runs it from breakfast to the hospital |
+| S2 | G6: the garage scene at the end of G5 leads into golden hour; the party laje at golden hour (5.20), the MC at the boca (5.21), the baile as free play (a skewer at Neide's for R$ 10, or hold F there to skip to dawn; barks 5.91), the batismo (a twenty-second count against Biel, two soldiers and Tiziu, health floored at 1, a drawn gun takes the count back to zero), the gun butt, Kauã's phone clip, 5.22.09–10 over black, and Hospital do Leme by the knockout rule (from a 06:00 batismo with no ally, Day 2 15:00) | Built | `campaign/gang-baile.ts`, `story/stage/paredao.ts`; Quest jumps `gang:roam`, `gang:baile`, `gang:batismo`; `make check-campaign-gang` runs it from breakfast to the hospital |
 | S2 | Kauã's clip `public/film/cutscenes/gang-batismo.mp4`: 10 s of the running game at the dawn court through the scenery camera, cropped to a vertical phone frame on black: the fight, the last floodlight, the step where Bruna stands, Neblina's arm with the focus hunting | Built | `make gang-batismo-film BASE=…` against a dev server |
 | S2 | Voices: Biel and Kauã on Pioneer (take A1); faces for every new line, Biel on `gilvan-30` | Recorded | |
 | S3 | G4: "Stay close" waits for 15:00 at the Casa's back gate (hold F there to go up now); the set-up 5.04 on the pool laje (Kauã's radio, the clippers, the phones in the bucket, the boots insert); the live window with Léo seated, feet locked, the pistol in hand and Stand (F) on screen throughout; Fabinho walks round behind Neblina, hand under the shirt at +0 (the draw), gun out at +1.6 s, fires at +2.4 s. Shoot him before the hand: early shot; between the hand and the shot: kill first; F after the hand: Léo takes the bullet (35 damage, a gauze band on his shoulder for the rest of the route); nothing: Neblina's arm, a sling to the end, no ally; shoot anyone else: Tiziu puts Léo down and the window starts again. `flags.gangAlly`, `gangShoulder`, `gangSling`, `steps.gangBucket`, decision `gang:bucket`. The table after 5.05 (one scene, its lines picked by the outcome), the close 5.06 (the "F." phone, Ferraz, Sorriso, the beach invite), then Neblina goes out the back gate and down the back route | Built | `campaign/gang-bucket.ts`, `story/stage/bucket.ts`, `campaign/gang-wounds.ts`, `seat()` in `world/controller.ts`; Quest jump `gang:bucket`; `make check-campaign-gang` plays it in the run from breakfast and then all five outcomes from the jump |
@@ -35,7 +35,7 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S2 follow-up | Bar furniture collision, QA roam without the scheduled bucket pull, revised soundcheck and moto-taxi staging, separate skewer and hold points, court lighting, subtitle-only blackout, and signed hospital arrival | Code updated | Browser verification and a fresh phone video still pending |
 | S3 | Verifier fixes: Bruna cuts Neblina's hair with both hands at his crown and his head down; Fabinho on the flanelinha skin without the rag and sandals, in black lace-up boots, a pistol in both hands on the draw; Léo's seated pistol rests low and right so it never covers the table; the dead fall the way the shot sends them (`fallToward`); the wrong-man retry clears the blood and refills the magazine; Tiziu stands up three-quarter to the table after the shot; the G4 close directs Léo to the back gate | Built | `campaign/gang-wounds.ts` (`noWings`, `dressFabinho`, `reach`, `bower`), `story/stage/bucket.ts`, `client/city-gun.ts` (`lowered`) |
 | S3 | Bruna's wings come off only in part: on passista-gold the feathers are welded into the body skin and bound to the same back bones as the skin, so a cut by depth leaves short feathers over the shoulders. A wingless passista skin is the fix | Open | |
-| S4 | G5 from Casa do Neblina’s back gate. Peixe’s boat from Posto 6, Sorriso on the Posto 5 sand, the surf wait, the swim back and three-star escape to the tarp, then G6 | Escape passed at 4440 on 2026-12-11 | `campaign/gang-boat.ts`, `world/boat.ts`; Load game `gang:boat`, `gang:escape`; `make check-boat` |
+| S4 | G5 from Casa do Neblina’s back gate. Posto 5 surf hit, speedboat around the Forte, Marina da Glória mooring, motorcycle chase, garage scene and G6 | Boat simulation passed. Browser playthrough pending | `campaign/gang-boat.ts`, `world/boat.ts`. Load game `gang:boat`, `gang:escape`, `gang:harbour`, `gang:motorcycle`, `gang:garage`. Run `make check-boat` or `make check-campaign-gang ARGS=--g5` |
 | S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Convoy reached the gate at 4440 on 2026-12-11. The intermittent walkout was repaired in the follow-up. | Load game has Hospital do Leme and Bonde checkpoints. The parked crew waits on Rua Gustavo Sampaio. The raid freezes the deadline, restores the lead pickup after a loss and holds below the last launcher. |
 | S6 | G9 gate to east wicket, kennel, compound fight, bedroom and both Neblina endings | Both endings reached at 4440 on 2026-12-11. Follow-up play and staging checks are pending. | Load game `gang:gate` and `gang:assault` start on the road with the Patrol Rifle. The on-foot fight has 20 Corujas and keeps the five-resident limit and the arrival, kennel and halfway recovery points. The photo and safe are optional. |
 | S6 | Nando’s breakfast pitch and the new lines in both ending cuts | Recorded and packed | 13 spoken lines and 13 Claire solves. Bruna keeps `passista-gold`. Pluma’s supporting dancers use three existing beach cast skins. |
@@ -92,7 +92,7 @@ New menu wording for play.ts:34-37:
 |---|---|---|
 | G2 The drive | The girls vouch for him | Tiziu asks how the Corujas knew which car. Léo is now the suspect |
 | G4 The bucket | Neblina's life and an ally (if he reads it) | The cop was brought in by Sorriso, Neblina's oldest friend, and the raid is still coming |
-| G5 Posto 5 | Sorriso is dead on the sand | The boatman jumps overboard, and Léo has to drive a boat he can't drive |
+| G5 Posto 5 | Sorriso is dead on the sand | Peixe jumps overboard, and Léo takes the speedboat and motorcycle to the marina garage |
 | G6 Batismo | He's in, at dawn on the court after the baile | The watch "runs over", and he wakes up hours later in Leme |
 | G8 The convoy | The convoy reaches the gate | Kauã's radio goes dead mid-sentence back on the Tabajaras |
 
@@ -179,7 +179,7 @@ Pass 1 of the Tabajaras walk (docs/HANDOFF-TABAJARAS.md) found that the survey h
 | Kauã Ribeiro | **Kauã Fogueteiro** | 19 | Lookout and radio voice. Films the batismo. | Bleached buzz cut, bucket hat, a walkie on his waistband | "Tão abrindo a geladeira do Neblina." | `city-motoboy` (radio and phone only, no face rig needed) |
 | Wallace Nunes | **Sorriso** ("smile") | 35 | Manager of the boca at the foot of the Ladeira (the sales point) and Neblina's childhood friend. **The rat**: he sold Neblina to Ferraz and brought the cop in. | Brand-new, too-white veneers, white polo, white loafers | "Eu não nado, morena. Eu boio." | `faisca` |
 | Fábio Andrade | **Fabinho** | 27 | Armed guard at the sales point for six months. **An undercover DOPA officer**, Ferraz's man. | Clean-cut and forgettable. **Black polished lace-up boots** on a hill of slides. | "Não bebo em serviço." | `local-flanelinha` (shot in profile or from behind, no face rig). Was `rafa`, which rides in a motorcycle helmet |
-| Valdir | **Peixe** | 61 | A fisherman at the Posto 6 fishing colony who takes them out in his boat. | Leathery, a faded fishing cap, rubber boots | "Arranhou." | `gilvan-60` (seen at a distance only) |
+| Valdir | **Peixe** | 61 | A fisherman at the Posto 6 colony who takes them out in his speedboat. | Leathery, a faded fishing cap, rubber boots | "A chave tá na moto." | `gilvan-60` (seen at a distance only) |
 
 **Bit parts:**
 - A nurse at Hospital do Leme, heard off-camera only: `joana`.
@@ -263,14 +263,14 @@ Create one professional three-view 3D game-character turnaround sheet for DegenC
 | ~09:00 to ~12:30 | G2, the drive. About 2.4 km across Copacabana to the quadra, about three real minutes with the chase |
 | ~12:30 to ~13:00 | G3. The walk up from the quadra and the vouch on Neblina's pool laje, while the dancers rehearse on the next roof |
 | 15:00 | G4. Léo can roam, or hold F on Neblina's sofa to skip to it |
-| ~15:30 to 18:00 | G5, straight after the bucket: the Posto 6 fishing colony, the hit at Posto 5 and the boat escape |
+| ~15:30 to 18:00 | G5, straight after the bucket: the Posto 6 fishing colony, the hit at Posto 5, the chase past the Forte and the marina garage |
 | ~18:30 | Back on the Tabajaras. The paredão goes up on the party laje in the last light |
 | ~22:00 to ~06:00 | G6. The baile on the court. Léo can walk it, or hold F at Neide's kiosk to skip to the end. The batismo comes at dawn on Day 2 |
 | Wake | The later of **batismo + 6 h** and **Day 2 14:00**, capped so that at least one hour is left before 22:00. A dawn batismo always wakes at 14:00 |
 | Wake | G7: **Start the raid** stops the main clock. Then G8, G9 and the ending |
 
 Notes on the clock:
-- Trips outside G2 are cuts, not drives: G4 to G5 (the compound to the Posto 6 colony), G5 back to the compound, and the drop at Leme after G6. Each is short, but a second drive across Copacabana adds nothing that G2 has not already done.
+- G5 cuts from the compound to the Posto 6 colony, across the open-water transit from the Forte to Glória, and from the garage back to the compound. The Forte chase, harbour approach and garage ride are played. G6 cuts to Leme after the batismo.
 - The six-hour knockout matches the jail cost the owner called balanced.
 - The Day 2 floor keeps the deadline real, so the route can't finish on Day 1 as a cheap speedrun.
 - Because the wake time is relative, a player who arrives late never gets a time skip that runs backward.
@@ -385,30 +385,25 @@ Notes on the clock:
 ### G5 · "Eu boio" (I float): the hit on the rat · Size L
 Straight after the bucket. Sorriso, the rat who brought the undercover cop in, has asked Bruna to the beach. He is **on the sand**, on a towel with a bottle and two girls. Léo and Neblina come in from the sea.
 
-- **Where.** The staged fishing colony is on the Posto 6 sand near (−1046, 7480). Peixe opens with a short handoff at anchor, then runs north to Posto 5 and waits offshore near (−915, 7040). Sorriso is on dry sand near (−982, 7050). The escape runs south along Copacabana back to Posto 6.
+- **Where.** The staged fishing colony is on the Posto 6 sand near (−1046, 7480). Peixe opens with a short handoff at anchor, then runs north to Posto 5 and waits offshore near (−915, 7040). Sorriso is on dry sand near (−982, 7050). The escape runs south along Copacabana, around the seaward tip of Forte de Copacabana, then returns control in the western basin of Marina da Glória.
   - The regional map survey found shallow swimmable water and beach geometry along this leg. The authored beach shelf does not reach the proposed Arpoador encounter, so G5 uses the Posto 5 fallback.
 - **Why a boat.** Two DOPA minders sit in a sedan on Avenida Atlântica behind the beach. The road is watched and the sea isn't.
-- **Undercover.** Neblina wears a fisherman’s cap on Peixe’s blue wooden boat. Neblina can't swim, which is why Léo goes into the water.
+- **Undercover.** Neblina wears a fisherman’s cap on Peixe’s low red speedboat. Neblina can't swim, which is why Léo goes into the water.
 - **Play.**
   1. **Over the side.** About 100 m out, Léo rolls over the side with the pistol in a zip bag and swims in to the break, about 30 m off the sand.
   2. **Wait in the surf.** He waits underwater in the surf. Diving holds his breath for about 12 s, and he comes up to breathe between waves (controller.ts swim and dive). A **spotted** meter fills while his head is above water inside about 20 m of the sand, or while he stays up too long. If it fills, Sorriso sees him and bolts early.
   3. **The moment.** Bruna, on the sand with the girls, stands and waves at the boat. Neblina stands at the bow and takes off his cap. Sorriso sees him and freezes on his towel for **about 6 s**. Léo surfaces and shoots him on the sand. If Sorriso bolts, Léo has until Sorriso reaches the road to drop him. The shot window starts when Léo rises after the signal. The sidearm stays holstered until the signal or the spotted branch, and Sorriso cannot be killed before either branch. The default renderer puts haze under the wave surface.
   4. **Swim back.** Léo swims back out to the boat while the minders fire from the promenade and the beach scatters. Bruna walks off up the sand with the girls.
-  5. **The escape.** The police helicopter arrives over the bay (3★, chopper.ts) and Peixe dives overboard. Léo takes the helm and drives the boat away while Neblina fires from the stern. The run goes past the helicopter's passes and two police launches with fictional "Patrulha Costeira" marks, along the Copacabana shore.
-  6. **Lose them.** Run the boat up the sand among the blue boats of the colony. The fishermen throw a tarp over it, and **heat clears** under the tarp. Peixe is already sitting on the sand, soaking wet.
-- **Fail and recovery.**
-  - Sorriso reaches the road: retry from the wait in the surf.
-  - Léo dies or drowns before the kill: retry from the wait. After the kill, retry the return swim.
-  - The hull is destroyed: retry from the boat after the kill. Patrols open fire after five seconds and approach on separate flanks. Mouse look orbits the helm and can look up at the helicopter.
-  - Hitting a bather does **not** fail the mission.
-- **Systems.**
-  - Reused: swimming, the beach crowd, helicopter heat.
-  - New: the dive-and-breath wait, the spotted meter, and the gun in the water.
-  - New, and the biggest item on the route: a drivable boat with arcade physics, plus the police launches. The hull geometry exists (marina-boats.ts `boatGeometry("launch")`).
-  - **Fallback if boats slip:** a 10 s clip of the boat escape. Play then resumes on foot at the colony under the helicopter: Léo and Neblina duck under an upturned blue boat, the fishermen drop the tarp, and heat clears there.
-- **Getting back.** The tarp clears heat and cuts to the path outside Casa do Neblina’s back gate, facing away from it, with the party laje as the next objective. Léo’s car stays at the Pluma Dourada kerb during the coastal stages.
+  5. **The speedboat chase.** Peixe dives when the helicopter arrives. Léo takes the helm with three stars and a hull meter. Two marked Patrulha Costeira launches take separate approaches and can run into the moored boats or the rocky shallows. Follow the orange buoys through the fishing-boat gap and over the floating ramp. Hold Shift to use boost, refilled by the first three gates. Tap F once to drop a smoke flare and break the helicopter’s lock. Steering stays responsive on the plane, and reverse can free the bow from a grounding.
+  6. **Around the Forte.** Round the rocks on the seaward side, then pass behind the headland. The land blocks the patrol sightline and the stars clear after a short wait in cover. A cut carries the open-water transit to Glória.
+  7. **Marina and motorcycle.** Follow the yacht-side basin to the marked quay. Ease off and press F to tie up. Walk to Peixe’s motorcycle and mount with E. Two-star street pursuit uses the city’s existing viaturas as Léo crosses the marina access apron and takes the service lane off Avenida Infante Dom Henrique.
+  8. **The garage.** Ride through the 3.8 m shutter into the surveyed service building at (679, 720). The shutter rolls down and the stars clear. In scene 5.10, Neblina gives Léo credit for the driving and Tiziu gets one dry line in. The building footprint comes from OSM way 433148033. The garage use and interior are authored for the game.
+- **Recovery.** If Sorriso reaches the road or Léo goes down before the hit, reset at the breakers. After the hit, reset at the return swim. A wrecked speedboat resets the Forte chase. Reloads in Glória resume at the harbour approach, the quay with the motorcycle, the street escape from the quay, or the garage scene. A save from the old Posto 6 escape endpoint resumes at the marina approach.
+- **Getting back.** Scene 5.10 lets out on the path by Casa do Neblina’s back gate at golden hour with no stars and the party laje as the objective. Léo’s motorcycle is parked in the quadra. The bucket outcome, wounds, ally and inventory carry into G6.
+- **Checks.** The boat simulation includes a 12-second delay at the helm and checks the mapped route, hull impacts, safe spacing, headland cover and the garage approach. The browser script drives the chase and marina, mounts the bike, enters the garage, and checks the reload and G6 handoff.
 
 ### G6 · "Batismo": the baile, then the initiation · Size M
+- **Start.** The garage scene cuts to the path outside the Casa. Walk to the party laje. The G6 Load game start uses the same path and heading.
 - **Golden hour, about 17:10.** On the party laje, the crew stacks the paredão in the last light: black cabinets, horn tweeters and moving-head lights on top, and a hand-painted canvas of a giant wasp hung across the front (mood reference r1 only). Below the roof edge are the Copacabana rooftops and the sea. Biel tests the bass, and up the hill the water in Neblina's pool shivers. This is a short scene with no play.
 - **About 22:00.** An establishing shot of the boca at night: the MC arrives on the back of a moto-taxi, and the lookouts let the line of baile-goers up the Ladeira. There is no play.
 - **The baile, about 22:00 to 06:00.** The quadra, under bunting, with a face projected huge on the end wall, the DJ's booth and its lit LED sign at the side, the LED speaker rig at the far end and a packed crowd (mood reference r3 only). The paredão on the party laje can be heard from the court. Neblina's crew watches from the raised step along the side wall, and Neide's kiosk is grilling.
@@ -612,19 +607,22 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 | 4 | Bruna [on the towel beside him, loud] | Vem pra água, Sorriso! Tá uma delícia! | Come in the water, Sorriso! It's lovely! |
 | 5 | Sorriso [stays on his towel, bottle in hand] | Eu não nado, morena. Eu boio. | I don't swim, gorgeous. I float. |
 | 5a | Sorriso [only if the spotted meter fills, sitting up] | Quem é aquele ali na água? | Who's that in the water? |
-| 5b | Bruna [stands and waves at the boat] | Olha o barquinho, Sorriso! | Look at the little boat, Sorriso! |
+| 5b | Bruna [stands and waves at the boat] | Olha aquela lancha, Sorriso! | Look at that speedboat, Sorriso! |
 | — | [Neblina stands at the bow and takes off his cap.] | | |
 | 6 | Sorriso [freezes on the towel] | Neblina? | Neblina? |
 | 7 | Beach girl [after he drops] | Ele falou que era advogado! | He told me he was a lawyer! |
 | 8 | Peixe [the helicopter rounds the Forte; he goes over the side] | Tenho sessenta e um anos, Neblina! Teu X9 não vale um dente meu! | I'm sixty-one, Neblina! Your rat's not worth one of my teeth! |
-| 9 | Neblina | Tu pilota barco? | You drive boats? |
+| 9 | Neblina | Já pilotou uma dessas? | Ever driven one of these? |
 | 10 | Léo | Moto. | Bikes. |
 | 11 | Neblina | Então finge que é moto. | Then pretend it's a bike. |
-| 12 | Neblina [bark: launch] | Lancha na direita. Corta pelo raso. | Launch on the right. Cut through the shallows. |
+| 12 | Neblina [bark: launch] | Lancha na direita! | Launch on the right! |
 | 13 | Neblina [bark: helicopter] | Helicóptero. Não anda reto! | Chopper. Don't go straight! |
-| 14 | Neblina [bark: past the point] | Pros barcos azuis. | Into the blue boats. |
-| 15 | Peixe [the fishermen drag the tarp over] | Mais um barco azul. | One more blue boat. |
-| 16 | Peixe [already on the sand, soaked, thumb along the hull] | Arranhou. | You scratched her. |
+| 14 | Neblina [when Léo drops smoke] | Aí. Perdeu a gente na fumaça. | There. He lost us in the smoke. |
+| 15 | Neblina [after the Forte] | Glória. Encosta na vaga da rampa. | Glória. Take the berth by the ramp. |
+| 16 | Peixe [radio at the quay] | A chave tá na moto. A oficina é depois do acesso. | Keys are in the bike. Garage past the access road. |
+| 17 | Neblina [garage] | Achei que tu ia jogar a lancha nas pedras. Tu pilota bem. | I thought you'd put it on the rocks. You know how to drive. |
+| 18 | Tiziu [garage] | Até parou a moto direito. Olha ele. | Even parked the bike straight. Look at him. |
+| 19 | Neblina [garage] | Deixa a chave. Sobe pro baile. | Leave the key. Come up to the baile. |
 
 ### G6 · Batismo
 | # | Speaker | PT-BR | EN |
@@ -755,7 +753,7 @@ S6 ships the five-resident on-foot rule and the two cuts described above. Owner 
 | 6 | **The undercover cop's boss.** | Ferraz (the "F." contact, clue C8). Bastos stays clean. |
 | 7 | **The reaction window.** | The Stand prompt is up for the whole scene, F after the draw takes the bullet, and the draw lasts 2.4 s. Ship without slow motion; add 0.6× during the windup if playtests show most players miss it. |
 | 8 | **Killing an undercover officer** (G4 kill branch) for the OpenGame entry. | Keep both branches. Taking the bullet gives the same reward without the kill. |
-| 9 | **Boats.** | Build the drivable boat and the police launches. If they slip, use the G5 fallback (a clip, then the tarp on foot at the colony). Check that Léo can fire while swimming before anything else. |
+| 9 | **Boats.** | Check that Léo can fire from the surface and drive from Posto 5 past the Forte. Verify the marina mooring, motorcycle and garage handoff through the campaign. |
 | 10 | **Knockout time.** | Wake at the later of batismo + 6 h and Day 2 14:00, with at least one hour left before 22:00. No ally adds 1 h. |
 | 11 | **Civilian failure.** | None in the G8 convoy, as you asked. The on-foot compound keeps its existing five-resident rule unless you want that off too. |
 | 12 | **Endings.** | Recast the long table and chair films with Neblina and Tiziu and rewrite every line ("Dia cinco" / "A cadeira"). |

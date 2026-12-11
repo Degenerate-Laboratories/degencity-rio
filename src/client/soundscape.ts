@@ -26,7 +26,7 @@ export function createSoundscape() {
         coastDistance:coast.afloat?coast.distance:-coast.distance,distanceToShore:coast.distance,shoreDirection:coast,
         // Open Atlantic beaches break hard; the bay and the marina only lap.
         surfIntensity:atlantic?.7:.2,nearPier:harbor && coast.distance<60,timeOfDay:hour,
-        boat:boat&&{active:true,position:boat,speed:boat.speed,rpm:Math.min(1,Math.abs(boat.speed)/29),listenerInside:true}});
+        boat:boat&&{active:true,position:boat,speed:boat.speed,rpm:Math.min(1,Math.abs(boat.speed)/(boat.hull==="speedboat"?38:29)),listenerInside:true}});
     },
     get stats(){return {running:sound.enabled,loaded:sound._buffers.size,failed:sound._failed};},
     // No dispose: closing the mixer while its sounds are still decoding throws. The page releases the audio context.

@@ -132,7 +132,7 @@ export function createHarbour() {
     const mesh=batch(g,rows);animated.push({mesh,data:rows});}
   group.userData.boats=occupied.length;
   let last=-Infinity;
-  return {group,update(t:number,x:number,z:number){
+  return {group,obstacles:occupied.map(p=>({x:p.x,z:p.z,radius:p.r})),update(t:number,x:number,z:number){
     const distance=Math.hypot(x-855,z-352);group.visible=distance<1400;
     if(distance>730||t-last<.095)return;last=t;
     for(const {mesh,data} of animated){

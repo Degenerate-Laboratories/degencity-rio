@@ -46,6 +46,9 @@ export interface CampaignContext {
   readonly swim?:{swimming:boolean;underwater:boolean;breath:number};
   swell?():number;
   helm?(boat?:{pose:import("../world/boat-motion").BoatPose;drive(input:import("../world/boat-motion").BoatInput,dt:number):void}):void;
+  marinePursuit?(active:boolean,screened?:boolean):void;
+  boatObstacles?():readonly import("../world/boat-motion").BoatFootprint[];
+  ridingBike?():boolean;
   surfMeters?(spotted?:number,hull?:number):void;
   ground(x:number,z:number):number;
   raidInView?(feet:Point3):boolean;

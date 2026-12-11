@@ -25,7 +25,7 @@ export function missionCast(s?:CampaignState):{label:string;skins:readonly CastS
   const step=s.steps.gang??0;
   if(step>=G8.kerb)return {label:"gang-raid",skins:[...marimbondos,...corujas,...standoff,"protester-masked","city-student"]};
   if(step>=G6.golden)return {label:"gang-baile",skins:[...marimbondos,"leo"]};
-  if(step>=G5.ride)return {label:"gang-boat",skins:["davi-19",["passista-gold",true],"gilvan-60","faisca","bia","joana"]};
+  if(step>=G5.ride)return {label:"gang-boat",skins:["davi-19",["passista-gold",true],"gilvan-60","faisca","bia","joana","serginho","leo"]};
   if(step>=G4.wait)return {label:"gang-bucket",skins:[...marimbondos,"local-flanelinha"]};
   if(step>=2)return {label:"gang-drive",skins:[["carol",true],["passista-gold",true],"carol","passista-gold","coruja-rider","leo"]};
 }

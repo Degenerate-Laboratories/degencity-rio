@@ -26,6 +26,10 @@ Run `make check-rival-stage ARGS=--brief` for a Node check against the owner’s
 
 `make check-geography PORT=4503` checks the street names, ransom call, convoy route and Bondinho on the running dev server. It saves stills in `artifacts/geography-check`.
 
+## G5 speedboat and marina
+
+The Neblina Test starts include the Posto 5 ride, the speedboat chase, the marina approach, the waiting motorcycle and the garage scene. The regular route starts at Casa do Neblina’s back gate after the bucket. Run `make check-boat` for the boat, terrain, shutter and campaign recovery checks. With the dev server running, `make check-campaign-gang ARGS=--g5` drives the escape and tests reloads at sea, at the quay and in the garage. Use `ARGS="--g5 --gl"` to force WebGL 2. Serve the production build for `ARGS=--g5-offline`, which loads the garage through Test starts, disconnects, reloads and checks the local voice clips and G6 handoff.
+
 ## What the walk found, 3 December
 
 All five endings were reached from the balcony with Space, with no page errors. What is on screen along the way:

@@ -10,6 +10,7 @@ import { performer, sing } from "../performance";
 import type { Beat, LineStage, SceneContext, SceneStage, StoryWorld } from "../types";
 import { plumaSong, plumaWarning } from "./pluma-song";
 import { vouchStage } from "./vouch";
+import { marinaGarageStage } from "./marina-garage";
 import { paredaoStage } from "./paredao";
 import { convoyStage } from "./convoy";
 import { bucketStage } from "./bucket";
@@ -431,6 +432,7 @@ const lines: Record<string, LineStage> = Object.fromEntries(lineShots.map(([shot
 
 export const gangStage: Record<string, SceneStage> = {
   ...vouchStage,
+  ...marinaGarageStage,
   ...paredaoStage,
   ...bucketStage,
   ...convoyStage,
