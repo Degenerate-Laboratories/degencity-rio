@@ -80,6 +80,7 @@ export const testStarts:[string,string][]=[
   ["money:meeting","Money · pay at the gate"],
   ["gang","Neblina · Pluma Dourada"],["gang:drive","Neblina · the drive with Thaís and Bruna"],["gang:boca","Neblina · the police to the boca"],
   ["gang:climb","Neblina · up the Ladeira to the quadra"],["gang:vouch","Neblina · walk up to Casa do Neblina"],
+  ["gang:roam","Neblina · roam the Tabajaras compound"],["gang:baile","Neblina · the paredão and the baile (G6)"],["gang:batismo","Neblina · the batismo at dawn"],
   ["courier","Deadline · the last ten minutes"],
 ];
 /** Starts a test save made in advance: at once in a test session, otherwise through a page load into one. */

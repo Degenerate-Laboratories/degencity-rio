@@ -23,7 +23,8 @@ import {cell, firstPost, secondPost, rally, interview, marchStart, helicopterDoo
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
 import {atBreakfast} from "./copa-opening";
-import {casaGate,plumaDoor,quadraGate} from "./gang-places";
+import {casaGate,plumaDoor,quadraCentre,quadraGate} from "./gang-places";
+import {CLOCK,G6} from "./gang-baile";
 import {drivePoints} from "./gang-drive";
 export const qaScenes=["0.01","0.02","0.03","0.04","0.05","0.06","0.07","0.08"] as const;
 export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
@@ -180,6 +181,15 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "gang:vouch":case "gang:close":
       route(id==="gang:vouch"?quadraGate:casaGate,"gang");arm();campaign.steps.gang=id==="gang:vouch"?4:5;campaign.flags.gangBoca=true;
       at={...(id==="gang:vouch"?quadraGate:casaGate),yaw:0};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};campaign.minutes=360;break;
+    // S2: the hill to roam after the vouch, then G6 from the beco below the party laje at sundown, or the court at dawn.
+    case "gang:roam":case "gang:baile":case "gang:batismo":{
+      const place=id==="gang:roam"?quadraGate:id==="gang:baile"?{x:-905,z:5441,name:"Beco to the party laje"}:quadraCentre;
+      route(place,"gang");arm();Object.assign(campaign.flags,{gangBoca:true,gangBaile:id==="gang:batismo"||undefined});
+      if(!campaign.flags.gangBaile)delete campaign.flags.gangBaile;
+      campaign.steps.gang=id==="gang:roam"?5:id==="gang:baile"?G6.golden:G6.batismo;
+      at={...place,yaw:id==="gang:baile"?Math.PI:0};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};
+      campaign.minutes=id==="gang:roam"?420:id==="gang:baile"?CLOCK.golden-10:CLOCK.dawn;break;
+    }
     case "dispatch":route(dudaStand,"money");break;
     case "money:delivery":route(dispatches[0].start,"money");Object.assign(campaign.steps,{moneyJob:1,parcelPhase:1,bellCloses:closingTime});campaign.clues.push("C10");break;
     case "money:collector":route(collector,"money");campaign.steps.moneyJob=2;break;

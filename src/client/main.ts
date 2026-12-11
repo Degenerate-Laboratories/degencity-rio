@@ -317,7 +317,7 @@ function beginMissions(resuming=false){
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(next.lastPlace!,next.lastPlace!.yaw,next.bikePlace);beginMissions();store();controller.setActive(true);},
     openPhone:phone.enter,closePhone:phone.close,
     openProgress:()=>{openMap();mapView("quests");},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(!heat)return;if(n>heat.stars)heat.restore(n);else if(n===heat.stars)heat.spot();},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
-    canBeCaptured:()=> (heat?.health??100)>0, recoverAtClinic:()=>heat?.heal(),
+    canBeCaptured:()=> (heat?.health??100)>0, recoverAtClinic:()=>heat?.heal(),health:()=>heat?.health??100,struck:()=>gun?.struck(),
     clearHeat:()=>{heat?.clear();chopper?.clear();},
     armory:gun,
     shout:(at,kind)=>citySound.shout(at,kind,"morro"),

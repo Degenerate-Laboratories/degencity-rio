@@ -5,7 +5,7 @@ import type {CampaignContext,MissionAction} from "./types";
 
 const gates=[compoundGate,eastGate];
 const radius=9;
-const hospital={x:640.5,z:5411.5,yaw:-1.33,name:"Hospital do Leme"};
+export const hospital={x:640.5,z:5411.5,yaw:-1.33,name:"Hospital do Leme"};
 export const ridgeFilm="coruja-capture.mp4";
 export const ridgeFallback="Os Corujas dragged Léo inside Alto da Coruja. He woke up at Hospital do Leme with his hand bandaged. “Well, that was a bad idea.”";
 export const ridgeCaptions=[

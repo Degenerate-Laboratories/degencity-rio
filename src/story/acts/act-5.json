@@ -267,6 +267,176 @@
       ]
     },
     {
+      "id": "5.20",
+      "title": "O paredão",
+      "mode": "STORY",
+      "slug": "EXT. THE PARTY LAJE, TABAJARAS · GOLDEN HOUR",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "paredao",
+          "note": "The last cabinet goes up on the stack; Biel takes the mixer."
+        },
+        {
+          "kind": "line",
+          "id": "5.20.01",
+          "speaker": "BIEL",
+          "note": "fader up, grinning at Léo",
+          "text": "Bass check. Hold on to something."
+        },
+        {
+          "kind": "event",
+          "family": "bass",
+          "note": "The paredão hits once. Up the hill, the water in Neblina's pool shivers."
+        },
+        {
+          "kind": "line",
+          "id": "5.20.02",
+          "speaker": "KAUÃ",
+          "channel": "RADIO",
+          "text": "Lurdinha's freezer just walked a metre. Perfeito."
+        },
+        {
+          "kind": "line",
+          "id": "5.20.03",
+          "speaker": "BIEL",
+          "text": "That's the warm-up. Tonight the windows go."
+        }
+      ]
+    },
+    {
+      "id": "5.21",
+      "title": "O MC",
+      "mode": "STORY",
+      "slug": "EXT. THE BOCA, LADEIRA DOS TABAJARAS · NIGHT",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "mc",
+          "note": "The moto-taxi pulls up at the speed bump; the line starts up the hill."
+        },
+        {
+          "kind": "line",
+          "id": "5.21.01",
+          "speaker": "KAUÃ",
+          "channel": "RADIO",
+          "text": "MC's here. Open it up, let them climb."
+        }
+      ]
+    },
+    {
+      "id": "5.22",
+      "title": "Batismo",
+      "mode": "PLAY",
+      "slug": "EXT. THE QUADRA, TABAJARAS · DAWN",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.22.01",
+          "speaker": "BIEL",
+          "note": "cracking his knuckles",
+          "text": "Initiation, Santa Marta. Twenty seconds. You can hit back."
+        },
+        {
+          "kind": "line",
+          "id": "5.22.02",
+          "speaker": "BIEL",
+          "text": "Cover your front teeth, they're the expensive ones."
+        },
+        {
+          "kind": "line",
+          "id": "5.22.03",
+          "speaker": "NEBLINA",
+          "note": "thumb on his watch",
+          "text": "Go."
+        },
+        {
+          "kind": "line",
+          "id": "5.22.04",
+          "speaker": "BRUNA",
+          "note": "on the wall",
+          "text": "Not the face, he's cute!"
+        },
+        {
+          "kind": "line",
+          "id": "5.22.05",
+          "speaker": "TIZIU",
+          "note": "low, if Léo took the bullet",
+          "text": "Not the shoulder."
+        },
+        {
+          "kind": "line",
+          "id": "5.22.06",
+          "speaker": "BIEL",
+          "note": "if Léo draws",
+          "text": "No guns. From zero."
+        },
+        {
+          "kind": "line",
+          "id": "5.22.07",
+          "speaker": "THAÍS",
+          "text": "That's twenty, Robson."
+        },
+        {
+          "kind": "line",
+          "id": "5.22.08",
+          "speaker": "NEBLINA",
+          "note": "looking at his watch",
+          "text": "No it isn't."
+        },
+        {
+          "kind": "line",
+          "id": "5.22.09",
+          "speaker": "BIEL",
+          "note": "over black",
+          "text": "He's not waking up, Robson."
+        },
+        {
+          "kind": "line",
+          "id": "5.22.10",
+          "speaker": "NEBLINA",
+          "note": "over black",
+          "text": "Take him to Leme. Leave him at the door."
+        }
+      ]
+    },
+    {
+      "id": "5.91",
+      "title": "Baile",
+      "mode": "PLAY",
+      "slug": "EXT. THE QUADRA, TABAJARAS · NIGHT",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.91.01",
+          "speaker": "BIEL",
+          "note": "at the court gate, a hand out",
+          "text": "Gun stays with me tonight. You get it back at the end."
+        },
+        {
+          "kind": "line",
+          "id": "5.91.02",
+          "speaker": "BRUNA",
+          "note": "dancing, as Léo comes close",
+          "text": "Look who came down! Dance, Santa Marta, nobody's filming."
+        },
+        {
+          "kind": "line",
+          "id": "5.91.03",
+          "speaker": "TIZIU",
+          "note": "on the crew step, not getting up",
+          "text": "Don't get comfortable."
+        },
+        {
+          "kind": "line",
+          "id": "5.91.04",
+          "speaker": "BIEL",
+          "note": "if Léo draws on the court",
+          "text": "Put it away. Nobody shoots at the baile."
+        }
+      ]
+    },
+    {
       "id": "5.90",
       "title": "Carro errado",
       "mode": "PLAY",

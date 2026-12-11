@@ -73,7 +73,11 @@ export interface CampaignContext {
   stars?():number;
   streetBlocked?(x:number,z:number,r:number,y?:number):boolean;
   arm?():void;
-  armory?:{kit():WeaponKit;owns(id:WeaponId):boolean;grant(id:WeaponId):void;buyAmmo(id:WeaponId,mags:number):void};
+  armory?:{kit():WeaponKit;owns(id:WeaponId):boolean;grant(id:WeaponId):void;buyAmmo(id:WeaponId,mags:number):void;readonly firearm?:boolean;equip?(slot:number):void};
+  /** Léo's health, 0 to 100. */
+  health?():number;
+  /** A blow lands on Léo: the view jolts and he grunts (the street brawler's hit, city-gun.ts struck). */
+  struck?():void;
   shout?(at:Point3,kind:Shout):void;
   blastPerson?(person:import("../client/cast-person").CastPerson,at:Point3,dir:Point3):void;
   soundEnabled?():boolean;

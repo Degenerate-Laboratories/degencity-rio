@@ -551,6 +551,55 @@ The roof of Neblina's house above the Copacabana face. Four dancers rehearse ton
 - `5.03.12` SORRISO: My own money, duh.
 - `5.03.13` NEBLINA (to Léo): Stay close, Santa Marta.
 
+### 5.20 · O paredão
+
+**STORY · EXT. THE PARTY LAJE, TABAJARAS · GOLDEN HOUR**
+
+The highest roof on the Copacabana face. The crew stacks the paredão on the east edge in the last light: black cabinets, horn tweeters, the moving heads on the truss and the painted wasp across it. Copacabana's rooftops and the sea fall away to the south. Léo comes up the beco onto the roof.
+
+- EVENT `paredao` · The last cabinet goes up on the stack; Biel takes the mixer.
+- `5.20.01` BIEL (fader up, grinning at Léo): Bass check. Hold on to something.
+- EVENT `bass` · The paredão hits once. Up the hill, the water in Neblina's pool shivers.
+- `5.20.02` KAUÃ (RADIO): Lurdinha's freezer just walked a metre. Perfeito.
+- `5.20.03` BIEL: That's the warm-up. Tonight the windows go.
+
+### 5.21 · O MC
+
+**STORY · EXT. THE BOCA, LADEIRA DOS TABAJARAS · NIGHT**
+
+The boca after dark. A moto-taxi brings the MC up from Siqueira Campos and the lookouts wave the line of baile-goers past the speed bump and up the Ladeira.
+
+- EVENT `mc` · The moto-taxi pulls up at the speed bump; the line starts up the hill.
+- `5.21.01` KAUÃ (RADIO): MC's here. Open it up, let them climb.
+
+### 5.22 · Batismo
+
+**PLAY · EXT. THE QUADRA, TABAJARAS · DAWN**
+
+The same court at dawn on Day 2. The paredão has stopped, the floodlights go off one by one, the floor is cans, cups and bunting. The end of the night stays on the walls with phones out. Twenty seconds of fists: Biel and two soldiers, then Tiziu. Said one at a time by the campaign (campaign/gang-baile.ts). 5.22.05 plays only if Léo took the bullet in G4; 5.22.06 only if he draws a gun.
+
+- `5.22.01` BIEL (cracking his knuckles): Initiation, Santa Marta. Twenty seconds. You can hit back.
+- `5.22.02` BIEL: Cover your front teeth, they're the expensive ones.
+- `5.22.03` NEBLINA (thumb on his watch): Go.
+- `5.22.04` BRUNA (on the wall): Not the face, he's cute!
+- `5.22.05` TIZIU (low, if Léo took the bullet): Not the shoulder.
+- `5.22.06` BIEL (if Léo draws): No guns. From zero.
+- `5.22.07` THAÍS: That's twenty, Robson.
+- `5.22.08` NEBLINA (looking at his watch): No it isn't.
+- `5.22.09` BIEL (over black): He's not waking up, Robson.
+- `5.22.10` NEBLINA (over black): Take him to Leme. Leave him at the door.
+
+### 5.91 · Baile
+
+**PLAY · EXT. THE QUADRA, TABAJARAS · NIGHT**
+
+The baile's barks, said one at a time by where Léo goes (campaign/gang-baile.ts).
+
+- `5.91.01` BIEL (at the court gate, a hand out): Gun stays with me tonight. You get it back at the end.
+- `5.91.02` BRUNA (dancing, as Léo comes close): Look who came down! Dance, Santa Marta, nobody's filming.
+- `5.91.03` TIZIU (on the crew step, not getting up): Don't get comfortable.
+- `5.91.04` BIEL (if Léo draws on the court): Put it away. Nobody shoots at the baile.
+
 ### 5.90 · Carro errado
 
 **PLAY · EXT. COPACABANA, THE CREW'S OLD SEDAN · MORNING**
