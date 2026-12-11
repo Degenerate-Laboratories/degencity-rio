@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'pluma-dourada-camera-pass', date: '2027-01-09', status: 'draft', order: 36, topic: 'Story',
+    title: 'A camera pass at Pluma Dourada',
+    hook: 'The camera follows Léo through the curtain, then finds Thaís at the booth with the note counter in frame.',
+    stack: ['Three.js', 'TypeScript'],
+    how: ['The stage track now runs four metres from the singers. A geometry check sampled the track for room around at least two full figures and checked the booth framing against the cast and prop marks.'],
+    broke: ['The first stills showed Léo’s hair across the curtain shot and the booth blocking Thaís. The camera now follows Léo’s walking mark and shoots Thaís from the aisle. The follow-up browser captures are pending.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'english-and-portuguese', date: '2026-12-06', status: 'draft', order: 35, topic: 'Interface',
     title: 'Play in English or Brazilian Portuguese',
     hook: 'Choose the game’s language from two buttons at the top of the landing screen. The choice carries into Léo’s phone, the mission prompts and the endings.',

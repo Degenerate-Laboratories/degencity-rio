@@ -26,8 +26,10 @@ const fromStreet = { ...shot([6, .9, 17], [3.2, 2.2, 11.2], 45), push: .085 };
 const boothFrom: Mark = [-3.5, 1.25, 3.7], neblinaHead: Mark = [-5.85, 1.24, 2.75];
 const atBooth = near(boothFrom, neblinaHead, 30);
 const onLeo = near([-5.98, 1.3, 2.22], [-4.15, 1.24, 3.3], 32, .065, .19);
-const onThais = near([-4.6, 1.23, 4.9], [-5.45, 1.1, 3.85], 35, -.14, -.12);
+const onThais = near([-3.85, 1.29, 4.85], [-5.35, .91, 3.72], 38, -.10, -.04);
 const onKeys = near([-4.95, 1.4, 3], [-4.95, .64, 3.3], 30, .12, -.12);
+const onLoan = near([-4.94, 1.53, 3.02], [-4.94, .68, 3.41], 32, .09, .02);
+const endOfTable = near([-3.88, 1.55, 1.46], [-4.84, 1.21, 2.88], 41, -.08, -.04);
 const arrival = { ...room(3.2, 13.45), yaw: -club.yaw };
 const seats = { at: arrival, car: kerb(room(3.2, 16)) ?? { ...room(7, 18.6), yaw: Math.PI / 2 - club.yaw },
   hour: 8.5, weather: "clear" as const };
@@ -134,7 +136,8 @@ function makeGang(world: StoryWorld) {
   };
   const leo = put("leo", [3.2, exteriorY(3.2, 15.5), 15.5], Math.PI, true);
   const neblina = put("davi-19", [-5.85, sitLift, 2.75], Math.PI / 2, true);
-  const thais = put("carol", [-5.85, sitLift, 3.85], Math.PI / 2, true);
+  // Inside the cushion's x range (-6.30 to -5.60), ahead of the backrest's front face at -6.15.
+  const thais = put("carol", [-5.77, sitLift, 3.71], Math.PI / 2, true);
   const biel = put("gilvan-30", [2.79, 0, 7.94], .24);
   for (const person of [neblina, thais]) {
     person.pose = "seat";
@@ -277,13 +280,19 @@ function makeGang(world: StoryWorld) {
     const marks = [0, 2 * map.bar, ...map.lines, map.build, map.chorus, map.chorus + 2 * map.bar];
     const duration = (i: number) => marks[i + 1] - marks[i];
     const waiting = (i: number) => ctx.until(() => song.time() >= marks[i]);
+    const curtainShot = shot([0, 0, 0], stage, 50);
+    const followCurtain = () => {
+      const { x, y, z } = leo.root.position;
+      // Stay on the aisle side and behind Léo even as he angles left out of the curtain.
+      Object.assign(curtainShot, spot([x + .67, y + 2.12, z + 1.10]));
+    };
     const shots = [
       fromStreet,
       glide(shot([2.6, 1.6, 8.2], [3.2, 1.5, 11.1], 40), shot([2.8, 1.6, 8.9], [3.2, 1.5, 11.1], 40), duration(1)),
       glide(shot([-1, 1.7, 1.6], leadHead, 34), shot([-1, 1.75, .4], leadHead, 26), duration(2)),
-      glide(shot([3, 1.45, -2.3], [1.2, 1.9, -4.7], 38), shot([-5, 1.45, -2.3], [-3.2, 1.9, -4.7], 38), duration(3)),
+      glide(shot([.6, 1.32, -.68], [.6, 1.86, -4.7], 36), shot([-2.6, 1.32, -.68], [-2.6, 1.86, -4.7], 36), duration(3)),
       { ...shot([2.82, 1.6, 6.6], [2.79, 1.7, 7.94], 32), push: .037 },
-      glide(shot([3.6, 1.7, 8.3], stage, 50), shot([2.6, 1.65, 5.2], stage, 42), duration(5)),
+      curtainShot,
       glide(shot([4.3, 3.5, 6.3], [-2.5, 1.2, 1], 46), shot([3.2, 2.5, 3.2], [-2.5, 1.2, 1], 46), duration(6)),
       { ...shot([-1, 1.2, 2], stage, 52), push: .061 },
     ];
@@ -301,9 +310,14 @@ function makeGang(world: StoryWorld) {
       if (!alive || i && song.time() < marks[i]) return;
       document.body.dataset.plumaShot = String(i + 1);
       document.body.dataset.plumaMidpoint = String((marks[i] + marks[i + 1]) / 2);
+      const following = shots[i] === curtainShot;
+      if (following) followCurtain();
       ctx.cut(shots[i]);
       actions[i]?.();
+      // Update after the walk so both use the same actor position on every frame.
+      const stopFollowing = following ? ctx.eachFrame(followCurtain) : undefined;
       await waiting(i + 1);
+      stopFollowing?.();
     }
   };
 
@@ -413,7 +427,7 @@ const lineShots: [Fixed, string][] = [
   [atBooth, "Léo"], [onLeo, "Neblina"], [atBooth, "Léo"], [atBooth, "Léo"], [onLeo, "Neblina"],
   [onKeys, "Léo"], [onLeo, "Neblina"], [atBooth, "Léo"],
   [glide(shot([-3.7, 1.48, 3.01], [-1, 1.55, .6], 42), shot([-3.9, 1.34, 3.2], [-3.6, 1.55, 2], 36)), "Léo"],
-  [near([-4.98, 1.5, 3.01], [-4.93, .66, 3.43], 28), "Léo"], [onLeo, "Neblina"],
+  [onLoan, "Léo"], [endOfTable, "Neblina"],
   [shot([.5, 1.6, 4.5], [-5.4, 1.3, 2.55], 50), "Léo"],
   [onThais, "Léo"],
 ];

@@ -354,10 +354,10 @@ const venus:Room={name:"Pluma Dourada",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45
       k.custom(new T.TubeGeometry(curve,16,.018,6,false),glow(0xffc24a));
     }
     for(const x of [-4.4,2.4]){
-      k.part("column","metal",gilt,x,1.36,-6.2,.036,1.08,.036);
+      k.part("column","metal",gilt,x,1.24,-6.2,.036,.84,.036);
       k.part("column","metal",gilt,x,.85,-6.2,.24,.06,.24);
       const fan=featherFan(x<0?0xffbd49:0xffecd1);
-      k.custom(fan.geometry,fan.material,x,1.9,-6.2);
+      k.custom(fan.geometry.scale(.6,.6,.6),fan.material,x,1.66,-6.2);
     }
     const haze=hazeBeams();
     k.custom(haze.geometry,haze.material);
@@ -384,10 +384,12 @@ const venus:Room={name:"Pluma Dourada",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45
     sign(k,"BAR",6.39,3.3,.2,1.6,.6,"#ffd36a",undefined,-Math.PI/2);
 
     // Booths down the other wall: red leather banquettes round low tables, a small lamp over each.
+    const lacquer=new T.MeshStandardMaterial({color:0x241018,roughness:.67,metalness:.28});
     for(const z of [.6,3.3,6]){
       k.part("rounded","paint",leather,-6.3,.75,z,.3,1.1,2.3);k.part("rounded","paint",leather,-5.95,.25,z,.7,.42,2.3);
       for(const s of [-1,1])k.part("rounded","paint",leather,-5.75,.6,z+s*1.17,1.3,1.2,.14);
-      k.part("column","metal",gilt,-4.95,.3,z,.08,.6,.08);k.part("column","paint",0x0d0b10,-4.95,.62,z,.9,.04,.9);
+      k.part("column","metal",gilt,-4.95,.3,z,.08,.6,.08);
+      k.custom(new T.CylinderGeometry(.45,.45,.04,32),lacquer,-4.95,.62,z);
       lit.push([0xffb070,-6.5,2.1,z,.03,.24,.24]);low({x:-5.6,z,w:2.2,d:2.5});
     }
     k.part("column","metal",gilt,-4.15,.045,3.3,.52,.09,.52);

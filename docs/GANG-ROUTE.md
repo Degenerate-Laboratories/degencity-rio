@@ -177,6 +177,8 @@ Notes on the clock:
   - Add a band riser and a singer's microphone, costeiros on stands, and magenta, gold and cyan light through haze.
   - Gate it behind its own non-adult flag or campaign visibility, not `flags.clubs` (src/content/flags.ts).
 - **Authoring preview.** Screenplay act V stages the walk-in and sit-down at `/?story=5.01` on the dev server. The finished room redress also applies to free roam with `?clubs`. The preview uses take 1, the davi-19 body for Neblina, and the carnaval lead with four distinct backing dancers and procedural feather pieces. Its key-slide line follows the staging plan’s Borel destination. The campaign route below still takes the cash to Cabritos.
+  - The stage track runs four metres from the singers. The curtain camera follows Léo from behind. The stage-corner stands carry smaller gold and ivory feathers.
+  - Thaís sits forward of the backrest on the 46 cm cushion. Her profile keeps the counter in view. The dark lacquer table takes the keys and pistol inserts, and the next reverse sees both men from the table end after Neblina stands.
 - **When.** About 08:30 on Day 1, the end of the night.
   - The band is playing the last samba to a nearly empty room, and Bruna leads it.
   - Thaís counts notes at a booth with a whirring note counter.
