@@ -22,7 +22,7 @@ type Pose={x:number;z:number;yaw:number};
 /** A point in a venue's own frame (+z out of its front), in the world. */
 const frame=(o:Pose,x:number,z:number)=>({x:o.x+Math.cos(o.yaw)*x+Math.sin(o.yaw)*z,z:o.z-Math.sin(o.yaw)*x+Math.cos(o.yaw)*z});
 /** The car at the near kerb of the nearest drivable road, pointing the way the traffic on that side runs. */
-function kerb(p:{x:number;z:number}):Pose|undefined{
+export function kerb(p:{x:number;z:number}):Pose|undefined{
   const {s,t}=region.nearbyRoad(p.x,p.z,true);if(!s)return;
   const [ax,az]=s.a,[bx,bz]=s.b,qx=ax+(bx-ax)*t,qz=az+(bz-az)*t,l=Math.hypot(p.x-qx,p.z-qz)||1,nx=(p.x-qx)/l,nz=(p.z-qz)/l,off=s.road.width/2-1.3;
   let yaw=Math.atan2(bx-ax,az-bz);

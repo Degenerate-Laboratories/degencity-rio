@@ -1,10 +1,11 @@
 // The compiled screenplay. `make story` writes the act files from game-content/story/screenplay.md.
 import act0 from "./acts/act-0.json";
 import act1 from "./acts/act-1.json";
+import act5 from "./acts/act-5.json";
 import type { ActScript, SceneScript } from "./types";
 
 /** The prologue (act 0) is the campaign's opening. Act I is the earlier draft's, kept playable by `?story=1.xx`. */
-export const acts = [act0, act1] as ActScript[];
+export const acts = [act0, act1, ...(import.meta.env.DEV ? [act5] : [])] as ActScript[];
 
 const scenes = acts.flatMap((act) => act.scenes);
 const actOf = (id: string) => id.split(".")[0];

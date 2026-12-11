@@ -485,6 +485,42 @@ Still open in Act IV: what Léo does about Gilvan. The drafts put him back in re
 
 ---
 
+## ACT V · A ÚLTIMA MÚSICA
+
+### 5.01 · Pluma Dourada
+
+**STORY · INT. PLUMA DOURADA, AV. ATLÂNTICA · MORNING**
+
+Daylight follows Léo through the door while Bruna and the passistas sing the last samba.
+
+- EVENT `song:pluma` · Start the last song.
+- EVENT `walkin` · Follow Léo from the avenue to Neblina's booth.
+
+### 5.02 · Senta
+
+**STORY · INT. PLUMA DOURADA · MORNING**
+
+- `5.02.01` NEBLINA (to the band, not looking up): Slower, Juca. She's not a horse.
+- `5.02.02` BRUNA (on stage, not breaking step): If I was a horse, you'd have sold me already.
+- `5.02.03` NEBLINA: Sit. Talk fast, I'm going to bed.
+- `5.02.04` LÉO: Tomé took my woman. And my dog.
+- `5.02.05` NEBLINA: Sorry about the dog.
+- `5.02.06` THAÍS (counting, not looking up): That's Luana's guy. From Santa Marta.
+- `5.02.07` NEBLINA: Ah. Everybody knows about Luana except you.
+- `5.02.08` LÉO: He wants a hundred grand by ten tomorrow night. I'm going up there either way.
+- `5.02.09` NEBLINA: Alone, you go up and come down in a bag.
+- `5.02.10` NEBLINA: You drive?
+- `5.02.11` LÉO: Bikes.
+- `5.02.12` NEBLINA (slides keys across): Thaís and Bruna take the week's takings up to the Borel, in Tijuca. Two Corujas on Djalma Ulrich are waiting for that car.
+- `5.02.13` LÉO: And mine?
+- `5.02.14` NEBLINA: Mine first.
+- `5.02.15` BRUNA (off the stage, sweating, sizing Léo up): That's the driver? He looks like he stops on yellow.
+- `5.02.16` NEBLINA (slides a pistol across, already standing): It's a loan.
+- `5.02.17` LÉO: And you?
+- `5.02.18` NEBLINA (walking into the back corridor): I'm already gone.
+- `5.02.19` THAÍS (zipping the bag): Scratch the car, you pay. Scratch me, he kills you.
+- EVENT `keys` · Hold on the car keys on the table, then hand over.
+
 ## What Act I needs built
 
 | Kind | Item | State |

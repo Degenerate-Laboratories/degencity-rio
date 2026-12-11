@@ -10,6 +10,10 @@ const once = new Set(["dive", "rise", "ducking", "hit2", "hit3", "jab", "cross",
 const curl = [["Index", 75, 95, 60], ["Middle", 80, 95, 60], ["Ring", 85, 95, 60], ["Little", 90, 95, 60]] as const;
 const urls = import.meta.glob<string>(["./assets/crowd/*.rioped","!./assets/crowd/{faisca,davi-19,gilvan-30}.rioped"], { eager: true, import: "default", query: "?url" });
 
+export function hasFaceRig(id: string) {
+  return !!urls[`./assets/crowd/${id}.face.rioped`];
+}
+
 async function loadSkin(id: string, signal: AbortSignal, face = false) {
   if (id === "lia") {
     // The story passenger is the original approved Lia already shipped with the combat gym.

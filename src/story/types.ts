@@ -126,6 +126,8 @@ export interface LineStage {
   toward?: string;
   /** Runs alongside the line, which does not wait for it: a step, a turn. */
   beat?: (ctx: SceneContext, line: LineRow) => void | Promise<void>;
+  /** Hold the staging after the caption clears until the accompanying action finishes. */
+  after?: (ctx: SceneContext) => void | Promise<void>;
 }
 
 /** Where a scene happens and how it is shot. Everything is optional; an unstaged scene still plays its lines. */

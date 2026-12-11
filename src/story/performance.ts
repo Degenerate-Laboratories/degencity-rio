@@ -152,6 +152,34 @@ export function missingCast(includePrepared: boolean) {
   });
 }
 
+const aliases: Record<string, string> = { neblina: "davi-19", bruna: "stripper-carnaval", thais: "carol", biel: "gilvan-30" };
+function castId(name: string) {
+  const id = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  return aliases[id] ?? id;
+}
+
+/** Give a singer the normal story face and gaze with a separate, continuous music clock. */
+export function sing(person: CastPerson, sample: () => { channels: string[]; values: Float32Array } | undefined) {
+  let on: Actor | undefined, channels: string[] | undefined, bound: ReturnType<typeof bindFace> | undefined;
+  return performer(person, undefined, (actor, dt) => {
+    // Dialogue takes the mouth on Bruna's spoken lines.
+    if (person === speaker && mouth) {
+      bound?.reset();
+      mouth(actor, dt);
+      return;
+    }
+    const frame = sample(), expressions = actor.vrm?.expressionManager;
+    if (!frame || !expressions) { bound?.reset(); return; }
+    if (on !== actor || channels !== frame.channels) {
+      bound?.reset();
+      on = actor;
+      channels = frame.channels;
+      bound = bindFace(channels, { expressions });
+    }
+    bound?.apply(frame.values);
+  });
+}
+
 /**
  * A line starts. Its speaker, if they are on stage with a face, talks until the returned function is called: the mouth
  * follows `clock` (seconds into the recording) or scene time where that is undefined, and a speaker standing idle
@@ -159,13 +187,13 @@ export function missingCast(includePrepared: boolean) {
  * off screen moves nobody.
  */
 export function speak(line: LineRow, staged: LineStage | undefined, clock: () => number | undefined) {
-  const id = line.speaker.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const id = castId(line.speaker);
   const person = line.channel ? undefined : onStage().find(p => p.id === id);
   if (!person) return () => {};
   if (staged?.mood) person.mood = staged.mood;
   if (speaker !== person) previous = speaker;
   speaker = person;
-  addressee = staged?.toward ? [...people].find(p => p.kind === "story" && p.root.visible && p.id === staged.toward) : previous;
+  addressee = staged?.toward ? [...people].find(p => p.kind === "story" && p.root.visible && p.id === castId(staged.toward!)) : previous;
 
   let own = 0, on: Actor | undefined, bound: ReturnType<typeof bindFace> | undefined, samples: Float32Array | undefined;
   mouth = (actor, dt) => {

@@ -7,6 +7,8 @@ import { createRide } from "./ride";
 import { missingCast, speak } from "./performance";
 import { acts, findScene, nextScene } from "./script";
 import { createCameraRig } from "./shots";
+import { gangStage } from "./stage/gang";
+import { plumaWarning } from "./stage/pluma-song";
 import { act1Stage } from "./stage/act-1";
 import { cleanedClutter, finishArrival, prologueStage, restoreClutter } from "./stage/prologue";
 import type { PrologueCheckpoint } from "./checkpoint";
@@ -106,7 +108,7 @@ export function createStory(world: StoryWorld, options: {
 
   async function open(next: SceneScript) {
     const previous = scene?.id;
-    const nextStage = prologueStage[next.id] ?? (import.meta.env.DEV ? act1Stage[next.id] : undefined) ?? {};
+    const nextStage = prologueStage[next.id] ?? (import.meta.env.DEV ? (gangStage[next.id] ?? act1Stage[next.id]) : undefined) ?? {};
     scene = next; row = -1; skipping = false;
     updaters.clear();
     watched = next.mode === "STORY" || next.mode === "RIDE";
@@ -179,6 +181,7 @@ export function createStory(world: StoryWorld, options: {
     ui.caption(line.speaker, line.text, line.channel, line.note);
     // The line stays up for its recording, or for a reading time where there is none.
     const words = line.text.split(/\s+/).filter(Boolean).length, spoken = world.say(line.id);
+    if (import.meta.env.DEV && scene?.id === "5.02" && !spoken) plumaWarning("some dialogue clips are unavailable, holding their subtitles.");
     const hold = spoken ? spoken + 0.35 : words ? Math.max(1.4, 0.55 + 0.32 * words) : 1.2;
     const shot = staged?.shot;
     if (shot) cut(shot.kind === "fixed" && shot.to && shot.over === undefined ? { ...shot, over: hold } : shot);
@@ -189,6 +192,7 @@ export function createStory(world: StoryWorld, options: {
     stop();
     world.say("");
     ui.clearCaption();
+    await staged?.after?.(ctx);
     await wait(0.25);
   }
 

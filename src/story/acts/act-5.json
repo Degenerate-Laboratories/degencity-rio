@@ -1,0 +1,160 @@
+{
+  "act": 5,
+  "title": "A ÚLTIMA MÚSICA",
+  "scenes": [
+    {
+      "id": "5.01",
+      "title": "Pluma Dourada",
+      "mode": "STORY",
+      "slug": "INT. PLUMA DOURADA, AV. ATLÂNTICA · MORNING",
+      "rows": [
+        {
+          "kind": "event",
+          "family": "song",
+          "arg": "pluma",
+          "note": "Start the last song."
+        },
+        {
+          "kind": "event",
+          "family": "walkin",
+          "note": "Follow Léo from the avenue to Neblina's booth."
+        }
+      ]
+    },
+    {
+      "id": "5.02",
+      "title": "Senta",
+      "mode": "STORY",
+      "slug": "INT. PLUMA DOURADA · MORNING",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.02.01",
+          "speaker": "NEBLINA",
+          "note": "to the band, not looking up",
+          "text": "Slower, Juca. She's not a horse."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.02",
+          "speaker": "BRUNA",
+          "note": "on stage, not breaking step",
+          "text": "If I was a horse, you'd have sold me already."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.03",
+          "speaker": "NEBLINA",
+          "text": "Sit. Talk fast, I'm going to bed."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.04",
+          "speaker": "LÉO",
+          "text": "Tomé took my woman. And my dog."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.05",
+          "speaker": "NEBLINA",
+          "text": "Sorry about the dog."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.06",
+          "speaker": "THAÍS",
+          "note": "counting, not looking up",
+          "text": "That's Luana's guy. From Santa Marta."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.07",
+          "speaker": "NEBLINA",
+          "text": "Ah. Everybody knows about Luana except you."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.08",
+          "speaker": "LÉO",
+          "text": "He wants a hundred grand by ten tomorrow night. I'm going up there either way."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.09",
+          "speaker": "NEBLINA",
+          "text": "Alone, you go up and come down in a bag."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.10",
+          "speaker": "NEBLINA",
+          "text": "You drive?"
+        },
+        {
+          "kind": "line",
+          "id": "5.02.11",
+          "speaker": "LÉO",
+          "text": "Bikes."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.12",
+          "speaker": "NEBLINA",
+          "note": "slides keys across",
+          "text": "Thaís and Bruna take the week's takings up to the Borel, in Tijuca. Two Corujas on Djalma Ulrich are waiting for that car."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.13",
+          "speaker": "LÉO",
+          "text": "And mine?"
+        },
+        {
+          "kind": "line",
+          "id": "5.02.14",
+          "speaker": "NEBLINA",
+          "text": "Mine first."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.15",
+          "speaker": "BRUNA",
+          "note": "off the stage, sweating, sizing Léo up",
+          "text": "That's the driver? He looks like he stops on yellow."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.16",
+          "speaker": "NEBLINA",
+          "note": "slides a pistol across, already standing",
+          "text": "It's a loan."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.17",
+          "speaker": "LÉO",
+          "text": "And you?"
+        },
+        {
+          "kind": "line",
+          "id": "5.02.18",
+          "speaker": "NEBLINA",
+          "note": "walking into the back corridor",
+          "text": "I'm already gone."
+        },
+        {
+          "kind": "line",
+          "id": "5.02.19",
+          "speaker": "THAÍS",
+          "note": "zipping the bag",
+          "text": "Scratch the car, you pay. Scratch me, he kills you."
+        },
+        {
+          "kind": "event",
+          "family": "keys",
+          "note": "Hold on the car keys on the table, then hand over."
+        }
+      ]
+    }
+  ]
+}
