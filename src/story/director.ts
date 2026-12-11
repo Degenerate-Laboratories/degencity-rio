@@ -338,6 +338,7 @@ export function createStory(world: StoryWorld, options: {
     await real(ui.black(true));
     strike();
     stage.leave?.();
+    updaters.clear();
     const reachedDawn=scene?.id==="0.08";
     scene = undefined; hour = undefined; quiet = false;
     delete document.body.dataset.storyScene;
@@ -418,6 +419,7 @@ export function createStory(world: StoryWorld, options: {
       window.removeEventListener("keydown", keydown, true);
       pending.clear();
       stage.leave?.();
+      updaters.clear();
       ride?.dispose();
       ride = undefined;
       ui.dispose();

@@ -105,6 +105,7 @@ function makeGang(world: StoryWorld) {
       face(actor, dt);
       const hand = actor.bone("rightHand"), head = actor.bone("head");
       if (!hand || !head) return;
+      if (!lead || !brunaLeft) actor.fist(true);
       if (mic.parent !== hand) hand.add(mic);
       mic.visible = !lead || !brunaLeft;
       const knuckle = actor.bone("rightMiddleProximal");
