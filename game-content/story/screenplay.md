@@ -695,15 +695,12 @@ The same court at dawn on Day 2. The paredão has stopped, the floodlights go of
 
 **STORY · EXT. HOSPITAL DO LEME · AFTERNOON**
 
- Léo walks out in his bandages. The crew is waiting at the curb.
+ Léo walks out in his bandages. Neblina's crew waits at the curb in vests. Biel's gun, the Patroa, is already on its mount. Thaís has left Léo a vest across the tailgate. Her phone shows the bait she sent Ferraz.
 
 - `5.30.01` JOANA (O.S.): Seu Léo! O senhor não teve alta!
 - `5.30.02` BIEL: Bom dia, cria.
-- `5.30.03` LÉO: Que horas são?
-- `5.30.04` THAÍS: Mandei.
 - `5.30.05` BIEL: Foi mal a coronhada. O relógio dele tava adiantado.
 - `5.30.06` NEBLINA: Meu relógio tá certo. Tu vai na caçamba.
-- `5.30.07` BIEL: Essa é a Patroa. Hoje tu encosta nela.
 - `5.30.08` TIZIU: Era do Fabinho.
 - `5.30.09` THAÍS: Veste.
 

@@ -119,6 +119,29 @@ try{
   const course=courseThrough(g.driveRoute.map(p=>[p.x,p.z]));
   const closest=Math.min(...course.map(p=>gap(p,aurelioBar)));
   (closest>=300?ok:fail)(`closest point of the ${course.length}-point line is ${closest.toFixed(0)} m from the bar`);
+
+  console.log("Hospital do Leme walkout and the convoy approach");
+  const {clinicExit}=await server.ssrLoadModule("/src/campaign/gang-clinic.ts");
+  const {convoyKerb,convoyRoute}=await server.ssrLoadModule("/src/campaign/gang-convoy.ts");
+  const {compoundGate}=await server.ssrLoadModule("/src/campaign/coruja-set.ts");
+  const samples=Array.from({length:61},(_,i)=>{
+    const t=i/60,x=clinicExit.x+(convoyKerb.x-clinicExit.x)*t,z=clinicExit.z+(convoyKerb.z-clinicExit.z)*t;
+    return {x,z,y:region.groundHeight(x,z)};
+  });
+  const walkable=samples.every((p,i)=>region.canMove(p.x,p.z,.5)&&(!i||Math.abs(p.y-samples[i-1].y)<.18));
+  (walkable?ok:fail)(`${gap(clinicExit,convoyKerb).toFixed(1)} m from the clinic exit to the convoy on walkable ground`);
+  const route=convoyRoute();
+  if(!route)fail("The convoy has no route");
+  else{
+    const kerb=route.at(route.gate-10),x=kerb.x+Math.cos(kerb.yaw)*1.8,z=kerb.z-Math.sin(kerb.yaw)*1.8;
+    (region.canMove(x,z,.5)&&z>compoundGate.z+2?ok:fail)("Arrival clear of the Alto da Coruja gate wall");
+    const launcher=route.at(route.gate-13),gun=route.at(route.gate-46);
+    const clear=Array.from({length:20},(_,i)=>{
+      const t=i/20,px=gun.x+(launcher.x-gun.x)*t,pz=gun.z+(launcher.z-gun.z)*t;
+      return region.canMove(px,pz,.3);
+    }).every(Boolean);
+    (clear?ok:fail)("Last launcher can be seen from the pickup's stand-off");
+  }
 }finally{await server.close();}
 if(failures.length){console.log(`\n${failures.length} failed`);process.exit(1);}
 console.log("\ngang places ok");

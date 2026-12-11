@@ -1,21 +1,48 @@
-import {PointLight} from "three/webgpu";
+import {BoxGeometry,Mesh,MeshStandardMaterial,PointLight,Vector3} from "three/webgpu";
 import {CastPerson} from "../client/cast-person";
-import {dressWound} from "./gang-wounds";
+import {dressWound,reach} from "./gang-wounds";
 import {VenueKit} from "../world/venue-kit";
 import {frameMark} from "./gang-places";
 import {hospital} from "./ridge-warning";
 import type {CampaignContext} from "./types";
 
 const frame={...hospital,yaw:Math.PI-hospital.yaw};
-export const clinicExit={...frameMark(frame,0,-2.6,hospital.name),yaw:hospital.yaw};
+// Rua Gustavo Sampaio, on the hospital side of the graded carriageway.
+export const clinicExit={x:640,z:5403.2,name:hospital.name,yaw:-1.97};
 
 export function clinicSign(c:CampaignContext){
-  const k=new VenueKit(),y=c.ground(hospital.x,hospital.z);
-  k.box(0x174448,0,2.48,.28,3.1,.54,.08,"paint");
-  k.label("HOSPITAL DO LEME",0,2.48,.231,3,.48,"#174448","#f1f8f5",true).rotation.y=Math.PI;
-  const sign=k.finish({...frame,y});
+  const k=new VenueKit(),x=642.2,z=5405.9,y=c.ground(x,z);
+  k.box(0xdbe6e1,0,1.4,.06,3.5,2.8,.17,"paint");
+  k.box(0x486362,0,1.05,.16,1.48,2.1,.07,"glass");
+  k.box(0xdbe6e1,0,1.05,.215,.035,2.1,.06,"metal");
+  k.box(0x174448,0,2.54,.45,3.55,.24,.84,"paint");
+  k.label("HOSPITAL DO LEME",0,2.42,.885,3.26,.37,"#174448","#f1f8f5",true);
+  const sign=k.finish({x,y,z,yaw:Math.PI+.4});
   c.scene.add(sign.group);
   return sign;
+}
+
+const browPad=new BoxGeometry(.063,.023,.009);
+const browTape=new MeshStandardMaterial({color:0xe4ded0,roughness:1});
+
+/** Small gauze dressing after the batismo, following the head in either camera. */
+export function dressClinicBrow(person:CastPerson){
+  const before=person.perform;
+  let rig:CastPerson["actor"];
+  person.perform=(actor,dt)=>{
+    before?.(actor,dt);
+    if(rig===actor)return;
+    rig=actor;
+    const head=actor.bone("head");
+    if(!head)return;
+    const pad=new Mesh(browPad,browTape);
+    pad.position.set(.041,.111,.091);pad.rotation.z=-.25;
+    actor.root.localToWorld(pad.position);
+    const base=head.getWorldPosition(new Vector3());
+    pad.position.add(base).sub(actor.root.getWorldPosition(new Vector3()));
+    pad.quaternion.premultiply(actor.root.getWorldQuaternion(pad.quaternion.clone()));
+    head.attach(pad);
+  };
 }
 
 /** A brief bedside view. Control returns at the signed clinic exit. */
@@ -40,6 +67,12 @@ export function clinicWake(c:CampaignContext){
   const leo=new CastPerson("leo","campaign",room.group,403);
   leo.root.position.set(.39,.01,-.48);leo.root.rotation.y=Math.PI/2;
   leo.forced=true;leo.pose="seat";leo.gesture="hospital";
+  const hands=[new Vector3(.15,.8,.26),new Vector3(-.15,.8,.26)];
+  leo.perform=actor=>{
+    reach(actor,"left",leo.root.localToWorld(hands[0].clone()));
+    reach(actor,"right",leo.root.localToWorld(hands[1].clone()));
+  };
+  dressClinicBrow(leo);
   dressWound(leo,"shoulder",()=>!!c.state.flags.gangShoulder);
   c.shot?.({...frameMark(frame,1.66,.85,""),y:y+1.45},{...frameMark(frame,.3,-.63,""),y:y+1.15},2.6,undefined,true);
   return {dispose(){leo.dispose();room.dispose();}};

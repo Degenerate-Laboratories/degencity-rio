@@ -205,7 +205,7 @@ export async function createCastRenderer(scene:T.Scene){
           actor.update(dt);
           actor.fist(person.health>0&&(pose==="fight"||pose==="punch"||pose==="seat"&&(clip==="motorcycle"||clip==="braba")));
           if(person.ragdoll)person.ragdoll.pose(actor);
-          else if(pose==="seat"&&!person.motorcycleClip)actor.seat(person.table);
+          else if(pose==="seat"&&!person.motorcycleClip&&clip!=="hospital")actor.seat(person.table);
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
           person.perform?.(actor,dt);

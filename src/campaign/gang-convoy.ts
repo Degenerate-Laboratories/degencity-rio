@@ -1,6 +1,9 @@
 import {Object3D,Vector3} from "three/webgpu";
 import {CastPerson} from "../client/cast-person";
 import {cityOutput} from "../client/audio-context";
+import {createWeaponArt} from "../gyms/combat/weapon-art";
+import {convoyCrew,holdCarbine} from "./gang-convoy-kit";
+import {raidEffects} from "./raid-fx";
 import {region} from "../world/regional";
 import {compoundGate} from "./coruja-set";
 import {exhibit} from "./evidence-art";
@@ -9,13 +12,31 @@ import {raidPickup} from "./raid-art";
 import {raidHelicopter} from "./raid-helicopter";
 import {raidRun} from "./raid-run";
 import {rivalFoot} from "./rival-climb";
-import {hospital} from "./ridge-warning";
 import {logDecision} from "./save";
 import type {CampaignContext,CampaignState,MissionAction} from "./types";
 
 export const G8={kerb:21,convoy:22,gate:23} as const;
 export const gangMission=(s:CampaignState)=>s.track==="gang"&&!!s.flags.gangConvoy;
-export const convoyKerb={x:clinicExit.x+7,z:clinicExit.z+2,name:"Hospital do Leme · the crew"};
+export const convoyKerb={x:626,z:5409.1,name:"Hospital do Leme · the crew",yaw:-1.17};
+export function kerbMark(x:number,z:number){
+  const {yaw}=convoyKerb;
+  return {x:convoyKerb.x+Math.cos(yaw)*x+Math.sin(yaw)*z,z:convoyKerb.z-Math.sin(yaw)*x+Math.cos(yaw)*z};
+}
+function restOnRoad(ground:CampaignContext["ground"],root:Object3D,x:number,z:number,yaw:number,axle:number,track:number){
+  const s=Math.sin(yaw),c=Math.cos(yaw);
+  const height=(side:number,end:number)=>ground(x+side*c+end*s,z-side*s+end*c);
+  const fl=height(-track,axle),fr=height(track,axle),rl=height(-track,-axle),rr=height(track,-axle);
+  root.position.set(x,(fl+fr+rl+rr)/4,z);
+  root.rotation.set(-Math.atan2(fl+fr-rl-rr,4*axle),yaw,Math.atan2(fr+rr-fl-rl,4*track),"YXZ");
+}
+export function parkConvoy(ground:CampaignContext["ground"],fleet:ReturnType<typeof convoyFleet>){
+  fleet.roots.forEach((root,i)=>{
+    const p=kerbMark(i<3?-3.15:-2.4-(i%2)*1.6,i<3?7-i*6.5:-11-Math.floor((i-3)/2)*2.7);
+    restOnRoad(ground,root,p.x,p.z,convoyKerb.yaw,i<3?1.6:.65,i<3?.86:.12);
+  });
+  fleet.mount.visible=true;
+}
+const oldKerb={x:650,z:5414};
 const bikePaint=[0x423b35,0x79532c,0x412b35,0x254445,0x352e26,0x47483a];
 
 export function convoyFleet(scene:Object3D){
@@ -23,13 +44,17 @@ export function convoyFleet(scene:Object3D){
   const van=art.vehicle("van",0x592f48),bikes=bikePaint.map(color=>art.vehicle("bike",color));
   scene.add(lead.root,pickup.root,art.root);
   const roots=[lead.root,pickup.root,van,...bikes];
-  return {roots,dispose(){lead.root.removeFromParent();pickup.root.removeFromParent();lead.dispose();pickup.dispose();art.dispose();}};
+  roots.forEach((root,i)=>{root.name=i===0?"Neblina's lead pickup":i===1?"Biel's Patroa pickup":i===2?"Marimbondos van":"Marimbondos bike";});
+  const mount=createWeaponArt("minigun");
+  mount.position.set(0,2.03,-1.2);mount.rotation.y=Math.PI;mount.visible=false;pickup.root.add(mount);
+  return {roots,mount,dispose(){lead.root.removeFromParent();pickup.root.removeFromParent();lead.dispose();pickup.dispose();art.dispose();}};
 }
 
-function convoyRoute(){
-  const road=region.route(hospital,compoundGate);
+export function convoyRoute(){
+  const road=region.route(kerbMark(-3.15,-17),compoundGate);
   if(!road.length)return;
-  const points=[...road,[compoundGate.x,compoundGate.z]];
+  // The route appends the bell position across the wall approach. Keep the fleet on the road.
+  const points=road.slice(0,-1);
   const legs:{x:number;z:number;dx:number;dz:number;start:number;length:number}[]=[];
   let total=0,foot=0,nearestFoot=Infinity;
   for(let i=1;i<points.length;i++){
@@ -54,7 +79,12 @@ export function createGangConvoy(play:Play){
   let fleet:ReturnType<typeof convoyFleet>|undefined,gun:ReturnType<typeof raidHelicopter>|undefined;
   let run:ReturnType<typeof raidRun>|undefined,path:ReturnType<typeof convoyRoute>;
   let wake:ReturnType<typeof clinicWake>|undefined,wakeLeft=0;
-  let distance=0,ready=false,radioLeft=0,staticDue=false,down=false;
+  let distance=0,ready=false,radioLeft=0,staticDue=false,down=false,grace=0,lossView=false;
+  let parked:ReturnType<typeof convoyCrew>|undefined,smoke:ReturnType<typeof raidEffects>|undefined;
+  let trafficOwner:CampaignContext|undefined;
+  const holdTraffic=(c:CampaignContext)=>{
+    if(!trafficOwner){trafficOwner=c;c.hideTraffic?.(true);}
+  };
   let flank:ReturnType<typeof exhibit>|undefined,flankCast:CastPerson[]=[];
   let flankTime=0;
   const queued:string[]=[],heard=new Set<string>();
@@ -81,11 +111,15 @@ export function createGangConvoy(play:Play){
     if(!queued.length)return;
     const id=queued.shift()!;
     radioLeft=(c.sayLine?.(id,undefined,"RADIO")??0)+.32;
+    if(id!=="5.31.12"){
+      c.state.steps.gangRadio=(c.state.steps.gangRadio??0)|(1<<Number(id.slice(-2)));
+      c.save();
+    }
     staticDue=id==="5.31.09";
   }
   function place(c:CampaignContext,root:Object3D,m:number,lateral=0){
     const {x,z,yaw}=path!.at(m),px=x+lateral*Math.cos(yaw),pz=z-lateral*Math.sin(yaw);
-    root.position.set(px,c.ground(px,pz),pz);root.rotation.set(0,yaw,0);
+    restOnRoad(c.ground,root,px,pz,yaw,lateral===0?1.6:.65,lateral===0?.86:.12);
   }
   function position(c:CampaignContext){
     fleet!.roots.forEach((root,i)=>{
@@ -105,7 +139,8 @@ export function createGangConvoy(play:Play){
       for(const side of [-1,1]){
         const bike=flank.vehicle("bike",0x66552a);
         const rider=flank.actor("coruja-rider",0,0,0);
-        rider.pose="seat";rider.gesture="rifleAim";
+        rider.damageable=true;
+        rider.pose="seat";rider.gesture="rifleAim";holdCarbine(rider);
         bike.add(rider.root);rider.root.position.y=.53;
         flankCast.push(rider);
       }
@@ -124,20 +159,47 @@ export function createGangConvoy(play:Play){
     });
   }
   function stop(c?:CampaignContext){
-    run?.dispose();gun?.dispose();fleet?.dispose();wake?.dispose();flank?.dispose();
+    run?.dispose();gun?.dispose();fleet?.dispose();wake?.dispose();flank?.dispose();parked?.dispose();smoke?.dispose();
     flank=undefined;flankCast=[];staticDue=false;
-    if(gun&&c){c.endShot?.();c.hideTraffic?.(false);}
+    if(gun)(c??trafficOwner)?.endShot?.();
+    trafficOwner?.hideTraffic?.(false);trafficOwner=undefined;
+    parked=undefined;smoke=undefined;lossView=false;
     run=undefined;gun=undefined;fleet=undefined;wake=undefined;queued.length=0;heard.clear();radioLeft=0;
+  }
+  function park(c:CampaignContext,atGate=false){
+    if(parked)return;
+    fleet??=convoyFleet(c.scene);
+    holdTraffic(c);
+    if(atGate){
+      distance=path!.gate;position(c);fleet.mount.visible=true;
+      const at=path!.at(distance);
+      smoke=raidEffects(c.scene);
+      const lead=fleet.roots[0].position;
+      smoke.burn({x:lead.x,y:lead.y+1,z:lead.z},20,.45);
+      parked=convoyCrew(c.scene,(root,x,z)=>{
+        const px=at.x+Math.cos(at.yaw)*(x+2.8)+Math.sin(at.yaw)*(z-5);
+        const pz=at.z-Math.sin(at.yaw)*(x+2.8)+Math.cos(at.yaw)*(z-5);
+        root.position.set(px,c.ground(px,pz),pz);root.rotation.y=at.yaw;
+      });
+    }else{
+      parkConvoy(c.ground,fleet);
+      parked=convoyCrew(c.scene,(root,x,z)=>{
+        const p=kerbMark(x,z);
+        root.position.set(p.x,c.ground(p.x,p.z),p.z);root.rotation.y=convoyKerb.yaw;
+      });
+    }
   }
   function begin(c:CampaignContext){
     path??=convoyRoute();
     if(!path)return false;
     stop(c);
     const s=c.state;
-    distance=Math.max(24,s.steps.raidRunFrom??0);
+    distance=Math.max(24,Math.min(path.halfway,s.steps.raidRunFrom??0));
+    grace=distance>24?3.25:0;
+    for(let i=1;i<=13;i++)if((s.steps.gangRadio??0)&(1<<i))heard.add(String(i).padStart(2,"0"));
     const at=path.at(distance-7);
     c.travel({...at,name:"Bonde · Biel's pickup"},at.yaw);c.clearHeat?.();c.recoverAtClinic?.();c.clearWounds?.();
-    c.armory?.equip?.(0);c.hideTraffic?.(true);
+    c.armory?.equip?.(0);holdTraffic(c);
     fleet=convoyFleet(c.scene);position(c);
     gun=raidHelicopter(c,fleet.roots[1]);
     run=raidRun(c,path,()=>fleet?.roots??[],()=>gun?.hit(),{
@@ -148,13 +210,19 @@ export function createGangConvoy(play:Play){
     queue("01");
     return true;
   }
+  function dismount(c:CampaignContext){
+    const roadside=path!.at(path!.gate-10),lead=path!.at(path!.gate);
+    const arrival={x:roadside.x+Math.cos(roadside.yaw)*1.8,z:roadside.z-Math.sin(roadside.yaw)*1.8,name:compoundGate.name};
+    c.travel(arrival,Math.atan2(lead.x-arrival.x,arrival.z-lead.z));
+    c.armory?.grant("carbine",3);c.armory?.draw?.("carbine");
+  }
   function start(c:CampaignContext){
     if(step(c)!==G8.kerb)return;
     path??=convoyRoute();
     if(!path){c.notice("The road to Alto da Coruja is unavailable.");return;}
     const s=c.state;
     s.flags.gangConvoy=true;s.steps.gang=G8.convoy;
-    s.steps.raidRunFrom=0;s.steps.raidTank=100;
+    s.steps.raidRunFrom=0;s.steps.raidTank=100;s.steps.gangRadio=0;
     logDecision(s,"gang:convoy","Biel took the wheel. Léo took the Patroa.");
     begin(c);c.save();
   }
@@ -190,34 +258,62 @@ export function createGangConvoy(play:Play){
           if(!s.decisions?.["gang:hospital"]){wake=clinicWake(c);wakeLeft=2.6;}
           c.save();
         }
+        if(!c.scenePending&&Math.hypot(c.player.x-clinicExit.x,c.player.z-clinicExit.z)<13&&c.streetBlocked?.(c.player.x,c.player.z,.35)){
+          c.travel(clinicExit,clinicExit.yaw);c.save();
+        }
+        if(Math.hypot(c.player.x-convoyKerb.x,c.player.z-convoyKerb.z)<60)park(c);
+        else if(fleet)stop(c);
         if(!c.scenePending&&c.player.mode==="foot"&&Math.hypot(c.player.x-convoyKerb.x,c.player.z-convoyKerb.z)<3.75){
-          ready=false;s.steps.gang=G8.kerb;c.save();
-          play(c,"5.30","5.30",()=>{ready=true;s.flags.gangKerbSeen=true;c.travel(convoyKerb,clinicExit.yaw);c.save();},{gangAlly:s.flags.gangAlly?"1":"0"});
+          ready=false;s.steps.gang=G8.kerb;
+          parked?.dispose();parked=undefined;fleet?.dispose();fleet=undefined;c.save();
+          play(c,"5.30","5.30",()=>{ready=true;s.flags.gangKerbSeen=true;c.travel(convoyKerb,clinicExit.yaw);park(c);c.save();},{gangAlly:s.flags.gangAlly?"1":"0"});
         }
         return;
       }
       if(step(c)===G8.kerb){
-        if(!s.flags.gangKerbSeen){s.steps.gang=20;c.save();return;}
+        if(!s.flags.gangKerbSeen){s.steps.gang=20;c.travel(clinicExit,clinicExit.yaw);c.save();return;}
         ready=true;
-        if(!fleet&&Math.hypot(c.player.x-convoyKerb.x,c.player.z-convoyKerb.z)<65){
-          fleet=convoyFleet(c.scene);path??=convoyRoute();
-          if(path){distance=24;position(c);}
+        if(!c.scenePending&&Math.hypot(c.player.x-oldKerb.x,c.player.z-oldKerb.z)<5&&c.streetBlocked?.(c.player.x,c.player.z,.35)){
+          c.travel(convoyKerb,clinicExit.yaw);c.save();
         }
+        if(Math.hypot(c.player.x-convoyKerb.x,c.player.z-convoyKerb.z)<60)park(c);
+        else if(fleet)stop(c);
+        return;
+      }
+      if(step(c)===G8.gate){
+        path??=convoyRoute();
+        if(path&&Math.hypot(c.player.x-compoundGate.x,c.player.z-compoundGate.z)<75){
+          if(!fleet&&Math.hypot(c.player.x-compoundGate.x,c.player.z-compoundGate.z)<1){
+            dismount(c);c.save();
+          }
+          park(c,true);smoke?.update(dt,c.ground);
+        }else if(fleet)stop(c);
         return;
       }
       if(step(c)!==G8.convoy)return;
       if(!run&&(!begin(c)||!run))return;
       if(down){c.notice("Léo is down · restarting from the checkpoint");restart(c);return;}
       const battle=run;
-      if(battle.lost){c.notice("Lead pickup lost · restarting from the checkpoint");restart(c);return;}
-      if(!battle.failing)distance=Math.min(path!.gate,distance+battle.speed(distance)*dt);
+      if(battle.lost){restart(c);return;}
+      if(battle.failing){
+        if(!lossView){
+          lossView=true;gun!.putAway();
+          const pickup=fleet!.roots[0],p=pickup.position,yaw=pickup.rotation.y;
+          c.shot?.({x:p.x-Math.sin(yaw)*6+Math.cos(yaw)*2,y:p.y+3.2,z:p.z-Math.cos(yaw)*6-Math.sin(yaw)*2},
+            {x:p.x,y:p.y+1,z:p.z},3,undefined,true);
+        }
+        battle.update(0,distance,gun!.eye,dt);
+        return;
+      }
+      grace=Math.max(0,grace-dt);
+      distance=Math.min(battle.advanceLimit,path!.gate,distance+battle.speed(distance)*dt);
       position(c);
       const pickup=fleet!.roots[1].position,yaw=fleet!.roots[1].rotation.y;
       focus.set(pickup.x+Math.sin(yaw)*40,pickup.y+2.42,pickup.z+Math.cos(yaw)*40);
       gun!.update(c,dt,pickup,focus,true);
-      battle.update(battle.failing?0:dt,distance,gun!.eye,dt);
+      battle.update(grace>0?0:dt,distance,gun!.eye,dt);
       if(down)return;
-      if(!battle.failing)flankers(c,dt);
+      if(!battle.failing&&grace===0)flankers(c,dt);
       if(down)return;
       if(distance>=path!.foot-40)queue("02");
       if(distance>=path!.foot)queue("06");
@@ -230,7 +326,7 @@ export function createGangConvoy(play:Play){
         stop(c);s.steps.gang=G8.gate;
         (s.notes??={})["Neblina"]="The convoy made it to Alto da Coruja. Kauã went quiet on the radio.";
         logDecision(s,"gang:gate","Reached Alto da Coruja with Neblina's pickup.");
-        c.travel(compoundGate,yaw+Math.PI);c.save();
+        dismount(c);park(c,true);c.save();
       }
     },
     restart,dispose:stop,
@@ -238,6 +334,6 @@ export function createGangConvoy(play:Play){
       if(step(c)!==G8.convoy||!gangMission(c.state))return false;
       down=true;return true;
     },
-    inspect:()=>run&&path?{distance,foot:path.foot,halfway:path.halfway,gate:path.gate,failing:run.failing}:undefined,
+    inspect:()=>run&&path?{distance,foot:path.foot,halfway:path.halfway,gate:path.gate,failing:run.failing,advanceLimit:run.advanceLimit}:undefined,
   };
 }

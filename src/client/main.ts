@@ -1,4 +1,4 @@
-import {gangMission} from "../campaign/gang-convoy";
+import {G8,gangMission} from "../campaign/gang-convoy";
 import {speak as performLine} from "../story/performance";
 import {localizeMarkup,setUiText,uiText} from "./ui-text";
 import {playGallery} from "./story-gallery";
@@ -547,7 +547,7 @@ function hud(time: number) {
   }
   canvas.dataset.mode = s.mode;
   const live=!story?.quiet && (heat?.health??100)>0,venue=live?missions?.prompt()??jobs?.prompt(s)??venues?.prompt(s):undefined,robbing=!driving && live && mugging?.target();
-  setUiText(el("hint"), nandoAtBars() ? "E  ·  Ask Nando to pull over" : venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"||bikeModels.has(fleet?.current.car.spec.id??"")?"E  ·  Dismount":"E  ·  Leave car") : "") :
+  setUiText(el("hint"), save.campaign?.steps.gang===G8.convoy&&gangMission(save.campaign) ? "" : nandoAtBars() ? "E  ·  Ask Nando to pull over" : venue ?? (!driving && encounters.near(s.x,s.z) ? "F  ·  Talk" : robbing ? "F  ·  Rob" : s.canEnter ? (fleet?.bike&&Math.hypot(s.x-fleet.bike.x,s.z-fleet.bike.z)<4?"E  ·  Ride motorcycle":"E  ·  Enter car") : driving ? (s.canExit ? (fleet?.current.car.spec.id==="bike"||bikeModels.has(fleet?.current.car.spec.id??"")?"E  ·  Dismount":"E  ·  Leave car") : "") :
     time - startedAt < 14000 ? "WASD  ·  Move     /     Drag  ·  Look" : ""));
   // Space is the on-foot jump and the driving handbrake, so the skip / travel / advance prompt is Enter in free play;
   // only scripted story scenes (which freeze the controller) keep Space.

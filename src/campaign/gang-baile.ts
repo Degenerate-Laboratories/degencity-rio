@@ -195,7 +195,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     update(c:CampaignContext,dt:number){
       dressing(c);
       const step=n(c);
-      const atClinic=c.state.track==="gang"&&step===G6.hospital&&gap(c.player,clinicExit)<90;
+      const atClinic=c.state.track==="gang"&&(step===G6.hospital||step===G6.hospital+1)&&gap(c.player,clinicExit)<90;
       if(atClinic&&!sign)sign=clinicSign(c);
       if(!atClinic&&sign){sign.dispose();sign=undefined;}
       if(wake&&(wakeLeft-=dt)<=0){wake.dispose();wake=undefined;}

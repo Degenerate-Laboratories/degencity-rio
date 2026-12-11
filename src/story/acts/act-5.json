@@ -844,18 +844,6 @@
         },
         {
           "kind": "line",
-          "id": "5.30.03",
-          "speaker": "LÉO",
-          "text": "Que horas são?"
-        },
-        {
-          "kind": "line",
-          "id": "5.30.04",
-          "speaker": "THAÍS",
-          "text": "Mandei."
-        },
-        {
-          "kind": "line",
           "id": "5.30.05",
           "speaker": "BIEL",
           "text": "Foi mal a coronhada. O relógio dele tava adiantado."
@@ -865,12 +853,6 @@
           "id": "5.30.06",
           "speaker": "NEBLINA",
           "text": "Meu relógio tá certo. Tu vai na caçamba."
-        },
-        {
-          "kind": "line",
-          "id": "5.30.07",
-          "speaker": "BIEL",
-          "text": "Essa é a Patroa. Hoje tu encosta nela."
         },
         {
           "kind": "line",

@@ -36,7 +36,7 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S3 | Verifier fixes: Bruna cuts Neblina's hair with both hands at his crown and his head down; Fabinho on the flanelinha skin without the rag and sandals, in black lace-up boots, a pistol in both hands on the draw; Léo's seated pistol rests low and right so it never covers the table; the dead fall the way the shot sends them (`fallToward`); the wrong-man retry clears the blood and refills the magazine; Tiziu stands up three-quarter to the table after the shot; the G4 close directs Léo to the back gate | Built | `campaign/gang-wounds.ts` (`noWings`, `dressFabinho`, `reach`, `bower`), `story/stage/bucket.ts`, `client/city-gun.ts` (`lowered`) |
 | S3 | Bruna's wings come off only in part: on passista-gold the feathers are welded into the body skin and bound to the same back bones as the skin, so a cut by depth leaves short feathers over the shoulders. A wingless passista skin is the fix | Open | |
 | S4 | G5 from Casa do Neblina’s back gate. Peixe’s boat from Posto 6, Sorriso on the Posto 5 sand, the surf wait, the swim back and three-star escape to the tarp, then G6 | Implemented, browser verification pending | `campaign/gang-boat.ts`, `world/boat.ts`; Load game `gang:boat`, `gang:escape`; `make check-boat` |
-| S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Implemented, browser verification pending | Load game has Hospital do Leme and Bonde checkpoints. Starts the raid from the curb, freezes the deadline and restores the lead pickup at the foot or halfway after a loss. |
+| S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Walkout and combat fixes pending browser verification | Load game has Hospital do Leme and Bonde checkpoints. The parked crew waits on Rua Gustavo Sampaio. The raid freezes the deadline, restores the lead pickup after a loss and holds below the last launcher. |
 | S6 | G9 compound and endings | Planned | |
 
 Rules this sheet follows:
@@ -418,7 +418,7 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
   - Léo can hit back. His health can't drop below 1 until the count ends.
   - If Léo draws a gun, the count restarts.
 - **The turn.** At 0:20 Thaís calls time, Neblina checks his watch and says it isn't, and a gun-butt hit cuts to a **10 s clip**. The clip is Kauã's vertical phone video: the last floodlight against a grey dawn, Bruna shouting, and Neblina's watch going in and out of focus.
-- **After the clip.** Two lines over black with subtitles only, then a brief bedside shot at Hospital do Leme. Control returns on the pavement facing the clinic sign. The knockout time rule still applies.
+- **After the clip.** Two lines over black with subtitles only, then a brief bedside shot at Hospital do Leme. Control returns at the signed exit, facing down Rua Gustavo Sampaio toward the crew. The knockout time rule still applies.
 - **Fail.** None. You can't lose a beating.
 - **Systems.**
   - Reused: fists and the hospital handoff.
@@ -426,19 +426,19 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
 
 ### G7 · "Alta" (discharge): the hospital wake · Size S
 - **Where.** Hospital do Leme (640.5, 5411.5), using the cot pose (seated-clip.ts:13).
-  - Bandages: brow stitches and taped ribs, plus the shoulder if Léo took the bullet.
+  - Léo rests his hands near his knees on the cot. The shoulder dressing carries over if he took the bullet.
   - Morro da Babilônia rises right above the hospital.
 - **Play.** Léo walks out while a nurse calls after him. The whole crew is idling at the kerb:
   - Neblina's lead pickup, with steel plate bolted to the grille;
   - Biel's pickup, with **a Patroa** (the Batuque rotary, or a new belt-fed gun) in the bed;
   - the club van, with Bruna and Thaís;
   - six bikes.
-- **Cutscene.** About eight lines. Gear from the stash house is handed over in the cutscene: a vest from Tiziu if he's the ally, otherwise from Thaís.
+- **Cutscene.** The crew has vests and slung weapons from the stash house. Thaís points Léo to his vest on Biel’s tailgate. Tiziu identifies Fabinho’s gun if he is the ally.
   - Thaís has texted Ferraz from Fabinho's phone. This is shown, not said: the screen insert reads *"Tá todo mundo em casa. Pode subir."* (*Everyone's home. Come on up.*) The police will raid an empty compound on the Tabajaras.
 - **One button: "Start the raid" (Iniciar o ataque).** It stops the main clock (add the route flag beside `rivalMission`, play.ts:453). There is no shop and no second menu, so the stuck van menu the owner hit can't happen on this route.
 
 ### G8 · "Bonde" (the convoy) · Size M
-- **Where.** From Hospital do Leme along the Leme streets, then up the Babilônia road to the front gate of Alto da Coruja on Rua Mário de Carvalho (1048, 5026). The route is `region.route(hospital, gate)` (police-world.ts:546-561).
+- **Where.** From Hospital do Leme along the Leme streets, then up the Babilônia road to the front gate of Alto da Coruja on Rua Mário de Carvalho (1048, 5026). The route uses the regional road graph and stops on the road before the gate wall.
 - **Play.** `raidRun` (raid-run.ts) with the gun platform on Léo's pickup instead of the helicopter.
   - Gun: `raid-helicopter.ts` spin-up and heat, `ctx.mountedRound`. Pickup art: `raidPickup()`, raid-art.ts:206.
   - Biel drives the pickup.
@@ -446,7 +446,8 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
 - **No civilian failure.** For this run, drop `runTuning.residents` and skip `fail("residents")` (raid-run.ts:149-156).
 - **Fail and recovery.**
   - Fails: the lead pickup's armour runs out (the `rocket: 7` hits rule), or Léo dies.
-  - Restart from the foot or halfway (`retreat`, police-world.ts:280).
+  - Armour loss holds on the burning lead pickup before restarting at the foot or halfway. The checkpoint gives Léo a few seconds to reorient the gun. Radio lines already played stay heard.
+  - The column stops below the last launcher. Clearing it opens the final approach. The crew and vehicles stay at the gate, and Léo dismounts with a carbine.
 - **Radio arc.**
   1. Kauã, at the lookout, reports the police going up an empty Tabajaras.
   2. The fridge joke.

@@ -134,16 +134,21 @@ try{
   }
 
   async function checkConvoy(){
-    await page.evaluate(()=>{
-      const c=window.__campaign,p=c.ctx.player,d=c.objective().at;
-      c.ctx.travel({...p,name:"Hospital do Leme"},Math.atan2(d.x-p.x,p.z-d.z));
+    await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.id==="davi-19"&&p.kind==="campaign"&&p.visible));
+    const walkout=await page.evaluate(()=>{
+      const {ctx}=window.__campaign,{x,z}=ctx.player;
+      return {x,z,clear:!ctx.streetBlocked(x,z,.35)};
     });
+    assert.ok(walkout.clear,"clinic exit is walkable");
+    await shot("g7-hospital-walkout");
     await page.locator("#view").focus();
     await page.keyboard.down("w");
     try{await page.waitForFunction(()=>window.__story?.scene==="5.30",undefined,{timeout:18000});}
     finally{await page.keyboard.up("w");}
     await skipStory("5.30");
     assert.equal(await page.evaluate(()=>window.__campaign.objective()?.label),"Start the raid");
+    await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.id==="davi-19"&&p.kind==="campaign"&&p.visible));
+    await shot("g7-crew-ready");
     await page.locator("#view").focus();await page.keyboard.press("f");
     await page.waitForFunction(()=>window.__campaign.gangInspect().convoy);
     const stopped=await page.evaluate(()=>window.__campaign.ctx.state.minutes);
@@ -179,15 +184,32 @@ try{
       return {from:ctx.state.steps.raidRunFrom,armour:ctx.state.steps.raidTank,failing:c.gangInspect().convoy.failing};
     });
     assert.equal(halfway.armour,0);assert.equal(halfway.failing,true);
+    await page.waitForFunction(()=>document.querySelector(".raid-run")?.textContent.includes("Lead pickup lost"));
     await shot("g8-lead-pickup-burning");
     await page.waitForFunction(()=>window.__campaign.ctx.state.steps.raidTank===100,undefined,{timeout:10000});
     const reset=await page.evaluate(()=>window.__campaign.gangInspect().convoy.distance);
     assert.ok(Math.abs(reset-halfway.from)<12,"restart starts halfway up the climb");
     await preserve(()=>{
-      const c=window.__campaign;
+      const c=window.__campaign,convoy=c.gangInspect().convoy;
       c.ctx.state.steps.raidTank=Math.max(80,c.ctx.state.steps.raidTank);c.ctx.recoverAtClinic();
-      return c.ctx.state.steps.gang===23;
+      return convoy&&convoy.distance>=convoy.advanceLimit&&convoy.advanceLimit<convoy.gate;
     });
+    await page.waitForTimeout(1600);
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.steps.gang),22,"passive convoy stops at the last launcher");
+    await shot("g8-final-launcher");
+    // Isolate the clear condition from pointer-lock and shot transport, which were exercised at the start.
+    await page.evaluate(()=>window.__raidRun.testClearRoadblock());
+    await preserve(()=>{
+      const c=window.__campaign;
+      if(c.ctx.state.steps.gang===23)return true;
+      c.ctx.state.steps.raidTank=Math.max(80,c.ctx.state.steps.raidTank);c.ctx.recoverAtClinic();
+      return false;
+    });
+    assert.ok(await page.evaluate(()=>{
+      const {ctx}=window.__campaign,{x,z}=ctx.player;
+      return !ctx.streetBlocked(x,z,.35)&&ctx.armory.firearm;
+    }),"armed handoff to a walkable arrival");
+    await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.id==="davi-19"&&p.kind==="campaign"&&p.visible));
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.minutes),stopped,"clock still frozen at the gate");
     await shot("g8-alto-da-coruja-gate");
   }

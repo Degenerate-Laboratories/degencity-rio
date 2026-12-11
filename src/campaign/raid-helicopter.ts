@@ -133,7 +133,7 @@ export function raidHelicopter(ctx: CampaignContext, pickup?: T.Object3D) {
     const line=c.state.flags.airYardClear?"Yard clear · landing":!fighting?"Observe the column":hot?"Overheated · cooling":held&&spin<.82?"Spinning up":held?"Firing":(pickup||c.state.flags.airRaid)?"Mouse aim · hold to fire":"Protect the tank · hold to fire";
     status.data=line+"  "; panel.dataset.state=hot?"hot":fighting?"live":"observe";
   }
-  const api={update,eye:from,
+  const api={update,eye:from,putAway(){suspend();panel.hidden=true;},
     /** Told where each round landed and how many bystanders it hit. */
     impact:undefined as ((at:{x:number;y:number;z:number;bystanders:number})=>void)|undefined,
     restoreView(){seat=false;},blocks:(x:number,z:number,r:number)=>!seat&&(frame?.blocksWalker(x,z,r)??false),roadUsers(out:Pick<T.Vector3,"x"|"y"|"z">[]){if(!seat)frame?.roadUsers(out);},hit(){kick=1;},dispose(){
