@@ -21,7 +21,7 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   const s=freshCampaign();
   s.opening=v.opening!;
   if(typeof v.runId==="string" && /^[a-z0-9-]{1,64}$/.test(v.runId))s.runId=v.runId;
-  if(v.track&&["police","rival","money"].includes(v.track))s.track=v.track;
+  if(v.track&&["police","rival","money","gang"].includes(v.track))s.track=v.track;
   const ending=savedEnding(v.ending);
   if(ending)s.ending=ending;
   s.minutes=Math.min(deadline,Math.max(0,Number.isFinite(v.minutes)?v.minutes!:0));

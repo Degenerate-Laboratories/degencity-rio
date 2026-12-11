@@ -33,14 +33,14 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
   // driven; a street body or bike you drive has no CarView, so it must stay in playerVehicles or it would vanish.
   const detailed=(c:Car)=>proceduralModels.has(c.spec.model)&&!bikeModels.has(c.spec.model)&&cars.some(k=>k.id===c.spec.id);
   const rotation=new T.Euler(0,0,0,"YXZ"),quat=new T.Quaternion();
-  function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec,personal=false,look?:CarLook){
+  function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec,personal=false,look?:CarLook,worn=false){
     const d=dimensions[skin.type],perf=cars.find(c=>c.id===skin.type),base=perf??cars[0];
     const isBike=skin.type==="bike"||bikeModels.has(skin.type);
     const mass=d.mass>2000?d.mass:Math.max(isBike?180:900,d.mass*2.7);
     const scaled=heavy(base,mass/base.mass),heavyRig=d.mass>3000;
     // An ordinary street body (no tuned race spec of its own, not a heavy rig, not a bike) is a slow commuter — not the
     // hyper car that the cars[0] fallback would otherwise lend it. Each street class has its own slow tune.
-    const tune=!perf&&!heavyRig&&!isBike?streetTune[skin.type]??commuterDefault:undefined;
+    const tune=worn?streetTune.sedan:!perf&&!heavyRig&&!isBike?streetTune[skin.type]??commuterDefault:undefined;
     const topSpeed=heavyRig?27:tune?tune.topSpeed:base.topSpeed;
     // Heavy trucks and buses cap at 27 m/s (~97 km/h); match redline and final drive so they shift through all 6 gears.
     const redline=heavyRig?4200:tune?tune.redline:scaled.redline;
@@ -136,12 +136,13 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     take(bike,0,undefined,true);
     return true;
   }
-  function spawn(type:string,at:{x:number;y:number;z:number;yaw:number},look?:CarLook){
+  /** `worn`: an old family car, given the ordinary commuter's tune whatever body it has (the gang route's sedan). */
+  function spawn(type:string,at:{x:number;y:number;z:number;yaw:number},look?:CarLook,worn=false){
     // A QA shortcut: drop a fresh traffic body (hatch/sedan/van/bus/bike) at a point and drive it.
     if(!(type in dimensions))return false;
     const paints=[0xb23f2b,0x2b4fb2,0x1c1c1c,0xe6e6e6,0xd9a441,0x3a7d44];
     take({x:at.x,y:at.y,z:at.z,yaw:at.yaw,type:type as TrafficPose["type"],taxi:false,
-      paint:paints[Math.floor(Math.random()*paints.length)],pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0},0,undefined,false,look);
+      paint:look?.paint??paints[Math.floor(Math.random()*paints.length)],pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0},0,undefined,false,look,worn);
     return true;
   }
   return {find,update,mountPersonal,spawn,parkBike(p:{x:number;y:number;z:number;yaw:number}){

@@ -7,7 +7,7 @@ export type {EndingCutId as Ending} from "./ending-film";
 export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
 export type RadioChannel = "POLICE" | "CORUJAS";
 export type Point3 = {x:number;y:number;z:number};
-export type Track = "police" | "rival" | "money";
+export type Track = "police" | "rival" | "money" | "gang";
 export type ShotAsset = () => "ready" | "loading" | "failed";
 export type WeaponKit = {id:string;ammo:number;reserve:number}[];
 export type ResidentState={x:number;z:number;yaw:number;health:number;sheltered:boolean};
@@ -89,6 +89,18 @@ export interface CampaignContext {
   cue?(run:(done:()=>void)=>void):void;
   /** Queues an action clip from public/film/cutscenes/, or a card on black when src is empty. */
   clip?(src:string,text:string):void;
+  /** Plays screenplay scenes `from` through `through` mid-campaign (the story bridge, main.ts), then calls done. */
+  story?(from:string,through:string,done:()=>void,flags?:Record<string,string>):void;
+  /** Says one screenplay line by id: its recorded clip and its subtitle. Returns its seconds, 0 when unknown. */
+  sayLine?(id:string):number;
+  /** The car Léo is in, or undefined on foot. */
+  car?():{x:number;y:number;z:number;yaw:number;speed:number;model:string}|undefined;
+  /** A fresh car of `model` at a pose, with Léo at the wheel. `worn` gives it an ordinary commuter's tune. */
+  spawnCar?(model:string,at:{x:number;z:number;yaw:number},paint:number,worn?:boolean):boolean;
+  /** Puts the car Léo drives at a pose, stopped. */
+  moveCar?(at:{x:number;z:number;yaw:number}):void;
+  /** Vehicles a mission draws with the street traffic (chasers, a parked viatura). The mission owns the poses. */
+  readonly roadVehicles?:import("../world/traffic-fleet").TrafficPose[];
 }
 export interface MissionAction {
   at: Place;

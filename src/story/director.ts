@@ -27,9 +27,12 @@ const HOLD = 2.5;
 export function createStory(world: StoryWorld, options: {
   start?: string; outcome?: "win" | "lose";
   gallerySave?:()=>GallerySave; resume?: PrologueCheckpoint; onCheckpoint?: (checkpoint: PrologueCheckpoint) => void;
+  /** The story bridge (client/main.ts playStory): stop after this scene, call `onDone` behind black and never begin
+   *  the campaign, which is already running. `flags` seeds the scene flags, as a line's `when` reads them. */
+  through?: string; onDone?: () => void; flags?: Record<string, string>;
 } = {}): Story {
   const ui = createStoryUi(options.gallerySave), rig = createCameraRig(world.camera, world.ground);
-  const flags: Record<string, string> = {};
+  const flags: Record<string, string> = { ...options.flags };
   let resume = options.resume;
   if (resume?.homeArrival) flags.homeArrival = resume.homeArrival;
   let opening = resume?.opening ?? "phone";
@@ -108,7 +111,7 @@ export function createStory(world: StoryWorld, options: {
 
   async function open(next: SceneScript) {
     const previous = scene?.id;
-    const nextStage = prologueStage[next.id] ?? (import.meta.env.DEV ? (gangStage[next.id] ?? act1Stage[next.id]) : undefined) ?? {};
+    const nextStage = prologueStage[next.id] ?? gangStage[next.id] ?? (import.meta.env.DEV ? act1Stage[next.id] : undefined) ?? {};
     scene = next; row = -1; skipping = false;
     updaters.clear();
     watched = next.mode === "STORY" || next.mode === "RIDE";
@@ -326,7 +329,7 @@ export function createStory(world: StoryWorld, options: {
   async function run() {
     const start = options.start ?? resume?.scene;
     let next: SceneScript | undefined = (start && findScene(start)) || acts[0].scenes[0];
-    for (; next; next = nextScene(next.id)) {
+    for (; next; next = next.id === options.through ? undefined : nextScene(next.id)) {
       // A scene that fails is reported and the story carries on from the next one.
       try { await perform(next); } catch (error) { console.error(`Story scene ${next.id} stopped.`, error); }
       pending.clear();
@@ -345,7 +348,8 @@ export function createStory(world: StoryWorld, options: {
     delete document.body.dataset.storyRow;
     if (weathered) world.lighting.setWeather("auto");
     handOver();
-    if(reachedDawn)world.beginCampaign();
+    if (options.through) options.onDone?.();
+    else if(reachedDawn)world.beginCampaign();
     await ui.black(false);
   }
 

@@ -30,11 +30,14 @@ import {createPoliceRoute} from "./police";
 import {carryingTill} from "./duda-dispatch";
 import {createMoneyRoute, moneyPhoneActions} from "./money-route";
 import {createClues, crashSite, openingKerb, dudaStand, inspectCrash, clueLeads, trackedEvidence} from "./clues";
+import {createGangRoute} from "./gang";
+import {gangLead,gangLeadName,plumaDoor} from "./gang-places";
 
 const routes:Record<Track,{name:string;about:string}>={
   police:{name:"Go to the police",about:"Show the gold at the DOPA station at Posto 6. Ask Capitão Ferraz for help."},
   rival:{name:"Talk to the other gang",about:rivalLead},
   money:{name:"Work for yourself",about:"Earn R$ 100,000 and buy Luana and Farofa back."},
+  gang:{name:gangLeadName,about:gangLead},
 };
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save"> & {
   gallerySave():GallerySave; current():CampaignState; write():void; caption(who:string,text:string,channel?:RadioChannel):number;
@@ -44,7 +47,7 @@ type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save">
 };
 const dist=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
 export function startCampaign(h:Hooks) {
-  const rival=createRivalRoute(),routesById:Record<Track,MissionRoute>={police:createPoliceRoute(),rival,money:createMoneyRoute()};
+  const rival=createRivalRoute(),gang=createGangRoute(),routesById:Record<Track,MissionRoute>={police:createPoliceRoute(),rival,money:createMoneyRoute(),gang};
   const warning=ridgeWarning(),clues=createClues(),compound=createCompound(),gondola=gondolaFinale(), systems:MissionRoute[]=[clues,compound,...Object.values(routesById)];
   type Line={who:string;text:string;channel?:RadioChannel;run?:undefined}|{run:(done:()=>void)=>void};
   const queued:Line[]=[...(h.current().raidRadio??[])],phoneLines:Line[]=[];
@@ -184,7 +187,7 @@ export function startCampaign(h:Hooks) {
       ...leads.filter(l=>!active||l.at.x!==active.at.x||l.at.z!==active.at.z).map(l=>({label:l.label,at:l.at,select(){s.steps.trackedClue=l.id;h.write();}})),
     ];
   }
-  const firstContacts={police:stationExit,rival:aurelioBar,money:{...dudaStand,x:dudaStand.x+.75,z:dudaStand.z+1.7}};
+  const firstContacts={police:stationExit,rival:aurelioBar,money:{...dudaStand,x:dudaStand.x+.75,z:dudaStand.z+1.7},gang:plumaDoor};
   function travelStops():Place[]{
     const s=state(),f=s.flags;
     if(s.opening!=="routes"||s.ending||routeLocked()||carryingTill(s)||f.courierRide||f.escortRiding)return [];
@@ -192,6 +195,7 @@ export function startCampaign(h:Hooks) {
     if(f.travelPolice||s.track==="police"||s.steps.policeStep)stops.push(stationExit);
     if(f.travelRival||s.track==="rival"||s.steps.rival)stops.push(aurelioBar);
     if(f.travelMoney||s.track==="money"||s.steps.runsDone||s.steps.moneyJob)stops.push(firstContacts.money);
+    if((f.travelGang||s.track==="gang")&&!s.steps.gang)stops.push(plumaDoor);
     if((s.steps.rival??0)>=7)stops.push(tunnel);
     if((s.steps.policeStep??0)>=10)stops.push(muster);
     if(f.ridgeWarned)stops.push(compoundGate);
@@ -209,7 +213,7 @@ export function startCampaign(h:Hooks) {
   function leadChoices():MenuItem[]{
     if(state().opening!=="routes"||routeLocked()||state().ending)return [];
     return (Object.keys(routes) as Track[]).filter(t=>!state().flags[t+"Closed"]).map(t=>({
-      label:routes[t].name,note:routes[t].about,pick(){const s=state(),keys={police:"travelPolice",rival:"travelRival",money:"travelMoney"};
+      label:routes[t].name,note:routes[t].about,pick(){const s=state(),keys={police:"travelPolice",rival:"travelRival",money:"travelMoney",gang:"travelGang"};
         if(s.opening!=="routes"||routeLocked()||s.ending||s.flags[t+"Closed"])return;
         if(s.track)s.flags[keys[s.track]]=true;
         s.flags[keys[t]]=true;logDecision(s,"leads",routes[t].name);s.track=t;delete state().steps.trackedClue;note("Lead",routes[t].about);h.write();close();
@@ -219,6 +223,7 @@ export function startCampaign(h:Hooks) {
           note("Nando · Luana in August",s.messages!["mission:baile"].lines[0]);
           h.write();
         }
+        if(t==="gang"){h.sayLine?.("5.00.01");return;}
         say("Léo",t==="police"?"The chain has a receipt somewhere. Let's see what the police say.":t==="rival"?"Nando, give me Aurélio's name again. I want to hear what he asks for.":"My bike, my money. Duda first.");}
     }));
   }
@@ -485,6 +490,7 @@ export function startCampaign(h:Hooks) {
     const s=state();
     if(s.ending||menu.open||closeFilm||closeClip||scenePending())return false;
     if(s.track==="rival"&&rival.assist(ctx))return true;
+    if(s.track==="gang"&&gang.assist(ctx))return true;
     if(s.flags.airRaid && !s.flags.airYardClear)return !!s.flags.raidVanHit&&dropGuards(h.player.x,h.player.z,true);
     if(s.opening==="bike"){chooseDriver();return true;}
     const action=objective();
@@ -507,10 +513,14 @@ export function startCampaign(h:Hooks) {
     if(menu.open||!scenePending())return false;
     talking=Math.min(talking,.01);return true;
   }
-  return {get inCall(){return calls.busy;},ctx,update,hushRing(){calls.hush();},phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get playingClip(){return !!closeClip;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+  return {get inCall(){return calls.busy;},ctx,update,
+    /** Playtest skip travel while driving the gang route's sedan: the car moves on, and the girls and the chasers with it. */
+    skipDrive(){return !menu.open&&!closeClip&&gang.skipDrive(ctx);},
+    gangInspect:gang.inspect,hushRing(){calls.hush();},phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get playingClip(){return !!closeClip;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
       const s=state();if(s.ending)return endingTitles[s.ending];
       if(rivalMission(s))return "Residents killed "+(s.steps.rivalResidents??0)+" / "+climbTuning.residents;
+      if(s.track==="gang"&&s.steps.gang===2)return "Sedan "+Math.round(s.steps.gangCar??100)+"% · Thaís and Bruna aboard";
       const day=s.minutes+372>=1440?2:1;
       return "Day "+day+" · R$ "+Math.max(0,100000-cash).toLocaleString("pt-BR")+" to raise · due 22:00 Day 2";
     },

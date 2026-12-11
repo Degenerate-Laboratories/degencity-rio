@@ -102,6 +102,9 @@ import {createSpeedRush} from "./speed-rush";
 import {cityOutput,unlockAudio} from "./audio-context";
 import {createChopper} from "./chopper";
 import {createStory,type Story,type StoryWorld} from "../story";
+import type {LineRow} from "../story/types";
+import {acts} from "../story/script";
+import {gangCompound} from "../world/geography";
 import {rideEngine} from "../story/ride-engine";
 import {og} from "@opengamehq/sdk";
 import {watchGoodBoy} from "./good-boy";
@@ -331,6 +334,25 @@ function beginMissions(resuming=false){
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
     hideTraffic:hide=>{traffic.group.visible=!hide;},
     shot:(from,to,seconds,asset,sceneryOnly)=>{phone.close();missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:(!!asset||!sceneryOnly)&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
+    story:(from,through,done,flags)=>playStory(from,through,done,flags),
+    sayLine:id=>sayStoryLine(id),
+    car(){
+      const s=controller.state,car=fleet?.current.car;
+      if(s.mode!=="drive"||!car||fleet?.current.personal)return;
+      return {x:car.pos.x,y:car.pos.y-.5,z:car.pos.z,yaw:car.yaw,speed:car.vLong,model:car.spec.id};
+    },
+    spawnCar(model,at,paint,worn){
+      if(!fleet)return false;
+      const ok=fleet.spawn(model,{x:at.x,y:groundHeightAt(at.x,at.z),z:at.z,yaw:at.yaw},{paint},worn);
+      if(ok){const skin=fleet.current.skin;if(skin)skin.paint=paint;controller.ride();}
+      return ok;
+    },
+    moveCar(at){
+      const car=fleet?.current.car;if(!car||controller.state.mode!=="drive")return;
+      car.reset({x:at.x,y:groundHeightAt(at.x,at.z),z:at.z,yaw:at.yaw},false);
+      details.stream(at.x,at.z);regional.update(at.x,at.z);track(at.x,at.z);showArrival();
+    },
+    get roadVehicles(){return traffic?.remoteVehicles;},
   });
   Object.assign(globalThis,{__campaign:missions});
   if(travelAssist||replayEnabled)store();
@@ -430,9 +452,16 @@ function track(x:number,z:number) {
   setUiText(el("place"), atCompound?compoundLocation:nearBoteco(x,z)?aurelioBar.name:mountainStationName(x,z)??(
     missions?.sightseeing?"Bondinho · Morro da Urca – Pão de Açúcar":
     inBabilonia(x,z)?"Morro da Babilônia · Leme":onMusterStreet?"Leme":
+    tabajarasFace(x,z)?"Tabajaras · Copacabana":
     Math.hypot(x-archesView.x,z-archesView.z)<99?"Arcos da Lapa":neighbourhood));
 }
 
+/** The Copacabana face of the Tabajaras, from the boca on the Ladeira up to Casa do Neblina (gang-places.ts). */
+function tabajarasFace(x:number,z:number){
+  const {boca,quadra,casa}=gangCompound;
+  return Math.hypot(x-boca.x,z-boca.z)<45||Math.hypot(x-quadra.x,z-quadra.z)<70||Math.hypot(x-casa.x,z-casa.z)<60||
+    x>-1000&&x<-900&&z>5390&&z<5530;
+}
 function restartStreet() {
   gun?.reset();
   if (story?.quiet) gun?.equip(0);
@@ -1117,6 +1146,7 @@ window.addEventListener("keydown",event=>{
   event.preventDefault();event.stopImmediatePropagation();
   if(event.repeat)return;
   missions!.cancelHold();
+  if(missions!.skipDrive()){store();hudView.toast("Skipped ahead · "+target.at.name);return;}
   const s=save.campaign!;
   if(s.opening==="crash")s.flags.nandoDrives=false;
   relocate(target.at,target.heading);
@@ -1202,6 +1232,33 @@ function begin() {
   }
 }
 
+/**
+ * The story bridge: screenplay scenes `from` through `through`, staged mid-campaign (the gang route's club sit-down
+ * and vouch). The campaign holds while the story is quiet; the director never begins a campaign on this path, and
+ * `done` runs behind black once the last scene is over.
+ */
+function playStory(from:string,through:string,done:()=>void,flags?:Record<string,string>){
+  phone.close();gun?.equip(0);missionShot=undefined;delete el("hud").dataset.cinematic;
+  story?.dispose();
+  const bridge=story=createStory(storyWorld(),{gallerySave:()=>save,start:from,through,flags,onDone(){
+    done();store();
+    // The director fades back in from black, then the bridge's story is struck.
+    setTimeout(()=>{if(story===bridge){story.dispose();story=undefined;}},1200);
+  }});
+}
+const storyLines=new Map(acts.flatMap(act=>act.scenes.flatMap(scene=>scene.rows.flatMap(row=>row.kind==="line"?[[row.id,row] as [string,LineRow]]:[]))));
+let storyLineShown=0;
+/** One screenplay line, by id: its recorded clip through the story voice, and its subtitle on the HUD. */
+function sayStoryLine(id:string){
+  const row=storyLines.get(id);
+  if(!row)return 0;
+  const shown=++storyLineShown,who=row.speaker.charAt(0)+row.speaker.slice(1).toLowerCase();
+  dressCaption(el("subtitles"),who);
+  hudSubtitles.show(row.text,()=>(row.channel?"["+subtitleChannel(row.channel)+"] ":"")+row.speaker+" · "+subtitleText(row.text));
+  const ms=dialogueVoice.say(id),seconds=ms/1000||Math.max(1.6,.5+.32*row.text.split(/\s+/).length);
+  setTimeout(()=>{if(shown===storyLineShown&&hudSubtitles.isShowing(row.text)){dressCaption(el("subtitles"));hudSubtitles.show("",()=>"");}},seconds*1000+400);
+  return seconds;
+}
 /** What the story may do to the game. The story owns nothing else. */
 function storyWorld():StoryWorld {
   return {

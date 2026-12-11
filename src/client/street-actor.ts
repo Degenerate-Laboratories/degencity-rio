@@ -8,7 +8,8 @@ const once = new Set(["dive", "rise", "ducking", "hit2", "hit3", "jab", "cross",
   "headL", "headR", "headS", "headBig", "gut", "gutBig", "body", "kidney", "blockHigh", "blockBody", "ko", "liver", "getUp"]);
 // A fist: each finger's joints curled toward the palm (VRM normalized: about z), the thumb folded across.
 const curl = [["Index", 75, 95, 60], ["Middle", 80, 95, 60], ["Ring", 85, 95, 60], ["Little", 90, 95, 60]] as const;
-const urls = import.meta.glob<string>(["./assets/crowd/*.rioped","!./assets/crowd/{faisca,davi-19,gilvan-30}.rioped"], { eager: true, import: "default", query: "?url" });
+// Biel (gilvan-30) and Sorriso (faisca) play in the gang route's scenes, so they ship. Davi at 19 ships as his face rig.
+const urls = import.meta.glob<string>(["./assets/crowd/*.rioped","!./assets/crowd/davi-19.rioped"], { eager: true, import: "default", query: "?url" });
 
 export function hasFaceRig(id: string) {
   return !!urls[`./assets/crowd/${id}.face.rioped`];

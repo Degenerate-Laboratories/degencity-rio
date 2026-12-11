@@ -152,7 +152,7 @@ export function missingCast(includePrepared: boolean) {
   });
 }
 
-const aliases: Record<string, string> = { neblina: "davi-19", bruna: "stripper-carnaval", thais: "carol", biel: "gilvan-30" };
+const aliases: Record<string, string> = { neblina: "davi-19", bruna: "stripper-carnaval", thais: "carol", biel: "gilvan-30", tiziu: "serginho", sorriso: "faisca" };
 function castId(name: string) {
   const id = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   return aliases[id] ?? id;

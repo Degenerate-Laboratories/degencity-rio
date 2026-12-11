@@ -7,9 +7,9 @@ import {button,element} from "./dom";
 import {metres} from "./inbox";
 import {setUiText,uiText} from "../ui-text";
 
-const leadGroups={police:3,rival:4,money:5};
-const trackNames={police:"Police",rival:"Rival crew",money:"Independent"};
-const travelFlags={police:"travelPolice",rival:"travelRival",money:"travelMoney"};
+const leadGroups={police:3,rival:4,money:5,gang:6};
+const trackNames={police:"Police",rival:"Rival crew",money:"Independent",gang:"Neblina"};
+const travelFlags={police:"travelPolice",rival:"travelRival",money:"travelMoney",gang:"travelGang"};
 const evidenceCount=Object.keys(evidenceNotes).length;
 type Action={label:string;pick():void};
 type Rota={

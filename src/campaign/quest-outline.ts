@@ -10,6 +10,8 @@ import {rivalLeft} from "./coruja-crew";
 export const policeStages=["police","police:search","police:cell","police:deal","march","police:listen1","police:listen2","police:phone","police:choice","police:report","police:convoy","police:follow","police:raid"];
 export const rivalStages=["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:decision"];
 export const moneyStages=["dispatch","money:delivery","money:collector","money:envelope","money:pickup","money:gold"];
+/** The gang lead, by state.steps.gang (campaign/gang.ts). The club scene (1) shows as the club. */
+export const gangStages=["gang","gang","gang:drive","gang:climb","gang:vouch","gang:close"];
 export const endingNames:Record<Ending,string>={
   deadline:"Time runs out",ransom:"The ransom",police:"The police","rival-spare":"The long table","rival-kill":"The chair",
 };
@@ -52,6 +54,14 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["money:collector","Meet the collector"],["money:envelope","Return the collector’s envelope"],["money:pickup","Armoured pickup"],
     ["money:gold","Appraise the gold","Confirm a sale or keep the evidence."],["buyback","Call Tomé with R$ 100,000"],
     ["money:meeting","Arrange the handoff","Travel independently, take the driver’s offer or cancel the meeting."],
+  ]},
+  {name:"Neblina · Os Marimbondos",rows:[
+    ["gang","Find Neblina at Pluma Dourada","The club sit-down on Rua Djalma Ulrich. Neblina lends Léo a pistol and a car."],
+    ["gang:drive","Drive Thaís and Bruna to the Tabajaras","Two Coruja bikes and a silver hatchback chase the sedan; the girls shoot from the windows. Then the police, until the boca."],
+    ["gang:boca","Lose the police at the boca","Two stars on Siqueira Campos. The police stop at the speed bump on the Ladeira."],
+    ["gang:climb","Climb the Ladeira to the quadra"],
+    ["gang:vouch","Walk the girls up to Casa do Neblina","The vouch on the pool laje."],
+    ["gang:close","Stay close","The bucket (G4) comes next."],
   ]},
   {name:"Endings",rows:(Object.entries(endingNames) as [Ending,string][]).map(([id,title])=>["film:"+id,title,{
     deadline:"Reach 22:00 on Day 2 before committing.",ransom:"Pay Tomé at the gate.",police:"Reach Luana on the terrace.",
@@ -101,5 +111,6 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
     if(parcel>1&&(job===0||job===1))return (job===1?"delivery:":"dispatch:")+parcel;
     return moneyStages[job]??"dispatch";
   }
+  if(s.track==="gang")return s.steps.gang===2&&(s.steps.gangCheckpoint??0)>=2?"gang:boca":gangStages[s.steps.gang??0]??"gang:close";
   return s.minutes>=deadline-10?"courier":"leads";
 }

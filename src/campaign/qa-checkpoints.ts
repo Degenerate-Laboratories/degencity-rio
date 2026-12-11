@@ -23,6 +23,8 @@ import {cell, firstPost, secondPost, rally, interview, marchStart, helicopterDoo
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
 import {atBreakfast} from "./copa-opening";
+import {casaGate,plumaDoor,quadraGate} from "./gang-places";
+import {drivePoints} from "./gang-drive";
 export const qaScenes=["0.01","0.02","0.03","0.04","0.05","0.06","0.07","0.08"] as const;
 export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   const campaign=freshCampaign();
@@ -169,6 +171,15 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       rival(rivalArrival,9);at.yaw=rivalArrival.yaw;break;
     case "ending:chair":
       rivalAfterSafe(tableArrival);at.yaw=Math.atan2(-1.3,.6);campaign.flags.gondolaDone=true;break;
+    case "gang":route(plumaDoor,"gang");campaign.steps.gang=0;at={...plumaDoor,x:plumaDoor.x+3,z:plumaDoor.z+1.5,yaw:-1.78};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};break;
+    case "gang:drive":case "gang:boca":case "gang:climb":{
+      const point=id==="gang:drive"?0:id==="gang:boca"?2:3,p=drivePoints[point];
+      route(p,"gang");arm();Object.assign(campaign.steps,{gang:id==="gang:climb"?3:2,gangLeg:point===0?1:point===2?3:5,gangCheckpoint:Math.min(point,2),gangCar:100});
+      campaign.flags.gangBoca=id==="gang:climb";at={...p};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};campaign.minutes=170;break;
+    }
+    case "gang:vouch":case "gang:close":
+      route(id==="gang:vouch"?quadraGate:casaGate,"gang");arm();campaign.steps.gang=id==="gang:vouch"?4:5;campaign.flags.gangBoca=true;
+      at={...(id==="gang:vouch"?quadraGate:casaGate),yaw:0};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};campaign.minutes=360;break;
     case "dispatch":route(dudaStand,"money");break;
     case "money:delivery":route(dispatches[0].start,"money");Object.assign(campaign.steps,{moneyJob:1,parcelPhase:1,bellCloses:closingTime});campaign.clues.push("C10");break;
     case "money:collector":route(collector,"money");campaign.steps.moneyJob=2;break;
