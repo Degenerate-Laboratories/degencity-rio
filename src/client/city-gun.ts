@@ -41,6 +41,7 @@ export interface GunWorld {
   air?: { hit(o: V3, d: V3, reach: number): number | undefined; damage(): void };
   /** A round has been fired from here: the street reacts. */
   fired?(at: V3): void;
+  canFire?(id:WeaponId):boolean;
   roundImpact?(at:V3):void;
   castHit?(person:CastPerson,at:V3,killed:boolean):void;
   /** A punch landed on someone still standing: they answer it. */
@@ -142,7 +143,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
 
   function startReload() {
     const id=arms[held].weapon;
-    if (!id) return;
+    if (!id||world.canFire?.(id)===false) return;
     const w=weapons[id];
     if (w.blade || reload>0 || ammo>=w.magazine+w.chamber || !reserve[held]) return;
     reloadEmpty = ammo === 0; reload = reloadSpan = reloadEmpty ? w.reloadEmpty : w.reload;

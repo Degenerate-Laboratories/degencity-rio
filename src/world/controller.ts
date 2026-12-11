@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Vector3, type Object3D } from "three";
 import { parkedCar, stepCar, type DrivingSurface, type WorldPose } from "./driving";
+import type {BoatInput,BoatPose} from "./boat-motion";
 import { createCarArt } from "./driving-art";
 
 export type { DrivingSurface, WorldPose } from "./driving";
@@ -74,7 +75,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   // Where roads are stacked, the car and the walker stay on the level they are already on.
   let carLevel = surface.groundHeight(car.x, car.z);
   const road: DrivingSurface = { groundHeight: (x, z) => surface.groundHeight(x, z, carLevel), canMove: (x, z, r, d) => surface.canMove(x, z, r, d) };
-  let swimEye = eyeY; // where a swimmer's eyes are heading: up with buoyancy, down when diving
+  let breath=12, swimming=false, underwater=false;
+  let boat:{pose:BoatPose;drive(input:BoatInput,dt:number):void}|undefined;
+  const waterHeight=()=>surface.waterLevel?.()??0;
+  let swimEye = surface.groundHeight(foot.x,foot.z)<-swimDepth?waterHeight()+.16:eyeY; // where a swimmer's eyes are heading: up with buoyancy, down when diving
   const footLevel = () => eyeY - 1.65;
   let cameraYaw = foot.yaw;
   let active = true, driving = false, crouched = false, frontView = false, cruise = false, cruiseTarget = 0;
@@ -135,6 +139,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   }
 
   function interact() {
+    if(boat)return;
     if (driving) {
       const spot = exitPosition();
       if (!spot) return;
@@ -163,7 +168,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     event.preventDefault();
     keys.add(event.code);
     if (!event.repeat && event.code === "KeyE" && !seated) interact();
-    if (!event.repeat && event.code === "KeyC" && !driving) crouched = !crouched;
+    if (!event.repeat && event.code === "KeyC" && !driving && !boat) crouched = !crouched;
     if (!event.repeat && event.code === "Space" && !driving) jumpBuffer = 0.12;   // jump on foot; the hop fires in advance()
     if (!event.repeat && event.code === "KeyT" && driving) frontView = !frontView;   // camera view (was V; V now marks playtest steps)
     // Cruise / auto-pilot: C holds the current speed while driving (crouch toggle on foot stays on line above).
@@ -221,9 +226,9 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     const response = 1 - Math.exp(-step * (forward || strafe ? 13 : 24));
     if (sea > swimDepth) {
       // Swim in three dimensions: forward follows the view down (past a glance at the surface), Space rises, C dives.
-      // ponytail: buoyancy is a steady drift to the surface; no breath model.
+      // Buoyancy lifts Léo when he releases the dive.
       const top = (surface.waterLevel?.() ?? 0) + .16, under = swimEye < top - .4;
-      const climb = Number(keys.has("Space")) - Number(crouched) + (under || pitch < -.35 ? forward * Math.sin(pitch) * 1.4 : 0);
+      const climb = keys.has("Space") ? 1 : -Number(crouched) + (under || pitch < -.35 ? forward * Math.sin(pitch) * 1.4 : 0);
       footVY += ((climb ? Math.max(-1, Math.min(1, climb)) * 1.8 : .6) - footVY) * (1 - Math.exp(-step * 4));
       swimEye = Math.min(top, Math.max(.5 - sea, swimEye + footVY * step));
     } else { swimEye = eyeY; footVY = 0; }
@@ -246,7 +251,9 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     const reverse = keys.has("KeyS") || keys.has("ArrowDown");
     const leftArrow = Number(keys.has("ArrowLeft")), rightArrow = Number(keys.has("ArrowRight"));
     const horizontal = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
-    if (driving) {
+    if(boat){
+      boat.drive({throttle:Number(forward)-Number(reverse),steer:Math.max(-1,Math.min(1,horizontal+rightArrow-leftArrow))},step);
+    }else if (driving) {
       const steer = Math.max(-1, Math.min(1, horizontal + rightArrow - leftArrow));
       let throttle = +forward, brake = +reverse;
       // Cruise / auto-pilot: hold the target speed. Braking or the handbrake disengages it; holding W bumps the target
@@ -290,20 +297,24 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       carLevel = road.groundHeight(car.x, car.z);
       art.update(car, road, dt);
     }
-    const pose = driving ? car : foot;
-    state.mode = driving ? "drive" : "foot";
+    const pose = boat?.pose ?? (driving ? car : foot);
+    state.mode = boat || driving ? "drive" : "foot";
     state.heading = pose.yaw;
     state.x = pose.x;
     state.z = pose.z;
     state.carX = car.x;
     state.carZ = car.z;
     state.carHeading = car.yaw;
-    state.speedKmh = driving ? Math.hypot(car.vx, car.vz) * 3.6 : 0;
+    state.speedKmh = boat ? Math.abs(boat.pose.speed)*3.6 : driving ? Math.hypot(car.vx, car.vz) * 3.6 : 0;
     state.cruise = cruise;
-    state.canEnter = !driving && (canEnterCar() || !!fleet?.find(foot.x,surface.groundHeight(foot.x,foot.z,footLevel()),foot.z));
+    state.canEnter = !boat && !driving && (canEnterCar() || !!fleet?.find(foot.x,surface.groundHeight(foot.x,foot.z,footLevel()),foot.z));
     state.canExit = driving && !!exitPosition();
     const blend = dt === 0 ? 1 : 1 - Math.exp(-dt * 10);
-    if (driving) {
+    if(boat){
+      const {x,y,z,yaw}=boat.pose,fx=Math.sin(yaw),fz=-Math.cos(yaw);
+      camera.position.set(x-fx*7,y+3.2,z-fz*7);
+      camera.lookAt(x+fx*4,y+.9,z+fz*4);
+    }else if (driving) {
       const fp = raceCar?.footprint;
       const halfLen = (fp?.length ?? 4.5) * 0.5, roof = fp?.height ?? 1.45;
       const baseY = raceCar ? raceCar.pose.y - 0.5 : art.group.position.y;
@@ -344,6 +355,9 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       camera.position.set(foot.x, eyeY + footLift, foot.z);   // the hop rides crisply on top of the smoothed ground-follow
       camera.rotation.set(pitch, -foot.yaw, 0, "YXZ");
     }
+    swimming=!boat&&!driving&&!seated&&surface.groundHeight(foot.x,foot.z,footLevel())<-swimDepth;
+    underwater=swimming&&camera.position.y<waterHeight()-.22;
+    breath=underwater?Math.max(0,breath-dt):Math.min(12,breath+dt*8);
     const targetFov = driving ? baseFov + Math.min(8, Math.abs(car.forwardSpeed) * 0.26) : footFov;
     if (Math.abs(targetFov - camera.fov) > 0.015) {
       camera.fov += (targetFov - camera.fov) * blend;
@@ -354,6 +368,11 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
 
   return {
     state,
+    get boat(){return boat?.pose;},
+    get swim(){return {swimming,underwater,breath};},
+    helm(next:typeof boat){
+      boat=next;driving=crouched=false;keys.clear();accumulator=0;sync(0);
+    },
     get footHeight(){return footLevel();},
     magnify(value: number) {
       if (value === magnification) return;
@@ -396,9 +415,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     reset(nextSpawn: WorldPose, nextCar: WorldPose) {
       neutralize();
       driving = crouched = false;
-      seated = undefined;
+      seated = undefined;boat=undefined;breath=12;
       foot = { ...nextSpawn };
       eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
+      swimEye=surface.groundHeight(foot.x,foot.z)<-swimDepth?waterHeight()+.16:eyeY;
       carLevel = surface.groundHeight(nextCar.x, nextCar.z);
       pitch = 0.035;
       cameraYaw = foot.yaw;
