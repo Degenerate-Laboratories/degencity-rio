@@ -38,7 +38,7 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S4 | G5 from Casa do Neblina’s back gate. Peixe’s boat from Posto 6, Sorriso on the Posto 5 sand, the surf wait, the swim back and three-star escape to the tarp, then G6 | Implemented, browser verification pending | `campaign/gang-boat.ts`, `world/boat.ts`; Load game `gang:boat`, `gang:escape`; `make check-boat` |
 | S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Walkout and combat fixes pending browser verification | Load game has Hospital do Leme and Bonde checkpoints. The parked crew waits on Rua Gustavo Sampaio. The raid freezes the deadline, restores the lead pickup after a loss and holds below the last launcher. |
 | S6 | G9 gate to east wicket, kennel, compound fight, bedroom and both Neblina endings | Built, browser verification pending | Load game `gang:gate` and `gang:assault`. The on-foot fight keeps the five-resident limit and has arrival, kennel and halfway recovery. The photo and safe are optional. |
-| S6 | Nando’s breakfast pitch and the new lines in both ending cuts | Recorded and packed | 13 spoken lines and 13 Claire solves. `passista-gold` is already in use throughout the gang scenes. |
+| S6 | Nando’s breakfast pitch and the new lines in both ending cuts | Recorded and packed | 13 spoken lines and 13 Claire solves. Bruna keeps `passista-gold`. Pluma’s supporting dancers use three existing beach cast skins. |
 | S6 | Full route from breakfast to both endings | Scripted, browser verification pending | `make check-campaign-gang-route BASE=http://127.0.0.1:4440`. On 2026-12-11 Chrome aborted at launch in the authoring sandbox. |
 
 Rules this sheet follows:
