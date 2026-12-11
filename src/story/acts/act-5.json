@@ -834,37 +834,37 @@
           "id": "5.30.01",
           "speaker": "JOANA",
           "channel": "O.S.",
-          "text": "Seu Léo! O senhor não teve alta!"
+          "text": "Mr. Léo! You haven't been discharged!"
         },
         {
           "kind": "line",
           "id": "5.30.02",
           "speaker": "BIEL",
-          "text": "Bom dia, cria."
+          "text": "Morning, cria."
         },
         {
           "kind": "line",
           "id": "5.30.05",
           "speaker": "BIEL",
-          "text": "Foi mal a coronhada. O relógio dele tava adiantado."
+          "text": "Sorry about the gun butt. His watch was fast."
         },
         {
           "kind": "line",
           "id": "5.30.06",
           "speaker": "NEBLINA",
-          "text": "Meu relógio tá certo. Tu vai na caçamba."
+          "text": "My watch is right. You're in the back."
         },
         {
           "kind": "line",
           "id": "5.30.08",
           "speaker": "TIZIU",
-          "text": "Era do Fabinho."
+          "text": "Was Fabinho's."
         },
         {
           "kind": "line",
           "id": "5.30.09",
           "speaker": "THAÍS",
-          "text": "Veste."
+          "text": "Put it on."
         }
       ]
     },
@@ -879,63 +879,63 @@
           "id": "5.31.01",
           "speaker": "KAUÃ",
           "channel": "PHONE",
-          "text": "Coé, bonde. Tô na escuta até a bateria acabar."
+          "text": "Coé, bonde. I'm on the radio till the battery dies."
         },
         {
           "kind": "line",
           "id": "5.31.02",
           "speaker": "KAUÃ",
           "channel": "PHONE",
-          "text": "Laje da Babilônia acesa. Tem gente de tubo no ombro."
+          "text": "Babilônia rooftops are lit. Guys with tubes on their shoulders."
         },
         {
           "kind": "line",
           "id": "5.31.03",
           "speaker": "BIEL",
           "channel": "PHONE",
-          "text": "Tubo! Laje da direita!"
+          "text": "Rocket! Right-hand roof!"
         },
         {
           "kind": "line",
           "id": "5.31.04",
           "speaker": "NEBLINA",
           "channel": "PHONE",
-          "text": "Tomei. Ainda anda."
+          "text": "Took one. Still rolling."
         },
         {
           "kind": "line",
           "id": "5.31.05",
           "speaker": "NEBLINA",
           "channel": "PHONE",
-          "text": "A frente aguenta mais duas."
+          "text": "The front takes two more."
         },
         {
           "kind": "line",
           "id": "5.31.06",
           "speaker": "KAUÃ",
           "channel": "PHONE",
-          "text": "Fogos na Tabajaras! Os homi tão subindo a Ladeira!"
+          "text": "Fireworks on the Tabajaras! The cops are coming up the Ladeira!"
         },
         {
           "kind": "line",
           "id": "5.31.07",
           "speaker": "KAUÃ",
           "channel": "PHONE",
-          "text": "Acharam a casa vazia. Tão abrindo a geladeira do Neblina."
+          "text": "They found the house empty. They're opening Neblina's fridge."
         },
         {
           "kind": "line",
           "id": "5.31.08",
           "speaker": "NEBLINA",
           "channel": "PHONE",
-          "text": "Deixa. Só tem cerveja."
+          "text": "Let them. It's only beer."
         },
         {
           "kind": "line",
           "id": "5.31.09",
           "speaker": "KAUÃ",
           "channel": "PHONE",
-          "text": "Ih. Me viram. Tão subindo pro—"
+          "text": "Uh-oh. They've seen me. They're coming up to—"
         },
         {
           "kind": "line",
@@ -949,21 +949,21 @@
           "id": "5.31.11",
           "speaker": "NEBLINA",
           "channel": "PHONE",
-          "text": "Depois."
+          "text": "Later."
         },
         {
           "kind": "line",
           "id": "5.31.12",
           "speaker": "THAÍS",
           "channel": "PHONE",
-          "text": "De novo."
+          "text": "Again."
         },
         {
           "kind": "line",
           "id": "5.31.13",
           "speaker": "NEBLINA",
           "channel": "PHONE",
-          "text": "Biel, não freia."
+          "text": "Biel, don't brake."
         }
       ]
     },
@@ -1117,6 +1117,28 @@
           "id": "5.34.03",
           "speaker": "NANDO",
           "text": "They're saying Neblina's dead. Tell me it wasn't you."
+        }
+      ]
+    },
+    {
+      "id": "5.35",
+      "title": "The bedroom",
+      "mode": "PLAY",
+      "slug": "INT. ALTO DA CORUJA · UPPER BEDROOM",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.35.01",
+          "speaker": "TOMÉ",
+          "note": "seeing the vest",
+          "text": "Santa Marta in a vest. Luana's going to love this."
+        },
+        {
+          "kind": "line",
+          "id": "5.35.02",
+          "speaker": "LUANA",
+          "note": "touching the chain",
+          "text": "He paid for the roof, Léo."
         }
       ]
     },

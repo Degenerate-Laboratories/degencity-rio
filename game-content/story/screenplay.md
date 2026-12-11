@@ -697,12 +697,12 @@ The same court at dawn on Day 2. The paredão has stopped, the floodlights go of
 
  Léo walks out in his bandages. Neblina's crew waits at the curb in vests. Biel's gun, the Patroa, is already on its mount. Thaís has left Léo a vest across the tailgate. Her phone shows the bait she sent Ferraz.
 
-- `5.30.01` JOANA (O.S.): Seu Léo! O senhor não teve alta!
-- `5.30.02` BIEL: Bom dia, cria.
-- `5.30.05` BIEL: Foi mal a coronhada. O relógio dele tava adiantado.
-- `5.30.06` NEBLINA: Meu relógio tá certo. Tu vai na caçamba.
-- `5.30.08` TIZIU: Era do Fabinho.
-- `5.30.09` THAÍS: Veste.
+- `5.30.01` JOANA (O.S.): Mr. Léo! You haven't been discharged!
+- `5.30.02` BIEL: Morning, cria.
+- `5.30.05` BIEL: Sorry about the gun butt. His watch was fast.
+- `5.30.06` NEBLINA: My watch is right. You're in the back.
+- `5.30.08` TIZIU: Was Fabinho's.
+- `5.30.09` THAÍS: Put it on.
 
 ### 5.31 · Bonde
 
@@ -710,19 +710,19 @@ The same court at dawn on Day 2. The paredão has stopped, the floodlights go of
 
  The crew's radio, over the convoy.
 
-- `5.31.01` KAUÃ (PHONE): Coé, bonde. Tô na escuta até a bateria acabar.
-- `5.31.02` KAUÃ (PHONE): Laje da Babilônia acesa. Tem gente de tubo no ombro.
-- `5.31.03` BIEL (PHONE): Tubo! Laje da direita!
-- `5.31.04` NEBLINA (PHONE): Tomei. Ainda anda.
-- `5.31.05` NEBLINA (PHONE): A frente aguenta mais duas.
-- `5.31.06` KAUÃ (PHONE): Fogos na Tabajaras! Os homi tão subindo a Ladeira!
-- `5.31.07` KAUÃ (PHONE): Acharam a casa vazia. Tão abrindo a geladeira do Neblina.
-- `5.31.08` NEBLINA (PHONE): Deixa. Só tem cerveja.
-- `5.31.09` KAUÃ (PHONE): Ih. Me viram. Tão subindo pro—
+- `5.31.01` KAUÃ (PHONE): Coé, bonde. I'm on the radio till the battery dies.
+- `5.31.02` KAUÃ (PHONE): Babilônia rooftops are lit. Guys with tubes on their shoulders.
+- `5.31.03` BIEL (PHONE): Rocket! Right-hand roof!
+- `5.31.04` NEBLINA (PHONE): Took one. Still rolling.
+- `5.31.05` NEBLINA (PHONE): The front takes two more.
+- `5.31.06` KAUÃ (PHONE): Fireworks on the Tabajaras! The cops are coming up the Ladeira!
+- `5.31.07` KAUÃ (PHONE): They found the house empty. They're opening Neblina's fridge.
+- `5.31.08` NEBLINA (PHONE): Let them. It's only beer.
+- `5.31.09` KAUÃ (PHONE): Uh-oh. They've seen me. They're coming up to—
 - `5.31.10` THAÍS (PHONE): Kauã? Kauã.
-- `5.31.11` NEBLINA (PHONE): Depois.
-- `5.31.12` THAÍS (PHONE): De novo.
-- `5.31.13` NEBLINA (PHONE): Biel, não freia.
+- `5.31.11` NEBLINA (PHONE): Later.
+- `5.31.12` THAÍS (PHONE): Again.
+- `5.31.13` NEBLINA (PHONE): Biel, don't brake.
 
 ### 5.91 · Baile
 
@@ -770,6 +770,13 @@ The live window's one bark, said by the campaign (campaign/gang-bucket.ts) when 
 - `5.34.01` NEBLINA: Done.
 - `5.34.02` LUANA: Why does he get half?
 - `5.34.03` NANDO: They're saying Neblina's dead. Tell me it wasn't you.
+
+### 5.35 · The bedroom
+
+**PLAY · INT. ALTO DA CORUJA · UPPER BEDROOM**
+
+- `5.35.01` TOMÉ (seeing the vest): Santa Marta in a vest. Luana's going to love this.
+- `5.35.02` LUANA (touching the chain): He paid for the roof, Léo.
 
 ### 5.90 · Carro errado
 

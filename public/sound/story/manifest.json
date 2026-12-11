@@ -1171,15 +1171,15 @@
  ],
  "5.30.01": [
   "5.30.01.ogg",
-  2.89,
+  3.41,
   "JOANA",
-  "Seu Léo! O senhor não teve alta!"
+  "Mr. Léo! You haven't been discharged!"
  ],
  "5.30.02": [
   "5.30.02.ogg",
-  1.93,
+  1.29,
   "BIEL",
-  "Bom dia, cria."
+  "Morning, cria."
  ],
  "5.30.03": [
   "5.30.03.ogg",
@@ -1195,15 +1195,15 @@
  ],
  "5.30.05": [
   "5.30.05.ogg",
-  3.61,
+  3.41,
   "BIEL",
-  "Foi mal a coronhada. O relógio dele tava adiantado."
+  "Sorry about the gun butt. His watch was fast."
  ],
  "5.30.06": [
   "5.30.06.ogg",
-  3.41,
+  2.73,
   "NEBLINA",
-  "Meu relógio tá certo. Tu vai na caçamba."
+  "My watch is right. You're in the back."
  ],
  "5.30.07": [
   "5.30.07.ogg",
@@ -1213,69 +1213,69 @@
  ],
  "5.30.08": [
   "5.30.08.ogg",
-  1.13,
+  1.77,
   "TIZIU",
-  "Era do Fabinho."
+  "Was Fabinho's."
  ],
  "5.30.09": [
   "5.30.09.ogg",
   1.13,
   "THAÍS",
-  "Veste."
+  "Put it on."
  ],
  "5.31.01": [
   "5.31.01.ogg",
-  3.41,
+  2.89,
   "KAUÃ",
-  "Coé, bonde. Tô na escuta até a bateria acabar."
+  "Coé, bonde. I'm on the radio till the battery dies."
  ],
  "5.31.02": [
   "5.31.02.ogg",
-  3.71,
+  4.71,
   "KAUÃ",
-  "Laje da Babilônia acesa. Tem gente de tubo no ombro."
+  "Babilônia rooftops are lit. Guys with tubes on their shoulders."
  ],
  "5.31.03": [
   "5.31.03.ogg",
-  1.93,
+  1.77,
   "BIEL",
-  "Tubo! Laje da direita!"
+  "Rocket! Right-hand roof!"
  ],
  "5.31.04": [
   "5.31.04.ogg",
-  2.25,
+  2.41,
   "NEBLINA",
-  "Tomei. Ainda anda."
+  "Took one. Still rolling."
  ],
  "5.31.05": [
   "5.31.05.ogg",
-  2.89,
+  2.57,
   "NEBLINA",
-  "A frente aguenta mais duas."
+  "The front takes two more."
  ],
  "5.31.06": [
   "5.31.06.ogg",
-  3.71,
+  4.71,
   "KAUÃ",
-  "Fogos na Tabajaras! Os homi tão subindo a Ladeira!"
+  "Fireworks on the Tabajaras! The cops are coming up the Ladeira!"
  ],
  "5.31.07": [
   "5.31.07.ogg",
-  3.11,
+  3.71,
   "KAUÃ",
-  "Acharam a casa vazia. Tão abrindo a geladeira do Neblina."
+  "They found the house empty. They're opening Neblina's fridge."
  ],
  "5.31.08": [
   "5.31.08.ogg",
-  2.57,
+  2.41,
   "NEBLINA",
-  "Deixa. Só tem cerveja."
+  "Let them. It's only beer."
  ],
  "5.31.09": [
   "5.31.09.ogg",
-  2.57,
+  3.61,
   "KAUÃ",
-  "Ih. Me viram. Tão subindo pro—"
+  "Uh-oh. They've seen me. They're coming up to—"
  ],
  "5.31.10": [
   "5.31.10.ogg",
@@ -1285,21 +1285,21 @@
  ],
  "5.31.11": [
   "5.31.11.ogg",
-  1.45,
+  1.13,
   "NEBLINA",
-  "Depois."
+  "Later."
  ],
  "5.31.12": [
   "5.31.12.ogg",
-  0.97,
+  1.13,
   "THAÍS",
-  "De novo."
+  "Again."
  ],
  "5.31.13": [
   "5.31.13.ogg",
   1.77,
   "NEBLINA",
-  "Biel, não freia."
+  "Biel, don't brake."
  ],
  "5.32.01": [
   "5.32.01.ogg",
@@ -1378,5 +1378,17 @@
   3.51,
   "NANDO",
   "They're saying Neblina's dead. Tell me it wasn't you."
+ ],
+ "5.35.01": [
+  "5.35.01.ogg",
+  4.41,
+  "TOMÉ",
+  "Santa Marta in a vest. Luana's going to love this."
+ ],
+ "5.35.02": [
+  "5.35.02.ogg",
+  1.93,
+  "LUANA",
+  "He paid for the roof, Léo."
  ]
 }
