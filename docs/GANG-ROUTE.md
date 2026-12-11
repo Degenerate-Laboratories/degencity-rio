@@ -1,6 +1,6 @@
 # Gang route: Os Marimbondos (plot sheet)
 
-**Status: draft for owner review, 2026-12-10.** Nothing here is built. This sheet answers the owner's feedback of 2026-12-10. That feedback asked for three things: the Aurélio questline becomes the legitimate "earn it" route, Nando pushes Léo toward it, and a real gang questline is added. Three writing drafts and three judges fed this sheet. Every line the judges flagged as cringe has been cut or rewritten. The research brief, with file references, is in the session scratchpad and is not shipped.
+**Original draft for owner review, 2026-12-10.** The build table records implementation and verification. This sheet answers the owner's feedback of 2026-12-10. That feedback asked for three things: the Aurélio questline becomes the legitimate "earn it" route, Nando pushes Léo toward it, and a real gang questline is added. Three writing drafts and three judges fed this sheet. Every line the judges flagged as cringe has been cut or rewritten. The research brief, with file references, is in the session scratchpad and is not shipped.
 
 **Revised later on 2026-12-10.** The owner said Bar do Aurélio is now the legit "raise the money" route and the two routes must not share places. A Tijuca draft (Morro do Borel) followed. It is withdrawn.
 
@@ -37,7 +37,9 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S3 | Bruna's wings come off only in part: on passista-gold the feathers are welded into the body skin and bound to the same back bones as the skin, so a cut by depth leaves short feathers over the shoulders. A wingless passista skin is the fix | Open | |
 | S4 | G5 from Casa do Neblina’s back gate. Peixe’s boat from Posto 6, Sorriso on the Posto 5 sand, the surf wait, the swim back and three-star escape to the tarp, then G6 | Implemented, browser verification pending | `campaign/gang-boat.ts`, `world/boat.ts`; Load game `gang:boat`, `gang:escape`; `make check-boat` |
 | S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Walkout and combat fixes pending browser verification | Load game has Hospital do Leme and Bonde checkpoints. The parked crew waits on Rua Gustavo Sampaio. The raid freezes the deadline, restores the lead pickup after a loss and holds below the last launcher. |
-| S6 | G9 compound and endings | Planned | |
+| S6 | G9 gate to east wicket, kennel, compound fight, bedroom and both Neblina endings | Built, browser verification pending | Load game `gang:gate` and `gang:assault`. The on-foot fight keeps the five-resident limit and has arrival, kennel and halfway recovery. The photo and safe are optional. |
+| S6 | Nando’s breakfast pitch and the new lines in both ending cuts | Recorded and packed | 13 spoken lines and 13 Claire solves. `passista-gold` is already in use throughout the gang scenes. |
+| S6 | Full route from breakfast to both endings | Scripted, browser verification pending | `make check-campaign-gang-route BASE=http://127.0.0.1:4440`. On 2026-12-11 Chrome aborted at launch in the authoring sandbox. |
 
 Rules this sheet follows:
 - All crews, people and police marks are fictional. Every street, beach and hill is real and on the playable map.
@@ -47,7 +49,7 @@ Rules this sheet follows:
 
 ## 1. Where the route sits: breakfast at Farol do Lido
 
-At breakfast Léo still picks one of three leads. What changes is what the leads mean, and Nando now argues for one of them.
+At breakfast Léo chooses from four playable leads. Nando recommends paid work with Seu Aurélio. The proposed consolidation below awaits approval.
 
 | Lead | Who | Track | What it is | How it ends |
 |---|---|---|---|---|
@@ -60,7 +62,7 @@ This mapping adds no fourth `Track` (src/campaign/types.ts:10). The gang inherit
 **Build note, 2026-12-11.** Aurélio's route is built and playable as the `rival` track today. To keep it working while the gang route is built, the gang ships first as its own lead (`Track` `"gang"`, src/campaign/gang.ts). It shares the war systems (climb, compound, standoff, ending films) through a single "war route" test rather than taking the `rival` id. Folding Aurélio into `money` (§8) is a separate change for the owner to approve.
 
 ### Nando's pitch
-The playable breakfast uses a condensed version of this exchange in subtitles. Recording is pending. In the longer version, Nando puts his fork down before he starts.
+The playable breakfast uses a recorded version of this exchange in 5.32. In the longer version, Nando puts his fork down before he starts.
 
 | # | Speaker | PT-BR | EN subtitle |
 |---|---|---|---|
@@ -734,7 +736,7 @@ Voice-index rule: add each new line to `src/campaign/voice-index.json` by hand. 
 
 ## 9. How the gang route ends against Tomé
 
-**Recommendation: keep the canon standoff and recast both table films with Neblina and Tiziu in place of Aurélio and Valmir.**
+**Built in S6.** The canon standoff leads to two cuts with Neblina and Tiziu in place of Aurélio and Valmir. The two cuts use 5.33 and 5.34 with the existing speedrun IDs.
 - Every line in both films is rewritten.
 - The narrator's table morals are removed. The long table stays on the Alto da Coruja pool terrace as a set, and nobody talks about it.
 - The structure stays as approved: sparing and killing are opposites, and people are gained or lost across the time cards.
@@ -756,6 +758,8 @@ Voice-index rule: add each new line to `src/campaign/voice-index.json` by hand. 
 Endings follow the existing rules: real places, talking heads in the engine, action only as frame-checked 10 s clips, time cards over black, and every line voiced and skippable.
 
 ## 10. Open decisions for the owner
+
+S6 ships the five-resident on-foot rule and the two cuts described above. Owner review remains open for those cuts, the §8 consolidation of Aurélio’s work into the ransom lead, and the remaining proposals below.
 
 | # | Decision | Recommended default |
 |---|---|---|
