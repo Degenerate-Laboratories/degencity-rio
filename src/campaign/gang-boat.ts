@@ -1,5 +1,6 @@
 import * as T from "three/webgpu";
 import {CastPerson} from "../client/cast-person";
+import {swimDuration,swimRate} from "../client/swimming";
 import {beachWaterline,isBeach} from "../world/beach-ground";
 import type {TrafficPose} from "../world/traffic-fleet";
 import {createBoat,steerBoat} from "../world/boat";
@@ -77,6 +78,7 @@ export function createGangBoat(){
     set?.removeFromParent();set=undefined;owner=undefined;cap=undefined;tarp=undefined;sedan=undefined;
   }
   const capHead=new T.Vector3(),capHand=new T.Vector3(),handoffPoint=new T.Vector3();
+  const diveOrigin={x:0,z:0,yaw:0};
   function attach(c:CampaignContext,driven:boolean){
     attached=true;
     c.helm?.({pose:boat!.pose,drive(input,dt){
@@ -223,14 +225,23 @@ export function createGangBoat(){
       cap.visible=phase<G5.return;
     }
     if(phase===G5.escape&&escapeTime<4.5){
-      cast.peixe.pose=escapeTime<.65?"idle":escapeTime<1.55?"dive":"swim";
-      const pastRail=Math.max(0,escapeTime-.65);
-      cast.peixe.root.position.set(offshore.x-2.2-pastRail*2,escapeTime<1.55?.72-pastRail: -.32,offshore.z-1);
+      const pastRail=escapeTime-.65,water=c.swell?.()??0;
+      if(pastRail<0){
+        cast.peixe.pose="idle";
+        const {x,z}=cast.peixe.root.position;
+        Object.assign(diveOrigin,{x:x+along.z*.8,z:z-along.x*.8,yaw:Math.atan2(along.z,-along.x)});
+      }else{
+        const dive=pastRail<swimDuration.waterDive,pace=1.34,diveTime=swimDuration.waterDive;
+        const distance=dive?pastRail*2:diveTime*2+(pastRail-diveTime)*pace;
+        const {x,z,yaw}=diveOrigin;
+        cast.peixe.swimAt(dive?"waterDive":"swim",x+Math.sin(yaw)*distance,z+Math.cos(yaw)*distance,yaw,water,
+          dive?pastRail:(pastRail-diveTime)*swimRate(pace));
+      }
     }else if(phase===G5.escape)cast.peixe.root.visible=false;
     if(phase===G5.tarp){
       for(const fisher of cast.fishers)fisher.gesture=tarpTime<1.25&&lineAt?"handsUp":"idle";
       place(c,cast.peixe,colony.x-1,colony.z+3);
-      cast.peixe.root.rotation.y=Math.PI/2;
+      cast.peixe.root.rotation.set(0,Math.PI/2,0);
       place(c,cast.neblina,colony.x-4,colony.z-2);
     }
   }

@@ -2,6 +2,7 @@
 import * as T from "three/webgpu";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
+import {isWaterPose,placeSwimmer,swimmerRipples} from "../client/swimming";
 import {loadStreetActor} from "../client/street-actor";
 import {partyCorner,endingCompound,type CompoundFrame} from "./ending-compound";
 import {swimmerSpots,waterline} from "./courtyard-water";
@@ -15,7 +16,7 @@ import partyDress from "./police-art/luana-evening.webp?url";
 type SetName=RoomKind|"compound"|"chair"|"pool"|"yacht"|"crossing";
 type V=[number,number,number];
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
-type Mark={id:string;x:number;z:number;angle:number;clip:string;y:number};
+type Mark={id:string;x:number;z:number;angle:number;clip:string;y:number;waterTime?:number};
 type Shot={set:SetName;area?:CompoundFrame;cast:Mark[];eye:V;aim:V;dog?:{x:number;z:number;angle:number;sit?:boolean|number;walk?:boolean};focus?:number;night?:boolean};
 type StageSet={group:T.Group;update(time:number,progress:number,area?:CompoundFrame):void;dispose():void;camera?(t:number,p:number):{eye:V;aim:V}};
 const m=(id:string,x:number,z:number,angle=0,clip="idle",y=0):Mark=>({id,x,z,angle,clip,y});
@@ -42,9 +43,10 @@ function block(id:string,p:number,speaker:string,time=0):Shot{
     case "deadline-party":case "ransom-party":case "rival-spare-party":{
       const happy=id==="ransom-party",spared=id==="rival-spare-party";
       const turn=ease(.40,.69,p),settle=ease(.72,1,p);
-      const bathers=swimmerSpots(time).map((spot,i)=>m(["batherA","batherB","batherC"][i],
-        spot.x-partyCorner.x,spot.z-partyCorner.z,spot.yaw,i===2?"swim":"tread",
-        waterline-(i===2?.78:1.08)+.034*Math.sin(time*1.35+i*2.4)));
+      const bathers=swimmerSpots(time).map((spot,i)=>({
+        ...m(["batherA","batherB","batherC"][i],spot.x-partyCorner.x,spot.z-partyCorner.z,spot.yaw,spot.pose,waterline),
+        waterTime:spot.time,
+      }));
       return atCompound("pool",[
         m("partyLu",-.60,.91,.38+(happy?-.56:.32)*settle,happy&&p>.68?"happy":"idle",.075),
         m("guest",-1.31,.14,.14+1.15*turn,happy&&p>.72?"happy":spared&&p<.31?"talk":"idle",.075),
@@ -217,7 +219,7 @@ export async function createEndingStage(canvas:HTMLCanvasElement) {
   scene.add(stash);
   let hound:Awaited<ReturnType<typeof dogActor>>|undefined,dogReady:Promise<void>|undefined,disposed=false;
   const img=new Image();let dressReady:Promise<void>|undefined;
-  const castGroup=new T.Group();scene.add(castGroup);
+  const castGroup=new T.Group(),ripples=swimmerRipples(castGroup);scene.add(castGroup);
   function prepareActor(id:string){
     let job=castJobs.get(id);if(job)return job;
     job=(async()=>{
@@ -279,7 +281,15 @@ export async function createEndingStage(canvas:HTMLCanvasElement) {
     for(const [i,mark] of s.cast.entries()){
       const a=cast.get(mark.id);if(!a)throw Error("Missing prepared cast: "+mark.id);
       const active=mark.id===speaking,clip=mark.clip==="idle"&&active?"talk":mark.clip;
-      a.root.visible=true;a.root.position.set(mark.x,mark.y,mark.z);a.root.rotation.y=mark.angle;
+      if(isWaterPose(clip)&&mark.waterTime!==undefined){
+        if(!a.has(clip))continue;
+        a.root.visible=true;
+        placeSwimmer(a.root,clip,mark.waterTime,mark.x,mark.z,mark.angle,mark.y);
+        a.poseAt(clip,mark.waterTime);
+        ripples.add(mark.x,mark.y,mark.z,mark.angle,clip,mark.waterTime);
+        continue;
+      }
+      a.root.visible=true;a.root.position.set(mark.x,mark.y,mark.z);a.root.rotation.set(0,mark.angle,0);
       a.poseAt(a.has(clip)?clip:"idle",time+(i*.373)%1.5);
       if(mark.clip==="chairSeat"){
         // The mocap sitting clip pivots across the seat. Place the seated pelvis directly on the cushion.
@@ -335,13 +345,13 @@ export async function createEndingStage(canvas:HTMLCanvasElement) {
     }
     if(id==="deadline-flash"&&p>.34){const flash=p<.78?1:0;scene.background.setHex(flash?0xfff5d8:0x040506);
       set.group.visible=false;castGroup.visible=false;}
-    renderer.render(scene,camera);
+    ripples.draw();renderer.render(scene,camera);
   }
   function dispose(){
     if(disposed)return;disposed=true;aborted.abort();
     for(const a of cast.values())a.dispose();for(const w of world.values())w.dispose();
     hound?.dispose();for(const object of [bed,stash,props.group,ink,jewelry])disposeObject(object);
-    key.shadow.dispose();renderer.dispose();scene.clear();
+    ripples.dispose();key.shadow.dispose();renderer.dispose();scene.clear();
   }
   return {prepare,shot,dispose};
 }

@@ -1,16 +1,20 @@
 import * as T from "three/webgpu";
 import {cameraPosition, float, mix, positionLocal, positionWorld, reflector, uniform, uv, vec2, vec3} from "three/tsl";
+import {type WaterPose} from "../client/swimming";
 import {VenueKit} from "../world/venue-kit";
 
 export const poolRim=[[-16.8,-19.9],[-13,-22.1],[-7.9,-21.6],[-5.35,-18.5],[-5.35,-7.5],[-7.4,-4.75],[-13.7,-4.75],[-16.8,-7.15]];
 export const waterline=-.10;
-export function swimmerSpots(t:number){
+export function swimmerSpots(t:number):{x:number;z:number;yaw:number;pose:WaterPose;time:number}[]{
   // The lap stays inside the long east side of the basin including both turns.
   const a=t*.16;
+  // The short turn at each end is slower than the lengths of the pool.
+  const distance=.49*t+.63*Math.sin(2*a);
   return [
-    {x:-13.8,z:-10.6,yaw:.83},
-    {x:-12.4,z:-9.4,yaw:-2.32},
-    {x:-8.65+1.05*Math.cos(a),z:-14+4.35*Math.sin(a),yaw:Math.atan2(-1.05*Math.sin(a),4.35*Math.cos(a))},
+    {x:-13.8,z:-10.6,yaw:.83,pose:"tread",time:t*.93},
+    {x:-12.4,z:-9.4,yaw:-2.32,pose:"tread",time:t*1.06+1.1},
+    {x:-8.65+1.05*Math.cos(a),z:-14+4.35*Math.sin(a),yaw:Math.atan2(-1.05*Math.sin(a),4.35*Math.cos(a)),
+      pose:"swim",time:distance/.73},
   ];
 }
 

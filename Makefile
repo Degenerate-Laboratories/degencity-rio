@@ -22,6 +22,7 @@ check:
 	node scripts/check-rival-climb-logic.mjs
 	node scripts/check-crew-nav.mjs
 	node scripts/check-cast-lod.mjs
+	node scripts/check-swimmer-cast.mjs
 
 .PHONY: check-rival-climb
 check-rival-climb:

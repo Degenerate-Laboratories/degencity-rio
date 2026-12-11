@@ -203,9 +203,9 @@ export function createCompound(){
   }
   function poolGuests(ctx:CampaignContext,dt:number,occupied:boolean){
     if(occupied&&!bathers.length){
-      for(const [i,id] of ["bikini-ipanema","bikini-barra","bikini-leme"].entries()){
-        const guest=new CastPerson(id,"pool guest",ctx.scene,7+i*3.25);
-        guest.pose=i===2?"swim":"tread";bathers.push(guest);
+      for(const id of ["bikini-ipanema","bikini-barra","bikini-leme"]){
+        const guest=new CastPerson(id,"pool guest",ctx.scene);
+        bathers.push(guest);
       }
     }
     swimTime+=dt;
@@ -213,10 +213,8 @@ export function createCompound(){
     bathers.forEach((guest,i)=>{
       guest.root.visible=occupied;
       if(!occupied)return;
-      const spot=spots[i],wave=Math.sin(swimTime*1.35+i*2.4);
-      const y=set!.deckY+poolLanding+waterline-(i===2?.78:1.08)+wave*.034;
-      guest.root.position.set(ridge.x+spot.x,y,ridge.z+spot.z);
-      guest.root.rotation.set(0,spot.yaw,.018*wave);
+      const spot=spots[i];
+      guest.swimAt(spot.pose,ridge.x+spot.x,ridge.z+spot.z,spot.yaw,set!.deckY+poolLanding+waterline,spot.time);
     });
   }
   function spawnWave(ctx:CampaignContext,index:number){

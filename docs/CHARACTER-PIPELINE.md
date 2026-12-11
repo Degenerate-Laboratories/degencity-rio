@@ -68,3 +68,10 @@ The cell cameras use the story cast's head and eye aiming. The nine cell takes d
 ## Seated Léo and Nando · December 6
 
 The former sitting clip turns the pelvis and chest to the side. Overriding its limb directions left those rotations in the hospital shot and on the bike. The new fitted poses use each skin's neutral torso and original bone lengths. The motorcycle poses register Léo and Nando to the rendered chassis, with separate saddle, grip and peg placement for the front and rear seats. The hospital pose fits the cot height and keeps the planted feet and inspecting wrist visible. Chrome checks the seated joints during the real opening ride. [Pose implementation](../src/client/seated-clip.ts)
+
+
+## Swimming cast
+
+The Copacabana bikini rigs come from the accepted beach cast. The trunks rig reuses DegenQuest’s foundation male in shorts, based on Quaternius under CC0 1.0. See the in-game credits for attribution. The script `tools/cast/stage-swimwear.py` packs the pinned existing VRM and uses Rio’s street-motion baker. The same skin supplies the swimming wardrobe for Peixe and Léo when their bodies are visible in the water.
+
+Run `make bake-crowd-clips` to bake the authored freestyle and dive and the retargeted Mixamo `Treading_Water` clip. Then run `make bake-crowd-lod` to bake their bone frames for the swimwear cast. `node scripts/check-swimmer-cast.mjs` samples the shipped rigs and checks the distance renderer.

@@ -1,10 +1,12 @@
 // Bake the distance crowd from the exact shipped street skins: a simplified mesh skinned to the humanoid bones and a
-// bone texture of idle, eight walk, eight jog and a seated frame. Colour is sampled from their albedo.
+// bone texture of idle, eight walk, eight jog and a seated frame, plus water motion for the swimwear. Colour is sampled from their albedo.
 import {readFile,writeFile} from "node:fs/promises";
 import {gunzipSync,gzipSync} from "node:zlib";
 import {execFileSync} from "node:child_process";
 import * as T from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {VRMLoaderPlugin} from "@pixiv/three-vrm";
+import {decodeCrowdMotion,retargetCrowdMotion} from "../../src/client/crowd-motion.ts";
 import {MeshoptSimplifier} from "three/addons/libs/meshopt_simplifier.module.js";
 globalThis.ProgressEvent ??= class extends Event {constructor(type,props){super(type);Object.assign(this,props);}};
 const folder=new URL("../../src/client/assets/crowd/",import.meta.url);
@@ -18,19 +20,36 @@ const pack=[];
 const SLOTS=["hips","spine","chest","upperChest","neck","head",...["left","right"].flatMap(s=>[...["Shoulder","UpperArm","LowerArm","Hand","UpperLeg","LowerLeg","Foot","Toes"].map(b=>s+b),
   ...["Thumb","Index","Middle","Ring","Little"].flatMap(f=>(f==="Thumb"?["Metacarpal","Proximal","Distal"]:["Proximal","Intermediate","Distal"]).map(k=>s+f+k))])];
 const cycle=name=>Array.from({length:8},(_,i)=>[name,i/8]);
-const FRAMES=[["idle",0],...cycle("walk"),...cycle("jog"),["seat",0]];
+const frames=[["idle",0],...cycle("walk"),...cycle("jog"),["seat",0]];
+const wardrobe=JSON.parse(await readFile(new URL("swimwear.json",folder)));
+const swimmers=new Set([...wardrobe.trunks,...wardrobe.women]);
+const waterFrames=[...cycle("swim"),...cycle("tread"),...Array.from({length:9},(_,i)=>["waterDive",i/8])];
+const baked=decodeCrowdMotion(Uint8Array.from(gunzipSync(await readFile(new URL("clips.riomo",folder)))).buffer);
 let worst=0;
 // These campaign identities stream like the street cast but have fixed story roles.
 const rival=["aurelio","crew-boteco","crew-flanelinha","crew-motoboy","luz","sabia","dona-bete"];
-for(const id of [...roster.map(row=>row.id),...rival]){
+for(const id of [...roster.map(row=>row.id),...rival,...wardrobe.trunks]){
   const file=gunzipSync(await readFile(new URL(id+".rioped",folder)));
   const size=file.readUInt32LE(12),doc=JSON.parse(file.subarray(20,20+size)),bin=file.subarray(28+size);
   const mat=doc.materials[0].pbrMetallicRoughness,texture=doc.textures[mat.baseColorTexture.index],image=doc.bufferViews[doc.images[texture.source].bufferView];
   const pixels=execFileSync("python3",["-c","from PIL import Image; import sys,io; sys.stdout.buffer.write(Image.open(io.BytesIO(sys.stdin.buffer.read())).convert('RGB').resize((256,256)).tobytes())"],{input:bin.subarray(image.byteOffset,image.byteOffset+image.byteLength)});
-  delete doc.images;delete doc.textures;delete doc.materials;delete doc.extensionsUsed;
+  delete doc.images;delete doc.textures;delete doc.materials;
+  doc.extensionsUsed=["VRMC_vrm"];
   for(const m of doc.meshes)for(const p of m.primitives)delete p.material;
   doc.buffers=[{byteLength:bin.length,uri:"data:application/octet-stream;base64,"+bin.toString("base64")}];
-  const model=await new GLTFLoader().parseAsync(JSON.stringify(doc),"");
+  const water=swimmers.has(id);
+  const loader=new GLTFLoader();
+  if(water)loader.register(parser=>new VRMLoaderPlugin(parser));
+  const model=await loader.parseAsync(JSON.stringify(doc),"");
+  const FRAMES=water?[...frames,...waterFrames]:frames;
+  const swimClips=new Map();
+  if(water){
+    const retarget=retargetCrowdMotion(model.userData.vrm);
+    for(const name of ["swim","tread","waterDive"]){
+      const i=baked.clips.findIndex(c=>c.name===name);
+      swimClips.set(name,retarget(baked,baked.clips[i],i));
+    }
+  }
   const mesh=model.scene.getObjectsByProperty("isSkinnedMesh",true)[0],g=mesh.geometry;
   const [slim]=MeshoptSimplifier.simplifySloppy(Uint32Array.from(g.index.array),g.attributes.position.array,3,null,2100,.15);
   const [remap,count]=MeshoptSimplifier.compactMesh(slim);
@@ -71,8 +90,10 @@ for(const id of [...roster.map(row=>row.id),...rival]){
   // Per frame and slot, the rows of the 3 × 4 matrix taking a rest vertex to its posed place in the model.
   const rows=new Int16Array(FRAMES.length*SLOTS.length*12),posed=new T.Vector3(),rv=new T.Vector3();
   FRAMES.forEach(([name,frac],f)=>{
-    mixer.stopAllAction();const clip=model.animations.find(c=>c.name===(name==="seat"?"idle":name));
-    mixer.clipAction(clip).play();mixer.setTime(clip.duration*frac);model.scene.updateMatrixWorld(true);
+    mixer.stopAllAction();const clip=swimClips.get(name)??model.animations.find(c=>c.name===(name==="seat"?"idle":name));
+    const action=mixer.clipAction(clip);
+    if(name==="waterDive")action.setLoop(T.LoopOnce,1).clampWhenFinished=true;
+    action.play();mixer.setTime(clip.duration*frac);model.scene.updateMatrixWorld(true);
     if(name==="seat")for(const side of ["left","right"]){
       point(side+"UpperLeg",side+"LowerLeg",0,-.2,1);point(side+"LowerLeg",side+"Foot",0,-1,-.3);
       point(side+"UpperArm",side+"LowerArm",side==="left"?.18:-.18,-.8,.6);point(side+"LowerArm",side+"Hand",0,.25,1);

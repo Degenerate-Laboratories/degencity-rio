@@ -2,16 +2,18 @@ import * as T from "three/webgpu";
 import {attribute,int,ivec2,mix,normalLocal,positionLocal,positionPrevious,sRGBTransferEOTF,textureLoad,varying,vec3,vec4,vertexIndex} from "three/tsl";
 import url from "./assets/crowd/cast-lod.rio?url";
 import {unpack} from "./unpack";
+import wardrobe from "./assets/crowd/swimwear.json";
 import {uploadFirst} from "../world/instance-upload";
 
-// Bake layout (tools/cast/bake-crowd-lod.mjs): 52 humanoid bone slots; frames idle, eight walk, eight jog, seated.
+// Bake layout (tools/cast/bake-crowd-lod.mjs): idle, eight walk, eight jog, seated, then water frames for swimwear only.
 const SLOTS=52,CYCLE=8,FRAMES=2+2*CYCLE,W=1024;
-const start={idle:0,walk:1,jog:1+CYCLE,seat:1+2*CYCLE};
+const start={idle:0,walk:1,jog:1+CYCLE,seat:1+2*CYCLE,swim:FRAMES,tread:FRAMES+CYCLE,waterDive:FRAMES+2*CYCLE};
+const swimSkins=new Set([...wardrobe.trunks,...wardrobe.women]);
 export type LodClip=keyof typeof start;
 // TSL's generic node types do not follow swizzles and mixed vector maths; the graph below is checked by the GPU compiler.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type V=any;
-const skins=new Map<string,number>();
+const skins=new Map<string,{index:number;row:number}>();
 let crowd:{corners:number;material:T.MeshStandardNodeMaterial}|undefined;
 let loading: Promise<void> | undefined;
 
@@ -43,21 +45,22 @@ export function loadCastLods() {
     const bytes=new Uint8Array(await unpack(response));
     const data=new DataView(bytes.buffer), decoder=new TextDecoder();
     const list=[];
-    let at=0,vertices=0,corners=0;
+    let at=0,vertices=0,corners=0,totalFrames=0;
     while(at<bytes.length) {
       const length=data.getUint8(at++), count=data.getUint16(at,true), indices=data.getUint16(at+2,true);at+=4;
       const id=decoder.decode(bytes.subarray(at,at+length));at+=length;
-      const skin={id,count,base:vertices,colors:bytes.subarray(at,at+=count*3),index:new Uint16Array(bytes.slice(at,at+=indices*2).buffer),
+      const frameCount=swimSkins.has(id)?FRAMES+3*CYCLE+1:FRAMES;
+      const skin={id,count,base:vertices,row:totalFrames,colors:bytes.subarray(at,at+=count*3),index:new Uint16Array(bytes.slice(at,at+=indices*2).buffer),
         rest:new Int16Array(bytes.slice(at,at+=count*6).buffer),normal:new Int8Array(bytes.buffer,at,count*3),skin:bytes.subarray(at+=count*3,at+=count*8),
-        rows:new Int16Array(FRAMES*SLOTS*12)};
+        rows:new Int16Array(frameCount*SLOTS*12)};
       // Rows come slot, element, frame outermost first, as deltas from the frame before, low bytes then high bytes.
       const n=skin.rows.length,lo=at,hi=at+n;let k=0;
-      for(let s=0;s<SLOTS;s++)for(let e=0;e<12;e++)for(let f=0,v=0;f<FRAMES;f++,k++)skin.rows[(f*SLOTS+s)*12+e]=v=(v+(bytes[lo+k]|bytes[hi+k]<<8))<<16>>16;
+      for(let s=0;s<SLOTS;s++)for(let e=0;e<12;e++)for(let f=0,v=0;f<frameCount;f++,k++)skin.rows[(f*SLOTS+s)*12+e]=v=(v+(bytes[lo+k]|bytes[hi+k]<<8))<<16>>16;
       at+=n*2;
-      skins.set(id,list.length);list.push(skin);vertices+=count;corners=Math.max(corners,indices);
+      skins.set(id,{index:list.length,row:totalFrames});totalFrames+=frameCount;list.push(skin);vertices+=count;corners=Math.max(corners,indices);
     }
     const vert=new Float32Array(Math.ceil(vertices/(W/4))*W*4),corner=new Float32Array(Math.ceil(list.length*corners/W)*W);
-    const bone=new Float32Array(list.length*FRAMES*SLOTS*3*4);
+    const bone=new Float32Array(totalFrames*SLOTS*12);
     list.forEach((s,k)=>{
       for(let i=0;i<s.count;i++){
         const o=(s.base+i)*16,c=s.colors;
@@ -67,7 +70,7 @@ export function loadCastLods() {
       }
       // Corners past a skin's own index repeat its first vertex: zero-area triangles the rasterizer drops.
       for(let c=0;c<corners;c++)corner[k*corners+c]=s.base+(c<s.index.length?s.index[c]:0);
-      for(let i=0;i<s.rows.length;i++)bone[k*s.rows.length+i]=s.rows[i]/4096;
+      for(let i=0;i<s.rows.length;i++)bone[s.row*SLOTS*12+i]=s.rows[i]/4096;
     });
     const vt=texture(vert,W),ct=texture(corner,W,T.RedFormat),bt=texture(bone,SLOTS*3);
     const look=attribute("look","vec4") as V;
@@ -104,15 +107,17 @@ export function castBatches(scene:T.Scene) {
   // One placed out of sight, so the boot compile builds the crowd's pipeline.
   grow(512);mesh!.setMatrixAt(0,new T.Matrix4().makeScale(0,0,0));mesh!.count=1;
   return {
-    /** `cycle` is the gait's progress in cycles; idle and seat ignore it. */
+    /** `cycle` is the progress in cycles; waterDive plays once, idle and seat ignore it. */
     add(id:string,clip:LodClip,cycle:number,matrix:T.Matrix4){
-      const k=skins.get(id);if(k===undefined)return;
+      const skin=skins.get(id);if(!skin||start[clip]>=FRAMES&&!swimSkins.has(id))return;
       if(n===look.count){
         const old=mesh,was=look.array;grow(n*2);
         mesh.instanceMatrix.array.set(old.instanceMatrix.array);look.array.set(was);
       }
-      const gait=clip==="walk"||clip==="jog",f=gait?(cycle%1+1)%1*CYCLE:0,a=Math.floor(f),row=k*FRAMES+start[clip];
-      mesh.setMatrixAt(n,matrix);look.setXYZW(n,k,row+a,row+(gait?(a+1)%CYCLE:0),f-a);n++;
+      const loop=clip!=="idle"&&clip!=="seat"&&clip!=="waterDive";
+      const dive=clip==="waterDive",f=loop?(cycle%1+1)%1*CYCLE:dive?T.MathUtils.clamp(cycle,0,1)*CYCLE:0;
+      const a=Math.floor(f),row=skin.row+start[clip],next=loop?(a+1)%CYCLE:dive?Math.min(a+1,CYCLE):0;
+      mesh.setMatrixAt(n,matrix);look.setXYZW(n,skin.index,row+a,row+next,f-a);n++;
     },
     draw(){
       mesh.visible=n>0;mesh.count=n;

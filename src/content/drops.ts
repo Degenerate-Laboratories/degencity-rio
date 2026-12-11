@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'copacabana-swimmer-animation', date: '2026-12-11', status: 'draft', order: 42, topic: 'World · Beach',
+    title: 'Freestyle off Copacabana',
+    hook: 'Swimmers turn to breathe, and treaders scull with their heads up.',
+    stack: ['Three.js', 'TypeScript', 'Mixamo'],
+    broke: ['At a distance the game tipped a standing figure face-down. The beach cast could also send someone into the surf wearing a shirt.'],
+    how: ['Close rigs and the distance crowd now share the swimming and treading loops. Peixe dives into a freestyle stroke, and the Alto da Coruja bathers use the same motion and swimwear. The local check sampled six rigs and verified the animated distance crowd. Chrome stopped at launch before the visual check.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'close-characters-keep-their-detail', date: '2026-12-11', status: 'draft', order: 41, topic: 'Campaign',
     title: 'Close characters keep their detail',
     hook: 'The camera holds until the cast is ready.',

@@ -22,6 +22,11 @@ Architectural details, boulevard planting, estate, party yacht and terminal scen
 Blue five-door compact hatchback by Innerscene, CC0 1.0.
 https://www.innerscene.com/tools/library/3d-parts/blue-five-door-compact-hatchback-5b95b2a0
 Character illustrations supplied by the project creator for this game.
+Swim trunks cast uses the DegenQuest foundation-male skin and rig based on Quaternius, CC0 1.0.
+https://quaternius.com/
+https://creativecommons.org/publicdomain/zero/1.0/
+Treading water animation from Adobe Mixamo, retargeted to the DegenCity Rio cast.
+https://www.mixamo.com/#/faq
 The title uses original DegenCity Rio Copacabana promotional artwork (OpenAI ImageGen) and project-captured gameplay.
 Anton typeface by The Anton Project Authors, SIL Open Font License 1.1 (loading/anton-OFL.txt).
 

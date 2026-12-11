@@ -74,7 +74,7 @@ async function loadSkin(id: string, signal: AbortSignal, face = false) {
   const root = asset.vrm.scene;
   const clips = asset.animations;
   // The skin is still in its rest pose here, which the Mixamo retarget needs.
-  const extra = await crowdClips(id, asset.vrm).catch(e => {console.warn("Crowd clips unavailable", e); return [];});
+  const extra = await crowdClips(path, asset.vrm).catch(e => {console.warn("Crowd clips unavailable", e); return [];});
   if(signal.aborted){asset.dispose();signal.throwIfAborted();}
   mitten(asset.vrm);
   return {root, vrm:asset.vrm, clips:[...clips, ...extra], dispose:asset.dispose, fists:fists(asset.vrm), bone:(name:string)=>asset.vrm.humanoid.getRawBoneNode(name as import("@pixiv/three-vrm").VRMHumanBoneName)};

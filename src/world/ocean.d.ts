@@ -9,6 +9,7 @@ export function createOcean(renderer:WebGPURenderer,scene:Scene,region:Region,na
   readonly stats:object;
   /** Sea surface height at the camera. */
   readonly waterHeight:number;
+  swimmerHeight(x:number,z:number):number;
   /** Nearest shore from the camera: distance, unit direction toward it and whether the camera is over water. */
   readonly coast:{distance:number;x:number;z:number;afloat:boolean};
   update(dt:number,camera:PerspectiveCamera):string;

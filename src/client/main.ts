@@ -75,6 +75,7 @@ import {createCityFleet} from "./city-fleet";
 import {createRaceCar} from "./race-car";
 import {createHeat} from "./heat";
 import {castAttempts,CastPerson,createCastRenderer,people,retryCast} from "./cast-person";
+import {swimRate} from "./swimming";
 import {createCityInjuries} from "./city-injury";
 import RAPIER from "@dimforge/rapier3d-compat";
 import {arms,createCityGun} from "./city-gun";
@@ -881,7 +882,7 @@ function frame(time: number) {
     citySound.listen(camera.position.x,camera.position.z,Math.atan2(camera.matrixWorld.elements[2],camera.matrixWorld.elements[0]));
     citySound.rotor(pos);
     publicWalkers.update(dt,pos.x,pos.z);forest?.update(camera,dt);lighting.follow(camera,time);
-    castRenderer.update(dt,camera,false);ocean.update(dt,camera);
+    castRenderer.update(dt,camera,false,!!ocean.post);ocean.update(dt,camera);
     renderCampaignFrame(dt,elapsed,time,frameStart,"flight");
     return;
   }
@@ -926,7 +927,14 @@ function frame(time: number) {
     }else if(controller.boat){
       const {x,y,z,yaw}=controller.boat;
       player.root.position.set(x,y+.65,z);player.root.rotation.set(0,Math.PI-yaw,0);
+    }else if(swim.swimming&&!down){
+      const moving=swim.speed>.13,pose=moving||swim.underwater?"swim":"tread";
+      const water=ocean?.waterHeight??0,depth=Math.max(0,water+.16-swim.eye);
+      player.swimAt(pose,state.x,state.z,moving?swim.heading:Math.PI-state.heading,water,
+        player.waterTime+dt*(pose==="swim"?swimRate(swim.speed):1),depth);
+      if(swim.underwater)player.root.rotateX(T.MathUtils.clamp(Math.atan2(-swim.vertical,Math.max(.75,swim.speed)),-.65,.65));
     }else{
+      player.waterTime=0;
       player.root.position.set(state.x,groundHeightAt(state.x,state.z,camera.position.y),state.z);
       player.root.rotation.set(0,Math.PI-state.heading,0);
       if(down){
@@ -958,7 +966,7 @@ function frame(time: number) {
   track(x,z);
   const camE=camera.matrixWorld.elements,camL=Math.hypot(camE[8],camE[10])||1,focusSpeed=(focus as {speedKmh?:number}).speedKmh??0;
   speedRush?.update(focusSpeed);
-  details.update(dt);publicWalkers.update(dt,x,z,-camE[8]/camL,-camE[10]/camL,focusSpeed);beachPeople.update(dt,x,z,ocean?.waterHeight??0);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
+  details.update(dt);publicWalkers.update(dt,x,z,-camE[8]/camL,-camE[10]/camL,focusSpeed);beachPeople.update(dt,x,z,ocean.waterHeight,ocean.swimmerHeight);raceVenues.update(dt,x,z);venues?.update(dt,controller.state,story?.quiet || missionShot ? camera.position : undefined);forest?.update(camera,dt);
   roadUsers.length=0;roadUsers.push(...details.streetUsers,...publicWalkers.positions);missions?.roadUsers(roadUsers);
   if(!lap){
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
@@ -999,7 +1007,7 @@ function frame(time: number) {
   lighting.follow(camera,time);
   canvas.dataset.ocean=ocean.update(dt,camera);
   soundscape.update(dt,camera,ocean.coast,ocean.waterHeight,district==="copa",district==="marina",ambience.enabled,lighting.clock.hour,controller.boat);
-  castRenderer.update(dt,camera,!!story?.quiet || !!missionShot);
+  castRenderer.update(dt,camera,!!story?.quiet || !!missionShot,!!ocean.post);
   updateShotCover();
   injuries?.update(dt);
   const stage=story?.quiet?"prologue":missionShot||missions?.filming?"cinematic":save.campaign?.flags.convoyRiding?"raid":"city";

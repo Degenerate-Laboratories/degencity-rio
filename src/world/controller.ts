@@ -379,7 +379,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   return {
     state,
     get boat(){return boat?.pose;},
-    get swim(){return {swimming,underwater,breath};},
+    get swim(){return {swimming,underwater,breath,eye:swimEye,
+      speed:Math.hypot(footVX,footVZ),heading:Math.atan2(footVX,footVZ),vertical:footVY};},
     helm(next:typeof boat){
       boat=next;boatAzimuth=0;boatElevation=.29;driving=crouched=false;keys.clear();accumulator=0;sync(0);
     },

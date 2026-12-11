@@ -5,6 +5,7 @@ import {readFileSync, writeFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {gzipSync} from "node:zlib";
 import {join} from "node:path";
+import {freestyleFrames, waterDiveFrames, waterMotion} from "./freestyle.mjs";
 globalThis.self = globalThis; globalThis.window = globalThis;
 const T = await import("three");
 const {FBXLoader} = await import("three/examples/jsm/loaders/FBXLoader.js");
@@ -28,7 +29,7 @@ const pick = {
   rise: "Prone_To_Crouch_Transition", ducking: "Ducking", sprint: "Sprint", crouch: "Crouch_Idle_02_Looking_Around",
   // The beach: sunbathers lying and sitting on the sand, swimmers off the shore.
   lie: "Female_Laying_Pose", lie2: "Female_Laying_Pose_2", lie3: "Female_Laying_Pose_3", lie4: "Female_Laying_Pose_4",
-  sit: "Female_Sitting_Pose", sit2: "Female_Sitting_Pose_4", swim: "Swimming", tread: "Treading_Water",
+  sit: "Female_Sitting_Pose", sit2: "Female_Sitting_Pose_4", tread: "Treading_Water",
   // A walker who fights back. Guards; swings cut to a short wind-up, contact in seconds into the segment (street.ts
   // swingKinds): jab .27, cross .37, hookL .4, hookR .45, upper .37, upperL .35, jabCross .3 and .57.
   fight: "Bouncing_Fight_Idle", fight2: "Fighting_Idle",
@@ -53,6 +54,8 @@ const fps = 20, library = process.argv[2];
 if (!library) throw Error("Pass the Mixamo library folder (with catalog.json).");
 const catalog = JSON.parse(readFileSync(join(library, "catalog.json"), "utf8"));
 const header = {library: catalog.source, revision: catalog.revision, terms: catalog.terms, fps, bones: Object.values(bones), clips: []}, chunks = [];
+const treadUpright = new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-.30);
+const up = new T.Vector3(0,1,0), scull = new T.Quaternion();
 const qa = new T.Quaternion(), rest = new T.Quaternion(), parent = new T.Quaternion(), world = new T.Quaternion(), at = new T.Vector3();
 for (const [name, use] of Object.entries(pick)) {
   const [id, from = 0, to, rate = 1] = [use].flat();
@@ -80,8 +83,16 @@ for (const [name, use] of Object.entries(pick)) {
     for (const [k, r] of rests.entries()) {
       // three-vrm's mixamo retarget: normalized = parentRestWorld * local * restWorld⁻¹ (VRM 1 axes). The hips take
       // their parent's pose too: Mixamo's static poses (lying, sitting) turn the armature root, not the hips.
-      if (k === 0) qa.copy(r.node.getWorldQuaternion(world)).multiply(r.inv);
+      if (k === 0) {
+        qa.copy(r.node.getWorldQuaternion(world)).multiply(r.inv);
+        if (name === "tread") qa.premultiply(treadUpright);
+      }
       else qa.copy(r.node.quaternion).premultiply(r.parent).multiply(r.inv);
+      const bone=header.bones[k];
+      if (name==="tread"&&(bone==="leftUpperArm"||bone==="rightUpperArm")) {
+        const side=bone==="leftUpperArm"?1:-1;
+        qa.premultiply(scull.setFromAxisAngle(up,side*.20*Math.sin(2*Math.PI*f/(frames-1))));
+      }
       data[o++] = qa.x * 32767; data[o++] = qa.y * 32767; data[o++] = qa.z * 32767; data[o++] = qa.w * 32767;
     }
     // ponytail: only hip height is kept, as a fraction of rest height; the crowd moves the root itself.
@@ -89,6 +100,20 @@ for (const [name, use] of Object.entries(pick)) {
   }
   header.clips.push({name, source: id, sha256: entry.sha256, frames, ...(to !== undefined && {from, to, rate})});
   console.log(name.padEnd(12), span.toFixed(2) + " s");
+  chunks.push(Buffer.from(data.buffer));
+}
+for (const [name,frames] of [["swim",freestyleFrames],["waterDive",waterDiveFrames]]) {
+  const data = new Int16Array(frames * (header.bones.length * 4 + 1));
+  let at = 0;
+  for (let frame = 0; frame < frames; frame++) {
+    const {pose,height} = waterMotion(T,name,frame,frames);
+    for (const bone of header.bones) {
+      qa.copy(pose[bone] ?? rest.identity());
+      for (const component of qa.toArray()) data[at++] = Math.round(component * 32767);
+    }
+    data[at++] = Math.round(height * 16384);
+  }
+  header.clips.push({name,source:"DegenCity Rio procedural front crawl",frames});
   chunks.push(Buffer.from(data.buffer));
 }
 const json = Buffer.from(JSON.stringify(header));

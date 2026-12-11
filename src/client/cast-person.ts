@@ -2,6 +2,7 @@ import * as T from "three/webgpu";
 import {castBatches,loadCastLods} from "./cast-lod";
 import {loadStreetActor} from "./street-actor";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
+import {isWaterPose,placeSwimmer,swimCycle,swimDuration,swimmerRipples,swimwear,swimwearId,type WaterPose} from "./swimming";
 import {roster} from "./street-roster";
 import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
@@ -14,7 +15,7 @@ import type {CityInjury} from "./city-injury";
  */
 /** The baked "sit" clip (the "seat" pose) drops the hips this far below standing: callers placed for standing hips add it back. */
 export const sitLift=.43;
-export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"lie"|"sit"|"swim"|"tread"|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover"|"fight"|"punch"|"ko"|"getUp";
+export type Pose="idle"|"walk"|"jog"|"sprint"|"dive"|"runDive"|"prone"|"crawl"|"rise"|"duck"|"crouch"|"lie"|"sit"|WaterPose|"seat"|"dance"|"cower"|"handsUp"|"film"|"aim"|"fire"|"runGun"|"kneel"|"cover"|"fight"|"punch"|"ko"|"getUp";
 /** A one-shot crowd clip, replayed from its start whenever `key` changes. */
 export type Act={clip:string;key:number};
 type Actor=Awaited<ReturnType<typeof loadStreetActor>>;
@@ -42,7 +43,7 @@ function clipFor(pose:Pose,person:CastPerson,actor:Actor) {
     case "duck":return "ducking";
     case "lie":return ["lie","lie2","lie3","lie4"][v%4];
     case "sit":return v%2?"sit":"sit2";
-    case "swim":case "tread":case "fight":case "ko":case "getUp":return pose;
+    case "fight":case "ko":case "getUp":return pose;
     case "punch":return person.swing?.clip??"cross";
     case "cower":return v%2?"terrified":"scared";
     case "handsUp":return "handsUp";
@@ -99,6 +100,7 @@ export class CastPerson {
   actor?:Actor;
   injury?:CityInjury;
   pending?:AbortController;
+  pendingSkin?:string;
   retry=0;
   failedLoads=0;
   /** A scene can prepare its cast behind a closed door or before a camera cut. */
@@ -109,6 +111,16 @@ export class CastPerson {
   face=false;
   /** A scene can dress its speaker in another rig while keeping their dialogue identity. */
   skin?:string;
+  waterTime=0;
+  waterSurface?:number;
+  get renderSkin(){
+    const skin=this.skin??this.id;
+    return !isWaterPose(this.pose)||swimwear.has(skin)?skin:swimwearId(this.variant,true);
+  }
+  swimAt(pose:WaterPose,x:number,z:number,yaw:number,water:number,time:number,depth=0){
+    this.pose=pose;this.waterTime=time;this.waterSurface=depth>.18?undefined:water;
+    placeSwimmer(this.root,pose,time,x,z,yaw,water,depth);
+  }
   /** A crowd clip played in place of the pose's own, where the skin has it. */
   gesture?:string;
   /** Seated at a table: forearms on it instead of hands on a wheel. */
@@ -149,13 +161,13 @@ export class CastPerson {
 const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion(),view=new T.Frustum(),viewM=new T.Matrix4(),body=new T.Sphere(),eye=new T.Vector3();
 /** How many people nearest the camera get the rigged model, and within what range; the graphics panel sets these. */
 export const castDetail={count:24,range:38};
-const axis=new T.Vector3(1,0,0),axisY=new T.Vector3(0,1,0),fallAxis=new T.Vector3(),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim","ko","getUp"]);
+const axis=new T.Vector3(1,0,0),axisY=new T.Vector3(0,1,0),fallAxis=new T.Vector3(),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","ko","getUp"]);
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
-  const batches=castBatches(scene);
+  const batches=castBatches(scene),ripples=swimmerRipples(scene);
   let loading=0,shotLoading=0,clock=0;
   return {
-    update(dt:number,camera:T.Camera,cinematic=false){
+    update(dt:number,camera:T.Camera,cinematic=false,waterPass=false){
       clock+=dt;
       // The distance crowd is one unculled draw: people out of view stay out of it.
       camera.updateWorldMatrix(true,false);eye.setFromMatrixPosition(camera.matrixWorld);
@@ -195,22 +207,27 @@ export async function createCastRenderer(scene:T.Scene){
       const staged=new Set(stagedCast.sort((a,b)=>a.priority-b.priority).map(entry=>entry.person));
       const now=performance.now();
       function request(person:CastPerson,shot:boolean){
-        if(person.actor||person.pending||person.retry>now||shot&&person.failedLoads>=castAttempts)return;
+        const skin=person.renderSkin;
+        if(person.actor?.id===skin)return;
+        if(person.pendingSkin!==skin&&person.pending&&!person.pending.signal.aborted){
+          person.pending.abort();retryCast(person);
+        }
+        if(person.pending&&!person.pending.signal.aborted||person.retry>now||shot&&person.failedLoads>=castAttempts)return;
         if(shot?shotLoading>=3:loading>=3)return;
-        const abort=person.pending=new AbortController();
+        const abort=person.pending=new AbortController();person.pendingSkin=skin;
         if(shot)shotLoading++;else loading++;
-        void loadStreetActor(person.skin??person.id,abort.signal,person.face).then(actor=>{
-          if(abort.signal.aborted){actor.dispose();return;}
+        void loadStreetActor(skin,abort.signal,person.face&&!isWaterPose(person.pose)).then(actor=>{
+          if(abort.signal.aborted||person.renderSkin!==skin){actor.dispose();return;}
           if(person.kind==="officer")actor.hold(createWeaponArt("carbine"));
           retryCast(person);
-          person.actor=actor;scene.add(actor.root);actor.root.visible=false;
+          person.actor?.dispose();person.actor=actor;scene.add(actor.root);actor.root.visible=false;
         }).catch(error=>{
           if(abort.signal.aborted)return;
           person.failedLoads++;
           person.retry=performance.now()+(shot?500*person.failedLoads:6000);
           console.warn("Cast detail unavailable",person.id,error);
         }).finally(()=>{
-          if(person.pending===abort)person.pending=undefined;
+          if(person.pending===abort){person.pending=undefined;person.pendingSkin=undefined;}
           if(shot)shotLoading--;else loading--;
         });
       }
@@ -225,39 +242,52 @@ export async function createCastRenderer(scene:T.Scene){
         if(!detailed && !person.forced){
           person.pending?.abort();person.actor?.dispose();person.actor=undefined;
         }
-        const actor=person.actor;
+        const pose=person.pose,wet=isWaterPose(pose),skin=person.renderSkin;
+        const loaded=person.actor;
+        const actor=loaded?.id===skin&&(!wet||loaded.has(pose))?loaded:undefined;
         const detailedOnly=person.raidDetail&&(distance.get(person)??Infinity)<45**2;
         if(detailedOnly&&!actor)person.visible=false;
         if(person.raidArt)person.raidArt.visible=person.visible;
-        if(actor)actor.root.visible=person.visible && !person.hideBody;
+        if(loaded)loaded.root.visible=!!actor&&person.visible&&!person.hideBody;
         if(!person.visible)continue;
         person.flinch-=dt;person.guard-=dt;
-        const pose=person.pose,phase=clock*person.speed+person.phase;
+        const phase=clock*person.speed+person.phase;
         const d=distance.get(person)!;
         const close=d<=nearCastSquared;
+        if(wet&&person.waterSurface!==undefined&&person.health>0&&!person.hideBody&&d<105**2){
+          const {x,z}=person.position;
+          ripples.add(x,person.waterSurface,z,person.root.rotation.y,pose,person.waterTime);
+        }
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
-          const clip=clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
-          actor.play(clip,person.health<=0&&pose!=="ko"?0:gait?person.speed:1,person.phase,reacting?person.react?.key:pose==="punch"?person.swing?.key:0);
-          actor.update(dt);
+          const clip=wet?pose:clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
+          if(wet){
+            const time=pose==="waterDive"?Math.min(person.waterTime,swimDuration.waterDive-.001):person.waterTime;
+            actor.poseAt(clip,time);
+          }else{
+            actor.play(clip,person.health<=0&&pose!=="ko"?0:gait?person.speed:1,person.phase,reacting?person.react?.key:pose==="punch"?person.swing?.key:0);
+            actor.update(dt);
+          }
           actor.fist(person.health>0&&(pose==="fight"||pose==="punch"||pose==="seat"&&(clip==="motorcycle"||clip==="braba")));
           if(person.ragdoll)person.ragdoll.pose(actor);
           else if(pose==="seat"&&!person.motorcycleClip&&clip!=="hospital")actor.seat(person.table);
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
-          person.perform?.(actor,dt);
+          if(!wet)person.perform?.(actor,dt);
           actor.place(person.health>0 && !person.ragdoll);
+        } else if(wet&&!person.hideBody&&view.intersectsSphere(body.set(person.position,2.2))){
+          batches.add(skin,pose,swimCycle(pose,person.waterTime),person.worldMatrix);
         } else if((!cinematic||person.raidDetail) && !close && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
           const clip=pose==="seat"||pose==="sit"?"seat":pose==="jog"||pose==="walk"?pose:"idle";
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
-          if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=pose==="swim"?.62:.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
+          if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
           const drawnDistance=p.setFromMatrixPosition(person.worldMatrix).distanceToSquared(eye);
           if(drawnDistance<=nearCastSquared)continue;
-          batches.add(person.skin ?? person.id,clip,pose==="jog"?phase*1.5:phase,person.worldMatrix);
+          batches.add(skin,clip,pose==="jog"?phase*1.5:phase,person.worldMatrix);
         }
       }
-      batches.draw();
+      batches.draw();ripples.draw(waterPass);
     }
   };
 }

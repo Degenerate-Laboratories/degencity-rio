@@ -11,6 +11,7 @@ import {dressWound} from "./gang-wounds";
 import type {EndingLineCue} from "./ending-film";
 import {VenueKit} from "../world/venue-kit";
 import {region} from "../world/regional";
+import {waterline} from "./courtyard-water";
 import {poolLanding} from "../world/coruja-site";
 import {mark,dinner} from "./coruja-set";
 import {suiteLevel} from "./coruja-house";
@@ -355,8 +356,8 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
       const leo=actor("leo",0,0,1.33,"happy","Léo"),tome=actor("tome",5.3,-2.25,-1.1,"walk","Tomé");
       leo.mood={happy:.5};
       guests.forEach((skin,i)=>actor(skin,-1.21+i*.41,[.10,-.75,.69][i],.9+i*.27,["samba","happy","clap"][i]));
-      actor("crew-boteco",-2.1,1.32,.95,"tread").root.position.y-=1.03;
-      actor(rider,-3.52,2.39,.87,"tread").root.position.y-=1.04;
+      actor("crew-boteco",-2.1,1.32,.95).perform=undefined;
+      actor(rider,-3.52,2.39,.87).perform=undefined;
       actor("crew-flanelinha",2.35,.32,-1.25,"samba").root.position.y=floor;
       actor("coruja-big",-2.35,-1.03,1.43,"clap");
       envelope=new T.Mesh(new T.BoxGeometry(.21,.126,.013),new T.MeshStandardMaterial({color:0xc9a066,roughness:.86}));
@@ -489,6 +490,8 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
         {h:.49*leap+1.20*leap*(1-leap),sit:smooth(t,8.55,9)});
     }
     if(id==="rival-spare-party"){
+      cast.get("crew-boteco")!.swimAt("tread",origin.x-2.1,origin.z+1.32,.95,floor+waterline,t*.94);
+      cast.get(rider)!.swimAt("tread",origin.x-3.52,origin.z+2.39,.87,floor+waterline,t*1.05+1.1);
       const walk=smooth(t,.1,3.15),leave=smooth(t,14,16.5),s=walk-leave; // he goes once "Sim, chefe" is said
       const x=lerp(5.3,1.02,s),z=lerp(-2.25,-.24,s);
       move("Tomé",x,z,leave>0?2.02:-1.15,walk<1||leave>0?"walk":"idle",x>2?-.075:0);

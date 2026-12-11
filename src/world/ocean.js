@@ -27,6 +27,7 @@ import basinURL from "./data/marina-distance.png?url";
 import {marinaShore,marinaBankDistance} from "./marina-shore";
 import atlas from "../content/geography/rio-atlas-region.json";
 import { getDistrict } from "./geography";
+import {shoreDistance as coastDistance} from "./regional";
 
 function coastField(region, field, basinField) {
   const p=atlas.projection, lapa=getDistrict("lapa").map.origin;
@@ -122,10 +123,11 @@ class RioShore extends ShoreWaves {
   }
 }
 
+const wavetrains=[[[.71,-.70],.18,1.09,.12,0],[[.91,-.41],.41,1.6,.07,1.8],[[.34,-.94],1.1,2.4,.038,.8],[[.86,.5],2.14,3.8,.022,2.2],[[.93,-.36],4.1,5.1,.011,1]];
 function coastalFallback(grid,env,lace,skyRadiance) {
   const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
   const wave=(p,d,k,w,phase)=>dot(p,vec2(...d)).mul(k).sub(G.time.mul(w)).add(phase);
-  const wavetrains=[[[.71,-.70],.18,1.09,.12,0],[[.91,-.41],.41,1.6,.07,1.8],[[.34,-.94],1.1,2.4,.038,.8],[[.86,.5],2.14,3.8,.022,2.2],[[.93,-.36],4.1,5.1,.011,1]];
+
   mat.positionNode=Fn(()=>{
     const {worldXZ:p}=grid.vertexNodes();
     const height=float(0).toVar();
@@ -173,7 +175,8 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
   let caustics, causticTime=-Infinity;
   // WaterPro scene passes and optical post chain. The water refracts the opaque pass, so the scene draws once.
   let passes,query,underwater,post,snow,spray,breakers,stationKey="",waterHeight=0;
-  const stations=new Float32Array(1024*4);
+  const stations=new Float32Array(1024*4),swimmerSlots=48;
+  let swimmerQuery=0,swimmerCount=0;
   const lastView=new T.Vector3(Infinity,0,0),lastSize=new T.Vector2();
   function prepareNative(){
     fft=new OceanFFT(renderer);foam=createFoamTexture(renderer);detail=new SeaDetail();
@@ -187,7 +190,8 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
     const sky={reflectionRadiance:skyRadiance,radianceWithClouds:skyRadiance};
     optical=new WaterMaterial({surface,sky,sceneCopy:passes.opaqueCopy});
     caustics=new Caustics(renderer,fft);caustics.detail=detail;shelf.useCaustics(caustics);
-    query=new WaterQuery(renderer,surface);optical.cameraWaterHeightNode=query.cameraState().x;
+    query=new WaterQuery(renderer,surface);swimmerQuery=query.allocate("swimmers",swimmerSlots);
+    optical.cameraWaterHeightNode=query.cameraState().x;
     underwater=new Underwater({depthTexture:passes.sceneRT.depthTexture,maskTexture:passes.waterMaskTexture,query,caustics,fft});
     post=new PostFX(renderer,{sceneRenderer:passes,camera,underwater,motionBlur:false});
     post.autoExposure.enabled.value=0; // exposure stays as authored for the city
@@ -209,6 +213,20 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
     get coast(){return coast;},
     /** Sea surface height at the camera, read back from the water query. */
     get waterHeight(){return waterHeight;},
+    swimmerHeight(x,z){
+      if(query&&near&&swimmerCount<swimmerSlots){
+        const slot=swimmerQuery+swimmerCount++,at=slot*4;
+        query.setPoint(slot,x,z);
+        if(query.cpuValid&&Math.hypot(x-query.resultInputs[at],z-query.resultInputs[at+1])<1.2){
+          const height=query.cpu[at];
+          if(Number.isFinite(height))return height;
+        }
+      }
+      const d=Math.min(1,coastDistance(x,z)/12),fade=d*d*(3-2*d);
+      let height=0;
+      for(const [[dx,dz],k,w,amp,phase] of wavetrains)height+=Math.sin((x*dx+z*dz)*k-elapsed*w+phase)*amp;
+      return height*fade;
+    },
     get stats(){return {waterHeight,breakerStations:breakers?.activeStations.value??0,query:query?{valid:query.cpuValid,version:query.version,camera:Array.from(query.cpu.slice(0,4))}:null,underwater:G.cameraUnderwater.value};},
     update(dt,camera){
       elapsed+=dt;G.time.value=elapsed;G.dt.value=dt;
@@ -249,6 +267,7 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
         G.cameraUnderwater.value=dived?1:0;
         lighting.fallbackUnderwater(dived);
       }
+      swimmerCount=0;
       return native&&near?"Coastal FFT":"CDLOD swell";
     },
     /** Build the scene's pipelines for the passes that will draw it. Materials with their own motion-vector
