@@ -268,6 +268,22 @@ try{
     assert.match(await page.evaluate(()=>window.__campaign.ctx.state.decisions?.["gang:bucket"]),o.label);
     console.log("G4 ·",o.name,"· health",health,"· flags",Object.keys(s.flags).filter(k=>/^gang(Ally|Shoulder|Sling)/.test(k)).join(",")||"none");
   }
+  // The roam checkpoint stays on the hill past 15:00, and F at the back gate still starts the bucket.
+  await page.goto(base);
+  await page.evaluate(async()=>{
+    const {qaCheckpoint}=await import("/src/campaign/qa-checkpoints.ts");
+    const save=qaCheckpoint("gang:roam");
+    save.campaign.minutes=540;
+    localStorage.setItem("rio-save",JSON.stringify(save));
+    sessionStorage.clear();
+  });
+  await page.reload();await play();
+  await page.evaluate(()=>{const {ctx}=window.__campaign;ctx.travel(window.__campaign.objective().at);});
+  await page.waitForTimeout(2500);
+  assert.equal((await steps()).gang,5,"roam stays playable after 15:00");
+  await page.keyboard.down("f");await page.waitForTimeout(2200);await page.keyboard.up("f");
+  await skipStory("5.04");
+  await openWindow();
   assert.deepEqual(errors,[],"page errors");
   console.log("gang campaign check ok · screenshots in",out);
 }finally{await browser.close();}

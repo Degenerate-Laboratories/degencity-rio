@@ -36,5 +36,6 @@ export function atBreakfast(s:CampaignState){
 /** The table talk. Tomé's call and the visor play on the way over (ride-cut.ts). */
 export function breakfast(ctx:CampaignContext){
   ctx.say("Nando","Eat something, irmão. You can't find a hundred thousand reais on an empty stomach.");
-  ctx.say("Nando","So. The police, the crew who hate Tomé, or we earn it ourselves. Your call.");
+  ctx.say("Nando","Stay away from Neblina. His crew kills people over a phone. You've got a good heart, Léo.");
+  ctx.say("Nando","Seu Aurélio is a good man. He'll put you to work and pay you cash. Talk to him. Have faith, irmão.");
 }
