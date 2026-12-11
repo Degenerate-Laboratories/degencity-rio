@@ -20,7 +20,8 @@ const glide = (from: Mark, to: Mark, fov: number, dx = .2, dz = -.08) => ({ ...s
 const marks = {
   neblina: [3.2, 0, 1.4] as Mark, thais: [2.35, 0, .45] as Mark, leo: [.55, 0, -.55] as Mark,
   bruna: [-.4, 0, -3] as Mark, brunaVouch: [1.25, 0, .55] as Mark, tiziu: [4.45, 0, -1.7] as Mark,
-  sorriso: [4.45, 0, -3.9] as Mark, sorrisoTop: [3.7, 0, -2.4] as Mark,
+  // Sorriso comes up the house stair at the laje's back corner, behind the tank plinth, and round its end.
+  sorriso: [4.75, 0, -4.75] as Mark, sorrisoBy: [4.7, 0, -2.6] as Mark, sorrisoTop: [3.7, 0, -2.4] as Mark,
 };
 const dancers: [string, Mark][] = [["bikini-copacabana", [-4.2, 0, -3.2]], ["bikini-leme", [-3.2, 0, -2.4]],
   ["bikini-barra", [-2.2, 0, -3.3]], ["bikini-ipanema", [-1.2, 0, -2.4]]];
@@ -29,10 +30,12 @@ const wide = glide([-4.6, 2.8, 4.5], [2, .9, 0], 50, .3, .1);
 const onNeblina = glide([1.45, 1.45, .55], head(marks.neblina, true), 30, .1, .12);
 const onLeo = glide([3, 1.4, 1], head(marks.leo), 32, -.12, .08);
 const onThais = glide([2.75, 1.45, 2.45], head(marks.thais), 34, .14, 0);
-const onBruna = glide([.05, 1.5, 2.3], head(marks.brunaVouch), 32, .14, -.05);
-const onTiziu = glide([-.4, 1.75, 1.7], head(marks.tiziu), 40, .1, 0);
-const onSorriso = glide([.4, 1.75, 1.3], head(marks.sorrisoTop), 38, .1, 0);
-const rehearsal = glide([-.6, 1.6, 1.2], [-2.8, 1.1, -2.8], 44, -.2, 0);
+// Bruna, Tiziu and Sorriso are filmed from Léo's side of the table, in front of them, with nobody in the line of sight.
+const onBruna = glide([2.2, 1.5, -.7], head(marks.brunaVouch), 32, .12, -.05);
+const onTiziu = glide([1.95, 1.65, -.95], head(marks.tiziu), 40, .1, 0);
+const onSorriso = glide([1.72, 1.6, -1.25], head(marks.sorrisoTop), 34, .1, 0);
+// Wide enough to hold the four dancers and Bruna stepping out of their line toward the table.
+const rehearsal = glide([-.9, 1.6, 1.8], [-1.7, 1, -2.6], 44, .2, 0);
 
 function makeVouch(world: StoryWorld) {
   const group = new T.Group();
@@ -52,7 +55,7 @@ function makeVouch(world: StoryWorld) {
   const neblina = put("davi-19", marks.neblina, -Math.PI / 2, true);
   const thais = put("carol", marks.thais, 0, true);
   const leo = put("leo", marks.leo, toward(marks.leo, marks.neblina), true);
-  const bruna = put("stripper-carnaval", marks.bruna, Math.PI, true);
+  const bruna = put("passista-gold", marks.bruna, Math.PI, true);
   const tiziu = put("serginho", marks.tiziu, toward(marks.tiziu, marks.leo));
   const sorriso = put("faisca", marks.sorriso, toward(marks.sorriso, marks.leo));
   sorriso.root.visible = false;
@@ -96,9 +99,10 @@ function makeVouch(world: StoryWorld) {
     walks.set(p, done);
   }
   const beat = (n: number, ctx: SceneContext) => {
-    if (n === 2) walk(ctx, bruna, [[.4, 0, -1.4], marks.brunaVouch], 2.4, toward(marks.brunaVouch, marks.neblina));
+    // She tells it to Neblina and to the new boy both: facing between them, toward the table.
+    if (n === 2) walk(ctx, bruna, [[.4, 0, -1.4], marks.brunaVouch], 2.4, toward(marks.brunaVouch, [(marks.neblina[0] + marks.leo[0]) / 2, 0, (marks.neblina[2] + marks.leo[2]) / 2]));
     if (n === 3) { bag.rotation.z = Math.PI / 2; bag.position.y -= .05; notes.visible = true; }
-    if (n === 10) { sorriso.root.visible = true; walk(ctx, sorriso, [marks.sorrisoTop], 1.8, toward(marks.sorrisoTop, marks.leo)); }
+    if (n === 10) { sorriso.root.visible = true; walk(ctx, sorriso, [marks.sorrisoBy, marks.sorrisoTop], 2, toward(marks.sorrisoTop, marks.leo)); }
   };
   return {
     beat,
@@ -115,7 +119,7 @@ let vouch: ReturnType<typeof makeVouch> | undefined;
 const id = (n: number) => `5.03.${String(n).padStart(2, "0")}`;
 // The line, its shot and who it is said to. Tiziu and Sorriso have no face rig yet: they are kept to medium shots.
 const plan: [number, ReturnType<typeof glide>, string?, LineStage["when"]?][] = [
-  [1, onNeblina, "Léo"], [2, onBruna, "Neblina"], [3, onThais, "Neblina"], [4, onNeblina, "Léo"],
+  [1, onNeblina, "Léo"], [2, rehearsal, "Neblina"], [3, onThais, "Neblina"], [4, onNeblina, "Léo"],
   [5, onBruna, "Neblina", f => f.gangRammed === "1"], [6, onBruna, "Neblina", f => f.gangRammed !== "1"],
   [7, onBruna, "Neblina", f => f.gangYellow === "1"], [8, onThais, "Neblina"], [9, onTiziu, "Léo"],
   [10, onSorriso, "Léo"], [11, onThais, "faisca"], [12, onSorriso, "carol"], [13, onNeblina, "Léo"],

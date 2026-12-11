@@ -10,7 +10,7 @@ mkdirSync(out,{recursive:true});
 // The first matching button is clicked when a menu opens. Anything else takes the first button.
 const picks=[
   /^I’ll drive/,
-  route==="police"?/^Go to the police/:route.startsWith("rival")?/^Talk to the other gang/:/^Work for yourself/,
+  route==="police"?/^Go to the police/:route.startsWith("rival")?/^Talk to Aurélio/:/^Work for yourself/,
   route==="rival-spare"?/^Let Tomé live$/:/^Raise the gun$/, /^Shove Luana and fire$/,
 ];
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});

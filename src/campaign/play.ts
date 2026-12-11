@@ -35,7 +35,7 @@ import {gangLead,gangLeadName,plumaDoor} from "./gang-places";
 
 const routes:Record<Track,{name:string;about:string}>={
   police:{name:"Go to the police",about:"Show the gold at the DOPA station at Posto 6. Ask Capitão Ferraz for help."},
-  rival:{name:"Talk to the other gang",about:rivalLead},
+  rival:{name:"Talk to Aurélio",about:rivalLead},
   money:{name:"Work for yourself",about:"Earn R$ 100,000 and buy Luana and Farofa back."},
   gang:{name:gangLeadName,about:gangLead},
 };
@@ -217,13 +217,15 @@ export function startCampaign(h:Hooks) {
         if(s.opening!=="routes"||routeLocked()||s.ending||s.flags[t+"Closed"])return;
         if(s.track)s.flags[keys[s.track]]=true;
         s.flags[keys[t]]=true;logDecision(s,"leads",routes[t].name);s.track=t;delete state().steps.trackedClue;note("Lead",routes[t].about);h.write();close();
+        // Léo's recorded line first: Nando's voice message waits until it is over.
+        if(t==="gang")talking=Math.max(talking,(h.sayLine?.("5.00.01")??0)+.4);
         if(!s.flags.baileMessage){
           s.flags.baileMessage=true;
           ctx.offerCall?.("baile","Nando","Luana in August","People on the morro say Luana was at Tomé's baile in August. I'm sorry, irmão.");
           note("Nando · Luana in August",s.messages!["mission:baile"].lines[0]);
           h.write();
         }
-        if(t==="gang"){h.sayLine?.("5.00.01");return;}
+        if(t==="gang")return;
         say("Léo",t==="police"?"The chain has a receipt somewhere. Let's see what the police say.":t==="rival"?"Nando, give me Aurélio's name again. I want to hear what he asks for.":"My bike, my money. Duda first.");}
     }));
   }

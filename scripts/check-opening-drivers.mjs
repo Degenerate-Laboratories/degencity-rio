@@ -96,7 +96,7 @@ try {
   await guided.keyboard.press("f");
   await guided.waitForFunction(()=>__campaign.ctx.state.opening==="routes");
   const phone=guided.locator(".campaign-phone[open]");
-  for(const name of [/^Go to the police/,/^Talk to the other gang/,/^Work for yourself/]){
+  for(const name of [/^Go to the police/,/^Talk to Aurélio/,/^Work for yourself/]){
     assert.equal(await phone.getByRole("button",{name}).isVisible(),true);
   }
   await phone.getByRole("button",{name:/^Go to the police/}).click();

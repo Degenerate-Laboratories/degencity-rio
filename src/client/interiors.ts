@@ -312,7 +312,7 @@ const venus:Room={name:"Pluma Dourada",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45
     {id:"stripper-neon",kind:"plaza",x:.6,z:-4.7,yaw:.35,seed:1,role:"dancer",pose:"dance"},
     {id:"stripper-velvet",kind:"plaza",x:-4.2,z:-4.7,yaw:-.35,seed:4,role:"dancer",pose:"dance"},
     {id:"stripper-gold",kind:"plaza",x:-2.6,z:-4.7,yaw:0,seed:7,role:"dancer",pose:"dance"},
-    {id:"stripper-carnaval",kind:"plaza",x:-1,z:-4.5,yaw:0,seed:10,role:"dancer",pose:"dance"},
+    {id:"passista-gold",kind:"plaza",x:-1,z:-4.5,yaw:0,seed:10,role:"dancer",pose:"dance"},
     {id:"city-busdriver",kind:"staff",x:5.3,z:12.75,yaw:-.5,seed:0},
     {id:"city-office",kind:"staff",x:5.85,z:.6,yaw:-Math.PI/2,seed:6},
     {id:"local-arpoador-uncle",kind:"plaza",x:.75,z:-2,yaw:-Math.PI/2,seed:12},

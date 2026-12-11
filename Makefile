@@ -481,7 +481,7 @@ check-campaign-qa:
 check-gang-places:
 	node scripts/check-gang-places.mjs
 check-gang-drive:
-	RIO_VIA="-1051,7070;-564,6281;-1018,5700;-780,5698;-879,5559;-932,5525;-1004,5494" RIO_REPORT=artifacts/gang-check/drive.json node scripts/check-drive-city.mjs 45
+	RIO_VIA="-1014,7032;-564,6281;-1018,5700;-780,5698;-879,5559;-932,5525;-1004,5494" RIO_REPORT=artifacts/gang-check/drive.json node scripts/check-drive-city.mjs 45
 check-campaign-gang:
 	node scripts/check-campaign-gang.mjs $(BASE)
 

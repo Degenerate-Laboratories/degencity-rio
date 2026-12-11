@@ -36,7 +36,7 @@ const seats = { at: arrival, car: kerb(room(3.2, 16)) ?? { ...room(7, 18.6), yaw
 const singerMarks = [
   { x: -4.2, z: -4.7, id: "stripper-velvet", dance: "samba" },
   { x: -2.6, z: -4.7, id: "stripper-gold", dance: "samba2" },
-  { x: -1, z: -4.5, id: "stripper-carnaval", dance: "samba3" },
+  { x: -1, z: -4.5, id: "passista-gold", dance: "samba3" },
   { x: .6, z: -4.7, id: "stripper-neon", dance: "samba4" },
   { x: 2.2, z: -4.7, id: "bikini-ipanema", dance: "samba" },
 ];

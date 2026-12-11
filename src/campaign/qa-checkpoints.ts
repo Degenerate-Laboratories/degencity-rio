@@ -171,7 +171,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       rival(rivalArrival,9);at.yaw=rivalArrival.yaw;break;
     case "ending:chair":
       rivalAfterSafe(tableArrival);at.yaw=Math.atan2(-1.3,.6);campaign.flags.gondolaDone=true;break;
-    case "gang":route(plumaDoor,"gang");campaign.steps.gang=0;at={...plumaDoor,x:plumaDoor.x+3,z:plumaDoor.z+1.5,yaw:-1.78};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};break;
+    case "gang":route(plumaDoor,"gang");campaign.steps.gang=0;at={...plumaDoor,x:plumaDoor.x+3,z:plumaDoor.z+1.5,yaw:plumaDoor.arrivalHeading};campaign.bikePlace={x:plumaDoor.x+5,z:plumaDoor.z-2,yaw:0};break;
     case "gang:drive":case "gang:boca":case "gang:climb":{
       const point=id==="gang:drive"?0:id==="gang:boca"?2:3,p=drivePoints[point];
       route(p,"gang");arm();Object.assign(campaign.steps,{gang:id==="gang:climb"?3:2,gangLeg:point===0?1:point===2?3:5,gangCheckpoint:Math.min(point,2),gangCar:100});

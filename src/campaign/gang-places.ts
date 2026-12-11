@@ -20,24 +20,30 @@ export const casaFrame:Frame={x:casa.x,z:casa.z,yaw:casa.yaw};
 /** Four storeys of bare brick: the pool laje's floor above the Casa's ground. */
 export const casaRoof=12.4;
 
-export const plumaDoor={x:-1088.2,z:7082.6,name:"Pluma Dourada · Rua Djalma Ulrich",arrivalHeading:-1.78};
-/** Where the sedan waits after the sit-down: Rua Djalma Ulrich outside Pluma Dourada, nose to the Atlântica. */
-export const plumaKerb={x:-1082,z:7074.8,yaw:1.8,name:"Pluma Dourada · kerb"};
+/** In front of the club door (interiors.ts `venus`: door 3.2 m along its east wall), facing it. */
+export const plumaDoor={x:-1088.2,z:7082.6,name:"Pluma Dourada · Rua Djalma Ulrich",arrivalHeading:-1.362};
+/** Where the sedan waits after the sit-down: on the Atlântica's beach carriageway just past the end of Djalma Ulrich
+ *  (its last block is a pedestrian plaza), nose north-east up the beachfront, the sand on the right. */
+export const plumaKerb={x:-1024,z:7062,yaw:.32,name:"Avenida Atlântica · outside Pluma Dourada"};
 export const quadraGate=frameMark(quadraFrame,4,-9.6,"Quadra · gate on the Ladeira");
 /** Where the car pulls in: on the court inside the gate, nose along the road. */
 export const quadraKerb={...frameMark(quadraFrame,7,-4.5,"Quadra · inside the gate"),yaw:-1.95};
-export const casaGate={...frameMark(casaFrame,5.9,1,"Casa do Neblina · back gate"),arrivalHeading:-Math.PI/2};
+/** Where Léo stands to knock: on the beco 3 m out from the Casa's steel back gate, facing it, the brick wall and its
+ *  windows above, the girls either side of the gate. */
+export const casaGate={...frameMark(casaFrame,8,1.8,"Casa do Neblina · back gate"),arrivalHeading:-1.33};
 export const lurdinha={x:-820,z:5640,name:"Tem de Tudo da Lurdinha"};
 export const speedBump={x:-802.9,z:5645.6,name:"Ladeira dos Tabajaras · quebra-mola"};
 /** The boca box: crossing it puts the car in the favela, and the police stop (GANG-ROUTE §6 G2). */
 export const bocaBox={x:-808,z:5642,r:14};
-/** The viatura held below the speed bump, facing uphill, lights on. */
-export const viaturaStop={x:-796.5,z:5653.8,yaw:-.661};
+/** The viatura held below the boca, facing uphill, lights on, pulled in to the right-hand kerb 20 m below the speed
+ *  bump: off the line a car drives up. */
+export const viaturaStop={x:-788.3,z:5663.6,yaw:-.62};
 
 /** G2: the guided line from the club to the quadra gate (Atlântica, Figueiredo de Magalhães, Joseph Bloch, Siqueira
  *  Campos, the Ladeira). The car only has to reach the boca box, then the gate. */
 export const driveRoute:{x:number;z:number;name:string}[]=[
-  {x:-1051,z:7070,name:"Pluma kerb"},
+  // 32 m up the Atlântica from the kerb: the road graph's nearest node to the kerb itself is the Djalma Ulrich plaza.
+  {x:-1014,z:7032,name:"Atlântica"},
   {x:-564,z:6281,name:"Figueiredo corner"},
   {x:-1018,z:5700,name:"Joseph Bloch"},
   {x:-780,z:5698,name:"Ladeira foot"},

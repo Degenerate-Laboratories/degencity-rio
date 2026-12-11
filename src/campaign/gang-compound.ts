@@ -1,12 +1,13 @@
 // Os Marimbondos' compound sets on the Copacabana face of the Tabajaras (docs/GANG-ROUTE.md §3), in the style of
 // rival-boteco.ts: procedural VenueKit pieces in each place's own frame (gang-places.ts). S1 builds the boca with
 // Lurdinha's birosca, the quadra hub and Casa do Neblina with its pool laje. Every set is code; no survey data changes.
+import {CastPerson,sitLift} from "../client/cast-person";
 import {VenueKit,random} from "../world/venue-kit";
 import {poolWater} from "./pool-water";
 import {bocaFrame,casaFrame,casaRoof,frameMark,gangCompound,quadraFrame,type Frame} from "./gang-places";
 import type {CampaignContext} from "./types";
 
-type Set=ReturnType<VenueKit["finish"]>&{colliders:(()=>void)[]};
+type Set=ReturnType<VenueKit["finish"]>&{colliders:(()=>void)[];cast?:CastPerson[]};
 const white=0xe9e6dc,brick=0xa4593a,mortar=0x8c7b6a,steel=0x5b6066,yellow=0xf0c419,black=0x18181a;
 
 /** Ground under a set point, relative to the set's own height. */
@@ -62,7 +63,15 @@ export function buildBoca(c:CampaignContext):Set{
   const sx=-13.17,sz=1.29,sy=y(sx,sz);
   for(let i=0;i<8;i++)k.part("rounded","paint",i%2?black:yellow,sx,sy+.04,sz-3.15+i*.9,.55,.12,.9);
   const set=k.finish({x:bocaFrame.x,y:base,z:bocaFrame.z,yaw:bocaFrame.yaw});
-  return {...set,colliders};
+  // The lookouts: two in the chairs who don't get up for anyone, a third on his feet by the parasol, watching the road.
+  const cast=([["local-flanelinha",lx,lz,.6,true],["city-motoboy",lx+1.1,lz-.4,-.3,true],["protester-masked",lx+1.6,lz+1.2,.9,false]] as const).map(([id,x,z,yaw,sits],i)=>{
+    const p=new CastPerson(id,"campaign",c.scene,81+i),at=frameMark(bocaFrame,x,z,"");
+    p.root.position.set(at.x,c.ground(at.x,at.z)+(sits?.19+sitLift:0),at.z);
+    p.root.rotation.y=bocaFrame.yaw+yaw;
+    if(sits)p.pose="seat";
+    return p;
+  });
+  return {...set,colliders,cast};
 }
 
 /** The quadra: a fenced concrete court cut level into the slope, its long side and gate on the Ladeira (local −z), a
@@ -145,6 +154,11 @@ export function buildCasa(c:CampaignContext):Set{
   k.box(0x3a3f45,0,6.25,hd+.9,6.2,.12,1.8,"metal");
   k.box(0x9fc8d4,0,6.85,hd+1.78,6.2,1.1,.03,"glass");
   for(const x of [-3,3])k.box(0x9fc8d4,x,6.85,hd+.9,.03,1.1,1.8,"glass");
+  // The back wall's windows above the gate, barred like the front's, so the beco side reads as a house.
+  for(let fl=1;fl<4;fl++)for(const z of [-2.6,2.6]){
+    k.box(0x22272c,hw+.07,fl*3.1+1.6,z,.04,1.3,1.4,"glass");
+    for(let b=-.6;b<=.6;b+=.2)k.beam(steel,[hw+.1,fl*3.1+.95,z+b],[hw+.1,fl*3.1+2.25,z+b],.01);
+  }
   // The steel back gate on the east wall, onto the beco from the stair.
   k.box(0x3d4248,hw+.06,1.1,1,.08,2.2,1.4,"metal");
   for(let b=-.6;b<=.6;b+=.15)k.beam(0x23272b,[hw+.11,.05,1+b],[hw+.11,2.15,1+b],.012);
@@ -173,6 +187,6 @@ export function buildCasa(c:CampaignContext):Set{
   return {...set,colliders};
 }
 export type GangSet=Set;
-export function disposeSet(set:Set){for(const off of set.colliders.splice(0))off();set.group.removeFromParent();set.dispose();}
+export function disposeSet(set:Set){for(const off of set.colliders.splice(0))off();for(const p of set.cast?.splice(0)??[])p.dispose();set.group.removeFromParent();set.dispose();}
 /** The pool laje's floor in world metres. */
 export const casaRoofY=()=>gangCompound.casa.y+casaRoof+.1;

@@ -67,6 +67,7 @@ export interface CampaignContext {
   hurt?(amount:number):void;
   canBeCaptured?():boolean;
   recoverAtClinic?():void;
+  /** Raise the heat to this many stars; at the same level, the police see the player again (the clock that loses stars restarts). */
   wanted?(stars:number):void;
   clearHeat?():void;
   stars?():number;

@@ -116,7 +116,7 @@ async function checkBeats(){
     await still(file);
   }
   await page.waitForFunction(()=>{__campaign.skipLine(false);return document.querySelector("dialog[open] h2")?.textContent==="Choose a lead";});
-  for(const [route,choice] of [["rival",/Talk to the other gang/],["police",/Go to the police/],["money",/Work for yourself/]]){
+  for(const [route,choice] of [["rival",/Talk to Aurélio/],["police",/Go to the police/],["money",/Work for yourself/]]){
     if(route!=="rival"){
       await checkpoint("leads");await pickLead(choice);
     }
