@@ -538,3 +538,13 @@ RIO_CAPTURES ?= artifacts/club-scene
 .PHONY: check-club-scene
 check-club-scene:
 	RIO_CAPTURES="$(RIO_CAPTURES)" node scripts/check-club-scene.mjs "$(BASE)"
+
+.PHONY: check-boat
+check-boat:
+	node scripts/check-boat.mjs $(ARGS)
+
+.PHONY: story-faces-solve story-faces-check
+story-faces-solve:
+	python3 tools/voice/faces.py
+story-faces-check:
+	python3 tools/voice/pack_faces.py --check

@@ -9,6 +9,8 @@
 // window, where Léo shoots Fabinho after the hand → the table after and the close (5.05–5.06) → Neblina down the back
 // route → a reload at step 9. Then the gang:bucket jump scripts all five outcomes from a fresh page each: shoot at
 // +1 s (kill first), shoot at −0.5 s (early), F at +2 s (the bullet), nothing (miss), shoot Tiziu (wrong man).
+// S4 (G5) runs from the regular back gate through the surf, waterborne shot, drive and tarp. Fresh checkpoint
+// runs verify the spotted branch and the road retry. Keyboard drives and swims; target coordinates aim the test round.
 import assert from "node:assert/strict";
 import {mkdirSync} from "node:fs";
 import {join} from "node:path";
@@ -43,6 +45,79 @@ try{
     assert.equal(await page.evaluate(()=>document.getElementById("hint")?.textContent),"F · Stand","Stand on screen");
     assert.ok(b.hand>=b.walk,"the hand after the walk");
     return b;
+  }
+  const boatPhase=phase=>page.waitForFunction(phase=>window.__campaign.ctx.state.steps.gang===phase,phase);
+  const boatView=()=>page.evaluate(()=>window.__campaign.gangInspect().boat);
+  const helmState=()=>page.evaluate(()=>({...window.__controller.state}));
+  const waitForSwim=()=>page.waitForFunction(()=>window.__controller.swim.swimming);
+  async function overboard(){
+    await boatPhase(10);
+    await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.boarding);
+    await page.locator("#view").focus();
+    await page.keyboard.press("f");
+    await boatPhase(11);
+    await waitForSwim();
+    await shot("g5-overboard");
+  }
+  async function shootRat(){
+    const result=await page.evaluate(()=>{
+      const {rat}=window.__campaign.gangInspect().boat;
+      const gun=window.__gun,ammo=gun.ammo;
+      for(const height of [.94,.73,1.37,1.62]){
+        if(window.__campaign.ctx.state.steps.gang!==11)break;
+        gun.shoot({x:rat.x,y:rat.y+height,z:rat.z});
+      }
+      return {used:ammo-gun.ammo,swim:window.__controller.swim};
+    });
+    assert(result.used>0&&result.swim.swimming&&!result.swim.underwater,"sidearm rounds leave the surface");
+    await boatPhase(12);
+  }
+  async function swimToBreakers(){
+    await page.keyboard.down("w");
+    try{
+      await page.waitForFunction(()=>window.__controller.state.x<-935);
+    }finally{await page.keyboard.up("w");}
+  }
+  async function swimToBoat(){
+    await page.keyboard.down("s");
+    try{
+      await page.waitForFunction(()=>{
+        const boat=window.__campaign.gangInspect().boat,me=window.__controller.state;
+        return Math.hypot(boat.x-me.x,boat.z-me.z)<5;
+      });
+    }finally{await page.keyboard.up("s");}
+    await page.keyboard.press("f");
+    await boatPhase(13);
+  }
+  async function driveTo(at,radius){
+    let turn="";
+    await page.keyboard.down("w");
+    try{
+      for(let tick=0;tick<360;tick++){
+        const me=await helmState();
+        if((await steps()).gang===14||Math.hypot(me.x-at.x,me.z-at.z)<radius)return;
+        const wanted=Math.atan2(at.x-me.x,me.z-at.z)-me.heading;
+        const delta=Math.atan2(Math.sin(wanted),Math.cos(wanted)),next=delta>.11?"d":delta<-.11?"a":"";
+        if(next!==turn){
+          if(turn)await page.keyboard.up(turn);
+          if(next)await page.keyboard.down(next);
+          turn=next;
+        }
+        await page.waitForTimeout(100);
+      }
+      assert.fail("Boat never reached "+JSON.stringify(at));
+    }finally{
+      if(turn)await page.keyboard.up(turn);
+      await page.keyboard.up("w");
+    }
+  }
+  async function openBoatCheckpoint(id){
+    await page.goto(base);
+    await page.evaluate(async id=>{
+      const {qaCheckpoint}=await import("/src/campaign/qa-checkpoints.ts");
+      localStorage.setItem("rio-save",JSON.stringify(qaCheckpoint(id)));sessionStorage.clear();
+    },id);
+    await page.reload();await play();
   }
   async function skipStory(through){
     await page.waitForFunction(()=>!!window.__story?.scene,undefined,{timeout:60000});
@@ -161,13 +236,41 @@ try{
   // A reload keeps the route past the bucket.
   await page.reload();await play();
   s=await steps();assert.equal(s.gang,9);assert.equal(s.gangBucket,1);
-  assert.match(await page.evaluate(()=>window.__campaign.objective().label),/back gate.*paredão/);
+  assert.match(await page.evaluate(()=>window.__campaign.objective().label),/back gate.*boat/);
   console.log("G4 · kill first · reload at step",s.gang);
 
-  // G6. Until G5 (the boat) is built, the end of the bucket moves the day on to sundown.
+  // G5, on the regular save, with the intended surf signal and a driven escape.
   await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},0);});
-  await page.waitForTimeout(1500);await page.keyboard.press("f");await page.waitForTimeout(800);
-  s=await steps();assert.equal(s.gang,15,"on to the paredão");
+  await page.waitForTimeout(1500);await page.keyboard.press("f");
+  await overboard();
+  await swimToBreakers();
+  await page.keyboard.press("c");
+  await page.waitForFunction(()=>window.__controller.swim.underwater&&window.__controller.swim.breath<11);
+  assert.equal(await page.evaluate(()=>{
+    const gun=window.__gun,before=gun.ammo;gun.shoot();return before-gun.ammo;
+  }),0,"sidearm cannot fire underwater");
+  await shot("g5-underwater");
+  await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.signal>0);
+  await page.keyboard.press("c");
+  await page.waitForFunction(()=>!window.__controller.swim.underwater);
+  await shootRat();
+  await shot("g5-sorriso-down");
+  await swimToBoat();
+  assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),3);
+  assert.equal((await boatView()).launches,2);
+  const began=Date.now();
+  await shot("g5-escape-start");
+  await driveTo({x:-970,z:7360},24);
+  await shot("g5-patrol-pass");
+  await driveTo({x:-995,z:7480},6);
+  await driveTo({x:-1043,z:7480},9);
+  await boatPhase(14);
+  await shot("g5-tarp");
+  await page.keyboard.press("f");
+  await boatPhase(15);
+  assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0);
+  console.log("G5 · boat escape",((Date.now()-began)/1000).toFixed(1),"s wall time");
+  // G6 starts at the compound with G4's wounds and ally outcome preserved.
   const clock=()=>page.evaluate(()=>window.__campaign.ctx.state.minutes);
   assert.ok(await clock()>=648,"sundown");
   await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},Math.PI);});
@@ -268,6 +371,23 @@ try{
     assert.match(await page.evaluate(()=>window.__campaign.ctx.state.decisions?.["gang:bucket"]),o.label);
     console.log("G4 ·",o.name,"· health",health,"· flags",Object.keys(s.flags).filter(k=>/^gang(Ally|Shoulder|Sling)/.test(k)).join(",")||"none");
   }
+  // Spotted: surface until the meter fills, then hit the running target. A reload preserves the kill.
+  await openBoatCheckpoint("gang:boat");await overboard();await swimToBreakers();
+  await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.bolting);
+  await shootRat();
+  assert.match(await page.evaluate(()=>window.__campaign.ctx.state.decisions["gang:boat"]),/before the road/);
+  await page.reload();await play();await boatPhase(12);
+  await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.rat.health===0);
+
+  // If Sorriso reaches Atlântica, the next attempt starts at the breakers.
+  await openBoatCheckpoint("gang:boat");await overboard();await swimToBreakers();
+  await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.bolting);
+  await page.waitForFunction(()=>!window.__campaign.gangInspect().boat.bolting);
+  await boatPhase(11);
+  assert.equal((await boatView()).rat.health,30);
+  assert.ok(Math.abs((await helmState()).x+939)<2);
+  await openBoatCheckpoint("gang:escape");await boatPhase(13);
+  await page.waitForFunction(()=>window.__campaign.ctx.stars()===3&&window.__campaign.gangInspect().boat?.launches===2);
   // The roam checkpoint stays on the hill past 15:00, and F at the back gate still starts the bucket.
   await page.goto(base);
   await page.evaluate(async()=>{
