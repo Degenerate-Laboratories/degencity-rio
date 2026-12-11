@@ -557,6 +557,222 @@
   "NEBLINA",
   "Stay close, Santa Marta."
  ],
+ "5.04.01": [
+  "5.04.01.ogg",
+  5.61,
+  "KAUÃ",
+  "Neblina, papo reto: raid's booked. Tomorrow, ten at night. Here on the Tabajaras."
+ ],
+ "5.04.02": [
+  "5.04.02.ogg",
+  1.45,
+  "NEBLINA",
+  "Says who?"
+ ],
+ "5.04.03": [
+  "5.04.03.ogg",
+  3.41,
+  "KAUÃ",
+  "The cleaner at the station. Her nephew lives up here."
+ ],
+ "5.04.04": [
+  "5.04.04.ogg",
+  2.89,
+  "NEBLINA",
+  "Tomé pays. Ferraz comes up."
+ ],
+ "5.04.05": [
+  "5.04.05.ogg",
+  2.25,
+  "BRUNA",
+  "Hold still or it comes out crooked."
+ ],
+ "5.04.06": [
+  "5.04.06.ogg",
+  1.45,
+  "TIZIU",
+  "Where's Sorriso?"
+ ],
+ "5.04.07": [
+  "5.04.07.ogg",
+  3.61,
+  "THAÍS",
+  "Went to get the car. Two hours ago."
+ ],
+ "5.04.08": [
+  "5.04.08.ogg",
+  2.41,
+  "TIZIU",
+  "Have a drink, Fabinho."
+ ],
+ "5.04.09": [
+  "5.04.09.ogg",
+  1.77,
+  "FABINHO",
+  "I don't drink on duty."
+ ],
+ "5.04.10": [
+  "5.04.10.ogg",
+  0.81,
+  "TIZIU",
+  "Duty?"
+ ],
+ "5.04.11": [
+  "5.04.11.ogg",
+  1.45,
+  "FABINHO",
+  "Figure of speech."
+ ],
+ "5.04.12": [
+  "5.04.12.ogg",
+  3.61,
+  "NEBLINA",
+  "Biel, pass the bucket. Everybody's phone."
+ ],
+ "5.04.13": [
+  "5.04.13.ogg",
+  2.89,
+  "BRUNA",
+  "Whoever reads my messages dies."
+ ],
+ "5.04.14": [
+  "5.04.14.ogg",
+  1.77,
+  "FABINHO",
+  "Going to the bathroom."
+ ],
+ "5.05.01": [
+  "5.05.01.ogg",
+  1.93,
+  "THAÍS",
+  "You shot before you knew."
+ ],
+ "5.05.02": [
+  "5.05.02.ogg",
+  0.97,
+  "TIZIU",
+  "You were right, though."
+ ],
+ "5.05.03": [
+  "5.05.03.ogg",
+  2.41,
+  "TIZIU",
+  "Police boots. Nobody looked at his feet."
+ ],
+ "5.05.04": [
+  "5.05.04.ogg",
+  3.61,
+  "NEBLINA",
+  "Six months. I went to his daughter's birthday."
+ ],
+ "5.05.05": [
+  "5.05.05.ogg",
+  1.61,
+  "NEBLINA",
+  "Finish it, Bruna."
+ ],
+ "5.05.06": [
+  "5.05.06.ogg",
+  2.89,
+  "TIZIU",
+  "Keep his. It's better than Neblina's."
+ ],
+ "5.05.07": [
+  "5.05.07.ogg",
+  1.45,
+  "NEBLINA",
+  "I heard that."
+ ],
+ "5.05.08": [
+  "5.05.08.ogg",
+  1.13,
+  "NEBLINA",
+  "Press."
+ ],
+ "5.05.09": [
+  "5.05.09.ogg",
+  0.81,
+  "TIZIU",
+  "Alive?"
+ ],
+ "5.05.10": [
+  "5.05.10.ogg",
+  0.65,
+  "LÉO",
+  "Yeah."
+ ],
+ "5.05.11": [
+  "5.05.11.ogg",
+  0.97,
+  "NEBLINA",
+  "Idiot."
+ ],
+ "5.05.12": [
+  "5.05.12.ogg",
+  2.25,
+  "TIZIU",
+  "Next time, jump faster."
+ ],
+ "5.05.13": [
+  "5.05.13.ogg",
+  2.89,
+  "NEBLINA",
+  "You were sitting right next to me."
+ ],
+ "5.05.14": [
+  "5.05.14.ogg",
+  1.61,
+  "THAÍS",
+  "He's new, Robson."
+ ],
+ "5.05.15": [
+  "5.05.15.ogg",
+  1.61,
+  "NEBLINA",
+  "New gets killed."
+ ],
+ "5.06.01": [
+  "5.06.01.ogg",
+  2.25,
+  "FERRAZ",
+  "Fabinho? Is it done?"
+ ],
+ "5.06.02": [
+  "5.06.02.ogg",
+  2.09,
+  "TIZIU",
+  "Sorriso's the one who brought him in."
+ ],
+ "5.06.03": [
+  "5.06.03.ogg",
+  0.97,
+  "THAÍS",
+  "New teeth."
+ ],
+ "5.06.04": [
+  "5.06.04.ogg",
+  4.21,
+  "BRUNA",
+  "Sorriso's asked me to the beach. Arpoador, with champagne."
+ ],
+ "5.06.05": [
+  "5.06.05.ogg",
+  1.77,
+  "NEBLINA",
+  "Tell him you're coming."
+ ],
+ "5.06.06": [
+  "5.06.06.ogg",
+  4.81,
+  "TIZIU",
+  "Two cops in a car on Francisco Otaviano. You can't get there by road."
+ ],
+ "5.06.07": [
+  "5.06.07.ogg",
+  2.09,
+  "NEBLINA",
+  "Then it's the boat."
+ ],
  "5.20.01": [
   "5.20.01.ogg",
   2.25,
@@ -664,6 +880,12 @@
   2.73,
   "BIEL",
   "Put it away. Nobody shoots at the baile."
+ ],
+ "5.92.01": [
+  "5.92.01.ogg",
+  0.97,
+  "NEBLINA",
+  "Sit."
  ],
  "5.90.01": [
   "5.90.01.ogg",
