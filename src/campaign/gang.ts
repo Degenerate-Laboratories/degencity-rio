@@ -109,7 +109,7 @@ export function createGangRoute(){
       case G4.wait:case G4.scene:case G4.window:case G4.branch:return bucket.objective(c);
       // G5 (the boat to the rat's beach) is the next slice: until it is built, the end of the bucket goes on to the
       // paredão at sundown.
-      case G4.done:return at(G4.done,casaGate,"The boat to Sorriso's beach is the next slice (G5) · for now, on to the paredão at sundown",c=>{
+      case G4.done:return at(G4.done,casaGate,"Hold F at the back gate · on to sundown and the paredão",c=>{
         c.state.steps.gang=G6.golden;c.state.minutes=Math.max(c.state.minutes,CLOCK.golden-10);
         (c.state.notes??={})["Neblina"]="The paredão goes up on the party laje at sundown. Then the baile on the quadra.";
         logDecision(c.state,"gang:close","Stand-in: G5 not built, on to G6");

@@ -321,7 +321,8 @@ function beginMissions(resuming=false){
     clearHeat:()=>{heat?.clear();chopper?.clear();},
     armory:gun,
     shout:(at,kind)=>citySound.shout(at,kind,"morro"),
-    blastPerson:(person,at,dir)=>{injuries?.hit(person,at,dir,200);},
+    blastPerson:(person,at,dir,amount=200)=>{injuries?.hit(person,at,dir,amount);},
+    clearWounds:()=>injuries?.fx.clear(),
     recoverRival:snapshot=>{
       injuries?.clear();weaponDrops?.clear();cashDrops?.clear();chopper?.clear();
       swapSave({...save.snapshot(),...snapshot,stars:0});
@@ -332,7 +333,7 @@ function beginMissions(resuming=false){
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!phone.open);},
     shotWaiting:()=>!!missionShot?.waiting,
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
-    seat:at=>controller.seat(at),
+    seat:at=>{controller.seat(at);if(gun)gun.lowered=!!at;},
     hideTraffic:hide=>{traffic.group.visible=!hide;},
     shot:(from,to,seconds,asset,sceneryOnly)=>{phone.close();missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:(!!asset||!sceneryOnly)&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
     story:(from,through,done,flags)=>playStory(from,through,done,flags),

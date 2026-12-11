@@ -108,6 +108,8 @@ export class CastPerson {
   hideBody=false;
   /** Armed figures (officer, coruja) leave their gun on the ground when they go down, unless this is set. */
   noDrop=false;
+  /** A world heading (atan2 x, z) a body with no ragdoll falls toward when it goes down; left out, it falls back. */
+  fallToward?:number;
   fall=0;
   readonly position=new T.Vector3();
   readonly worldMatrix=new T.Matrix4();
@@ -126,7 +128,7 @@ export class CastPerson {
 const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion(),view=new T.Frustum(),viewM=new T.Matrix4(),body=new T.Sphere();
 /** How many people nearest the camera get the rigged model, and within what range; the graphics panel sets these. */
 export const castDetail={count:24,range:38};
-const axis=new T.Vector3(1,0,0),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim","ko","getUp"]);
+const axis=new T.Vector3(1,0,0),fallAxis=new T.Vector3(),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim","ko","getUp"]);
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
   const batches=castBatches(scene);
@@ -150,7 +152,12 @@ export async function createCastRenderer(scene:T.Scene){
         else if(person.health<=0 && !person.ped) {
           person.fall=Math.min(1,person.fall+dt*2.8);
           person.worldMatrix.decompose(p,q,s);p.y+=.19*person.fall;
-          q.multiply(fallQ.setFromAxisAngle(axis,-person.fall*Math.PI/2));
+          if(person.fallToward===undefined)q.multiply(fallQ.setFromAxisAngle(axis,-person.fall*Math.PI/2));
+          else{
+            // Head toward the heading: about up × that way, in the body's own frame.
+            const h=person.fallToward-person.root.rotation.y;
+            q.multiply(fallQ.setFromAxisAngle(fallAxis.set(Math.cos(h),0,-Math.sin(h)),person.fall*Math.PI/2));
+          }
           person.worldMatrix.compose(p,q,s);
         }
         person.position.setFromMatrixPosition(person.worldMatrix);

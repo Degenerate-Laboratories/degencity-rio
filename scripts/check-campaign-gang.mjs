@@ -161,7 +161,7 @@ try{
   // A reload keeps the route past the bucket.
   await page.reload();await play();
   s=await steps();assert.equal(s.gang,9);assert.equal(s.gangBucket,1);
-  assert.match(await page.evaluate(()=>window.__campaign.objective().label),/boat/);
+  assert.match(await page.evaluate(()=>window.__campaign.objective().label),/back gate.*paredão/);
   console.log("G4 · kill first · reload at step",s.gang);
 
   // G6. Until G5 (the boat) is built, the end of the bucket moves the day on to sundown.

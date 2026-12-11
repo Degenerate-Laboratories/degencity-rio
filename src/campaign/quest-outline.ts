@@ -65,7 +65,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["gang:vouch","Walk the girls up to Casa do Neblina","The vouch on the pool laje."],
     ["gang:close","Stay close","Neblina's table at 15:00, or hold F at the Casa's back gate to go up now."],
     ["gang:bucket","The bucket","Phones in the bucket at Neblina's table. Fabinho gets up for the bathroom. Stand, shoot or sit still."],
-    ["gang:rat","Revenge on the rat","Sorriso brought the cop in and is on the sand with girls. G5, the boat to his beach, is the next slice; until then the route goes on to the paredão at sundown."],
+    ["gang:rat","Revenge on the rat","Sorriso brought the cop in. He is on the sand at Arpoador with girls, and two cops watch the road: it's the boat."],
     ["gang:baile","The paredão at sundown","Up the beco to the party laje: the paredão goes up in the last light, then the MC at the boca."],
     ["gang:party","The baile on the quadra","Walk the court, buy a skewer, find Bruna; or hold F at Neide's kiosk to skip to dawn."],
     ["gang:batismo","Batismo","Twenty seconds of fists at dawn. A gun out starts the count again."],

@@ -75,13 +75,16 @@ export interface CampaignContext {
   stars?():number;
   streetBlocked?(x:number,z:number,r:number,y?:number):boolean;
   arm?():void;
-  armory?:{kit():WeaponKit;owns(id:WeaponId):boolean;grant(id:WeaponId):void;buyAmmo(id:WeaponId,mags:number):void;readonly firearm?:boolean;equip?(slot:number):void};
+  armory?:{kit():WeaponKit;owns(id:WeaponId):boolean;grant(id:WeaponId,spareMagazines?:number):void;buyAmmo(id:WeaponId,mags:number):void;readonly firearm?:boolean;equip?(slot:number):void;draw?(id:WeaponId):void};
   /** Léo's health, 0 to 100. */
   health?():number;
   /** A blow lands on Léo: the view jolts and he grunts (the street brawler's hit, city-gun.ts struck). */
   struck?():void;
   shout?(at:Point3,kind:Shout):void;
-  blastPerson?(person:import("../client/cast-person").CastPerson,at:Point3,dir:Point3):void;
+  /** A round or a blast into a figure: 200 damage unless `amount` is given. */
+  blastPerson?(person:import("../client/cast-person").CastPerson,at:Point3,dir:Point3,amount?:number):void;
+  /** Wipes the blood and debris rounds have left (a retry in place). */
+  clearWounds?():void;
   soundEnabled?():boolean;
   raidTargets?:{eye:Point3;van:Point3;hit():void;officerHit?():Point3|undefined};
   /** One round from the door gun: where it landed and how many bystanders it hit. */

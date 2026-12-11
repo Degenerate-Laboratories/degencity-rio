@@ -33,6 +33,8 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S3 | Shots from the pool laje: the gang sets block on their 2D footprint, so above the Casa's parapet the Casa no longer stops a round (`blocks(x,z,r,y)` in `campaign/gang.ts`) | Built | |
 | S3 | Voices: Fabinho on Pioneer (take A1, figure `local-flanelinha`, no face rig); Ferraz's phone line on his existing voice; faces for every new line | Recorded | |
 | S3 | Until G5 is built, the end of the bucket goes on to the paredão at sundown | Stand-in | |
+| S3 | Verifier fixes: Bruna cuts Neblina's hair with both hands at his crown and his head down; Fabinho on the flanelinha skin without the rag and sandals, in black lace-up boots, a pistol in both hands on the draw; Léo's seated pistol rests low and right so it never covers the table; the dead fall the way the shot sends them (`fallToward`); the wrong-man retry clears the blood and refills the magazine; Tiziu stands up three-quarter to the table after the shot; the objective after the bucket reads the back gate and the paredão, not the boat | Built | `campaign/gang-wounds.ts` (`noWings`, `dressFabinho`, `reach`, `bower`), `story/stage/bucket.ts`, `client/city-gun.ts` (`lowered`) |
+| S3 | Bruna's wings come off only in part: on passista-gold the feathers are welded into the body skin and bound to the same back bones as the skin, so a cut by depth leaves short feathers over the shoulders. A wingless passista skin is the fix | Open | |
 | S4– | G5 the boat to Sorriso's beach, G7 and on | Not built | |
 
 Rules this sheet follows:

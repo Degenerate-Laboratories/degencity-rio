@@ -15,9 +15,9 @@
 import * as T from "three/webgpu";
 import {CastPerson} from "../client/cast-person";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
-import {bucketHandoff,bucketMarks as M,clippersProp,holdInHand,seatOnChair,toward} from "../story/stage/bucket";
+import {bowedFor,bucketHandoff,bucketMarks as M,bucketOnTable,clippersProp,fabinhoFalls,haircut,hands,holdInHand,seatOnChair,toward,type Hands} from "../story/stage/bucket";
 import {casaRoofY} from "./gang-compound";
-import {dressWound,polishedBoots,wounds} from "./gang-wounds";
+import {dressFabinho,dressWound,noWings,wounds} from "./gang-wounds";
 import {backRoute,casaFrame,casaGate,frameMark} from "./gang-places";
 import {logDecision} from "./save";
 import type {CampaignContext,MissionAction} from "./types";
@@ -37,12 +37,16 @@ const spot=([x,y,z]:Mark)=>({...frameMark(casaFrame,x,z,""),y:casaRoofY()+y});
 const seat={...spot(M.leo),yaw:Math.PI/2,name:"Casa do Neblina · the pool laje"};
 /** Fabinho's way from where the set-up leaves him, round the tanks and the east edge, to behind Neblina's chair. */
 const fabinhoPath:Mark[]=[[1.9,0,-1.2],[4.6,0,-.35],M.behind];
+/** Where Biel stands once the phones are in the bucket. */
+const bielMark:Mark=M.bielUp;
 /** Where Léo throws himself when he takes the bullet: between Fabinho and Neblina, low. */
 const lunge=spot([3.75,0,1.95]);
 
 type Cast={neblina:CastPerson;thais:CastPerson;tiziu:CastPerson;bruna:CastPerson;biel:CastPerson;fabinho:CastPerson};
-type Window={cast:Cast;gun:T.Object3D;tiziuGun:T.Object3D;props:T.Object3D[];t:number;ready:number;started:boolean;
-  walk:number;hand:number;outcome?:Outcome|"wrong";at:number;sat:number;queue:{at:number;run:()=>void}[];leg:number;along:number};
+type Who="fabinho"|"tiziu"|"biel"|"neblina";
+type Window={cast:Cast;gun:T.Object3D;tiziuGun:T.Object3D;bielGun:T.Object3D;props:T.Object3D[];t:number;ready:number;started:boolean;
+  walk:number;hand:number;outcome?:Outcome|"wrong";at:number;sat:number;queue:{at:number;run:()=>void}[];leg:number;along:number;
+  hands:Record<Who,Hands>;tiziuUp:boolean};
 
 export function createGangBucket(play:(c:CampaignContext,from:string,through:string,done:()=>void,flags?:Record<string,string>)=>void){
   let table:Window|undefined,busy=false,settle=0,leaving:{p:CastPerson;s:number}|undefined;
@@ -63,22 +67,33 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
     close();
     const cast:Cast={
       neblina:figure(c,"davi-19",M.neblina,-Math.PI/2,401),thais:figure(c,"carol",M.thais,0,402),tiziu:figure(c,"serginho",M.tiziu,Math.PI,403),
-      bruna:figure(c,"passista-gold",M.bruna,-Math.PI/2,404),biel:figure(c,"gilvan-30",[1.1,0,.15],toward([1.1,0,.15],M.neblina),405),
+      bruna:figure(c,"passista-gold",M.bruna,-Math.PI/2,404),biel:figure(c,"gilvan-30",bielMark,toward(bielMark,M.neblina),405),
       fabinho:figure(c,"local-flanelinha",fabinhoPath[0],toward(fabinhoPath[0],fabinhoPath[1]),406),
     };
-    for(const p of [cast.neblina,cast.thais,cast.tiziu])seatOnChair(p,casaRoofY);
+    const cutting=()=>!table?.outcome;
+    seatOnChair(cast.neblina,casaRoofY,bowedFor(cast.neblina,cutting));
+    seatOnChair(cast.thais,casaRoofY);
+    seatOnChair(cast.tiziu,casaRoofY,{seated:()=>!table?.tiziuUp});
     for(const p of [cast.bruna,cast.biel,cast.fabinho])p.gesture="idle";
+    noWings(cast.bruna);haircut(cast.bruna,cast.neblina,cutting);
     dressWound(cast.neblina,"sling",()=>wounds.sling);
-    polishedBoots(cast.fabinho);
+    dressFabinho(cast.fabinho);
+    // Léo's rounds wound him but never throw him: he goes down when the window says so (fabinhoDown).
+    cast.fabinho.health=1000;
     const clippers=clippersProp();holdInHand(cast.bruna,clippers);
-    const gun=createWeaponArt("sidearm");gun.visible=false;holdInHand(cast.fabinho,gun);
-    const tiziuGun=createWeaponArt("sidearm");tiziuGun.visible=false;holdInHand(cast.tiziu,tiziuGun);
-    // The bucket of phones on the table, as the set-up left it.
+    const pistol=()=>{const g=createWeaponArt("sidearm");g.visible=false;c.scene.add(g);return g;};
+    const gun=pistol(),tiziuGun=pistol(),bielGun=pistol();
+    const handsOf:Record<Who,Hands>={fabinho:{},tiziu:{},biel:{},neblina:{}};
+    hands(cast.fabinho,handsOf.fabinho,gun);hands(cast.tiziu,handsOf.tiziu,tiziuGun);hands(cast.biel,handsOf.biel,bielGun);hands(cast.neblina,handsOf.neblina);
+    // The bucket of phones and the can on the table, as the set-up left them.
     const bucket=new T.Mesh(new T.CylinderGeometry(.16,.13,.26,16,1,true),new T.MeshStandardMaterial({color:0x2a6fb4,roughness:.6,side:T.DoubleSide}));
-    const b=spot([2.75,.97,1.1]);bucket.position.set(b.x,b.y,b.z);c.scene.add(bucket);
+    const b=spot(bucketOnTable);bucket.position.set(b.x,b.y,b.z);c.scene.add(bucket);
+    const can=new T.Mesh(new T.CylinderGeometry(.033,.033,.12,12),new T.MeshStandardMaterial({color:0xc81e2a,roughness:.35,metalness:.5}));
+    const k=spot([2.15,.8,1.1]);can.position.set(k.x,k.y,k.z);c.scene.add(can);
     // Fabinho walks off at his own pace and waits a beat behind the chair, so the moment cannot be learned by count.
     const walk=3.4+Math.random()*1.3,wait=.5+Math.random()*1.6;
-    table={cast,gun,tiziuGun,props:[clippers,gun,tiziuGun,bucket],t:0,ready:0,started:false,walk,hand:1.2+walk+wait,at:0,sat:-9,queue:[],leg:0,along:0};
+    table={cast,gun,tiziuGun,bielGun,props:[clippers,gun,tiziuGun,bielGun,bucket,can],t:0,ready:0,started:false,walk,hand:1.2+walk+wait,at:0,sat:-9,queue:[],leg:0,along:0,
+      hands:handsOf,tiziuUp:false};
     if(!c.armory?.owns("sidearm"))c.arm?.();
     if(!c.armory?.firearm)c.armory?.grant("sidearm");
     c.travel({x:seat.x,z:seat.z,name:seat.name},seat.yaw,c.state.bikePlace);
@@ -91,32 +106,42 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
     for(const o of table.props){o.removeFromParent();o.traverse(x=>(x as T.Mesh).geometry?.dispose());}
     table=undefined;
   }
-  const muzzle=(p:CastPerson)=>{const r=p.root.position,y=p.root.rotation.y;return {x:r.x+Math.sin(y)*.45,y:r.y+1.38,z:r.z+Math.cos(y)*.45};};
+  /** Where a round leaves: the drawn pistol's muzzle end, or chest high in front of the figure. */
+  const muzzle=(p:CastPerson,gun?:T.Object3D)=>{
+    if(gun?.visible){const m=new T.Vector3(0,.03,-.2).applyQuaternion(gun.quaternion).add(gun.position);return {x:m.x,y:m.y,z:m.z};}
+    const r=p.root.position,y=p.root.rotation.y;return {x:r.x+Math.sin(y)*.45,y:r.y+1.38,z:r.z+Math.cos(y)*.45};
+  };
+  const at3=(p:{x:number;y:number;z:number})=>new T.Vector3(p.x,p.y,p.z);
   const chest=(p:CastPerson,h=1.25)=>({x:p.root.position.x,y:p.root.position.y+h,z:p.root.position.z});
   const eye=()=>({x:seat.x,y:casaRoofY()+1.18,z:seat.z});
   function face(p:CastPerson,to:{x:number;z:number}){p.root.rotation.y=Math.atan2(to.x-p.root.position.x,to.z-p.root.position.z);}
-  /** Tiziu out of his chair with his gun on `target`. */
-  function tiziuUp(w:Window,target:{x:number;z:number}){
+  /** Tiziu out of his chair with his gun up in both hands on `target`. */
+  function tiziuUp(w:Window,target:{x:number;y:number;z:number}){
     const t=w.cast.tiziu,at=spot([2.65,0,2.75]);
-    t.perform=undefined;holdInHand(t,w.tiziuGun);
-    t.root.position.set(at.x,at.y,at.z);t.pose="idle";t.gesture="rifleAim";w.tiziuGun.visible=true;face(t,target);
+    if(!w.tiziuUp){w.tiziuUp=true;t.root.position.set(at.x,at.y,at.z);t.pose="idle";t.gesture="idle";}
+    w.tiziuGun.visible=true;face(t,target);Object.assign(w.hands.tiziu,{mode:"aim",target:at3(target)});
   }
+  /** Fabinho goes down where he stands, laid out on the open floor to the north: a wound, no blast and no ragdoll. */
   function fabinhoDown(c:CampaignContext,w:Window){
     const f=w.cast.fabinho;
-    if(f.health>0){const at=chest(f),d={x:Math.sin(f.root.rotation.y),y:0,z:Math.cos(f.root.rotation.y)};c.blastPerson?.(f,at,{x:-d.x,y:0,z:-d.z});f.health=0;}
-    w.gun.visible=false;f.gesture=undefined;
+    if(f.health>0){
+      const at=chest(f),d={x:Math.sin(f.root.rotation.y),y:0,z:Math.cos(f.root.rotation.y)};
+      c.blastPerson?.(f,at,{x:-d.x,y:0,z:-d.z},30);f.fallToward=fabinhoFalls;f.health=0;
+    }
+    w.gun.visible=false;f.gesture=undefined;w.hands.fabinho.mode=undefined;
   }
   /** Tiziu fires on Fabinho a beat after `delay`. */
   function tiziuKills(c:CampaignContext,w:Window,delay:number){
-    w.queue.push({at:w.t+delay,run(){tiziuUp(w,w.cast.fabinho.root.position);w.cast.tiziu.gesture="rifleFire";c.incoming?.(muzzle(w.cast.tiziu),chest(w.cast.fabinho));fabinhoDown(c,w);}});
+    w.queue.push({at:w.t+delay,run(){tiziuUp(w,chest(w.cast.fabinho));c.incoming?.(muzzle(w.cast.tiziu,w.tiziuGun),chest(w.cast.fabinho));fabinhoDown(c,w);}});
   }
-  function resolve(c:CampaignContext,w:Window,outcome:Outcome|"wrong"){
+  function resolve(c:CampaignContext,w:Window,outcome:Outcome|"wrong",by="Tiziu"){
     if(w.outcome)return;
     w.outcome=outcome;w.at=w.t;
     if(outcome==="wrong"){
       w.queue.push({at:w.t+1.1,run(){
-        c.clip?.("","Tiziu put Léo down before he could fire again. Again, from the bucket.");
-        c.cue?.(done=>{c.recoverAtClinic?.();c.state.steps.gang=G4.window;c.save();open(c);done();});
+        c.clip?.("",`${by} put Léo down before he could fire again. Again, from the bucket.`);
+        // Again from the bucket as it was: Léo's health and magazine full, last attempt's blood gone.
+        c.cue?.(done=>{c.recoverAtClinic?.();c.clearWounds?.();c.armory?.grant("sidearm",0);c.state.steps.gang=G4.window;c.save();open(c);done();});
       }});
       logDecision(c.state,"gang:bucket","Wrong man: shot at the table, Tiziu put him down");
       return;
@@ -142,6 +167,8 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
     c.state.steps.gang=G4.done;c.clearHeat?.();
     (c.state.notes??={})["Neblina"]="Sorriso sold Neblina to Ferraz and brought Fabinho in. He has asked Bruna to the beach at Arpoador. Two cops watch the road, so it's the boat.";
     if(c.state.flags.gangAlly)c.arm?.();
+    // The story put the gun away; Léo walks off the laje with it in hand ("Keep his").
+    if(c.armory?.owns("sidearm"))c.armory.draw?.("sidearm");
     // Out of the Casa's back gate onto the beco, where Neblina goes down the back route.
     const next=backRoute[backRoute.length-2];
     c.travel({...casaGate},Math.atan2(next[0]-casaGate.x,-(next[1]-casaGate.z)),c.state.bikePlace);
@@ -187,15 +214,17 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
         f.pose="walk";f.gesture=undefined;f.speed=total/w.walk/1.4;
       }else if(w.t>=1.2+w.walk){
         const b=spot(M.behind);f.root.position.set(b.x,b.y,b.z);face(f,neblina.root.position);f.pose="idle";
-        const into=w.t-w.hand;
-        if(into<0)f.gesture="idle";
-        else if(into<WINDUP.draw){f.gesture="texting";w.gun.visible=false;}
-        else if(into<WINDUP.fire){f.gesture="rifleAim";w.gun.visible=true;}
-        else{
+        const into=w.t-w.hand,hand=w.hands.fabinho;
+        f.gesture="idle";
+        // The draw: the hand under the shirt at the waistband (+0), the pistol up in both hands on Neblina (+1.6 s),
+        // the shot (+2.4 s).
+        if(into<0)hand.mode=undefined;
+        else if(into<WINDUP.draw){hand.mode="waist";w.gun.visible=false;}
+        else{hand.mode="aim";hand.target=at3(chest(neblina,1.05));w.gun.visible=true;}
+        if(into>=WINDUP.fire){
           // He fires on Neblina: the arm. Tiziu kills him.
-          f.gesture="rifleFire";w.gun.visible=true;
-          c.incoming?.(muzzle(f),chest(neblina,1.05));
-          neblina.flinch=.7;neblina.react={clip:"hit2",key:Math.floor(w.t*100)};
+          c.incoming?.(muzzle(f,w.gun),chest(neblina,1.05));
+          neblina.flinch=.7;neblina.react={clip:"hit2",key:Math.floor(w.t*100)};w.hands.neblina.mode="clutch";
           resolve(c,w,"miss");tiziuKills(c,w,.45);
         }
       }
@@ -217,8 +246,9 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
     // Into the line: Fabinho's round takes Léo in the shoulder.
     const f=w.cast.fabinho;
     c.seat?.({x:lunge.x,y:casaRoofY()-.4,z:lunge.z,yaw:Math.atan2(f.root.position.x-lunge.x,-(f.root.position.z-lunge.z))});
-    f.gesture="rifleFire";w.gun.visible=true;
-    c.incoming?.(muzzle(f),{x:lunge.x,y:casaRoofY()+.8,z:lunge.z});
+    const hit={x:lunge.x,y:casaRoofY()+.8,z:lunge.z};
+    Object.assign(w.hands.fabinho,{mode:"aim",target:at3(hit)});w.gun.visible=true;
+    c.incoming?.(muzzle(f,w.gun),hit);
     c.struck?.();c.hurt?.(Math.min(35,(c.health?.()??100)-1));
     resolve(c,w,"bullet");tiziuKills(c,w,.4);
   }
@@ -266,11 +296,11 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
         return;
       }
       // The wrong man: Tiziu (or Biel, if it was Tiziu) puts Léo down.
-      const by=person===w.cast.tiziu?w.cast.biel:w.cast.tiziu;
-      if(by===w.cast.tiziu)tiziuUp(w,{x:seat.x,z:seat.z});
-      else{by.gesture="rifleAim";face(by,{x:seat.x,z:seat.z});}
-      c.incoming?.(muzzle(by),eye());c.struck?.();c.hurt?.(Math.max(0,(c.health?.()??100)-1));
-      resolve(c,w,"wrong");
+      const biel=person===w.cast.tiziu,by=biel?w.cast.biel:w.cast.tiziu;
+      if(!biel)tiziuUp(w,eye());
+      else{face(by,{x:seat.x,z:seat.z});Object.assign(w.hands.biel,{mode:"aim",target:at3(eye())});w.bielGun.visible=true;}
+      c.incoming?.(muzzle(by,biel?w.bielGun:w.tiziuGun),eye());c.struck?.();c.hurt?.(Math.max(0,(c.health?.()??100)-1));
+      resolve(c,w,"wrong",biel?"Biel":"Tiziu");
     },
     fired(c:CampaignContext){
       const w=table;if(!w||!w.started||w.outcome||n(c)!==G4.window)return;
@@ -280,7 +310,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
     assist(c:CampaignContext){if(n(c)!==G4.window||!table)return false;stand(c);return true;},
     inspect:()=>({bucket:table?{t:+table.t.toFixed(2),started:table.started,hand:+table.hand.toFixed(2),outcome:table.outcome,
       seat:{x:seat.x,y:casaRoofY(),z:seat.z},walk:+(1.2+table.walk).toFixed(2),sat:+table.sat.toFixed(2),
-      cast:Object.fromEntries(Object.entries(table.cast).map(([k,p])=>[k,{x:+p.root.position.x.toFixed(2),y:+p.root.position.y.toFixed(2),z:+p.root.position.z.toFixed(2),pose:p.pose,gesture:p.gesture,health:Math.round(p.health),loaded:!!p.actor}])),gun:table.gun.visible}:undefined,
+      cast:Object.fromEntries(Object.entries(table.cast).map(([k,p])=>[k,{x:+p.root.position.x.toFixed(2),y:+p.root.position.y.toFixed(2),z:+p.root.position.z.toFixed(2),pose:p.pose,gesture:p.gesture,hands:table!.hands[k as Who]?.mode,health:Math.round(p.health),loaded:!!p.actor}])),gun:table.gun.visible}:undefined,
       leaving:leaving?{x:leaving.p.root.position.x,z:leaving.p.root.position.z,s:+leaving.s.toFixed(1)}:undefined}),
     dispose(c?:CampaignContext){close();leaving?.p.dispose();leaving=undefined;c?.seat?.();},
   };
