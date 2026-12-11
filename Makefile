@@ -309,6 +309,10 @@ check-campaign:
 	node scripts/check-campaign-police.mjs $(BASE)
 	node scripts/check-campaign-rival.mjs $(BASE) --whole-route
 
+.PHONY: check-campaign-rival
+check-campaign-rival:
+	node scripts/check-campaign-rival.mjs $(BASE) --whole-route
+
 .PHONY: check-raid
 check-raid:
 	node scripts/convoy-check.mjs "$(BASE)" $(ARGS)

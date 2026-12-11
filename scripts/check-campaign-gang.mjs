@@ -16,7 +16,8 @@ import {mkdirSync} from "node:fs";
 import {join} from "node:path";
 import {chromium} from "@playwright/test";
 
-const [base="http://127.0.0.1:4440",out="artifacts/gang-check"]=process.argv.slice(2).filter(arg=>arg!=="--s5");
+const args=process.argv.slice(2);
+const [base="http://127.0.0.1:4440",out=args.includes("--kill")?"artifacts/gang-check/kill":"artifacts/gang-check"]=args.filter(arg=>!arg.startsWith("--"));
 mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 const errors=[];
@@ -27,6 +28,7 @@ try{
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();await page.waitForFunction(()=>!!window.__campaign);};
   const shot=name=>page.screenshot({path:join(out,name+".jpg"),type:"jpeg",quality:84});
   const steps=()=>page.evaluate(()=>({...window.__campaign.ctx.state.steps,flags:window.__campaign.ctx.state.flags,track:window.__campaign.ctx.state.track}));
+  const clock=()=>page.evaluate(()=>window.__campaign.ctx.state.minutes);
   const inspect=()=>page.evaluate(()=>{const i=window.__campaign.gangInspect();return JSON.parse(JSON.stringify({...i,drive:i.drive&&{...i.drive,hit:undefined}}));});
   const bucket=()=>page.evaluate(()=>window.__campaign.gangInspect().bucket);
   // The live window: wait until Fabinho's clock passes `at` (seconds from his hand going under the shirt).
@@ -134,6 +136,8 @@ try{
   }
 
   async function checkConvoy(){
+    await page.waitForFunction(()=>window.__campaign.ctx.state.flags.gangHospitalWake&&!document.querySelector("#hud[data-cinematic]"),
+      undefined,{timeout:30000});
     await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.id==="davi-19"&&p.kind==="campaign"&&p.visible));
     const walkout=await page.evaluate(()=>{
       const {ctx}=window.__campaign,{x,z}=ctx.player;
@@ -219,7 +223,7 @@ try{
       await page.waitForFunction(text=>window.__campaign.objective()?.label.includes(text),label);
       await page.evaluate(()=>{
         const c=window.__campaign,a=c.objective();
-        c.ctx.travel(a.at);a.use(c);
+        c.ctx.travel(a.at,a.at.arrivalHeading);a.use(c.ctx);c.ctx.save();
       });
     };
     const waitForChoice=async label=>{
@@ -235,12 +239,26 @@ try{
     const stopped=await clock();
     await advance("Take Alto da Coruja");
     await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.foot.campaign.flags.rivalAssault);
+    await page.waitForFunction(()=>window.__scene.getObjectByName("Neblina's lead pickup"));
+    await page.evaluate(async()=>{
+      const {people}=await import("/src/client/phone/contacts.ts");
+      const s=window.__campaign.ctx.state;
+      if(people.some(p=>["Seu Aurélio","Sabiá","Luz","Dona Bete"].includes(p.name)&&p.known(s)))
+        throw new Error("Aurélio's contacts unlocked in the gang finale");
+    });
     await page.reload();await play();
     await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.foot.campaign.flags.rivalAssault);
     await advance("Unhook the east wicket");
+    await page.waitForFunction(()=>{
+      const ridge=window.__rivalFight?.ridge;
+      const allyCount=window.__campaign.ctx.state.flags.gangAlly?3:2;
+      return ridge&&[...window.__castPeople].filter(p=>p.kind==="gang ally"&&p.root.position.x<ridge.x+35.6).length===allyCount;
+    },undefined,{timeout:25000});
+    await shot("g9-yard-allies");
     await advance("Lift the kennel latch");
     await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.last.campaign.flags.farofaFree);
     await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.id==="serginho"&&p.kind==="gang ally"));
+    assert.ok((await steps()).rivalCorujas<=20,"the gang yard uses its own roster");
     await shot("g9-kennel");
     await advance("Drive Os Corujas out");
     await page.waitForFunction(()=>{
@@ -263,17 +281,31 @@ try{
     assert.equal(await clock(),stopped,"deadline stays frozen through G9 and ending");
     const film=page.locator(`dialog.ending-film[data-variant="gang"][data-ending="${ending}"]`);
     await film.waitFor();
-    await film.getByRole("button",{name:"Play ending"}).click({timeout:60000});
     const title=outcome==="kill"?"A cadeira":"Dia cinco";
     const finalStage=outcome==="kill"?"rival-chair":"rival-takeover";
     await page.waitForFunction(id=>document.querySelector(".ending-film")?.dataset.scene===id,
       finalStage,{timeout:90000});
+    await page.locator("dialog.ending-credits").waitFor({timeout:90000});
+    await page.locator("dialog.ending-credits").getByRole("heading",{name:title,exact:true}).waitFor();
+    await page.getByRole("button",{name:/^Skip (credits|slideshow)$/}).click();
     await page.getByRole("button",{name:"Replay ending"}).waitFor({timeout:120000});
+    await page.getByRole("heading",{name:title,exact:true}).waitFor();
+    assert.equal(await clock(),stopped,"deadline stays frozen through the results screen");
     await shot("g9-"+outcome);
     console.log("G9 ·",title,"·",ending,"· clock",stopped);
   }
 
-  if(process.argv.includes("--s5")){
+  if(args.includes("--s6")){
+    await openBoatCheckpoint("gang:assault");
+    await page.waitForFunction(()=>{
+      const {ctx}=window.__campaign;
+      return ctx.armory.firearm&&!ctx.streetBlocked(ctx.player.x,ctx.player.z,.35);
+    });
+    await shot("g9-assault-checkpoint");
+    await openBoatCheckpoint("gang:gate");
+    await page.waitForFunction(()=>window.__campaign.ctx.armory.firearm);
+    await checkFinale(args.includes("--kill")?"kill":"spare");
+  }else if(args.includes("--s5")){
     await openBoatCheckpoint("gang:hospital");
     await page.waitForTimeout(3000);
     await checkConvoy();
@@ -431,7 +463,6 @@ try{
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0);
   console.log("G5 · boat escape",((Date.now()-began)/1000).toFixed(1),"s wall time");
   // G6 starts at the compound with G4's wounds and ally outcome preserved.
-  const clock=()=>page.evaluate(()=>window.__campaign.ctx.state.minutes);
   assert.ok(await clock()>=648,"sundown");
   await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},Math.PI);});
   await page.waitForTimeout(3000);await shot("g6-party-laje");

@@ -122,8 +122,8 @@ try{
 
   console.log("Hospital do Leme walkout and the convoy approach");
   const {clinicExit}=await server.ssrLoadModule("/src/campaign/gang-clinic.ts");
-  const {convoyKerb,convoyRoute}=await server.ssrLoadModule("/src/campaign/gang-convoy.ts");
-  const {compoundGate}=await server.ssrLoadModule("/src/campaign/coruja-set.ts");
+  const {convoyArrival,convoyKerb,convoyRoute}=await server.ssrLoadModule("/src/campaign/gang-convoy.ts");
+  const {compoundGate,makeRidgeSet,ridge,mark}=await server.ssrLoadModule("/src/campaign/coruja-set.ts");
   const samples=Array.from({length:61},(_,i)=>{
     const t=i/60,x=clinicExit.x+(convoyKerb.x-clinicExit.x)*t,z=clinicExit.z+(convoyKerb.z-clinicExit.z)*t;
     return {x,z,y:region.groundHeight(x,z)};
@@ -133,8 +133,9 @@ try{
   const route=convoyRoute();
   if(!route)fail("The convoy has no route");
   else{
-    const kerb=route.at(route.gate-10),x=kerb.x+Math.cos(kerb.yaw)*1.8,z=kerb.z-Math.sin(kerb.yaw)*1.8;
+    const {x,z,yaw}=convoyArrival(route);
     (region.canMove(x,z,.5)&&z>compoundGate.z+2?ok:fail)("Arrival clear of the Alto da Coruja gate wall");
+    (Number.isFinite(yaw)&&gap({x,z},compoundGate)<18?ok:fail)("Arrival faces the convoy within reach of the assault action");
     const launcher=route.at(route.gate-13),gun=route.at(route.gate-46);
     const clear=Array.from({length:20},(_,i)=>{
       const t=i/20,px=gun.x+(launcher.x-gun.x)*t,pz=gun.z+(launcher.z-gun.z)*t;
@@ -142,6 +143,29 @@ try{
     }).every(Boolean);
     (clear?ok:fail)("Last launcher can be seen from the pickup's stand-off");
   }
+
+  console.log("Alto da Coruja east wicket and kennel");
+  const {gangWicketPositions}=await server.ssrLoadModule("/src/campaign/rival-assault.ts");
+  const {gangKennel}=await server.ssrLoadModule("/src/campaign/compound.ts");
+  const {walkGrid}=await server.ssrLoadModule("/src/campaign/crew-nav.ts");
+  // The geometry check only uses floor and collision. Provide inert canvas and image elements for signage.
+  const gradient={addColorStop(){}};
+  const brush=new Proxy({}, {get:()=>()=>gradient});
+  globalThis.document={createElement:()=>({getContext:()=>brush}),createElementNS:()=>new EventTarget()};
+  const set=makeRidgeSet();
+  const ground=(x,z)=>set.heightAt(x,z)??region.groundHeight(x,z);
+  const blocked=(x,z,r)=>set.blocks(x,z,r)||!region.canMove(x,z,r);
+  set.openDoors(false,true,false,false);
+  const grid=walkGrid({x:ridge.x+16,z:ridge.z-3},53,49,ground,blocked);
+  for(const _ of grid.build()){}
+  for(const [i,{start,entry}] of gangWicketPositions.entries()){
+    const a=grid.nearest(start),b=grid.nearest(entry);
+    (!blocked(start.x,start.z,.3)&&grid.path(start,a,b)?ok:fail)(`Marimbondo ${i+1} can walk through the wicket`);
+  }
+  const dog=mark(22.7,10,"Farofa");
+  const {x,z}=gangKennel;
+  (!blocked(x,z,.35)&&dog.x>x&&dog.z===z?ok:fail)("Kennel interaction stands clear and faces Farofa");
+  set.dispose();
 }finally{await server.close();}
 if(failures.length){console.log(`\n${failures.length} failed`);process.exit(1);}
 console.log("\ngang places ok");

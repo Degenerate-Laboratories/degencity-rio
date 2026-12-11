@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'alto-da-coruja-finale-pass', date: '2026-12-11', status: 'draft', order: 38, topic: 'Campaign',
+    title: 'The last walk into Alto da Coruja',
+    hook: 'The convoy stays at the gate while Léo and the Marimbondos go in on foot.',
+    stack: ['Three.js', 'TypeScript', 'Pioneer', 'ElevenLabs'],
+    broke: ['In the browser playthrough, the parked pickups vanished at the gate and the allies stalled behind a wall. Both ending films played through with the deadline frozen.'],
+    how: ['The gang now enters through the east wicket, and Léo lifts the latch facing Farofa. The hospital and convoy have English recordings with Portuguese subtitles. The hospital approach passed the road check. The revised fight and ending shots still need a browser pass.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'posto-cinco-boat-escape', date: '2026-12-11', status: 'draft', order: 37, topic: 'Campaign',
     title: 'Under the breakers at Posto 5',
     hook: 'Léo waits for Bruna’s signal under the surf, then takes Peixe’s skiff back to Posto 6.',

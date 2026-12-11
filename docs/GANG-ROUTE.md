@@ -35,11 +35,11 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S2 follow-up | Bar furniture collision, QA roam without the scheduled bucket pull, revised soundcheck and moto-taxi staging, separate skewer and hold points, court lighting, subtitle-only blackout, and signed hospital arrival | Code updated | Browser verification and a fresh phone video still pending |
 | S3 | Verifier fixes: Bruna cuts Neblina's hair with both hands at his crown and his head down; Fabinho on the flanelinha skin without the rag and sandals, in black lace-up boots, a pistol in both hands on the draw; Léo's seated pistol rests low and right so it never covers the table; the dead fall the way the shot sends them (`fallToward`); the wrong-man retry clears the blood and refills the magazine; Tiziu stands up three-quarter to the table after the shot; the G4 close directs Léo to the back gate | Built | `campaign/gang-wounds.ts` (`noWings`, `dressFabinho`, `reach`, `bower`), `story/stage/bucket.ts`, `client/city-gun.ts` (`lowered`) |
 | S3 | Bruna's wings come off only in part: on passista-gold the feathers are welded into the body skin and bound to the same back bones as the skin, so a cut by depth leaves short feathers over the shoulders. A wingless passista skin is the fix | Open | |
-| S4 | G5 from Casa do Neblina’s back gate. Peixe’s boat from Posto 6, Sorriso on the Posto 5 sand, the surf wait, the swim back and three-star escape to the tarp, then G6 | Implemented, browser verification pending | `campaign/gang-boat.ts`, `world/boat.ts`; Load game `gang:boat`, `gang:escape`; `make check-boat` |
-| S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Walkout and combat fixes pending browser verification | Load game has Hospital do Leme and Bonde checkpoints. The parked crew waits on Rua Gustavo Sampaio. The raid freezes the deadline, restores the lead pickup after a loss and holds below the last launcher. |
-| S6 | G9 gate to east wicket, kennel, compound fight, bedroom and both Neblina endings | Built, browser verification pending | Load game `gang:gate` and `gang:assault`. The on-foot fight keeps the five-resident limit and has arrival, kennel and halfway recovery. The photo and safe are optional. |
+| S4 | G5 from Casa do Neblina’s back gate. Peixe’s boat from Posto 6, Sorriso on the Posto 5 sand, the surf wait, the swim back and three-star escape to the tarp, then G6 | Escape passed at 4440 on 2026-12-11 | `campaign/gang-boat.ts`, `world/boat.ts`; Load game `gang:boat`, `gang:escape`; `make check-boat` |
+| S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Convoy reached the gate at 4440 on 2026-12-11. The intermittent walkout was repaired in the follow-up. | Load game has Hospital do Leme and Bonde checkpoints. The parked crew waits on Rua Gustavo Sampaio. The raid freezes the deadline, restores the lead pickup after a loss and holds below the last launcher. |
+| S6 | G9 gate to east wicket, kennel, compound fight, bedroom and both Neblina endings | Both endings reached at 4440 on 2026-12-11. Follow-up play and staging checks are pending. | Load game `gang:gate` and `gang:assault` start on the road with the Patrol Rifle. The on-foot fight has 20 Corujas and keeps the five-resident limit and the arrival, kennel and halfway recovery points. The photo and safe are optional. |
 | S6 | Nando’s breakfast pitch and the new lines in both ending cuts | Recorded and packed | 13 spoken lines and 13 Claire solves. Bruna keeps `passista-gold`. Pluma’s supporting dancers use three existing beach cast skins. |
-| S6 | Full route from breakfast to both endings | Scripted, browser verification pending | `make check-campaign-gang-route BASE=http://127.0.0.1:4440`. On 2026-12-11 Chrome aborted at launch in the authoring sandbox. |
+| S6 | Full route from breakfast to both endings | The 2026-12-11 browser check stopped on a script error at G9. | `make check-campaign-gang-route BASE=http://127.0.0.1:4440` now follows both films through credits to the results titles. Chrome aborted at launch on the follow-up. The full rerun, the dawn-to-ending timing and the no-code run through G2 are pending. |
 
 Rules this sheet follows:
 - All crews, people and police marks are fictional. Every street, beach and hill is real and on the playable map.
@@ -457,8 +457,8 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
 
 ### G9 · Alto da Coruja: the compound, the kennel and the bedroom · Size S, or M with allies who shoot
 - Reuse the rival assault: the compound (compound.ts, coruja-crew.ts, rival-assault.ts), Farofa at the kennel, and the bedroom standoff (standoff.ts:190-245).
-- The Marimbondos replace Aurélio's ally list (rival-climb.ts:32, rival-places.ts:5).
-- Tiziu fights beside Léo if he's the ally.
+- The convoy stays on the road. Two Marimbondos wear white armbands and enter through the wicket, taking separate positions as Léo advances. Tiziu joins them if Léo earned his help at the bucket.
+- The gang fight fields 20 Corujas with up to eight active at once. Nine residents in street clothes take cover. Five residents killed by Léo return him to the convoy’s arrival.
 - Keep the canon bedroom beat: Luana says "I opened the door", then the choice *Let Tomé live* or *Raise the gun*.
 
 ## 7. Dialogue
@@ -678,7 +678,7 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 | Gate | Neblina | Biel, não freia. | Biel, don't brake. |
 
 ### G9 · Standoff
-Keep the canon lines in standoff.ts:196-242. Two optional additions:
+The gang version adds two recorded lines to the shared bedroom standoff.
 
 | Speaker | PT-BR | EN |
 |---|---|---|
@@ -763,7 +763,7 @@ S6 ships the five-resident on-foot rule and the two cuts described above. Owner 
 
 | # | Decision | Recommended default |
 |---|---|---|
-| 1 | **Voice language.** The game voices English with Rio slang; this route is written Portuguese first. | Voice the English column so it matches the rest of the cast; the PT-BR column becomes the pt-BR subtitles. Audition the G1 scene in both languages first and pick by ear. Don't mix languages inside the route. |
+| 1 | **Voice language.** The game voices English with Rio slang; this route is written Portuguese first. | The hospital, convoy and bedroom use recorded English with Rio slang. The PT-BR column supplies the Portuguese subtitles. |
 | 2 | **Track mapping.** | Target: the gang takes the `rival` track, and Aurélio's errands merge into `money` with Duda, leaving three leads. For the build, the gang ships as its own `gang` lead first (§1 build note), so Aurélio's working route is not broken while the gang route is built. |
 | 3 | **Base on the Tabajaras** (§3). Decided by the owner on 2026-12-11 ("its Tabajaras"). | The Copacabana face, as hub and wings. The gang never enters Bar do Aurélio, and every gang place is at least 365 m from it. The routes share only the public Ladeira road. |
 | 4 | **"Jumped in" as a batismo** on the football court with a watch that runs over. | Yes, at dawn on the empty court after the crew's baile. |
