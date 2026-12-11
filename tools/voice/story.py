@@ -79,14 +79,16 @@ def main():
         if not voice or voice.get("pending"):
             print("no voice for", row["speaker"], row["id"])
             continue
-        ask = {"text": row["text"], "model_id": SPEECH, "seed": sheet.get("seed", 1), "language_code": "en"}
+        # A Pioneer voice (alpha.pioneers.dev, minted from a picked audition take) speaks through /api/v1/tts.
+        pioneer = voice.get("tool") == "pioneer"
+        ask = {"text": row["text"], "voice_id": voice["voice_id"]} if pioneer else {"text": row["text"], "model_id": SPEECH, "seed": sheet.get("seed", 1), "language_code": "en"}
         stamp = hashlib.sha256(json.dumps([voice["voice_id"], ask], sort_keys=True).encode()).hexdigest()[:16]
-        master, out = TAKES / f"{row['id']}-{stamp}.mp3", PUBLIC / f"{row['id']}.ogg"
+        master, out = TAKES / f"{row['id']}-{stamp}.{'wav' if pioneer else 'mp3'}", PUBLIC / f"{row['id']}.ogg"
         previous = record.get(row["id"], {})
         render = not master.exists()
         if render:
             pending = master.with_suffix(".pending")
-            pending.write_bytes(post(f"/text-to-speech/{voice['voice_id']}?output_format=mp3_44100_192", ask, raw=True))
+            pending.write_bytes(__import__("audition").post("/api/v1/tts", ask) if pioneer else post(f"/text-to-speech/{voice['voice_id']}?output_format=mp3_44100_192", ask, raw=True))
             pending.replace(master)
             spent += len(row["text"])
         changed = render or previous.get("master") != master.name
@@ -96,8 +98,8 @@ def main():
                             "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "40k", "-application", "voip", str(pending)], check=True)
             pending.replace(out)
         if changed:
-            record[row["id"]] = {"speaker": row["speaker"], "text": row["text"], "voice": voice["name"], "voice_id": voice["voice_id"], "model": SPEECH,
-                                 "seed": ask["seed"], "master": master.name, "sha256": hashlib.sha256(master.read_bytes()).hexdigest(), "date": datetime.date.today().isoformat()}
+            record[row["id"]] = {"speaker": row["speaker"], "text": row["text"], "voice": voice["name"], "voice_id": voice["voice_id"], "model": "alpha.pioneers.dev /api/v1/tts" if pioneer else SPEECH,
+                                 "seed": ask.get("seed"), "master": master.name, "sha256": hashlib.sha256(master.read_bytes()).hexdigest(), "date": datetime.date.today().isoformat()}
             record_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         seconds = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)], check=True, capture_output=True, text=True).stdout)
         manifest[row["id"]] = [out.name, round(seconds, 2), row["speaker"], row["text"]]
