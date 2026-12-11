@@ -6,6 +6,8 @@
 // --tier starts the game on that graphics preset (as if picked at first start); without it the hardware recommendation.
 // --big measures at 1920 × 1080 CSS pixels on a 2× display (the game caps its pixel ratio).
 // --only=<names> runs the scenarios whose name starts with one of these, comma-separated (e.g. --only=forecourt,firefight).
+// --only=quadra measures the Tabajaras quadra at 22:40 from a campaign save, without the baile (S1) and during it (S2),
+// 15 s after Play so the cast has loaded.
 // --gate fails when a scenario's p95 callback time is over 16.7 ms or its p95 interval is over 20 ms.
 // Headless frames are vsync-capped: the interval shows dropped frames, the callback time shows the headroom.
 import { chromium } from "@playwright/test";
@@ -42,7 +44,7 @@ const firefight = () => {
 };
 
 const only = flags.find(f => f.startsWith("--only="))?.slice(7).split(",");
-async function run(name, query, drive, { frames = 300, during } = {}) {
+async function run(name, query, drive, { frames = 300, during, campaign, settle = 5000 } = {}) {
   if (only && !only.some(o => name.startsWith(o))) return;
   const context = await browser.newContext({ ...(flags.includes("--big") ? { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } }) }), page = await context.newPage();
   const errors = [];
@@ -57,10 +59,19 @@ async function run(name, query, drive, { frames = 300, during } = {}) {
       if (probe.on) { probe.cpu.push(performance.now() - a); if (probe.last) probe.gap.push(t - probe.last); probe.last = t; }
     });
   });
+  // A campaign save from a Quest jump, patched (steps, flags, clock), for scenarios inside a mission.
+  if (campaign) {
+    await page.goto(base);
+    await page.evaluate(async ([id, patch]) => {
+      const { qaCheckpoint } = await import("/src/campaign/qa-checkpoints.ts"), save = qaCheckpoint(id), c = save.campaign;
+      Object.assign(c.steps, patch.steps); Object.assign(c.flags, patch.flags); for (const k of patch.drop ?? []) delete c.flags[k];
+      c.minutes = patch.minutes ?? c.minutes; localStorage.setItem("rio-save", JSON.stringify(save)); sessionStorage.clear();
+    }, campaign);
+  }
   await page.goto(`${base}/?${["profile=1", query, extra].filter(Boolean).join("&")}`);
   await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
   await page.click("#play");
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(settle);
   if (drive) { await page.keyboard.press("KeyE"); await page.waitForTimeout(1500); await page.keyboard.down("KeyW"); }
   const cdp = await context.newCDPSession(page);
   await cdp.send("Profiler.enable"); await cdp.send("Profiler.start");
@@ -72,6 +83,7 @@ async function run(name, query, drive, { frames = 300, during } = {}) {
     return { cpu: p.cpu.slice().sort((a, b) => a - b), gap: p.gap.slice().sort((a, b) => a - b), profile: JSON.parse(d.profile ?? "{}"), renderer: d.renderer, ocean: d.ocean, gpu: (globalThis.__gpuMs ?? []).slice().sort((a, b) => a - b) };
   });
   const people = await page.evaluate(crowd);
+  if (campaign) console.log(name, "campaign", JSON.stringify(await page.evaluate(() => ({ step: globalThis.__campaign?.ctx.state.steps.gang, at: globalThis.__controller?.state && [Math.round(globalThis.__controller.state.x), Math.round(globalThis.__controller.state.z)], baile: globalThis.__campaign?.gangInspect().baile }))));
   const { profile } = await cdp.send("Profiler.stop");
   if (drive) await page.keyboard.up("KeyW");
   // Self time per function, as ms per frame.
@@ -96,5 +108,7 @@ try {
   await run("forecourt ", "at=race-atlantica", false);
   await run("firefight ", "at=copa", false, { frames: 600, during: firefight });
   await run("car crowd ", "at=race-atlantica", true);
+  await run("quadra S1 ", "campaign", false, { campaign: ["gang:batismo", { steps: { gang: 5 }, drop: ["gangBaile"], minutes: 1000 }], settle: 15000 });
+  await run("quadra S2 ", "campaign", false, { campaign: ["gang:batismo", { steps: { gang: 17 }, flags: { gangBaile: true }, minutes: 1000 }], settle: 15000 });
 } finally { await browser.close(); }
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }

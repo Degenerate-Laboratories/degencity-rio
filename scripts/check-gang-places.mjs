@@ -1,6 +1,8 @@
 // The gang route's places on the Tabajaras (docs/GANG-ROUTE.md §3, src/campaign/gang-places.ts): every place well
 // away from Bar do Aurélio, the boca on the Ladeira, the quadra level and at the road, no survey house on the court or
-// the Casa, the back route and the walk up on open ground, and the G2 line clear of the bar.
+// the Casa, the back route and the walk up on open ground, and the G2 line clear of the bar. S2: every wing (the party
+// laje, the rehearsal roof, Bar do Jurandir, the stash house, the lookout) as far from the bar, clear of survey houses,
+// walked onto flush from its beco, and joined to the quadra by a walk with no house on it and no step a person can't take.
 //   make check-gang-places
 import {readFileSync,existsSync} from "node:fs";
 import {createServer} from "vite";
@@ -10,15 +12,17 @@ const fail=(what)=>{failures.push(what);console.log("  ✗ "+what);};
 const ok=(what)=>console.log("  ✓ "+what);
 try{
   const {region}=await server.ssrLoadModule("/src/world/regional.ts");
-  const {gangCompound}=await server.ssrLoadModule("/src/world/geography.ts");
+  const {gangCompound,opened}=await server.ssrLoadModule("/src/world/geography.ts");
   const g=await server.ssrLoadModule("/src/campaign/gang-places.ts");
   const {aurelioBar}=await server.ssrLoadModule("/src/campaign/rival-places.ts");
   const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+  const wings=["party","rehearsal","jurandir","stash","lookout"];
   const places={boca:gangCompound.boca,quadra:gangCompound.quadra,casa:gangCompound.casa,lurdinha:g.lurdinha,quadraGate:g.quadraGate,
-    casaGate:g.casaGate,quadraKerb:g.quadraKerb,viatura:g.viaturaStop,speedBump:g.speedBump};
+    casaGate:g.casaGate,quadraKerb:g.quadraKerb,viatura:g.viaturaStop,speedBump:g.speedBump,neideKiosk:g.neideKiosk,
+    ...Object.fromEntries(wings.map(w=>[w,gangCompound[w]]))};
   console.log("Distance from Bar do Aurélio (at least 365 m)");
   for(const [name,p] of Object.entries(places)){const d=gap(p,aurelioBar);(d>=365?ok:fail)(`${name} ${d.toFixed(0)} m`);}
-  for(const [x,z] of [...g.casaWalk,...g.backRoute])if(gap({x,z},aurelioBar)<365)fail(`walk point (${x}, ${z}) ${gap({x,z},aurelioBar).toFixed(0)} m from the bar`);
+  for(const [x,z] of [...g.casaWalk,...g.backRoute,...Object.values(g.wingWalks).flat()])if(gap({x,z},aurelioBar)<365)fail(`walk point (${x}, ${z}) ${gap({x,z},aurelioBar).toFixed(0)} m from the bar`);
   ok("walk and back-route points checked against the bar");
 
   // The Ladeira polyline (way 42161338 and 622500513, below the quadra bend).
@@ -44,7 +48,7 @@ try{
 
   console.log("No survey house on the court or the Casa");
   // Same rule as regional-city.ts: a house with an outline point within r + 3 of a forecourt pad is not built.
-  const rects=[{name:"quadra",...q},{name:"casa",...casa}];
+  const rects=[{name:"quadra",...q},{name:"casa",...casa},...wings.map(w=>({name:w,...gangCompound[w]}))];
   const corners=r=>{const c=Math.cos(r.yaw),s=Math.sin(r.yaw);return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>({x:r.x+a*r.w/2*c+b*r.d/2*s,z:r.z-a*r.w/2*s+b*r.d/2*c}));};
   const inside=(p,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.z>p.z)!==(b.z>p.z)&&p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x)c=!c;}return c;};
   const cross=(a,b,c,d)=>{const o=(p,q,r)=>Math.sign((q.x-p.x)*(r.z-p.z)-(q.z-p.z)*(r.x-p.x));return o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b);};
@@ -59,13 +63,13 @@ try{
       for(const [id,,ring] of JSON.parse(readFileSync(file,"utf8"))){
         const outline=[];for(let k=0;k+1<ring.length;k+=2)outline.push({x:ox+ring[k]/2,z:oz+ring[k+1]/2});
         if(outline.length<3)continue;
-        if(region.pads.some(p=>!p.level&&outline.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<p.r+3)))continue;
+        if(region.pads.some(p=>!p.level&&outline.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<p.r+3))||opened.has(String(id)))continue;
         houses++;
         if(overlap(outline,box)){clash++;fail(`survey house ${id} stands on the ${r.name}`);}
       }
     }
   }
-  if(!clash)ok(`${houses} standing houses in the cells, none on the court or the Casa`);
+  if(!clash)ok(`${houses} standing houses in the cells, none on the court, the Casa or a wing`);
 
   console.log("Walkable on foot");
   const walk=(line,name)=>{
@@ -75,7 +79,37 @@ try{
     (bad===0?ok:fail)(`${name}: ${steps-bad} of ${steps} points open`);
   };
   walk(g.backRoute,"back route");
+  walk([...g.backRoute].reverse(),"back route, down");
   walk(g.casaWalk,"quadra gate to the Casa");
+
+  console.log("Each wing joined to the quadra (no survey house on the walk, no step a person can't take: 0.5 m in 10 cm)");
+  // Survey houses still standing, by cell, for the walks.
+  const standing=new Map();
+  const housesIn=(x,z)=>{const key=Math.floor(x/size)+"_"+Math.floor(z/size);if(!standing.has(key)){const file=`src/world/data/blocks/${key}.json`,[i,j]=key.split("_").map(Number);
+    standing.set(key,existsSync(file)?JSON.parse(readFileSync(file,"utf8")).flatMap(([id,,ring])=>{const o=[];for(let k=0;k+1<ring.length;k+=2)o.push({x:i*size+ring[k]/2,z:j*size+ring[k+1]/2});
+      return o.length<3||opened.has(String(id))||region.pads.some(p=>!p.level&&o.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<p.r+3))?[]:[{id,o}];}):[]);}return standing.get(key);};
+  const houseAt=(x,z)=>{for(const dx of [-size,0,size])for(const dz of [-size,0,size])for(const h of housesIn(x+dx,z+dz))if(inside({x,z},h.o))return h.id;};
+  // A wing's own floor is walked on, not the slope under it.
+  const setFloor=(x,z)=>{for(const w of wings){const r=gangCompound[w],c=Math.cos(r.yaw),s=Math.sin(r.yaw),dx=x-r.x,dz=z-r.z,lx=dx*c-dz*s,lz=dx*s+dz*c;
+    if(Math.abs(lx)<=r.w/2&&Math.abs(lz)<=r.d/2)return r.y;
+    // Its ramp up from the beco (gang-places.ts wingApproaches), as gang-wings.ts builds it.
+    const ap=g.wingApproaches[w];
+    if(ap){const [ax,az]=ap.a,[bx,bz]=ap.b,len=Math.hypot(bx-ax,bz-az),t=((lx-ax)*(bx-ax)+(lz-az)*(bz-az))/(len*len),side=Math.abs((lx-ax)*(bz-az)-(lz-az)*(bx-ax))/len;
+      if(t>=0&&t<=1&&side<=ap.half){const foot=region.terrainHeight(r.x+ax*c+az*s,r.z-ax*s+az*c);return foot+(r.y-foot)*t;}}
+    // The lookout's plank ramp (gang-wings.ts buildLookout): from the path 9.5 m west of the deck up to its edge.
+    if(w==="lookout"&&lx>=-9.5&&lx<-1.6&&Math.abs(lz)<=.55){const foot=region.terrainHeight(r.x-9.5*c,r.z+9.5*s);return foot+(r.y-foot)*(lx+9.5)/7.9;}}};
+  const linkTo={jurandir:[],rehearsal:[],party:[],stash:[],lookout:g.casaWalk};
+  for(const [name,line] of Object.entries(g.wingWalks)){
+    const full=[...linkTo[name],...line];let where,worst=0,hit=new Set(),length=0;
+    for(let i=1;i<full.length;i++){const [ax,az]=full[i-1],[bx,bz]=full[i],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)*10));length+=Math.hypot(bx-ax,bz-az);
+      let prev=setFloor(ax,az)??region.terrainHeight(ax,az);
+      for(let k=1;k<=n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n,h=setFloor(x,z)??region.terrainHeight(x,z);if(Math.abs(h-prev)>worst){worst=Math.abs(h-prev);where=[x.toFixed(1),z.toFixed(1),prev.toFixed(2),h.toFixed(2)];}prev=h;const id=houseAt(x,z);if(id!==undefined)hit.add(id);}}
+    (hit.size?fail:ok)(`${name}: ${length.toFixed(0)} m from the ${linkTo[name].length?"quadra by the Casa":"quadra gate"}${hit.size?", through survey houses "+[...hit].join(", "):", no house on it"}`);
+    (worst<=.5?ok:fail)(`${name}: largest step ${worst.toFixed(2)} m in 10 cm${worst>.5?" at "+where.join(" "):""}`);
+  }
+  console.log("Each wing walked onto flush from its beco (within 0.5 m)");
+  const entries={party:[-905,5444],rehearsal:[-968,5468],stash:[-1041.9,5410],jurandir:[-1001.6,5500]};
+  for(const [name,[x,z]] of Object.entries(entries)){const d=region.terrainHeight(x,z)-gangCompound[name].y;(Math.abs(d)<=.5?ok:fail)(`${name}: beco ${d>=0?"+":""}${d.toFixed(2)} m against its floor at ${gangCompound[name].y} m`);}
 
   console.log("The G2 line keeps clear of the bar (300 m)");
   const {courseThrough}=await server.ssrLoadModule("/src/world/circuits.ts");

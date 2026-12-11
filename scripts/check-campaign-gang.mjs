@@ -2,6 +2,9 @@
 // breakfast, the Pluma Dourada sit-down (5.01–5.02), the drive with Thaís and Bruna and the chasers, the police held at
 // the boca, the quadra, the walk up to Casa do Neblina, the vouch (5.03) and a reload at "Stay close". The page plays a
 // regular campaign save (no ?story=, ?review= or QA session); scenes are skipped with N, travel with the gang skip.
+// S2 (G6) carries on from the reload: Stay close → the party laje at sundown (5.20–5.21) → the baile live (crowd and
+// projector) → hold F at Neide's kiosk → the batismo count → Kauã's clip and two lines over black → Hospital do Leme at
+// the knockout rule's clock (Day 2 15:00 from a 05:30 batismo with no ally).
 import assert from "node:assert/strict";
 import {mkdirSync} from "node:fs";
 import {join} from "node:path";
@@ -112,6 +115,55 @@ try{
   assert.match(await page.evaluate(()=>window.__campaign.objective().label),/Stay close/);
   console.log("reload at step",s.gang,"·",await page.evaluate(()=>document.querySelector("#place")?.textContent));
   await page.waitForTimeout(3000);await shot("g3-reload");
+
+  // G6. The stand-in at the Casa gate moves the day on to sundown.
+  await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},0);});
+  await page.waitForTimeout(1500);await page.keyboard.press("f");await page.waitForTimeout(800);
+  s=await steps();assert.equal(s.gang,15,"on to the paredão");
+  const clock=()=>page.evaluate(()=>window.__campaign.ctx.state.minutes);
+  assert.ok(await clock()>=718,"sundown");
+  await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},Math.PI);});
+  await page.waitForTimeout(3000);await shot("g6-party-laje");
+  await page.keyboard.press("f");
+  await skipStory("5.21");
+  await page.waitForTimeout(3000);
+  s=await steps();assert.equal(s.gang,17,"the baile");assert.ok(s.flags.gangBaile);
+  assert.ok(await clock()>=948,"night");
+  i=await inspect();
+  assert.equal(i.baile?.mode,"night");assert.ok(i.baile.crowd>0,"a crowd on the court");assert.ok(i.baile.projector,"the projector on the end wall");
+  console.log("baile ·",JSON.stringify(i.baile),"· sets",i.sets.join(","));
+  await shot("g6-baile");
+  // F at Neide's kiosk offers the skewer and the skip; the skip is a 1.2 s hold.
+  await page.evaluate(async()=>{const {neideKiosk}=await import("/src/campaign/gang-places.ts");window.__campaign.ctx.travel({...neideKiosk},0);});
+  await page.waitForTimeout(2500);await shot("g6-neide");
+  await page.keyboard.press("f");await page.waitForTimeout(500);
+  await page.getByRole("button",{name:/churrasquinho/}).click();await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),30,"the skewer costs R$ 10");
+  await page.keyboard.press("f");await page.waitForTimeout(500);
+  await page.getByRole("button",{name:/skip to dawn/}).click();
+  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.gang===18,undefined,{timeout:15000});
+  assert.ok(await clock()>=1398,"dawn");
+  // The batismo: the count runs to twenty, then the gun butt (step 19) and the clip.
+  await page.waitForFunction(()=>window.__campaign.gangInspect().fight?.phase==="count",undefined,{timeout:60000});
+  await page.waitForTimeout(6000);
+  i=await inspect();console.log("batismo ·",JSON.stringify(i.fight));
+  assert.ok(i.fight.count>3,"the count runs");
+  assert.match(await page.evaluate(()=>document.querySelector("#batismo-count")?.textContent??""),/BATISMO/);
+  await shot("g6-batismo");
+  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.gang===19,undefined,{timeout:60000});
+  await page.waitForFunction(()=>document.querySelector(".campaign-clip video")?.currentSrc?.includes("gang-batismo"),undefined,{timeout:20000});
+  await page.waitForTimeout(4000);await shot("g6-clip");
+  // After the clip and the two lines over black: Hospital do Leme by the knockout rule.
+  await page.waitForFunction(()=>window.__campaign.ctx.state.steps.gang===20,undefined,{timeout:60000});
+  await page.waitForTimeout(2500);
+  s=await steps();const woke=await clock();
+  assert.ok(woke>=1968&&woke<1976,"wakes at Day 2 15:00 (the clock runs on from there)");assert.ok(s.flags.gangBatismo&&s.flags.gangBandage&&!s.flags.gangBaile);
+  const me=await page.evaluate(()=>window.__campaign.ctx.player);
+  const {hospital}=await page.evaluate(async()=>({hospital:(await import("/src/campaign/ridge-warning.ts")).hospital}));
+  assert.ok(Math.hypot(me.x-hospital.x,me.z-hospital.z)<12,"at the hospital");
+  assert.equal(await page.evaluate(()=>!!document.querySelector("#batismo-black,#batismo-count")),false,"the black and the count are gone");
+  await shot("g6-hospital");
+  console.log("hospital · minutes",woke,"·",await page.evaluate(()=>window.__campaign.objective()?.label));
   assert.deepEqual(errors,[],"page errors");
   console.log("gang campaign check ok · screenshots in",out);
 }finally{await browser.close();}
