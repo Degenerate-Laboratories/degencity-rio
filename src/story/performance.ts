@@ -186,10 +186,12 @@ export function sing(person: CastPerson, sample: () => { channels: string[]; val
  * plays a talking clip. A line's mood stays on its speaker's face until another line changes it. A voice on a phone or
  * off screen moves nobody.
  */
-export function speak(line: LineRow, staged: LineStage | undefined, clock: () => number | undefined) {
+export function speak(line: LineRow, staged: LineStage | undefined, clock: () => number | undefined, live?: CastPerson) {
+  fetchCurves();
   const id = castId(line.speaker);
-  const person = line.channel ? undefined : onStage().find(p => p.id === id);
+  const person = line.channel ? undefined : live ?? onStage().find(p => p.id === id);
   if (!person) return () => {};
+  person.perform ??= performer(person);
   if (staged?.mood) person.mood = staged.mood;
   if (speaker !== person) previous = speaker;
   speaker = person;

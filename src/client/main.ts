@@ -1,3 +1,4 @@
+import {speak as performLine} from "../story/performance";
 import {localizeMarkup,setUiText,uiText} from "./ui-text";
 import {playGallery} from "./story-gallery";
 import {raidRecovery,RaidStage} from "../campaign/raid-checkpoint";
@@ -333,15 +334,19 @@ function beginMissions(resuming=false){
     incoming:(from,to)=>gun?.incoming(from,to),soundEnabled:()=>ambience.enabled,
     endShot:()=>{missionShot=undefined;delete el("hud").dataset.cinematic;controller.setActive(!phone.open);},
     shotWaiting:()=>!!missionShot?.waiting,
+    get swim(){return controller.swim;},
+    swell:()=>ocean?.waterHeight??0,
+    helm:boat=>controller.helm(boat),
+    surfMeters:(spotted,hull)=>hudView.surf(controller.swim.underwater?controller.swim.breath/12*100:undefined,spotted,hull),
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
     seat:at=>{controller.seat(at);if(gun)gun.lowered=!!at;},
     hideTraffic:hide=>{traffic.group.visible=!hide;},
     shot:(from,to,seconds,asset,sceneryOnly)=>{phone.close();missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:(!!asset||!sceneryOnly)&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
     story:(from,through,done,flags)=>playStory(from,through,done,flags),
-    sayLine:id=>sayStoryLine(id),
+    sayLine:sayStoryLine,
     car(){
       const s=controller.state,car=fleet?.current.car;
-      if(s.mode!=="drive"||!car||fleet?.current.personal)return;
+      if(controller.boat||s.mode!=="drive"||!car||fleet?.current.personal)return;
       return {x:car.pos.x,y:car.pos.y-.5,z:car.pos.z,yaw:car.yaw,speed:car.vLong,model:car.spec.id};
     },
     spawnCar(model,at,paint,worn){
@@ -841,9 +846,13 @@ function frame(time: number) {
   const state=controller.state, onFoot=state.mode==="foot", down=(heat?.health ?? 100)<=0;
   if(godMode&&gun)for(const a of arms)if(a.weapon&&a.magazine&&(gun.weapons().find(w=>w.id===a.id)?.reserve??0)<a.magazine)gun.buyAmmo(a.weapon,3); // god mode: never dry
   fpPhone?.update(dt);gun?.fists.bandage(onFoot&&!missionShot&&!gun.held&&!!save.campaign?.flags.ridgeBandage);
-  gun?.update(dt,onFoot && !down && !story?.quiet && !missionShot && !missions?.sightseeing && !hudView.busy && !venues?.busy && !carShop.busy);
+  const swim=controller.swim;
+  if(swim.underwater&&swim.breath===0&&!missionShot&&!story?.quiet)heat?.hurt(dt*12);
+  if(save.campaign?.track!=="gang"||(save.campaign.steps.gang??0)<10||(save.campaign.steps.gang??0)>14)
+    hudView.surf(swim.underwater?swim.breath/12*100:undefined);
+  gun?.update(dt,onFoot && !swim.underwater && (!swim.swimming||(gun&&arms[gun.held].weapon==="sidearm")) && !down && !story?.quiet && !missionShot && !missions?.sightseeing && !hudView.busy && !venues?.busy && !carShop.busy);
   if(player){
-    const drive=!onFoot && cityCar;
+    const drive=!onFoot && !controller.boat && cityCar;
     player.root.visible=!story?.quiet;
     player.forced=!!(drive && fleet?.current.personal && openingRun?.opening==="crash");
     player.hideBody=onFoot && !down;
@@ -856,6 +865,9 @@ function frame(time: number) {
       if(player.motorcycleClip)player.root.position.set(c.pos.x,c.pos.y-.5+.026,c.pos.z);
       else player.root.position.set(seat.x,seat.y,seat.z).applyQuaternion(player.root.quaternion).add(c.pos);
       player.root.rotateY(Math.PI);
+    }else if(controller.boat){
+      const {x,y,z,yaw}=controller.boat;
+      player.root.position.set(x,y+.65,z);player.root.rotation.set(0,Math.PI-yaw,0);
     }else{
       player.root.position.set(state.x,groundHeightAt(state.x,state.z,camera.position.y),state.z);
       player.root.rotation.set(0,Math.PI-state.heading,0);
@@ -892,8 +904,8 @@ function frame(time: number) {
     fleet?.update(x,z);traffic.update(dt,focus,roadUsers,camera);
     if(missions&&save.campaign)pillion?.update(save.campaign,fleet?.bike,!onFoot&&!!fleet?.current.personal,groundHeightAt);
     const inCar=controller.state.mode==="drive";
-    const chest=inCar?{x,y:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
-    if(!story?.quiet&&!missions?.ridingCableLine&&!missions?.filming)heat?.update(dt,chest,speed,inCar,inCar&&(!!fleet?.current.skin&&!fleet.current.personal));
+    const chest=inCar?{x,y:controller.boat?controller.boat.y+1:groundHeightAt(x,z)+1,z}:{x,y:camera.position.y-.3,z},speed=dt?Math.hypot(x-lastX,z-lastZ)/dt:0;
+    if(!story?.quiet&&!missions?.ridingCableLine&&!missions?.filming)heat?.update(dt,chest,speed,inCar,inCar&&!controller.boat&&(!!fleet?.current.skin&&!fleet.current.personal));
     if(heat&&chopper&&!story?.quiet&&!missions?.ridingCableLine){
       chopper.update(dt,chest,heat.stars,speed,inCar,lighting.clock.night);
       if(chopper.spotted)heat.spot();
@@ -911,7 +923,7 @@ function frame(time: number) {
   {const p=camera.position,floor=region.grade.bore(p.x,p.z,.5),indoors=floor!==undefined&&p.y<floor+BORE||!!venues?.rooms.inside(p.x,p.z);
    indoorExposure+=(+indoors-indoorExposure)*Math.min(1,dt);
    renderer.toneMappingExposure=lighting.clock.exposure+(1.03-lighting.clock.exposure)*indoorExposure;}
-  if(cityCar){cityCar.view.night=lighting.clock.night;cityCar.audio.running=controller.state.mode==="drive"||story?.focus?1:0;cityCar.audio.muted=!ambience.enabled;cityCar.audio.duck=talking;}
+  if(cityCar){cityCar.view.night=lighting.clock.night;cityCar.audio.running=controller.state.mode==="drive"&&!controller.boat||story?.focus?1:0;cityCar.audio.muted=!ambience.enabled;cityCar.audio.duck=talking;}
   // A story ride plays the race car's engine voice from the story car's speed.
   if(cityCar&&story?.focus)cityCar.audio.update(rideSound(story.focus.speedKmh/3.6,dt));
   citySound.muted=!ambience.enabled||map.open;
@@ -926,7 +938,7 @@ function frame(time: number) {
   worldTime+=dt;aqueduct.update(worldTime);harbour.update(worldTime,x,z);
   lighting.follow(camera,time);
   canvas.dataset.ocean=ocean.update(dt,camera);
-  soundscape.update(dt,camera,ocean.coast,ocean.waterHeight,district==="copa",district==="marina",ambience.enabled,lighting.clock.hour);
+  soundscape.update(dt,camera,ocean.coast,ocean.waterHeight,district==="copa",district==="marina",ambience.enabled,lighting.clock.hour,controller.boat);
   castRenderer.update(dt,camera,!!story?.quiet || !!missionShot);
   updateShotCover();
   injuries?.update(dt);
@@ -1049,7 +1061,7 @@ map.addEventListener("close",() => { controller.setActive(!flight&&!story?.watch
 map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
 arrive.onclick = () => { if(missions){resume();return;}travel(selected); resume(); };
-el("restart").onclick = () => { if(missions){resume();relocate(save.campaign?.lastPlace??dawn,save.campaign?.lastPlace?.yaw);return;}restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
+el("restart").onclick = () => { if(missions){resume();if(missions.restartGangBoat())return;relocate(save.campaign?.lastPlace??dawn,save.campaign?.lastPlace?.yaw);return;}restartStreet(); travel(raceAt(arrival)||stopDistrict(arrival)===district?arrival:district); startedAt=performance.now(); resume(); };
 el("water").setAttribute("aria-pressed",String(advancedWater));setUiText(el("water"), advancedWater?"Advanced water on":"Advanced water off");
 el("water").onclick=()=>setAdvancedWater(!advancedWater);
 // Chaos mode applies at once: the clock starts from the moment it is switched on.
@@ -1084,6 +1096,7 @@ el("sound").onclick = () => {
 };
 function travelTarget(){
   if(!travelAssist||!missions||!save.campaign||save.campaign.ending||save.campaign.flags.ridgeCaptured)return;
+  if(save.campaign.track==="gang"&&save.campaign.steps.gang>=10&&save.campaign.steps.gang<=14)return;
   const delivery=deliveries?.current;
   const action=missions.objective();
   const at=delivery?.target??action?.at;
@@ -1255,14 +1268,22 @@ function playStory(from:string,through:string,done:()=>void,flags?:Record<string
 const storyLines=new Map(acts.flatMap(act=>act.scenes.flatMap(scene=>scene.rows.flatMap(row=>row.kind==="line"?[[row.id,row] as [string,LineRow]]:[]))));
 let storyLineShown=0;
 /** One screenplay line, by id: its recorded clip through the story voice, and its subtitle on the HUD. */
-function sayStoryLine(id:string){
+let stopLiveFace:(()=>void)|undefined;
+function sayStoryLine(id:string,person?:CastPerson){
   const row=storyLines.get(id);
   if(!row)return 0;
   const shown=++storyLineShown,who=row.speaker.charAt(0)+row.speaker.slice(1).toLowerCase();
   dressCaption(el("subtitles"),who);
   hudSubtitles.show(row.text,()=>(row.channel?"["+subtitleChannel(row.channel)+"] ":"")+row.speaker+" · "+subtitleText(row.text));
   const ms=dialogueVoice.say(id),seconds=ms/1000||Math.max(1.6,.5+.32*row.text.split(/\s+/).length);
-  setTimeout(()=>{if(shown===storyLineShown&&hudSubtitles.isShowing(row.text)){dressCaption(el("subtitles"));hudSubtitles.show("",()=>"");}},seconds*1000+400);
+  stopLiveFace?.();
+  const finishFace=person?performLine(row,undefined,()=>dialogueVoice.time(),person):undefined;
+  stopLiveFace=finishFace;
+  setTimeout(()=>{
+    if(shown!==storyLineShown)return;
+    finishFace?.();stopLiveFace=undefined;
+    if(hudSubtitles.isShowing(row.text)){dressCaption(el("subtitles"));hudSubtitles.show("",()=>"");}
+  },seconds*1000+400);
   return seconds;
 }
 /** What the story may do to the game. The story owns nothing else. */
@@ -1389,7 +1410,7 @@ async function boot() {
     if(missions?.rivalBlast(at))return;
     const killed=injuries?.blast(at,(p,here,down)=>missions?.castHit(p,here,down));
     drive.life.boom(at);citySound.boom(at);roadPanic(at,70,12);return killed;
-  },solid:carBlocked,wallSpan:(ax,az,bx,bz)=>venues?.rooms.wallSpan(ax,az,bx,bz),magnify:value=>controller?.magnify(value),ground:groundHeight,
+  },canFire:id=>!controller.swim.underwater&&(!controller.swim.swimming||id==="sidearm"),solid:carBlocked,wallSpan:(ax,az,bx,bz)=>venues?.rooms.wallSpan(ax,az,bx,bz),magnify:value=>controller?.magnify(value),ground:groundHeight,
     mayhem:(n,who)=>{if(!rivalMission(save.campaign))heat?.report(n,who);},muted:()=>!ambience.enabled,
     roundImpact:at=>missions?.roundImpact(at),castHit:(p,at,killed)=>missions?.castHit(p,at,killed),
     air:chopper,fired:at=>{

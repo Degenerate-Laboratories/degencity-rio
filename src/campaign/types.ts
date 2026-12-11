@@ -43,6 +43,10 @@ export interface CampaignContext {
   readonly filmHour?:number;
   player: { x:number; z:number; mode:"foot"|"drive"; heading:number; speedKmh:number };
   scene: Scene;
+  readonly swim?:{swimming:boolean;underwater:boolean;breath:number};
+  swell?():number;
+  helm?(boat?:{pose:import("../world/boat-motion").BoatPose;drive(input:import("../world/boat-motion").BoatInput,dt:number):void}):void;
+  surfMeters?(spotted?:number,hull?:number):void;
   ground(x:number,z:number):number;
   staticBox?(centre:{x:number;y:number;z:number},size:{x:number;y:number;z:number}): (()=>void)|undefined;
   cash():number;
@@ -102,7 +106,7 @@ export interface CampaignContext {
   /** Plays screenplay scenes `from` through `through` mid-campaign (the story bridge, main.ts), then calls done. */
   story?(from:string,through:string,done:()=>void,flags?:Record<string,string>):void;
   /** Says one screenplay line by id: its recorded clip and its subtitle. Returns its seconds, 0 when unknown. */
-  sayLine?(id:string):number;
+  sayLine?(id:string,person?:import("../client/cast-person").CastPerson):number;
   /** The car Léo is in, or undefined on foot. */
   car?():{x:number;y:number;z:number;yaw:number;speed:number;model:string}|undefined;
   /** A fresh car of `model` at a pose, with Léo at the wheel. `worn` gives it an ordinary commuter's tune. */

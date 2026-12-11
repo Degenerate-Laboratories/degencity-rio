@@ -2,14 +2,13 @@
 // 5.01–5.02, through the story bridge), the drive with Thaís and Bruna to the Tabajaras (gang-drive.ts), and the walk
 // up to Casa do Neblina for the vouch (5.03). S3 adds G4, the bucket (gang-bucket.ts).
 // state.steps.gang: 0 go to Pluma Dourada · 1 the club scene · 2 the drive · 3 the climb past the boca ·
-// 4 walk the girls to the Casa · 5 vouched, stay close till 15:00 · 6–9 G4, the bucket (gang-bucket.ts) · 10–14 kept
-// for G5 (the boat) · 15–20 G6, the paredão, the baile and the batismo (gang-baile.ts). Until G5 is built, the end of
-// G4 goes on to the paredão at sundown, so a regular campaign plays straight into G6.
+// 4 walk the girls to the Casa · 5 stay close · 6–9 G4 · 10–14 G5 (gang-boat.ts) · 15–20 G6.
 import {CastPerson} from "../client/cast-person";
 import {logDecision} from "./save";
 import {buildBoca,buildCasa,buildQuadra,casaRoofY,disposeSet,type GangSet} from "./gang-compound";
 import {buildJurandir,buildLookout,buildParty,buildRehearsal,buildStash} from "./gang-wings";
-import {CLOCK,G6,createGangBaile} from "./gang-baile";
+import {G6,createGangBaile} from "./gang-baile";
+import {G5,createGangBoat} from "./gang-boat";
 import {G4,createGangBucket} from "./gang-bucket";
 import {wounds} from "./gang-wounds";
 import {gangDrive,drivePoints} from "./gang-drive";
@@ -18,7 +17,7 @@ import type {CampaignContext,MissionAction,MissionRoute,Place} from "./types";
 
 export {gangLead};
 export const gangStepNames=["gang","gang:club","gang:drive","gang:boca","gang:vouch","gang:close",
-  "gang:bucket","gang:bucket","gang:bucket","gang:rat",...Array<string>(5).fill("gang:rat"),"gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital"];
+  "gang:bucket","gang:bucket","gang:bucket","gang:rat","gang:boat","gang:boat","gang:boat","gang:escape","gang:escape","gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital"];
 const n=(c:CampaignContext)=>c.state.steps.gang??0;
 /** How far up the stair line ahead of Léo Thaís and Bruna keep: far enough that a switchback does not fold them into his view. */
 const WALK_AHEAD=[5,7.5];
@@ -48,6 +47,7 @@ export function createGangRoute(){
   const sets=new Map<string,{set:GangSet;variant:string}>();
   const baile=createGangBaile((c,from,through,done)=>play(c,from,through,done));
   const bucket=createGangBucket(play);
+  const boat=createGangBoat();
   let walkers:{p:CastPerson;ahead:number;s:number}[]=[];
   const getDrive=(c:CampaignContext)=>drive??=gangDrive(c,{
     failed(why){
@@ -107,14 +107,8 @@ export function createGangRoute(){
       },12,true);
       case 4:return at(4,casaGate,"Walk Thaís and Bruna up to Casa do Neblina",vouch,3);
       case G4.wait:case G4.scene:case G4.window:case G4.branch:return bucket.objective(c);
-      // G5 (the boat to the rat's beach) is the next slice: until it is built, the end of the bucket goes on to the
-      // paredão at sundown.
-      case G4.done:return at(G4.done,casaGate,"Meet at the back gate · on to the paredão",c=>{
-        c.state.steps.gang=G6.golden;c.state.minutes=Math.max(c.state.minutes,CLOCK.golden-10);
-        (c.state.notes??={})["Neblina"]="The paredão goes up on the party laje at sundown. Then the baile on the quadra.";
-        logDecision(c.state,"gang:close","Stand-in: G5 not built, on to G6");
-        c.notice("Sundown on the Tabajaras · the paredão is going up on the party laje");
-      },4);
+      case G4.done:return at(G4.done,casaGate,"Meet at the back gate · the boat to Sorriso",boat.start,4);
+      case G5.ride:case G5.surf:case G5.return:case G5.escape:case G5.tarp:return boat.objective(c);
       default:return baile.objective(c);
     }
   }
@@ -181,10 +175,11 @@ export function createGangRoute(){
       // The compound stands for everyone: it is part of the Tabajaras whatever the lead.
       stream(c);
       wounds.shoulder=c.state.track==="gang"&&!!c.state.flags.gangShoulder;wounds.sling=c.state.track==="gang"&&!!c.state.flags.gangSling;
-      if(!gangActive(c.state)){if(drive){drive.dispose();drive=undefined;}for(const w of walkers.splice(0))w.p.dispose();baile.update(c,dt);return;}
+      if(!gangActive(c.state)){if(drive){drive.dispose();drive=undefined;}for(const w of walkers.splice(0))w.p.dispose();baile.update(c,dt);boat.dispose();return;}
       const step=n(c);
       if(playing)return;
       if(step>=G4.wait)bucket.update(c,dt);
+      boat.update(c,dt);
       if(step>=G6.golden){baile.update(c,dt);return;}
       // A reload mid-scene opens the club again.
       if(step===1){c.state.steps.gang=0;c.save();return;}
@@ -205,8 +200,12 @@ export function createGangRoute(){
       if(n(c)===3&&c.player.mode==="foot"&&gap(c.player,quadraGate)<60){arrive(c);return true;}
       return drive.skip();
     },
-    castHit(c:CampaignContext,person:CastPerson){if(gangActive(c.state))bucket.castHit(c,person);},
-    fired(c:CampaignContext){if(gangActive(c.state))bucket.fired(c);},
+    castHit(c:CampaignContext,person:CastPerson,killed:boolean){
+      if(gangActive(c.state)){bucket.castHit(c,person);boat.hit(c,person,killed);}
+    },
+    restart(c:CampaignContext){return gangActive(c.state)&&boat.restart(c);},
+    down(c:CampaignContext){return gangActive(c.state)&&boat.down(c);},
+    fired(c:CampaignContext){if(gangActive(c.state)){bucket.fired(c);boat.fired(c);}},
     assist(c:CampaignContext){
       const step=n(c);
       if(!gangActive(c.state))return false;
@@ -216,7 +215,7 @@ export function createGangRoute(){
     },
     inspect:()=>({drive:drive?{chasers:drive.chasers,carHealth:drive.gangCarHealth,girls:drive.girls.map(p=>p.pose),hit:drive.hitChaser}:undefined,
       walkers:walkers.map(w=>({x:w.p.root.position.x,z:w.p.root.position.z,pose:w.p.pose})),playing,sets:[...sets.entries()].map(([k,e])=>e.variant?k+":"+e.variant:k),
-      ...baile.inspect(),...bucket.inspect(),wounds:{...wounds},
+      ...baile.inspect(),...bucket.inspect(),...boat.inspect(),wounds:{...wounds},
       points:drivePoints}),
     roadUsers(out:{x:number;y:number;z:number}[]){drive?.roadUsers(out);},
     blocks(x:number,z:number,r:number,y?:number){
@@ -230,6 +229,6 @@ export function createGangRoute(){
       if(!nearCompound(x,z))return;
       for(const {set} of sets.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}
     },
-    dispose(){drive?.dispose();drive=undefined;baile.dispose();bucket.dispose();for(const w of walkers.splice(0))w.p.dispose();for(const {set} of sets.values())disposeSet(set);sets.clear();},
-  } satisfies MissionRoute&{skipDrive(c:CampaignContext):boolean;assist(c:CampaignContext):boolean;inspect():unknown;castHit(c:CampaignContext,person:CastPerson):void};
+    dispose(){drive?.dispose();drive=undefined;baile.dispose();bucket.dispose();boat.dispose();for(const w of walkers.splice(0))w.p.dispose();for(const {set} of sets.values())disposeSet(set);sets.clear();},
+  } satisfies MissionRoute&{restart(c:CampaignContext):boolean;down(c:CampaignContext):boolean;skipDrive(c:CampaignContext):boolean;assist(c:CampaignContext):boolean;inspect():unknown;castHit(c:CampaignContext,person:CastPerson,killed:boolean):void};
 }

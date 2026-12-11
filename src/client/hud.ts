@@ -41,6 +41,15 @@ const svg = (id: string) => `<svg viewBox="0 0 48 36" aria-hidden="true">${icons
 export function createHud(hooks: HudHooks) {
   const stars = $("heat"), health = $("health"), weapon = $("weapon"), speedo = $("speedo"), toasts = $("toasts"), hurt = $("hurt"), clock = $("clock"), money = $("cash");
   const wheel = $("wheel");
+  const surf=document.createElement("div");
+  surf.id="surf-meters";surf.hidden=true;
+  Object.assign(surf.style,{position:"absolute",left:"50%",bottom:"19%",transform:"translateX(-50%)",background:"#101827dc",color:"white",padding:".55em .9em",borderRadius:".4em",pointerEvents:"none"});
+  const meters=["Breath","Spotted","Hull"].map(label=>{
+    const row=document.createElement("label"),bar=document.createElement("progress"),caption=document.createElement("span");
+    setUiText(caption,label);row.append(caption," ",bar);bar.max=100;surf.append(row);
+    return {row,bar};
+  });
+  $("hud").append(surf);
   stars.innerHTML = "<i></i>".repeat(5);
   let wheelOpen = false, wheelX = 0, wheelY = 0, pick = -1, shownWeapon = "", lastHealth = 100;
 
@@ -129,6 +138,11 @@ export function createHud(hooks: HudHooks) {
 
   return {
     toast,
+    surf(breath?:number,spotted?:number,hull?:number){
+      const values=[breath,spotted,hull];
+      surf.hidden=values.every(value=>value===undefined);
+      meters.forEach(({row,bar},i)=>{row.hidden=values[i]===undefined;row.style.display=row.hidden?"none":"block";bar.value=values[i]??0;});
+    },
     /** Time slows while the wheel is open. */
     get slow() { return wheelOpen ? 0.25 : 1; },
     get inCall() { return hooks.phone.inCall; },

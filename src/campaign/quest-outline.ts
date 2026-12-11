@@ -11,9 +11,9 @@ export const policeStages=["police","police:search","police:cell","police:deal",
 export const rivalStages=["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:decision"];
 export const moneyStages=["dispatch","money:delivery","money:collector","money:envelope","money:pickup","money:gold"];
 /** The gang lead, by state.steps.gang (campaign/gang.ts). The club scene (1) shows as the club; 6–9 are G4, the bucket
- *  (campaign/gang-bucket.ts); 10–14 are kept for G5; 15–20 are G6 (campaign/gang-baile.ts). */
+ *  (campaign/gang-bucket.ts); 10–14 are G5 (campaign/gang-boat.ts); 15–20 are G6 (campaign/gang-baile.ts). */
 export const gangStages=["gang","gang","gang:drive","gang:climb","gang:vouch","gang:close",
-  "gang:bucket","gang:bucket","gang:bucket","gang:rat",...Array<string>(5).fill("gang:rat"),"gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital"];
+  "gang:bucket","gang:bucket","gang:bucket","gang:rat","gang:boat","gang:boat","gang:boat","gang:escape","gang:escape","gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital"];
 export const endingNames:Record<Ending,string>={
   deadline:"Time runs out",ransom:"The ransom",police:"The police","rival-spare":"The long table","rival-kill":"The chair",
 };
@@ -66,6 +66,8 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["gang:close","Stay close","Neblina's table at 15:00, or hold F at the Casa's back gate to go up now."],
     ["gang:bucket","The bucket","Phones in the bucket at Neblina's table. Fabinho gets up for the bathroom. Stand, shoot or sit still."],
     ["gang:rat","Revenge on the rat","Sorriso brought the cop in. He is on the sand at Arpoador with girls, and two cops watch the road: it's the boat."],
+    ["gang:boat","Sorriso at Posto 5","Ride with Peixe, dive past the breakers and wait for Bruna."],
+    ["gang:escape","The blue boats","Lose the patrols at the Posto 6 fishing colony."],
     ["gang:baile","The paredão at sundown","Up the beco to the party laje: the paredão goes up in the last light, then the MC at the boca."],
     ["gang:party","The baile on the quadra","Walk the court, buy a skewer, find Bruna; or hold F at Neide's kiosk to skip to dawn."],
     ["gang:batismo","Batismo","Twenty seconds of fists at dawn. A gun out starts the count again."],

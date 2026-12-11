@@ -78,7 +78,7 @@ export function startCampaign(h:Hooks) {
   const scenePending=()=>holding||talking>0||queued.length>0||phoneLines.length>0;
   const ctx:CampaignContext={
     get scenePending(){return scenePending();},
-    ...h,get filmHour(){return worldFilm?.hour;},get player(){return h.player;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
+    ...h,get filmHour(){return worldFilm?.hour;},get player(){return h.player;},get swim(){return h.swim;},get state(){return state();},save:h.write,say,compoundDog:compound.dogStatus,
     offerCall(id,who,subject,...lines){
       const key="mission:"+id;
       (state().messages??={})[key]={who,subject,lines};calls.schedule(key);
@@ -532,12 +532,14 @@ export function startCampaign(h:Hooks) {
     roundImpact(at:Point3){rival.round(at);},
     rivalBlast(at:Point3){return rival.blast(ctx,at);},
     castHit(person:CastPerson,at:Point3,killed:boolean){
-      if(state().track==="gang"&&!closeClip)gang.castHit(ctx,person);
+      if(state().track==="gang"&&!closeClip)gang.castHit(ctx,person,killed);
       if(!rivalMission(state())||closeClip)return;
       rival.castHit(person);compound.castHit(person,at,killed);
       if(killed&&person.kind==="resident")residentDown(ctx,at);
     },
+    restartGangBoat(){return gang.restart(ctx);},
     rivalDown(){
+      if(gang.down(ctx))return true;
       if(!rivalMission(state()))return false;
       if(!state().steps.rivalRetry){state().steps.rivalRetry=1;h.write();}
       return rivalRetry();

@@ -8,8 +8,7 @@
 //   Miss: nothing. Neblina is hit in the arm (a sling to the end), Tiziu kills Fabinho, no ally.
 //   Wrong man: Léo hits anyone else. Tiziu puts him down and the window starts again.
 // Every branch plays the table after (5.05) and the close (5.06): Ferraz on Fabinho's phone, Sorriso the rat, the
-// beach. Neblina then goes out the back way, down the beco. G5 (the boat) comes next; until it is built the route
-// goes on to the paredão at sundown.
+// beach. Neblina then goes out the back way, down the beco. G5 (the boat) comes next.
 // Steps (state.steps.gang): 5 stay close · 6 the set-up scene · 7 the live window · 8 the table after · 9 done.
 // state.steps.gangBucket: 1 kill, 2 early, 3 bullet, 4 miss.
 import * as T from "three/webgpu";
@@ -166,7 +165,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
   }
   function done(c:CampaignContext){
     c.state.steps.gang=G4.done;c.clearHeat?.();
-    (c.state.notes??={})["Neblina"]="Sorriso sold Neblina to Ferraz and brought Fabinho in. He has asked Bruna to the beach at Arpoador. Two cops watch the road, so it's the boat.";
+    (c.state.notes??={})["Neblina"]="Sorriso sold Neblina to Ferraz and brought Fabinho in. He has asked Bruna to the beach at Posto 5. Two cops watch the road, so it's the boat.";
     if(c.state.flags.gangAlly)c.arm?.();
     // The story put the gun away; Léo walks off the laje with it in hand ("Keep his").
     if(c.armory?.owns("sidearm"))c.armory.draw?.("sidearm");
