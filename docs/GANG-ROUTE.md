@@ -2,8 +2,11 @@
 
 **Status: draft for owner review, 2026-12-10.** Nothing here is built. This sheet answers the owner's feedback of 2026-12-10. That feedback asked for three things: the Aurélio questline becomes the legitimate "earn it" route, Nando pushes Léo toward it, and a real gang questline is added. Three writing drafts and three judges fed this sheet. Every line the judges flagged as cringe has been cut or rewritten. The research brief, with file references, is in the session scratchpad and is not shipped.
 
+**Revised later on 2026-12-10.** The owner's next note was that Bar do Aurélio is now the legit "raise the money" route, that the two routes must not share places, and that the gang needs a compound in Tijuca with real favela bars there, starting with concept art rather than models. The crew therefore moves to **Morro do Borel, Tijuca** (§3), and every Cabritos and Tabajaras beat is gone from the gang route. The map question is in §4, and the concept-art place list is in §11. Three private reference photos set the mood: a paredão being built on a laje at golden hour, dancers rehearsing on a laje, and a night baile on a favela court. They are used for mood and composition only, and no real person in them is reproduced.
+
 Rules this sheet follows:
-- All crews, people and police marks are fictional. Every street, beach and hill is real and on the map.
+- All crews, people and police marks are fictional. Every street, beach and hill is real. Tijuca is real but sits outside the playable square (§4).
+- **The two routes never share a place or a person.** After the breakfast pick, the gang route never enters Morro dos Cabritos, the Ladeira dos Tabajaras or Bar do Aurélio, and never meets Aurélio, Valmir, Duda or any of Aurélio's crew. Those belong to the legit route (§8). The routes even use different tunnels: Aurélio's ambush is at Túnel Velho, and the gang drives Túnel Rebouças.
 - Alto da Coruja geometry stays as it is, and `tools/world/prepare-babilonia.py` is not run.
 - Sexual content is suggestive at most. The club scene is the end of a samba show, with no poles.
 
@@ -15,7 +18,7 @@ At breakfast Léo still picks one of three leads. What changes is what the leads
 |---|---|---|---|---|
 | Go to the police | Ferraz, Bastos | `police` | Unchanged | The Yacht |
 | **Work for Seu Aurélio** | Aurélio, then Duda | `money` (Aurélio's errands merge into it) | Honest, paid work. Nando's choice. | Fetch: Léo pays the ransom |
-| **Find Neblina** | Neblina and Os Marimbondos | `rival` (re-pointed) | Take Babilônia with killers. Nando's nightmare. | A spare or kill standoff, then "Dia cinco" or "A cadeira" (§7) |
+| **Find Neblina** | Neblina and Os Marimbondos | `rival` (re-pointed) | Take Babilônia with killers. Nando's nightmare. | A spare or kill standoff, then "Dia cinco" or "A cadeira" (§9) |
 
 This mapping adds no fourth `Track` (src/campaign/types.ts:10). The gang inherits everything the `rival` track already owns: the climb, the compound, the kennel, the standoff, the ending films and the clock-stop flag (play.ts:453). Aurélio's errands join Duda's R$ 25,000 runs, which fixes the pay gap. His current errands pay only about R$ 5,000.
 
@@ -24,8 +27,8 @@ These lines replace copa-opening.ts:39 ("So. The police, the crew who hate Tomé
 
 | # | Speaker | PT-BR | EN subtitle |
 |---|---|---|---|
-| 1 | Nando | Uma coisa antes. Vão te falar do Neblina, lá do Cabritos. | One thing first. People are going to tell you about Neblina. Up on Cabritos. |
-| 2 | Nando | Não vai. Lembra do Juninho do lava-jato? Acharam ele numa caçamba na Euclides da Rocha. Por um celular. | Don't. Remember Juninho from the car wash? They found him in a skip on Euclides da Rocha. Over a phone. |
+| 1 | Nando | Uma coisa antes. Vão te falar do Neblina, lá do Borel. | One thing first. People are going to tell you about Neblina. Up on the Borel, in Tijuca. |
+| 2 | Nando | Não vai. Lembra do Juninho do lava-jato? Acharam ele numa caçamba na São Miguel. Por um celular. | Don't. Remember Juninho from the car wash? They found him in a skip on Rua São Miguel. Over a phone. |
 | 3 | Léo | O Tomé também mata, Nando. | Tomé kills people too, Nando. |
 | 4 | Nando | E tu chorou três dias quando o Farofa comeu chumbinho. Tu não é bandido, Léo. | And you cried for three days when Farofa ate rat poison. You're not a bandido, Léo. |
 | 5 | Nando | O Seu Aurélio é gente boa. Puxou doze anos, saiu, abriu o bar, comprou um reboque. Tem serviço e paga na mão. | Seu Aurélio's a good man. Did twelve years, came out, opened the bar, bought a tow truck. He's got work and he pays cash. |
@@ -42,7 +45,7 @@ New menu wording for play.ts:34-37:
 
 ## 2. Logline and arc
 
-**Logline.** Léo has R$ 40, a dog to get back and a woman who opened the door. At the end of a samba night he walks into Pluma Dourada and asks the one man on Cabritos who wants Tomé's hill. Neblina doesn't lend money. He lends a crew, but only after Léo has driven for it, shot for it and bled for it.
+**Logline.** Léo has R$ 40, a dog to get back and a woman who opened the door. At the end of a samba night he walks into Pluma Dourada and asks the one man who wants Tomé's hill. Neblina runs Morro do Borel in Tijuca, on the far side of the Rebouças tunnel, and wants a hill that sells to Copacabana. Neblina doesn't lend money. He lends a crew, but only after Léo has driven for it, shot for it and bled for it.
 
 **Arc.** At breakfast Léo is "o da Luana", Luana's guy, the man the whole morro pities. The crew never calls him Léo. To them he is **"Santa Marta"**, after his hill, until Biel calls him *cria* (one of ours) at the hospital kerb. Every mission wins him something and costs him something:
 
@@ -51,32 +54,89 @@ New menu wording for play.ts:34-37:
 | G2 The drive | The girls vouch for him | Tiziu asks how the Corujas knew which car. Léo is now the suspect |
 | G4 The bucket | Neblina's life and an ally (if he reads it) | The cop was brought in by Sorriso, Neblina's oldest friend, and the raid is still coming |
 | G5 Arpoador | Sorriso is dead | The boatman jumps overboard, and Léo has to drive a boat he can't drive |
-| G6 Batismo | He's in | The watch "runs over", and he wakes up hours later in Leme |
-| G8 The convoy | The convoy reaches the gate | Kauã's radio goes dead mid-sentence on Cabritos |
+| G6 Batismo | He's in, at dawn on the court after the baile | The watch "runs over", and he wakes up hours later in Leme |
+| G8 The convoy | The convoy reaches the gate | Kauã's radio goes dead mid-sentence on the Borel |
 
 Nobody in the script explains what Léo is becoming. Nando says it once, at breakfast, and Léo doesn't listen.
 
-## 3. Cast
+## 3. Tijuca: Morro do Borel
 
-**The crew: Os Marimbondos ("the wasps"), Morro dos Cabritos.** The crew mark is a small black wasp tattoo on the back of the right hand. In a fight every member ties a white cloth round the left upper arm, which reads clearly against the Corujas' yellow. Red, green and yellow are not used for crew marks because real factions use them. The Corujas stay the only enemy crew; no second rival gang is added.
+### The ground
+Tijuca is the Zona Norte valley on the far side of the Tijuca massif from Copacabana. Positions below come from the Geofabrik Sudeste extract of 2026-11-08 (OpenStreetMap), rounded:
 
-**Base: Casa do Neblina, at the far end of upper Morro dos Cabritos**, toward Rua Euclides da Rocha.
-- It sits inside the built Tabajaras fill (Cabritos box x −1600..−1420, z 5180..5780). A suggested lot is about (−1520, 5260); check that the road to it is drivable, in a headless run.
-- The house is four storeys of bare brick with a tiled front and a glass balcony bolted on. A fibreglass pool sits on the laje (flat roof) beside the water tanks, under a plastic awning.
-- A concrete football court sits two bends below the house.
-- The drive up passes Aurélio's bar at the top hairpin (−1314, 5160): two ways to live on one hill. This base needs no new world fill.
+| Place | Where | Notes for the route |
+|---|---|---|
+| **Morro do Borel** | 22.937 S 43.254 W | A hillside favela at the Usina end of Tijuca. Rua São Miguel wraps round its foot. One drivable street, Estrada da Independência do Borel, climbs into it from São Miguel beside the municipal school and the health post. The upper end, Chácara do Céu, stops at the forest of the massif. Several concrete courts sit inside it. |
+| Morro da Casa Branca | 22.937 S 43.249 W | Borel's eastern neighbour, up Estrada da Casa Branca, with its own court. |
+| Morro da Formiga | 22.942 S 43.243 W | Off Conde de Bonfim near the Usina. Stairs and becos named after fruit and flowers, with no road up. |
+| Morro do Salgueiro | 22.930 S 43.227 W | Above the Rio Comprido end of Tijuca. Its name also belongs to a famous samba school, so keep it free of a gang. |
+| Morro do Andaraí | 22.934 S 43.259 W | West of Borel across a spur, facing Andaraí and Grajaú. |
+| Morro do Turano | 22.926 S 43.219 W (Pedra do Turano) | Between Tijuca and Rio Comprido, just north of the Rebouças north mouth. The closest of these hills to the playable square (§4). |
+| Morro dos Macacos | 22.912 S 43.252 W | In Vila Isabel, north of Tijuca, so not part of Tijuca. |
+| Praça Saens Peña | 22.925 S 43.233 W | The centre of Tijuca: a tree-lined square, metro entrances, kiosks, shops and bus terminals on Conde de Bonfim. |
+| Rua Conde de Bonfim | From Largo da Segunda-Feira (the end of Rua Haddock Lobo) southwest through Saens Peña to the Usina | Tijuca's spine. At the Usina it becomes the road up to Alto da Boa Vista. |
+| Rua São Miguel | Leaves Conde de Bonfim near the Uruguai metro and climbs southwest round the foot of Borel to the Usina | The street where the police stop. |
+| The Usina | 22.943 S 43.254 W, with a bus terminal at 22.946 S 43.257 W | The extract has no road named "Estrada da Usina". "A Usina" is the bend and terminal at the top of Conde de Bonfim, so use that as the place name. |
+| Túnel Rebouças | About 2.8 km in two bores. Lagoa to Cosme Velho, then Cosme Velho to Rio Comprido | The north mouth comes out at Rio Comprido near Av. Paulo de Frontin. Rua Haddock Lobo and then Conde de Bonfim lead on into Tijuca. |
+| Túnel Santa Bárbara | Laranjeiras to Catumbi, about 1.3 km | The alternative way north. It comes out near the Sambódromo, further from Tijuca. |
+
+### The pick: Morro do Borel
+**Borel, because one drivable street climbs in from Rua São Miguel, so the boca and the police line are the same spot; the forest of the massif closes the top, and is the back door Neblina ("fog") vanishes through; and the top looks down the whole Tijuca valley to Maracanã.** Turano would be cheaper to build (§4), but it reads as Rio Comprido rather than Tijuca. Salgueiro is avoided because of the samba school.
+
+### The compound: Casa do Neblina
+- **Where.** At the top of Estrada da Independência do Borel, the last houses before the trees, at about 22.941 S 43.257 W. It sits on a bend of the road, with the court one bend below.
+- **The house.** Four storeys of bare brick with a tiled front and a bolted-on glass balcony. A steel gate opens onto the road, and a motorbike ramp has been poured over the kerb. The ground floor is the garage and the counting room. A satellite dish and a tangle of gato (pirated) wires hang off the side.
+- **The laje.** The flat roof holds a fibreglass pool under a plastic awning, four blue water tanks on a block plinth, a plastic table, string lights and a churrasqueira (barbecue) built from half an oil drum. Its edge looks straight down onto the court. On baile day the crew builds the paredão there: a wall of black speaker cabinets on the laje edge, facing out over the court. The view runs northeast over the Tijuca rooftops to Maracanã, the Zona Norte haze and the bay. Behind and above the house are the forest and the Sumaré ridge with its antenna masts.
+- **The quadra (court).** A walled concrete football court one bend below the house, with chain-link above the walls, two floodlight poles and a painted end wall. On baile nights it gets triangle bunting, a projector throwing onto the end wall, a DJ booth with a lit LED sign at the side and the paredão firing down from the laje above. The batismo is fought here at dawn, after the baile.
+- **The boca and the line.** The foot of Estrada da Independência do Borel at Rua São Miguel, beside the municipal school. Two plastic chairs, a parasol, a radio on a freezer and a pile of tyres beside a speed bump. The boca is where the drugs are sold and the lookouts sit. This is where the viatura stops in G2. The police line is the speed bump.
+
+### The bars (all fictional)
+| Bar | Where | What it is |
+|---|---|---|
+| **Tem de Tudo da Lurdinha** ("Lurdinha's has everything") | At the boca, on the corner of Rua São Miguel | A birosca: a hole in the wall with a roll-up steel shutter, a chest freezer of beer and Guaraná, loose cigarettes, gas bottles and phone credit. Dona Lurdinha, in her sixties, sells to everyone, including the police at the corner. The lookouts' radio sits on her freezer. Léo's first stop on the hill. |
+| **Bar do Jurandir** | Halfway up, on the bend above the court | The crew's boteco: a tiled counter, a sinuca (snooker) table under a fluorescent tube, plastic tables spilling onto a little laje with a view over Tijuca, and a karaokê machine. It belongs to Seu Jurandir, a retired bus driver. This is where Tiziu drinks and the crew watches football. |
+| **Barraca da Neide** | A tin kiosk at the edge of the court | Opens on baile nights only, selling churrasquinho (meat skewers) on a grill, beer from a cool box and cachaça in plastic cups. Neide, in her forties, is the last one cleaning up when the batismo starts. |
+
+## 4. Map
+
+**Tijuca is outside the playable world.** The 9.3 km square (docs/RIO-MAP.md) has its west edge running from 22.954210 S 43.225029 W (lower left) to 22.896111 S 43.159779 W (upper left). In the game frame (tools/world/rio_frame.py) that edge runs from (−4715, 4315) to (1975, −2120). Tijuca exists only as the backdrop mesh in src/world/regional-landscape.ts ("Tijuca, Guanabara and the Atlantic islands"), whose bounds reach x −12480. Projected distances, measured to the nearest point of the playable boundary (regional.json, which matches the square on this side):
+
+| Place | Game frame (x, z) | Outside the edge by |
+|---|---|---|
+| Rebouças north mouth (Rio Comprido) | (−3123, 2187) | 0.4 km |
+| Rio Comprido | (−3057, 1405) | 0.9 km |
+| Turano | (−4064, 1199) | 1.8 km |
+| Praça Saens Peña | (−5520, 1042) | 2.9 km |
+| Borel boca, Rua São Miguel | (−7614, 2741) | 3.3 km |
+| Casa do Neblina, top of Borel | (−7952, 2830) | 3.6 km |
+
+The Lagoa–Cosme Velho bore of Rebouças lies inside the square. The Cosme Velho–Rio Comprido bore crosses the edge. Neither bore is a tunnel in the game today: the road runs over the open hillside (docs/WORLD-HANDOFF.md, the "Túnel André Rebouças" finding). By road, the G2 drive from Pluma Dourada is about 12 km: about 3 km to the Lagoa mouth, 2.8 km of tunnel, then about 6 km through Rio Comprido, Haddock Lobo, Conde de Bonfim and São Miguel.
+
+| Option | What it takes | Rough size | Risk |
+|---|---|---|---|
+| **(a) Extend the region square west** | Move the west edge out by about 4 km, so the world is about 13.3 × 9.3 km (about 43% more area), then do a full region rebake. That means OSM roads, municipal buildings, DEM, ground, LOD and street decks for Rio Comprido, Tijuca and Andaraí. | The largest. Every world tool reruns, plus new performance budgets. | tools/world/README.md: `compile-region.py` rewrites every block tile and `regional.json`, drops the negative-id survey rows that the Babilônia and Tabajaras fills add, and drops `groundMesh`. The Tabajaras rows can be regenerated (`make prepare-tabajaras`). **The Babilônia rows cannot, because `prepare-babilonia.py` must not be run.** A rebake therefore risks Alto da Coruja, which the gang finale (G8, G9) needs. |
+| **(b) A separate Tijuca detail district, entered through Rebouças** | A self-contained district built the way the six existing districts are: Borel, Rua São Miguel and Conde de Bonfim from the Uruguai metro to Praça Saens Peña, with its own ground, buildings and traffic. Driving into the Cosme Velho mouth of Rebouças loads it, and the car comes out at the Rio Comprido mouth, compressed to the Conde de Bonfim end. A tunnel bore is a natural loading screen. | About 2.5 × 1.2 km: a 1.0 × 1.0 km hill block plus a 1.5 km corridor to Saens Peña. Plus one real tunnel bore. | The main world is not touched. It needs a district-transition system, which the game doesn't have yet, and the compression of Rio Comprido must be accepted. |
+| **(c) Concept and cutscene only for now** | Tijuca appears as concept art, as talking-head scenes on small built sets (the laje, the court, Bar do Jurandir's counter) and as 10 s clips. G2 is played inside the square up to the Rebouças tunnel. The north bore, the police stop at the Borel line and the climb become a clip. | Small: three small sets plus clips. | The chase loses its payoff of crossing the police line under the player's own control. |
+
+**Recommendation: (c) now, with (b) as the build path once the owner approves the route.** The current milestone is Copacabana and Leme only, and the owner asked to start with concept art. (a) is not recommended at any stage, because of the Babilônia survey rows. If (b) turns out too costly, Turano is a 1.8 km fallback hill next to the tunnel. That would mean re-picking the hill, though, and the Tijuca read would be lost.
+
+## 5. Cast
+
+**The crew: Os Marimbondos ("the wasps"), Morro do Borel, Tijuca.** The crew mark is a small black wasp tattoo on the back of the right hand. In a fight every member ties a white cloth round the left upper arm, which reads clearly against the Corujas' yellow. Red, green and yellow are not used for crew marks because real factions use them. The Corujas stay the only enemy crew; no second rival gang is added.
+
+**Base: Casa do Neblina, at the top of Morro do Borel** (§3). The base is outside the playable square, so it needs the map decision in §4.
 
 ### Cast table
 
 | Name | Nickname | Age | Role | Look (short) | Defining line | Placeholder skin until modelled |
 |---|---|---|---|---|---|---|
-| Robson Teixeira | **Neblina** ("fog": never there when the police arrive) | 36 | Boss of Cabritos. Wants Babilônia. | Tall and lean, pale grey eyes, a silver São Jorge medal, a cheap black digital watch he checks constantly | "Do cachorro eu sinto muito." | `davi-19` (or the gym `davi.glb`) |
+| Robson Teixeira | **Neblina** ("fog": never there when the police arrive) | 36 | Boss of the Borel. Wants Babilônia. | Tall and lean, pale grey eyes, a silver São Jorge medal, a cheap black digital watch he checks constantly | "Do cachorro eu sinto muito." | `davi-19` (or the gym `davi.glb`) |
 | Thaís Teixeira | Thaís | 26 | Neblina's sister. Runs the money. Only she calls him Robson. | Slicked low bun, long white nails, chews gum, a tiny wasp behind her ear | "Se arranhar o carro, tu paga. Se me arranhar, ele te mata." | `carol` |
 | Bruna Lopes | **Bruna da Pluma** | 24 | Passista (lead samba dancer) at Pluma Dourada. Fires a revolver from the car. Bait on the beach. | Gold sequin bodysuit under a black satin bomber; her feathered costeiro (backpiece) rides on the back seat | "Na cara não, que ele é bonitinho!" | `bia` outside the club. Inside: `stripper-carnaval` re-dressed and renamed `passista-gold` before any jam build |
 | Anderson Lima | **Tiziu** | 35 | Neblina's right hand. Distrusts Léo. **Becomes the ally** if Léo reads the cop in G4. | Small and wiry, a black compression shirt in 35° heat, a toothpick | "Coturno. Ninguém olhou o pé dele." | `serginho` |
 | Gabriel Souza | **Gordo Biel** | 28 | Door at Pluma, driver, runs the batismo. Calls the pickup gun **a Patroa** ("the Missus"). | Huge, cheerful, a sleeveless grey hoodie | "Foi mal a coronhada. O relógio dele tava adiantado." | `gilvan-30` |
 | Kauã Ribeiro | **Kauã Fogueteiro** | 19 | Lookout and radio voice. Films the batismo. | Bleached buzz cut, bucket hat, a walkie on his waistband | "Tão abrindo a geladeira do Neblina." | `city-motoboy` (radio and phone only, no face rig needed) |
-| Wallace Nunes | **Sorriso** ("smile") | 35 | Manager of the Cabritos sales point and Neblina's childhood friend. **The rat**: he sold Neblina to Ferraz and brought the cop in. | Brand-new, too-white veneers, white polo, white loafers | "Eu não nado, morena. Eu boio." | `faisca` |
+| Wallace Nunes | **Sorriso** ("smile") | 35 | Manager of the Borel boca (sales point) and Neblina's childhood friend. **The rat**: he sold Neblina to Ferraz and brought the cop in. | Brand-new, too-white veneers, white polo, white loafers | "Eu não nado, morena. Eu boio." | `faisca` |
 | Fábio Andrade | **Fabinho** | 27 | Armed guard at the sales point for six months. **An undercover DOPA officer**, Ferraz's man. | Clean-cut and forgettable. **Black polished lace-up boots** on a hill of slides. | "Não bebo em serviço." | `rafa` (shot in profile or from behind, no face rig) |
 | Valdir | **Peixe** | 61 | A fisherman at the Posto 6 fishing colony who takes them out in his boat. | Leathery, a faded fishing cap, rubber boots | "Arranhou." | `gilvan-60` (seen at a distance only) |
 
@@ -84,11 +144,12 @@ Nobody in the script explains what Léo is becoming. Nando says it once, at brea
 - A nurse at Hospital do Leme, heard off-camera only: `joana`.
 - The beach girls with Sorriso: `bikini-arpoador` and `bikini-copacabana`.
 - Crew soldiers: `protester-masked` and `local-flanelinha`, each with the white armband.
+- Borel locals, all new and fictional: Dona Lurdinha (the birosca at the boca), Seu Jurandir (Bar do Jurandir), Neide (the baile kiosk), the DJ and MC at the baile, and four adult dancers who rehearse with Bruna. These are concept art only for now (§11), with placeholder street skins if they are built.
 - **Never use** the `coruja-*` skins (Tomé's men), the `crew-*` skins (Aurélio's people), the `streetwalker-*` skins, or any `stripper-*` id in a shipped build.
 
 **Antagonists already in canon:**
 - **Tomé and Os Corujas** chase the car in G2 and fire the rockets in G8.
-- **Capitão Ferraz** runs Fabinho and buys the raid on Cabritos with Tomé's money. This ties to clue C8, "F. – dia 5" ("F., the 5th").
+- **Capitão Ferraz** runs Fabinho and buys the raid on the Borel with Tomé's money. This ties to clue C8, "F. – dia 5" ("F., the 5th").
 - **Bastos stays clean.**
 
 **Models and cost.** Six new Meshy figures need face rigs: Neblina, Thaís, Bruna, Tiziu, Biel and Sorriso. At about 40 credits each that is **about 240 credits**. Kauã and Fabinho can follow later for another 80 credits, or stay on their placeholders. Nando also needs a face rig, because he now carries an on-camera persuasion beat (today he has only `nando.rioped`). For each sheet, record the tool, prompt, seed, date, outputs and the owner's approval in DEVLOG.md. The owner approves the sheets.
@@ -150,7 +211,7 @@ Create one professional three-view 3D game-character turnaround sheet for DegenC
 ```
 *Voice:* "Brazilian young man from Rio, nineteen, speaking English with a strong carioca accent. Fast, nasal, excitable; voice cracks when he panics; never stops talking on the radio. Studio quality."
 
-## 4. Missions
+## 6. Missions
 
 **Clock** (one game hour is one real minute):
 
@@ -158,15 +219,17 @@ Create one professional three-view 3D game-character turnaround sheet for DegenC
 |---|---|
 | 07:52 Day 1 | Breakfast |
 | ~08:30 | G1, the club, as the night ends |
-| ~09:00 to 12:00 | G2, the drive |
-| 12:00 | G3 |
+| ~09:00 to ~13:00 | G2, the drive. About 12 km, which is about four real minutes of driving inside the square under option (c) |
+| ~13:00 | G3 on the laje, while the dancers rehearse for tonight's baile |
 | 15:00 | G4. Léo can roam, or hold F on Neblina's sofa to skip to it |
-| ~16:30 to 18:00 | G5, golden hour |
-| ~21:00 | G6 |
-| Wake | The later of **batismo + 6 h** and **Day 2 14:00**, capped so that at least one hour is left before 22:00 |
+| ~16:30 to 18:00 | G5, golden hour, at Posto 6 and Arpoador |
+| ~18:30 | Back on the Borel. The paredão goes up on the laje in the last light |
+| ~22:00 to ~05:30 | G6. The baile on the court. Léo can walk it, or hold F at Neide's kiosk to skip to the end. The batismo comes at dawn on Day 2 |
+| Wake | The later of **batismo + 6 h** and **Day 2 14:00**, capped so that at least one hour is left before 22:00. A dawn batismo always wakes at 14:00 |
 | Wake | G7: **Start the raid** stops the main clock. Then G8, G9 and the ending |
 
 Notes on the clock:
+- Trips between Tijuca and Copa outside G2 are cuts, not drives: G4 to G5 (the Borel to Posto 6), G5 back to the Borel, and the drop at Leme after G6. A 12 km drive costs about eight game hours, and a repeat of the tunnel adds nothing.
 - The six-hour knockout matches the jail cost the owner called balanced.
 - The Day 2 floor keeps the deadline real, so the route can't finish on Day 1 as a cheap speedrun.
 - Because the wake time is relative, a player who arrives late never gets a time skip that runs backward.
@@ -193,7 +256,12 @@ Notes on the clock:
   - New: the club re-dress and speaking rigs for Neblina, Thaís, Bruna and Biel.
 
 ### G2 · "Carro errado" (wrong car): the drive · Size L
-- **Where.** From Djalma Ulrich north along Av. Atlântica, inland on Rua Siqueira Campos, then up Ladeira dos Tabajaras to the Casa do Neblina. About 1.6 to 2 km. This route was checked headless on 12-09.
+- **Where.** Copa, then Túnel Rebouças, then Rio Comprido, then the Borel. About 12 km by road.
+  - Inland on Rua Djalma Ulrich and along Barata Ribeiro, through the Corte do Cantagalo to the Lagoa, and round the lake on Av. Epitácio Pessoa into the Lagoa mouth of Túnel Rebouças.
+  - Through both bores (about 2.8 km), out at Rio Comprido, along Rua Haddock Lobo onto Rua Conde de Bonfim, past Praça Saens Peña, and right into Rua São Miguel to the Borel line.
+  - Then up Estrada da Independência do Borel to the Casa do Neblina.
+  - None of this is on Aurélio's hill. The old Siqueira Campos and Tabajaras route is retired, and its 12-09 headless check no longer applies.
+  - Under map option (c) (§4), play ends at the Cosme Velho mouth on the square's edge. The north bore, the police stop and the climb then become one 10 s clip. Under (b), the north bore is the load into the Tijuca district, and the chase is played to the line.
 - **Setup.** Neblina's old white SUV.
   - Thaís sits behind the driver with the bag and a compact pistol, and covers the left side.
   - Bruna sits behind the passenger seat with a revolver, the costeiro across her lap, and covers the right side.
@@ -203,23 +271,25 @@ Notes on the clock:
   - Each girl fires only at a chaser **on her own side within about 25 m**, so the skill is putting the right flank on the target.
   - Ramming knocks riders down.
   - The girls share the car's health; there is no separate health bar for them.
-  - Barks are keyed to events (§5).
+  - Barks are keyed to events (§7).
+  - The last Coruja bike catches them inside the Lagoa–Cosme Velho bore. That is the set piece: gunfire echoing off the walls, sparks and the lamps streaking past. The bore needs real tunnel geometry first, because today the road runs over the open hillside (docs/WORLD-HANDOFF.md).
 - **Play, phase 2: police, 45 to 60 s.**
-  - The gunfire draws 2★ (heat.ts).
-  - **Entering the lower Ladeira box (x −1180..−880, z 5360..5580) calls `ctx.clearHeat()` and recalls the units.** On camera, the viatura stops at the first speed bump with its lights still on.
+  - The gunfire in the tunnel draws 2★ (heat.ts). The viaturas join at the Cosme Velho mouth.
+  - Under (b): **entering a box at the foot of Estrada da Independência do Borel, on Rua São Miguel, calls `ctx.clearHeat()` and recalls the units.** On camera, the viatura stops at the speed bump by the boca with its lights still on, and the lookouts at Dona Lurdinha's birosca don't get up. Under (c), the same beat is the clip.
 - **Play, phase 3.**
-  - A slow climb past Aurélio's bar. Aurélio is pulling his shutter half down, stops, and watches. Thaís says "Não olha." (Don't look.)
-  - Then on to the house.
+  - A slow climb up Estrada da Independência do Borel. The boca waves the car through when Thaís taps the horn twice. The car passes Bar do Jurandir and the court, where last week's bunting is still up, and pulls in at the house.
 - **Fail and recovery.**
   - Fails: the car is destroyed; Léo leaves the car for more than 15 s while chasers are alive; Léo is busted (existing jail rule; the route stays open).
   - A wrong turn only triggers a bark.
-  - Recovery points: the club kerb, and the start of the police phase.
+  - Recovery points: the club kerb, the Lagoa mouth of the tunnel, and the start of the police phase.
 - **Systems.**
   - Reused: traffic dispatch, heat, `clearHeat`.
+  - New: a bored Rebouças tunnel inside the square, and either the end-of-play clip (c) or the district transition (b).
   - New: NPCs seated in the car cabin (`CABIN=false` today, src/story/director.ts:16-18) and passengers firing from the windows. Build this from the `fire` pose, tracers and the hit pieces (raid-squad.ts:90).
 
 ### G3 · "Não correu" (he didn't run): the vouch · Size S
 - **Where.** The Casa do Neblina laje, by the pool. Neblina got there first on a moto.
+- **Backdrop.** On the bare half of the laje, four dancers rehearse tonight's baile routine barefoot to a phone on a speaker, under a big midday sky with the Borel's brick houses falling away behind (reference R2, mood only). Bruna steps straight out of the car and into the line, and steps back out for her vouch. The vouch plays over the rehearsal, and the music cuts when Tiziu speaks.
 - **Cutscene.**
   - Thaís counts the bag. It's all there, less a back window.
   - The girls vouch with specific facts. Bruna's line depends on what the player did: rammed a Coruja, or only held the wheel. If Léo stopped at a light during the chase, Bruna mentions it.
@@ -229,10 +299,10 @@ Notes on the clock:
 - **Fail.** None.
 
 ### G4 · "O balde" (the bucket): the undercover cop · Size M
-- **Where.** The same laje, at a plastic table under the water tanks. A football match is on the radio.
+- **Where.** The same laje, at a plastic table under the water tanks. A football match is on the radio, and the first speaker cabinets for tonight's paredão are stacked under a tarp.
 - **Setup cutscene.**
   - Bruna is cutting Neblina's hair with clippers.
-  - Kauã radios in the raid: Cabritos, tomorrow at 22:00.
+  - Kauã radios in the raid: the Borel, tomorrow at 22:00.
   - Sorriso has been "getting the car" for two hours.
   - The tells come before the window, and nobody remarks on them:
     1. Fabinho turns down a drink "on duty".
@@ -290,20 +360,26 @@ Notes on the clock:
 - **Systems.**
   - Reused: swimming, beach crowd, helicopter heat.
   - New, and the biggest item on the route: a drivable boat with arcade physics, and police launches. The hull geometry exists (marina-boats.ts `boatGeometry("launch")`).
-  - **Fallback if boats slip:** a 10 s clip of the boat escape, then Léo and Neblina on foot up Francisco Otaviano into Cabritos under the helicopter, which reuses the "police stop at the favela" rule.
+  - **Fallback if boats slip:** a 10 s clip of the boat escape, then play resumes on foot at the colony under the helicopter. Léo and Neblina duck under an upturned blue boat, the fishermen drop the tarp, and heat clears there. The fallback never runs into a Zona Sul favela: the crew has no hill on this side of the tunnel.
+- **Getting back.** A cut: Biel collects them in the club van on Av. Atlântica, and the next shot is the Borel laje at about 18:30.
 
-### G6 · "Batismo": the initiation · Size S–M
-- **Where.** The football court two bends below the house, under floodlights at about 21:00 on Day 1. About forty people watch from the walls with their phones out.
+### G6 · "Batismo": the baile, then the initiation · Size M
+- **Golden hour, about 18:30.** On the laje, the crew stacks the paredão in the last light: black cabinets, horn tweeters and moving-head lights on top, and a hand-painted canvas of a giant wasp hung across the front (reference R1, mood only). Biel tests the bass and the water in the pool shivers. This is a short scene with no play.
+- **About 22:00.** An establishing shot of Praça Saens Peña at night: Biel's van collects the MC at the metro stairs. There is no play.
+- **The baile, about 22:00 to 05:30.** The court below the house, under bunting, with a face projected huge on the end wall, the DJ's booth and its lit LED sign at the side, the paredão firing down from the laje and a packed crowd (reference R3, mood only). Neblina's crew watches from the raised step along the side wall, and Neide's kiosk is grilling.
+  - Léo can walk the baile, buy a skewer, find Bruna dancing and Tiziu watching him. He carries no gun here, because Biel checks everyone at the court gate.
+  - Hold F at Neide's kiosk to skip to the end of the night. Nobody fires a gun at the baile, and nothing in it can fail.
+- **Where the batismo happens.** The same court at dawn on Day 2, about 05:30. The paredão has stopped, the floodlights click off one by one, and the floor is cans, cups and bunting. About forty people from the end of the night stay on the walls with their phones out.
 - **Play.**
   - About 20 s of first-person fists (fp-fists.ts). Biel and two soldiers come at Léo, and Tiziu joins them.
   - Léo can hit back. His health can't drop below 1 until the count ends.
   - If Léo draws a gun, the count restarts.
-- **The turn.** At 0:20 Thaís calls time, Neblina checks his watch and says it isn't, and a gun-butt hit cuts to a **10 s clip**. The clip is Kauã's vertical phone video: floodlights, Bruna shouting, and Neblina's watch going in and out of focus.
+- **The turn.** At 0:20 Thaís calls time, Neblina checks his watch and says it isn't, and a gun-butt hit cuts to a **10 s clip**. The clip is Kauã's vertical phone video: the last floodlight against a grey dawn, Bruna shouting, and Neblina's watch going in and out of focus.
 - **After the clip.** Two lines over black, then the existing capture-to-hospital handoff (ridge-warning.ts:132-143, play.ts:385-397), with the knockout time rule above.
 - **Fail.** None. You can't lose a beating.
 - **Systems.**
   - Reused: fists and the hospital handoff.
-  - New: the count and its HUD, and one clip.
+  - New: the count and its HUD, and one clip. The baile needs a crowd on the court, the bunting, the projection and the sound. Under map option (c) it is a set the size of the court.
 
 ### G7 · "Alta" (discharge): the hospital wake · Size S
 - **Where.** Hospital do Leme (640.5, 5411.5), using the cot pose (seated-clip.ts:13).
@@ -315,7 +391,7 @@ Notes on the clock:
   - the club van, with Bruna and Thaís;
   - six bikes.
 - **Cutscene.** About eight lines. Gear is handed over in the cutscene: a vest from Tiziu if he's the ally, otherwise from Thaís.
-  - Thaís has texted Ferraz from Fabinho's phone. This is shown, not said: the screen insert reads *"Tá todo mundo em casa. Pode subir."* (*Everyone's home. Come on up.*) The police will raid an empty Cabritos.
+  - Thaís has texted Ferraz from Fabinho's phone. This is shown, not said: the screen insert reads *"Tá todo mundo em casa. Pode subir."* (*Everyone's home. Come on up.*) The police will raid an empty Borel.
 - **One button: "Start the raid" (Iniciar o ataque).** It stops the main clock (add the route flag beside `rivalMission`, play.ts:453). There is no shop and no second menu, so the stuck van menu the owner hit can't happen on this route.
 
 ### G8 · "Bonde" (the convoy) · Size M
@@ -329,7 +405,7 @@ Notes on the clock:
   - Fails: the lead pickup's armour runs out (the `rocket: 7` hits rule), or Léo dies.
   - Restart from the foot or halfway (`retreat`, police-world.ts:280).
 - **Radio arc.**
-  1. Kauã reports the police going up an empty Cabritos.
+  1. Kauã reports the police going up an empty Borel.
   2. The fridge joke.
   3. Then his radio cuts out mid-sentence. Nobody explains it.
 
@@ -339,7 +415,7 @@ Notes on the clock:
 - Tiziu fights beside Léo if he's the ally.
 - Keep the canon bedroom beat: Luana says "I opened the door", then the choice *Let Tomé live* or *Raise the gun*.
 
-## 5. Dialogue
+## 7. Dialogue
 
 PT-BR is written first, in carioca register: *tu* with the third-person verb, *os homi*, *conto*, *barbeiro*, *quebra-mola*. The English subtitle is written so it can also be the voiced line under the project's slang rule (at most three Portuguese words in a row, at clause edges; game-content/story/slang.md). Stage directions are in brackets.
 
@@ -362,7 +438,7 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 | 14 | Neblina | Sozinho tu sobe e desce num saco. | Alone, you go up and come down in a bag. |
 | 15 | Neblina | Tu dirige? | You drive? |
 | 16 | Léo | Moto. | Bikes. |
-| 17 | Neblina [slides keys across] | A Thaís e a Bruna sobem pro Cabritos com a semana da casa. Tem dois Corujas na Djalma Ulrich esperando esse carro. | Thaís and Bruna take the week's takings up to Cabritos. Two Corujas on Djalma Ulrich are waiting for that car. |
+| 17 | Neblina [slides keys across] | A Thaís e a Bruna levam a semana da casa pro Borel. Tem dois Corujas na Djalma Ulrich esperando esse carro. | Thaís and Bruna take the week's takings up to the Borel, in Tijuca. Two Corujas on Djalma Ulrich are waiting for that car. |
 | 18 | Léo | E a minha? | And mine? |
 | 19 | Neblina | Primeiro as minhas. | Mine first. |
 | 20 | Bruna [off the stage, sweating, sizing Léo up] | Esse é o motorista? Tem cara de quem para no amarelo. | That's the driver? He looks like he stops on yellow. |
@@ -374,7 +450,7 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 ### G2 · Chase barks (by event; two variants where the event repeats)
 | Event | Speaker | PT-BR | EN |
 |---|---|---|---|
-| Start | Thaís | Sobe a Atlântica. Não para em sinal. | Up Atlântica. Don't stop at lights. |
+| Start | Thaís | Corta pelo Cantagalo, depois o Rebouças. Não para em sinal. | Through the Cantagalo cut, then the Rebouças tunnel. Don't stop at lights. |
 | Chaser on the left | Thaís | Moto na minha. Encosta. | Bike on my side. Get me close. |
 | Chaser on the right | Bruna | Moto colando! Na direita, me dá ele! | Bike on us! Right side, give him to me! |
 | Incoming fire | Thaís | Abaixa a cabeça, Santa Marta. | Head down, Santa Marta. |
@@ -392,17 +468,20 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 | Stops at a light with chasers | Bruna | Tá parando no amarelo?! | You're stopping on yellow?! |
 | Car badly hit | Bruna | Ai, porra, pegou no braço. Tô bem, tô bem, dirige! | Ow, porra, it got my arm. I'm fine, I'm fine, drive! |
 | Siren | Bruna | Sirene. Pronto, agora os homi. | Sirens. Great, now the cops. |
-| Siren | Thaís | Pega a Siqueira e sobe a Ladeira. Lá eles não sobem. | Take Siqueira, up the Ladeira. They don't come up there. |
+| Siren | Thaís | Sai na São Miguel e sobe o Borel. Lá eles não sobem. | Off at São Miguel, straight up the Borel. They don't come up there. |
 | Line crossed, viatura stops | Bruna [out of the window] | Tchau, tio! Beijo pra tua mãe! | Bye, officer! Kiss your mum for me! |
 | Wrong way | Thaís | Errado. Volta. | Wrong way. Turn around. |
 | Léo out of the car | Thaís | Volta pro carro, Santa Marta. | Back in the car, Santa Marta. |
-| Passing Aurélio's bar | Thaís | Não olha. | Don't look. |
+| Entering the tunnel | Bruna | Túnel! Agora ninguém corre. Nem eles. | Tunnel! Nobody's running now. Not them either. |
+| First shot inside the tunnel | Bruna | Tô surda! Porra, tô surda! | I'm deaf! Porra, I'm deaf! |
+| Out at Rio Comprido | Thaís | Haddock Lobo, depois a Conde de Bonfim. Reto. | Haddock Lobo, then Conde de Bonfim. Straight on. |
+| At the boca | Thaís [taps the horn twice] | Buzina duas vezes. É a gente. | Two on the horn. It's us. |
 
 ### G3 · The vouch (Casa do Neblina laje)
 | # | Speaker | PT-BR | EN |
 |---|---|---|---|
 | 1 | Neblina [in a pool chair] | Demoraram. | You took your time. |
-| 2 | Bruna | Demoraram? A gente tomou tiro da Atlântica até a Siqueira! | Took our time? We got shot at from Atlântica to Siqueira! |
+| 2 | Bruna [stepping out of the rehearsal line] | Demoraram? A gente tomou tiro de Copa até a Tijuca! | Took our time? We got shot at from Copa to Tijuca! |
 | 3 | Thaís [tips the bag out on the plastic table] | Tá tudo aqui. Menos duzentos, que é o vidro de trás. | It's all here. Minus two hundred. That's the back window. |
 | 4 | Neblina | E aí? Ele correu? | So? Did he run? |
 | 5a | Bruna [if Léo rammed a Coruja] | Correu nada. Derrubou um coruja com a porta. | Run? He knocked an owl off with the door. |
@@ -418,7 +497,7 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 ### G4 · The bucket
 | # | Speaker | PT-BR | EN |
 |---|---|---|---|
-| 1 | Kauã [radio] | Neblina, papo reto: operação marcada. Amanhã, dez da noite. Aqui no Cabritos. | Neblina, papo reto: raid's booked. Tomorrow, ten at night. Here on Cabritos. |
+| 1 | Kauã [radio] | Neblina, papo reto: operação marcada. Amanhã, dez da noite. Aqui no Borel. | Neblina, papo reto: raid's booked. Tomorrow, ten at night. Here on the Borel. |
 | 2 | Neblina [head bowed for the clippers] | Quem falou? | Says who? |
 | 3 | Kauã | A faxineira da delegacia. O sobrinho dela mora aqui. | The cleaner at the station. Her nephew lives up here. |
 | 4 | Neblina | Tomé paga. Ferraz sobe. | Tomé pays. Ferraz comes up. |
@@ -541,8 +620,8 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 | Bikes on the flank | Bruna [van window] | Segura a da esquerda, a da frente é minha! | Hold the left one, the front one's mine! |
 | Reload, ally | Tiziu | Recarrega. Eu seguro. | Reload. I've got it. |
 | Reload, no ally | Bruna | Recarrega rápido, Santa Marta! | Reload faster, Santa Marta! |
-| Mid-climb | Kauã | Fogos no Cabritos! Os homi tão subindo a Ladeira! | Fireworks on Cabritos! The cops are coming up the Ladeira! |
-| Later | Kauã | Acharam o Cabritos vazio. Tão abrindo a geladeira do Neblina. | They found Cabritos empty. They're opening Neblina's fridge. |
+| Mid-climb | Kauã | Fogos no Borel! Os homi tão subindo a São Miguel! | Fireworks on the Borel! The cops are coming up São Miguel! |
+| Later | Kauã | Acharam o Borel vazio. Tão abrindo a geladeira do Neblina. | They found the Borel empty. They're opening Neblina's fridge. |
 | Later | Neblina | Deixa. Só tem cerveja. | Let them. It's only beer. |
 | Near the gate | Kauã | Ih. Me viram. Tão subindo pro— [static] | Uh-oh. They've seen me. They're coming up to— [static] |
 | Near the gate | Thaís | Kauã? Kauã. | Kauã? Kauã. |
@@ -558,7 +637,7 @@ Keep the canon lines in standoff.ts:196-242. Two optional additions:
 | Tomé [seeing the vest] | Santa Marta de colete. A Luana vai adorar. | Santa Marta in a vest. Luana's going to love this. |
 | Luana [touching the "L." chain, before "I opened the door"] | Ele pagou o telhado, Léo. | He paid for the roof, Léo. |
 
-## 6. The legitimate route: Aurélio, honest work
+## 8. The legitimate route: Aurélio, honest work
 
 **Recommendation: the Aurélio route ends by paying the ransom (Fetch), with no assault on Tomé.**
 - Aurélio's own paid jobs come first.
@@ -580,7 +659,7 @@ Keep the canon lines in standoff.ts:196-242. Two optional additions:
 | 8 vans and bar-tab shop | rival.ts:90-130, rival-places.ts:4-10 | **Cut from Aurélio.** The gang route uses the hospital-kerb button instead. |
 | Optional: kilos for a sixth ally | rival.ts:232-236 | **Cut.** |
 | 9 climb, assault, kennel, yard | rival-climb.ts, rival-assault.ts, compound.ts | **Move to the gang route** (G8 and G9). |
-| 10 standoff and table films | standoff.ts, rival-epilogue.ts, timeline.json | **Move to the gang route**, recast (§7). |
+| 10 standoff and table films | standoff.ts, rival-epilogue.ts, timeline.json | **Move to the gang route**, recast (§9). |
 | Lead label, `rivalLead`, Léo's pick line | play.ts:36, rival-places.ts:30, play.ts:222 | Re-word (§1). |
 | Nando's Aurélio lines | dialogue.ts:6, opening-ride.ts:88-91 | Re-voice. Drop "carried my avó's shopping". |
 | Aurélio's phone replies, closing call | contacts.ts:84-85, rival.ts:42-52 | Re-voice. |
@@ -602,12 +681,12 @@ Voice-index rule: add each new line to `src/campaign/voice-index.json` by hand. 
 | late delivery | Aurélio | Atrasou dez minutos. Dez reais a menos. | Ten minutes late. Ten reais off. |
 | handoff to Duda | Aurélio | A Duda no Farol paga vinte e cinco por corrida. Eu ligo pra ela. Se tu atrasar uma vez, eu nunca mais ligo. | Duda at the Farol pays twenty-five a run. I'll call her. You're late once, I never call again. |
 | step 5 call (rival.ts:300) | Aurélio | Real Grandeza. Me fecharam no túnel. Vem logo. | Real Grandeza. They boxed me in at the tunnel. Come now. |
-| if Léo has been to Pluma | Aurélio | O Neblina te ofereceu carro? Ofereceu pro meu sobrinho também. A gente enterrou ele com dezenove. | Neblina offered you a car? He offered my nephew one too. We buried him at nineteen. |
+| if Léo has been to Pluma | Aurélio | O Neblina te ofereceu carro? Carro dele vai pra Tijuca e volta sem motorista. | Neblina offered you a car? His cars go to Tijuca and come back without the driver. |
 | Day 2 evening, every job on time, still short | Aurélio | Falta quanto? Eu cubro. Me paga em um ano. | How much short? I'll cover it. Pay me back in a year. |
 | phone (contacts.ts:84-85) | Aurélio | Passa aqui. Tem serviço. | Come by. There's work. |
 | dialogue.ts:6 | Nando | Lá no alto da Tabajaras. O bar do Aurélio. Fala que é meu amigo. | Top of the Tabajaras. Aurélio's bar. Say you're my friend. |
 
-## 7. How the gang route ends against Tomé
+## 9. How the gang route ends against Tomé
 
 **Recommendation: keep the canon standoff and recast both table films with Neblina and Tiziu in place of Aurélio and Valmir.**
 - Every line in both films is rewritten.
@@ -630,25 +709,47 @@ Voice-index rule: add each new line to `src/campaign/voice-index.json` by hand. 
 
 Endings follow the existing rules: real places, talking heads in the engine, action only as frame-checked 10 s clips, time cards over black, and every line voiced and skippable.
 
-## 8. Open decisions for the owner
+## 10. Open decisions for the owner
 
 | # | Decision | Recommended default |
 |---|---|---|
 | 1 | **Voice language.** The game voices English with Rio slang; this route is written Portuguese first. | Voice the English column so it matches the rest of the cast; the PT-BR column becomes the pt-BR subtitles. Audition the G1 scene in both languages first and pick by ear. Don't mix languages inside the route. |
 | 2 | **Track mapping.** | The gang takes the `rival` track. Aurélio's errands merge into `money` with Duda. Three leads, no fourth `Track`. |
-| 3 | **Base on Cabritos**, the same hill as Aurélio's bar. | Yes. It needs no world fill, and the drive past his bar is a deliberate beat. Pavão-Pavãozinho can come later if you want the crews on separate hills. |
-| 4 | **"Jumped in" as a batismo** on the football court with a watch that runs over. | Yes. |
-| 5 | **Who fires the RPGs.** | Corujas on Babilônia fire at the gang convoy. The police raid lands on an empty Cabritos and is heard only on the radio. |
+| 3 | **Base on Morro do Borel, Tijuca** (§3). The owner ruled out the same hill as Aurélio's bar. | Borel. The routes share no place: the gang drives Rebouças to Tijuca, and Aurélio stays on the Tabajaras. Turano is the fallback if a Tijuca district proves too costly. |
+| 4 | **"Jumped in" as a batismo** on the football court with a watch that runs over. | Yes, at dawn on the empty court after the crew's baile. |
+| 5 | **Who fires the RPGs.** | Corujas on Babilônia fire at the gang convoy. The police raid lands on an empty Borel and is heard only on the radio. |
 | 6 | **The undercover cop's boss.** | Ferraz (the "F." contact, clue C8). Bastos stays clean. |
 | 7 | **The reaction window.** | The Stand prompt is up for the whole scene, F after the draw takes the bullet, and the draw lasts 2.4 s. Ship without slow motion; add 0.6× during the windup if playtests show most players miss it. |
 | 8 | **Killing an undercover officer** (G4 kill branch) for the OpenGame entry. | Keep both branches. Taking the bullet gives the same reward without the kill. |
-| 9 | **Boats.** | Build the drivable boat and the police launches. If they slip, use the G5 fallback (a clip, then a foot escape into Cabritos). Check that Léo can fire while swimming before anything else. |
+| 9 | **Boats.** | Build the drivable boat and the police launches. If they slip, use the G5 fallback (a clip, then the tarp on foot at the colony). Check that Léo can fire while swimming before anything else. |
 | 10 | **Knockout time.** | Wake at the later of batismo + 6 h and Day 2 14:00, with at least one hour left before 22:00. No ally adds 1 h. |
 | 11 | **Civilian failure.** | None in the G8 convoy, as you asked. The on-foot compound keeps its existing five-resident rule unless you want that off too. |
 | 12 | **Endings.** | Recast the long table and chair films with Neblina and Tiziu and rewrite every line ("Dia cinco" / "A cadeira"). |
 | 13 | **How the legit route ends.** | Fetch: pay the ransom. Aurélio fronts the shortfall only if every job was on time. |
 | 14 | **Models.** | Six Meshy figures with face rigs (about 240 credits), plus a face rig for Nando. Kauã, Fabinho and Peixe stay on placeholder skins for now. |
 | 15 | **The club.** | Re-dress Boate Vênus as Pluma Dourada: remove the poles and gate it behind its own non-adult flag. Rename the `stripper-*` ids before any jam build. |
-| 16 | **Name checks.** | Check Neblina, Os Marimbondos, Sorriso and Pluma Dourada against real Rio factions, nicknames and venues before recording. The repo has no collisions. |
+| 16 | **Name checks.** | Check Neblina, Os Marimbondos, Sorriso, Pluma Dourada, Tem de Tudo da Lurdinha, Bar do Jurandir and Barraca da Neide against real Rio factions, nicknames and venues before recording, and against real bars in Tijuca in particular. The repo has no collisions. |
+| 17 | **How Tijuca gets into the game** (§4). | (c) concept art, small sets and clips now; (b) a Tijuca district through the Rebouças bore once the route is approved. Never (a), because a region rebake loses the Babilônia survey rows. |
+| 18 | **Concept art before models.** | Paint the place list in §11 first and have the owner review it. No Tijuca geometry is built until the owner approves. |
+
+## 11. Concept art place list
+
+The owner asked for concept art first, not models. The full briefs are in `artifacts/private-authoring/gang-route/places/places.json`. That folder is private and git-ignored, and the briefs never go into src/ or public/. Every brief is a cinematic landscape painting in the same gritty, realistic AAA open-world crime register as the cast concepts. Each one carries its own style header and avoid list: no text, no logos, no real people, no children, and no red, green or yellow crew colours. The three reference photos guide mood and composition only.
+
+| id | Place | Mission | Mood source |
+|---|---|---|---|
+| `borel-compound-day` | Casa do Neblina at the top of the Borel, hot midday, from the road below | G2/G3 | — |
+| `borel-laje-paredao-golden` | The paredão going up on the laje edge at golden hour, Maracanã in the haze | G6 | R1 |
+| `borel-laje-rehearsal` | Bruna, Thaís and three original adult dancers rehearsing barefoot on the laje | G3 | R2 |
+| `borel-quadra-baile-night` | The baile on the court: bunting, projection wall, LED rig, crowd, Neblina's crew on the side step | G6 | R3 |
+| `borel-boca-line` | The boca on Rua São Miguel, the viatura stopped at the speed bump | G2 | — |
+| `birosca-lurdinha` | Tem de Tudo da Lurdinha, the birosca at the boca | G2 | — |
+| `bar-do-jurandir` | Bar do Jurandir halfway up: sinuca, karaokê, football, Tiziu at the counter | G3-G4 | — |
+| `reboucas-tunnel-chase` | The chase inside Túnel Rebouças | G2 | — |
+| `saens-pena-night` | Praça Saens Peña at night, Biel's van at the metro | G6 | — |
+| `quadra-dawn-batismo` | The batismo at dawn on the empty court after the baile | G6 | R3 (aftermath) |
+| `crew-laje-tijuca` | Re-brief of the crew group shot, set on the Borel laje at dusk with the forest behind and Tijuca below | cast | — |
+
+The cast sheet's shared style line (`concepts/sheet.json`) still says "Morro dos Cabritos, a favela above Copacabana". Change it to the Borel before any more cast concepts are painted.
 
 *Unrelated stale line found while researching: docs/ENDINGS.md:16 still places Aurélio on Rua Jupira in Santa Marta. He has been at the top of Ladeira dos Tabajaras since 2026-12-09.*
