@@ -181,20 +181,20 @@ export function buildStash(c:CampaignContext):GangSet{
   // Below the floor the house runs down into the slope.
   k.box(0x9c8f80,0,-3,0,w,6,d);
   k.floor(0,0,w-.4,d-.4,0);
-  k.floor(hw-.1,0,.4,1.2,0);
+  k.floor(hw-.1,0,.4,1.5,0);
   approach(k,c,stashFrame,base,"stash");
   k.box(0x8a8378,0,-.02,0,w-.4,.04,d-.4);
-  // Walls, with the door gap on the east (stair) side between z −0.6 and 0.6.
+  // Walls, with the door gap on the east (stair) side between z −0.75 and 0.75.
   const wall=(x:number,z:number,lw:number,ld:number)=>{k.wall(0x9c8f80,x,2.6,z,lw,5.2,ld);solid(c,stashFrame,base,colliders,x,2.6,z,lw,5.2,ld);};
   wall(0,-hd,w,.2);wall(0,hd,w,.2);wall(-hw,0,.2,d);
-  wall(hw,-hd/2-.3,.2,hd-.6);wall(hw,hd/2+.3,.2,hd-.6);
-  k.box(0x9c8f80,hw,2.1+1.55,0,.2,3.1,1.2);
+  wall(hw,-hd/2-.375,.2,hd-.75);wall(hw,hd/2+.375,.2,hd-.75);
+  k.box(0x9c8f80,hw,2.1+1.55,0,.2,3.1,1.5);
   k.box(0x8b8378,0,5.3,0,w+.2,.2,d+.2);k.box(0x8b8378,0,2.7,0,w,.12,d);
   for(let fl=0;fl<2;fl++)for(const z of [-1.8,1.8])k.box(0x23282d,-hw-.03,fl*2.6+1.6,z,.04,.8,.9,"glass");
   // The steel door, swung open against the wall outside, and its frame.
-  k.box(0x3d4248,hw+.62,1.05,.62,1.1,2.1,.06,"metal");
-  for(let b=-.4;b<=.4;b+=.2)k.beam(0x23272b,[hw+.62+b,.05,.66],[hw+.62+b,2.05,.66],.01);
-  k.box(0x2c3035,hw,2.12,0,.26,.1,1.3,"metal");
+  k.box(0x3d4248,hw+.62,1.05,.77,1.1,2.1,.06,"metal");
+  for(let b=-.4;b<=.4;b+=.2)k.beam(0x23272b,[hw+.62+b,.05,.81],[hw+.62+b,2.05,.81],.01);
+  k.box(0x2c3035,hw,2.12,0,.26,.1,1.6,"metal");
   // Feed sacks, piled, with the vests on top and a rack of rifles behind a tarp.
   const rnd=random(5410);
   for(let i=0;i<9;i++){const x=-hw+.7+(i%3)*.75,z=-hd+.7+Math.floor(i/3)*.65;k.part("rounded","mineral",0xd8c69a,x,.22+(i%2)*.36,z,.7,.38,.5,0,rnd()*.4,0);}

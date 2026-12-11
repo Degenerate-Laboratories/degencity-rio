@@ -99,12 +99,12 @@ try{
     // The lookout's plank ramp (gang-wings.ts buildLookout): from the path 9.5 m west of the deck up to its edge.
     if(w==="lookout"&&lx>=-9.5&&lx<-1.6&&Math.abs(lz)<=.55){const foot=region.terrainHeight(r.x-9.5*c,r.z+9.5*s);return foot+(r.y-foot)*(lx+9.5)/7.9;}}};
   const linkTo={jurandir:[],rehearsal:[],party:[],stash:[],lookout:g.casaWalk};
-  for(const [name,line] of Object.entries(g.wingWalks)){
-    const full=[...linkTo[name],...line];let where,worst=0,hit=new Set(),length=0;
+  for(const [name,line] of [...Object.entries(g.wingWalks),["back route",g.backRoute]]){
+    const full=[...(linkTo[name]??[]),...line];let where,worst=0,hit=new Set(),length=0;
     for(let i=1;i<full.length;i++){const [ax,az]=full[i-1],[bx,bz]=full[i],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)*10));length+=Math.hypot(bx-ax,bz-az);
       let prev=setFloor(ax,az)??region.terrainHeight(ax,az);
       for(let k=1;k<=n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n,h=setFloor(x,z)??region.terrainHeight(x,z);if(Math.abs(h-prev)>worst){worst=Math.abs(h-prev);where=[x.toFixed(1),z.toFixed(1),prev.toFixed(2),h.toFixed(2)];}prev=h;const id=houseAt(x,z);if(id!==undefined)hit.add(id);}}
-    (hit.size?fail:ok)(`${name}: ${length.toFixed(0)} m from the ${linkTo[name].length?"quadra by the Casa":"quadra gate"}${hit.size?", through survey houses "+[...hit].join(", "):", no house on it"}`);
+    (hit.size?fail:ok)(`${name}: ${length.toFixed(0)} m from the ${!linkTo[name]?"Ladeira":linkTo[name].length?"quadra by the Casa":"quadra gate"}${hit.size?", through survey houses "+[...hit].join(", "):", no house on it"}`);
     (worst<=.5?ok:fail)(`${name}: largest step ${worst.toFixed(2)} m in 10 cm${worst>.5?" at "+where.join(" "):""}`);
   }
   console.log("Each wing walked onto flush from its beco (within 0.5 m)");

@@ -28,7 +28,9 @@ const data = raw as unknown as Record<DistrictId, Data>;
 // The Tabajaras survey houses the gang compound's wings stand in place of (campaign/gang-compound.ts): the party laje's
 // house, the rehearsal roof's, Bar do Jurandir, the stash house, and two sheds on the beco to the party laje. Dropped by
 // id so the slope under them keeps its survey heights; a forecourt pad would cut a terrace into a 1:1 hillside.
-export const gangOpened = ["-971167","-973385","-964159","-2134005","-982658","-991229","-2133530","-964160","-994221","-987922","-2133478","-972755","-991166","-991168"];
+export const gangOpened = ["-971167","-973385","-964159","-2134005","-982658","-991229","-2133530","-964160","-994221","-987922","-2133478","-972755","-991166","-991168",
+  // The back route (S1) through the houses: its new beco and the stair landings.
+  "-984148","-2133485","-971166","-984135","-985774","-991073","-988469"];
 export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0","94053123",sabiaSite.way,beteSite.way,...gangOpened]);
 /** Aurélio's crew yard: a level, drivable terrace cut at road height into the slope west of the top hairpin of the
  * Ladeira dos Tabajaras (campaign/rival-places.ts). A forecourt pad (regional.ts) levels it and keeps houses off. */

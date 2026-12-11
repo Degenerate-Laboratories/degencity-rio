@@ -57,7 +57,7 @@ export const driveRoute:{x:number;z:number;name:string}[]=[
 ];
 /** G3: from the quadra gate along the Ladeira, up stair 535846712 to the Casa's back gate. */
 export const casaWalk:[number,number][]=[
-  [quadraGate.x,quadraGate.z],[-1021,5487],[-1004,5496],[-981,5511],[-978,5508],[-955,5462],[-927,5407],[-933,5401],[casaGate.x,casaGate.z],
+  [quadraGate.x,quadraGate.z],[-1045.3,5475.5],[-1021,5487],[-1004,5496],[-981,5511],[-978,5508],[-955,5462],[-927,5407],[-933,5401],[casaGate.x,casaGate.z],
 ];
 /** The back route (Neblina's way out): the Ladeira on the boca side up stair 535846707, a new beco west, then up
  *  stair 535846712 to the Casa's back gate. */
@@ -74,17 +74,17 @@ export const lookoutDeck={...frameMark(lookoutFrame,0,0,"Lookout · Tabajaras"),
 export const wingApproaches:Partial<Record<"party"|"rehearsal"|"stash",{a:[number,number];b:[number,number];half:number}>>={
   party:{a:[0,-8.5],b:[0,-5.5],half:2},
   rehearsal:{a:[7.5,-1.1],b:[4.5,-1.1],half:1.5},
-  stash:{a:[4.7,0],b:[2.5,0],half:.7},
+  stash:{a:[4.7,0],b:[2.5,0],half:.8},
 };
 /** Neide's kiosk inside the quadra gate (gang-compound.ts buildQuadra): where the baile is skipped to its end. */
 export const neideKiosk=frameMark(quadraFrame,9.5,-4.1,"Barraca da Neide");
 /** The middle of the court, where the batismo is fought. */
 export const quadraCentre=frameMark(quadraFrame,-1,0,"Quadra · Tabajaras");
-const up:[number,number][]=[[quadraGate.x,quadraGate.z],[-1021,5487],[-1004,5496],[-981,5511],[-978,5508]];
+const up:[number,number][]=[[quadraGate.x,quadraGate.z],[-1045.3,5475.5],[-1021,5487],[-1004,5496],[-981,5511],[-978,5508]];
 export const wingWalks:Record<"jurandir"|"rehearsal"|"party"|"stash"|"lookout",[number,number][]>={
-  jurandir:[[quadraGate.x,quadraGate.z],[-1021,5487],[-1004.4,5493.6],[jurandirDoor.x,jurandirDoor.z]],
+  jurandir:[[quadraGate.x,quadraGate.z],[-1045.3,5475.5],[-1021,5487],[-1004.4,5493.6],[jurandirDoor.x,jurandirDoor.z]],
   rehearsal:[...up,[-957.8,5468],[-968,5468],[rehearsalEdge.x,rehearsalEdge.z]],
-  party:[...up,[-939.7,5432],[-920,5438],[-905,5444],[partyEdge.x,partyEdge.z]],
+  party:[...up,[-955,5462],[-939.7,5432],[-920,5438],[-905,5444],[partyEdge.x,partyEdge.z]],
   stash:[[quadraGate.x,quadraGate.z],[-1053.2,5470.7],[-1066,5465],[-1055,5444],[-1047,5421],[-1041.4,5414],[-1041.9,5410],[stashDoor.x,stashDoor.z]],
   lookout:[[-938,5398],[-925,5394],[-905,5385],[-889.5,5375],[lookoutDeck.x,lookoutDeck.z]],
 };
