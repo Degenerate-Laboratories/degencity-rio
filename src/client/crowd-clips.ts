@@ -1,15 +1,15 @@
 import * as T from "three/webgpu";
 import type {VRM, VRMHumanBoneName} from "@pixiv/three-vrm";
 import url from "./assets/crowd/clips.riomo?url";
-import { unpack } from "./unpack";
+import { unpackBytes } from "./unpack";
+import {downloadCast} from "./cast-download";
 
 /** Mixamo clips baked in VRM-normalized form by `make bake-crowd-clips`, turned into each skin's raw-bone clips. */
 type Baked = {fps:number;bones:VRMHumanBoneName[];clips:{name:string;frames:number}[];data:Int16Array[]};
 let baked:Promise<Baked>|undefined;
 function load() {
-  return baked ??= fetch(url).then(async (r):Promise<Baked> => {
-    if (!r.ok || !r.body) throw Error("The crowd clips could not load.");
-    const buf = await unpack(r);
+  return baked ??= downloadCast(url).then(async (bytes):Promise<Baked> => {
+    const buf = await unpackBytes(bytes);
     const n = new Uint32Array(buf, 0, 1)[0];
     const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
     let at = 4 + n + (4 - n % 4) % 4;
@@ -17,7 +17,7 @@ function load() {
       const len = c.frames * (head.bones.length * 4 + 1), a = new Int16Array(buf, at, len); at += len * 2; return a;
     });
     return {...head, data};
-  });
+  }).catch(error=>{baked=undefined;throw error;});
 }
 const cache = new Map<string, Promise<T.AnimationClip[]>>();
 const pw = new T.Quaternion(), q = new T.Quaternion(), rest = new T.Vector3(), sceneInv = new T.Matrix4(), m = new T.Matrix4();
@@ -55,7 +55,7 @@ export function crowdClips(id:string, vrm:VRM) {
       rest.set(hipsRest.x, hipsRest.y * src[f * stride + stride - 1] / 16384, hipsRest.z).applyMatrix4(toHips).toArray(out, f * 3);
     tracks.push(new T.VectorKeyframeTrack(hips.name + ".position", times, out));
     return new T.AnimationClip(c.name, -1, tracks);
-  }));
+  })).catch(error=>{cache.delete(id);throw error;});
   cache.set(id, hit);
   return hit;
 }

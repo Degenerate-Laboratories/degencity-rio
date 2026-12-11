@@ -1,21 +1,20 @@
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { MToonMaterialLoaderPlugin, VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
-import { unpack } from "./unpack";
+import { unpackBytes } from "./unpack";
+import {downloadCast} from "./cast-download";
 // Both rendering backends use the standard glTF materials embedded in the VRM.
 // The MToon node implementation in three-vrm 3.5 targets an earlier Three TSL API.
 class GltfAvatarMaterials extends MToonMaterialLoaderPlugin {
   protected override _getMToonExtension() { return undefined; }
 }
 
-export async function loadCastMember(url: URL, signal: AbortSignal) {
-  const response = await fetch(url,{signal});
-  if (!response.ok) throw Error("The cast model could not load.");
+export async function loadCastMember(url: URL, signal: AbortSignal, packed?: ArrayBuffer) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.register(parser=>new VRMLoaderPlugin(parser,{
     mtoonMaterialPlugin:new GltfAvatarMaterials(parser),
   }));
-  const bytes = await unpack(response);
+  const bytes = await unpackBytes(packed??await downloadCast(url,signal));
   signal.throwIfAborted();
   const gltf = await loader.parseAsync(bytes,new URL(".",url).href);
   const vrm: VRM | undefined = gltf.userData.vrm;

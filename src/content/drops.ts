@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'close-characters-keep-their-detail', date: '2026-12-11', status: 'draft', order: 41, topic: 'Campaign',
+    title: 'Close characters keep their detail',
+    hook: 'The camera holds until the cast is ready.',
+    stack: ['Three.js', 'TypeScript'],
+    broke: ['The crowd renderer used simplified people at close range while their rigged models downloaded.'],
+    how: ['The crowd mesh ends at 12 metres. Close-ups and raid checkpoints hold behind the loading card while their cast loads. In a local check, a 150 ms held response kept the G8 preload waiting until the model arrived. A warm restart reused the downloaded models. Chrome stopped at launch during the browser checks.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'aurelio-ransom-or-vans', date: '2026-12-11', status: 'draft', order: 39, topic: 'Campaign',
     title: 'Pay Tomé or take Aurélio’s vans',
     hook: 'Reading the blue ledger or raising R$ 100,000 opens the same choice.',

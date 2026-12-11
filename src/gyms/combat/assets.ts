@@ -14,7 +14,10 @@ export const assetPaths = (prefix: string) => Object.keys(files).map(key => key.
 const manager = new THREE.LoadingManager();
 manager.setURLModifier(url => files[`./assets/models/${url.split("/").pop()}`] ?? url);
 const gltf = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
-export const loadModel = (name: string): Promise<GLTF> => gltf.loadAsync(assetUrl(`models/${name}.glb`));
+export function loadModel(name:string,bytes?:ArrayBuffer):Promise<GLTF>{
+  const url=assetUrl(`models/${name}.glb`);
+  return bytes?gltf.parseAsync(bytes,new URL(".",new URL(url,document.baseURI)).href):gltf.loadAsync(url);
+}
 
 const textures = new THREE.TextureLoader();
 export function loadTexture(path: string, color = false) {

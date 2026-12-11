@@ -20,6 +20,8 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
   const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
   const loading=document.createElement("div");
   loading.className="story-loading story-gallery";loading.hidden=true;black.after(loading);
+  const retry=add(layer,"button","story-retry","Retry");
+  retry.hidden=true;
   let stopLoading:(()=>void)|undefined;
   // Films sit beside the page, wherever the build is served from.
   let activeVideo: HTMLVideoElement | undefined;
@@ -72,16 +74,20 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
   }
 
   return {
-    loading(on){
+    loading(on,immediate=false){
       stopLoading?.();stopLoading=undefined;loading.hidden=true;
       if(on){
-        // Preserve a clean cut between locations already in memory.
-        const timer=window.setTimeout(()=>{
+        const reveal=()=>{
           loading.hidden=false;stopLoading=playGallery(loading,gallerySave());
-        },1000);
-        stopLoading=()=>clearTimeout(timer);
+        };
+        if(immediate)reveal();
+        else{
+          const timer=window.setTimeout(reveal,1000);
+          stopLoading=()=>clearTimeout(timer);
+        }
       }
     },
+    retryCast(again){retry.hidden=!again;retry.onclick=again??null;},
     caption(...line) { cue = line; renderCaption(); },
     clearCaption() { cue = undefined; renderCaption(); },
     objective(text) {

@@ -61,7 +61,24 @@ export function civilianId(seed:number,group?:string) {
   return choices[Math.abs(Math.floor(seed))%choices.length].id;
 }
 export const people=new Set<CastPerson>();
-export const campaignShotCast=new Set(["story","campaign","coruja","guest","rival ally","passenger","player"]);
+export const liveMissionCast=new Set(["campaign","finale","guest","rival ally","gang ally","passenger","player"]);
+export const campaignShotCast=new Set([...liveMissionCast,"story","story passenger","coruja","officer"]);
+export const nearCastDistance=12;
+const nearCastSquared=nearCastDistance**2;
+export const castAttempts=3;
+const paradeExtra=(person:CastPerson)=>person.kind==="campaign"&&!person.forced&&person.id.startsWith("protester-");
+export const needsCloseMissionRig=(person:CastPerson)=>
+  liveMissionCast.has(person.kind)&&!paradeExtra(person)||person.kind==="coruja"&&person.forced;
+export function retryCast(person:CastPerson){
+  person.failedLoads=0;
+  person.retry=0;
+}
+
+export function castInScene(person:CastPerson,scene:T.Object3D,allowHiddenRoot=false){
+  let parent:T.Object3D|null=allowHiddenRoot?person.root.parent:person.root;
+  while(parent&&parent!==scene&&parent.visible)parent=parent.parent;
+  return parent===scene;
+}
 export class CastPerson {
   readonly root=new T.Group();
   readonly phase:number;
@@ -126,10 +143,10 @@ export class CastPerson {
     this.root.removeFromParent();people.delete(this);
   }
 }
-const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion(),view=new T.Frustum(),viewM=new T.Matrix4(),body=new T.Sphere();
+const p=new T.Vector3(),q=new T.Quaternion(),s=new T.Vector3(),fallQ=new T.Quaternion(),view=new T.Frustum(),viewM=new T.Matrix4(),body=new T.Sphere(),eye=new T.Vector3();
 /** How many people nearest the camera get the rigged model, and within what range; the graphics panel sets these. */
 export const castDetail={count:24,range:38};
-const axis=new T.Vector3(1,0,0),fallAxis=new T.Vector3(),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim","ko","getUp"]);
+const axis=new T.Vector3(1,0,0),axisY=new T.Vector3(0,1,0),fallAxis=new T.Vector3(),ground=new Set<Pose>(["dive","runDive","prone","crawl","rise","lie","swim","ko","getUp"]);
 export async function createCastRenderer(scene:T.Scene){
   await loadCastLods();
   const batches=castBatches(scene);
@@ -138,14 +155,14 @@ export async function createCastRenderer(scene:T.Scene){
     update(dt:number,camera:T.Camera,cinematic=false){
       clock+=dt;
       // The distance crowd is one unculled draw: people out of view stay out of it.
-      camera.updateMatrixWorld();view.setFromProjectionMatrix(viewM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      camera.updateWorldMatrix(true,false);eye.setFromMatrixPosition(camera.matrixWorld);
+      view.setFromProjectionMatrix(viewM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
       const nearby:{person:CastPerson;d:number}[]=[];
-      const shotCast=new Set<CastPerson>();
+      const stagedCast:{person:CastPerson;priority:number}[]=[];
+      const distance=new Map<CastPerson,number>();
       for(const person of people) {
-        let parent:T.Object3D|null=person.root;
-        while(parent && parent!==scene && parent.visible)parent=parent.parent;
-        person.visible=parent===scene;
-        if(person.preload)shotCast.add(person);
+        person.visible=castInScene(person,scene);
+        if(person.preload&&castInScene(person,scene,true))stagedCast.push({person,priority:2});
         if(!person.visible)continue;
         person.root.updateWorldMatrix(true,false);
         person.worldMatrix.copy(person.root.matrixWorld);
@@ -162,34 +179,45 @@ export async function createCastRenderer(scene:T.Scene){
           person.worldMatrix.compose(p,q,s);
         }
         person.position.setFromMatrixPosition(person.worldMatrix);
-        const d=person.position.distanceToSquared(camera.position);
-        if(cinematic && !person.hideBody && (person.kind==="story" || person.kind==="story passenger" || (campaignShotCast.has(person.kind) && d<65**2)))shotCast.add(person);
-        // Rigs go first to the frightened: a reaction is what a distance figure cannot show.
-        if((d<castDetail.range**2 && !person.hideBody) || person.forced)nearby.push({person,d:person.forced?-1:person.ped?.mood?d*.25:d});
+        const d=person.position.distanceToSquared(eye);
+        distance.set(person,d);
+        const story=person.kind==="story"||person.kind==="story passenger";
+        const framed=cinematic&&campaignShotCast.has(person.kind)&&d<65**2&&view.intersectsSphere(body.set(p.copy(person.position).addScaledVector(axisY,.85),1.5));
+        if(!person.hideBody&&(story||framed||needsCloseMissionRig(person)&&d<=nearCastSquared))stagedCast.push({person,priority:framed?0:1});
+        // Close bodies keep their rigs independently of the distance budget.
+        if(d>nearCastSquared&&d<castDetail.range**2&&!person.hideBody)nearby.push({person,d:person.ped?.mood?d*.25:d});
       }
-      const high=new Set(nearby.sort((a,b)=>a.d-b.d).slice(0,castDetail.count).map(x=>x.person));
-      // A held street download cannot occupy the last slot needed by an upcoming shot.
+      const high=nearby.sort((a,b)=>a.d-b.d).slice(0,castDetail.count);
+      const staged=new Set(stagedCast.sort((a,b)=>a.priority-b.priority).map(entry=>entry.person));
+      const now=performance.now();
+      function request(person:CastPerson,shot:boolean){
+        if(person.actor||person.pending||person.retry>now||shot&&person.failedLoads>=castAttempts)return;
+        if(shot?shotLoading>=3:loading>=3)return;
+        const abort=person.pending=new AbortController();
+        if(shot)shotLoading++;else loading++;
+        void loadStreetActor(person.skin??person.id,abort.signal,person.face).then(actor=>{
+          if(abort.signal.aborted){actor.dispose();return;}
+          if(person.kind==="officer")actor.hold(createWeaponArt("carbine"));
+          retryCast(person);
+          person.actor=actor;scene.add(actor.root);actor.root.visible=false;
+        }).catch(error=>{
+          if(abort.signal.aborted)return;
+          person.failedLoads++;
+          person.retry=performance.now()+(shot?500*person.failedLoads:6000);
+          console.warn("Cast detail unavailable",person.id,error);
+        }).finally(()=>{
+          if(person.pending===abort)person.pending=undefined;
+          if(shot)shotLoading--;else loading--;
+        });
+      }
+      // Staged actors have their own slots, even when street traffic is holding the normal queue.
+      for(const person of staged)request(person,true);
+      const street=new Set<CastPerson>();
+      for(const [person,d] of distance)if(person.forced||!person.hideBody&&d<=nearCastSquared)street.add(person);
+      for(const {person} of high)street.add(person);
+      for(const person of street)if(!staged.has(person))request(person,false);
       for(const person of people){
-        const staged=shotCast.has(person);
-        const detailed=staged || person.visible && (high.has(person) || person.forced);
-        const slot=staged ? shotLoading<3 : loading<3;
-        if(detailed && !person.actor && !person.pending && slot && person.retry<=clock){
-          const abort=person.pending=new AbortController();loading++;
-          if(staged)shotLoading++;
-          void loadStreetActor(person.skin ?? person.id,abort.signal,person.face).then(actor=>{
-            if(abort.signal.aborted){actor.dispose();return;}
-            person.failedLoads=0;
-            person.actor=actor;scene.add(actor.root);actor.root.visible=false;
-            if(person.kind==="officer")actor.hold(createWeaponArt("carbine"));
-          }).catch(e=>{if(!abort.signal.aborted){
-            person.failedLoads++;
-            person.retry=clock+(staged ? Math.min(3,person.failedLoads) : 6);
-            console.warn("Cast detail unavailable",person.id,e);
-          }}).finally(()=>{
-            if(person.pending===abort)person.pending=undefined;
-            loading--;if(staged)shotLoading--;
-          });
-        }
+        const detailed=staged.has(person)||street.has(person);
         if(!detailed && !person.forced){
           person.pending?.abort();person.actor?.dispose();person.actor=undefined;
         }
@@ -198,6 +226,8 @@ export async function createCastRenderer(scene:T.Scene){
         if(!person.visible)continue;
         person.flinch-=dt;person.guard-=dt;
         const pose=person.pose,phase=clock*person.speed+person.phase;
+        const d=distance.get(person)!;
+        const close=d<=nearCastSquared;
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
           const clip=clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
@@ -210,11 +240,13 @@ export async function createCastRenderer(scene:T.Scene){
           actor.root.updateWorldMatrix(true,true);
           person.perform?.(actor,dt);
           actor.place(person.health>0 && !person.ragdoll);
-        } else if(!cinematic && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
+        } else if(!cinematic && !close && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
           const clip=pose==="seat"||pose==="sit"?"seat":pose==="jog"||pose==="walk"?pose:"idle";
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.
           if(ground.has(pose) && person.health>0){person.worldMatrix.decompose(p,q,s);p.y+=pose==="swim"?.62:.19;q.multiply(fallQ.setFromAxisAngle(axis,Math.PI/2));person.worldMatrix.compose(p,q,s);}
+          const drawnDistance=p.setFromMatrixPosition(person.worldMatrix).distanceToSquared(eye);
+          if(drawnDistance<=nearCastSquared)continue;
           batches.add(person.skin ?? person.id,clip,pose==="jog"?phase*1.5:phase,person.worldMatrix);
         }
       }

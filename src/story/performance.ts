@@ -5,7 +5,7 @@
 // channels a frame, a byte each, for every line that has them. With no curves, or on a skin with no expressions, the
 // face stays still and the rest carries on.
 import * as T from "three/webgpu";
-import { people, type CastPerson } from "../client/cast-person";
+import { castInScene, people, type CastPerson } from "../client/cast-person";
 import { bindFace, sampleFace } from "../dialogue/player";
 import type { LineRow, LineStage } from "./types";
 
@@ -142,13 +142,13 @@ function onStage() {
 }
 
 /** Readiness includes silent extras and passengers. Hidden cast can prepare for the next cut. */
-export function missingCast(includePrepared: boolean) {
+export function missingCast(scene:T.Object3D, includePrepared: boolean) {
   fetchCurves();
   onStage();
   return Array.from(people).filter(person => {
-    if (person.kind !== "story" && person.kind !== "story passenger") return false;
-    if (person.root.visible) return !person.actor?.root.visible;
-    return includePrepared && person.preload && !person.actor;
+    if (person.hideBody || person.kind !== "story" && person.kind !== "story passenger") return false;
+    if (castInScene(person,scene)) return !person.actor?.root.visible;
+    return includePrepared && person.preload && castInScene(person,scene,true) && !person.actor;
   });
 }
 

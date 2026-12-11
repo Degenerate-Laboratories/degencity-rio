@@ -37,6 +37,12 @@ Play opens the prologue for a new player. Returning in the same browser resumes 
 
 Space or Enter ends a line early in a watched scene. N skips to the next scene. For free roam on a development server, use `?freeroam`.
 
+## Cast loading
+
+The city draws simplified crowd models beyond 12 m. Within 12 m of the camera a person draws their rigged model, or stays hidden while it loads. The story director and campaign cameras keep the loading card or black screen over staged cast until their rigs are ready. The Marimbondos, police raid and Aurélio’s assault preload their packed models on entry and checkpoint load. A restart in the same tab reuses the packed models and waits for any new instances the camera needs.
+
+A character download retries if it receives no bytes for 12 visible seconds. After three failed attempts the loading card offers **Retry**. `make check` exercises the actual distance batch at the 12 m boundary and times the G8 packed cast preload with a delayed response. `make check-cast-loading PORT=4547` exercises the vouch scene and raid checkpoint reveals against a dev server on that port. It prints the measured browser waits.
+
 ## Language and subtitles
 
 Choose English or Português (Brasil) at the top of the public landing page or the game title screen. In play, the same setting is under **M → Game → Options**. The game uses the first supported browser language until the player makes a choice, then saves that choice in the browser. The language applies to loading and menus, the HUD and prompts, phone and mission text, radio and dialogue captions, ending cards, credits and results. Jobs and venue dialogue use their written English and Portuguese pairs.

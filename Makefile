@@ -21,6 +21,7 @@ check:
 	npm run check
 	node scripts/check-rival-climb-logic.mjs
 	node scripts/check-crew-nav.mjs
+	node scripts/check-cast-lod.mjs
 
 .PHONY: check-rival-climb
 check-rival-climb:
@@ -527,6 +528,10 @@ check-raid-art:
 .PHONY: check-slow-assets
 check-slow-assets:
 	PORT=$(PORT) BROWSER=$(BROWSER) node scripts/check-slow-assets.mjs
+
+.PHONY: check-cast-loading
+check-cast-loading:
+	node scripts/check-cast-loading.mjs "$(BASE)" $(ARGS)
 
 .PHONY: check-rival-fight
 check-rival-fight:

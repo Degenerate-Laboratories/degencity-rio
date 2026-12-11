@@ -3,6 +3,8 @@ import type {GallerySave} from "../campaign/story-stages";
 // and hands the player the controls in the scenes that are played. Each scene is an async function the frame loop
 // drives: its waits count scene time in `update`, so a paused game pauses the story.
 import { courseThrough } from "../world/circuits";
+import {castAttempts,retryCast} from "../client/cast-person";
+import {recordCastWait} from "../client/shot-cast";
 import { createRide } from "./ride";
 import { missingCast, speak } from "./performance";
 import { acts, findScene, nextScene } from "./script";
@@ -58,25 +60,35 @@ export function createStory(world: StoryWorld, options: {
   // The car mount the camera is on, and the seconds before it may leave it.
   let mount: CarMount | undefined, shotLeft = 0;
   let showingFilm = false;
+  let waitingForCast = false;
   let endLine: (() => void) | undefined;
 
   const wait = (seconds: number) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ left: seconds, done }));
   const until = (test: () => boolean, loading = false) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ test, done, loading }));
   async function castReady(includePrepared = false) {
-    if (!missingCast(includePrepared).length) return;
-    ui.loading(true);
+    if (skipping || !missingCast(world.scene,includePrepared).length) return;
+    waitingForCast = true;
+    ui.loading(true,true);
     const start = performance.now();
     let message = "";
     await until(() => {
-      const missing = missingCast(includePrepared);
+      const missing = missingCast(world.scene,includePrepared);
       if (!missing.length) return true;
-      if (performance.now() - start > 1500) {
-        const next = missing.some(person => person.failedLoads > 0) ? "Character download interrupted · Retrying · N to skip scene" : "Loading characters…";
-        if (message !== next) ui.hint(message = next);
+      const failed = missing.filter(person=>person.failedLoads>=castAttempts);
+      const next = failed.length ? "Character download interrupted. Try again." : "Loading characters…";
+      if (message !== next) {
+        ui.hint(message = next);
+        ui.retryCast(failed.length?()=>{
+          for(const person of missingCast(world.scene,includePrepared))if(person.failedLoads>=castAttempts)retryCast(person);
+          message="";ui.retryCast();
+        }:undefined);
       }
       return false;
     }, true);
+    waitingForCast = false;
+    if(!skipping)recordCastWait("story:"+(scene?.id??"scene"),start);
     ui.loading(false);
+    ui.retryCast();
     if (message) ui.hint();
   }
   // For what the frame loop does not drive, a fade or the city loading. A story disposed of meanwhile stops here
@@ -120,6 +132,7 @@ export function createStory(world: StoryWorld, options: {
     watched = next.mode === "STORY" || next.mode === "RIDE";
     document.body.dataset.storyScene = next.id;
     document.body.dataset.storyRow = "-1";
+    world.controller.setActive(false);
     const matchCut = dark ? undefined : nextStage.cutFromPrevious?.(previous, flags);
     if (!matchCut) { await real(ui.black(true)); dark = true; }
     stage.leave?.(next.id);
@@ -161,12 +174,10 @@ export function createStory(world: StoryWorld, options: {
       world.playerCar(true);
       const shot = matchCut ?? stage.shot;
       if (shot) cut(shot);
-    } else {
-      handOver();
-      if (stage.inCar) world.controller.ride();
     }
-    await castReady();
+    await castReady(stage.waitForPreparedCast);
     if (skipping) return;
+    if(!riding&&!watched){handOver();if(stage.inCar)world.controller.ride();}
     if (!matchCut) { await real(ui.black(false)); dark = false; }
     ui.hint(watched ? "Space · Skip" : "");
   }
@@ -178,6 +189,8 @@ export function createStory(world: StoryWorld, options: {
     // Takes: w plays on any win, l on a loss, c on a win the player chose to buy (any answered choice was yes).
     const bought = won && Object.values(flags).some(value => value === "yes");
     if (line.take === "c" ? !bought : line.take && (line.take === "w") !== won) return;
+    await castReady();
+    if(skipping)return;
     if (ride) {
       // A filtered voice has no face in the car, so it plays over the wide shot the scene opened on.
       const wide = stage.shot?.kind === "car" && stage.shot.mount === "C1" ? "C1" : "C7", seat = stage.seats?.[line.speaker];
@@ -360,6 +373,7 @@ export function createStory(world: StoryWorld, options: {
   function skipScene() {
     if (!scene) return;
     skipping = true;
+    if(waitingForCast){void ui.black(true,0);dark=true;}
     ui.stopFilm();
     for (const waiting of pending) waiting.done();
     pending.clear();
@@ -368,6 +382,7 @@ export function createStory(world: StoryWorld, options: {
 
   function keydown(event: KeyboardEvent) {
     if (!scene || event.metaKey || event.ctrlKey || event.altKey) return;
+    if(event.target instanceof HTMLButtonElement&&event.target.classList.contains("story-retry"))return;
     const skip = event.code === "KeyN";
     if (!skip && !((watched || showingFilm) && (event.code === "Space" || event.code === "Enter"))) return;
     event.preventDefault();
@@ -386,6 +401,10 @@ export function createStory(world: StoryWorld, options: {
   return {
     update(dt) {
       if (disposed) return;
+      if(waitingForCast){
+        for(const waiting of pending)if(waiting.loading&&waiting.test!()){pending.delete(waiting);waiting.done();}
+        return;
+      }
       if (showingFilm) ui.muteFilm(!world.soundEnabled());
       if (hour !== undefined) world.lighting.setHour(hour);
       shotLeft -= dt;

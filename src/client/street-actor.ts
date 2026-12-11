@@ -1,7 +1,8 @@
 import * as T from "three/webgpu";
-import {loadModel} from "../gyms/combat/assets";
+import {assetUrl,loadModel} from "../gyms/combat/assets";
 import {crowdClips} from "./crowd-clips";
 import {isSeatedClip,seatedClip} from "./seated-clip";
+import {downloadCast} from "./cast-download";
 
 /** Transitions: each plays once from its start and holds its last frame until the next clip takes over. */
 const once = new Set(["dive", "rise", "ducking", "hit2", "hit3", "jab", "cross", "hookL", "hookR", "upper", "upperL", "jabCross",
@@ -15,11 +16,42 @@ export function hasFaceRig(id: string) {
   return !!urls[`./assets/crowd/${id}.face.rioped`];
 }
 
+// Keep packed models through a checkpoint retry. Each actor still owns its rig and textures.
+const warmed=new Map<string,ArrayBuffer>();
+const warmLimit=32;
+export type CastSkin=string|readonly [id:string,face:boolean];
+function shippedSkin(id:string,face=false) {
+  const portrait=urls[`./assets/crowd/${id}.face.rioped`];
+  return (face&&portrait)||urls[`./assets/crowd/${id}.rioped`]||portrait;
+}
+
+export function warmMissionCast(skins:readonly CastSkin[],signal:AbortSignal) {
+  const queue=skins.filter(skin=>!warmed.has(typeof skin==="string"?shippedSkin(skin):shippedSkin(...skin)));
+  if(!queue.length)return;
+  const worker=async()=>{
+    for(let skin=queue.shift();skin&&!signal.aborted;skin=queue.shift()){
+      if(typeof skin==="string")await warmStreetSkin(skin,signal);
+      else await warmStreetSkin(skin[0],signal,skin[1]);
+    }
+  };
+  return Promise.all(Array.from({length:Math.min(3,queue.length)},worker));
+}
+
+async function warmStreetSkin(id:string,signal:AbortSignal,face=false){
+  const path=shippedSkin(id,face);
+  if(!path)throw Error("Unknown mission character "+id);
+  const packed=warmed.get(path)??await downloadCast(new URL(path,document.baseURI),signal);
+  signal.throwIfAborted();
+  warmed.delete(path);warmed.set(path,packed);
+  if(warmed.size>warmLimit)warmed.delete(warmed.keys().next().value!);
+}
+
 async function loadSkin(id: string, signal: AbortSignal, face = false) {
   if (id === "lia") {
     // The story passenger is the original approved Lia already shipped with the combat gym.
     const {VRMUtils} = await import("@pixiv/three-vrm");
-    const {scene:root, parser} = await loadModel("lia");
+    const bytes=await downloadCast(new URL(assetUrl("models/lia.glb"),document.baseURI),signal);
+    const {scene:root, parser} = await loadModel("lia",bytes);
     const dispose = () => {root.removeFromParent(); VRMUtils.deepDispose(root);};
     if (signal.aborted) {dispose(); signal.throwIfAborted();}
     const names = parser.json.extras.humanoid as Record<string,string>;
@@ -27,12 +59,15 @@ async function loadSkin(id: string, signal: AbortSignal, face = false) {
       names[role] ? root.getObjectByName(T.PropertyBinding.sanitizeNodeName(names[role])) ?? null : null};
   }
   const base = `./assets/crowd/${id}.rioped`;
-  const faced = face && urls[`./assets/crowd/${id}.face.rioped`];
-  const path = faced || urls[base] || (import.meta.env.DEV ? (await import("./archived-cast")).archived[base] : undefined);
+  const path = shippedSkin(id,face) || (import.meta.env.DEV ? (await import("./archived-cast")).archived[base] : undefined);
   if (!path) throw Error("Unknown street character " + id);
   const {loadCastMember}=await import("./cast");
   // A failed speaking model retries the same rig, so a scene never opens on a static face.
-  const asset = await loadCastMember(new URL(path, document.baseURI), signal);
+  const url=new URL(path,document.baseURI);
+  const asset = await loadCastMember(url,signal,warmed.get(path)).catch(error=>{
+    if(!signal.aborted)warmed.delete(path);
+    throw error;
+  });
   if (!["idle", "walk", "jog"].every(name => asset.animations.some(c => c.name === name))) {
     asset.dispose(); throw Error("Incomplete street animation for " + id);
   }
@@ -40,6 +75,7 @@ async function loadSkin(id: string, signal: AbortSignal, face = false) {
   const clips = asset.animations;
   // The skin is still in its rest pose here, which the Mixamo retarget needs.
   const extra = await crowdClips(id, asset.vrm).catch(e => {console.warn("Crowd clips unavailable", e); return [];});
+  if(signal.aborted){asset.dispose();signal.throwIfAborted();}
   mitten(asset.vrm);
   return {root, vrm:asset.vrm, clips:[...clips, ...extra], dispose:asset.dispose, fists:fists(asset.vrm), bone:(name:string)=>asset.vrm.humanoid.getRawBoneNode(name as import("@pixiv/three-vrm").VRMHumanBoneName)};
 }

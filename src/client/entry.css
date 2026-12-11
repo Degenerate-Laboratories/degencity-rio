@@ -156,6 +156,7 @@
 }
 
 #arrival-loading { position:absolute; inset:0; z-index:2; background:var(--ink); pointer-events:none; }
+#shot-loading { z-index:3; }
 #shot-loading .story-gallery,#arrival-loading .story-gallery { position:absolute; inset:0; }
 #shot-loading>span,#shot-loading>button,#arrival-loading>span {
   position:relative; z-index:1; color:var(--gold); background:var(--panel); padding:.5em .85em;

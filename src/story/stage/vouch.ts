@@ -59,6 +59,7 @@ function makeVouch(world: StoryWorld) {
   const tiziu = put("serginho", marks.tiziu, toward(marks.tiziu, marks.leo));
   const sorriso = put("faisca", marks.sorriso, toward(marks.sorriso, marks.leo));
   sorriso.root.visible = false;
+  sorriso.preload = true;
   for (const [id, m] of dancers) { const d = put(id, m, Math.PI); d.pose = "dance"; }
   bruna.pose = "dance";
   neblina.pose = "seat";
@@ -102,7 +103,7 @@ function makeVouch(world: StoryWorld) {
     // She tells it to Neblina and to the new boy both: facing between them, toward the table.
     if (n === 2) walk(ctx, bruna, [[.4, 0, -1.4], marks.brunaVouch], 2.4, toward(marks.brunaVouch, [(marks.neblina[0] + marks.leo[0]) / 2, 0, (marks.neblina[2] + marks.leo[2]) / 2]));
     if (n === 3) { bag.rotation.z = Math.PI / 2; bag.position.y -= .05; notes.visible = true; }
-    if (n === 10) { sorriso.root.visible = true; walk(ctx, sorriso, [marks.sorrisoBy, marks.sorrisoTop], 2, toward(marks.sorrisoTop, marks.leo)); }
+    if (n === 10) { sorriso.preload = false; sorriso.root.visible = true; walk(ctx, sorriso, [marks.sorrisoBy, marks.sorrisoTop], 2, toward(marks.sorrisoTop, marks.leo)); }
   };
   return {
     beat,
@@ -131,6 +132,7 @@ export const vouchStage: Record<string, SceneStage> = {
   "5.03": {
     at: { x: casaGate.x, z: casaGate.z, yaw: 0 }, car: { x: quadraKerb.x, z: quadraKerb.z, yaw: quadraKerb.yaw }, hour: 12.6,
     enter(world) { vouch ??= makeVouch(world); },
+    waitForPreparedCast: true,
     leave() { vouch?.stop(); vouch = undefined; },
     shot: wide,
     lines,
