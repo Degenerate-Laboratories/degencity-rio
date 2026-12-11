@@ -28,7 +28,12 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S2 | G6: "Stay close" stands in for G4 and G5 and moves the day to sundown; the party laje at golden hour (5.20), the MC at the boca (5.21), the baile as free play (a skewer at Neide's for R$ 10, or hold F there to skip to dawn; barks 5.91), the batismo (a twenty-second count against Biel, two soldiers and Tiziu, health floored at 1, a drawn gun takes the count back to zero), the gun butt, Kauã's phone clip, 5.22.09–10 over black, and Hospital do Leme by the knockout rule (from a 05:30 batismo with no ally, Day 2 15:00) | Built | `campaign/gang-baile.ts`, `story/stage/paredao.ts`; Quest jumps `gang:roam`, `gang:baile`, `gang:batismo`; `make check-campaign-gang` runs it from breakfast to the hospital |
 | S2 | Kauã's clip `public/film/cutscenes/gang-batismo.mp4`: 10 s of the running game at the dawn court through the scenery camera, cropped to a vertical phone frame on black: the fight, the last floodlight, the step where Bruna stands, Neblina's arm with the focus hunting | Built | `node tools/gang-film/batismo.mjs BASE` against a dev server |
 | S2 | Voices: Biel and Kauã on Pioneer (take A1); faces for every new line, Biel on `gilvan-30` | Recorded | |
-| S3– | G4 the bucket, G5 Arpoador, G7 and on | Not built | |
+| S3 | G4: "Stay close" waits for 15:00 at the Casa's back gate (hold F there to go up now); the set-up 5.04 on the pool laje (Kauã's radio, the clippers, the phones in the bucket, the boots insert); the live window with Léo seated, feet locked, the pistol in hand and Stand (F) on screen throughout; Fabinho walks round behind Neblina, hand under the shirt at +0 (the draw), gun out at +1.6 s, fires at +2.4 s. Shoot him before the hand: early shot; between the hand and the shot: kill first; F after the hand: Léo takes the bullet (35 damage, a gauze band on his shoulder for the rest of the route); nothing: Neblina's arm, a sling to the end, no ally; shoot anyone else: Tiziu puts Léo down and the window starts again. `flags.gangAlly`, `gangShoulder`, `gangSling`, `steps.gangBucket`, decision `gang:bucket`. The table after 5.05 (one scene, its lines picked by the outcome), the close 5.06 (the "F." phone, Ferraz, Sorriso, the beach invite), then Neblina goes out the back gate and down the back route | Built | `campaign/gang-bucket.ts`, `story/stage/bucket.ts`, `campaign/gang-wounds.ts`, `seat()` in `world/controller.ts`; Quest jump `gang:bucket`; `make check-campaign-gang` plays it in the run from breakfast and then all five outcomes from the jump |
+| S3 | 5.05 is one scene, not 5.05a–e: the screenplay parser takes numeric scene ids only, so its lines are gated on the outcome flag (`when`) | Decision | |
+| S3 | Shots from the pool laje: the gang sets block on their 2D footprint, so above the Casa's parapet the Casa no longer stops a round (`blocks(x,z,r,y)` in `campaign/gang.ts`) | Built | |
+| S3 | Voices: Fabinho on Pioneer (take A1, figure `local-flanelinha`, no face rig); Ferraz's phone line on his existing voice; faces for every new line | Recorded | |
+| S3 | Until G5 is built, the end of the bucket goes on to the paredão at sundown | Stand-in | |
+| S4– | G5 the boat to Sorriso's beach, G7 and on | Not built | |
 
 Rules this sheet follows:
 - All crews, people and police marks are fictional. Every street, beach and hill is real and on the playable map.
@@ -167,7 +172,7 @@ Pass 1 of the Tabajaras walk (docs/HANDOFF-TABAJARAS.md) found that the survey h
 | Gabriel Souza | **Gordo Biel** | 28 | Door at Pluma, driver, runs the batismo. Calls the pickup gun **a Patroa** ("the Missus"). | Huge, cheerful, a sleeveless grey hoodie | "Foi mal a coronhada. O relógio dele tava adiantado." | `gilvan-30` |
 | Kauã Ribeiro | **Kauã Fogueteiro** | 19 | Lookout and radio voice. Films the batismo. | Bleached buzz cut, bucket hat, a walkie on his waistband | "Tão abrindo a geladeira do Neblina." | `city-motoboy` (radio and phone only, no face rig needed) |
 | Wallace Nunes | **Sorriso** ("smile") | 35 | Manager of the boca at the foot of the Ladeira (the sales point) and Neblina's childhood friend. **The rat**: he sold Neblina to Ferraz and brought the cop in. | Brand-new, too-white veneers, white polo, white loafers | "Eu não nado, morena. Eu boio." | `faisca` |
-| Fábio Andrade | **Fabinho** | 27 | Armed guard at the sales point for six months. **An undercover DOPA officer**, Ferraz's man. | Clean-cut and forgettable. **Black polished lace-up boots** on a hill of slides. | "Não bebo em serviço." | `rafa` (shot in profile or from behind, no face rig) |
+| Fábio Andrade | **Fabinho** | 27 | Armed guard at the sales point for six months. **An undercover DOPA officer**, Ferraz's man. | Clean-cut and forgettable. **Black polished lace-up boots** on a hill of slides. | "Não bebo em serviço." | `local-flanelinha` (shot in profile or from behind, no face rig). Was `rafa`, which rides in a motorcycle helmet |
 | Valdir | **Peixe** | 61 | A fisherman at the Posto 6 fishing colony who takes them out in his boat. | Leathery, a faded fishing cap, rubber boots | "Arranhou." | `gilvan-60` (seen at a distance only) |
 
 **Bit parts:**
@@ -341,7 +346,7 @@ Notes on the clock:
   - The tells come before the window, and nobody remarks on them:
     1. Fabinho turns down a drink "on duty".
     2. One shot frames his **polished black boots** among everyone's slides.
-    3. Neblina orders every phone into the bucket. Fabinho keeps his and says "Bathroom".
+    3. Neblina orders every phone into the bucket. Fabinho keeps his and says "Going to the bathroom".
 - **The live window.**
   - Léo is seated with his gun free.
   - A **Stand (F)** prompt is on screen for the whole scene, so the prompt itself gives nothing away. Standing before the draw just gets "Senta." (*Sit.*) and the scene goes on.
@@ -548,7 +553,7 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 | — | [Shot: polished black boots under the table among the slides. No line.] | | |
 | 12 | Neblina | Biel, passa o balde. Celular de todo mundo. | Biel, pass the bucket. Everybody's phone. |
 | 13 | Bruna [drops hers in] | Quem ler minhas mensagens morre. | Whoever reads my messages dies. |
-| 14 | Fabinho [stands, phone still in his pocket] | Vou no banheiro. | Bathroom. |
+| 14 | Fabinho [stands, phone still in his pocket] | Vou no banheiro. | Going to the bathroom. |
 | 15 | Neblina [only if Léo stands before the draw] | Senta. | Sit. |
 
 *Kill first*

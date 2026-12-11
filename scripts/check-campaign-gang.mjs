@@ -4,7 +4,11 @@
 // regular campaign save (no ?story=, ?review= or QA session); scenes are skipped with N, travel with the gang skip.
 // S2 (G6) carries on from the reload: Stay close → the party laje at sundown (5.20–5.21) → the baile live (crowd and
 // projector) → hold F at Neide's kiosk → the batismo count → Kauã's clip and two lines over black → Hospital do Leme at
-// the knockout rule's clock (Day 2 15:00 from a 05:30 batismo with no ally).
+// the knockout rule's clock (Day 2 14:00 with Tiziu as the ally, 15:00 without).
+// S3 (G4, the bucket) sits between them: from the reload, hold F at the Casa's back gate → the set-up (5.04) → the live
+// window, where Léo shoots Fabinho after the hand → the table after and the close (5.05–5.06) → Neblina down the back
+// route → a reload at step 9. Then the gang:bucket jump scripts all five outcomes from a fresh page each: shoot at
+// +1 s (kill first), shoot at −0.5 s (early), F at +2 s (the bullet), nothing (miss), shoot Tiziu (wrong man).
 import assert from "node:assert/strict";
 import {mkdirSync} from "node:fs";
 import {join} from "node:path";
@@ -22,6 +26,24 @@ try{
   const shot=name=>page.screenshot({path:join(out,name+".jpg"),type:"jpeg",quality:84});
   const steps=()=>page.evaluate(()=>({...window.__campaign.ctx.state.steps,flags:window.__campaign.ctx.state.flags,track:window.__campaign.ctx.state.track}));
   const inspect=()=>page.evaluate(()=>{const i=window.__campaign.gangInspect();return JSON.parse(JSON.stringify({...i,drive:i.drive&&{...i.drive,hit:undefined}}));});
+  const bucket=()=>page.evaluate(()=>window.__campaign.gangInspect().bucket);
+  // The live window: wait until Fabinho's clock passes `at` (seconds from his hand going under the shirt).
+  const windowAt=at=>page.waitForFunction(at=>{const b=window.__campaign.gangInspect().bucket;return !b||b.outcome||b.t>=b.hand+at;},at,{timeout:40000,polling:16});
+  // Léo stays in his chair: aiming is a turn of the seat (yaw only, eye level), then a real left click.
+  const aimAt=who=>page.evaluate(who=>{const b=window.__campaign.gangInspect().bucket,t=b.cast[who],s=b.seat;window.__campaign.ctx.seat({x:s.x,y:s.y,z:s.z,yaw:Math.atan2(t.x-s.x,-(t.z-s.z))});},who);
+  const trigger=async()=>{await page.mouse.down();await page.waitForTimeout(50);await page.mouse.up();};
+  async function openWindow(){
+    await page.waitForFunction(()=>window.__campaign.gangInspect().bucket?.started,undefined,{timeout:60000});
+    if(!await page.evaluate(()=>!!document.pointerLockElement)){
+      await page.locator("#view").click({position:{x:640,y:360}});
+      await page.waitForFunction(()=>!!document.pointerLockElement,undefined,{timeout:5000});
+    }
+    const b=await bucket();
+    assert.equal((await steps()).gang,7,"the live window");
+    assert.equal(await page.evaluate(()=>document.getElementById("hint")?.textContent),"F · Stand","Stand on screen");
+    assert.ok(b.hand>=b.walk,"the hand after the walk");
+    return b;
+  }
   async function skipStory(through){
     await page.waitForFunction(()=>!!window.__story?.scene,undefined,{timeout:60000});
     const seen=[];
@@ -116,7 +138,33 @@ try{
   console.log("reload at step",s.gang,"·",await page.evaluate(()=>document.querySelector("#place")?.textContent));
   await page.waitForTimeout(3000);await shot("g3-reload");
 
-  // G6. The stand-in at the Casa gate moves the day on to sundown.
+  // G4. Hold F at the back gate: the set-up plays now, at 15:00 on the clock.
+  await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},0);});
+  await page.waitForTimeout(1500);
+  await page.keyboard.down("f");await page.waitForTimeout(1600);await page.keyboard.up("f");
+  await skipStory("5.04");
+  assert.ok(await page.evaluate(()=>window.__campaign.ctx.state.minutes)>=528,"15:00");
+  let b=await openWindow();
+  await shot("g4-window");
+  // Kill first: Fabinho's hand is under his shirt; shoot him a second later.
+  await windowAt(1);await aimAt("fabinho");await trigger();
+  await page.waitForFunction(()=>window.__campaign.gangInspect().bucket?.outcome,undefined,{timeout:5000});
+  b=await bucket();assert.equal(b.outcome,"kill");assert.equal(b.cast.fabinho.health,0,"Fabinho down");
+  await shot("g4-kill");
+  await skipStory("5.06");
+  await page.waitForTimeout(1500);
+  s=await steps();assert.equal(s.gang,9,"after the bucket");assert.equal(s.gangBucket,1);
+  assert.ok(s.flags.gangAlly&&!s.flags.gangShoulder&&!s.flags.gangSling,"Tiziu is the ally, no wounds");
+  i=await inspect();assert.ok(i.leaving,"Neblina goes down the back route");
+  await page.waitForTimeout(2500);await shot("g4-leaving");
+  assert.match(await page.evaluate(()=>window.__campaign.ctx.state.decisions?.["gang:bucket"]),/as he drew/);
+  // A reload keeps the route past the bucket.
+  await page.reload();await play();
+  s=await steps();assert.equal(s.gang,9);assert.equal(s.gangBucket,1);
+  assert.match(await page.evaluate(()=>window.__campaign.objective().label),/boat/);
+  console.log("G4 · kill first · reload at step",s.gang);
+
+  // G6. Until G5 (the boat) is built, the end of the bucket moves the day on to sundown.
   await page.evaluate(()=>{const o=window.__campaign.objective();window.__campaign.ctx.travel({...o.at},0);});
   await page.waitForTimeout(1500);await page.keyboard.press("f");await page.waitForTimeout(800);
   s=await steps();assert.equal(s.gang,15,"on to the paredão");
@@ -157,13 +205,61 @@ try{
   await page.waitForFunction(()=>window.__campaign.ctx.state.steps.gang===20,undefined,{timeout:60000});
   await page.waitForTimeout(2500);
   s=await steps();const woke=await clock();
-  assert.ok(woke>=1968&&woke<1976,"wakes at Day 2 15:00 (the clock runs on from there)");assert.ok(s.flags.gangBatismo&&s.flags.gangBandage&&!s.flags.gangBaile);
+  assert.ok(woke>=1908&&woke<1916,"with Tiziu as the ally, wakes at Day 2 14:00 (the clock runs on from there)");assert.ok(s.flags.gangBatismo&&s.flags.gangBandage&&!s.flags.gangBaile);
   const me=await page.evaluate(()=>window.__campaign.ctx.player);
   const {hospital}=await page.evaluate(async()=>({hospital:(await import("/src/campaign/ridge-warning.ts")).hospital}));
   assert.ok(Math.hypot(me.x-hospital.x,me.z-hospital.z)<12,"at the hospital");
   assert.equal(await page.evaluate(()=>!!document.querySelector("#batismo-black,#batismo-count")),false,"the black and the count are gone");
   await shot("g6-hospital");
   console.log("hospital · minutes",woke,"·",await page.evaluate(()=>window.__campaign.objective()?.label));
+
+  // G4 from the gang:bucket jump, one fresh page per outcome.
+  const outcomes=[
+    {name:"kill",code:1,ally:true,label:/as he drew/,act:async()=>{await windowAt(1);await aimAt("fabinho");await trigger();}},
+    {name:"early",code:2,ally:true,label:/before he drew/,act:async()=>{await windowAt(-.5);await aimAt("fabinho");await trigger();}},
+    {name:"bullet",code:3,ally:true,shoulder:true,label:/bullet/,act:async()=>{await windowAt(2);await page.keyboard.press("f");}},
+    {name:"miss",code:4,sling:true,label:/no ally/,act:async()=>{}},
+    {name:"wrong",act:async()=>{await windowAt(-.8);await aimAt("tiziu");await trigger();}},
+  ];
+  for(const o of outcomes){
+    await page.goto(base);
+    await page.evaluate(async()=>{const {qaCheckpoint}=await import("/src/campaign/qa-checkpoints.ts");localStorage.setItem("rio-save",JSON.stringify(qaCheckpoint("gang:bucket")));sessionStorage.clear();});
+    await page.reload();await play();
+    await skipStory("5.04");
+    await openWindow();
+    // Stand before the draw only gets "Sit.": the window goes on.
+    if(o.name==="bullet"){await windowAt(-.6);await page.keyboard.press("f");await page.waitForTimeout(200);b=await bucket();assert.ok(!b.outcome&&b.sat>0,"Sit.");}
+    await o.act();
+    if(o.name==="wrong"){
+      await page.waitForFunction(()=>window.__campaign.gangInspect().bucket?.outcome==="wrong",undefined,{timeout:5000});
+      assert.ok(await page.evaluate(()=>window.__campaign.ctx.health())<=1,"Tiziu puts Léo down");
+      await shot("g4-wrong");
+      // The window starts again from the bucket, nothing recorded.
+      await page.waitForFunction(()=>{const b=window.__campaign.gangInspect().bucket;return b?.started&&!b.outcome&&b.t<2;},undefined,{timeout:60000});
+      s=await steps();assert.equal(s.gang,7,"retry from the bucket");assert.equal(s.gangBucket,undefined);
+      assert.ok(!s.flags.gangAlly&&!s.flags.gangShoulder&&!s.flags.gangSling);
+      assert.equal(await page.evaluate(()=>window.__campaign.ctx.health()),100,"patched up for the retry");
+      console.log("G4 · wrong man · retry at step",s.gang);
+      continue;
+    }
+    // A miss waits out the walk and the windup: up to about 11 s from the window opening.
+    await page.waitForFunction(()=>window.__campaign.gangInspect().bucket?.outcome,undefined,{timeout:20000});
+    b=await bucket();assert.equal(b.outcome,o.name);
+    const health=await page.evaluate(()=>window.__campaign.ctx.health());
+    if(o.shoulder)assert.ok(health<100&&health>=60,"the bullet takes 35 · "+health);else assert.equal(health,100);
+    // Léo's round, or Tiziu's a beat later.
+    await page.waitForFunction(()=>window.__campaign.gangInspect().bucket?.cast.fabinho.health===0,undefined,{timeout:3000});
+    await shot("g4-"+o.name);
+    // The table after (5.05, its lines picked by the outcome), then the close (5.06).
+    await page.waitForFunction(()=>window.__story?.scene==="5.05",undefined,{timeout:15000});
+    await skipStory("5.06");await page.waitForTimeout(1000);
+    s=await steps();i=await inspect();
+    assert.equal(s.gang,9);assert.equal(s.gangBucket,o.code);
+    assert.equal(!!s.flags.gangAlly,!!o.ally,"ally");assert.equal(!!s.flags.gangShoulder,!!o.shoulder,"shoulder");assert.equal(!!s.flags.gangSling,!!o.sling,"sling");
+    assert.deepEqual(i.wounds,{shoulder:!!o.shoulder,sling:!!o.sling},"bandage and sling worn");
+    assert.match(await page.evaluate(()=>window.__campaign.ctx.state.decisions?.["gang:bucket"]),o.label);
+    console.log("G4 ·",o.name,"· health",health,"· flags",Object.keys(s.flags).filter(k=>/^gang(Ally|Shoulder|Sling)/.test(k)).join(",")||"none");
+  }
   assert.deepEqual(errors,[],"page errors");
   console.log("gang campaign check ok · screenshots in",out);
 }finally{await browser.close();}
