@@ -23,6 +23,8 @@ export interface ViewState {
   /** Normalized hunting rifle bolt cycle, from seated through travel and back. */
   boltProgress?: number;
   dt: number; fov: number; aim: number; sprint: number; reduce: number;
+  /** 0 to 1: the gun rested low and to the right, muzzle down (seated at a table, not aiming). */
+  low?: number;
   bobX: number; bobY: number; bobRoll: number;
   lookX: number; lookY: number;
   reloading: boolean; reloadProgress: number; reloadEmpty: boolean; empty: boolean;
@@ -211,7 +213,7 @@ export class ViewModel {
     const wide = Math.tan(s.fov * deg / 2) / Math.tan((hipFov + (aimFov - hipFov) * s.aim) * deg / 2);
     this.root.scale.set(scale * wide, scale * wide, scale);
 
-    const aim = smooth(s.aim), sprint = smooth(s.sprint) * (1 - aim);
+    const aim = smooth(s.aim), sprint = smooth(s.sprint) * (1 - aim), low = smooth(s.low ?? 0) * (1 - aim);
     this.reload = damp(this.reload, s.reloading ? 1 : 0, s.reloading ? 14 : 9, dt);
     const r = this.reload, hip = 1 - aim;
     const breath = Math.sin(this.time * Math.PI * 0.5) * 0.0015 * s.reduce;
@@ -233,12 +235,12 @@ export class ViewModel {
       this.artBolt.position.y = 0.009 * Math.sin(Math.PI * boltPhase);
     }
     this.pose.position.set(
-      (longGun ? 0.102 : 0.062) * hip + sprint * -0.015 + r * -0.065 + s.bobX * bob + lagX * 0.06 - jab * this.side * 0.03,
-      (longGun ? -0.175 : -0.094) * hip - sightHeight * aim - sprint * 0.035 + r * 0.1 + s.bobY * bob + breath + lagY * 0.05 + jab * 0.03,
-      (longGun ? -0.49 : -0.335) * hip - 0.48 * aim + scopeApproach + sprint * 0.05 + r * 0.03 + back - jab * 0.16,
+      (longGun ? 0.102 : 0.062) * hip + low * 0.045 + sprint * -0.015 + r * -0.065 + s.bobX * bob + lagX * 0.06 - jab * this.side * 0.03,
+      (longGun ? -0.175 : -0.094) * hip - sightHeight * aim - low * 0.1 - sprint * 0.035 + r * 0.1 + s.bobY * bob + breath + lagY * 0.05 + jab * 0.03,
+      (longGun ? -0.49 : -0.335) * hip - 0.48 * aim + scopeApproach + low * 0.06 + sprint * 0.05 + r * 0.03 + back - jab * 0.16,
     );
     e.set(
-      (1.2 * hip - sprint * 16 + r * 30) * deg + kick + lagY * 0.6 + swing * 0.24 + jab * 0.12,
+      (1.2 * hip - low * 32 - sprint * 16 + r * 30) * deg + kick + lagY * 0.6 + swing * 0.24 + jab * 0.12,
       ((separateHip ? 6.5 : 2.2) * hip + sprint * 34 + r * 10) * deg + lagX * 0.8 - swing * 0.75 + jab * this.side * 0.12,
       (-2 * hip + sprint * 16 - r * 36 - boltOpen * 9) * deg + roll * 0.05 + s.bobRoll * bob - lagX * 0.5 - swing * 0.4,
       "YXZ",

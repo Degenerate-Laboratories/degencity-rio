@@ -95,7 +95,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   const owned = new Set([0]), rounds = arms.map(() => 0), reserve = arms.map(() => 0);
   const slot = (id: WeaponId) => arms.findIndex(a => a.weapon === id);
   let held = 0, ammo = 0, cooldown = 0, reload = 0, reloadSpan = 0, reloadEmpty = false, trigger = false, aiming = false, aim = 0, lookX = 0, lookY = 0, armed = false;
-  let queued = false, sinceShot = 1, landing = -1, guarded = false;
+  let queued = false, sinceShot = 1, landing = -1, guarded = false, lowered = false, low = 0;
   // The strike thrown last (its name, a count that tells one from the next, seconds since and when it lands), for the blow,
   // for others online and for checks.
   const thrown = { name: "", n: 0, ago: 9, contact: 0 };
@@ -320,6 +320,9 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   }
   view.bare();
   return {
+    /** Seated at a table: the gun rests low in the lap until Léo aims or fires. */
+    get lowered() { return lowered; },
+    set lowered(on: boolean) { lowered = on; },
     get ammo() { return ammo; },
     /** The wheel's slots, with rounds left in each magazine and spare. Slots not owned are locked. */
     weapons() { return arms.map((a, i) => ({ id: a.id, icon:a.icon, name: a.name, magazine: a.magazine || undefined, ammo: i === held ? ammo : rounds[i], reserve: reserve[i], locked: !owned.has(i) })); },
@@ -427,7 +430,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       }
       view.update({
         boltProgress: boltLeft ? 1-boltLeft/boltTravel : 0,
-        dt, fov: camera.fov, aim, sprint: 0, reduce: 1, bobX: 0, bobY: 0, bobRoll: 0, lookX, lookY,
+        dt, fov: camera.fov, aim, sprint: 0, low: low = T.MathUtils.damp(low, lowered && !aiming && sinceShot > 1.5 ? 1 : 0, 6, dt), reduce: 1, bobX: 0, bobY: 0, bobRoll: 0, lookX, lookY,
         reloading: reload > 0, reloadProgress: reloadSpan ? 1 - reload / reloadSpan : 0, reloadEmpty, empty: ammo === 0,
       });
       fists.update(dt, armed && !id);
