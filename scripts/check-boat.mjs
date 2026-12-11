@@ -4,7 +4,7 @@ import {createServer} from "vite";
 const server=await createServer({configLoader:"runner",server:{middlewareMode:true},appType:"custom",logLevel:"error"});
 try{
   const {region}=await server.ssrLoadModule("/src/world/regional.ts");
-  const {isBeach}=await server.ssrLoadModule("/src/world/beach-ground.ts");
+  const {isBeach,beachWaterline}=await server.ssrLoadModule("/src/world/beach-ground.ts");
   if(process.argv.includes("--survey")){
     for(const z of [7040,7050,7480,7950,7990]){
       console.log(z,Array.from({length:26},(_,i)=>-1100+i*10).map(x=>[x,
@@ -12,7 +12,7 @@ try{
     }
   }else{
     const {stepBoat,steerBoat}=await server.ssrLoadModule("/src/world/boat-motion.ts");
-    const {approach,departure,sand,surf,offshore,colony,landing,patrolFlank,patrolGrace,patrolSpawns,patrolVolleyDamage,patrolVolleyInterval}=await server.ssrLoadModule("/src/campaign/gang-boat-places.ts");
+    const {approach,departure,sand,surf,offshore,colony,landing,patrolFlank,patrolGrace,patrolSpawns,patrolVolleyDamage,patrolVolleyInterval,surfaceExposure}=await server.ssrLoadModule("/src/campaign/gang-boat-places.ts");
     assert(isBeach(sand.x,sand.z));
     assert(isBeach(colony.x,colony.z));
     for(const p of [surf,offshore]){
@@ -32,6 +32,13 @@ try{
     assert(Math.abs(shoreBoat.speed)<.1);
     const poseAt=(start,to)=>({...start,yaw:Math.atan2(to.x-start.x,start.z-to.z),y:0,speed:0,pitch:0,roll:0});
     const dt=1/60;
+    let exposed=0;
+    for(let x=offshore.x-3;x>surf.x+4;x-=3.85*.5*dt){
+      const z=surf.z;
+      exposed+=dt*surfaceExposure(Math.abs(x-surf.x),Math.hypot(x-sand.x,z-sand.z),beachWaterline(x,z));
+    }
+    assert(exposed<.5,`surface approach should leave time to dive, filled ${exposed}`);
+    assert(surfaceExposure(0,43,30)>0,"lingering on the surface at the breakers can expose Léo");
     function runCourse(start,points,topSpeed,withPatrol=false,delay=0){
       let elapsed=0,hull=100,nextVolley=patrolGrace,minSeparation=Infinity;
       const boat=poseAt(start,points[0].at);

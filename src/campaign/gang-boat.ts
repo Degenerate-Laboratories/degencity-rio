@@ -7,7 +7,7 @@ import {region} from "../world/regional";
 import {holdInHand} from "../story/stage/bucket";
 import {casaGate,casaWalk} from "./gang-places";
 import {CLOCK,G6} from "./gang-baile";
-import {approach,colony,departure,landing,offshore,patrolFlank,patrolGrace,patrolSpawns,patrolVolleyDamage,patrolVolleyInterval,sand,surf} from "./gang-boat-places";
+import {approach,colony,departure,landing,offshore,patrolFlank,patrolGrace,patrolSpawns,patrolVolleyDamage,patrolVolleyInterval,sand,surf,surfaceExposure} from "./gang-boat-places";
 import {logDecision} from "./save";
 import type {CampaignContext,Place} from "./types";
 
@@ -316,10 +316,10 @@ export function createGangBoat(){
       }
       if(phase===G5.surf){
         const at=cast.rat.root.position,distance=beachWaterline(c.player.x,c.player.z);
-        const under=c.swim?.underwater,near=gap(c.player,surf)<18;
+        const under=c.swim?.underwater,toBreakers=gap(c.player,surf),near=toBreakers<18;
         if(!signal&&!bolting){
           if(under&&near){submerged+=dt;spotted=Math.max(0,spotted-dt*.25);}
-          else if(!under&&near)spotted=Math.min(1,spotted+dt*(distance<20?.32:.19));
+          else if(!under)spotted=Math.min(1,spotted+dt*surfaceExposure(toBreakers,gap(c.player,sand),distance));
           if(spotted>=1){bolting=true;cast.rat.damageable=true;c.armory?.draw?.("sidearm");say(c,"5.08.03",cast.rat);}
           else if(submerged>=3.8){
             signal=6;cast.rat.damageable=true;c.armory?.draw?.("sidearm");

@@ -21,3 +21,8 @@ export function patrolFlank(patrol:{x:number;z:number},skiff:{x:number;z:number}
 export function patrolVolleyDamage(distance:number){
   return distance<32?8:distance<93?5:0;
 }
+
+export function surfaceExposure(toBreakers:number,toSorriso:number,toWaterline:number){
+  if(toSorriso<32&&toWaterline<20)return .32;
+  return toBreakers<11?.11:0;
+}
