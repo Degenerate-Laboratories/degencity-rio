@@ -12,7 +12,7 @@ try{
     }
   }else{
     const {stepBoat,steerBoat}=await server.ssrLoadModule("/src/world/boat-motion.ts");
-    const {approach,departure,sand,surf,offshore,colony,landing}=await server.ssrLoadModule("/src/campaign/gang-boat-places.ts");
+    const {approach,departure,sand,surf,offshore,colony,landing,patrolFlank,patrolGrace,patrolSpawns,patrolVolleyDamage,patrolVolleyInterval}=await server.ssrLoadModule("/src/campaign/gang-boat-places.ts");
     assert(isBeach(sand.x,sand.z));
     assert(isBeach(colony.x,colony.z));
     for(const p of [surf,offshore]){
@@ -30,22 +30,46 @@ try{
     assert(isBeach(shoreBoat.x,shoreBoat.z));
     assert(shoreBoat.y>=coast.ground(shoreBoat.x,shoreBoat.z));
     assert(Math.abs(shoreBoat.speed)<.1);
-    function runCourse(start,points){
-      let elapsed=0;
-      const first=points[0].at;
-      const boat={...start,yaw:Math.atan2(first.x-start.x,start.z-first.z),y:0,speed:0,pitch:0,roll:0};
-      for(const {at,radius} of points){
-        while(Math.hypot(boat.x-at.x,boat.z-at.z)>=radius&&elapsed<60){
-          stepBoat(boat,steerBoat(boat,at),1/60,coast,0);
-          elapsed+=1/60;
+    const poseAt=(start,to)=>({...start,yaw:Math.atan2(to.x-start.x,start.z-to.z),y:0,speed:0,pitch:0,roll:0});
+    const dt=1/60;
+    function runCourse(start,points,topSpeed,withPatrol=false,delay=0){
+      let elapsed=0,hull=100,nextVolley=patrolGrace,minSeparation=Infinity;
+      const boat=poseAt(start,points[0].at);
+      const patrols=withPatrol?patrolSpawns.map(at=>poseAt(at,start)):[];
+      function advance(input){
+        stepBoat(boat,input,dt,coast,0,topSpeed,patrols);
+        elapsed+=dt;
+        for(const [i,patrol] of patrols.entries()){
+          const flank=patrolFlank(patrol,boat,i);
+          stepBoat(patrol,steerBoat(patrol,flank.at),dt,coast,0,flank.speed,[boat,patrols[1-i]]);
+          const separation=Math.hypot(boat.x-patrol.x,boat.z-patrol.z);
+          minSeparation=Math.min(minSeparation,separation);
+          const damage=patrolVolleyDamage(separation);
+          if(damage&&elapsed>nextVolley){
+            hull-=damage;
+            nextVolley=elapsed+patrolVolleyInterval;
+          }
         }
+      }
+      while(elapsed<delay)advance({throttle:0,steer:0});
+      for(const {at,radius} of points){
+        while(Math.hypot(boat.x-at.x,boat.z-at.z)>=radius&&elapsed<60)advance(steerBoat(boat,at));
         assert(elapsed<60,`boat course blocked before ${at.x},${at.z} (stopped at ${boat.x.toFixed(1)},${boat.z.toFixed(1)})`);
       }
-      return elapsed;
+      if(withPatrol){
+        assert(minSeparation>=10,"launches never cross the skiff’s hull");
+        assert(hull>=35,`escape should leave a usable hull, got ${hull}`);
+        assert(hull<100,"launches can damage the skiff during a driven escape");
+      }
+      return {elapsed,hull,minSeparation};
     }
-    const ride=runCourse(departure,approach.map(at=>({at,radius:8})));
-    const escape=runCourse(offshore,[{at:{x:-970,z:7360},radius:14},{at:{x:-995,z:7480},radius:6},{at:{...colony,x:-1043},radius:9}]);
-    console.log(`Intro ${ride.toFixed(1)} s and escape ${escape.toFixed(1)} s in the boat simulation`);
+    for(const spawn of patrolSpawns)assert(region.isOcean(spawn.x,spawn.z),"patrol launches spawn afloat");
+    const ride=runCourse(departure,approach.map(at=>({at,radius:8})),18);
+    const course=[{at:{x:-970,z:7360},radius:14},{at:{x:-995,z:7480},radius:6},{at:{...colony,x:-1043},radius:9}];
+    const escape=runCourse(offshore,course,24,true);
+    const delayed=runCourse(offshore,course,24,true,12);
+    console.log(`Intro ${ride.elapsed.toFixed(1)} s. Escape ${escape.elapsed.toFixed(1)} s at ${escape.hull}% hull. After 12 s at idle: ${delayed.hull}% hull at landing.`);
+    console.log(`Closest launch pass ${Math.min(escape.minSeparation,delayed.minSeparation).toFixed(1)} m`);
     console.log("Boat floats, turns, beaches, and stops before the promenade");
   }
 }finally{await server.close();}

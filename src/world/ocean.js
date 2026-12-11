@@ -1,7 +1,7 @@
 import "../../vendor/coast/core/TSLPatches.js";
 import "../../vendor/coast/core/Compatibility.js";
 import * as T from "three/webgpu";
-import { Fn, float, vec2, vec3, vec4, dot, mix, sin, cos, pow, exp, abs, max, min, smoothstep, clamp, normalize, reflect, texture, equirectUV, positionWorld, cameraPosition, uniform } from "three/tsl";
+import { Fn, float, vec2, vec3, vec4, dot, mix, sin, cos, pow, exp, abs, max, min, smoothstep, clamp, normalize, reflect, texture, equirectUV, positionWorld, cameraPosition, uniform, frontFacing, select } from "three/tsl";
 import { CDLOD } from "../../vendor/coast/core/CDLOD.js";
 import { G } from "../../vendor/coast/core/Globals.js";
 import { Caustics } from "../../vendor/coast/ocean/Caustics.js";
@@ -123,7 +123,7 @@ class RioShore extends ShoreWaves {
 }
 
 function coastalFallback(grid,env,lace,skyRadiance) {
-  const mat=new T.MeshBasicNodeMaterial();
+  const mat=new T.MeshBasicNodeMaterial({side:T.DoubleSide});
   const wave=(p,d,k,w,phase)=>dot(p,vec2(...d)).mul(k).sub(G.time.mul(w)).add(phase);
   const wavetrains=[[[.71,-.70],.18,1.09,.12,0],[[.91,-.41],.41,1.6,.07,1.8],[[.34,-.94],1.1,2.4,.038,.8],[[.86,.5],2.14,3.8,.022,2.2],[[.93,-.36],4.1,5.1,.011,1]];
   mat.positionNode=Fn(()=>{
@@ -144,7 +144,9 @@ function coastalFallback(grid,env,lace,skyRadiance) {
     const face=sin(d.mul(.78).add(G.time.mul(1.42)).add(sin(p.x.mul(.17)).mul(.6)));
     const cells=froth.sample(p.mul(.24).add(G.time.mul(.009))).r;
     const surf=smoothstep(.12,.86,face.add(cells).sub(.48)).mul(exp(abs(d.sub(5)).mul(-.125)));
-    return mix(mix(diffuse,skyRadiance(r),f).add(vec3(2.1,1.65,1.1).mul(shine)),vec3(.84,.91,.86),surf);
+    const surface=mix(mix(diffuse,skyRadiance(r),f).add(vec3(2.1,1.65,1.1).mul(shine)),vec3(.84,.91,.86),surf);
+    const below=mix(vec3(.025,.13,.16),vec3(.35,.6,.57),surf.mul(.6).add(.28));
+    return select(frontFacing,surface,below);
   })();
   return mat;
 }
@@ -242,6 +244,10 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
       if(post){
         G.cameraWaterHeight.value=waterHeight;G.cameraUnderwater.value=near && camera.position.y<waterHeight-LENS_REACH?1:0;
         underwater.enabled.value=near?1:0;snow.update(camera,near && camera.position.y<waterHeight+.15);
+      }else{
+        const dived=camera.position.y<waterHeight-.22&&region.isOcean(x,z);
+        G.cameraUnderwater.value=dived?1:0;
+        lighting.fallbackUnderwater(dived);
       }
       return native&&near?"Coastal FFT":"CDLOD swell";
     },

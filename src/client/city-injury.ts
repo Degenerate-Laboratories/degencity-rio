@@ -146,7 +146,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     if(walking){if(clip==="liver")ped!.held=0;person.flinch=Math.min(person.flinch,street.stagger(ped!,clip==="liver"?2.4:person.flinch)+.15);}
   }
   function hit(person:CastPerson,at:V3,dir:V3,amount:number,blade=false,blow:Blow={}){
-    if(person.kind==="finale"||person.id==="tome")return false;
+    if(!person.damageable||person.kind==="finale"||person.id==="tome")return false;
     const alive=person.health>0,before=person.health;
     if(blow.blunt && alive && person.guard>0){amount*=.25;blow.blocked=true;}
     person.health=Math.max(0,person.health-amount);

@@ -242,7 +242,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   /** One round along the view, or straight at `target` for a scripted check. */
   function fire(target?: V3) {
     const id=arms[held].weapon;
-    if (!id) return;
+    if (!id || world.canFire?.(id)===false) return;
     const w=weapons[id];
     audio.volume=world.muted()?0:.8;
     if (!w.blade && ammo===0) { audio.dry(); trigger=false; startReload(); return; }

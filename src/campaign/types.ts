@@ -121,6 +121,7 @@ export interface MissionAction {
   label: string;
   radius?: number;
   holdSeconds?:number;
+  worldMarker?:boolean;
   use(ctx:CampaignContext):void;
 }
 export interface MissionRoute {

@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'posto-cinco-boat-escape', date: '2026-12-11', status: 'draft', order: 37, topic: 'Campaign',
+    title: 'Under the breakers at Posto 5',
+    hook: 'Léo waits for Bruna’s signal under the surf, then takes Peixe’s skiff back to Posto 6.',
+    stack: ['Three.js', 'TypeScript'],
+    broke: ['The default water showed the seabed under an open sky. Police launches drove through the skiff, and the getaway could end in seconds.'],
+    how: ['The default renderer now draws the underside of the waves through underwater haze. The launches take separate approaches and respect hull spacing. The boat-course simulation finished in 22 seconds with 54% hull remaining. Browser captures of the revised mission are pending.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'pluma-dourada-camera-pass', date: '2027-01-09', status: 'draft', order: 36, topic: 'Story',
     title: 'A camera pass at Pluma Dourada',
     hook: 'The camera follows Léo through the curtain, then finds Thaís at the booth with the note counter in frame.',

@@ -378,7 +378,7 @@ export function startCampaign(h:Hooks) {
         ]);
       }});
     }
-    return [...warning.actions(ctx),...(task?[task]:[]),...extra].filter((a,i,all)=>dist(h.player,a.at)<=(a.radius??4)&&!all.slice(0,i).some(b=>b.label===a.label&&b.at.x===a.at.x&&b.at.z===a.at.z));
+    return [...warning.actions(ctx),...(task&&task.radius!==0?[task]:[]),...extra].filter((a,i,all)=>dist(h.player,a.at)<=(a.radius??4)&&!all.slice(0,i).some(b=>b.label===a.label&&b.at.x===a.at.x&&b.at.z===a.at.z));
   }
   function useAction(a:MissionAction){if(a.holdSeconds){pendingHold={action:a,left:a.holdSeconds};h.notice("Hold F · "+a.label);return;}a.use(ctx);h.write();}
   function interact(){

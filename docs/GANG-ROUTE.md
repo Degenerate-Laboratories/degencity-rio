@@ -89,7 +89,7 @@ New menu wording for play.ts:34-37:
 |---|---|---|
 | G2 The drive | The girls vouch for him | Tiziu asks how the Corujas knew which car. Léo is now the suspect |
 | G4 The bucket | Neblina's life and an ally (if he reads it) | The cop was brought in by Sorriso, Neblina's oldest friend, and the raid is still coming |
-| G5 Arpoador | Sorriso is dead on the sand | The boatman jumps overboard, and Léo has to drive a boat he can't drive |
+| G5 Posto 5 | Sorriso is dead on the sand | The boatman jumps overboard, and Léo has to drive a boat he can't drive |
 | G6 Batismo | He's in, at dawn on the court after the baile | The watch "runs over", and he wakes up hours later in Leme |
 | G8 The convoy | The convoy reaches the gate | Kauã's radio goes dead mid-sentence back on the Tabajaras |
 
@@ -373,7 +373,7 @@ Notes on the clock:
 - **All branches close the same way.**
   - Fabinho's phone buzzes on the floor with **"F."** on the screen. Ferraz asks if it's done, and Neblina hangs up without a word.
   - The phone shows that Sorriso brought him in.
-  - Sorriso has texted Bruna an invitation to Arpoador.
+  - Sorriso has texted Bruna an invitation to Posto 5.
 - **Systems.**
   - Reused: `makeGuard`, `castHit`, `ctx.hurt`, `logDecision` plus a flag.
   - New: the first timed reaction in the game.
@@ -382,28 +382,28 @@ Notes on the clock:
 ### G5 · "Eu boio" (I float): the hit on the rat · Size L
 Straight after the bucket. Sorriso, the rat who brought the undercover cop in, has asked Bruna to the beach. He is **on the sand**, on a towel with a bottle and two girls. Léo and Neblina come in from the sea.
 
-- **Where.** The staged fishing colony is on the Posto 6 sand near (−1046, 7480). Peixe runs north to Posto 5 and waits offshore near (−915, 7040). Sorriso is on dry sand near (−982, 7050). The escape runs south along Copacabana back to Posto 6.
+- **Where.** The staged fishing colony is on the Posto 6 sand near (−1046, 7480). Peixe opens with a short handoff at anchor, then runs north to Posto 5 and waits offshore near (−915, 7040). Sorriso is on dry sand near (−982, 7050). The escape runs south along Copacabana back to Posto 6.
   - The regional map survey found shallow swimmable water and beach geometry along this leg. The authored beach shelf does not reach the proposed Arpoador encounter, so G5 uses the Posto 5 fallback.
 - **Why a boat.** Two DOPA minders sit in a sedan on Avenida Atlântica behind the beach. The road is watched and the sea isn't.
-- **Undercover.** Neblina and Léo wear fishermen's caps on Peixe's blue wooden boat. Neblina can't swim, which is why Léo goes into the water.
+- **Undercover.** Neblina wears a fisherman’s cap on Peixe’s blue wooden boat. Neblina can't swim, which is why Léo goes into the water.
 - **Play.**
   1. **Over the side.** About 100 m out, Léo rolls over the side with the pistol in a zip bag and swims in to the break, about 30 m off the sand.
   2. **Wait in the surf.** He waits underwater in the surf. Diving holds his breath for about 12 s, and he comes up to breathe between waves (controller.ts swim and dive). A **spotted** meter fills while his head is above water inside about 20 m of the sand, or while he stays up too long. If it fills, Sorriso sees him and bolts early.
-  3. **The moment.** Bruna, on the sand with the girls, stands and waves at the boat. Neblina stands at the bow and takes off his cap. Sorriso sees him and freezes on his towel for **about 6 s**. Léo surfaces and shoots him on the sand. If Sorriso bolts, Léo has until Sorriso reaches the road to drop him. **Firing from the water is the first thing to prove**, because it is not verified yet.
+  3. **The moment.** Bruna, on the sand with the girls, stands and waves at the boat. Neblina stands at the bow and takes off his cap. Sorriso sees him and freezes on his towel for **about 6 s**. Léo surfaces and shoots him on the sand. If Sorriso bolts, Léo has until Sorriso reaches the road to drop him. The shot window starts when Léo rises after the signal. The sidearm stays holstered until the signal or the spotted branch, and Sorriso cannot be killed before either branch. The default renderer puts haze under the wave surface.
   4. **Swim back.** Léo swims back out to the boat while the minders fire from the promenade and the beach scatters. Bruna walks off up the sand with the girls.
   5. **The escape.** The police helicopter arrives over the bay (3★, chopper.ts) and Peixe dives overboard. Léo takes the helm and drives the boat away while Neblina fires from the stern. The run goes past the helicopter's passes and two police launches with fictional "Patrulha Costeira" marks, along the Copacabana shore.
   6. **Lose them.** Run the boat up the sand among the blue boats of the colony. The fishermen throw a tarp over it, and **heat clears** under the tarp. Peixe is already sitting on the sand, soaking wet.
 - **Fail and recovery.**
   - Sorriso reaches the road: retry from the wait in the surf.
-  - Léo dies or drowns: retry from the wait in the surf.
-  - The hull is destroyed: retry from the boat after the kill.
+  - Léo dies or drowns before the kill: retry from the wait. After the kill, retry the return swim.
+  - The hull is destroyed: retry from the boat after the kill. Patrols open fire after five seconds and approach on separate flanks. Mouse look orbits the helm and can look up at the helicopter.
   - Hitting a bather does **not** fail the mission.
 - **Systems.**
   - Reused: swimming, the beach crowd, helicopter heat.
   - New: the dive-and-breath wait, the spotted meter, and the gun in the water.
   - New, and the biggest item on the route: a drivable boat with arcade physics, plus the police launches. The hull geometry exists (marina-boats.ts `boatGeometry("launch")`).
   - **Fallback if boats slip:** a 10 s clip of the boat escape. Play then resumes on foot at the colony under the helicopter: Léo and Neblina duck under an upturned blue boat, the fishermen drop the tarp, and heat clears there.
-- **Getting back.** The tarp clears heat and cuts to Casa do Neblina’s back gate, with the party laje as the next objective.
+- **Getting back.** The tarp clears heat and cuts to the path outside Casa do Neblina’s back gate, facing away from it, with the party laje as the next objective. Léo’s car stays at the Pluma Dourada kerb during the coastal stages.
 
 ### G6 · "Batismo": the baile, then the initiation · Size M
 - **Golden hour, about 17:10.** On the party laje, the crew stacks the paredão in the last light: black cabinets, horn tweeters and moving-head lights on top, and a hand-painted canvas of a giant wasp hung across the front (mood reference r1 only). Below the roof edge are the Copacabana rooftops and the sea. Biel tests the bass, and up the hill the water in Neblina's pool shivers. This is a short scene with no play.
@@ -594,7 +594,7 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 | — | [Neblina ends the call. No line.] | | |
 | 32 | Tiziu [scrolling the phone] | Quem trouxe ele foi o Sorriso. | Sorriso's the one who brought him in. |
 | 33 | Thaís | Dente novo. | New teeth. |
-| 34 | Bruna [her phone, out of the bucket] | O Sorriso me chamou pra praia. Arpoador, com champanhe. | Sorriso's asked me to the beach. Arpoador, with champagne. |
+| 34 | Bruna [her phone, out of the bucket] | O Sorriso me chamou pra praia. Posto 5, com champanhe. | Sorriso's asked me to the beach. Posto 5, with champagne. |
 | 35 | Neblina | Responde que tu vai. | Tell him you're coming. |
 | 36 | Tiziu | Tem dois homi num carro na Francisco Otaviano. Por terra não chega. | Two cops in a car on Francisco Otaviano. You can't get there by road. |
 | 37 | Neblina | Então vai de barco. | Then it's the boat. |
@@ -619,7 +619,7 @@ PT-BR is written first, in carioca register: *tu* with the third-person verb, *o
 | 12 | Neblina [bark: launch] | Lancha na direita. Corta pelo raso. | Launch on the right. Cut through the shallows. |
 | 13 | Neblina [bark: helicopter] | Helicóptero. Não anda reto! | Chopper. Don't go straight! |
 | 14 | Neblina [bark: past the point] | Pros barcos azuis. | Into the blue boats. |
-| 15 | Fisherman [dragging the tarp over] | Mais um barco azul. | One more blue boat. |
+| 15 | Peixe [the fishermen drag the tarp over] | Mais um barco azul. | One more blue boat. |
 | 16 | Peixe [already on the sand, soaked, thumb along the hull] | Arranhou. | You scratched her. |
 
 ### G6 · Batismo
@@ -794,7 +794,7 @@ Concept paintings were made for the Borel on 2026-12-10, before the owner moved 
 | `crew-laje-tijuca` | The crew group shot (re-brief on the Casa laje if repainted) | cast |
 | `reboucas-tunnel-chase`, `saens-pena-night` | Retired: no tunnel and no Tijuca on the route | — |
 
-New paintings, only if the owner asks for them: the Atlântica chase with the girls at the windows (G2), the lookout over the Ladeira (G4, G8), the hit from the surf at Arpoador (G5) and the boat escape past the Forte (G5).
+New paintings, only if the owner asks for them: the Atlântica chase with the girls at the windows (G2), the lookout over the Ladeira (G4, G8), the hit from the surf at Posto 5 (G5) and the boat escape past the Forte (G5).
 
 The cast sheet's shared style line (`concepts/sheet.json`) still says "Morro dos Cabritos, a favela above Copacabana". Change it to "the Tabajaras, a favela above Copacabana" before any more cast concepts are painted.
 

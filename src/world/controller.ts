@@ -76,6 +76,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   let carLevel = surface.groundHeight(car.x, car.z);
   const road: DrivingSurface = { groundHeight: (x, z) => surface.groundHeight(x, z, carLevel), canMove: (x, z, r, d) => surface.canMove(x, z, r, d) };
   let breath=12, swimming=false, underwater=false;
+  let boatAzimuth=0,boatElevation=.29;
   let boat:{pose:BoatPose;drive(input:BoatInput,dt:number):void}|undefined;
   const waterHeight=()=>surface.waterLevel?.()??0;
   let swimEye = surface.groundHeight(foot.x,foot.z)<-swimDepth?waterHeight()+.16:eyeY; // where a swimmer's eyes are heading: up with buoyancy, down when diving
@@ -169,7 +170,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     keys.add(event.code);
     if (!event.repeat && event.code === "KeyE" && !seated) interact();
     if (!event.repeat && event.code === "KeyC" && !driving && !boat) crouched = !crouched;
-    if (!event.repeat && event.code === "Space" && !driving) jumpBuffer = 0.12;   // jump on foot; the hop fires in advance()
+    if(!event.repeat&&event.code==="Space"&&!driving&&!boat){
+      if(swimming)crouched=false;
+      else jumpBuffer=.12;
+    }
     if (!event.repeat && event.code === "KeyT" && driving) frontView = !frontView;   // camera view (was V; V now marks playtest steps)
     // Cruise / auto-pilot: C holds the current speed while driving (crouch toggle on foot stays on line above).
     if (!event.repeat && event.code === "KeyC" && driving) {
@@ -192,6 +196,11 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
 
   function look(dx: number, dy: number) {
     if (!active || driving) return;
+    if(boat){
+      boatAzimuth+=dx*.004;
+      boatElevation=Math.max(-.95,Math.min(.95,boatElevation+dy*.004));
+      return;
+    }
     foot.yaw += dx * 0.00225 / magnification;
     pitch = Math.max(-1.32, Math.min(1.32, pitch - dy * 0.00225 / magnification));
   }
@@ -311,9 +320,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     state.canExit = driving && !!exitPosition();
     const blend = dt === 0 ? 1 : 1 - Math.exp(-dt * 10);
     if(boat){
-      const {x,y,z,yaw}=boat.pose,fx=Math.sin(yaw),fz=-Math.cos(yaw);
-      camera.position.set(x-fx*7,y+3.2,z-fz*7);
-      camera.lookAt(x+fx*4,y+.9,z+fz*4);
+      const {x,y,z,yaw}=boat.pose,azimuth=yaw+boatAzimuth;
+      const orbit=Math.max(.16,boatElevation),radius=8*Math.cos(orbit);
+      camera.position.set(x-Math.sin(azimuth)*radius,y+1.15+8*Math.sin(orbit),z+Math.cos(azimuth)*radius);
+      camera.lookAt(x+Math.sin(azimuth)*3,y+1.15+12*Math.max(0,.16-boatElevation),z-Math.cos(azimuth)*3);
     }else if (driving) {
       const fp = raceCar?.footprint;
       const halfLen = (fp?.length ?? 4.5) * 0.5, roof = fp?.height ?? 1.45;
@@ -371,7 +381,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     get boat(){return boat?.pose;},
     get swim(){return {swimming,underwater,breath};},
     helm(next:typeof boat){
-      boat=next;driving=crouched=false;keys.clear();accumulator=0;sync(0);
+      boat=next;boatAzimuth=0;boatElevation=.29;driving=crouched=false;keys.clear();accumulator=0;sync(0);
     },
     get footHeight(){return footLevel();},
     magnify(value: number) {

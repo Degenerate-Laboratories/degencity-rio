@@ -8,17 +8,24 @@ export interface BoatCoast {
   ground(x:number,z:number):number;
 }
 
-export function stepBoat(pose:BoatPose,input:BoatInput,dt:number,coast:BoatCoast,swell:number){
+type Point={x:number;z:number};
+const distance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
+
+export function hullBlocked(from:Point,to:Point,others:readonly Point[]){
+  return others.some(other=>distance(to,other)<10&&distance(to,other)<distance(from,other));
+}
+
+export function stepBoat(pose:BoatPose,input:BoatInput,dt:number,coast:BoatCoast,swell:number,topSpeed=24,others:readonly Point[]=[]){
   const {throttle,steer}=input;
   const grounded=!coast.water(pose.x,pose.z)&&coast.ground(pose.x,pose.z)>.12;
-  const limit=grounded?0:throttle<0?-6:29;
+  const limit=grounded?0:throttle<0?-6:topSpeed*Math.min(1,throttle);
   // Reverse frees the stern when the bow is grounded.
   const target=grounded&&throttle<0?-5:throttle===0?0:limit;
   pose.speed+=(target-pose.speed)*(1-Math.exp(-dt*(grounded?3:throttle===0?1.1:.64)));
   pose.yaw+=steer*Math.min(1,Math.abs(pose.speed)/4)*Math.sign(pose.speed)*dt*(grounded?.65:1.25);
   const x=pose.x+Math.sin(pose.yaw)*pose.speed*dt;
   const z=pose.z-Math.cos(pose.yaw)*pose.speed*dt;
-  if(!coast.water(x,z)&&((!coast.sand(x,z)&&coast.ground(x,z)>.12)||coast.ground(x,z)>.85)){
+  if(hullBlocked(pose,{x,z},others)||!coast.water(x,z)&&((!coast.sand(x,z)&&coast.ground(x,z)>.12)||coast.ground(x,z)>.85)){
     pose.speed=0;
   }else{
     pose.x=x;pose.z=z;

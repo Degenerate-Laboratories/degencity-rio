@@ -24,6 +24,9 @@ import {compoundBlocks,compoundHeight,compoundRoof,streamCompound} from "../camp
 import "./preload";
 import * as T from "three/webgpu";
 import {districtNames,type DistrictId} from "../world/geography";
+import {G5} from "../campaign/gang-boat";
+import {departure} from "../campaign/gang-boat-places";
+import {plumaKerb} from "../campaign/gang-places";
 import {clinicExit} from "../campaign/gang-clinic";
 import {gateBell,siteDistance} from "../world/coruja-site";
 import {stationAddress,stationKerb} from "../world/praia-vermelha";
@@ -273,7 +276,10 @@ function showArrival(){
   void tile.finally(()=>{if(stopArrival===close)close();});
 }
 function relocate(at:Place,yaw=dawn.yaw,bike=fleet?.bike??save.campaign?.bikePlace){
-  const foot={...at,yaw},car=Math.hypot(at.x-home.x,at.z-home.z)<15?homeCar:{x:at.x+22,z:at.z+18,yaw};   // the house has no road
+  const gangStep=save.campaign?.track==="gang"?save.campaign.steps.gang:undefined;
+  const gangAtSea=gangStep!==undefined&&(at===departure||gangStep>=G5.ride&&gangStep<=G5.tarp);
+  const foot={...at,yaw},car=gangAtSea?plumaKerb:
+    Math.hypot(at.x-home.x,at.z-home.z)<15?homeCar:{x:at.x+22,z:at.z+18,yaw};
   storyWorld().moveTo(foot,car);parkBike(bike);showArrival();
 }
 function beginMissions(resuming=false){
@@ -502,8 +508,8 @@ function hud(time: number) {
   el("car-state").hidden = !!gun || driving;
   el("aim").hidden = driving || !!missions?.sightseeing || !gun?.firearm;
   el("cash").hidden = !!story?.quiet;
-  const car=cityCar?.city.car;
-  hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:0,driving?car?.spec.name??"":"");
+  const boat=controller.boat,car=boat?undefined:cityCar?.city.car;
+  hudView.speed(driving?s.speedKmh:undefined,car?(car.vLong<-.5?"R":car.speed<.5&&!car.input.throttle?"N":String(car.gear)):"",car?car.nos:0,driving?(boat?"Peixe’s skiff":car?.spec.name??""):"");
   const held=gun?.weapons()[gun.held];
   hudView.weapon(!driving&&held?held:undefined);
   hudView.clock(lighting.clock.hour,lighting.clock.weather);
@@ -547,7 +553,7 @@ function hud(time: number) {
   const skipKey=story?.quiet?"Space":"Enter";
   // The skip code: Space on foot, Enter while driving (Space stays the handbrake).
   if(travelAssist&&!missionShot&&!story?.quiet&&travelTarget())setUiText(el("hint"), (driving?"Enter":"Space")+" · Skip travel");
-  if(playtest&&!missionShot&&!story?.quiet&&missions&&!missions.busy){
+  if(playtest&&!missionShot&&!story?.quiet&&!controller.swim.swimming&&missions&&!missions.busy){
     const next=missions.objective();
     if(missions.talking)setUiText(el("hint"), missions.menuLabel().startsWith("Answer")?skipKey+" · "+missions.menuLabel():skipKey+" · Next line");
     else if(next&&!travelTarget())setUiText(el("hint"), skipKey+" · "+next.label);
@@ -1135,7 +1141,7 @@ window.addEventListener("keydown",event=>{
   // The ending film takes its own Space. A menu or the phone wheel waits for a pick.
   if(missions?.busy||hudView.busy||venues?.busy||carShop.busy||(heat?.health??100)<=0)return;
 
-  if(!missions)return;
+  if(!missions||event.code==="Space"&&controller.swim.swimming&&!missionShot)return;
   if(missionShot){
     // A campaign cutscene: cut the line, stop waiting on the cast, and run the rest of it at ten times speed.
     take();
@@ -1159,7 +1165,7 @@ window.addEventListener("keydown",event=>{
   if(!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
      missions?.busy||missions?.talking||missionShot||hudView.busy||venues?.busy||carShop.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
      (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]"))||
-     event.code!=="Enter"&&!(event.code==="Space"&&controller.state.mode!=="drive"))return;
+     event.code!=="Enter"&&!(event.code==="Space"&&!controller.swim.swimming&&controller.state.mode!=="drive"))return;
   const target=travelTarget();
   if(!target)return;
   event.preventDefault();event.stopImmediatePropagation();
@@ -1356,7 +1362,7 @@ async function boot() {
     repaint:color=>{const skin=fleet?.current.skin;if(skin)skin.paint=color;
       else cityCar?.view.group.traverse(node=>{for(const m of [(node as T.Mesh).material??[]].flat())if((m as T.MeshPhysicalMaterial).clearcoat===1)(m as T.MeshPhysicalMaterial).color.setHex(color);});}});
   scene.add(venues.group);
-  jobs=createJobs(scene,{campaignTarget:()=>{if(!missions)return undefined;if(missionShot||story?.quiet)return null;const a=missions.objective();return a?{at:a.at,text:a.label,color:0xe9c55a,worldMarker:!missions.sightseeing}:null;},ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
+  jobs=createJobs(scene,{campaignTarget:()=>{if(!missions)return undefined;if(missionShot||story?.quiet)return null;const a=missions.objective();return a?{at:a.at,text:a.label,color:0xe9c55a,worldMarker:!missions.sightseeing&&a.worldMarker!==false}:null;},ground:(x,z)=>groundHeightAt(x,z),toast:(text,kind)=>hudView.toast(text,kind),caption:subtitle,paid:()=>citySound.cash(),
     gun:()=>gun,stolen:()=>controller.state.mode==="drive"&&(!!fleet?.current.skin&&!fleet.current.personal),health:()=>heat?.health??100,heal:()=>heat?.heal(),stars:()=>heat?.stars??0,hide:()=>heat?.hide()??false,saved:keep,look:()=>save.look||"leo",camera});
   jobs.armaria=venues.spots.gun;jobs.paint=venues.spots.paint;jobs.dress();
   const start=region.spawn(copaLab?"copa":"lapa");details.stream(start.x,start.z);

@@ -108,6 +108,7 @@ export class CastPerson {
   hideBody=false;
   /** Armed figures (officer, coruja) leave their gun on the ground when they go down, unless this is set. */
   noDrop=false;
+  damageable=true;
   /** A world heading (atan2 x, z) a body with no ragdoll falls toward when it goes down; left out, it falls back. */
   fallToward?:number;
   fall=0;

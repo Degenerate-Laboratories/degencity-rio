@@ -1,6 +1,6 @@
 import type {Scene, PerspectiveCamera, WebGPURenderer,Texture,Vector3} from "three/webgpu";
 import type {Region} from "./regional";
-export function createOcean(renderer:WebGPURenderer,scene:Scene,region:Region,native:boolean,lighting:{sky:Texture;sunDirection:Vector3},beach:{attachSwash(swash:unknown):void},camera:PerspectiveCamera):Promise<{
+export function createOcean(renderer:WebGPURenderer,scene:Scene,region:Region,native:boolean,lighting:{sky:Texture;sunDirection:Vector3;fallbackUnderwater(on:boolean):void},beach:{attachSwash(swash:unknown):void},camera:PerspectiveCamera):Promise<{
   /** Day clock: `sky` 0–1 scales the reflected sky, `sun` 0–1 the sun's glint. */
   setDaylight(sky:number,sun:number):void;
   /** The post chain (advanced water only), for the graphics panel. */

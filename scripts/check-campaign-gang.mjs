@@ -246,13 +246,17 @@ try{
   await swimToBreakers();
   await page.keyboard.press("c");
   await page.waitForFunction(()=>window.__controller.swim.underwater&&window.__controller.swim.breath<11);
-  assert.equal(await page.evaluate(()=>{
-    const gun=window.__gun,before=gun.ammo;gun.shoot();return before-gun.ammo;
-  }),0,"sidearm cannot fire underwater");
+  await page.evaluate(()=>window.__campaign.ctx.armory.draw("sidearm"));
+  const underwaterAmmo=await page.evaluate(()=>window.__gun.ammo);
+  await trigger();
+  assert.equal(await page.evaluate(()=>window.__gun.ammo),underwaterAmmo,"mouse input cannot fire underwater");
+  assert.equal(await page.locator("#view").evaluate(view=>view.dataset.ocean),"CDLOD swell","default water");
+  assert.equal(await page.evaluate(()=>window.__light.fallbackUnderwaterActive),true,"default water has underwater haze");
   await shot("g5-underwater");
   await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.signal>0);
-  await page.keyboard.press("c");
-  await page.waitForFunction(()=>!window.__controller.swim.underwater);
+  await page.keyboard.down("Space");
+  try{await page.waitForFunction(()=>!window.__controller.swim.underwater);}
+  finally{await page.keyboard.up("Space");}
   await shootRat();
   await shot("g5-sorriso-down");
   await swimToBoat();
@@ -261,11 +265,13 @@ try{
   const began=Date.now();
   await shot("g5-escape-start");
   await driveTo({x:-970,z:7360},24);
+  assert.ok((await boatView()).hull>40,"a direct escape retains a usable hull");
   await shot("g5-patrol-pass");
   await driveTo({x:-995,z:7480},6);
   await driveTo({x:-1043,z:7480},9);
   await boatPhase(14);
   await shot("g5-tarp");
+  await page.waitForFunction(()=>window.__campaign.objective().radius>0);
   await page.keyboard.press("f");
   await boatPhase(15);
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0);
@@ -371,8 +377,18 @@ try{
     assert.match(await page.evaluate(()=>window.__campaign.ctx.state.decisions?.["gang:bucket"]),o.label);
     console.log("G4 ·",o.name,"· health",health,"· flags",Object.keys(s.flags).filter(k=>/^gang(Ally|Shoulder|Sling)/.test(k)).join(",")||"none");
   }
-  // Spotted: surface until the meter fills, then hit the running target. A reload preserves the kill.
-  await openBoatCheckpoint("gang:boat");await overboard();await swimToBreakers();
+  // Spotted with gamedev: Space surfaces without consuming a skip, then the rat runs.
+  await openBoatCheckpoint("gang:boat");
+  await page.keyboard.press("Slash");await page.keyboard.press("x");
+  const qaCode=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
+  await qaCode.fill("gamedev");
+  await Promise.all([page.waitForEvent("domcontentloaded"),qaCode.press("Enter")]);
+  await play();await overboard();await swimToBreakers();
+  await page.keyboard.press("c");
+  await page.waitForFunction(()=>window.__controller.swim.underwater);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(()=>!window.__controller.swim.underwater);
+  assert.equal((await steps()).gang,11,"Space with gamedev surfaces in place");
   await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.bolting);
   await shootRat();
   assert.match(await page.evaluate(()=>window.__campaign.ctx.state.decisions["gang:boat"]),/before the road/);
@@ -385,9 +401,19 @@ try{
   await page.waitForFunction(()=>!window.__campaign.gangInspect().boat.bolting);
   await boatPhase(11);
   assert.equal((await boatView()).rat.health,30);
+  assert.equal(await page.evaluate(()=>window.__campaign.objective().radius),0,"no F prompt at the breakers");
+  await page.evaluate(()=>{
+    const {rat}=window.__campaign.gangInspect().boat;
+    window.__campaign.ctx.armory.draw("sidearm");
+    window.__gun.shoot({x:rat.x,y:rat.y+1,z:rat.z});
+  });
+  assert.equal((await boatView()).rat.health,30,"an early shot cannot skip the ambush");
   assert.ok(Math.abs((await helmState()).x+939)<2);
   await openBoatCheckpoint("gang:escape");await boatPhase(13);
   await page.waitForFunction(()=>window.__campaign.ctx.stars()===3&&window.__campaign.gangInspect().boat?.launches===2);
+  await page.reload();await play();await boatPhase(13);
+  await page.waitForFunction(()=>window.__controller.boat&&window.__campaign.ctx.stars()===3);
+  assert.ok((await boatView()).hull>=95,"escape reload starts with a fresh hull");
   // The roam checkpoint stays on the hill past 15:00, and F at the back gate still starts the bucket.
   await page.goto(base);
   await page.evaluate(async()=>{

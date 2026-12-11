@@ -205,7 +205,7 @@ export function createGangRoute(){
     },
     restart(c:CampaignContext){return gangActive(c.state)&&boat.restart(c);},
     down(c:CampaignContext){return gangActive(c.state)&&boat.down(c);},
-    fired(c:CampaignContext){if(gangActive(c.state)){bucket.fired(c);boat.fired(c);}},
+    fired(c:CampaignContext){if(gangActive(c.state)){bucket.fired(c);}},
     assist(c:CampaignContext){
       const step=n(c);
       if(!gangActive(c.state))return false;

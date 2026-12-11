@@ -29,21 +29,25 @@ export async function lightWorld(scene:T.Scene) {
   // place behind the scene once the first frame is up. The light stays on the small one.
   const sky=await new HDRLoader().loadAsync(coastalSkySmall);
   sky.mapping=T.EquirectangularReflectionMapping;
+  let skyBackground=sky;
   scene.background=sky;scene.environment=sky;
-  void booted.then(()=>new HDRLoader().loadAsync(coastalSky)).then(full=>{full.mapping=T.EquirectangularReflectionMapping;scene.background=full;},()=>{});
+  void booted.then(()=>new HDRLoader().loadAsync(coastalSky)).then(full=>{full.mapping=T.EquirectangularReflectionMapping;skyBackground=full;if(!submerged.value)scene.background=full;},()=>{});
   scene.backgroundIntensity=.89;scene.environmentIntensity=.55;
   // Humid coastal haze in place of plain exponential fog. The wet air lies along the shore and thins with height
   // (by e every 260 m), so the street fades into the far hills while a view from the hills or a helicopter stays
   // clear. Toward the sun the haze takes the sun's colour. The haze uniforms sit in the shared render group, so the
   // clock moving them costs one buffer write per render, not one per fogged draw.
   const fog={color:new T.Color(0xb7c9cc),glow:new T.Color(0xfff2db),density:uniform(.00021).setGroup(renderGroup)};
+  const submerged=uniform(0).setGroup(renderGroup),waterColor=new T.Color(0x17575c);
   {
     const color=uniform(fog.color).setGroup(renderGroup),glow=uniform(fog.glow).setGroup(renderGroup),scale=260;
     const ray=positionWorld.sub(cameraPosition),far=ray.length(),k=ray.y.div(scale);
     const thin=select(k.abs().greaterThan(.001),exp(k.negate()).oneMinus().div(k),k.mul(-.5).add(1));
     const air=exp(max(cameraPosition.y,0).div(-scale)).mul(thin).add(.08);
     const toward=max(ray.div(far).dot(uniform(sunDirection).setGroup(renderGroup)),0).pow(6).mul(.55);
-    scene.fogNode=fogged(mix(color,glow,toward),exp(fog.density.mul(far).mul(air).negate()).oneMinus());
+    const water=uniform(waterColor).setGroup(renderGroup);
+    const density=mix(fog.density.mul(air),.15,submerged);
+    scene.fogNode=fogged(mix(mix(color,glow,toward),water,submerged),exp(density.mul(far).negate()).oneMinus());
   }
   const fill=new T.HemisphereLight(0xe0efff,0xb6a797,.35);
   const sun=new T.DirectionalLight(0xfff2db,2.18);
@@ -98,6 +102,12 @@ export async function lightWorld(scene:T.Scene) {
   apply();
 
   return {sky,sunDirection,clock,
+    get fallbackUnderwaterActive(){return Boolean(submerged.value);},
+    fallbackUnderwater(on:boolean){
+      if(on===Boolean(submerged.value))return;
+      submerged.value=Number(on);
+      scene.background=on?waterColor:skyBackground;
+    },
     /** The sea follows the sky once it exists. */
     attachOcean(o:{setDaylight(sky:number,sun:number):void}){ocean=o;apply();},
     setHour(hour:number){clock.hour=((hour%24)+24)%24;apply();},
