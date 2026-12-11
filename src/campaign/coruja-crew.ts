@@ -13,8 +13,11 @@ export const rivalTuning={
   near:35,range:32,perchRange:70,recycleRange:45,recycleAfter:4,
   groupMin:2,groupMax:4,groupGap:3,urgentGap:1.25,urgentCount:4,
 };
+const gangTuning={...rivalTuning,crew:20,alive:8,aim:2,windup:.9,shot:2.6,damage:6,accuracy:.65,groupMax:3};
+export const assaultTuning=(s:CampaignState)=>s.track==="gang"?gangTuning:rivalTuning;
 export const isRivalAssault=(s:CampaignState)=>warRoute(s)&&!!s.flags.rivalAssault;
-export const rivalLeft=(s:CampaignState)=>s.steps.rivalCorujas??(s.flags.tomeKey||s.flags.ridgeCaptured?0:rivalTuning.crew);
+export const rivalLeft=(s:CampaignState)=>Math.min(
+  s.steps.rivalCorujas??(s.flags.tomeKey||s.flags.ridgeCaptured?0:Infinity),assaultTuning(s).crew);
 export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean; cover?:{x:number;z:number} };
 // The marked outdoor posts cover the yard. The house and Tomé stay for the terrace assault.
 const exposed=new Set(["bell","cars","yard","hall"].map(n=>"ridge-"+n));
@@ -40,6 +43,7 @@ export function dropGuards(x:number,z:number,airOnly=false){
   return near.length>0;
 }
 export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=false) {
+  const tuning=rival?assaultTuning(ctx.state):rivalTuning;
   const p=new CastPerson(post.skin,"coruja",ctx.scene,post.x*.31);
   p.root.position.set(post.x,ctx.ground(post.x,post.z)+(post.height??0),post.z);
   p.root.rotation.y=post.yaw;p.gesture="rifleAim";
@@ -73,13 +77,13 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
     if(canFire){
       path=undefined;target=undefined;remaining=Infinity;stalled=retried=0;nav!.claim(p,at);
       p.root.rotation.y=Math.atan2(to.x-at.x,to.z-at.z);p.pose="aim";p.gesture="rifleAim";windup+=dt;
-      if(wait<=0&&windup>=rivalTuning.windup){
-        wait=rivalTuning.shot+Math.abs(post.x%1)*.3;recoil=.3;windup=0;shots++;
-        const accuracy=ctx.state.flags.rivalSix?rivalTuning.accuracyWithSix:rivalTuning.accuracy;
+      if(wait<=0&&windup>=tuning.windup){
+        wait=tuning.shot+Math.abs(post.x%1)*.3;recoil=.3;windup=0;shots++;
+        const accuracy=ctx.state.flags.rivalSix?tuning.accuracyWithSix:tuning.accuracy;
         const aim=(!rival||guard.aimToken>0)&&Math.random()<accuracy;
         ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},
           {x:to.x+(aim?0:Math.cos(p.root.rotation.y)*3.5),y:to.y+(aim?0:.8),z:to.z-(aim?0:Math.sin(p.root.rotation.y)*3.5)});
-        if(aim){hits++;ctx.hurt?.(rivalTuning.damage);}
+        if(aim){hits++;ctx.hurt?.(tuning.damage);}
         p.pose="fire";p.gesture="rifleFire";
       }
       return true;

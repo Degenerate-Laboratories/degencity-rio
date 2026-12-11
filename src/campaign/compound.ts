@@ -9,7 +9,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import dogUrl from "../client/assets/home/dog.glb?url";
 import { CastPerson } from "../client/cast-person";
 import { ridge, mark, makeRidgeSet, compoundGate,eastGate,terrace,kennel,annex,vault,gen,dinner } from "./coruja-set";
-import { airDefender, makeGuard, clearGuards, isRivalAssault, rivalLeft, rivalTuning, type GuardPost } from "./coruja-crew";
+import { airDefender, makeGuard, clearGuards, isRivalAssault, rivalLeft, assaultTuning, type GuardPost } from "./coruja-crew";
 import { crewNav, type CrewNav } from "./crew-nav";
 import { landing, poolDoor } from "./raid-checkpoint";
 import { rivalAssault } from "./rival-assault";
@@ -71,10 +71,13 @@ export const photoAction=act(photoPlace,"Inspect the framed photo on the wall",c
   ctx.cue?.(done=>{ctx.endShot?.();done();});
   ctx.save();
 },1.85);
-const freeDog=act(kennel,"Lift the kennel latch",ctx=>{
+export const gangKennel={...mark(19.65,10,"Farofa’s kennel"),arrivalHeading:Math.PI/2};
+const liftLatch=(ctx:CampaignContext)=>{
   if(ctx.state.flags.farofaFree)return;
   ctx.state.flags.farofaFree=true;ctx.say("Léo","Farofa! Easy, menino. I kept your bit of the sofa.");ctx.save();
-},4);
+};
+const freeDog=act(kennel,"Lift the kennel latch",liftLatch,4);
+const gangFreeDog=act(gangKennel,"Lift the kennel latch",liftLatch,2.2);
 const freeGirl=act(annex,"Unlock Luana’s door with Tomé’s key",ctx=>{
   if(ctx.state.flags.luanaFree||!ctx.state.flags.tomeKey)return;
   ctx.state.flags.luanaFree=true;ctx.say("Luana","The champagne? He gave it to me. Put that key away, Léo. We've still got company.");ctx.save();
@@ -106,7 +109,7 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
   if(!rival&&!police)return;
   if(rival&&!f.ridgeEast)return openEast;
   if(police&&!f.ridgeFront)return openFront;
-  if(rival&&!f.farofaFree)return freeDog;
+  if(rival&&!f.farofaFree)return ctx.state.track==="gang"?gangFreeDog:freeDog;
   if(rival?rivalLeft(ctx.state)>0:!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
   if(ctx.state.track==="gang")return;
   if(!f.poolPhotoTaken)return photoAction;
@@ -214,7 +217,7 @@ export function createCompound(){
       }
       if(!f.ridgeEast&&!f.ridgeCommitted&&inside)actions.push(openEast);
       if(inside && !f.ridgeNoiseOff)actions.push(act(gen,"Switch off the yard alarm",c=>{c.state.flags.ridgeNoiseOff=true;c.say("Léo","The yard’s gone quiet. Farofa can hear me now.");c.save();}));
-      if(f.rivalAssault && !f.farofaFree)actions.push(freeDog);
+      if(f.rivalAssault && !f.farofaFree)actions.push(ctx.state.track==="gang"?gangFreeDog:freeDog);
 
       if(f.rivalAssault && f.tomeKey && !f.ridgeSafe)actions.push(openSafe);
       return actions;
@@ -261,6 +264,7 @@ export function createCompound(){
       nav?.tick(+!!f.ridgeEast+2*+!!f.ridgeFront+4*+!!f.gateCrushed+8*+!!f.farofaFree+16*+!!f.luanaFree);
       if(dog){
         dog.visible=!f.ransomPaid&&!f.poolScene;
+        if(ctx.state.track==="gang"&&!f.farofaFree)dog.position.set(22.7,parcelHeight(22.7,10),10);
         if(ctx.state.ending==="deadline" && !untieFarofa && mixer)untieFarofa=tieFarofa(dog,mixer);
         else if(ctx.state.ending!=="deadline" && untieFarofa){untieFarofa();untieFarofa=undefined;}
         mixer?.update(dt);
@@ -306,7 +310,7 @@ export function createCompound(){
         if(!s.steps.rivalRetry&&(s.steps.rivalResidents??0)<climbTuning.residents&&f.ridgeEast&&f.farofaFree){
           const {x,z,heading}=ctx.player;
           // Bank the kennel before the halfway point so an early clear cannot skip it.
-          const at=stop<1?{...kennel,yaw:-Math.PI/2}:stop<2&&fight.left<=rivalTuning.crew/2&&fight.left>0
+          const at=stop<1?(s.track==="gang"?{...gangKennel,yaw:gangKennel.arrivalHeading}:{...kennel,yaw:-Math.PI/2}):stop<2&&fight.left<=assaultTuning(s).crew/2&&fight.left>0
             ?{x,z,yaw:heading,name:"Alto da Coruja · halfway"}:undefined;
           if(at){
             s.steps.rivalCompoundStop=stop+1;fight.snapshot();residents.snapshot();

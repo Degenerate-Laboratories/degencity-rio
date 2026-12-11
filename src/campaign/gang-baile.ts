@@ -9,7 +9,7 @@ import {swingKinds} from "../drive/street";
 import {buildBaile,type Baile} from "./gang-baile-set";
 import {disposeSet} from "./gang-compound";
 import {frameHeading,frameMark,neideKiosk,neideSkewers,partyEdge,quadraCentre,quadraFrame} from "./gang-places";
-import {clinicExit,clinicSign,clinicWake} from "./gang-clinic";
+import {clinicExit,clinicSign} from "./gang-clinic";
 import {logDecision} from "./save";
 import type {CampaignContext,MissionAction,Place} from "./types";
 
@@ -30,7 +30,7 @@ type Fight={t:number;phase:"intro"|"count"|"turn"|"out";count:number;fighters:Fi
 export function createGangBaile(play:(c:CampaignContext,from:string,through:string,done:()=>void)=>void){
   let set:Baile|undefined,fight:Fight|undefined,hud:HTMLElement|undefined,cover:HTMLElement|undefined;
   const said=new Set<string>();let drawnAt=-99;
-  let sign:ReturnType<typeof clinicSign>|undefined,wake:ReturnType<typeof clinicWake>|undefined,wakeLeft=0;
+  let sign:ReturnType<typeof clinicSign>|undefined;
   function line(c:CampaignContext,id:string){return c.sayLine?.(id)??0;}
   function dressing(c:CampaignContext){
     const step=n(c),mode=c.state.flags.gangBaile?(step===G6.baile?"night":step===G6.batismo||step===G6.out?"dawn":undefined):undefined;
@@ -160,7 +160,6 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     logDecision(c.state,"gang:hospital","Woke at Hospital do Leme"+(ally?"":" · no ally, Tiziu's belt: an hour longer"));
     endFight(c);black(false);
     c.travel(clinicExit,clinicExit.yaw);c.recoverAtClinic?.();c.save();
-    wake=clinicWake(c);wakeLeft=2.6;
     c.notice("Hospital do Leme · "+clock(c.state.minutes));
   }
   function endFight(_c:CampaignContext){
@@ -198,7 +197,6 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
       const atClinic=c.state.track==="gang"&&(step===G6.hospital||step===G6.hospital+1)&&gap(c.player,clinicExit)<90;
       if(atClinic&&!sign)sign=clinicSign(c);
       if(!atClinic&&sign){sign.dispose();sign=undefined;}
-      if(wake&&(wakeLeft-=dt)<=0){wake.dispose();wake=undefined;}
       if(step===G6.scene){if(!c.scenePending&&gap(c.player,partyEdge)<4)goldenHour(c);return;}
       if(step===G6.baile){
         // The night runs on its own clock; at dawn the batismo starts whether he skipped or stayed.
@@ -227,6 +225,6 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     blocks:(x:number,z:number,r:number)=>set?.blocks(x,z,r)??false,
     inspect:()=>({baile:set?{mode:set.mode,crowd:set.crowd.length,projector:!!set.projector,floods:set.floods.length}:undefined,
       fight:fight?{phase:fight.phase,count:+fight.count.toFixed(2),fighters:fight.fighters.map(f=>({id:f.p.id,pose:f.p.pose})),restarts:fight.restarts}:undefined}),
-    dispose(){wake?.dispose();sign?.dispose();if(fight)for(const p of fight.extra)p.dispose();fight=undefined;showHud();black(false);if(set){disposeSet(set);set=undefined;}},
+    dispose(){sign?.dispose();if(fight)for(const p of fight.extra)p.dispose();fight=undefined;showHud();black(false);if(set){disposeSet(set);set=undefined;}},
   };
 }

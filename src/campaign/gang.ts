@@ -186,7 +186,7 @@ export function createGangRoute(){
       if(!gangActive(c.state)){if(drive){drive.dispose();drive=undefined;}for(const w of walkers.splice(0))w.p.dispose();baile.update(c,dt);boat.dispose();convoy.dispose(c);return;}
       const step=n(c);
       if(playing)return;
-      if(step===G9.assault){convoy.dispose(c);finale.update(c);return;}
+      if(step===G9.assault){convoy.update(c,dt);finale.update(c);return;}
       if(step>=G4.wait)bucket.update(c,dt);
       boat.update(c,dt);
       if(step>=G6.golden){baile.update(c,dt);if(step>=G6.hospital)convoy.update(c,dt);return;}

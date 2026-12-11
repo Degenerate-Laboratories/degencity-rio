@@ -17,7 +17,7 @@ export type Person={
 const always=()=>true;
 const dani=leadPlaces.find(([id])=>id===4)![2];
 const police=(s:CampaignState)=>s.steps.policeStep??0;
-const rival=(s:CampaignState)=>s.steps.rival??0;
+const rival=(s:CampaignState)=>s.track==="gang"?0:s.steps.rival??0;
 const dopa=(s:CampaignState)=>police(s)>=Step.Assault?policePad:police(s)>=Step.Muster?muster:stationExit;
 const crew=(s:CampaignState,place:Place)=>rival(s)===8?vans:place;
 export const people:Person[]=[
@@ -74,7 +74,7 @@ export const people:Person[]=[
     help:"Follow the instructions you were given, Léo.",
     other:["I have your message.","We’ll speak when you report."],
   }},
-  {name:"Seu Aurélio",role:"Tabajaras · bar owner",color:"#f3bb77",known:s=>s.track==="rival"||rival(s)>0||!!s.flags.travelRival,
+  {name:"Seu Aurélio",role:"Tabajaras · bar owner",color:"#f3bb77",known:s=>s.track!=="gang"&&(s.track==="rival"||rival(s)>0||!!s.flags.travelRival),
     place:s=>rival(s)===5||rival(s)===6?tunnel:crew(s,aurelioBar),replies:{
     where:"I’m at {place}.",
     next:"Do the thing I asked. Then come sit down and we’ll talk.",

@@ -1,9 +1,9 @@
-import {makeGuard,rivalLeft,rivalTuning as t,type GuardPost} from "./coruja-crew";
+import {assaultTuning,makeGuard,rivalLeft,type GuardPost} from "./coruja-crew";
 import * as T from "three/webgpu";
-import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {mark} from "./coruja-set";
 import type {CrewNav,Spot} from "./crew-nav";
 import {CastPerson} from "../client/cast-person";
+import {holdCarbine} from "./gang-convoy-kit";
 import type {CampaignContext,RivalGuardState} from "./types";
 
 const sides=[
@@ -15,26 +15,38 @@ const sides=[
 const skins=["coruja-rider","coruja-young","coruja-big","coruja-lieutenant"];
 const gap=(a:Spot,b:Spot)=>Math.hypot(a.x-b.x,a.z-b.z);
 type Guard=ReturnType<typeof makeGuard>;
+export const gangWicketPositions=[
+  {start:mark(37.7,6.45,"East landing"),entry:mark(34.1,6.1,"Inside the east wicket")},
+  {start:mark(39.2,5.75,"East landing"),entry:mark(32.3,6.5,"Inside the east wicket")},
+  {start:mark(38.8,6.9,"East landing"),entry:mark(33.5,7.8,"Inside the east wicket")},
+];
 
 export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
   const s=ctx.state,steps=s.steps,live=new Map<Guard,{post:number;side?:string;ahead?:boolean}>();
-  const allies=(s.track==="gang"?["protester-masked","local-flanelinha",...(s.flags.gangAlly?["serginho"]:[])]:[]).map((id,i)=>{
+  const t=assaultTuning(s);
+  const allies=(s.track==="gang"?["protester-masked","city-student",...(s.flags.gangAlly?["serginho"]:[])]:[]).map((id,i)=>{
     const person=new CastPerson(id,"gang ally",ctx.scene,61+i);
-    const start=mark(37+i*.8,9,"East lane");
+    const {start,entry}=gangWicketPositions[i];
     person.root.position.set(start.x,ctx.ground(start.x,start.z),start.z);
+    person.root.rotation.y=-Math.PI/2;
+    person.root.visible=id!=="serginho"||!!s.flags.ridgeEast;
     let fitted:CastPerson["actor"],band:T.Mesh<T.CylinderGeometry,T.MeshStandardMaterial>|undefined;
     person.perform=actor=>{
       if(actor===fitted)return;
       fitted=actor;
-      actor.bone("rightHand")?.add(createWeaponArt("carbine"));
       band?.geometry.dispose();band?.material.dispose();
-      band=new T.Mesh(new T.CylinderGeometry(.074,.074,.085,10),new T.MeshStandardMaterial({color:0xf2eee2}));
-      band.position.y=-.09;
-      actor.bone("leftUpperArm")?.add(band);
+      const arm=actor.bone("leftUpperArm"),elbow=actor.bone("leftLowerArm");
+      if(!arm||!elbow)return;
+      const sleeve=arm.worldToLocal(elbow.getWorldPosition(new T.Vector3())).multiplyScalar(.42);
+      band=new T.Mesh(new T.CylinderGeometry(.09,.09,.10,16),new T.MeshStandardMaterial({color:0xfff9e7}));
+      band.position.copy(sleeve);
+      band.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),sleeve.normalize());
+      arm.add(band);
     };
-    return {person,fireAt:i*.8,path:[] as Spot[],routeAt:0,dispose(){band?.geometry.dispose();band?.material.dispose();person.dispose();}};
+    holdCarbine(person);
+    return {person,entry,fireAt:i*.6,path:[] as Spot[],routeAt:0,inside:false,dispose(){band?.geometry.dispose();band?.material.dispose();person.dispose();}};
   });
-  const restoring=[...(s.rivalGuards??[])];
+  const restoring=[...(s.rivalGuards??[])].slice(0,t.alive);
   const fallen:{g:Guard;at:number}[]=[],used=sides.map(()=>0);
   const hud=document.createElement("output");
   hud.className="raid-run rival-fight";document.getElementById("hud")!.append(hud);
@@ -45,7 +57,7 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
     const oldDown=posts.filter(p=>steps[p.key]===0).length+
       Object.keys(steps).filter(k=>k.startsWith("ridge-relief-")&&steps[k]===0).length;
     steps.rivalCorujas=Math.max(0,rivalLeft(s)-oldDown);ctx.save();
-  }
+  }else steps.rivalCorujas=rivalLeft(s);
   const left=()=>steps.rivalCorujas,reserve=()=>left()-live.size;
   const eye=()=>({x:ctx.player.x,y:ctx.ground(ctx.player.x,ctx.player.z)+1.25,z:ctx.player.z});
   function entry(only=-1,except?:Guard){
@@ -146,14 +158,31 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
       if(g.canFire&&!g.aimToken){g.aimToken=t.aimHold;slots--;}
     }
     let raised=false;
-    for(const g of live.keys()){
-      if(g.update(ctx,dt,active,within||!!g.post.hunt,neverBlocked))raised=true;
-      if(g.shots)shooting=true;
-    }
-    for(const ally of allies){
+    for(const [i,ally] of allies.entries()){
       const {person:p}=ally,here=p.root.position;
+      if(s.flags.ridgeEast)p.root.visible=true;
       p.pose=p.health<=0?"ko":"idle";p.gesture=undefined;
-      if(!active||p.health<=0||!s.flags.ridgeEast)continue;
+      if(!s.flags.ridgeEast||p.health<=0)continue;
+      const {entry}=ally;
+      if(gap(here,entry)<1.2)ally.inside=true;
+      const yaw=ctx.player.heading,lateral=(i-1)*2.8;
+      const follow={x:at.x-Math.sin(yaw)*3+Math.cos(yaw)*lateral,z:at.z+Math.cos(yaw)*3+Math.sin(yaw)*lateral};
+      const goal=ally.inside?follow:entry;
+      if(!ally.inside||active&&gap(here,goal)>5){
+        if(clock>=ally.routeAt){
+          const path=nav.route(here,(g,a)=>g.nearest(goal,j=>g.part[j]===g.part[a]&&nav.free(p,g.spot(j)),6));
+          if(path!==null){
+            ally.path=path??[];ally.routeAt=clock+.65+i*.12;
+            nav.claim(p,ally.path.at(-1)??here);
+          }
+        }
+        const x=here.x,z=here.z;
+        if(nav.advance(here,ally.path,dt,3.35)){
+          p.root.rotation.y=Math.atan2(here.x-x,here.z-z);p.pose="jog";continue;
+        }
+      }
+      nav.claim(p,here);
+      if(!active)continue;
       const muzzle={x:here.x,y:here.y+1.38,z:here.z};
       const target=ordered.find(g=>g.p.health>0&&gap(here,g.p.root.position)<27&&
         !nav.hidden(muzzle,g.p.root.position));
@@ -161,21 +190,17 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
         const there=target.p.root.position;
         p.root.rotation.y=Math.atan2(there.x-here.x,there.z-here.z);p.pose="aim";p.gesture="rifleAim";
         if(clock>=ally.fireAt){
-          ally.fireAt=clock+2.3;
+          ally.fireAt=clock+1.9;
           const impact={x:there.x,y:there.y+1,z:there.z};
           ctx.incoming?.(muzzle,impact);
           target.p.health=Math.max(0,target.p.health-24);
-        }
-      }else{
-        if(clock>=ally.routeAt&&gap(here,at)>5){
-          const path=nav.hunt(p,here,at,7,undefined);
-          if(path!==null){ally.path=path??[];ally.routeAt=clock+1;}
-        }
-        const next=ally.path[0];
-        if(next&&nav.advance(here,ally.path,dt,3.1)){
-          p.root.rotation.y=Math.atan2(next.x-here.x,next.z-here.z);p.pose="jog";
+          p.pose="fire";p.gesture="rifleFire";
         }
       }
+    }
+    for(const g of live.keys()){
+      if(g.update(ctx,dt,active,within||!!g.post.hunt,neverBlocked))raised=true;
+      if(g.shots)shooting=true;
     }
     if(changed||clock>=snapshotAt){snapshot();snapshotAt=clock+2;}
     if(changed)ctx.save();

@@ -148,7 +148,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     const save=options.gallerySave?.()??entryGallerySave();
     // Standalone previews have no campaign writer. Keep their watched art in this showing only.
     const gallery=played?{...save,seenEndings:[...seenEndings(save),id]}:save;
-    stopCredits=playEndingCredits(id,gallery,options.volume??1,options.onDone);
+    stopCredits=playEndingCredits(id,gallery,options.volume??1,options.onDone,options.variant==="gang"?cut?.title:undefined);
   }
   function showStatus(message: string) { setUiText(status,message); status.hidden = !message; }
   function time() { return silent ? elapsed + (running && !held ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }

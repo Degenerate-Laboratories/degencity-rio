@@ -1163,8 +1163,9 @@ window.addEventListener("keydown",event=>{
   store();
 },true);
 window.addEventListener("keydown",event=>{
+  const gangAssault=save.campaign?.track==="gang"&&save.campaign.flags.rivalAssault;
   if(!started||!travelAssist||event.altKey||event.ctrlKey||event.metaKey||qaOpen||flight||story?.quiet||
-     missions?.busy||missions?.talking||missionShot||hudView.busy||venues?.busy||carShop.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
+     missions?.busy||missions?.talking&&!gangAssault||missionShot||hudView.busy||venues?.busy||carShop.busy||document.querySelector("dialog[open]")||(heat?.health??100)<=0||
      (event.target instanceof HTMLElement&&event.target.closest("input,textarea,select,button,[contenteditable=true]"))||
      event.code!=="Enter"&&!(event.code==="Space"&&!controller.swim.swimming&&controller.state.mode!=="drive"))return;
   const target=travelTarget();

@@ -16,21 +16,22 @@ type Resident={id:number;p:CastPerson;home:Spot;path?:Spot[];sheltered:boolean;r
 
 export function compoundResidents(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
   const s=ctx.state,flags=s.flags;
+  const gang=s.track==="gang",limit=gang?9:marks.length;
   const people:Resident[]=[];
   const starting=s.rivalPeople;
   let clock=0,snapshotAt=0,gridVersion=0;
   function build(){
     const g=nav.grid,id=people.length;
-    if(!g||id>=marks.length)return false;
+    if(!g||id>=limit)return false;
     const [x,z,skin,yaw]=marks[id],home=mark(x,z,"Resident"),before=starting?.[id],at=before??home;
     const free=(q:Spot)=>!posts.some(p=>gap(p,q)<4)&&!people.some(r=>gap(r.p.root.position,q)<.85);
     const i=g.nearest(at,j=>!!before||free(g.spot(j)),10);
     if(i<0)return false;
-    const p=new CastPerson(skin??civilianId(79+id*17),"resident",ctx.scene,id*3.17+7),pos=before&&!ctx.streetBlocked?.(before.x,before.z,.3)?before:g.spot(i);
+    const p=new CastPerson(gang?civilianId(79+id*17,"local"):skin??civilianId(79+id*17),"resident",ctx.scene,id*3.17+7),pos=before&&!ctx.streetBlocked?.(before.x,before.z,.3)?before:g.spot(i);
     p.root.position.set(pos.x,ctx.ground(pos.x,pos.z),pos.z);
     p.root.rotation.y=before?.yaw??yaw??id*.87;
     p.health=before?.health??100;
-    const sheltered=before?.sheltered??false;
+    const sheltered=before?.sheltered??gang;
     p.pose=p.health<=0?"ko":sheltered?"cower":"idle";
     people.push({id,p,home:pos,sheltered,retry:0,bolt:clock+3+id%5*.7});
     return true;
@@ -38,7 +39,7 @@ export function compoundResidents(ctx:CampaignContext,nav:CrewNav,posts:GuardPos
   function snapshot(){
     s.rivalPeople=[
       ...people.map(({p,sheltered})=>({x:p.root.position.x,z:p.root.position.z,yaw:p.root.rotation.y,health:p.health,sheltered})),
-      ...(starting?.slice(people.length)??[]),
+      ...(starting?.slice(people.length,limit)??[]),
     ];
   }
   function update(dt:number,active:boolean,enemies:readonly Spot[],allowBuild:boolean){
@@ -91,6 +92,6 @@ export function compoundResidents(ctx:CampaignContext,nav:CrewNav,posts:GuardPos
     if(!killed)ctx.shout?.(at,"hit");
     snapshot();ctx.save();return true;
   }
-  return {people,update,hit,snapshot,get ready(){return people.length===marks.length;},
+  return {people,update,hit,snapshot,get ready(){return people.length===limit;},
     dispose(){for(const r of people)r.p.dispose();people.length=0;}};
 }

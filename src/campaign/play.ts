@@ -94,6 +94,7 @@ export function startCampaign(h:Hooks) {
     },
     shot(from,to,seconds,asset,sceneryOnly){calls.interrupt();h.shot(from,to,seconds,asset,sceneryOnly);},
     cue(run){queued.push({run});},
+    queueStoryLine(id,person){queued.push({run(done){talking=(h.sayLine?.(id,person())??0)+.25;done();}});},
     holdShot(seconds){queued.push({run(done){talking=seconds;done();}});},
     clip(src,text){queued.push({run(done){
       h.closePhone();h.pause(true);
@@ -111,6 +112,7 @@ export function startCampaign(h:Hooks) {
       if(state().ending)return;
       logDecision(state(),"film:"+ending,"Reached in play");state().ending=ending;if(state().steps.runStart)state().steps.runSeconds=(Date.now()-state().steps.runStart)/1000;pendingHold=undefined;calls.interrupt();queued.length=0;phoneLines.length=0;talking=0;
       h.caption("","");h.endShot?.();
+      if(state().track==="gang")gang.dispose();
       h.write();showEnding(!!state().steps.poolOutcome);
     },
   };
@@ -138,6 +140,13 @@ export function startCampaign(h:Hooks) {
     closeClip=dismiss;return true;
   }
   function show(title:string,items:MenuItem[],about?:string,required=false){h.closePhone();h.pause(true);menu.show(title,items,about,required);}
+  function endingTitle(ending:Ending){
+    if(state().track==="gang"){
+      if(ending==="rival-spare")return "Dia cinco";
+      if(ending==="rival-kill")return "A cadeira";
+    }
+    return endingTitles[ending];
+  }
   function showEnding(playedPool=false){
     const ending=state().ending;
     if(!ending||closeFilm)return;
@@ -145,7 +154,7 @@ export function startCampaign(h:Hooks) {
     const preview=query.get("ending")===ending;
     const previewScene=preview&&(ending==="deadline"||ending==="ransom"||import.meta.env.DEV)?query.get("shot")??undefined:undefined;
     function results(){
-      show(state().track==="gang"&&ending==="rival-spare"?"Dia cinco":state().track==="gang"&&ending==="rival-kill"?"A cadeira":endingTitles[ending!],[
+      show(endingTitle(ending!),[
         {label:"Replay ending",pick(){close();watch();}},
         ...(preview?[{label:"Back to game",pick(){
           const url=new URL(location.href);url.searchParams.delete("ending");url.searchParams.delete("shot");
@@ -525,7 +534,7 @@ export function startCampaign(h:Hooks) {
     skipDrive(){return !menu.open&&!closeClip&&gang.skipDrive(ctx);},
     gangInspect:gang.inspect,hushRing(){calls.hush();},phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get playingClip(){return !!closeClip;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
     status(cash:number){
-      const s=state();if(s.ending)return endingTitles[s.ending];
+      const s=state();if(s.ending)return endingTitle(s.ending);
       if(rivalMission(s))return "Residents killed "+(s.steps.rivalResidents??0)+" / "+climbTuning.residents;
       if(s.track==="gang"&&s.steps.gang===2)return "Sedan "+Math.round(s.steps.gangCar??100)+"% · Thaís and Bruna aboard";
       const day=s.minutes+372>=1440?2:1;

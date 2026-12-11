@@ -10,6 +10,7 @@ import {fetchDog,waitForDog} from "./fetch";
 import {bedroomMeet,RaidStage} from "./raid-checkpoint";
 import {syllable} from "./voice";
 import {poolLanding} from "../world/coruja-site";
+import {fitVest} from "./gang-convoy-kit";
 import type {CampaignContext,MissionAction} from "./types";
 
 type BedroomShot="arrival"|"tome"|"leo"|"luana"|"release"|"cuffs"|"choice"|"threat"|"lower"|"order"|"shout"|"fall"|"custody"|"down"|"leave";
@@ -45,6 +46,7 @@ function bedroomScene(c:CampaignContext){
   fill.position.set(-22,2.7,-17.4);group.add(fill);
   let dog:T.Object3D|undefined,mixer:T.AnimationMixer|undefined;
   let alive=true,released=false,between=false,restrained=false,spared=false,aimed=false;
+  let removeVest:(()=>void)|undefined;
   const dogStatus=waitForDog(async()=>{
     const asset=await fetchDog();if(!alive)return false;
     dog=clone(asset.scene);group.add(dog);dog.position.set(-23.95,.02,-17.5);dog.rotation.y=-.36;
@@ -97,6 +99,7 @@ function bedroomScene(c:CampaignContext){
     const actor=speaker==="Tomé"?tome:speaker==="Luana"?luana:leo;
     const bindWrists=!tome.perform;
     campaignPerformance([...cast.values()],actor,actor===leo?(name==="arrival"||raised||name==="lower"||name==="order"?tome:luana):leo,()=>syllable(speaker));
+    if(c.state.track==="gang"&&!removeVest)removeVest=fitVest(leo,.37);
     if(bindWrists){
       const perform=tome.perform!;
       tome.perform=(rig,dt)=>{perform(rig,dt);if(restrained)rig.cuffed("front");};
@@ -164,8 +167,9 @@ function bedroomScene(c:CampaignContext){
       return loaded?"ready":[...cast.values()].some(p=>p.root.visible&&p.failedLoads)||status==="failed"?"failed":"loading";
     },true);
   }
-  return {shot,dispose(){
+  return {shot,actor:(id:string)=>cast.get(id),dispose(){
     alive=false;
+    removeVest?.();
     for(const {mesh} of cuffs)mesh.removeFromParent();
     metal.dispose();ring.dispose();mixer?.stopAllAction();
     for(const p of cast.values())p.dispose();
@@ -182,6 +186,7 @@ export function standoffDirector(){
     stage=bedroomScene(c);
     const cut=(name:BedroomShot)=>c.cue?.(done=>{stage?.shot(name);done();});
     const beat=(name:BedroomShot,seconds:number)=>{cut(name);c.holdShot?.(seconds);};
+    const spoken=(id:string,actor:string)=>c.queueStoryLine?.(id,()=>stage?.actor(actor));
     const end=()=>{clear();c.endShot?.();};
     function decide(){
       c.state.steps.rival=10;c.save();
@@ -220,6 +225,7 @@ export function standoffDirector(){
     }
     c.say("Léo","The yard’s gone quiet. Farofa can hear me now.");
     cut("tome");c.say("Tomé","You climbed my hill. Now look me in the eye.");
+    if(c.state.track==="gang")spoken("5.35.01","tome");
     if(police){
       cut("leo");c.say("Léo","Farofa! Easy, menino. I kept your bit of the sofa.");
       cut("luana");c.say("Luana","Look at me. I’m right here.");
@@ -235,7 +241,9 @@ export function standoffDirector(){
       cut("leo");c.say("Léo","Lu. Come here. We’re going home.");
       cut("luana");c.say("Luana","Home? A roof that leaks?");
       cut("leo");c.say("Léo","He took you.");
-      cut("luana");c.say("Luana","He didn’t take me, Léo. I opened the door. The tiles, the chain: he paid for all of it.");
+      cut("luana");
+      if(c.state.track==="gang")spoken("5.35.02","luana");
+      c.say("Luana","He didn’t take me, Léo. I opened the door. The tiles, the chain: he paid for all of it.");
       cut("leo");c.say("Léo","And Farofa?");
       cut("luana");c.say("Luana","Farofa was never part of it. Take him.");
       c.cue?.(done=>{

@@ -74,6 +74,13 @@ export function convoyRoute(){
   }};
 }
 
+export function convoyArrival(path=convoyRoute()){
+  if(!path)return {...compoundGate,z:compoundGate.z+7,yaw:0};
+  const roadside=path.at(path.gate-10),lead=path.at(path.gate);
+  const x=roadside.x+Math.cos(roadside.yaw)*1.8,z=roadside.z-Math.sin(roadside.yaw)*1.8;
+  return {...compoundGate,x,z,yaw:Math.atan2(lead.x-x,z-lead.z)};
+}
+
 type Play=(c:CampaignContext,from:string,through:string,done:()=>void,flags?:Record<string,string>)=>void;
 export function createGangConvoy(play:Play){
   let fleet:ReturnType<typeof convoyFleet>|undefined,gun:ReturnType<typeof raidHelicopter>|undefined;
@@ -161,7 +168,7 @@ export function createGangConvoy(play:Play){
   function stop(c?:CampaignContext){
     run?.dispose();gun?.dispose();fleet?.dispose();wake?.dispose();flank?.dispose();parked?.dispose();smoke?.dispose();
     flank=undefined;flankCast=[];staticDue=false;
-    if(gun)(c??trafficOwner)?.endShot?.();
+    if(gun||wake)(c??trafficOwner)?.endShot?.();
     trafficOwner?.hideTraffic?.(false);trafficOwner=undefined;
     parked=undefined;smoke=undefined;lossView=false;
     run=undefined;gun=undefined;fleet=undefined;wake=undefined;queued.length=0;heard.clear();radioLeft=0;
@@ -211,9 +218,9 @@ export function createGangConvoy(play:Play){
     return true;
   }
   function dismount(c:CampaignContext){
-    const roadside=path!.at(path!.gate-10),lead=path!.at(path!.gate);
-    const arrival={x:roadside.x+Math.cos(roadside.yaw)*1.8,z:roadside.z-Math.sin(roadside.yaw)*1.8,name:compoundGate.name};
-    c.travel(arrival,Math.atan2(lead.x-arrival.x,arrival.z-lead.z));
+    const arrival=convoyArrival(path);
+    c.travel(arrival,arrival.yaw);
+    c.state.lastPlace=arrival;
     c.armory?.grant("carbine",3);c.armory?.draw?.("carbine");
   }
   function start(c:CampaignContext){
@@ -250,20 +257,20 @@ export function createGangConvoy(play:Play){
     update(c:CampaignContext,dt:number){
       const s=c.state;
       if(s.track!=="gang"||s.ending){stop(c);return;}
-      if(wake&&(wakeLeft-=dt)<=0){wake.dispose();wake=undefined;}
+      if(wake&&(wakeLeft-=dt)<=0){
+        wake.dispose();wake=undefined;c.endShot?.();
+        s.flags.gangHospitalWake=true;c.save();
+      }
       if(step(c)===20){
-        if(s.flags.gangBatismo&&!s.flags.gangHospitalWake&&!c.scenePending){
-          s.flags.gangHospitalWake=true;
-          // The normal batismo handoff already plays the bedside camera.
-          if(!s.decisions?.["gang:hospital"]){wake=clinicWake(c);wakeLeft=2.6;}
-          c.save();
+        if(s.flags.gangBatismo&&!s.flags.gangHospitalWake&&!wake&&!c.scenePending){
+          wake=clinicWake(c);wakeLeft=2.6;
         }
         if(!c.scenePending&&Math.hypot(c.player.x-clinicExit.x,c.player.z-clinicExit.z)<13&&c.streetBlocked?.(c.player.x,c.player.z,.35)){
           c.travel(clinicExit,clinicExit.yaw);c.save();
         }
         if(Math.hypot(c.player.x-convoyKerb.x,c.player.z-convoyKerb.z)<60)park(c);
-        else if(fleet)stop(c);
-        if(!c.scenePending&&c.player.mode==="foot"&&Math.hypot(c.player.x-convoyKerb.x,c.player.z-convoyKerb.z)<3.75){
+        else if(fleet&&!wake)stop(c);
+        if(!wake&&!c.scenePending&&c.player.mode==="foot"&&Math.hypot(c.player.x-convoyKerb.x,c.player.z-convoyKerb.z)<3.75){
           ready=false;s.steps.gang=G8.kerb;
           parked?.dispose();parked=undefined;fleet?.dispose();fleet=undefined;c.save();
           play(c,"5.30","5.30",()=>{ready=true;s.flags.gangKerbSeen=true;c.travel(convoyKerb,clinicExit.yaw);park(c);c.save();},{gangAlly:s.flags.gangAlly?"1":"0"});
@@ -280,13 +287,17 @@ export function createGangConvoy(play:Play){
         else if(fleet)stop(c);
         return;
       }
-      if(step(c)===G8.gate){
+      if(step(c)>=G8.gate){
         path??=convoyRoute();
-        if(path&&Math.hypot(c.player.x-compoundGate.x,c.player.z-compoundGate.z)<75){
-          if(!fleet&&Math.hypot(c.player.x-compoundGate.x,c.player.z-compoundGate.z)<1){
+        if(path&&Math.hypot(c.player.x-compoundGate.x,c.player.z-compoundGate.z)<145){
+          const arrival=convoyArrival(path);
+          if(!parked&&step(c)===G8.gate&&Math.hypot(c.player.x-compoundGate.x,c.player.z-compoundGate.z)<1){
             dismount(c);c.save();
           }
+          if(!parked&&Math.hypot(c.player.x-arrival.x,c.player.z-arrival.z)<2)c.armory?.draw?.("carbine");
           park(c,true);smoke?.update(dt,c.ground);
+          const tiziu=parked?.people[3];
+          if(tiziu)tiziu.root.visible=!(s.flags.ridgeEast&&s.flags.gangAlly);
         }else if(fleet)stop(c);
         return;
       }

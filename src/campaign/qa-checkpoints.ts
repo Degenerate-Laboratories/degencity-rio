@@ -1,5 +1,5 @@
 import {prepareGangFinale} from "./gang-finale";
-import {G8,convoyKerb} from "./gang-convoy";
+import {G8,convoyArrival,convoyKerb} from "./gang-convoy";
 import {clinicExit} from "./gang-clinic";
 import {G5} from "./gang-boat";
 import {departure,offshore} from "./gang-boat-places";
@@ -216,14 +216,15 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       if(convoy){campaign.flags.gangConvoy=true;campaign.flags.gangKerbSeen=true;campaign.steps.raidTank=100;}
       at={...place,yaw:clinicExit.yaw};break;
     }
-    case "gang:gate":{
+    case "gang:gate":case "gang:assault":{
       route(compoundGate,"gang");arm();
+      at=convoyArrival();
+      const ammo=weapons.carbine.magazine;
+      kit=[...kit.filter(item=>item?.id!=="carbine"),{id:"carbine",ammo,reserve:ammo*3}];
       Object.assign(campaign.flags,{gangConvoy:true,gangAlly:true,gangKerbSeen:true});
-      campaign.minutes=CLOCK.day2At14+60;campaign.steps.gang=G8.gate;break;
-    }
-    case "gang:assault":{
-      route(compoundGate,"gang");arm();prepareGangFinale(campaign);
-      campaign.flags.gangAlly=true;campaign.minutes=CLOCK.day2At14+60;break;
+      campaign.minutes=CLOCK.day2At14+60;campaign.steps.gang=G8.gate;
+      if(id==="gang:assault")prepareGangFinale(campaign);
+      break;
     }
     case "dispatch":route(dudaStand,"money");break;
     case "money:delivery":route(dispatches[0].start,"money");Object.assign(campaign.steps,{moneyJob:1,parcelPhase:1,bellCloses:closingTime});campaign.clues.push("C10");break;

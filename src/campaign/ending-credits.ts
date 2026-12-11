@@ -4,7 +4,7 @@ import {playGallery} from "../client/story-gallery";
 import type {GallerySave} from "./story-stages";
 import type {Ending} from "./types";
 
-export function playEndingCredits(ending:Ending,save:GallerySave,volume:number,onDone:()=>void){
+export function playEndingCredits(ending:Ending,save:GallerySave,volume:number,onDone:()=>void,title?:string){
   const dialog=document.createElement("dialog");
   dialog.className="ending-credits";dialog.setAttribute("aria-label","End credits");
   dialog.innerHTML=`<section class="credits-card"><img alt="Degen Labs">
@@ -14,6 +14,10 @@ export function playEndingCredits(ending:Ending,save:GallerySave,volume:number,o
   localizeMarkup(dialog);
   dialog.querySelector("img")!.src=new URL("./credits/degen-labs.png",document.baseURI).href;
   const button=dialog.querySelector("button")!,card=dialog.querySelector("section")!;
+  if(title){
+    const heading=document.createElement("h2");
+    setUiText(heading,title);card.prepend(heading);
+  }
   const gallery=dialog.querySelector<HTMLElement>(".story-gallery")!;
   const music=createMusicBus(),slider=document.querySelector<HTMLInputElement>("#settings-music");
   music.setVolume(volume*(slider?.valueAsNumber??defaultMusicVolume));

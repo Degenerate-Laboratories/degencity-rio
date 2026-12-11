@@ -1,6 +1,6 @@
 // Both rival films return to the same table on Alto da Coruja's pool terrace.
 import * as T from "three/webgpu";
-import {CastPerson} from "../client/cast-person";
+import {CastPerson,people} from "../client/cast-person";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {performer,speak} from "../story/performance";
 import {dopaStationKit} from "./dopa-station";
@@ -83,6 +83,7 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
   let fill:T.PointLight|undefined,secondLamp:T.PointLight|undefined;
   let envelope:T.Mesh<T.BoxGeometry,T.MeshStandardMaterial>|undefined,pour:T.Group|undefined,toast:T.Group|undefined,stack:T.Group|undefined;
   let dogInShot=false;
+  const yachtExtras=new Set<CastPerson>();
   let from:T.Vector3,to:T.Vector3;
   const dogBones=new Map<T.Object3D,T.Quaternion>();
   const local=(x:number,h:number,z:number)=>new T.Vector3(origin.x+x,y+h,origin.z+z);
@@ -280,7 +281,12 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
     envelope?.removeFromParent();envelope?.geometry.dispose();envelope?.material.dispose();envelope=undefined;
     for(const p of [pour,toast,stack])p?.removeFromParent();pour=toast=stack=undefined;
   }
+  function restoreYacht(){
+    for(const person of yachtExtras)person.root.visible=true;
+    yachtExtras.clear();
+  }
   function stage(id:string){
+    restoreYacht();
     angle="";clearProps();dogInShot=false;
     if(hound)hound.root.visible=false;
     for(const [role,p] of cast){
@@ -323,9 +329,18 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
     if(id==="rival-pool-fall"){
       place(mark(-25.3,-17.4,"Alto da Coruja · upper bedroom"),floor+suiteLevel);
       light(1,26);
-      actor("leo",0,1.68,3.08,"idle","Léo");actor("tome",.4,-4.05,-.07,"lie","Tomé").pose="lie";
+      actor("leo",0,1.68,3.08,"idle","Léo");
+      const tome=actor("tome",.4,-4.05,-.07,"lie","Tomé");
+      tome.pose="lie";
       actor("luana",2.45,-1.4,-.26,"idle","Luana");
-      if(gang)actor(aurelio,1.55,-2.88,-.45,"idle",boss);
+      if(gang){
+        tome.gesture="prone";tome.pose="prone";
+        const stain=new VenueKit();
+        stain.part("ball","paint",0x411417,.40,.012,-3.82,.72,.018,.43);
+        stain.part("ball","paint",0x52181d,.25,.011,-3.67,.42,.017,.52,0,.38);
+        setDressing=prop(group!,stain);
+        actor(aurelio,1.55,-2.88,-.45,"idle",boss);
+      }
       return;
     }
     if(id==="rival-yard"){
@@ -458,11 +473,19 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
     const p=cast.get(role)!;p.root.position.copy(local(x,h,z));p.root.rotation.y=face;p.gesture=gesture;return p;
   }
   function motion(id:string,t:number){
-    if(id==="gang-farofa")dogAt(.14,2.31,1.8,{sit:1});
+    if(id==="gang-boat"){
+      for(const person of people){
+        if(person.kind!=="district"||!person.root.visible)continue;
+        const at=person.root.getWorldPosition(new T.Vector3());
+        if(Math.hypot(at.x-origin.x,at.z-origin.z)<18){person.root.visible=false;yachtExtras.add(person);}
+      }
+    }
+    if(id==="gang-farofa")dogAt(-.16,3.58,1.8,{sit:1});
     if(id==="rival-spare-yard"){
       const leap=smooth(t,7.9,8.69);
       move("Léo",0,2.77+.36*(1-smooth(t,6.4,8.2)),Math.PI,t<6.4?"idle":"sit");
-      dogAt(lerp(1.82,.99,leap),lerp(2.65,1.79,leap),-2.35,
+      if(gang)dogAt(1.47,2.65,-2.35,{sit:1});
+      else dogAt(lerp(1.82,.99,leap),lerp(2.65,1.79,leap),-2.35,
         {h:.49*leap+1.20*leap*(1-leap),sit:smooth(t,8.55,9)});
     }
     if(id==="rival-spare-party"){
@@ -532,9 +555,9 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
   }
   function picture(id:string,t:number){
     if(id==="gang-counter"){
-      if(who==="Ferraz")camera(id,[-1.05,1.59,2.06],[-2.12,1.44,.5]);
+      if(who==="Ferraz")camera("counter-hands",[-1.32,1.42,1.63],[-2.12,1.10,.53]);
       else camera(id,[-.7,1.61,2.6],[-2.1,1.27,1.06]);
-    }else if(id==="gang-farofa")camera(id,[-2,.8,3.1],[.55,.49,2.28]);
+    }else if(id==="gang-farofa")camera(id,[-2.2,.9,4.45],[.46,.55,2.95]);
     else if(id==="gang-boat")camera(id,[1.34,1.57,2.75],[0,1.38,0]);
     else if(id==="rival-pool-fall"&&gang&&who===boss)close(boss,false);
     else if(id==="rival-pool-fall")camera(id,[-2.45,1.68,-.03],[.4,.65,-3.45]);
@@ -552,7 +575,7 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
       camera("clasp",[3.38,1.63,-4.23],[2.83,1.48,-5.47]);
     }else if(id==="rival-chair"&&t>=3.1&&t<6.65){
       camera("door",[2.55,.67,-4.03],[door[0],.35,door[1]]);
-    }else if(id==="rival-takeover"&&who==="Nando"){
+    }else if(id==="rival-takeover"&&(gang||who==="Nando")){
       camera("phone",[.72,1.41,.87],[0,1.25,2.70]);
     }else if(t<.42||id==="rival-spare-yard"&&t>=6.4||id==="rival-spare-feast"&&t>=10||id==="rival-mirror"&&t>=3.7){
       master();
@@ -583,7 +606,7 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
     motion(id,t);picture(id,t);
     return status()!=="loading";
   },dispose(){
-    disposed=true;endFace?.();clearProps();
+    disposed=true;endFace?.();restoreYacht();clearProps();
     for(const p of [...cast.values(),...standby.values()])p.dispose();
     cast.clear();standby.clear();
     hound?.dispose();group?.removeFromParent();tableGroup.removeFromParent();
