@@ -322,7 +322,7 @@ export function startCampaign(h:Hooks) {
   }
   function brief(){
     state().opening="routes";
-    note("Nando’s spare pick","Nando left his spare pick with the bike. Check the shutter at Ferragem Riachuelo.");
+    note("Nando’s spare pick","Nando left his spare pick with the bike. Check the shutter at Ferragem Tabajaras, at the foot of the Ladeira.");
     note("Three leads",threeLeads);
     h.write();choices();
   }

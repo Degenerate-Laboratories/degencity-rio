@@ -15,7 +15,8 @@ export function inHouse(name:string,x:number,z:number){
 export {openingStop as openingKerb} from "./ride-stop";
 export const crashSite = place("Voluntários · cracked visor",-1317.8,4306.7);
 export const jeweller = place("Joalheria Atlântica",-922,6800);
-export const hardware = place("Ferragem Riachuelo",-302,-143);
+// On the Siqueira Campos pavement at the foot of the Ladeira dos Tabajaras (it was in Lapa, 5.4 km from Aurélio’s bar).
+export const hardware = place("Ferragem Tabajaras",-812,5694.2);
 export const dudaStand = place("Farol do Lido · Duda",518.6,5525.7);
 const balcony = inHouse("Léo’s balcony landing",5.75,5.1);
 const dani = place("Dani · Rua Duvivier 64",125.1,5573.1);
@@ -107,7 +108,7 @@ function ledger(){
   const e=exhibit();e.box(0x4b666a,0,.53,0,.94,1.06,.37);
   for(let i=0;i<6;i++)e.box(0x365359,0,.15+i*.145,.2,.80,.026,.035);
   e.box(0x685a41,0,1.12,.03,.44,.06,.33);e.box(0xf3d49c,0,1.163,.03,.405,.028,.303);
-  e.sign(0,.83,.201,.72,.17,"RIACHUELO","#364d4c","#f5d6a5");return e;
+  e.sign(0,.83,.201,.72,.17,"TABAJARAS","#364d4c","#f5d6a5");return e;
 }
 function clueActions(ctx:CampaignContext):MissionAction[]{
     if(ctx.state.ending || ctx.state.opening!=="routes")return [];
@@ -140,7 +141,7 @@ export function createClues():MissionRoute{
     {at:jeweller,build:shop,yaw:.42},
     {at:dani,build:()=>{const e=exhibit();e.actor("dani",0,0,-1.3);return e;}},
     {at:tank,build:roofSet,height:ctx=>roofBase??ctx.ground(dani.x,dani.z)},
-    {at:hardware,build:ledger},
+    {at:hardware,build:ledger,yaw:2.62},
   ]);
   return {objective:()=>undefined,actions:clueActions, update(ctx,dt){
     if(roofBase===undefined&&Math.hypot(ctx.player.x-tank.x,ctx.player.z-tank.z)<90)roofBase=ctx.ground(dani.x,dani.z);
@@ -162,7 +163,7 @@ export const leadPlaces:[number,string,Place][]=[
   [3,"Ask the jeweller about the empty box",jeweller],
   [4,"Meet Dani on Duvivier",dani],
   [5,"Search Dani’s roof tank",tank],
-  [6,"Read the ledger at Ferragem Riachuelo",hardware],
+  [6,"Read the ledger at Ferragem Tabajaras",hardware],
   [9,"Scout the east approach after dark",beco],
   [11,"Inspect the framed photo on Tomé’s bedroom wall",photoPlace],
 ];

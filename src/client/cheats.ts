@@ -54,7 +54,8 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
   ]},
   {name:"Tools",about:"Change the pace, try a helicopter or return to your regular game.",items:[
     {code:"playtest",label:"Start at dawn with Space to advance"},
-    {code:"toolazytodrive",label:"Exit the vehicle, then press Space to skip travel"},
+    {code:"gamedev",label:"Skip any trip: Space jumps to the objective (Enter while driving)"},
+    {code:"toolazytodrive",label:"Same as gamedev: skip any trip"},
     {code:"carshop",label:"Open the car shop and spawn a car"},
     {code:"saidafrente",label:"Clear the road ahead — traffic gets out of your way (toggle)"},
     {code:"ehtiro",label:"Hear the distant night gunfire now"},

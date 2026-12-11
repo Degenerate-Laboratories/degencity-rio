@@ -58,7 +58,8 @@ readModes();
 let applyNow:((save?:object)=>boolean)|undefined;
 function reloadTest(next:object){
   sessionStorage.setItem(qaPending,JSON.stringify(next));
-  const url=new URL(location.href);url.searchParams.delete("visit");
+  // The test save alone decides where play starts: drop author links that would replay a scene over it.
+  const url=new URL(location.href);for(const key of ["visit","story","outcome"])url.searchParams.delete(key);
   if(url.href!==location.href)location.replace(url.href);else location.reload();
 }
 /** The game again from dawn after the prologue (tested and accepted), in the test save. The checklist marks stay. */
