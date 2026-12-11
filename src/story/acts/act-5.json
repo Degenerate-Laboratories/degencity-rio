@@ -618,6 +618,12 @@
           "id": "5.08.05",
           "speaker": "BEACH GIRL",
           "text": "He told me he was a lawyer!"
+        },
+        {
+          "kind": "line",
+          "id": "5.08.06",
+          "speaker": "BRUNA",
+          "text": "Come in the water, Sorriso! It’s lovely!"
         }
       ]
     },
@@ -656,6 +662,30 @@
           "id": "5.09.05",
           "speaker": "PEIXE",
           "text": "You scratched her."
+        },
+        {
+          "kind": "line",
+          "id": "5.09.06",
+          "speaker": "NEBLINA",
+          "text": "You drive boats?"
+        },
+        {
+          "kind": "line",
+          "id": "5.09.07",
+          "speaker": "LÉO",
+          "text": "Bikes."
+        },
+        {
+          "kind": "line",
+          "id": "5.09.08",
+          "speaker": "NEBLINA",
+          "text": "Chopper. Don’t go straight!"
+        },
+        {
+          "kind": "line",
+          "id": "5.09.09",
+          "speaker": "PEIXE",
+          "text": "One more blue boat."
         }
       ]
     },

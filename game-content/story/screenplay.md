@@ -635,6 +635,7 @@ Sorriso stays on his towel while Bruna watches the boat. Her wave gives Léo the
 - `5.08.03` SORRISO: Who's that in the water?
 - `5.08.04` SORRISO: Neblina?
 - `5.08.05` BEACH GIRL: He told me he was a lawyer!
+- `5.08.06` BRUNA: Come in the water, Sorriso! It’s lovely!
 
 ### 5.09 · Blue boats
 
@@ -647,6 +648,10 @@ Peixe goes overboard when the police helicopter arrives. Neblina fires from the 
 - `5.09.03` NEBLINA: Into the blue boats.
 - `5.09.04` PEIXE: I'm sixty-one, Neblina! Your rat's not worth one of my teeth!
 - `5.09.05` PEIXE: You scratched her.
+- `5.09.06` NEBLINA: You drive boats?
+- `5.09.07` LÉO: Bikes.
+- `5.09.08` NEBLINA: Chopper. Don’t go straight!
+- `5.09.09` PEIXE: One more blue boat.
 
 ### 5.20 · O paredão
 
