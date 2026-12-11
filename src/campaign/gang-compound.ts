@@ -7,26 +7,26 @@ import {poolWater} from "./pool-water";
 import {bocaFrame,casaFrame,casaRoof,frameMark,gangCompound,quadraFrame,type Frame} from "./gang-places";
 import type {CampaignContext} from "./types";
 
-type Set=ReturnType<VenueKit["finish"]>&{colliders:(()=>void)[];cast?:CastPerson[]};
-const white=0xe9e6dc,brick=0xa4593a,mortar=0x8c7b6a,steel=0x5b6066,yellow=0xf0c419,black=0x18181a;
+type Set=ReturnType<VenueKit["finish"]>&{colliders:(()=>void)[];cast?:CastPerson[];update?(dt:number):void;release?():void};
+export const white=0xe9e6dc,brick=0xa4593a,mortar=0x8c7b6a,steel=0x5b6066,yellow=0xf0c419,black=0x18181a;
 
 /** Ground under a set point, relative to the set's own height. */
-function lift(c:CampaignContext,f:Frame,base:number){
+export function lift(c:CampaignContext,f:Frame,base:number){
   return (x:number,z:number)=>{const p=frameMark(f,x,z,"");return c.ground(p.x,p.z)-base;};
 }
-function chair(k:VenueKit,x:number,y:number,z:number,yaw:number,color=0xf2f0ea){
+export function chair(k:VenueKit,x:number,y:number,z:number,yaw:number,color=0xf2f0ea){
   const s=Math.sin(yaw),c=Math.cos(yaw);
   k.box(color,x,y+.44,z,.46,.04,.44,"paint");
   k.part("box","paint",color,x-s*.21,y+.7,z-c*.21,.46,.5,.04,-.12,yaw,0);
   for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])k.beam(color,[x+a*.2,y,z+b*.19],[x+a*.21,y+.43,z+b*.2],.018,"paint");
 }
-function table(k:VenueKit,x:number,y:number,z:number,color=0xf2f0ea){
+export function table(k:VenueKit,x:number,y:number,z:number,color=0xf2f0ea){
   k.part("column","paint",color,x,y+.72,z,.9,.03,.9);
   k.beam(color,[x,y,z],[x,y+.71,z],.04,"paint");
   k.part("column","paint",color,x,y+.02,z,.5,.04,.5);
 }
 /** Collision for cars and the physics world, for a box in a set's local frame. */
-function solid(c:CampaignContext,f:Frame,base:number,out:(()=>void)[],x:number,y:number,z:number,w:number,h:number,d:number){
+export function solid(c:CampaignContext,f:Frame,base:number,out:(()=>void)[],x:number,y:number,z:number,w:number,h:number,d:number){
   if(!c.staticBox)return;
   // An axis-aligned box in the world: rounded out to the set's turn by its corners.
   const cs=Math.abs(Math.cos(f.yaw)),sn=Math.abs(Math.sin(f.yaw)),p=frameMark(f,x,z,"");
@@ -77,7 +77,7 @@ export function buildBoca(c:CampaignContext):Set{
 /** The quadra: a fenced concrete court cut level into the slope, its long side and gate on the Ladeira (local −z), a
  *  tall retaining wall of house fronts uphill (+z) with the crew's raised step, the north-west end wall (+x) painted
  *  white for the projector, two floodlight poles, last week's bunting and Neide's kiosk, shut. */
-export function buildQuadra(c:CampaignContext):Set{
+export function buildQuadra(c:CampaignContext,open=false):Set{
   const {w,d,y:base}=gangCompound.quadra,hw=w/2,hd=d/2,k=new VenueKit(),colliders:(()=>void)[]=[],rnd=random(5468);
   k.box(0x8f8c86,0,-.25,0,w+1,.5,d+1);
   k.floor(0,0,w+.6,d+.6,0);
@@ -128,7 +128,13 @@ export function buildQuadra(c:CampaignContext):Set{
   // Barraca da Neide, inside the gate: a tin kiosk, its flap down. It opens on baile nights (S2).
   const nx=9.5,nz=-5.5;
   k.wall(0x9aa4a8,nx,1.15,nz,2.2,2.3,1.8);solid(c,quadraFrame,base,colliders,nx,1.15,nz,2.2,2.3,1.8);
-  k.box(0x6f7a80,nx,2.36,nz,2.5,.12,2.1,"metal");k.box(0x58646a,nx,1.2,nz-.92,1.9,1.1,.04,"metal");
+  k.box(0x6f7a80,nx,2.36,nz,2.5,.12,2.1,"metal");
+  // The flap: down and padlocked, or propped up as an awning on baile nights, the counter and bottles behind it.
+  // On baile nights the court side opens: the flap up as an awning, a counter, bottles, a bulb.
+  if(open){k.part("box","metal",0x58646a,nx,2.05,nz+1.35,1.9,.04,1.1,.35,0,0);k.box(0xf2f0ea,nx,1.05,nz+.96,1.9,.06,.3,"paint");
+    for(let i=0;i<6;i++)k.part("column","glass",[0x3b8f3a,0x8a5a2a,0xd8e8e8][i%3],nx-.7+i*.28,1.34,nz+.96,.07,.3,.07);
+    k.box(0xffe1a0,nx,2.2,nz+.95,1.6,.04,.06,"light");k.label("BARRACA DA NEIDE",nx,2.55,nz+.95,2.1,.32,"#2e5fb1","#fff4d6");}
+  else k.box(0x58646a,nx,1.2,nz-.92,1.9,1.1,.04,"metal");
   k.label("BARRACA DA NEIDE",nx,2.55,nz-.95,2.1,.32,"#2e5fb1","#fff4d6");
   const set=k.finish({x:quadraFrame.x,y:base,z:quadraFrame.z,yaw:quadraFrame.yaw});
   return {...set,colliders};
@@ -187,6 +193,6 @@ export function buildCasa(c:CampaignContext):Set{
   return {...set,colliders};
 }
 export type GangSet=Set;
-export function disposeSet(set:Set){for(const off of set.colliders.splice(0))off();for(const p of set.cast?.splice(0)??[])p.dispose();set.group.removeFromParent();set.dispose();}
+export function disposeSet(set:Set){set.release?.();for(const off of set.colliders.splice(0))off();for(const p of set.cast?.splice(0)??[])p.dispose();set.group.removeFromParent();set.dispose();}
 /** The pool laje's floor in world metres. */
 export const casaRoofY=()=>gangCompound.casa.y+casaRoof+.1;

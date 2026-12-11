@@ -25,7 +25,11 @@ const data = raw as unknown as Record<DistrictId, Data>;
 /** Mapped buildings an indoor venue stands in place of (client/interiors.ts): neither drawn nor solid, in a district
  * (way ids) or the regional city (row ids). */
 // The mapped house at the top of Santa Marta whose place Léo and Luana's room takes (interiors.ts `casa`).
-export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0","94053123",sabiaSite.way,beteSite.way]);
+// The Tabajaras survey houses the gang compound's wings stand in place of (campaign/gang-compound.ts): the party laje's
+// house, the rehearsal roof's, Bar do Jurandir, the stash house, and two sheds on the beco to the party laje. Dropped by
+// id so the slope under them keeps its survey heights; a forecourt pad would cut a terrace into a 1:1 hillside.
+export const gangOpened = ["-971167","-973385","-964159","-2134005","-982658","-991229","-2133530","-964160","-994221","-987922","-2133478","-972755","-991166","-991168"];
+export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0","94053123",sabiaSite.way,beteSite.way,...gangOpened]);
 /** Aurélio's crew yard: a level, drivable terrace cut at road height into the slope west of the top hairpin of the
  * Ladeira dos Tabajaras (campaign/rival-places.ts). A forecourt pad (regional.ts) levels it and keeps houses off. */
 export const tabajarasYard={x:-1309.5,z:5160,r:12,y:58.1};
@@ -38,11 +42,25 @@ export const gangCompound={
   boca:{x:-812,z:5636,yaw:2.232},
   quadra:{x:-1038.2,z:5463.7,yaw:2.7506,y:29.9,w:28,d:16},
   casa:{x:-945,z:5397,yaw:0,y:99.8,w:10,d:10},
+  // The wings (S2). Each `y` is the walking surface: a roof flush with the beco on its uphill edge, or a floor at its door.
+  /** The party laje: a 14 × 11 m roof on the face's east edge, its north edge flush with the beco from stair 535846712. */
+  party:{x:-905,z:5452,yaw:0,y:77,w:14,d:11},
+  /** The rehearsal roof: a bare 9 × 8 m laje west of stair 535846712, flush with the beco on its east edge. */
+  rehearsal:{x:-975,z:5470,yaw:0,y:57.5,w:9,d:8},
+  /** Bar do Jurandir: on the downhill side of the Ladeira's east-facing run, its front (local −z) to the road. */
+  jurandir:{x:-999,z:5504.9,yaw:-.4942,y:36,w:8,d:6},
+  /** The stash and armory house at the top of stair 535846702, its steel door on the stair (local +x). */
+  stash:{x:-1046.6,z:5410,yaw:0,y:72.8,w:5,d:7},
+  /** The lookout: a plank platform on a boulder at the forest edge, above the Casa. */
+  lookout:{x:-880,z:5375,yaw:0,y:134.8,w:3.2,d:3.2},
 };
 /** Building clearances include the mapped platform footprint and overhanging crowns. */
 export const clearings=[{x:-1580.06,z:3400.59,r:13},
   {x:tabajarasYard.x,z:tabajarasYard.z,r:tabajarasYard.r+4}, // the crew yard and the bank behind its walls
   {x:gangCompound.quadra.x,z:gangCompound.quadra.z,r:19},{x:gangCompound.casa.x,z:gangCompound.casa.z,r:12},
+  {x:gangCompound.party.x,z:gangCompound.party.z,r:12},{x:gangCompound.rehearsal.x,z:gangCompound.rehearsal.z,r:9},
+  {x:gangCompound.jurandir.x,z:gangCompound.jurandir.z,r:8},{x:gangCompound.stash.x,z:gangCompound.stash.z,r:8},
+  {x:gangCompound.lookout.x,z:gangCompound.lookout.z,r:7},
   {x:1240.7,z:4480.1,r:24},{x:1437,z:4034.6,r:24},
   {x:1585.6,z:3972.7,r:24},{x:2297.1,z:3797.7,r:24}];
 export const pedestrianRoads = new Set(["footway","steps","pedestrian","path","cycleway"]);

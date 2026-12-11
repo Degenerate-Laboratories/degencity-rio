@@ -13,10 +13,15 @@ export function frameMark(f:Frame,x:number,z:number,name:string):Place{
 /** A heading (TrafficPose / controller yaw, forward = (sin, −cos)) that looks along a set's local +z. */
 export const frameHeading=(f:Frame)=>Math.PI-f.yaw;
 
-const {boca,quadra,casa}=gangCompound;
+const {boca,quadra,casa,party,rehearsal,jurandir,stash,lookout}=gangCompound;
 export const bocaFrame:Frame={x:boca.x,z:boca.z,yaw:boca.yaw};
 export const quadraFrame:Frame={x:quadra.x,z:quadra.z,yaw:quadra.yaw};
 export const casaFrame:Frame={x:casa.x,z:casa.z,yaw:casa.yaw};
+export const partyFrame:Frame={x:party.x,z:party.z,yaw:party.yaw};
+export const rehearsalFrame:Frame={x:rehearsal.x,z:rehearsal.z,yaw:rehearsal.yaw};
+export const jurandirFrame:Frame={x:jurandir.x,z:jurandir.z,yaw:jurandir.yaw};
+export const stashFrame:Frame={x:stash.x,z:stash.z,yaw:stash.yaw};
+export const lookoutFrame:Frame={x:lookout.x,z:lookout.z,yaw:lookout.yaw};
 /** Four storeys of bare brick: the pool laje's floor above the Casa's ground. */
 export const casaRoof=12.4;
 
@@ -57,6 +62,32 @@ export const casaWalk:[number,number][]=[
 /** The back route (Neblina's way out): the Ladeira on the boca side up stair 535846707, a new beco west, then up
  *  stair 535846712 to the Casa's back gate. */
 export const backRoute:[number,number][]=[[-932,5525],[-933,5492],[-955,5462],[-928,5407],[-938,5398]];
+
+/** S2 · the wings. Where each is entered, and the walk to it from the quadra gate (stairs and becos, GANG-ROUTE §3). */
+export const partyEdge={...frameMark(partyFrame,0,-4.6,"Party laje · Tabajaras"),arrivalHeading:Math.PI};
+export const rehearsalEdge={...frameMark(rehearsalFrame,2.6,-.6,"Rehearsal roof · Tabajaras"),arrivalHeading:Math.PI/2};
+export const jurandirDoor={...frameMark(jurandirFrame,0,-4.4,"Bar do Jurandir · Ladeira dos Tabajaras"),arrivalHeading:Math.PI-gangCompound.jurandir.yaw};
+export const stashDoor={...frameMark(stashFrame,1,0,"Stash house · Tabajaras"),arrivalHeading:-Math.PI/2};
+export const lookoutDeck={...frameMark(lookoutFrame,0,0,"Lookout · Tabajaras"),arrivalHeading:Math.PI*.8};
+/** The short concrete ramps from a beco up onto a wing's floor, in the wing's frame: from `a` (on the slope) to `b`
+ *  (the floor's edge), `half` metres either side of the line. The slope dips under each edge, so each wing has one. */
+export const wingApproaches:Partial<Record<"party"|"rehearsal"|"stash",{a:[number,number];b:[number,number];half:number}>>={
+  party:{a:[0,-8.5],b:[0,-5.5],half:2},
+  rehearsal:{a:[7.5,-1.1],b:[4.5,-1.1],half:1.5},
+  stash:{a:[4.7,0],b:[2.5,0],half:.7},
+};
+/** Neide's kiosk inside the quadra gate (gang-compound.ts buildQuadra): where the baile is skipped to its end. */
+export const neideKiosk=frameMark(quadraFrame,9.5,-4.1,"Barraca da Neide");
+/** The middle of the court, where the batismo is fought. */
+export const quadraCentre=frameMark(quadraFrame,-1,0,"Quadra · Tabajaras");
+const up:[number,number][]=[[quadraGate.x,quadraGate.z],[-1021,5487],[-1004,5496],[-981,5511],[-978,5508]];
+export const wingWalks:Record<"jurandir"|"rehearsal"|"party"|"stash"|"lookout",[number,number][]>={
+  jurandir:[[quadraGate.x,quadraGate.z],[-1021,5487],[-1004.4,5493.6],[jurandirDoor.x,jurandirDoor.z]],
+  rehearsal:[...up,[-957.8,5468],[-968,5468],[rehearsalEdge.x,rehearsalEdge.z]],
+  party:[...up,[-939.7,5432],[-920,5438],[-905,5444],[partyEdge.x,partyEdge.z]],
+  stash:[[quadraGate.x,quadraGate.z],[-1053.2,5470.7],[-1066,5465],[-1055,5444],[-1047,5421],[-1041.4,5414],[-1041.9,5410],[stashDoor.x,stashDoor.z]],
+  lookout:[[-938,5398],[-925,5394],[-905,5385],[-889.5,5375],[lookoutDeck.x,lookoutDeck.z]],
+};
 
 export const gangLead="Pluma Dourada, Av. Atlântica at Djalma Ulrich, before the band packs up. Nando says no.";
 export const gangLeadName="Find Neblina";
