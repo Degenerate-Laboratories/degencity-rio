@@ -56,9 +56,12 @@ def main():
     PUBLIC.mkdir(parents=True, exist_ok=True)
     lines = [row for act in sheet["acts"] for scene in json.loads((ROOT / f"src/story/acts/act-{act}.json").read_text(encoding="utf-8"))["scenes"]
              for row in scene["rows"] if row.get("kind") == "line" and row["text"].strip()]
+    prefixes = tuple(os.environ.get("STORY_LINE_PREFIXES", "").split())
+    if prefixes:
+        lines = [row for row in lines if row["id"].startswith(prefixes)]
     for who, voice in sheet["cast"].items():
         # A speaker whose voice is still being chosen (story_audition.py) stays silent.
-        if voice.get("voice_id") or voice.get("pending"):
+        if prefixes or voice.get("voice_id") or voice.get("pending"):
             continue
         # The voice is designed speaking its own lines.
         text = " ".join(row["text"] for row in lines if row["speaker"] == who)
@@ -73,10 +76,12 @@ def main():
         print("voice", who, voice["name"])
     record_path = TAKES / "record.json"
     record = json.loads(record_path.read_text(encoding="utf-8")) if record_path.exists() else {}
-    manifest, spent = {}, 0
+    manifest_path = PUBLIC / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if prefixes and manifest_path.exists() else {}
+    spent = 0
     for row in lines:
         voice = sheet["cast"].get(row["speaker"])
-        if not voice or voice.get("pending"):
+        if not voice or voice.get("pending") or not voice.get("voice_id"):
             print("no voice for", row["speaker"], row["id"])
             continue
         # A Pioneer voice (alpha.pioneers.dev, minted from a picked audition take) speaks through /api/v1/tts.
@@ -103,11 +108,11 @@ def main():
             record_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         seconds = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)], check=True, capture_output=True, text=True).stdout)
         manifest[row["id"]] = [out.name, round(seconds, 2), row["speaker"], row["text"]]
-    for stale in PUBLIC.glob("*.ogg"):
+    for stale in (() if prefixes else PUBLIC.glob("*.ogg")):
         if stale.stem not in manifest:
             stale.unlink()
-    (PUBLIC / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"{len(manifest)} of {len(lines)} lines bundled, {spent} characters spoken this run, {sum(v[1] for v in manifest.values()):.0f} s")
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(manifest)} total lines bundled, {spent} characters spoken this run, {sum(v[1] for v in manifest.values()):.0f} s")
 
 
 if __name__ == "__main__":

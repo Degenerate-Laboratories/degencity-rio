@@ -751,9 +751,9 @@
  ],
  "5.06.04": [
   "5.06.04.ogg",
-  4.21,
+  4.01,
   "BRUNA",
-  "Sorriso's asked me to the beach. Arpoador, with champagne."
+  "Sorriso's asked me to the beach. Posto 5, with champagne."
  ],
  "5.06.05": [
   "5.06.05.ogg",
@@ -763,9 +763,9 @@
  ],
  "5.06.06": [
   "5.06.06.ogg",
-  4.81,
+  4.21,
   "TIZIU",
-  "Two cops in a car on Francisco Otaviano. You can't get there by road."
+  "Two cops in a car on Atlântica. You can't get there by road."
  ],
  "5.06.07": [
   "5.06.07.ogg",
@@ -1054,5 +1054,89 @@
   2.57,
   "THAÍS",
   "Two on the horn. It's us."
+ ],
+ "5.07.01": [
+  "5.07.01.ogg",
+  2.89,
+  "NEBLINA",
+  "Keep it in the bag till it's time."
+ ],
+ "5.07.02": [
+  "5.07.02.ogg",
+  2.73,
+  "NEBLINA",
+  "This is it. Over the side."
+ ],
+ "5.07.03": [
+  "5.07.03.ogg",
+  3.91,
+  "NEBLINA",
+  "Stay past the breakers. Wait for Bruna."
+ ],
+ "5.07.04": [
+  "5.07.04.ogg",
+  3.61,
+  "PEIXE",
+  "Fifty for the afternoon. Petrol's extra."
+ ],
+ "5.08.01": [
+  "5.08.01.ogg",
+  3.11,
+  "SORRISO",
+  "I don't swim, gorgeous. I float."
+ ],
+ "5.08.02": [
+  "5.08.02.ogg",
+  2.41,
+  "BRUNA",
+  "Look at the little boat, Sorriso!"
+ ],
+ "5.08.03": [
+  "5.08.03.ogg",
+  1.61,
+  "SORRISO",
+  "Who's that in the water?"
+ ],
+ "5.08.04": [
+  "5.08.04.ogg",
+  0.97,
+  "SORRISO",
+  "Neblina?"
+ ],
+ "5.08.05": [
+  "5.08.05.ogg",
+  2.09,
+  "BEACH GIRL",
+  "He told me he was a lawyer!"
+ ],
+ "5.09.01": [
+  "5.09.01.ogg",
+  3.11,
+  "NEBLINA",
+  "You ride a bike. Pretend it's a bike."
+ ],
+ "5.09.02": [
+  "5.09.02.ogg",
+  1.93,
+  "NEBLINA",
+  "Launch on the right!"
+ ],
+ "5.09.03": [
+  "5.09.03.ogg",
+  1.93,
+  "NEBLINA",
+  "Into the blue boats."
+ ],
+ "5.09.04": [
+  "5.09.04.ogg",
+  4.01,
+  "PEIXE",
+  "I'm sixty-one, Neblina! Your rat's not worth one of my teeth!"
+ ],
+ "5.09.05": [
+  "5.09.05.ogg",
+  0.97,
+  "PEIXE",
+  "You scratched her."
  ]
 }

@@ -529,7 +529,7 @@
           "id": "5.06.04",
           "speaker": "BRUNA",
           "note": "her phone, out of the bucket",
-          "text": "Sorriso's asked me to the beach. Arpoador, with champagne."
+          "text": "Sorriso's asked me to the beach. Posto 5, with champagne."
         },
         {
           "kind": "line",
@@ -541,13 +541,121 @@
           "kind": "line",
           "id": "5.06.06",
           "speaker": "TIZIU",
-          "text": "Two cops in a car on Francisco Otaviano. You can't get there by road."
+          "text": "Two cops in a car on Atlântica. You can't get there by road."
         },
         {
           "kind": "line",
           "id": "5.06.07",
           "speaker": "NEBLINA",
           "text": "Then it's the boat."
+        }
+      ]
+    },
+    {
+      "id": "5.07",
+      "title": "The boat",
+      "mode": "PLAY",
+      "slug": "EXT. POSTO 6 FISHING COLONY AND COPACABANA BAY · AFTERNOON",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.07.01",
+          "speaker": "NEBLINA",
+          "text": "Keep it in the bag till it's time."
+        },
+        {
+          "kind": "line",
+          "id": "5.07.02",
+          "speaker": "NEBLINA",
+          "text": "This is it. Over the side."
+        },
+        {
+          "kind": "line",
+          "id": "5.07.03",
+          "speaker": "NEBLINA",
+          "text": "Stay past the breakers. Wait for Bruna."
+        },
+        {
+          "kind": "line",
+          "id": "5.07.04",
+          "speaker": "PEIXE",
+          "text": "Fifty for the afternoon. Petrol's extra."
+        }
+      ]
+    },
+    {
+      "id": "5.08",
+      "title": "Eu boio",
+      "mode": "PLAY",
+      "slug": "EXT. POSTO 5 · AFTERNOON",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.08.01",
+          "speaker": "SORRISO",
+          "text": "I don't swim, gorgeous. I float."
+        },
+        {
+          "kind": "line",
+          "id": "5.08.02",
+          "speaker": "BRUNA",
+          "text": "Look at the little boat, Sorriso!"
+        },
+        {
+          "kind": "line",
+          "id": "5.08.03",
+          "speaker": "SORRISO",
+          "text": "Who's that in the water?"
+        },
+        {
+          "kind": "line",
+          "id": "5.08.04",
+          "speaker": "SORRISO",
+          "text": "Neblina?"
+        },
+        {
+          "kind": "line",
+          "id": "5.08.05",
+          "speaker": "BEACH GIRL",
+          "text": "He told me he was a lawyer!"
+        }
+      ]
+    },
+    {
+      "id": "5.09",
+      "title": "Blue boats",
+      "mode": "PLAY",
+      "slug": "EXT. COPACABANA BAY · AFTERNOON",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.09.01",
+          "speaker": "NEBLINA",
+          "text": "You ride a bike. Pretend it's a bike."
+        },
+        {
+          "kind": "line",
+          "id": "5.09.02",
+          "speaker": "NEBLINA",
+          "text": "Launch on the right!"
+        },
+        {
+          "kind": "line",
+          "id": "5.09.03",
+          "speaker": "NEBLINA",
+          "text": "Into the blue boats."
+        },
+        {
+          "kind": "line",
+          "id": "5.09.04",
+          "speaker": "PEIXE",
+          "text": "I'm sixty-one, Neblina! Your rat's not worth one of my teeth!"
+        },
+        {
+          "kind": "line",
+          "id": "5.09.05",
+          "speaker": "PEIXE",
+          "text": "You scratched her."
         }
       ]
     },

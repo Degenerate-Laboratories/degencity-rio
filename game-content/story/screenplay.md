@@ -608,10 +608,45 @@ Every branch closes here. Then Neblina goes out the back way, down the beco.
 - EVENT `hangup` · Neblina picks it up and ends the call without a word.
 - `5.06.02` TIZIU (scrolling the phone): Sorriso's the one who brought him in.
 - `5.06.03` THAÍS: New teeth.
-- `5.06.04` BRUNA (her phone, out of the bucket): Sorriso's asked me to the beach. Arpoador, with champagne.
+- `5.06.04` BRUNA (her phone, out of the bucket): Sorriso's asked me to the beach. Posto 5, with champagne.
 - `5.06.05` NEBLINA: Tell him you're coming.
-- `5.06.06` TIZIU: Two cops in a car on Francisco Otaviano. You can't get there by road.
+- `5.06.06` TIZIU: Two cops in a car on Atlântica. You can't get there by road.
 - `5.06.07` NEBLINA: Then it's the boat.
+
+### 5.07 · The boat
+
+**PLAY · EXT. POSTO 6 FISHING COLONY AND COPACABANA BAY · AFTERNOON**
+
+Peixe takes Léo and Neblina to Posto 5 in his blue fishing boat. Léo goes over the side while Peixe holds offshore.
+
+- `5.07.01` NEBLINA: Keep it in the bag till it's time.
+- `5.07.02` NEBLINA: This is it. Over the side.
+- `5.07.03` NEBLINA: Stay past the breakers. Wait for Bruna.
+- `5.07.04` PEIXE: Fifty for the afternoon. Petrol's extra.
+
+### 5.08 · Eu boio
+
+**PLAY · EXT. POSTO 5 · AFTERNOON**
+
+Sorriso stays on his towel while Bruna watches the boat. Her wave gives Léo the signal. If he gives himself away, Sorriso runs for Atlântica.
+
+- `5.08.01` SORRISO: I don't swim, gorgeous. I float.
+- `5.08.02` BRUNA: Look at the little boat, Sorriso!
+- `5.08.03` SORRISO: Who's that in the water?
+- `5.08.04` SORRISO: Neblina?
+- `5.08.05` BEACH GIRL: He told me he was a lawyer!
+
+### 5.09 · Blue boats
+
+**PLAY · EXT. COPACABANA BAY · AFTERNOON**
+
+Peixe goes overboard when the police helicopter arrives. Neblina fires from the stern. Léo takes the fishing boat to the tarp at Posto 6.
+
+- `5.09.01` NEBLINA: You ride a bike. Pretend it's a bike.
+- `5.09.02` NEBLINA: Launch on the right!
+- `5.09.03` NEBLINA: Into the blue boats.
+- `5.09.04` PEIXE: I'm sixty-one, Neblina! Your rat's not worth one of my teeth!
+- `5.09.05` PEIXE: You scratched her.
 
 ### 5.20 · O paredão
 
