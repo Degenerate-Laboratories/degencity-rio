@@ -65,6 +65,7 @@ export function createGangRoute(){
       c.notice(why+" Back to the last point.");
       logDecision(c.state,"gang:drive","Restarted · "+why);
       drive!.start();
+      c.checkpointLoaded?.(why);
     },
     boca(){
       if(n(c)!==2)return;

@@ -185,6 +185,10 @@ dialog::backdrop{background:#090807b3}
 #shop .focus{outline:2px solid var(--gold);outline-offset:1px}
 
 #graphics{position:absolute;top:70px;right:24px;width:min(390px,calc(100% - 36px));max-height:calc(100dvh - 86px);overflow:auto;padding:.85rem;font-size:.84rem;z-index:5;display:grid;gap:.55rem}
+#performance-overlay{position:absolute;z-index:4;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(306px,calc(100% - 16px));pointer-events:none;user-select:none;background:#0c141ce6;color:#e5f8f1;padding:6px 8px;border-radius:4px;font:11px/14px ui-monospace,monospace}
+#performance-overlay pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+#performance-overlay canvas{display:block;max-width:100%;height:auto;margin-top:3px}
+#game:has(#performance-overlay:not([hidden])) .hud-feed{top:180px}
 #graphics header{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding-bottom:.5rem;border-bottom:1px solid var(--line)}
 #graphics header strong{margin-right:auto}
 #graphics button{padding:.35rem .6rem;font-size:.8rem}

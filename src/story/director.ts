@@ -60,7 +60,7 @@ export function createStory(world: StoryWorld, options: {
   // The car mount the camera is on, and the seconds before it may leave it.
   let mount: CarMount | undefined, shotLeft = 0;
   let showingFilm = false;
-  let waitingForCast = false;
+  let waitingForCast = false, waitingForScenery = false;
   let endLine: (() => void) | undefined;
 
   const wait = (seconds: number) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ left: seconds, done }));
@@ -155,9 +155,10 @@ export function createStory(world: StoryWorld, options: {
     if (riding) world.stream(course[0].x, course[0].z);
     // Give the surrounding city up to ten seconds. The staged cast has a separate readiness check.
     if (!matchCut) {
+      waitingForScenery = true;
       ui.loading(true);
       try {await Promise.race([real(world.settle()),wait(10)]);}
-      finally {ui.loading(false);}
+      finally {waitingForScenery = false;ui.loading(false);}
     }
     if(next.id==="0.08")world.parkMotorcycle();
     world.disarm();
@@ -427,6 +428,8 @@ export function createStory(world: StoryWorld, options: {
       const { x, z, yaw, speed } = ride.pose;
       return { mode: "drive", x, z, heading: yaw, carX: x, carZ: z, carHeading: yaw, speedKmh: speed * 3.6, canEnter: false, canExit: false, cruise: false };
     },
+    get sceneId() { return scene?.id; },
+    get loading() { return waitingForCast?"characters":waitingForScenery?"scenery":undefined; },
     get playingIntro() { return showingFilm && scene?.id === "0.01" && row === 0; },
     get quiet() { return quiet; },
     advance() {

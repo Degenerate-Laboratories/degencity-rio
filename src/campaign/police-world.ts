@@ -286,7 +286,7 @@ export function createPoliceWorld(){
       s.policeConvoyDistance=Math.max(columnStart,s.raidRunFrom??0);
       delete s.raidTank;delete s.raidResidents;
       for(const key of ["raidResidentLine","raidEscortLine","raidRocketLine","raidTankHalf","raidTankLow"])delete f[key];
-      clearConvoy();ctx.save();done();
+      clearConvoy();ctx.save();ctx.checkpointLoaded?.("Police raid retry · "+why);done();
     });
   }
   function boardAt(){return helicopterDoor;}

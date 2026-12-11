@@ -25,6 +25,13 @@ check:
 	node scripts/check-raid-bodies.mjs
 	node scripts/check-swimmer-cast.mjs
 
+.PHONY: perf-summary check-perf-log
+perf-summary:
+	node scripts/perf-summary.mjs $(ARGS)
+
+check-perf-log:
+	node scripts/check-perf-log.mjs $(if $(filter command line environment,$(origin BASE)),"$(BASE)")
+
 .PHONY: check-rival-climb
 check-rival-climb:
 	node scripts/check-rival-climb.mjs "$(BASE)/"

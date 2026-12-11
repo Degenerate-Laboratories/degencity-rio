@@ -261,7 +261,7 @@ export function createGangConvoy(play:Play){
     const steps=c.state.steps;
     steps.raidRunFrom=Math.max(path.foot-30,steps.raidRunFrom??0);
     steps.raidTank=100;
-    begin(c);queued.unshift("5.31.12");c.save();return true;
+    begin(c);queued.unshift("5.31.12");c.save();c.checkpointLoaded?.("Gang convoy retry");return true;
   }
   return {
     objective(c:CampaignContext):MissionAction|undefined{

@@ -9,7 +9,7 @@ import {advancedWater,copaLab,quality,rendererChoice,setAdvancedWater,setQuality
 // game (no pause) so each change is seen at once, with a frame-time readout. Opened from the HUD button or G.
 type Post = {setScale(s:number):void;setAO(on:boolean):void;setBloomPasses(on:boolean):void;taau:{frameWeight:{value:number}}};
 const KEY="rio-graphics";
-const defaults={pixelRatio:1.5,scale:1,taa:.06,ao:true,bloom:true,people:24,range:38,forestReach:1500,aniso:false,shadows:true,adaptive:false,music:defaultMusicVolume};
+const defaults={pixelRatio:1.5,scale:1,taa:.06,ao:true,bloom:true,people:24,range:38,forestReach:1500,aniso:false,shadows:true,adaptive:false,performance:false,music:defaultMusicVolume};
 type Settings=typeof defaults;
 const presets = {
   low: {...defaults,pixelRatio:.75,scale:.65,ao:false,bloom:false,shadows:false,people:4,range:20,forestReach:650},
@@ -23,15 +23,20 @@ const recommended:Preset=!cores||cores<=4||(memory!==undefined&&memory<=4)?"low"
   cores>=12&&memory!==undefined&&memory>=8?"high":"medium";
 const presetNames={low:"Low",medium:"Medium",high:"High"};
 let livePreset:((preset:Preset)=>void)|undefined;
+function readGraphics():Partial<Settings>{
+  try{return JSON.parse(localStorage.getItem(KEY)??"{}")??{};}catch{return {};}
+}
 function load():Settings{
-  if(copaLab)return {...presets.low};
+  const saved=readGraphics(),performance=saved.performance===true;
+  if(copaLab)return {...presets.low,performance};
   // The chosen preset, then the knobs changed in the panel on top of it.
-  try{return {...presets[quality??recommended],...JSON.parse(localStorage.getItem(KEY)??"{}")};}
-  catch{return {...presets[quality??recommended]};}
+  return {...presets[activePreset()],...saved,performance};
 }
 export function initialGraphics(){return load();}
+export function activePreset(){return copaLab?"low":quality??recommended;}
 function savePreset(preset:Preset){
-  const settings={...presets[preset],music:load().music};
+  const {music,performance}=load();
+  const settings={...presets[preset],music,performance};
   setQuality(preset);
   try{if(!copaLab)localStorage.setItem(KEY,JSON.stringify(settings));}catch{/* Live settings still work. */}
 }
@@ -82,7 +87,7 @@ export function setupGraphicsPresets(){
 }
 
 
-export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void,setMusicVolume:(value:number)=>void,setForestReach:(value:number)=>void){
+export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void,setMusicVolume:(value:number)=>void,setForestReach:(value:number)=>void,setPerformance:(on:boolean)=>void){
   const s=load(),panel=document.createElement("div"),fps=document.createElement("p");
   panel.id="graphics";panel.hidden=true;panel.setAttribute("role","region");panel.setAttribute("aria-label","Settings");
   const native=Math.max(1,devicePixelRatio);
@@ -99,13 +104,29 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
   panel.innerHTML=`<header><strong>Settings</strong><button type="button" data-act="reset">Defaults</button><button type="button" data-act="close">Close</button></header>`+
     `<label><input type=checkbox data-act="water" ${advancedWater?"checked":""}> Advanced water: FFT ocean, breakers, refraction, TAA post chain (reloads)</label>`+
     rows.map(([k,label,min,max,step,off])=>`<label for="settings-${k}"${off?" class=off":""}>${label} <output></output><input id="settings-${k}" type=range data-k=${k} min=${min} max=${max} step=${step} ${off?"disabled":""}></label>`).join("")+
+    `<label><input type=checkbox id="settings-performance"> Performance (F3)</label>`+
     checks.map(([k,label,off])=>`<label${off?" class=off":""}><input type=checkbox data-k=${k} ${off?"disabled":""}> ${label}</label>`).join("")+
     `<p class=note>People models ship as baked LOD2 meshes with 512 px textures; the sliders above only choose how many get the rigged model instead of the distance figure.${post?"":" Turn on advanced water above to use the greyed-out knobs."}</p>`;
   const cheats=document.createElement("button");setUiText(cheats, "Cheat codes");cheats.onclick=()=>{toggle(false);openCheats();};
   panel.append(cheats,fps);document.body.append(panel);
   localizeMarkup(panel);
   onLocaleChange(()=>localizeMarkup(panel));
-  const inputs=[...panel.querySelectorAll<HTMLInputElement>("input")];
+  const inputs=[...panel.querySelectorAll<HTMLInputElement>("[data-k]")];
+  const performanceToggle=panel.querySelector<HTMLInputElement>("#settings-performance")!;
+  function togglePerformance(on:boolean){
+    s.performance=performanceToggle.checked=on;
+    setPerformance(on);
+    try{
+      const settings=copaLab?{...readGraphics(),performance:on}:s;
+      localStorage.setItem(KEY,JSON.stringify(settings));
+    }catch{}
+  }
+  performanceToggle.oninput=event=>{event.stopPropagation();togglePerformance(performanceToggle.checked);};
+  window.addEventListener("keydown",event=>{
+    if(event.code!=="F3"||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+    event.preventDefault();
+    if(!event.repeat)togglePerformance(!s.performance);
+  },true);
 
   let maxAniso=1,anisoTimer=0;
   function sharpen(off=false){
@@ -130,7 +151,7 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
     clearInterval(anisoTimer);
     if(s.aniso){maxAniso=(renderer as unknown as {getMaxAnisotropy():number}).getMaxAnisotropy?.()??16;sharpen();anisoTimer=window.setInterval(()=>sharpen(),4000);}
     else sharpen(true);
-    for(const i of inputs.filter(i=>i.dataset.k)){const k=i.dataset.k as keyof Settings;
+    for(const i of inputs){const k=i.dataset.k as keyof Settings;
       if(i.type==="checkbox")i.checked=!!s[k];else{i.value=String(s[k]);i.previousElementSibling!.textContent=String(s[k]);}}
     try{if(!copaLab)localStorage.setItem(KEY,JSON.stringify(s));}catch{}
   }
@@ -143,7 +164,7 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
     }
     (s as Record<string,number|boolean>)[k]=i.type==="checkbox"?i.checked:Number(i.value);apply();});
   panel.addEventListener("click",e=>{const act=(e.target as HTMLElement).dataset.act;
-    if(act==="close")toggle(false);if(act==="reset"){Object.assign(s,presets[recommended]);apply();}});
+    if(act==="close")toggle(false);if(act==="reset"){Object.assign(s,presets[recommended]);togglePerformance(false);apply();}});
   // Keys typed in the panel stay out of the game.
   panel.addEventListener("keydown",e=>{
     e.stopPropagation();
@@ -160,7 +181,9 @@ export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post
     }else previousFocus?.focus();
   }
   window.addEventListener("keydown",e=>{if(e.code==="KeyG" && !e.repeat && !(e.target instanceof HTMLInputElement))toggle();});
-  livePreset=preset=>{Object.assign(s,{...presets[preset],music:s.music});apply();};
+  livePreset=preset=>{Object.assign(s,{...presets[preset],music:s.music,performance:s.performance});apply();};
+  performanceToggle.checked=s.performance===true;
+  if(performanceToggle.checked)setPerformance(true);
   apply();
   let avg=16,shown=0;
   return {toggle,

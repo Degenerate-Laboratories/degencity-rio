@@ -58,7 +58,9 @@ import {createOcean} from "../world/ocean";
 import {createCopaMetrics} from "./copa-lab";
 import {advancedWater,chaos,copaLab,quality,rendererChoice,setAdvancedWater} from "./settings";
 import {createMusicBus} from "./music";
-import {chooseGraphics,createGraphicsPanel,initialGraphics,setupGraphicsPresets} from "./graphics";
+import {activePreset,chooseGraphics,createGraphicsPanel,initialGraphics,setupGraphicsPresets} from "./graphics";
+import {createPerformanceOverlay,heapUsed,type FrameScene} from "./performance-overlay";
+import type {createPerfRecorder} from "./perf-recorder";
 import {campaignPerformanceHosted,createCampaignPerformance,markCampaignPlayRequest,performanceNoticeKey,reportCampaignBoot,type CampaignPerformanceScene} from "./campaign-performance";
 import {bilingualSubtitle,createHudSubtitles,subtitleChannel,subtitleText} from "./subtitles";
 import {createPublicWalkers} from "../world/public-walkers";
@@ -238,6 +240,19 @@ const params=new URLSearchParams(location.search);
 const storyStart=qaStart??(import.meta.env.PROD?undefined:params.get("story")??undefined);
 const campaign=!copaLab&&(qaActive||import.meta.env.PROD||params.has("campaign")||params.has("start")||!location.search);
 let copaMetrics:ReturnType<typeof createCopaMetrics>|undefined;
+let localPerf:ReturnType<typeof createPerfRecorder>|undefined;
+let perfOverlay:ReturnType<typeof createPerformanceOverlay>|undefined;
+const perfStartKey="rio-perf-next-start";
+function takePerfStart(){
+  try{
+    const tag=sessionStorage.getItem(perfStartKey);
+    sessionStorage.removeItem(perfStartKey);
+    return tag??undefined;
+  }catch{return undefined;}
+}
+function tagPerfStart(tag:string){
+  try{sessionStorage.setItem(perfStartKey,tag);}catch{}
+}
 let story:Story|undefined,missions:ReturnType<typeof startCampaign>|undefined;
 let pillion:ReturnType<typeof openingPassenger>|undefined;
 function nandoAtBars(){
@@ -277,6 +292,7 @@ let stopShotGallery:(()=>void)|undefined;
 function showShotCover(visible:boolean){
   if(shotCover.hidden===!visible)return;
   shotCover.hidden=!visible;
+  if(import.meta.env.DEV)localPerf?.loading("Mission cast or scene assets",visible);
   stopShotGallery?.();
   stopShotGallery=visible?playGallery(shotCover.querySelector(".story-gallery")!,save):undefined;
 }
@@ -322,9 +338,13 @@ function showArrival(){
   const cover=el("arrival-loading");
   const stop=playGallery(cover.querySelector(".story-gallery")!,save);
   cover.hidden=false;
-  const close=()=>{stop();cover.hidden=true;stopArrival=undefined;};
+  if(import.meta.env.DEV)localPerf?.loading("Destination tile",true);
+  const close=()=>{
+    stop();cover.hidden=true;stopArrival=undefined;
+    if(import.meta.env.DEV)localPerf?.loading("Destination tile",false);
+  };
   stopArrival=close;
-  void tile.finally(()=>{if(stopArrival===close)close();});
+  void tile.then(()=>{if(stopArrival===close)close();},()=>{if(stopArrival===close)close();});
 }
 let marinePursuit=false,marineScreened=false;
 function relocate(at:Place,yaw=dawn.yaw,bike=fleet?.bike??save.campaign?.bikePlace){
@@ -385,9 +405,10 @@ function beginMissions(resuming=false){
     shout:(at,kind)=>citySound.shout(at,kind,"morro"),
     blastPerson:(person,at,dir,amount=200)=>{injuries?.hit(person,at,dir,amount);},
     clearWounds:()=>injuries?.fx.clear(),
+    ...(import.meta.env.DEV?{checkpointLoaded:(reason:string)=>localPerf?.checkpoint(reason)}:{}),
     recoverRival:snapshot=>{
       injuries?.clear();weaponDrops?.clear();cashDrops?.clear();chopper?.clear();
-      swapSave({...save.snapshot(),...snapshot,stars:0});
+      swapSave({...save.snapshot(),...snapshot,stars:0},"Yard recovery");
     },
     mountedRound:(eye,dir,muzzle)=>gun?.mountedRound(eye,dir,muzzle),
     blastFx:(at,physical)=>{citySound.boom(at);if(physical)cityCar?.life.boom(at);roadPanic(at,70,12);},
@@ -802,11 +823,15 @@ const openCheats=installQAConsole(()=>{
   return false;
 });
 /** Puts a campaign save in place of the running one, without a page load. False when the game is not in the campaign. */
-function swapSave(next:object){
+function swapSave(next:object,reason="Campaign save"){
   if(!started||!missions||save.prologue||!("campaign" in next)||!next.campaign)return false;
   phone.close();missions.dispose();missions=undefined;missionShot=undefined;missionCastLoader.reset();castWaitingSince=undefined;delete el("hud").dataset.cinematic;
   loadSave(JSON.stringify(next));restartStreet();heat?.clear();gun?.strip();gun?.restore(save.kit);showCash(0);
   beginMissions(true);godKit();store();
+  if(import.meta.env.DEV){
+    const tag=takePerfStart();
+    localPerf?.checkpoint(tag??reason,tag);
+  }
   return true;
 }
 // Save game keeps a copy of the running save; Load game puts one back (in place, or through a page load from the prologue).
@@ -821,10 +846,24 @@ const showSaves=()=>openSaves({
   load(data){
     if(map.open)map.close();
     if(swapSave(data)){hudView.toast("Game loaded");return;}
+    if(import.meta.env.DEV){
+      localPerf?.checkpoint("Load game");
+      tagPerfStart("load-game");
+    }
     loadSave(JSON.stringify(data));save.write(save.kit,save.stars);loading=true;location.reload();
   },
   starts:qaActive||import.meta.env.DEV?testStarts:undefined,
-  start(id){if(map.open)map.close();startAt(id);},
+  start(id){
+    if(map.open)map.close();
+    if(import.meta.env.DEV){
+      tagPerfStart("test-start:"+id);
+      // An author link would otherwise keep selecting its original save on the reload into this test start.
+      if(params.has("gang")){
+        const url=new URL(location.href);url.searchParams.delete("gang");history.replaceState(history.state,"",url);
+      }
+    }
+    startAt(id);
+  },
   closed(){},
 });
 el("load-game").onclick=showSaves;
@@ -864,10 +903,69 @@ const yardFrameProbe=import.meta.env.DEV&&new URLSearchParams(location.search).h
   ? globalThis as typeof globalThis & {__yardFrame?:(time:number,cpu:number,draws:number,triangles:number,info:typeof renderer.info)=>void}
   : undefined;
 let startOfflineWarm:(()=>void)|undefined;
+let perfStage:CampaignPerformanceScene="city",previousPerfTime=0,previousUpdate=0,previousSubmit=0;
+function describePerformance():FrameScene{
+  const c=save.campaign,id=story?.sceneId;
+  const quest=questStage(c,wallet.cash,id),step=c?.track==="gang"&&!c.ending?`gang:${c.steps.gang??0}`:
+    c?quest:id??(campaign?"prologue":"free roam");
+  const mission=missions?.objective()?.label??(id?stepTitle(id):c?stepTitle(quest):districtNames[district]);
+  const place=districtNames[district];
+  return {scene:id?`story ${id} · ${place}`:perfStage==="city"?place:`${perfStage} · ${place}`,step,mission};
+}
+function performanceDetails(){
+  const memory=renderer?.info.memory;
+  let actors=0,shooters=0;
+  for(const person of people){
+    if(!person.visible||(person.kind==="player"?(heat?.health??100):person.health)<=0)continue;
+    actors++;
+    const pose=person.ped?.stance??person.pose;
+    if(pose==="aim"||pose==="fire"||pose==="kneel"&&
+       (person.ped?.stance==="kneel"||person.gesture==="rifleKneel"))shooters++;
+  }
+  return {preset:activePreset(),renderer:canvas.dataset.renderer??"initializing",
+    renderWidth:canvas.width,renderHeight:canvas.height,drawCalls:perfDrawCalls,triangles:perfTriangles,
+    geometries:memory?.geometries??0,textures:memory?.textures??0,heapBytes:heapUsed(),actors,shooters};
+}
+let perfDrawCalls=0,perfTriangles=0;
+let perfDistrict:DistrictId|undefined,perfStory:string|undefined,perfTrack:string|undefined,perfOpening:string|undefined,
+  perfStep:number|undefined,perfEnding:string|undefined,perfStoryLoad:string|undefined;
+function syncLocalPerfScene(stage:CampaignPerformanceScene){
+  const c=save.campaign,track=c?.track,opening=c?.opening,ending=c?.ending,id=story?.sceneId;
+  const step=track==="gang"?c?.steps.gang:track==="rival"?c?.steps.rival:
+    track==="police"?c?.steps.policeStep:c?.steps.moneyJob;
+  if(perfStage!==stage||perfDistrict!==district||perfStory!==id||perfTrack!==track||perfOpening!==opening||
+     perfStep!==step||perfEnding!==ending){
+    perfStage=stage;perfDistrict=district;perfStory=id;perfTrack=track;perfOpening=opening;perfStep=step;perfEnding=ending;
+    localPerf?.sceneChanged();
+  }
+  const load=story?.loading;
+  if(load!==perfStoryLoad){
+    if(perfStoryLoad)localPerf?.loading("Story "+perfStoryLoad,false);
+    if(load)localPerf?.loading("Story "+load,true);
+    perfStoryLoad=load;
+  }
+}
+function idlePerformance(time:number){
+  previousPerfTime=0;
+  perfOverlay?.idle(time);
+  if(import.meta.env.DEV&&localPerf&&started)syncLocalPerfScene(perfStage);
+}
 function renderCampaignFrame(dt:number,elapsed:number,time:number,frameStart:number,stage:CampaignPerformanceScene){
   const renderStart=campaignPerformance?.beforeRender(time,copaLab?"copa-lab":stage)??0;
   const labRenderStart=copaMetrics?performance.now():0;
+  const measure=!!perfOverlay||(import.meta.env.DEV&&!!localPerf);
+  if(import.meta.env.DEV&&localPerf)syncLocalPerfScene(stage);
+  else if(perfOverlay)perfStage=stage;
+  const submitStart=measure?performance.now():0;
   ocean.render(dt);
+  if(measure){
+    const end=performance.now(),update=submitStart-frameStart,submit=end-submitStart;
+    const ms=previousPerfTime?time-previousPerfTime:0;
+    perfDrawCalls=renderer.info.render.drawCalls;perfTriangles=renderer.info.render.triangles;
+    perfOverlay?.frame(time,ms,update,submit);
+    if(import.meta.env.DEV)localPerf?.frame(time,ms,previousUpdate,previousSubmit,update,submit);
+    previousPerfTime=time;previousUpdate=update;previousSubmit=submit;
+  }
   if(startOfflineWarm){startOfflineWarm();startOfflineWarm=undefined;}
   if(yardFrameProbe?.__yardFrame){
     const {drawCalls,triangles}=renderer.info.render;
@@ -894,9 +992,11 @@ function frame(time: number) {
     trafficSound?.update(0, [], { x: 0, z: 0, yaw: 0 }, true); cityCar?.audio.park();
     campaignPerformance?.interrupt();
     copaMetrics?.reset();
+    if(perfOverlay||(import.meta.env.DEV&&localPerf))idlePerformance(time);
     return;
   }
-  const frameStart = campaignPerformance||copaMetrics||yardFrameProbe ? performance.now() : 0;
+  const frameStart=campaignPerformance||copaMetrics||yardFrameProbe||perfOverlay||(import.meta.env.DEV&&localPerf)
+    ?performance.now():0;
   const talking=!!missions?.inCall || hudView.inCall || el("subtitles").hasChildNodes();
   music.duck(talking);
   music.select(scoreCue());
@@ -911,7 +1011,11 @@ function frame(time: number) {
     renderCampaignFrame(dt,elapsed,time,frameStart,"flight");
     return;
   }
-  if(missions?.busy&&!missions.filming){campaignPerformance?.interrupt();return;}
+  if(missions?.busy&&!missions.filming){
+    campaignPerformance?.interrupt();
+    if(perfOverlay||(import.meta.env.DEV&&localPerf))idlePerformance(time);
+    return;
+  }
   if(!story?.quiet)missionCastLoader.sync(save.campaign);
   if(missionCastLoader.status)holdForCast(true);
   const streetFocus=story?.focus ?? controller.state;
@@ -983,7 +1087,9 @@ function frame(time: number) {
   if(missions?.playingClip){
     music.mute(true);citySound.muted=true;ambience.update(false,false,0);soundscape.mute();
     trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);cityCar?.audio.park();
-    campaignPerformance?.interrupt();return;
+    campaignPerformance?.interrupt();
+    if(perfOverlay||(import.meta.env.DEV&&localPerf))idlePerformance(time);
+    return;
   }
   if(missions&&save.campaign)lighting.setHour(missions.filmHour??(save.campaign.flags.courierRide?6.2:(6.2+save.campaign.minutes/60)%24));
   if(missionShot){
@@ -1317,12 +1423,14 @@ function begin() {
   markCampaignPlayRequest();
   requested = true;
   if (!ready) {
+    if(import.meta.env.DEV)localPerf?.loading("Play waiting for world boot",true);
     el("entry").dataset.launching = "";
     play.disabled = true;
     setUiText(el("load"), "Loading Rio…");
     return;
   }
   started = true; startedAt=performance.now();
+  if(import.meta.env.DEV)localPerf?.loading("Play waiting for world boot",false);
   if (campaignPerformanceHosted) {
     try { localStorage.setItem(performanceNoticeKey,"1"); } catch {}
   }
@@ -1334,8 +1442,13 @@ function begin() {
   // Left while wanted: the police are still looking (free roam only), and the save forgets it once they have the scent.
   if(storyStart===undefined && !campaign && save.stars){heat?.restore(save.stars);save.stars=0;}
   if(storyStart!==undefined || campaign){
-    if(!storyStart&&save.campaign){beginMissions(true);return;}
+    if(!storyStart&&save.campaign){
+      beginMissions(true);
+      if(import.meta.env.DEV)localPerf?.checkpoint("Campaign resume");
+      return;
+    }
     if(!story){
+      if(import.meta.env.DEV&&save.prologue&&!storyStart)localPerf?.checkpoint("Prologue resume");
       const outcome=new URLSearchParams(location.search).get("outcome")==="lose"?"lose":undefined;
       gun?.equip(0);
       // The speedrun clock: wall time from a new game's first scene. Nothing stops it. ponytail: the player's own clock.
@@ -1576,6 +1689,7 @@ async function boot() {
           const checkpoint=raidRecovery(save.campaign);
           const recovery=checkpoint??save.campaign?.lastPlace;
           restartStreet();
+          if(import.meta.env.DEV&&recovery&&missions)localPerf?.checkpoint("Recover after knockdown");
           if(checkpoint&&missions){
             phone.close();missions.dispose();missions=undefined;missionShot=undefined;missionCastLoader.reset();castWaitingSince=undefined;delete el("hud").dataset.cinematic;beginMissions(true);gun?.grant("sidearm");
           }else if(missions&&recovery){relocate(recovery,recovery.yaw);if(save.campaign?.flags.ridgeCommitted)missions.ctx.arm?.();}else travel(district);
@@ -1648,14 +1762,42 @@ async function boot() {
   await gpu.device?.queue.onSubmittedWorkDone();
   performance.mark("boot:gpu-drain");
   window.addEventListener("resize",resize);
-  graphics=createGraphicsPanel(renderer,scene,ocean.post,resize,openCheats,music.setVolume,reach=>forest?.setReach(reach));el("graphics-button").onclick=()=>graphics?.toggle();
+  graphics=createGraphicsPanel(renderer,scene,ocean.post,resize,openCheats,music.setVolume,reach=>forest?.setReach(reach),on=>{
+    if(on)perfOverlay??=createPerformanceOverlay(describePerformance,performanceDetails);
+    else{perfOverlay?.dispose();perfOverlay=undefined;}
+    if(!localPerf)previousPerfTime=0;
+  });
+  el("graphics-button").onclick=()=>graphics?.toggle();
   await renderer.setAnimationLoop(frame);
   performance.mark("boot:loop");
   ready = true; canvas.dataset.ready="true";bootDone();
+  if(import.meta.env.DEV)localPerf?.loading("World boot",false);
   if (requested) begin();
   startOfflineWarm=registerOfflineCache(message=>setUiText(el("offline"),message));
 }
-void chooseGraphics().then(boot).catch(error => {
+async function initialize(){
+  if(import.meta.env.DEV){
+    try{
+      const {createPerfRecorder}=await import("./perf-recorder");
+      const gang=params.get("gang");
+      const tag=takePerfStart()??(gang?"link:gang:"+gang:params.has("visit")?"link:visit:"+params.get("visit"):"play");
+      localPerf=createPerfRecorder(describePerformance,()=>{
+        const s=controller?.state,p=flight?camera.position:undefined;
+        const position=p?{x:p.x,y:p.y,z:p.z}:s?{x:s.x,y:controller.boat?.y??player?.position.y??controller.footHeight,z:s.z}:null;
+        return {...performanceDetails(),position};
+      },tag);
+      if(requested)localPerf.loading("Play waiting for world boot",true);
+    }catch{/* The local recorder is optional. */}
+  }
+  await chooseGraphics();
+  if(import.meta.env.DEV)localPerf?.loading("World boot",true);
+  await boot();
+}
+void initialize().catch(error => {
+  if(import.meta.env.DEV){
+    localPerf?.loading("World boot",false);
+    localPerf?.loading("Play waiting for world boot",false);
+  }
   reportCampaignBoot("boot-error",canvas.dataset.renderer);
   console.error(error); failed=true; play.disabled=false; setUiText(play, "Retry");
   delete el("entry").dataset.launching;

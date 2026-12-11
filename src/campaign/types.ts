@@ -101,6 +101,7 @@ export interface CampaignContext {
   mountedRound?(eye:Point3,direction:Point3,muzzle:Point3):(Point3&{bystanders:number})|undefined;
   /** An explosion's sound and the street's reaction to it. `physical` also throws nearby street furniture and walkers. */
   blastFx?(at:Point3,physical:boolean):void;
+  checkpointLoaded?(reason:string):void;
   incoming?(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number}):void;
   endShot?():void;
   compoundDog?:ShotAsset;

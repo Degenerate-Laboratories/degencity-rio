@@ -278,6 +278,8 @@ export interface StoryWorld {
 /** The running story, as the game's frame loop sees it. */
 export interface Story {
   readonly playingIntro: boolean;
+  readonly sceneId: string | undefined;
+  readonly loading: "characters" | "scenery" | undefined;
   /** Advance one frame. Call after the world controller has updated and before anything reads the camera. */
   update(dt: number): void;
   /**

@@ -1,6 +1,7 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 // @ts-expect-error a plain JS module shared with the edge worker
 import { devRooms } from "./scripts/dev-rooms.mjs";
@@ -17,6 +18,61 @@ function coreOfflineFile(path:string){
     ||/^(?:loading\/|sound\/home\/|sound\/story\/0\.|film\/cutscenes\/(?:santa-marta-fly-in|p02|p04)\.mp4$)/.test(path);
 }
 
+function localPerformanceLog():Plugin {
+  return {
+    name:"rio-local-performance-log",apply:"serve",
+    config(_config,env){
+      if(env.isPreview)return;
+      let commit:string|undefined;
+      try{
+        commit=execFileSync("git",["rev-parse","--short","HEAD"],{cwd:import.meta.dirname,encoding:"utf8",stdio:["ignore","pipe","ignore"]}).trim();
+      }catch{/* A source archive may have no git metadata. */}
+      return {define:{"import.meta.env.VITE_RIO_PERF_BUILD":JSON.stringify(process.env.VITE_RIO_PERF_BUILD||commit||"")}};
+    },
+    configureServer(server){
+      const dir=resolve(server.config.root,"artifacts/perf-logs");
+      server.middlewares.use("/__perf",async(req,res)=>{
+        if(req.method!=="POST"){res.setHeader("Allow","POST");res.writeHead(405).end();return;}
+        const origin=req.headers.origin;
+        if(req.headers["sec-fetch-site"]==="cross-site"||
+           origin&&origin!=="http://"+req.headers.host&&origin!=="https://"+req.headers.host){
+          res.writeHead(403).end();return;
+        }
+
+        let size=0;
+        const chunks:Buffer[]=[];
+        try{
+          for await(const chunk of req){
+            size+=chunk.length;
+            if(size>64*1024){
+              res.writeHead(413).end();
+              return;
+            }
+            chunks.push(chunk);
+          }
+        }catch{res.writeHead(400).end();return;}
+
+        let lines:string[],sessionId:string;
+        try{
+          lines=Buffer.concat(chunks).toString("utf8").trim().split("\n");
+          const rows=lines.map(line=>JSON.parse(line));
+          sessionId=rows[0]?.sessionId;
+          if(typeof sessionId!=="string"||!(/^[0-9a-f]{32}$|^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/).test(sessionId)||
+             rows.some(row=>row?.sessionId!==sessionId||!["sample","event"].includes(row.type))){
+            res.writeHead(400).end();return;
+          }
+        }catch{res.writeHead(400).end();return;}
+
+        try{
+          await mkdir(dir,{recursive:true});
+          await appendFile(join(dir,sessionId+".jsonl"),lines.join("\n")+"\n");
+          res.writeHead(204).end();
+        }catch{res.writeHead(500).end();}
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode, command }) => ({
   // The separate gym/review build and authoring server keep the full exhibit catalogue.
   resolve: {alias: command==="build"?[{
@@ -24,9 +80,9 @@ export default defineConfig(({ mode, command }) => ({
   }]:[]},
   base: "./",
   // Agent worktrees and their builds live under .claude/: their writes must not reload the open game tab.
-  server: { watch: { ignored: ["**/.claude/**", "**/dist/**", "**/test-results/**"] } },
+  server: { watch: { ignored: ["**/.claude/**", "**/dist/**", "**/test-results/**", "**/artifacts/perf-logs/**"] } },
   build: { assetsInlineLimit: 0 },
-  plugins: [devRooms(), {
+  plugins: [devRooms(), localPerformanceLog(), {
     name: "rio-offline-world", apply: "build",
     async writeBundle(options) {
       const out = resolve(options.dir ?? "dist");

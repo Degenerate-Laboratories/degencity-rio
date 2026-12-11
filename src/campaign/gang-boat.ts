@@ -514,7 +514,7 @@ export function createGangBoat(){
             fireFrom(c,patrol.pose,0);hull-=damage;
           }
         }
-        if(hull<=0){c.notice("Hull lost · back at the boat");escape(c);}
+        if(hull<=0){c.notice("Hull lost · back at the boat");escape(c);c.checkpointLoaded?.("Speedboat retry");}
       }
     },
     hit(c:CampaignContext,person:CastPerson,killed:boolean){

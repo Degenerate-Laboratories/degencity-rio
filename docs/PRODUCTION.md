@@ -29,6 +29,17 @@ The [low-end performance plan](PERFORMANCE-PLAN.md) tracks the Windows baseline,
 
 The campaign targets a physical MacBook Neo on AC power. Use the public Play path with default graphics settings for the baseline. Record cold launch, the Santa Marta prologue, the dawn motorcycle ride, the police convoy and piloted helicopter flight through **M → Cheats → Board a helicopter here**. For the gameplay windows capture the actual renderer and drawing-buffer dimensions, frame p50/p95/p99 and long-frame counts. Record the AC state on the device. The campaign reports platform and renderer families, so a macOS report alone gives no hardware-specific result. The Neo run is pending. [Hosted reporting](HACKATHON-HOSTING.md#campaign-performance-reports)
 
+## Local performance recording
+
+Open **Settings → Performance** or press **F3** to show the overlay. Its frame times cover the last five seconds of game renders. The graph marks 33 ms. The CPU readings measure update/AI and render submission time on the main thread. Shooters are live people currently aiming or firing.
+
+`make dev` records one JSONL file per page load in `artifacts/perf-logs/`, even with the overlay off. Rows include the graphics preset and renderer, player position, campaign step, and frame samples. The recorder flushes every five seconds and on page exit. Mission changes, checkpoint loads, loading waits and stalls over 100 ms have their own event rows. Start tags identify direct links such as `?gang=gate` and checkpoints chosen under **Load game → Test starts**.
+
+- `make perf-summary` reads the most recently written log.
+- `make perf-summary ARGS="artifacts/perf-logs/<session>.jsonl"` reads a specific run.
+- `make perf-summary ARGS="--diff a.jsonl b.jsonl"` reports B minus A for each scene and step. Percentiles pool the actual frame intervals from each group. Seconds count time covered by those intervals.
+- `make check-perf-log` starts a dev server for the Chrome check. Pass `BASE=http://127.0.0.1:5173` to reuse a server.
+
 ## Submission workflow
 
 1. Run `npm ci`, `npm run check` and `npm run build`. Use the standalone package in `dist/` with its root HTML and local assets. Check that the asset credits match what ships.
