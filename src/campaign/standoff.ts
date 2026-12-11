@@ -208,6 +208,10 @@ export function standoffDirector(){
       c.cue?.(done=>{end();done();c.finish(fire?"rival-kill":"rival-spare");});
     }
     if(police)c.state.steps.raidCheckpoint=RaidStage.Door;
+    if(c.state.track==="gang"){
+      const {x,z,heading}=c.player;
+      c.state.lastPlace={x,z,yaw:heading,name:bedroomMeet.name};
+    }
     c.state.flags.poolScene=true;c.save();
     stage.shot("arrival");
     if(!police&&c.state.steps.rival===10){

@@ -214,6 +214,65 @@ try{
     await shot("g8-alto-da-coruja-gate");
   }
 
+  async function checkFinale(outcome){
+    const advance=async label=>{
+      await page.waitForFunction(text=>window.__campaign.objective()?.label.includes(text),label);
+      await page.evaluate(()=>{
+        const c=window.__campaign,a=c.objective();
+        c.ctx.travel(a.at);a.use(c);
+      });
+    };
+    const waitForChoice=async label=>{
+      const button=page.getByRole("button",{name:label,exact:true});
+      const timeout=Date.now()+60000;
+      while(!await button.isVisible()){
+        assert.ok(Date.now()<timeout,"standoff choice available: "+label);
+        await page.evaluate(()=>window.__campaign.skipLine(false));
+        await page.waitForTimeout(200);
+      }
+      await button.click();
+    };
+    const stopped=await clock();
+    await advance("Take Alto da Coruja");
+    await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.foot.campaign.flags.rivalAssault);
+    await page.reload();await play();
+    await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.foot.campaign.flags.rivalAssault);
+    await advance("Unhook the east wicket");
+    await advance("Lift the kennel latch");
+    await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.last.campaign.flags.farofaFree);
+    await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.id==="serginho"&&p.kind==="gang ally"));
+    await shot("g9-kennel");
+    await advance("Drive Os Corujas out");
+    await page.waitForFunction(()=>{
+      const c=window.__campaign;
+      if(c.ctx.scenePending){c.skipLine(false);return false;}
+      if(c.objective()?.label.includes("out of the yard")){c.assist();return false;}
+      return c.ctx.state.flags.tomeKey&&c.objective()?.label.includes("bedroom");
+    });
+    await advance("Face Tomé");
+    if(outcome==="kill"){
+      await waitForChoice("Raise the gun");
+      await waitForChoice("Shove Luana and fire");
+    }else await waitForChoice("Let Tomé live");
+    const ending="rival-"+outcome;
+    await page.waitForFunction(id=>{
+      const c=window.__campaign;
+      c.skipLine(false);
+      return c.ctx.state.ending===id;
+    },ending,{timeout:60000,polling:200});
+    assert.equal(await clock(),stopped,"deadline stays frozen through G9 and ending");
+    const film=page.locator(`dialog.ending-film[data-variant="gang"][data-ending="${ending}"]`);
+    await film.waitFor();
+    await film.getByRole("button",{name:"Play ending"}).click({timeout:60000});
+    const title=outcome==="kill"?"A cadeira":"Dia cinco";
+    const finalStage=outcome==="kill"?"rival-chair":"rival-takeover";
+    await page.waitForFunction(id=>document.querySelector(".ending-film")?.dataset.scene===id,
+      finalStage,{timeout:90000});
+    await page.getByRole("button",{name:"Replay ending"}).waitFor({timeout:120000});
+    await shot("g9-"+outcome);
+    console.log("G9 ·",title,"·",ending,"· clock",stopped);
+  }
+
   if(process.argv.includes("--s5")){
     await openBoatCheckpoint("gang:hospital");
     await page.waitForTimeout(3000);
@@ -227,9 +286,14 @@ try{
   await page.goto(base);
   await page.evaluate(async()=>{
     const {qaCheckpoint}=await import("/src/campaign/qa-checkpoints.ts");
-    const save=qaCheckpoint("leads");localStorage.setItem("rio-save",JSON.stringify(save));sessionStorage.clear();
+    const save=qaCheckpoint("breakfast");localStorage.setItem("rio-save",JSON.stringify(save));sessionStorage.clear();
   });
   await page.reload();await play();
+  await page.waitForFunction(()=>{
+    window.__campaign?.skipLine();
+    return document.querySelector(".campaign-choice[open]")?.textContent.includes("Find Neblina")||
+      (!window.__campaign?.ctx.state.flags.copaBreakfast&&window.__campaign?.leadChoices().length);
+  },undefined,{timeout:90000,polling:200});
   const pick=await page.evaluate(()=>{const c=window.__campaign.leadChoices().find(c=>c.label==="Find Neblina");c?.pick();return c?.note;});
   assert.match(pick??"",/Pluma Dourada/);
   let s=await steps();assert.equal(s.track,"gang");assert.ok(s.flags.travelGang);
@@ -421,6 +485,12 @@ try{
   console.log("hospital · minutes",woke,"·",await page.evaluate(()=>window.__campaign.objective()?.label));
 
   await checkConvoy();
+  const outcome=process.argv.includes("--kill")?"kill":"spare";
+  await checkFinale(outcome);
+  if(process.argv.includes("--full-route")){
+    assert.deepEqual(errors,[],"page errors");
+    console.log("Full gang route complete ·",outcome);
+  }else{
 
   // G4 from the gang:bucket jump, one fresh page per outcome.
   const outcomes=[
@@ -524,5 +594,6 @@ try{
   await openWindow();
   assert.deepEqual(errors,[],"page errors");
   console.log("gang campaign check ok · screenshots in",out);
+  }
   }
 }finally{await browser.close();}

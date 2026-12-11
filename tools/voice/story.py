@@ -81,6 +81,10 @@ def main():
     spent = 0
     for row in lines:
         voice = sheet["cast"].get(row["speaker"])
+        if not voice and row["speaker"] == "NANDO":
+            # Nando was cast in the campaign before the screenplay gained his breakfast lines.
+            selected = json.loads((VOICES / "campaign-audition/selected.json").read_text())["Nando"]
+            voice = {"name": "Nando", "voice_id": selected["voice_id"]}
         if not voice or voice.get("pending") or not voice.get("voice_id"):
             print("no voice for", row["speaker"], row["id"])
             continue

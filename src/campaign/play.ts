@@ -127,7 +127,7 @@ export function startCampaign(h:Hooks) {
     const snapshot=residents?checkpoints.foot:checkpoints.last;
     calls.interrupt();queued.length=0;phoneLines.length=0;talking=0;holding=false;pendingHold=undefined;
     h.caption("","");h.endShot?.();h.pause(true);
-    const dismiss=playClip("",residents?"Aurélio calls it off":"Knocked down · back to the last recovery point",{
+    const dismiss=playClip("",residents?(s.track==="gang"?"The Marimbondos pull back":"Aurélio calls it off"):"Knocked down · back to the last recovery point",{
       muted:true,onDone(){
         if(closeClip!==dismiss)return;
         closeClip=undefined;
@@ -145,7 +145,7 @@ export function startCampaign(h:Hooks) {
     const preview=query.get("ending")===ending;
     const previewScene=preview&&(ending==="deadline"||ending==="ransom"||import.meta.env.DEV)?query.get("shot")??undefined:undefined;
     function results(){
-      show(endingTitles[ending!],[
+      show(state().track==="gang"&&ending==="rival-spare"?"Dia cinco":state().track==="gang"&&ending==="rival-kill"?"A cadeira":endingTitles[ending!],[
         {label:"Replay ending",pick(){close();watch();}},
         ...(preview?[{label:"Back to game",pick(){
           const url=new URL(location.href);url.searchParams.delete("ending");url.searchParams.delete("shot");
@@ -160,10 +160,11 @@ export function startCampaign(h:Hooks) {
       const rival=ending==="rival-kill"||ending==="rival-spare";
       const set=ending==="deadline"?deadlineWorld(ctx):ending==="ransom"?routesById.money.film?.(ctx):ending==="police"?routesById.police.film?.(ctx):rival?routesById.rival.film?.(ctx):undefined;
       worldFilm=set;
-      const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number)=>set.shot(scene,t,speaker,mouth)&&!h.shotWaiting?.(),
+      const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number,cue?:import("./ending-film").EndingLineCue)=>set.shot(scene,t,speaker,mouth,cue)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}};
-      const startScene=afterPool&&rival?(ending==="rival-kill"?"rival-yard":"rival-black-hill"):undefined;
-      closeFilm=playEndingFilm(ending!,{world,previewScene,startScene,volume:h.soundEnabled?.()===false?0:1,
+      const variant=rival&&state().track==="gang"?"gang":undefined;
+      const startScene=afterPool&&rival&&!variant?(ending==="rival-kill"?"rival-yard":"rival-black-hill"):undefined;
+      closeFilm=playEndingFilm(ending!,{world,variant,previewScene,startScene,volume:h.soundEnabled?.()===false?0:1,
         gallerySave:h.gallerySave,onFilmEnd(played){
           if(played){state().flags.endingWatched=true;h.write();}
           h.pause(true);
@@ -194,10 +195,10 @@ export function startCampaign(h:Hooks) {
     if(s.opening!=="routes"||s.ending||routeLocked()||carryingTill(s)||f.courierRide||f.escortRiding)return [];
     const stops:Place[]=[crashSite];
     if(f.travelPolice||s.track==="police"||s.steps.policeStep)stops.push(stationExit);
-    if(f.travelRival||s.track==="rival"||s.steps.rival)stops.push(aurelioBar);
+    if(f.travelRival||s.track==="rival"||(s.track!=="gang"&&s.steps.rival))stops.push(aurelioBar);
     if(f.travelMoney||s.track==="money"||s.steps.runsDone||s.steps.moneyJob)stops.push(firstContacts.money);
     if((f.travelGang||s.track==="gang")&&!s.steps.gang)stops.push(plumaDoor);
-    if((s.steps.rival??0)>=7)stops.push(tunnel);
+    if(s.track==="rival"&&(s.steps.rival??0)>=7)stops.push(tunnel);
     if((s.steps.policeStep??0)>=10)stops.push(muster);
     if(f.ridgeWarned)stops.push(compoundGate);
     return stops;
@@ -209,7 +210,7 @@ export function startCampaign(h:Hooks) {
   }
   function choices(){
     const items=leadChoices();
-    if(items.length)show("Choose a lead",items,"Follow a different lead from this phone until you commit at Alto da Coruja.");
+    if(items.length)show("Choose a lead",items,"Nando recommends paid work with Seu Aurélio. You can change leads on the phone until you commit.");
   }
   function leadChoices():MenuItem[]{
     if(state().opening!=="routes"||routeLocked()||state().ending)return [];
@@ -322,7 +323,10 @@ export function startCampaign(h:Hooks) {
     queued.push({run(done){
       ride?.end();ride=undefined;
       const s=state();ctx.travel(s.lastPlace!,s.lastPlace!.yaw,s.bikePlace);
-      breakfast(ctx);
+      breakfast((id,nando)=>queued.push({run(next){
+        talking=Math.max(talking,(h.sayLine?.(id,nando?morningTable.nando:undefined)??0)+.25);
+        next();
+      }}));
       // The flag stays until the table talk is over, so a reload plays the morning again.
       queued.push({run(done){delete state().flags.copaBreakfast;h.write();done();choices();}});
       done();

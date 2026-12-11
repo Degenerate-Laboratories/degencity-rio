@@ -239,7 +239,7 @@ export function createRivalRoute() {
       return extra;
     },
     update(c,dt){
-      const step=n(c),f=c.state.flags;
+      const step=c.state.track==="gang"?0:n(c),f=c.state.flags;
       const active=c.state.track==="rival"&&!f.rivalClosed&&!c.state.ending;
       if(active&&f.rivalClimbing){
         getClimb(c).update(dt);

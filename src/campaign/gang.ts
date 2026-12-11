@@ -8,6 +8,8 @@ import {logDecision} from "./save";
 import {buildBoca,buildCasa,buildQuadra,casaRoofY,disposeSet,type GangSet} from "./gang-compound";
 import {buildJurandir,buildLookout,buildParty,buildRehearsal,buildStash} from "./gang-wings";
 import {G6,createGangBaile} from "./gang-baile";
+import {G9,createGangFinale} from "./gang-finale";
+import {compoundGate} from "./coruja-set";
 import {G8,createGangConvoy} from "./gang-convoy";
 import {G5,createGangBoat} from "./gang-boat";
 import {G4,createGangBucket} from "./gang-bucket";
@@ -18,7 +20,7 @@ import type {CampaignContext,MissionAction,MissionRoute,Place} from "./types";
 
 export {gangLead};
 export const gangStepNames=["gang","gang:club","gang:drive","gang:boca","gang:vouch","gang:close",
-  "gang:bucket","gang:bucket","gang:bucket","gang:rat","gang:boat","gang:boat","gang:boat","gang:escape","gang:escape","gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital","gang:hospital","gang:convoy","gang:gate"];
+  "gang:bucket","gang:bucket","gang:bucket","gang:rat","gang:boat","gang:boat","gang:boat","gang:escape","gang:escape","gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital","gang:hospital","gang:convoy","gang:gate","gang:assault"];
 const n=(c:CampaignContext)=>c.state.steps.gang??0;
 /** How far up the stair line ahead of Léo Thaís and Bruna keep: far enough that a switchback does not fold them into his view. */
 const WALK_AHEAD=[5,7.5];
@@ -50,6 +52,7 @@ export function createGangRoute(){
   const bucket=createGangBucket(play);
   const boat=createGangBoat();
   const convoy=createGangConvoy(play);
+  const finale=createGangFinale();
   let walkers:{p:CastPerson;ahead:number;s:number}[]=[];
   const getDrive=(c:CampaignContext)=>drive??=gangDrive(c,{
     failed(why){
@@ -110,7 +113,9 @@ export function createGangRoute(){
       case 4:return at(4,casaGate,"Walk Thaís and Bruna up to Casa do Neblina",vouch,3);
       case G4.wait:case G4.scene:case G4.window:case G4.branch:return bucket.objective(c);
       case G4.done:return at(G4.done,casaGate,"Meet at the back gate · the boat to Sorriso",boat.start,4);
-      case G8.kerb:case G8.convoy:case G8.gate:return convoy.objective(c);
+      case G8.kerb:case G8.convoy:return convoy.objective(c);
+      case G8.gate:return finale.entry(compoundGate);
+      case G9.assault:return finale.objective(c);
       case G5.ride:case G5.surf:case G5.return:case G5.escape:case G5.tarp:return boat.objective(c);
       default:return convoy.objective(c)??baile.objective(c);
     }
@@ -181,6 +186,7 @@ export function createGangRoute(){
       if(!gangActive(c.state)){if(drive){drive.dispose();drive=undefined;}for(const w of walkers.splice(0))w.p.dispose();baile.update(c,dt);boat.dispose();convoy.dispose(c);return;}
       const step=n(c);
       if(playing)return;
+      if(step===G9.assault){convoy.dispose(c);finale.update(c);return;}
       if(step>=G4.wait)bucket.update(c,dt);
       boat.update(c,dt);
       if(step>=G6.golden){baile.update(c,dt);if(step>=G6.hospital)convoy.update(c,dt);return;}
@@ -232,6 +238,6 @@ export function createGangRoute(){
       if(!nearCompound(x,z))return;
       for(const {set} of sets.values()){if(!set.group.visible)continue;const h=set.heightAt(x,z);if(h!==undefined)return h;}
     },
-    dispose(){drive?.dispose();drive=undefined;baile.dispose();bucket.dispose();boat.dispose();convoy.dispose();for(const w of walkers.splice(0))w.p.dispose();for(const {set} of sets.values())disposeSet(set);sets.clear();},
+    dispose(){finale.dispose();drive?.dispose();drive=undefined;baile.dispose();bucket.dispose();boat.dispose();convoy.dispose();for(const w of walkers.splice(0))w.p.dispose();for(const {set} of sets.values())disposeSet(set);sets.clear();},
   } satisfies MissionRoute&{restart(c:CampaignContext):boolean;down(c:CampaignContext):boolean;skipDrive(c:CampaignContext):boolean;assist(c:CampaignContext):boolean;inspect():unknown;castHit(c:CampaignContext,person:CastPerson,killed:boolean):void};
 }

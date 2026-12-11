@@ -1019,6 +1019,108 @@
       ]
     },
     {
+      "id": "5.32",
+      "title": "Café com Nando",
+      "mode": "PLAY",
+      "slug": "EXT. FAROL DO LIDO · MORNING",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.32.01",
+          "speaker": "NANDO",
+          "text": "Eat something, irmão. You won't find a hundred grand on an empty stomach."
+        },
+        {
+          "kind": "line",
+          "id": "5.32.02",
+          "speaker": "NANDO",
+          "text": "Leave Neblina alone. His boys killed Juninho from the car wash over a phone."
+        },
+        {
+          "kind": "line",
+          "id": "5.32.03",
+          "speaker": "LÉO",
+          "text": "Tomé kills people too."
+        },
+        {
+          "kind": "line",
+          "id": "5.32.04",
+          "speaker": "NANDO",
+          "text": "And you cried three days over that dog. You've got a good heart, Léo."
+        },
+        {
+          "kind": "line",
+          "id": "5.32.05",
+          "speaker": "NANDO",
+          "text": "Seu Aurélio's a good man. He's got work and he pays cash. Talk to him. Have faith, irmão."
+        }
+      ]
+    },
+    {
+      "id": "5.33",
+      "title": "Dia cinco",
+      "mode": "PLAY",
+      "slug": "EXT. ALTO DA CORUJA / INT. DOPA · POSTO 6",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.33.01",
+          "speaker": "NEBLINA",
+          "text": "On the fifth you pay Ferraz. Same as always. Bring the rest up here."
+        },
+        {
+          "kind": "line",
+          "id": "5.33.02",
+          "speaker": "TOMÉ",
+          "text": "To you?"
+        },
+        {
+          "kind": "line",
+          "id": "5.33.03",
+          "speaker": "NEBLINA",
+          "text": "To him."
+        },
+        {
+          "kind": "line",
+          "id": "5.33.04",
+          "speaker": "FERRAZ",
+          "text": "It's all here."
+        },
+        {
+          "kind": "line",
+          "id": "5.33.05",
+          "speaker": "NANDO",
+          "text": "Six months, Léo. Now you remember my number?"
+        }
+      ]
+    },
+    {
+      "id": "5.34",
+      "title": "A cadeira",
+      "mode": "PLAY",
+      "slug": "EXT. ALTO DA CORUJA / MARINA DA GLÓRIA",
+      "rows": [
+        {
+          "kind": "line",
+          "id": "5.34.01",
+          "speaker": "NEBLINA",
+          "text": "Done."
+        },
+        {
+          "kind": "line",
+          "id": "5.34.02",
+          "speaker": "LUANA",
+          "text": "Why does he get half?"
+        },
+        {
+          "kind": "line",
+          "id": "5.34.03",
+          "speaker": "NANDO",
+          "text": "They're saying Neblina's dead. Tell me it wasn't you."
+        }
+      ]
+    },
+    {
       "id": "5.90",
       "title": "Carro errado",
       "mode": "PLAY",

@@ -91,7 +91,7 @@ const openSafe=act(vault,"Open the office safe",ctx=>{
 });
 const openEast=act(eastGate,"Unhook the east wicket",ctx=>{
   ctx.state.flags.ridgeEast=true;if(isRivalAssault(ctx.state))ctx.state.flags.ridgeCommitted=true;
-  ctx.say("Nando","That gate squeaks louder than my aunt’s TV. Easy, irmão.");ctx.save();
+  if(ctx.state.track!=="gang")ctx.say("Nando","That gate squeaks louder than my aunt’s TV. Easy, irmão.");ctx.save();
 },4);
 const openFront=act(compoundGate,"Open the Alto da Coruja gate",ctx=>{
   ctx.state.flags.ridgeFront=true;ctx.say("Pinho","Gate’s open. Ferraz wants Tomé on his feet.");ctx.save();
@@ -102,12 +102,13 @@ export function yardSecured(steps:Record<string,number>){
 export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
   const f=ctx.state.flags;
   if(f.gondolaChase||f.gondolaDone)return;
-  const rival=f.rivalAssault&&ctx.state.track==="rival",police=f.policeAssault&&ctx.state.track==="police";
+  const rival=isRivalAssault(ctx.state),police=f.policeAssault&&ctx.state.track==="police";
   if(!rival&&!police)return;
   if(rival&&!f.ridgeEast)return openEast;
   if(police&&!f.ridgeFront)return openFront;
   if(rival&&!f.farofaFree)return freeDog;
   if(rival?rivalLeft(ctx.state)>0:!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
+  if(ctx.state.track==="gang")return;
   if(!f.poolPhotoTaken)return photoAction;
   if(rival&&!f.luanaFree)return freeGirl;
   if(rival&&!f.ridgeSafe){

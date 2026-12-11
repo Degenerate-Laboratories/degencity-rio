@@ -3,6 +3,7 @@
 import * as T from "three/webgpu";
 import { CastPerson } from "../client/cast-person";
 import { createWeaponArt } from "../gyms/combat/weapon-art";
+import {warRoute} from "./war-route";
 import type { CampaignContext, CampaignState, Place } from "./types";
 import type { CrewNav, Spot } from "./crew-nav";
 
@@ -12,7 +13,7 @@ export const rivalTuning={
   near:35,range:32,perchRange:70,recycleRange:45,recycleAfter:4,
   groupMin:2,groupMax:4,groupGap:3,urgentGap:1.25,urgentCount:4,
 };
-export const isRivalAssault=(s:CampaignState)=>s.track==="rival"&&!!s.flags.rivalAssault;
+export const isRivalAssault=(s:CampaignState)=>warRoute(s)&&!!s.flags.rivalAssault;
 export const rivalLeft=(s:CampaignState)=>s.steps.rivalCorujas??(s.flags.tomeKey||s.flags.ridgeCaptured?0:rivalTuning.crew);
 export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean; cover?:{x:number;z:number} };
 // The marked outdoor posts cover the yard. The house and Tomé stay for the terrace assault.

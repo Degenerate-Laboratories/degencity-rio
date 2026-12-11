@@ -117,6 +117,10 @@ shout-voices:
 
 # The two rival ending films: records new lines in the cast voices, mixes both cuts and writes them to the timeline.
 .PHONY: rival-table
+.PHONY: gang-table
+gang-table:
+	python3 tools/ending-review/gang-table.py
+
 rival-table:
 	python3 tools/ending-review/rival-table.py $(ARGS)
 
@@ -477,7 +481,7 @@ check-campaign-qa:
 
 # The gang route's S1 (docs/GANG-ROUTE.md): the compound places, the G2 line through the car physics at 45 km/h (no
 # flights), and the slice played in Chrome from breakfast to "Stay close" on a regular save.
-.PHONY: check-gang-places check-gang-drive check-campaign-gang gang-batismo-film
+.PHONY: check-gang-places check-gang-drive check-campaign-gang check-campaign-gang-route gang-batismo-film
 gang-batismo-film:
 	node tools/gang-film/batismo.mjs "$(BASE)" $(if $(OUT),"$(OUT)")
 check-gang-places:
@@ -486,6 +490,9 @@ check-gang-drive:
 	RIO_VIA="-1014,7032;-564,6281;-1018,5700;-780,5698;-879,5559;-932,5525;-1004,5494" RIO_REPORT=artifacts/gang-check/drive.json node scripts/check-drive-city.mjs 45
 check-campaign-gang:
 	node scripts/check-campaign-gang.mjs $(BASE) $(ARGS)
+check-campaign-gang-route:
+	node scripts/check-campaign-gang.mjs $(BASE) --full-route
+	node scripts/check-campaign-gang.mjs $(BASE) --full-route --kill
 
 check-save:
 	node scripts/save-check.mjs $(BASE)

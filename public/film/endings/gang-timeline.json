@@ -1,0 +1,222 @@
+{
+  "cuts": [
+    {
+      "id": "rival-spare",
+      "title": "Dia cinco",
+      "audio": "audio/gang-rival-spare-5fbc1e07978ea639.ogg",
+      "duration": 39.16,
+      "scenes": [
+        {
+          "id": "rival-black-hill",
+          "action": "ALTO DA CORUJA · THAT NIGHT",
+          "start": 0.0,
+          "end": 3.0,
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "ALTO DA CORUJA · THAT NIGHT",
+              "length": 3
+            }
+          ]
+        },
+        {
+          "id": "rival-spare-yard",
+          "action": "Neblina tells Tomé who collects now.",
+          "start": 3.0,
+          "end": 15.64
+        },
+        {
+          "id": "rival-black-months",
+          "action": "SIX MONTHS LATER",
+          "start": 15.64,
+          "end": 18.64,
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "SIX MONTHS LATER",
+              "length": 3
+            }
+          ]
+        },
+        {
+          "id": "gang-counter",
+          "action": "Léo pays Ferraz at the DOPA counter.",
+          "start": 18.64,
+          "end": 24.86
+        },
+        {
+          "id": "gang-farofa",
+          "action": "Farofa waits by Léo’s bike outside DOPA.",
+          "start": 24.86,
+          "end": 28.36
+        },
+        {
+          "id": "rival-black-summer",
+          "action": "THE FOLLOWING SUMMER",
+          "start": 28.36,
+          "end": 31.36,
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "THE FOLLOWING SUMMER",
+              "length": 3
+            }
+          ]
+        },
+        {
+          "id": "rival-takeover",
+          "action": "Léo finally calls Nando.",
+          "start": 31.36,
+          "end": 39.16
+        }
+      ],
+      "lines": [
+        {
+          "storyId": "5.33.01",
+          "who": "Neblina",
+          "text": "On the fifth you pay Ferraz. Same as always. Bring the rest up here.",
+          "start": 4.0,
+          "end": 9.92
+        },
+        {
+          "storyId": "5.33.02",
+          "who": "Tomé",
+          "text": "To you?",
+          "start": 10.42,
+          "end": 11.38
+        },
+        {
+          "storyId": "5.33.03",
+          "who": "Neblina",
+          "text": "To him.",
+          "start": 11.88,
+          "end": 12.84
+        },
+        {
+          "storyId": "5.33.04",
+          "who": "Ferraz",
+          "text": "It's all here.",
+          "start": 21.740000000000002,
+          "end": 22.86
+        },
+        {
+          "storyId": "5.33.05",
+          "who": "Nando",
+          "text": "Six months, Léo. Now you remember my number?",
+          "start": 32.96,
+          "end": 36.16
+        }
+      ],
+      "music": {
+        "id": "ending-rival-spare",
+        "src": "music/ending-rival-spare.ogg",
+        "scene": "rival-black-hill",
+        "at": 0
+      }
+    },
+    {
+      "id": "rival-kill",
+      "title": "A cadeira",
+      "audio": "audio/gang-rival-kill-62e9e060d8da3df4.ogg",
+      "duration": 45.42,
+      "scenes": [
+        {
+          "id": "rival-pool-fall",
+          "action": "Neblina walks in after the shot.",
+          "start": 0.0,
+          "end": 5.12
+        },
+        {
+          "id": "rival-black-months",
+          "action": "SIX MONTHS LATER",
+          "start": 5.12,
+          "end": 8.12,
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "SIX MONTHS LATER",
+              "length": 3
+            }
+          ]
+        },
+        {
+          "id": "rival-money",
+          "action": "Luana asks about Neblina’s share.",
+          "start": 8.12,
+          "end": 13.88
+        },
+        {
+          "id": "rival-black-summer",
+          "action": "THE FOLLOWING SUMMER",
+          "start": 13.88,
+          "end": 16.88,
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "THE FOLLOWING SUMMER",
+              "length": 3
+            }
+          ]
+        },
+        {
+          "id": "rival-betrayal",
+          "action": "Farofa backs away as two shots ring out.",
+          "start": 16.88,
+          "end": 25.88
+        },
+        {
+          "id": "gang-boat",
+          "action": "Luana is on the yacht.",
+          "start": 25.88,
+          "end": 30.88
+        },
+        {
+          "id": "rival-takeover",
+          "action": "Nando asks what happened to Neblina.",
+          "start": 30.88,
+          "end": 37.92
+        },
+        {
+          "id": "rival-chair",
+          "action": "Léo sits alone. Farofa stays by the door.",
+          "start": 37.92,
+          "end": 45.42
+        }
+      ],
+      "lines": [
+        {
+          "storyId": "5.34.01",
+          "who": "Neblina",
+          "text": "Done.",
+          "start": 1.0,
+          "end": 2.12
+        },
+        {
+          "storyId": "5.34.02",
+          "who": "Luana",
+          "text": "Why does he get half?",
+          "start": 9.12,
+          "end": 10.879999999999999
+        },
+        {
+          "storyId": "5.34.03",
+          "who": "Nando",
+          "text": "They're saying Neblina's dead. Tell me it wasn't you.",
+          "start": 32.48,
+          "end": 35.92
+        }
+      ],
+      "music": {
+        "id": "ending-rival-kill",
+        "src": "music/ending-rival-kill.ogg",
+        "scene": "rival-pool-fall",
+        "at": 0
+      }
+    }
+  ]
+}

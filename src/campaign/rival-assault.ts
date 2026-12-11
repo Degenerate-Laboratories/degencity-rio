@@ -1,7 +1,9 @@
 import {makeGuard,rivalLeft,rivalTuning as t,type GuardPost} from "./coruja-crew";
+import * as T from "three/webgpu";
+import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {mark} from "./coruja-set";
 import type {CrewNav,Spot} from "./crew-nav";
-import type {CastPerson} from "../client/cast-person";
+import {CastPerson} from "../client/cast-person";
 import type {CampaignContext,RivalGuardState} from "./types";
 
 const sides=[
@@ -16,6 +18,22 @@ type Guard=ReturnType<typeof makeGuard>;
 
 export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
   const s=ctx.state,steps=s.steps,live=new Map<Guard,{post:number;side?:string;ahead?:boolean}>();
+  const allies=(s.track==="gang"?["protester-masked","local-flanelinha",...(s.flags.gangAlly?["serginho"]:[])]:[]).map((id,i)=>{
+    const person=new CastPerson(id,"gang ally",ctx.scene,61+i);
+    const start=mark(37+i*.8,9,"East lane");
+    person.root.position.set(start.x,ctx.ground(start.x,start.z),start.z);
+    let fitted:CastPerson["actor"],band:T.Mesh<T.CylinderGeometry,T.MeshStandardMaterial>|undefined;
+    person.perform=actor=>{
+      if(actor===fitted)return;
+      fitted=actor;
+      actor.bone("rightHand")?.add(createWeaponArt("carbine"));
+      band?.geometry.dispose();band?.material.dispose();
+      band=new T.Mesh(new T.CylinderGeometry(.074,.074,.085,10),new T.MeshStandardMaterial({color:0xf2eee2}));
+      band.position.y=-.09;
+      actor.bone("leftUpperArm")?.add(band);
+    };
+    return {person,fireAt:i*.8,path:[] as Spot[],routeAt:0,dispose(){band?.geometry.dispose();band?.material.dispose();person.dispose();}};
+  });
   const restoring=[...(s.rivalGuards??[])];
   const fallen:{g:Guard;at:number}[]=[],used=sides.map(()=>0);
   const hud=document.createElement("output");
@@ -132,6 +150,33 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
       if(g.update(ctx,dt,active,within||!!g.post.hunt,neverBlocked))raised=true;
       if(g.shots)shooting=true;
     }
+    for(const ally of allies){
+      const {person:p}=ally,here=p.root.position;
+      p.pose=p.health<=0?"ko":"idle";p.gesture=undefined;
+      if(!active||p.health<=0||!s.flags.ridgeEast)continue;
+      const muzzle={x:here.x,y:here.y+1.38,z:here.z};
+      const target=ordered.find(g=>g.p.health>0&&gap(here,g.p.root.position)<27&&
+        !nav.hidden(muzzle,g.p.root.position));
+      if(target){
+        const there=target.p.root.position;
+        p.root.rotation.y=Math.atan2(there.x-here.x,there.z-here.z);p.pose="aim";p.gesture="rifleAim";
+        if(clock>=ally.fireAt){
+          ally.fireAt=clock+2.3;
+          const impact={x:there.x,y:there.y+1,z:there.z};
+          ctx.incoming?.(muzzle,impact);
+          target.p.health=Math.max(0,target.p.health-24);
+        }
+      }else{
+        if(clock>=ally.routeAt&&gap(here,at)>5){
+          const path=nav.hunt(p,here,at,7,undefined);
+          if(path!==null){ally.path=path??[];ally.routeAt=clock+1;}
+        }
+        const next=ally.path[0];
+        if(next&&nav.advance(here,ally.path,dt,3.1)){
+          p.root.rotation.y=Math.atan2(next.x-here.x,next.z-here.z);p.pose="jog";
+        }
+      }
+    }
     if(changed||clock>=snapshotAt){snapshot();snapshotAt=clock+2;}
     if(changed)ctx.save();
     const label="Corujas · "+left()+" left";
@@ -150,7 +195,7 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
       for(const g of live.keys())g.p.health=0;
       restoring.length=0;reap();steps.rivalCorujas=0;steps.rivalPosts=(1<<posts.length)-1;snapshot();ctx.save();return true;
     },
-    dispose(){for(const g of live.keys())g.dispose();for(const {g} of fallen)g.dispose();live.clear();fallen.length=0;hud.remove();}
+    dispose(){for(const ally of allies){nav.forget(ally.person);ally.dispose();}for(const g of live.keys())g.dispose();for(const {g} of fallen)g.dispose();live.clear();fallen.length=0;hud.remove();}
   };
 }
 const neverBlocked=()=>false; // Pathing guards use the grid's step test.

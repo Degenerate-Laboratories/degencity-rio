@@ -13,7 +13,7 @@ export const moneyStages=["dispatch","money:delivery","money:collector","money:e
 /** The gang lead, by state.steps.gang (campaign/gang.ts). The club scene (1) shows as the club; 6–9 are G4, the bucket
  *  (campaign/gang-bucket.ts); 10–14 are G5 (campaign/gang-boat.ts); 15–20 are G6 (campaign/gang-baile.ts). */
 export const gangStages=["gang","gang","gang:drive","gang:climb","gang:vouch","gang:close",
-  "gang:bucket","gang:bucket","gang:bucket","gang:rat","gang:boat","gang:boat","gang:boat","gang:escape","gang:escape","gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital","gang:hospital","gang:convoy","gang:gate"];
+  "gang:bucket","gang:bucket","gang:bucket","gang:rat","gang:boat","gang:boat","gang:boat","gang:escape","gang:escape","gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital","gang:hospital","gang:convoy","gang:gate","gang:assault"];
 export const endingNames:Record<Ending,string>={
   deadline:"Time runs out",ransom:"The ransom",police:"The police","rival-spare":"The long table","rival-kill":"The chair",
 };
@@ -74,6 +74,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["gang:hospital","Wake at Hospital do Leme","The later of the batismo plus six hours and Day 2 14:00; an hour more without Tiziu as an ally."],
     ["gang:convoy","Bonde","Man the Patroa in Biel's pickup and protect Neblina's lead truck."],
     ["gang:gate","Alto da Coruja","The convoy reaches the front gate."],
+    ["gang:assault","Alto da Coruja","Take the compound, free Farofa and face Tomé and Luana."],
   ]},
   {name:"Endings",rows:(Object.entries(endingNames) as [Ending,string][]).map(([id,title])=>["film:"+id,title,{
     deadline:"Reach 22:00 on Day 2 before committing.",ransom:"Pay Tomé at the gate.",police:"Reach Luana on the terrace.",

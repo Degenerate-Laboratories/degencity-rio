@@ -743,6 +743,34 @@ The live window's one bark, said by the campaign (campaign/gang-bucket.ts) when 
 
 - `5.92.01` NEBLINA (not looking up, the clippers going): Sit.
 
+### 5.32 · Café com Nando
+
+**PLAY · EXT. FAROL DO LIDO · MORNING**
+
+- `5.32.01` NANDO: Eat something, irmão. You won't find a hundred grand on an empty stomach.
+- `5.32.02` NANDO: Leave Neblina alone. His boys killed Juninho from the car wash over a phone.
+- `5.32.03` LÉO: Tomé kills people too.
+- `5.32.04` NANDO: And you cried three days over that dog. You've got a good heart, Léo.
+- `5.32.05` NANDO: Seu Aurélio's a good man. He's got work and he pays cash. Talk to him. Have faith, irmão.
+
+### 5.33 · Dia cinco
+
+**PLAY · EXT. ALTO DA CORUJA / INT. DOPA · POSTO 6**
+
+- `5.33.01` NEBLINA: On the fifth you pay Ferraz. Same as always. Bring the rest up here.
+- `5.33.02` TOMÉ: To you?
+- `5.33.03` NEBLINA: To him.
+- `5.33.04` FERRAZ: It's all here.
+- `5.33.05` NANDO: Six months, Léo. Now you remember my number?
+
+### 5.34 · A cadeira
+
+**PLAY · EXT. ALTO DA CORUJA / MARINA DA GLÓRIA**
+
+- `5.34.01` NEBLINA: Done.
+- `5.34.02` LUANA: Why does he get half?
+- `5.34.03` NANDO: They're saying Neblina's dead. Tell me it wasn't you.
+
 ### 5.90 · Carro errado
 
 **PLAY · EXT. COPACABANA, THE CREW'S OLD SEDAN · MORNING**

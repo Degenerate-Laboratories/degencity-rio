@@ -9,6 +9,7 @@ import {exhibit} from "./evidence-art";
 import {barricade,burntCar,raidLauncher,raidRocket} from "./raid-art";
 import {rivalTuning} from "./coruja-crew";
 import {raidEffects} from "./raid-fx";
+import {warRoute} from "./war-route";
 import type {CampaignContext,CampaignState,MissionAction,Point3,WeaponKit} from "./types";
 
 export const climbTuning={
@@ -108,7 +109,7 @@ function mapClimb(){
 export const rivalMap=()=>mapped??=mapClimb();
 
 export function rivalMission(s?:CampaignState){
-  return !!(s?.track==="rival"&&!s.ending&&(s.flags.rivalClimbing||s.flags.rivalAssault));
+  return !!(s&&warRoute(s)&&!s.ending&&(s.flags.rivalClimbing||s.flags.rivalAssault));
 }
 
 export function saveRivalRecovery(s:CampaignState,kit:WeaponKit,cash:number,at:Mark,foot=false){
@@ -129,6 +130,7 @@ export function resetRivalClimb(s:CampaignState){
 
 // A prepared or older save uses its current inventory for the synthetic foot checkpoint.
 export function seedRivalRecovery(s:CampaignState,kit:WeaponKit,cash:number,last:Mark){
+  if(s.track==="gang"){saveRivalRecovery(s,kit,cash,last,true);return;}
   const {marks,guides,stops}=rivalMap(),foot=structuredClone(s);
   resetRivalClimb(foot);
   saveRivalRecovery(foot,kit,cash,marks[0],true);
@@ -145,7 +147,7 @@ export function residentDown(ctx:CampaignContext,at:Point3){
   if(count>=t.residents)return;
   s.steps.rivalResidents=count+1;
   ctx.shout?.(at,"hit");
-  if(!count)(ctx.sayNow??ctx.say)("Seu Aurélio","That was a resident, Léo. Watch who’s in front of you.");
+  if(!count&&s.track==="rival")(ctx.sayNow??ctx.say)("Seu Aurélio","That was a resident, Léo. Watch who’s in front of you.");
   ctx.save();
 }
 

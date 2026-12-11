@@ -9,7 +9,7 @@ import "./ending-film.css";
 import { isEndingCut, type EndingCutId } from "./ending-cuts";
 export { isEndingCut, type EndingCutId };
 
-type Line = { mouth?: string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
+type Line = { storyId?: string; mouth?: string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
 type Scene = {
   id: string; start: number; end: number; action: string;
   cards?: { at: number; text: string; length?: number }[];
@@ -22,13 +22,15 @@ type Stage = Awaited<ReturnType<typeof import("./ending-stage").createEndingStag
 const base = import.meta.env.BASE_URL + "film/endings/";
 
 /** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
-export type WorldStage = { readonly hour?:number; shot(scene: string, seconds: number, speaker?: string, mouth?: number): boolean; dispose(): void };
+export type EndingLineCue = {id:string;seconds:number};
+export type WorldStage = { readonly hour?:number; shot(scene: string, seconds: number, speaker?: string, mouth?: number, cue?: EndingLineCue): boolean; dispose(): void };
 
-export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; gallerySave?:()=>GallerySave; onFilmEnd?:(played:boolean)=>void; volume?: number; captions?: boolean; previewScene?: string; startScene?:string; world?: WorldStage }) {
+export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; gallerySave?:()=>GallerySave; onFilmEnd?:(played:boolean)=>void; volume?: number; captions?: boolean; previewScene?: string; startScene?:string; world?: WorldStage; variant?: "gang" }) {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement("dialog");
   overlay.className = "ending-film";
   overlay.dataset.ending = id;
+  if(options.variant)overlay.dataset.variant=options.variant;
   overlay.dataset.state = "loading";
   overlay.setAttribute("aria-label", "Campaign ending");
   overlay.innerHTML = `<canvas aria-hidden="true"></canvas><video muted playsinline hidden></video>
@@ -272,7 +274,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
       const frameRate=id==="deadline"?25:line?.mouth?line.mouth.length/(line.end-line.start):0;
       const frame=Math.floor(elapsedLine*frameRate);
       const mouth=parseInt(line?.mouth?.[frame]??"0",16)/15;
-      const worldReady=options.world.shot(s.id,local,line?.who,mouth);
+      const worldReady=options.world.shot(s.id,local,line?.who,mouth,line?.storyId?{id:line.storyId,seconds:elapsedLine}:undefined);
       const missingCast=!worldReady && !atClip && !s.black;
       if (missingCast && !castWait) castWait=performance.now();
       if (!missingCast) castWait=0;
@@ -361,7 +363,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
   video.onerror = () => { if (!closed && currentVideo && video.error) { rejectedClips.add(currentVideo); visibleClip(false); } };
   void (async () => {
     try {
-      const response = await fetch(base + "timeline.json", { signal: abort.signal });
+      const response = await fetch(base + (options.variant==="gang"?"gang-timeline.json":"timeline.json"), { signal: abort.signal });
       if (!response.ok) throw Error("Missing ending timeline");
       const data: { cuts: Cut[] } = await response.json();
       cut = data.cuts.find(c => c.id === id);

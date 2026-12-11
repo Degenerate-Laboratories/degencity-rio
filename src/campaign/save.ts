@@ -1,3 +1,4 @@
+import {warRoute} from "./war-route";
 import {copaErrandNote,vanMusterNote} from "../world/copa-workplaces";
 import {barCounter,barHeading,barParking,rivalLead} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
@@ -28,7 +29,7 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   const entries=(n:unknown)=>Object.entries(n&&typeof n==="object"?n:{});
   for(const [k,b] of entries(v.flags))if(typeof b==="boolean")s.flags[k]=b;
   for(const [k,b] of entries(v.steps))if(typeof b==="number"&&Number.isFinite(b))s.steps[k]=b;
-  if(s.track==="rival"&&s.flags.rivalAssault){
+  if(warRoute(s)&&s.flags.rivalAssault){
     const people=(p:ResidentState[]|undefined)=>Array.isArray(p)?p.slice(0,31).filter(r=>r&&[r.x,r.z,r.yaw,r.health].every(Number.isFinite))
       .map(r=>({x:r.x,z:r.z,yaw:r.yaw,health:Math.max(0,Math.min(100,r.health)),sheltered:!!r.sheltered})):[];
     s.rivalPeople=people(v.rivalPeople);
@@ -57,8 +58,8 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   const notes=s.notes!;
   if(notes["Three leads"])notes["Three leads"]=notes["Three leads"].replace(/Aurélio on (the Tabajaras road|Rua Jupira in Santa Marta)/,"Aurélio at the top of the Ladeira dos Tabajaras");
   if(/^Find Seu Aurélio at his bar on (the Tabajaras road|Rua Jupira in Santa Marta)\.$/.test(notes.Lead??""))notes.Lead=rivalLead;
-  if(s.steps.rival>=1)notes["Aurélio’s Copa errands"]=copaErrandNote;
-  if(s.steps.rival>=8)notes["Van muster"]=vanMusterNote;
+  if(s.track==="rival"&&s.steps.rival>=1)notes["Aurélio’s Copa errands"]=copaErrandNote;
+  if(s.track==="rival"&&s.steps.rival>=8)notes["Van muster"]=vanMusterNote;
   if(notes.C1)notes.C1=compoundClueNote;
   if(notes.C11==="On Maré Branca, Luana and Tomé on this same deck in September. His arm is around her.")
     notes.C11="On Maré Branca in August, Tomé has his arm around Luana.";
@@ -75,11 +76,11 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   if(convoyWarning?.subject==="Paineiras")convoyWarning.subject="Gustavo Sampaio";
   if(v.lastPlace&&[v.lastPlace.x,v.lastPlace.z,v.lastPlace.yaw].every(Number.isFinite))s.lastPlace={...v.lastPlace};
   if(v.bikePlace&&[v.bikePlace.x,v.bikePlace.z,v.bikePlace.yaw].every(Number.isFinite))s.bikePlace={...v.bikePlace};
-  if(!nested&&s.track==="rival"&&!s.ending){
+  if(!nested&&warRoute(s)&&!s.ending){
     const checkpoint=(snap:NonNullable<CampaignState["rivalRecovery"]>["foot"]|undefined)=>{
       if(!snap||!Number.isFinite(snap.cash)||!Array.isArray(snap.kit))return;
       const campaign=readCampaign(snap.campaign,true);
-      if(campaign?.track!=="rival"||!campaign.lastPlace)return;
+      if(!campaign||campaign.track!==s.track||!campaign.lastPlace)return;
       const kit=snap.kit.filter(k=>k&&Object.hasOwn(weapons,k.id)&&Number.isFinite(k.ammo)&&Number.isFinite(k.reserve));
       return {campaign,cash:snap.cash,kit};
     };

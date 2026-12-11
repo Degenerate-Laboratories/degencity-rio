@@ -12,6 +12,7 @@ const result=await build({
     load(id){
       if(id==="\0virtual:climb-logic")return `
         export {roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery,seedRivalRecovery} from "/src/campaign/rival-climb.ts";
+        export {prepareGangFinale,G9} from "/src/campaign/gang-finale.ts";
         export {readCampaign,freshCampaign} from "/src/campaign/save.ts";
       `;
     },
@@ -82,5 +83,22 @@ assert.equal(last.campaign.steps.rivalPosts,9);
 assert.equal(last.campaign.steps.rivalResidents,4);
 assert.equal(last.campaign.rivalGuards[0].health,66);
 assert.deepEqual(last.campaign.rivalPeople[0],{x:2,z:3,yaw:4,health:0,sheltered:true});
+const gang={...freshCampaign(),opening:"routes",track:"gang",minutes:1968,
+  flags:{gangConvoy:true,gangAlly:true,gangShoulder:true},steps:{gang:23,raidTank:72}};
+logic.prepareGangFinale(gang);
+assert.equal(gang.steps.gang,logic.G9.assault);
+assert.equal(gang.steps.raidTank,72);
+assert.ok(gang.flags.gangAlly&&gang.flags.gangShoulder&&gang.flags.ridgeCommitted&&gang.flags.rivalAssault);
+seedRivalRecovery(gang,kit,900,marks[3]);
+gang.flags.ridgeEast=gang.flags.farofaFree=true;
+gang.steps.rivalCorujas=48;
+saveRivalRecovery(gang,kit,800,marks[3]);
+const gangCopy=readCampaign(JSON.parse(JSON.stringify(gang)));
+assert.equal(gangCopy.rivalRecovery.foot.campaign.minutes,1968);
+assert.equal(gangCopy.rivalRecovery.foot.campaign.flags.rivalClimbing,undefined);
+assert.equal(gangCopy.rivalRecovery.foot.campaign.flags.farofaFree,undefined);
+assert.equal(gangCopy.rivalRecovery.last.campaign.flags.farofaFree,true);
+assert.equal(gangCopy.rivalRecovery.last.campaign.steps.rivalCorujas,48);
+assert.equal(gangCopy.notes["Aurélio’s Copa errands"],undefined);
 state.track="police";state.steps.rivalResidents=0;residentDown(ctx,at);assert.equal(state.steps.rivalResidents,0);
 console.log(`rival climb logic ok · ${top.toFixed(1)} m road · ${(path.length-top).toFixed(1)} m lane · ${sites.length} sites · climb and compound recovery · five-resident limit`);
