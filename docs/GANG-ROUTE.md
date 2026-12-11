@@ -36,7 +36,8 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S3 | Verifier fixes: Bruna cuts Neblina's hair with both hands at his crown and his head down; Fabinho on the flanelinha skin without the rag and sandals, in black lace-up boots, a pistol in both hands on the draw; Léo's seated pistol rests low and right so it never covers the table; the dead fall the way the shot sends them (`fallToward`); the wrong-man retry clears the blood and refills the magazine; Tiziu stands up three-quarter to the table after the shot; the G4 close directs Léo to the back gate | Built | `campaign/gang-wounds.ts` (`noWings`, `dressFabinho`, `reach`, `bower`), `story/stage/bucket.ts`, `client/city-gun.ts` (`lowered`) |
 | S3 | Bruna's wings come off only in part: on passista-gold the feathers are welded into the body skin and bound to the same back bones as the skin, so a cut by depth leaves short feathers over the shoulders. A wingless passista skin is the fix | Open | |
 | S4 | G5 from Casa do Neblina’s back gate. Peixe’s boat from Posto 6, Sorriso on the Posto 5 sand, the surf wait, the swim back and three-star escape to the tarp, then G6 | Implemented, browser verification pending | `campaign/gang-boat.ts`, `world/boat.ts`; Load game `gang:boat`, `gang:escape`; `make check-boat` |
-| S5– | G7 and later | Planned | |
+| S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Implemented, browser verification pending | Load game has Hospital do Leme and Bonde checkpoints. Starts the raid from the curb, freezes the deadline and restores the lead pickup at the foot or halfway after a loss. |
+| S6 | G9 compound and endings | Planned | |
 
 Rules this sheet follows:
 - All crews, people and police marks are fictional. Every street, beach and hill is real and on the playable map.

@@ -16,7 +16,7 @@ import {mkdirSync} from "node:fs";
 import {join} from "node:path";
 import {chromium} from "@playwright/test";
 
-const [base="http://127.0.0.1:4440",out="artifacts/gang-check"]=process.argv.slice(2);
+const [base="http://127.0.0.1:4440",out="artifacts/gang-check"]=process.argv.slice(2).filter(arg=>arg!=="--s5");
 mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 const errors=[];
@@ -133,6 +133,74 @@ try{
     console.log("story",seen.join(" → "));
   }
 
+  async function checkConvoy(){
+    await page.evaluate(()=>{
+      const c=window.__campaign,p=c.ctx.player,d=c.objective().at;
+      c.ctx.travel({...p,name:"Hospital do Leme"},Math.atan2(d.x-p.x,p.z-d.z));
+    });
+    await page.locator("#view").focus();
+    await page.keyboard.down("w");
+    try{await page.waitForFunction(()=>window.__story?.scene==="5.30",undefined,{timeout:18000});}
+    finally{await page.keyboard.up("w");}
+    await skipStory("5.30");
+    assert.equal(await page.evaluate(()=>window.__campaign.objective()?.label),"Start the raid");
+    await page.locator("#view").focus();await page.keyboard.press("f");
+    await page.waitForFunction(()=>window.__campaign.gangInspect().convoy);
+    const stopped=await page.evaluate(()=>window.__campaign.ctx.state.minutes);
+    await page.waitForFunction(()=>document.querySelector(".raid-sight")?.dataset.state==="live");
+    await page.mouse.move(640,360);await page.mouse.down();
+    try{await page.waitForFunction(()=>document.querySelector(".raid-sight meter")?.value>.025,undefined,{timeout:5000});}
+    finally{await page.mouse.up();}
+    const impact=await page.evaluate(()=>{
+      const {ctx}=window.__campaign;
+      const run=window.__raidRun, before=ctx.state.steps.raidTank;
+      run.impact({...ctx.player,y:ctx.ground(ctx.player.x,ctx.player.z),bystanders:20});
+      const afterResidents=ctx.state.steps.raidResidents??0;
+      run.testRocket();
+      return {before,after:ctx.state.steps.raidTank,afterResidents,failing:run.failing};
+    });
+    assert.equal(impact.afterResidents,0,"resident hits do not affect convoy success");
+    assert.equal(impact.failing,false);
+    assert.equal(impact.after,impact.before-7,"an RPG takes seven armour points");
+    await shot("g8-rpg-hit");
+    await page.waitForTimeout(10000);
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.minutes),stopped,"raid clock frozen");
+    // Preserve the column until the halfway checkpoint so the scripted failure tests that restart mark.
+    const preserve=async predicate=>page.waitForFunction(predicate,undefined,{timeout:240000,polling:100});
+    await preserve(()=>{
+      const c=window.__campaign,{ctx}=c,run=c.gangInspect().convoy;
+      if(!run)return false;
+      ctx.state.steps.raidTank=Math.max(80,ctx.state.steps.raidTank);ctx.recoverAtClinic();
+      return ctx.state.steps.raidRunFrom===run.halfway;
+    });
+    const halfway=await page.evaluate(()=>{
+      const c=window.__campaign,{ctx}=c;
+      ctx.state.steps.raidTank=7;window.__raidRun.testRocket();
+      return {from:ctx.state.steps.raidRunFrom,armour:ctx.state.steps.raidTank,failing:c.gangInspect().convoy.failing};
+    });
+    assert.equal(halfway.armour,0);assert.equal(halfway.failing,true);
+    await shot("g8-lead-pickup-burning");
+    await page.waitForFunction(()=>window.__campaign.ctx.state.steps.raidTank===100,undefined,{timeout:10000});
+    const reset=await page.evaluate(()=>window.__campaign.gangInspect().convoy.distance);
+    assert.ok(Math.abs(reset-halfway.from)<12,"restart starts halfway up the climb");
+    await preserve(()=>{
+      const c=window.__campaign;
+      c.ctx.state.steps.raidTank=Math.max(80,c.ctx.state.steps.raidTank);c.ctx.recoverAtClinic();
+      return c.ctx.state.steps.gang===23;
+    });
+    assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.minutes),stopped,"clock still frozen at the gate");
+    await shot("g8-alto-da-coruja-gate");
+  }
+
+  if(process.argv.includes("--s5")){
+    await openBoatCheckpoint("gang:hospital");
+    await page.waitForTimeout(3000);
+    await checkConvoy();
+    await openBoatCheckpoint("gang:convoy");
+    await page.waitForFunction(()=>window.__campaign.gangInspect().convoy);
+    assert.deepEqual(errors,[],"page errors");
+    console.log("S5 hospital and convoy check ok");
+  }else{
   // A regular campaign at breakfast: leads open, no QA session.
   await page.goto(base);
   await page.evaluate(async()=>{
@@ -330,6 +398,8 @@ try{
   await shot("g6-hospital");
   console.log("hospital · minutes",woke,"·",await page.evaluate(()=>window.__campaign.objective()?.label));
 
+  await checkConvoy();
+
   // G4 from the gang:bucket jump, one fresh page per outcome.
   const outcomes=[
     {name:"kill",code:1,ally:true,label:/as he drew/,act:async()=>{await windowAt(1);await aimAt("fabinho");await trigger();}},
@@ -432,4 +502,5 @@ try{
   await openWindow();
   assert.deepEqual(errors,[],"page errors");
   console.log("gang campaign check ok · screenshots in",out);
+  }
 }finally{await browser.close();}
