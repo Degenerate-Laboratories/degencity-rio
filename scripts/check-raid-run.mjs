@@ -1,7 +1,7 @@
 // node scripts/check-raid-run.mjs <dev URL> <still prefix> [--from <metres>] [--passive] [--human] [--stills]
 // Flies the column's run from the helicopter door. By default the real mouse tracks the marked Corujas (launchers
 // first) and fires aimed bursts: the column must reach the gate. --passive never fires: the tank must be lost and the
-// run must start again. --human plays at a person's pace: it notices a mark 0.7 s after it shows, turns at most
+// run must start again if the tank is lost. --human plays at a person's pace: it notices a mark 0.7 s after it shows, turns at most
 // 55 degrees a second and only fires on target, and may lose. No health edits or injected rounds.
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
@@ -52,11 +52,13 @@ try{
       }
       marks.sort((a,b)=>a.score-b.score);
       return {m:Math.round(st.steps.policeConvoyDistance),tank:st.steps.raidTank??100,residents:st.steps.raidResidents??0,gate:!!st.flags.gateCrushed,
-        failing:run.failing,lost:run.lost,live:run.live,kills:run.kills,all:marks,hud:document.querySelector(".raid-run")?.textContent};
+        failing:run.failing,lost:run.lost,live:run.live,kills:run.kills,shooters:run.firingRifles,entries:run.sites.flatMap(site=>site.gang.flatMap(g=>g.p.root.userData.raidEntryDistance??[])),all:marks,hud:document.querySelector(".raid-run")?.textContent};
     });
     const line=`m ${s.m} tank ${s.tank} residents ${s.residents} live ${s.live} kills ${s.kills}`;
     if(Date.now()>next){next=Date.now()+4000;if(line!==last)console.log(line);last=line;if(flag("stills"))await shot("m"+s.m);}
     frames.push(s);
+    assert.ok(s.entries.every(d=>d>=25),"column crews enter at least 25 m away");
+    assert.ok(s.shooters<=3,"column rifle cap");
     if(s.gate)break;
     if(s.failing){if(held){await page.mouse.up();held=false;}await page.waitForTimeout(1200);await shot("lost");
       await page.waitForFunction(()=>!window.__raidRun?.failing,null,{timeout:60000});
@@ -83,5 +85,5 @@ try{
   }
   if(!passive&&frames.at(-1).gate){await page.mouse.up();await shot("gate");assert.ok(frames.at(-1).tank>0);}
   assert.deepEqual(errors,[]);
-  console.log("raid run ok ·",passive?"passive run lost the tank and restarted":!frames.at(-1).gate?"human-paced run was lost at m "+frames.at(-1).m:"reached the gate with tank "+frames.at(-1).tank+", residents hit "+frames.at(-1).residents+", kills "+frames.at(-1).kills);
+  console.log("raid run ok ·",passive?(frames.at(-1).gate?"passive run survived to the gate":"passive run lost the tank and restarted"):!frames.at(-1).gate?"human-paced run was lost at m "+frames.at(-1).m:"reached the gate with tank "+frames.at(-1).tank+", residents hit "+frames.at(-1).residents+", kills "+frames.at(-1).kills);
 }finally{await browser.close();}

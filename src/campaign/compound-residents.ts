@@ -1,3 +1,4 @@
+import {raidEntryClear,raidEye,raidPacing,revealRaidCast} from "./raid-combat";
 import {CastPerson,civilianId} from "../client/cast-person";
 import {mark} from "./coruja-set";
 import type {GuardPost} from "./coruja-crew";
@@ -19,7 +20,7 @@ export function compoundResidents(ctx:CampaignContext,nav:CrewNav,posts:GuardPos
   const gang=s.track==="gang",limit=gang?9:marks.length;
   const people:Resident[]=[];
   const starting=s.rivalPeople;
-  let clock=0,snapshotAt=0,gridVersion=0;
+  let clock=0,snapshotAt=0,gridVersion=0,nextArrival=0;
   function build(){
     const g=nav.grid,id=people.length;
     if(!g||id>=limit)return false;
@@ -30,7 +31,7 @@ export function compoundResidents(ctx:CampaignContext,nav:CrewNav,posts:GuardPos
     const p=new CastPerson(gang?civilianId(79+id*17,"local"):skin??civilianId(79+id*17),"resident",ctx.scene,id*3.17+7),pos=before&&!ctx.streetBlocked?.(before.x,before.z,.3)?before:g.spot(i);
     p.root.position.set(pos.x,ctx.ground(pos.x,pos.z),pos.z);
     p.root.rotation.y=before?.yaw??yaw??id*.87;
-    p.health=before?.health??100;
+    p.health=before?.health??100;p.raidDetail=true;p.preload=true;p.root.visible=false;
     const sheltered=before?.sheltered??gang;
     p.pose=p.health<=0?"ko":sheltered?"cower":"idle";
     people.push({id,p,home:pos,sheltered,retry:0,bolt:clock+3+id%5*.7});
@@ -45,9 +46,14 @@ export function compoundResidents(ctx:CampaignContext,nav:CrewNav,posts:GuardPos
   function update(dt:number,active:boolean,enemies:readonly Spot[],allowBuild:boolean){
     clock+=dt;
     if(allowBuild)build();
+    const eye=raidEye(ctx);
     for(const r of people){
       const p=r.p,at=p.root.position;
-      p.root.visible=!flags.poolScene;
+      if(flags.poolScene){p.root.visible=false;continue;}
+      if(!p.root.visible){
+        if(!p.actor||clock<nextArrival||!raidEntryClear(ctx,eye,at,()=>nav.hidden(eye,{...at,y:at.y+.65})))continue;
+        revealRaidCast(p,eye);nextArrival=clock+raidPacing.arrivalGap;
+      }
       if(!p.health){p.pose="ko";continue;}
       if(!active)continue;
       const threat=enemies.reduce<Spot|undefined>((best,g)=>!best||gap(g,at)<gap(best,at)?g:best,undefined);

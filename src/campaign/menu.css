@@ -58,3 +58,7 @@ body:has(dialog[open]) .raid-run{visibility:hidden}
 .campaign-phone .qa-del{width:2.6rem;flex:0 0 auto;display:grid;place-content:center;padding:0;margin:0;color:var(--pink)}
 .campaign-phone .qa-del:hover:not(:disabled),.campaign-phone .qa-del:focus-visible{background:var(--pink);color:var(--ink)}
 .qa-del svg{width:1.15rem;height:1.15rem}
+.raid-factions{position:fixed;top:9%;left:50%;transform:translateX(-50%);z-index:3;background:#16231eef;color:#fff4d5;padding:.4rem .8rem;font:700 .88rem system-ui;pointer-events:none;white-space:nowrap}
+.raid-factions span:first-child,.raid-tag.ally{color:#69f4a0}
+.raid-factions span:last-child,.raid-tag.enemy{color:#ff737d}
+body:has(dialog[open],#shot-loading:not([hidden])) .raid-factions{visibility:hidden}

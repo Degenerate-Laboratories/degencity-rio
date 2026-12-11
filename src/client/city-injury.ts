@@ -202,7 +202,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       let best=reach,person:CastPerson|undefined,role=1;
       for(const candidate of people){
         if(mounted && (candidate.kind!=="coruja" || candidate.id==="tome" || candidate.health<=0))continue;
-        if(candidate.kind==="finale"||candidate.id==="tome"||!candidate.visible || candidate.kind==="player" || candidate.kind==="remote")continue;
+        if(candidate.raidSide==="ally"||candidate.kind==="finale"||candidate.id==="tome"||!candidate.visible || candidate.kind==="player" || candidate.kind==="remote")continue;
         const m=candidate.worldMatrix;
         center.set(0,candidate.pose==="seat"?1.2:.9,0).applyMatrix4(m);
         if(ray.distanceSqToPoint(center)>1.4**2)continue;
@@ -245,7 +245,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
           if(center.distanceToSquared(at)<1.25**2){hit(person,center,dir,150);bystanders++;}
           continue;
         }
-        if(person.id==="tome" || !person.root.visible)continue;
+        if(person.id==="tome" || !person.visible)continue;
         center.copy(person.root.position);center.y+=.9;
         if(center.distanceToSquared(at)<4.5**2)hit(person,center,dir,150);
       }

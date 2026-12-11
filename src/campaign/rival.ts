@@ -134,7 +134,7 @@ export function createRivalRoute() {
     aurelio?.dispose();aurelio=undefined;leaderHere=undefined;
     const bay=venues.get(vans);if(bay)bay.group.visible=false;
     ctx.clearHeat?.();ctx.travel(foot,foot.yaw);
-    next(ctx,9,leader,"Up the road, then around the wall to the east wicket. Watch the houses. People live here.");
+    ctx.say(leader,"Up the road, then around the wall to the east wicket. Watch the houses. People live here.","AURÉLIO");
     saveRivalRecovery(s,ctx.armory?.kit()??[],ctx.cash(),foot,true);
   },2.8);
   const armUp=at(8,vans,"Arm up at Valmir’s van and start the raid",c=>{

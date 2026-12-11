@@ -1,3 +1,4 @@
+import {raidFighter} from "./raid-combat";
 // Mission officers share the city officer rigs, locomotion clips, carbines and tracer effects.
 import {CastPerson} from "../client/cast-person";
 import {raidOpponent} from "./coruja-crew";
@@ -33,7 +34,7 @@ export function raidSquad(c:CampaignContext){
   function member(i:number){
     if(!members[i]){
       const p=new CastPerson(i%3===1?"police-2":"police-1","officer",c.scene,i+19);
-      p.forced=true;p.root.userData.raidOfficer=i;members[i]=p;
+      raidFighter(p,"ally");p.preload=true;p.root.visible=false;p.root.userData.raidOfficer=i;members[i]=p;
     }
     return members[i];
   }
@@ -62,10 +63,10 @@ export function raidSquad(c:CampaignContext){
     }
     const time=s.raidSquadTime=(s.raidSquadTime??0)+dt;
     for(let i=0;i<count;i++){
-      const p=member(i),age=time-i*.42;
+      const p=member(i),age=time-i*.8;
       const snap=!p.root.visible||!p.root.userData.onPath;
-      p.root.visible=age>=0;
-      if(age<0)continue;
+      p.root.visible=age>=0&&!!p.actor;
+      if(!p.root.visible)continue;
       const step=Math.max(0,age-.42);
       const [cx,cz]=cover[i];
       const arrived=along(p,paths[i],step*3.9,dt,snap);
@@ -73,7 +74,7 @@ export function raidSquad(c:CampaignContext){
       if(!arrived)p.gesture=undefined;
       p.pose=age<.42?"kneel":arrived?"cover":"runGun";
       if(f.raidOfficerDown&&i===6||f.raidReliefOfficerDown&&i===5){
-        p.health=0;p.pose="ko";p.gesture=undefined;
+        p.health=0;p.pose="ko";p.gesture=undefined;p.root.getObjectByName("raid-ally-marker")!.visible=false;
         const fx=(i===6?s.raidFallX:s.raidReliefFallX)??ridge.x+cx;
         const fz=(i===6?s.raidFallZ:s.raidReliefFallZ)??ridge.z+cz;
         p.root.position.set(fx,c.ground(fx,fz),fz);
@@ -121,12 +122,13 @@ export function raidSquad(c:CampaignContext){
     const target=Math.min(length,playerDistance+4.8),moving=escortDistance<target,catchingUp=playerDistance>escortDistance+2;
     if(moving)escortDistance=Math.min(target,escortDistance+dt*(catchingUp?3.9:2.2));
     for(let i=0;i<4;i++){
-      const p=member(i);p.root.visible=true;p.gesture=undefined;
-      const arrived=along(p,escort,escortDistance-i*1.05,dt,!escorting);
+      const p=member(i);p.root.visible=!!p.actor;p.gesture=undefined;
+      const arrived=along(p,escort,escortDistance-i*1.05,dt,!escorting||!p.root.userData.onPath);
+      if(p.root.visible)p.root.userData.onPath=true;
       p.pose=arrived||!moving?"aim":catchingUp?"runGun":"walk";
     }
     escorting=true;
     for(const p of members.slice(4))p.root.visible=false;
   }
-  return {yard,onFoot,officerHit,lead:()=>members[0]?.root.position,dispose(){for(const p of members)p.dispose();members.length=0;}};
+  return {prepare(){for(let i=0;i<count;i++)member(i);},yard,onFoot,officerHit,lead:()=>members[0]?.root.position,dispose(){for(const p of members)p.dispose();members.length=0;}};
 }

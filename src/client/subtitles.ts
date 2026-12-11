@@ -39,14 +39,18 @@ export function subtitleChannel(channel: string) {
 }
 
 export function createHudSubtitles(node: HTMLElement) {
-  let source = "", renderText = () => "";
+  let source = "", renderText = () => "", side:"ally"|"enemy"|undefined;
   function render() {
     node.lang = gameLocale();
-    node.textContent = renderText();
+    const text=renderText(),end=side&&text.startsWith("[")?text.indexOf("]")+1:0;
+    if(!end){node.textContent=text;return;}
+    const tag=document.createElement("span");tag.className="raid-tag "+side;tag.textContent=text.slice(0,end);
+    node.replaceChildren(tag,text.slice(end));
   }
   onLocaleChange(render);
   return {
-    show(line: string, display: () => string) {
+    show(line: string, display: () => string, faction?:"ally"|"enemy") {
+      side=faction;
       source = line;
       renderText = display;
       render();

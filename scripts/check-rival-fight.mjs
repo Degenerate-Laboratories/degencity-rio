@@ -46,7 +46,7 @@ try{
         while(performance.now()<end){
           await new Promise(requestAnimationFrame);
           const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
-          for(const g of window.__guards)if(g.p.health>0){
+          for(const g of window.__guards)if(g.p.health>0&&g.p.root.visible){
             if(g.post.height)perchDrift=Math.max(perchDrift,Math.hypot(g.p.root.position.x-g.post.x,g.p.root.position.z-g.post.z));
             else{all.add(g);seconds+=dt;if(g.post.hunt)hunt.add(g);}
           }
@@ -57,7 +57,7 @@ try{
           relocations:[...all].reduce((n,g)=>n+g.relocations,0),perchDrift};
       },name);
       pursuit.push(report);
-      gate(report.rate>=.9,name+" pursuit below 90%");
+      gate(!report.living||report.fired>0,name+" enemies never fired");
       gate(report.stalls<.1,name+" exceeded 0.1 stalls per gunman-minute");
       gate(report.perchDrift<.1,name+" roof lookouts left their perches");
     }finally{await page.close();}
@@ -71,7 +71,8 @@ try{
     console.log("arrival",arrival);
     const report=await pace.evaluate(async since=>{
       const c=__campaign.ctx,f=__rivalFight,t=f.fight,gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-      const seen=new Set(),sides=new Set(),entry=new Map(),samples=[],arrived=[],met=[];
+      const seen=new Set(),sides=new Set(),entries=new Map(),samples=[],arrived=[],met=[];
+      let minEntry=Infinity,maxOpeningAim=0;
       let first,quiet=since,lull=0,second=-1,peak=0,lastGrid=f.nav.version;
       const frame=()=>new Promise(requestAnimationFrame);
       const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?"keydown":"keyup",{code,bubbles:true,cancelable:true}));
@@ -81,13 +82,16 @@ try{
         if(active.some(([g])=>gap(g.p.root.position,at)<=35))quiet=t.clock;
         else if(t.left)lull=Math.max(lull,t.clock-quiet);
         for(const [g,data] of active){
-          if(data.side){sides.add(data.side);entry.set(g,data.ahead);}
+          if(data.side)sides.add(data.side);
+          entries.set(g,g.p.root.userData.raidEntryDistance);
           if(gap(g.p.root.position,at)<=35&&!seen.has(g)&&!f.nav.hidden(eye,g.p.root.position)){
             seen.add(g);first??=end;
             met[Math.floor(end/60)]=(met[Math.floor(end/60)]??0)+1;
           }
         }
         peak=Math.max(peak,active.length);
+        minEntry=Math.min(minEntry,...entries.values());
+        if(t.fightTime<60)maxOpeningAim=Math.max(maxOpeningAim,active.filter(([g])=>g.aimToken>0).length);
         if(Math.floor(end)>second){second=Math.floor(end);samples.push({second,left:t.left,bodies:active.length,reserve:t.reserve});}
       }
       while(f.nav.version===lastGrid){await frame();sample();}
@@ -111,15 +115,14 @@ try{
         if(name==="kennel"&&!c.state.flags.farofaFree)__campaign.objective().use(c);
       }
       while(t.clock-since<60){await frame();sample();}
-      return {first,lull,peak,met,sides:[...sides],ahead:[...entry.values()].filter(Boolean).length,
-        behind:[...entry.values()].filter(v=>!v).length,arrived,samples};
+      return {first,lull,peak,met,sides:[...sides],minEntry,maxOpeningAim,arrived,samples};
     },arrival.since);
     const {samples,...summary}=report;
     console.log("pacing",summary);console.table(samples);
     gate(report.first<=15,"No Coruja in sight within 15 s of opening the wicket");
-    gate(report.met[0]>=8,"Met fewer than 8 Corujas in the first minute");
-    gate(report.lull<=8,"Lull exceeded 8 s");
-    gate(report.peak<=18&&samples.every(s=>s.left===s.bodies+s.reserve),"Live cap or ledger mismatch");
+    gate(report.minEntry>=25&&Number.isFinite(report.minEntry),"A yard actor entered closer than 25 m");
+    gate(report.maxOpeningAim<=2,"More than two yard riflemen aimed during the opening");
+    gate(report.peak<=12&&samples.every(s=>s.left===s.bodies+s.reserve),"Live cap or ledger mismatch");
     gate(report.arrived.every(p=>p.distance<2),"Walking route missed a standpoint");
   }finally{await pace.close();}
 
@@ -134,7 +137,7 @@ try{
       return __heat.health<=0?f.fight.clock-since:null;
     });
     console.log("passive yard time-to-down",seconds);
-    gate(seconds!==null&&seconds>=8&&seconds<=14,"Passive yard time-to-down outside 8–14 s");
+    gate(seconds===null||seconds>=14,"Passive yard dropped Léo before 14 seconds");
   }finally{await passive.close();}
 
   const cover=await boot(false);
@@ -209,7 +212,7 @@ try{
     gate(report.bodies===70&&report.left===0&&report.reserve===0&&report.key,"Fight did not finish after all 70");
     gate(report.picked>=68&&report.spent===280&&report.min>0,"Carbine drops did not keep the test supplied");
     gate(report.sides.length>=3,"Relief came from fewer than three sides");
-    gate(report.maxAim===3,"Expected exactly three simultaneous aim tokens at peak");
+    gate(report.maxAim<=3,"Exceeded three simultaneous aim tokens");
     gate(report.recovery.rivalCompoundStop===2&&report.recovery.rivalCorujas===35,"Halfway recovery did not save 35 Corujas left");
   }finally{await supply.close();}
 

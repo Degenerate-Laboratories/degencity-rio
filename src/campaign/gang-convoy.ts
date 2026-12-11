@@ -3,6 +3,7 @@ import {CastPerson} from "../client/cast-person";
 import {cityOutput} from "../client/audio-context";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {convoyCrew,holdCarbine} from "./gang-convoy-kit";
+import {markRaidVehicle,raidEntryClear,raidFighter,raidPacing,revealRaidCast} from "./raid-combat";
 import {raidEffects} from "./raid-fx";
 import {region} from "../world/regional";
 import {compoundGate} from "./coruja-set";
@@ -92,8 +93,8 @@ export function createGangConvoy(play:Play){
   const holdTraffic=(c:CampaignContext)=>{
     if(!trafficOwner){trafficOwner=c;c.hideTraffic?.(true);}
   };
-  let flank:ReturnType<typeof exhibit>|undefined,flankCast:CastPerson[]=[];
-  let flankTime=0;
+  let flank:ReturnType<typeof exhibit>|undefined,flankCast:{rider:CastPerson;bike:Object3D}[]=[];
+  let flankTime=0,flankNext=0;
   const queued:string[]=[],heard=new Set<string>();
   const focus=new Vector3();
   const step=(c:CampaignContext)=>c.state.steps.gang??0;
@@ -117,7 +118,7 @@ export function createGangConvoy(play:Play){
     }
     if(!queued.length)return;
     const id=queued.shift()!;
-    radioLeft=(c.sayLine?.(id,undefined,"RADIO")??0)+.32;
+    radioLeft=(c.sayLine?.(id,undefined,"MARIMBONDOS")??0)+.32;
     if(id!=="5.31.12"){
       c.state.steps.gangRadio=(c.state.steps.gangRadio??0)|(1<<Number(id.slice(-2)));
       c.save();
@@ -142,24 +143,30 @@ export function createGangConvoy(play:Play){
     }
     if(!flank){
       flank=exhibit();c.scene.add(flank.root);
-      flankTime=0;
+      flankTime=0;flankNext=0;
       for(const side of [-1,1]){
         const bike=flank.vehicle("bike",0x66552a);
         const rider=flank.actor("coruja-rider",0,0,0);
-        rider.damageable=true;
+        raidFighter(rider,"enemy",2);rider.preload=true;bike.visible=false;
         rider.pose="seat";rider.gesture="rifleAim";holdCarbine(rider);
-        bike.add(rider.root);rider.root.position.y=.53;
-        flankCast.push(rider);
+        rider.root.visible=false;
+        flankCast.push({rider,bike});
       }
     }
     flankTime+=dt;
-    const volley=flankTime>2.4;
-    if(volley)flankTime=0;
-    flankCast.forEach((rider,i)=>{
-      const bike=rider.root.parent!;
-      place(c,bike,distance-18+Math.min(since*.7,24)-i*4,(i?1:-1)*2.35);
-      if(rider.health<=0){rider.pose="ko";rider.gesture=undefined;bike.rotation.z=i?.45:-.45;return;}
-      if(volley){
+
+    flankCast.forEach(({rider,bike},i)=>{
+      const arrival=Number(bike.userData.arrival??0);
+      place(c,bike,distance-43+Math.min(arrival?Math.max(0,flankTime-arrival)*3:0,31)-i*5,(i?1:-1)*2.35);
+      if(!bike.visible){
+        if(flankTime<flankNext||!rider.actor||!raidEntryClear(c,gun!.eye,bike.position))return;
+        bike.add(rider.root);rider.root.position.set(0,.53,0);
+        bike.visible=true;revealRaidCast(rider,gun!.eye,bike.position);
+        rider.root.getObjectByName("raid-marker")!.visible=true;
+        bike.userData.arrival=flankTime;flankNext=flankTime+raidPacing.arrivalGap;
+      }
+      if(rider.health<=0){rider.root.getObjectByName("raid-marker")!.visible=false;rider.pose="ko";rider.gesture=undefined;bike.rotation.z=i?.45:-.45;return;}
+      if(arrival>0&&flankTime-arrival>=raidPacing.grace && Math.floor(flankTime/3.5+i*.5)!==Math.floor((flankTime-dt)/3.5+i*.5)){
         c.incoming?.(rider.root.getWorldPosition(new Vector3()).add(new Vector3(0,.8,0)),gun!.eye);
         c.hurt?.(2);gun!.hit();
       }
@@ -208,6 +215,7 @@ export function createGangConvoy(play:Play){
     c.travel({...at,name:"Bonde · Biel's pickup"},at.yaw);c.clearHeat?.();c.recoverAtClinic?.();c.clearWounds?.();
     c.armory?.equip?.(0);holdTraffic(c);
     fleet=convoyFleet(c.scene);position(c);
+    markRaidVehicle(fleet.roots[0],3.05);markRaidVehicle(fleet.roots[2],3.25);
     gun=raidHelicopter(c,fleet.roots[1]);
     run=raidRun(c,path,()=>fleet?.roots??[],()=>gun?.hit(),{
       residents:false,foot:path.foot,halfway:path.halfway,ally:s.flags.gangAlly,roof:(x,z)=>region.flightFloor(x,z),
@@ -324,7 +332,7 @@ export function createGangConvoy(play:Play){
       gun!.update(c,dt,pickup,focus,true);
       battle.update(grace>0?0:dt,distance,gun!.eye,dt);
       if(down)return;
-      if(!battle.failing&&grace===0)flankers(c,dt);
+      if(!battle.failing&&grace===0&&battle.firingRifles===0)flankers(c,dt);
       if(down)return;
       if(distance>=path!.foot-40)queue("02");
       if(distance>=path!.foot)queue("06");

@@ -130,6 +130,9 @@ function bringCar() {
   return false;
 }
 const hudSubtitles=createHudSubtitles(el("subtitles"));
+function captionSide(channel?:string){
+  return channel==="CORUJAS"?"enemy":channel==="POLICE"||channel==="MARIMBONDOS"||channel==="AURÉLIO"?"ally":undefined;
+}
 function subtitle(pt:string,en?:string){
   dressCaption(el("subtitles"));
   hudSubtitles.show(pt,()=>bilingualSubtitle(pt,en));
@@ -253,6 +256,20 @@ function holdForCast(hold:boolean){
   }
 }
 continueShot.onclick=()=>{if(missionShot){missionShot.audioOnly=true;missionShot.waiting=false;canvas.focus();}};
+const raidFrustum=new T.Frustum(),raidViewMatrix=new T.Matrix4(),raidCamera=new T.PerspectiveCamera();
+const raidViewBody=new T.Sphere(new T.Vector3(),2.1);
+function raidInView(at:{x:number;y:number;z:number}){
+  let view=camera;
+  if(missionShot){
+    const {from,to}=missionShot;
+    raidCamera.position.set(from.x,from.y,from.z);raidCamera.lookAt(to.x,to.y,to.z);
+    view=raidCamera;
+  }
+  view.updateWorldMatrix(true,false);
+  raidFrustum.setFromProjectionMatrix(raidViewMatrix.multiplyMatrices(camera.projectionMatrix,view.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth);
+  raidViewBody.center.set(at.x,at.y+1.3,at.z);
+  return raidFrustum.intersectsSphere(raidViewBody);
+}
 let stopShotGallery:(()=>void)|undefined;
 function showShotCover(visible:boolean){
   if(shotCover.hidden===!visible)return;
@@ -337,11 +354,12 @@ function beginMissions(resuming=false){
       const collider=world.createCollider(RAPIER.ColliderDesc.cuboid(size.x/2,size.y/2,size.z/2).setTranslation(centre.x,centre.y,centre.z));
       return ()=>world.removeCollider(collider,false);
     },
+    raidInView,raidTargetHeight:()=>controller.crouched ? .82 : 1.25,
     ground:(x,z)=>groundHeightAt(x,z),cash:()=>wallet.cash,earn:n=>wallet.earn(n),spend:n=>wallet.spend(n),write:store,autosave:label=>{if(!save.campaign?.ending){store();autoSaveSlot(label,save.snapshot());}},
     notice:text=>hudView.toast(text.replace("Phone → Notes","Messages")),
     caption:(who,text,channel)=>{
       dressCaption(el("subtitles"),text?who:undefined);
-      hudSubtitles.show(text,()=>text?(channel?"["+subtitleChannel(channel)+"] ":"")+castCard(who).name.toUpperCase()+" · "+subtitleText(text):"");
+      hudSubtitles.show(text,()=>text?(channel?"["+subtitleChannel(channel)+"] ":"")+castCard(who).name.toUpperCase()+" · "+subtitleText(text):"",captionSide(channel));
       return playCampaignVoice(who,text,ambience.enabled);
     },
     bike:()=>fleet?.bike?{x:fleet.bike.x,z:fleet.bike.z,name:"Léo’s motorcycle"}:undefined,
@@ -1313,13 +1331,13 @@ const storyLines=new Map(acts.flatMap(act=>act.scenes.flatMap(scene=>scene.rows.
 let storyLineShown=0;
 /** One screenplay line, by id: its recorded clip through the story voice, and its subtitle on the HUD. */
 let stopLiveFace:(()=>void)|undefined;
-function sayStoryLine(id:string,person?:CastPerson,channel?:"RADIO"){
+function sayStoryLine(id:string,person?:CastPerson,channel?:"RADIO"|"MARIMBONDOS"){
   const row=storyLines.get(id);
   if(!row)return 0;
   const shown=++storyLineShown,who=row.speaker.charAt(0)+row.speaker.slice(1).toLowerCase();
   dressCaption(el("subtitles"),who);
   const heard=channel??row.channel;
-  hudSubtitles.show(row.text,()=>(heard?"["+subtitleChannel(heard)+"] ":"")+row.speaker+" · "+subtitleText(row.text));
+  hudSubtitles.show(row.text,()=>(heard?"["+subtitleChannel(heard)+"] ":"")+row.speaker+" · "+subtitleText(row.text),captionSide(heard));
   const ms=dialogueVoice.say(id),seconds=ms/1000||Math.max(1.6,.5+.32*row.text.split(/\s+/).length);
   stopLiveFace?.();
   const finishFace=person?performLine(row,undefined,()=>dialogueVoice.time(),person):undefined;
@@ -1425,7 +1443,7 @@ async function boot() {
     const floor=region.grade.bore(x,z,-r);
     return floor!==undefined&&y>=floor&&y<floor+BORE;
   };
-  const carBlocked=(x:number,z:number,r:number,y?:number)=>baseStationHeight(x,z)!==undefined||compoundBlocks(x,z,r)||!!missions?.blocks(x,z,r,y)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false)||y!==undefined&&insideBore(x,y,z,r))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
+  const carBlocked=(x:number,z:number,r:number,y?:number)=>baseStationHeight(x,z)!==undefined||compoundBlocks(x,z,r,y)||!!missions?.blocks(x,z,r,y)||!(harbourDeck(x,z)!==undefined||details.surface.canMove(x,z,r,false,false)||y!==undefined&&insideBore(x,y,z,r))||blocksBedTree(x,z,r)||waterfront.blocks(x,z,r)||raceVenues.blocks(x,z,r)||!!venues?.blocks(x,z,r);
   // Which rule stops a car at a point, for review in the console.
   streetBlocked=carBlocked;
   const carBlockedWhy=(x:number,z:number,r:number)=>harbourDeck(x,z)===undefined&&!details.surface.canMove(x,z,r,false,false)?"walk":blocksBedTree(x,z,r)?"tree":waterfront.blocks(x,z,r)?"waterfront":raceVenues.blocks(x,z,r)||venues?.blocks(x,z,r)?"venue":"";

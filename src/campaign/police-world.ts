@@ -1,3 +1,4 @@
+import {markRaidVehicle} from "./raid-combat";
 import {raidSquad} from "./raid-squad";
 import {raidRun} from "./raid-run";
 import {raidPickup,raidTank} from "./raid-art";
@@ -376,6 +377,7 @@ export function createPoliceWorld(){
       column??=columnOrder.map(([kind],i)=>{
         const vehicle=vehicleSet(ctx,muster,kind,0,i===1?"ferraz":undefined);
         vehicle.group.name="DOPA column "+(i+1)+" "+kind;
+        if(i<4)markRaidVehicle(vehicle.group,i===0?4.15:3.35);
         return vehicle;
       });
       // Radio chatter does not stop a column under fire. A scene at the gate does, and so does losing the tank.
@@ -386,8 +388,8 @@ export function createPoliceWorld(){
         if(run?.wrecked(i))return;
         const p=convoyPath!.at(m-columnOrder[i][1]);v.group.position.set(p.x,ctx.ground(p.x,p.z),p.z);v.group.rotation.y=p.yaw;
       });
-      if(aboard&&ctx.state.flags.gateCrushed){
-        squad??=raidSquad(ctx);
+      if(aboard&&!squad){squad=raidSquad(ctx);squad.prepare();}
+      if(squad&&aboard&&ctx.state.flags.gateCrushed){
         squad.yard(dt,[column[1].group.position,column[3].group.position]);
         if(!ctx.state.flags.raidYardInsert&&(ctx.state.steps.raidSquadTime??0)>=3.3){
           ctx.state.flags.raidYardInsert=true;raidInsert(ctx,"yard");
@@ -399,7 +401,7 @@ export function createPoliceWorld(){
         // The door gun is Léo's from the moment the helicopter is over the column.
         if(!f.raidGunFree&&m>columnStart+44){
           f.raidGunFree=true;
-          ctx.say("Pilot","Léo, the Batuque’s yours. Yellow marks are Corujas. Everyone else lives here.","POLICE");
+          ctx.say("Pilot","Léo, the Batuque’s yours. Red marks are Corujas. Green marks are ours. Leave the residents alone.","POLICE");
         }
         run??=raidRun(ctx,convoyPath,()=>column?.map(v=>v.group)??[],()=>aircraft?.hit());
         aircraft.impact=at=>run?.impact(at);

@@ -22,12 +22,25 @@ export const vault=mark(7,-6,"Tomé’s office safe");
 export const dinner=mark(-17,-19,"Aurélio’s table");
 export const tableArrival=mark(-18,-18.25,"Aurélio’s table");
 export const gen=mark(32,7.5,"East generator");
+export const yardCover=[
+  {x:-5.2,z:13.8,width:2.4,depth:.86,height:1.18},
+  {x:10,z:15.3,width:2.4,depth:.86,height:1.18},
+];
 export const owlFlag={x:ridge.x+31.1,y:deckY+parcelHeight(32,23)+14.6,z:ridge.z+25.1};
 
 export function makeRidgeSet() {
   const k=new VenueKit();
   const tile=0xb55440,iron=0x435b56;
   const updateWater=buildCourtyard(k);
+  // Precast planter bodies and cap pieces. Their top edges give a crouched player cover
+  // while leaving both the east wicket route and the police dismount path open.
+  for(const {x,z,width,depth,height} of yardCover){
+    k.elevation=parcelHeight(x,z);
+    k.box(0x827970,x,.07,z,width-.13,.19,depth-.12);
+    k.box(0xa39783,x,(height+.16)/2,z,width-.045,height-.16,depth-.045);
+    k.box(0xc2ac92,x,height-.045,z,width,.09,depth);
+    k.box(0x5b5845,x,height+.002,z,width-.24,.012,depth-.24,"paint");
+  }
   k.elevation=officeLanding;
   k.wall(0x87664e,5.6,.76,-4.3,1.74,.054,.82,"paint");
   for(const x of [4.84,6.36])for(const z of [-4.60,-4.0])
@@ -185,10 +198,12 @@ export function makeRidgeSet() {
     latch.rotation.y=latchOpen?Math.PI:-Math.PI/2;
   }
   openDoors(false,false,false,false);
-  function blocks(x:number,z:number,r:number){
+  function blocks(x:number,z:number,r:number,y?:number){
     if(set.blocks(x,z,r))return true;
     const lx=x-ridge.x,lz=z-ridge.z;
-    return (!states.front&&Math.abs(lx+29.5)<=4.5+r&&Math.abs(lz-28)<r+.08)
+    const planter=yardCover.some(p=>Math.abs(lx-p.x)<p.width/2+r&&Math.abs(lz-p.z)<p.depth/2+r&&
+      (y===undefined||y<=deckY+parcelHeight(p.x,p.z)+p.height));
+    return planter||(!states.front&&Math.abs(lx+29.5)<=4.5+r&&Math.abs(lz-28)<r+.08)
       ||(states.east ? Math.abs(lz-4)<r+.08&&Math.abs(lx-38)<=2+r : Math.abs(lx-36)<r+.08&&Math.abs(lz-6)<=2+r)
       ||(states.guest ? Math.abs(lx-12.95)<r+.08&&Math.abs(lz+12.63)<=1.05+r : Math.abs(lx-14)<=1.05+r&&Math.abs(lz+11.58)<r+.08)
       ||(states.latch ? Math.abs(lz-8)<r+.08&&Math.abs(lx-19)<=2+r : Math.abs(lx-21)<r+.08&&Math.abs(lz-10)<=2+r);

@@ -37,4 +37,7 @@ const travel={x:1.6,y:0,z:1};
 gate=true;
 assert.equal(nav.advance(travel,[to],.1,3.6),false,"a closed gate blocks an old route immediately");
 assert.deepEqual(travel,{x:1.6,y:0,z:1});
+const lowCover=crewNav({x:0,z:0},ground,(x,_z,r,y)=>Math.abs(x-2)<.4+r&&(y===undefined||y<1.18));
+assert.equal(lowCover.sees({x:1,y:1.3,z:1},{x:2.6,y:.82,z:1}),false,"crouch-height shot hits the planter");
+assert.equal(lowCover.sees({x:1,y:1.3,z:1},{x:2.6,y:1.25,z:1}),true,"standing shot clears the cap");
 console.log("crew nav check ok · wall detour, 0.5 m step, smoothing, disconnected goals, gate rebuild, path budget and stale-path collision");

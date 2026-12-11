@@ -40,6 +40,16 @@ export const drops: Drop[] = [
     thread: [],
   },
   {
+    id: 'raid-crew-readability', date: '2026-12-11', status: 'draft', order: 40, topic: 'Campaign',
+    title: 'Room to read the raid',
+    hook: 'Green marks the crew with Léo. Red marks an engaged Coruja.',
+    stack: ['Three.js', 'TypeScript'],
+    broke: ['In the live build, fighters appeared close to Léo, several opened fire together, and the nearby models could still be blurry.'],
+    how: ['Crews enter at least 25 metres away from roads, doors and covered exits. The opening gives Léo time to identify the sides, and the allied crew takes some of the fire. The entry and checkpoint logic passed locally. Chrome stopped at launch during the browser check.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'aurelio-ransom-or-vans', date: '2026-12-11', status: 'draft', order: 39, topic: 'Campaign',
     title: 'Pay Tomé or take Aurélio’s vans',
     hook: 'Reading the blue ledger or raising R$ 100,000 opens the same choice.',

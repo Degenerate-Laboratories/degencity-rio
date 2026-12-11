@@ -163,7 +163,7 @@ Pass 1 of the Tabajaras walk (docs/HANDOFF-TABAJARAS.md) found that the survey h
 
 ## 5. Cast
 
-**The crew: Os Marimbondos ("the wasps"), the Copacabana face of the Tabajaras.** The crew mark is a small black wasp tattoo on the back of the right hand. In a fight every member ties a white cloth round the left upper arm, which reads clearly against the Corujas' yellow. Red, green and yellow are not used for crew marks because real factions use them. The Corujas stay the only enemy crew; no second rival gang is added.
+**The crew: Os Marimbondos ("the wasps"), the Copacabana face of the Tabajaras.** The crew mark is a small black wasp tattoo on the back of the right hand. In the raid HUD and on combat armbands, the Marimbondos use green and the Corujas use red. The crew’s story mark remains the wasp. The Corujas stay the only enemy crew; no second rival gang is added.
 
 **Base: the Tabajaras compound** (§3): the boca, the quadra and the wings, with Casa do Neblina at the top. It is on the playable map.
 
@@ -443,11 +443,11 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
 - **Where.** From Hospital do Leme along the Leme streets, then up the Babilônia road to the front gate of Alto da Coruja on Rua Mário de Carvalho (1048, 5026). The route uses the regional road graph and stops on the road before the gate wall.
 - **Play.** `raidRun` (raid-run.ts) with the gun platform on Léo's pickup instead of the helicopter.
   - Gun: `raid-helicopter.ts` spin-up and heat, `ctx.mountedRound`. Pickup art: `raidPickup()`, raid-art.ts:206.
-  - Biel drives the pickup.
+  - Biel drives the pickup. Roadside crews stage 25 m or more away and reveal behind cover or outside Léo’s view. The first contact begins at 110 m along the route. Two rifles and one launcher can work at once during the first minute.
   - **Corujas fire RPGs from the lajes at Neblina's lead pickup.** Parked cars blow up, and Coruja bikes come up the flanks.
 - **No civilian failure.** For this run, drop `runTuning.residents` and skip `fail("residents")` (raid-run.ts:149-156).
 - **Fail and recovery.**
-  - Fails: the lead pickup's armour runs out (the `rocket: 7` hits rule), or Léo dies.
+  - Fails: the lead pickup's armour runs out (6 armour points per direct rocket hit), or Léo dies.
   - Armour loss holds on the burning lead pickup before restarting at the foot or halfway. The checkpoint gives Léo a few seconds to reorient the gun. Radio lines already played stay heard.
   - The column stops below the last launcher. Clearing it opens the final approach. The crew and vehicles stay at the gate, and Léo dismounts with a carbine.
 - **Radio arc.**
@@ -457,8 +457,8 @@ Straight after the bucket. Sorriso, the rat who brought the undercover cop in, h
 
 ### G9 · Alto da Coruja: the compound, the kennel and the bedroom · Size S, or M with allies who shoot
 - Reuse the rival assault: the compound (compound.ts, coruja-crew.ts, rival-assault.ts), Farofa at the kennel, and the bedroom standoff (standoff.ts:190-245).
-- The convoy stays on the road. Two Marimbondos wear white armbands and enter through the wicket, taking separate positions as Léo advances. Tiziu joins them if Léo earned his help at the bucket.
-- The gang fight fields 20 Corujas with up to eight active at once. Nine residents in street clothes take cover. Five residents killed by Léo return him to the convoy’s arrival.
+- The convoy stays on the road. Two Marimbondos wear green armbands and enter through the wicket, taking separate positions as Léo advances. Tiziu joins them if Léo earned his help at the bucket.
+- The gang fight fields 20 Corujas with up to eight active at once. Arrivals are at least 25 m away, behind cover or out of view. There are six seconds before incoming fire, one shooter slot in the first minute and two thereafter. Nine residents in street clothes take cover. Five residents killed by Léo return him to the convoy’s arrival.
 - Keep the canon bedroom beat: Luana says "I opened the door", then the choice *Let Tomé live* or *Raise the gun*.
 
 ## 7. Dialogue
@@ -687,35 +687,19 @@ The gang version adds two recorded lines to the shared bedroom standoff.
 
 ## 8. The legitimate route: Aurélio, honest work
 
-**Recommendation: the Aurélio route ends by paying the ransom (Fetch), with no assault on Tomé.**
-- Aurélio's own paid jobs come first.
-- Then he vouches Léo into Duda's four R$ 25,000 runs.
-- If every job was on time and Léo is still short on Day 2 evening, Aurélio fronts the rest.
-- Léo pays at the gate. Farofa comes home and Luana stays, as in the canon Fetch ending.
-- The war material (vans, allies, climb, table films) moves to the gang route.
-- Aurélio's current look, the soft boteco owner the owner rejected for a gang boss, fits a legit employer, so he needs no remodel.
+**Owner direction, 2026-12-11.** The blue ledger and the R$ 100,000 milestone both offer **Pay Tomé the R$ 100,000** and **Take the vans and go in**. If Léo needs more cash he can work for Duda. Paying at the gate leads to Fetch. Starting the raid at Bete’s keeps the cash and takes Aurélio’s own crew up Babilônia to the east wicket. The choice stays open until Léo starts the raid or pays. Losing Aurélio in the rescue closes his raid and leaves the ransom available. [Playable route](CAMPAIGN-GAMEPLAN.md#53-route-2-the-other-favela-the-chair)
 
-**Alternative:** keep the route's own climb against Tomé after the money is in hand. This is not recommended. It turns "earn it" back into a war and makes the route the same as the gang route.
+### Playable sequence
 
-### What changes, step by step
+| Step | Play |
+|---|---|
+| Paid errands | Carry Luz’s lunches, test Sabiá’s radio and check Bete’s raffle proof. |
+| Rescue and ledger | Save Aurélio at Túnel Velho and read C8 at the bar. |
+| Ransom | Work for Duda if short, book the meeting and pay at Tomé’s bell. |
+| Vans | Arm up on the R$ 25,000 bar tab. **Start the raid** sends the vans out before the Day 2 deadline. |
+| Assault | Follow Aurélio’s crew around Babilônia to the east wicket. Free Farofa and clear the yard to reach Tomé. |
 
-| Step (`steps.rival` today) | Defined in | Legit route |
-|---|---|---|
-| 0 sit-down | rival.ts:135-137, rival-scenes.ts:50-58 | **Re-voice.** He offers work, not his people. Drop the war lines (brief #2-4) and drop `c.arm()`. |
-| 1-4 errands: Luz, Sabiá, the ride back, Bete | rival.ts:138-168, copa-workplaces.ts:10-11 | **Keep the mechanics and places; re-voice as priced jobs.** Raise the pay to about R$ 10,000 in total, then hand off to Duda. |
-| 5-7 tunnel ambush, rescue, ledger | rival.ts:169-188, rival-ambush.ts, rival-scenes.ts:59-87 | **Keep** as the route's one fight: Aurélio's SUV is boxed in at Túnel Velho. Clue C8 stays. Re-voice brief lines #5-9 and #19. |
-| 8 vans and bar-tab shop | rival.ts:90-130, rival-places.ts:4-10 | **Cut from Aurélio.** The gang route uses the hospital-kerb button instead. |
-| Optional: kilos for a sixth ally | rival.ts:232-236 | **Cut.** |
-| 9 climb, assault, kennel, yard | rival-climb.ts, rival-assault.ts, compound.ts | **Move to the gang route** (G8 and G9). |
-| 10 standoff and table films | standoff.ts, rival-epilogue.ts, timeline.json | **Move to the gang route**, recast (§9). |
-| Lead label, `rivalLead`, Léo's pick line | play.ts:36, rival-places.ts:30, play.ts:222 | Re-word (§1). |
-| Nando's Aurélio lines | dialogue.ts:6, opening-ride.ts:88-91 | Re-voice. Drop "carried my avó's shopping". |
-| Aurélio's phone replies, closing call | contacts.ts:84-85, rival.ts:42-52 | Re-voice. |
-| armoryLine, climb line, resident bark | rival.ts:27, rival.ts:125, rival-climb.ts | Cut from Aurélio. |
-
-Voice-index rule: add each new line to `src/campaign/voice-index.json` by hand. A full `tools/voice/campaign.py` run rewrites the whole index. PT-BR subtitles go in `src/content/subtitles-pt-BR.json`, keyed by the English line.
-
-### Sample replacement lines
+### Earlier dialogue proposal
 | Replaces | Speaker | PT-BR | EN |
 |---|---|---|---|
 | step 0 | Aurélio [at the bar door] | Arma aqui dentro não. Deixa com o Valmir, pega na saída. | No guns in here. Leave it with Valmir, get it on the way out. |
@@ -759,7 +743,7 @@ Endings follow the existing rules: real places, talking heads in the engine, act
 
 ## 10. Open decisions for the owner
 
-S6 ships the five-resident on-foot rule and the two cuts described above. Owner review remains open for those cuts, the §8 consolidation of Aurélio’s work into the ransom lead, and the remaining proposals below.
+S6 ships the five-resident on-foot rule and the two cuts described above. Owner review remains open for those cuts and the remaining proposals below.
 
 | # | Decision | Recommended default |
 |---|---|---|
@@ -775,7 +759,7 @@ S6 ships the five-resident on-foot rule and the two cuts described above. Owner 
 | 10 | **Knockout time.** | Wake at the later of batismo + 6 h and Day 2 14:00, with at least one hour left before 22:00. No ally adds 1 h. |
 | 11 | **Civilian failure.** | None in the G8 convoy, as you asked. The on-foot compound keeps its existing five-resident rule unless you want that off too. |
 | 12 | **Endings.** | Recast the long table and chair films with Neblina and Tiziu and rewrite every line ("Dia cinco" / "A cadeira"). |
-| 13 | **How the legit route ends.** | Fetch: pay the ransom. Aurélio fronts the shortfall only if every job was on time. |
+| 13 | **How the legit route ends.** | Owner decision, 2026-12-11. Offer the ransom and Aurélio’s raid. |
 | 14 | **Models.** | Six Meshy figures with face rigs (about 240 credits), plus a face rig for Nando. Kauã, Fabinho and Peixe stay on placeholder skins for now. |
 | 15 | **The club.** | Re-dress Boate Vênus as Pluma Dourada: remove the poles and gate it behind its own non-adult flag. Rename the `stripper-*` ids before any jam build. |
 | 16 | **Name checks.** | Check Neblina, Os Marimbondos, Sorriso, Pluma Dourada, Tem de Tudo da Lurdinha, Bar do Jurandir and Barraca da Neide against real Rio factions, nicknames and venues before recording, and against real bars in Copacabana and on the Tabajaras in particular. The repo has no collisions. |

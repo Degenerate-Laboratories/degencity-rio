@@ -67,7 +67,7 @@ export const nearCastDistance=12;
 const nearCastSquared=nearCastDistance**2;
 export const castAttempts=3;
 const paradeExtra=(person:CastPerson)=>person.kind==="campaign"&&!person.forced&&person.id.startsWith("protester-");
-export const needsCloseMissionRig=(person:CastPerson)=>
+export const needsCloseMissionRig=(person:CastPerson)=>person.raidDetail||
   liveMissionCast.has(person.kind)&&!paradeExtra(person)||person.kind==="coruja"&&person.forced;
 export function retryCast(person:CastPerson){
   person.failedLoads=0;
@@ -126,6 +126,9 @@ export class CastPerson {
   /** Armed figures (officer, coruja) leave their gun on the ground when they go down, unless this is set. */
   noDrop=false;
   damageable=true;
+  raidDetail=false;
+  raidArt?:T.Group;
+  raidSide?:"ally"|"enemy";
   /** A world heading (atan2 x, z) a body with no ragdoll falls toward when it goes down; left out, it falls back. */
   fallToward?:number;
   fall=0;
@@ -183,6 +186,7 @@ export async function createCastRenderer(scene:T.Scene){
         distance.set(person,d);
         const story=person.kind==="story"||person.kind==="story passenger";
         const framed=cinematic&&campaignShotCast.has(person.kind)&&d<65**2&&view.intersectsSphere(body.set(p.copy(person.position).addScaledVector(axisY,.85),1.5));
+        if(person.raidDetail&&d<58**2)stagedCast.push({person,priority:1});
         if(!person.hideBody&&(story||framed||needsCloseMissionRig(person)&&d<=nearCastSquared))stagedCast.push({person,priority:framed?0:1});
         // Close bodies keep their rigs independently of the distance budget.
         if(d>nearCastSquared&&d<castDetail.range**2&&!person.hideBody)nearby.push({person,d:person.ped?.mood?d*.25:d});
@@ -222,6 +226,9 @@ export async function createCastRenderer(scene:T.Scene){
           person.pending?.abort();person.actor?.dispose();person.actor=undefined;
         }
         const actor=person.actor;
+        const detailedOnly=person.raidDetail&&(distance.get(person)??Infinity)<45**2;
+        if(detailedOnly&&!actor)person.visible=false;
+        if(person.raidArt)person.raidArt.visible=person.visible;
         if(actor)actor.root.visible=person.visible && !person.hideBody;
         if(!person.visible)continue;
         person.flinch-=dt;person.guard-=dt;
@@ -240,7 +247,7 @@ export async function createCastRenderer(scene:T.Scene){
           actor.root.updateWorldMatrix(true,true);
           person.perform?.(actor,dt);
           actor.place(person.health>0 && !person.ragdoll);
-        } else if(!cinematic && !close && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
+        } else if((!cinematic||person.raidDetail) && !close && !person.hideBody && view.intersectsSphere(body.set(p.copy(person.position).setY(p.y+.9),ground.has(pose)||person.health<=0?2.1:1.2))){
           const clip=pose==="seat"||pose==="sit"?"seat":pose==="jog"||pose==="walk"?pose:"idle";
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}
           // ponytail: one down at a distance is its standing figure laid face down; a prone LOD frame if this reads badly.

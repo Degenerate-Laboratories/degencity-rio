@@ -121,7 +121,9 @@ try{
   await page.waitForFunction(()=>window.__campaign?.ctx.state.steps.raidWaves===1);
   await page.reload();await play();
   await page.waitForFunction(()=>window.__campaign?.ctx.raidTargets&&document.querySelector(".raid-sight")?.dataset.state==="live");
-  assert.equal(await page.evaluate(()=>[...window.__guards].filter(g=>g.post.hunt&&g.p.health>0).length),4);
+  await page.waitForFunction(()=>[...window.__guards].filter(g=>g.post.hunt&&g.p.health>0).length===4);
+  const relief=await page.evaluate(()=>[...window.__guards].filter(g=>g.post.hunt&&g.p.root.visible).map(g=>g.p.root.userData.raidEntryDistance));
+  assert.ok(relief.every(d=>d>=25),"resumed relief enters at least 25 m away");
   await shot("resumed");assert.deepEqual(errors,[]);
   if(fallback)assert.ok(blockedModels>0,"exercised the procedural door-gun fallback");
   console.log([...channels].filter(Boolean).join("\n"));

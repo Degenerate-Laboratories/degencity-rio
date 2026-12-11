@@ -11,8 +11,10 @@ const result=await build({
     resolveId(id){if(id==="virtual:climb-logic")return "\0"+id;},
     load(id){
       if(id==="\0virtual:climb-logic")return `
-        export {roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery,seedRivalRecovery} from "/src/campaign/rival-climb.ts";
+        export {climbTuning,roadLine,rivalMap,residentDown,climbBlastDamage,saveRivalRecovery,seedRivalRecovery} from "/src/campaign/rival-climb.ts";
         export {prepareGangFinale,G9} from "/src/campaign/gang-finale.ts";
+        export {raidEntryClear,raidPacing} from "/src/campaign/raid-combat.ts";
+        export {assaultTuning} from "/src/campaign/coruja-crew.ts";
         export {readCampaign,freshCampaign} from "/src/campaign/save.ts";
       `;
     },
@@ -102,3 +104,17 @@ assert.equal(gangCopy.rivalRecovery.last.campaign.steps.rivalCorujas,48);
 assert.equal(gangCopy.notes["Aurélio’s Copa errands"],undefined);
 state.track="police";state.steps.rivalResidents=0;residentDown(ctx,at);assert.equal(state.steps.rivalResidents,0);
 console.log(`rival climb logic ok · ${top.toFixed(1)} m road · ${(path.length-top).toFixed(1)} m lane · ${sites.length} sites · climb and compound recovery · five-resident limit`);
+
+const eye={x:0,y:1.55,z:0},feet={x:0,y:0,z:28};
+const clear={ground:()=>0,raidInView:()=>true,streetBlocked:()=>false};
+assert.equal(logic.raidPacing.distance,25);
+assert.equal(logic.raidEntryClear(clear,eye,feet),false,"distant but visible");
+assert.equal(logic.raidEntryClear({...clear,raidInView:()=>false},eye,feet),true);
+assert.equal(logic.raidEntryClear({...clear,raidInView:()=>false},eye,{...feet,z:24}),false,"close even out of view");
+assert.equal(logic.raidEntryClear({...clear,streetBlocked:(_x,z)=>z>=9&&z<=13},eye,feet),true,"wall between player and entry");
+assert.equal(logic.raidEntryClear(clear,eye,feet,()=>true),true,"compound collision can supply cover");
+assert.equal(logic.climbTuning.residents,5);
+assert.equal(logic.climbTuning.openingAim,1);
+assert.equal(logic.assaultTuning({track:"gang"}).openingAim,1);
+assert.equal(logic.assaultTuning({track:"rival"}).alive,12);
+console.log("raid entry logic ok · 25 m, view and cover checks · opening shooter caps");

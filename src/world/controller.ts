@@ -384,6 +384,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       boat=next;boatAzimuth=0;boatElevation=.29;driving=crouched=false;keys.clear();accumulator=0;sync(0);
     },
     get footHeight(){return footLevel();},
+    get crouched(){return crouched;},
     magnify(value: number) {
       if (value === magnification) return;
       magnification = value;

@@ -1,3 +1,4 @@
+import {aurelioSkins,raidEntryClear,raidEye,raidFighter,raidOpening,raidPacing,revealRaidCast} from "./raid-combat";
 // Aurélio's assault. All distances and damage below belong to the fictional campaign.
 import * as T from "three/webgpu";
 import {CastPerson,civilianId} from "../client/cast-person";
@@ -14,12 +15,12 @@ import type {CampaignContext,CampaignState,MissionAction,Point3,WeaponKit} from 
 
 export const climbTuning={
   gap:23,corner:.5,cornerBuffer:7,guideGap:14,reachMark:4,
-  ahead:55,behind:27,streamRange:64,cast:40,allies:5,allySpeed:3.4,bodyRadius:.32,
+  ahead:62,behind:34,streamRange:64,cast:40,allies:5,allySpeed:3.4,bodyRadius:.32,
   roadCrew:4,laneCrew:3,smallCrewEvery:3,launcherEvery:2,residentsPerSite:4,extraResidentEvery:8,
   engage:39,panicRange:31,panicFor:8,panicMemory:7,shelterRange:10,fleeSpeed:3.6,walkSpeed:1.05,guardSpeed:2.65,stuck:2.2,
-  aimSlots:3,aimHold:2,sightTick:.16,windup:.62,firePose:.20,duck:.55,rifleCycle:2.7,rifleDamage:12,
-  rocketWindup:1.9,rocketSpeed:36,rocketGap:5,trailTick:.04,blastRadius:7,blastDamage:135,blastKill:4.5,
-  carRounds:16,carFuse:1.8,chainFuse:.42,chainRange:7.5,burn:28,doubleCarEvery:4,barricadeEvery:3,
+  aimSlots:3,openingAim:1,aimHold:2.5,sightTick:.16,windup:1,firePose:.20,duck:.85,rifleCycle:3.3,rifleDamage:9,
+  rocketWindup:2.3,rocketSpeed:36,rocketGap:8,trailTick:.04,blastRadius:7,blastDamage:135,blastKill:4.5,
+  carRounds:16,carFuse:1.8,chainFuse:.42,chainRange:7.5,burn:28,doubleCarEvery:4,barricadeEvery:2,
   shellSpeed:5.8,shellGravity:15,carBlastScale:1.45,
   residents:5,tab:25000,
 };
@@ -30,7 +31,6 @@ type Mark=Spot&{yaw:number;name:string};
 type Model={root:T.Group;dispose():void};
 type CarKind="hatch"|"sedan"|"van";
 const skins=["coruja-rider","coruja-young","coruja-big","coruja-lieutenant"];
-const allySkins=["aurelio","crew-motoboy","crew-boteco","crew-flanelinha","sabia","luz"];
 const paints=[0xb8433a,0x3f6a8f,0xd8d2c4,0x2f3b34,0xd9a441,0x6d6f73,0x8a2f52];
 const kinds:CarKind[]=["hatch","sedan","van"];
 const dist=(a:Spot,b:Spot)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -156,7 +156,7 @@ export const climbBlastDamage=(metres:number)=>t.blastDamage*Math.max(0,1-metres
 type Site={m:number;i:number;slots:Slot[];props:Prop[];built:boolean};
 type Slot={key:string;seed:number;home:Coord;kind:"rifle"|"launcher"|"resident";actor?:Actor;rest?:Coord;out?:boolean};
 type Actor={p:CastPerson;c:Coord;goal?:Coord;stuck:number;wait:number;panic:number;seen:boolean;
-  phase:"hide"|"move"|"aim"|"fire";sight:boolean;sightAt:number;heldUntil:number;art?:T.Object3D;tube?:Model;rig?:CastPerson["actor"];health:number;turns:number};
+  phase:"hide"|"move"|"aim"|"fire";sight:boolean;sightAt:number;heldUntil:number;marker?:T.Mesh;art?:T.Object3D;tube?:Model;rig?:CastPerson["actor"];health:number;turns:number};
 type Prop={art:Model;size:{width:number;height:number;length:number};x:number;y:number;z:number;yaw:number;
   key?:string;kind?:CarKind;rounds:number;fuse:number;mine:boolean;wreck?:Model;lift:number;vy:number};
 type Rocket={model:Model;p:T.Vector3;end:T.Vector3;dir:T.Vector3;trail:number};
@@ -175,6 +175,7 @@ export function rivalClimb(c:CampaignContext){
   const line:CastPerson[]=[],rockets:Rocket[]=[];
   const sx=new T.Vector3(),tx=new T.Vector3();
   let fx:ReturnType<typeof raidEffects>|undefined,clock=0,sightAt=0,rocketAt=0,combat=-Infinity,launcher:Actor|undefined;
+  let opening:ReturnType<typeof raidOpening>|undefined,nextArrival=0;
   let launched=0,blasts=0,obstacles:Prop[]=[],lastPosition=stops[steps.rivalClimbStop??0];
   const active=()=>rivalMission(c.state)&&c.state.flags.rivalClimbing&&c.state===s;
   const queued=()=>steps.rivalRetry||steps.rivalResidents>=t.residents;
@@ -214,13 +215,14 @@ export function rivalClimb(c:CampaignContext){
     const a:Actor={p,c:home,stuck:0,wait:jitter(seed)*1.8,panic:0,seen:false,phase:"hide",sight:false,sightAt:clock+jitter(seed)*t.sightTick,
       heldUntil:0,health:steps[slot.key]??100,turns:0};
     slot.actor=a;
-    p.health=a.health;
+    p.health=a.health;p.root.visible=false;p.raidDetail=true;p.preload=true;
     const at=spot(home);p.root.position.set(at.x,c.ground(at.x,at.z),at.z);p.root.rotation.y=at.yaw;
     p.pose=r?seed%3===0?"sit":"idle":"duck";
     if(!r){
-      if(kind==="launcher"){a.tube=raidLauncher();p.root.add(a.tube.root);}
+      a.marker=raidFighter(p,"enemy");
+      if(kind==="launcher"){a.tube=raidLauncher();p.raidArt!.add(a.tube.root);}
       else{
-        a.art=createWeaponArt("carbine");a.art.position.set(-.16,1.1,.2);a.art.rotation.y=Math.PI;p.root.add(a.art);
+        a.art=createWeaponArt("carbine");a.art.position.set(-.16,1.1,.2);a.art.rotation.y=Math.PI;p.raidArt!.add(a.art);
       }
     }
   }
@@ -290,7 +292,7 @@ export function rivalClimb(c:CampaignContext){
     }
   }
   const muzzle=(a:Actor,y=1.43)=>({x:a.p.root.position.x,y:a.p.root.position.y+y,z:a.p.root.position.z});
-  const playerAim=()=>point(c.player,1.38);
+  const playerAim=()=>point(c.player,c.raidTargetHeight?.()??1.25);
   function shelter(a:Actor,away:number){
     const at=a.p.root.position;
     for(const p of obstacles){
@@ -327,7 +329,7 @@ export function rivalClimb(c:CampaignContext){
   function blast(at:Point3,mine:boolean,size=1){
     fx??=raidEffects(c.scene);fx.explode(at,size,c.ground(at.x,at.z));c.blastFx?.(at,true);blasts++;combat=clock;
     for(const site of sites)for(const slot of site.slots){
-      const a=slot.actor;if(!a||a.p.health<=0)continue;
+      const a=slot.actor;if(!a||a.p.health<=0||!a.p.root.visible)continue;
       const p=a.p.root.position,d=Math.hypot(p.x-at.x,p.y+.7-at.y,p.z-at.z);
       if(slot.kind==="resident"&&d<t.panicRange){a.panic=clock+t.panicFor;a.goal=undefined;a.wait=0;}
       if(d>=t.blastKill)continue;
@@ -372,14 +374,20 @@ export function rivalClimb(c:CampaignContext){
   function gunman(slot:Slot,a:Actor,dt:number,player:Point3,m:number){
     const p=a.p,at=p.root.position,rocket=slot.kind==="launcher";
     if(a.rig!==p.actor){
-      if(a.art){if(p.actor)p.actor.hold(a.art);else p.root.add(a.art);}
+      if(a.art){if(p.actor)p.actor.hold(a.art);else p.raidArt!.add(a.art);}
       a.rig=p.actor;
     }
     if(p.flinch>0){if(launcher===a)launcher=undefined;a.phase="hide";a.wait=t.duck;p.pose="duck";p.gesture=undefined;return;}
+    a.marker!.visible=a.seen||a.sight;
     if(!a.seen&&a.sight){a.seen=true;c.shout?.(at,"taunt");}
     if(!a.seen)return;
+    const from=muzzle(a),decoy=!rocket&&line.find(ally=>{
+      const target=ally.root.position;
+      return (a.turns+slot.seed)%3!==0&&ally.visible&&dist(at,target)<24&&!lineBlock(from,{x:target.x,y:target.y+1.25,z:target.z});
+    });
+    const mark=decoy?{...decoy.root.position,y:decoy.root.position.y+1.25}:player;
     const aim=(pose:CastPerson["pose"],gesture:string)=>{
-      p.root.rotation.y=Math.atan2(player.x-at.x,player.z-at.z);p.pose=pose;p.gesture=gesture;
+      p.root.rotation.y=Math.atan2(mark.x-at.x,mark.z-at.z);p.pose=pose;p.gesture=gesture;
     };
     a.wait-=dt;
     if(a.phase==="fire"){
@@ -399,10 +407,10 @@ export function rivalClimb(c:CampaignContext){
       combat=clock;
       if(rocket){launch(a);launcher=undefined;}
       else{
-        const from=muzzle(a),trueAim=a.heldUntil>clock&&!lineBlock(from,player);
+        const trueAim=!decoy&&a.heldUntil>clock&&!lineBlock(from,player);
         const dx=player.x-from.x,dz=player.z-from.z,spread=(jitter(a.turns+slot.seed)<.5?-3:3)/(Math.hypot(dx,dz)||1);
         const wide={x:player.x+dz*spread,y:player.y-.55,z:player.z-dx*spread};
-        const to=trueAim?player:wide;
+        const to=decoy?mark:trueAim?player:wide;
         c.incoming?.(from,trueAim?to:lineBlock(from,to)??to);
         if(trueAim)c.hurt?.(t.rifleDamage);
       }
@@ -417,9 +425,10 @@ export function rivalClimb(c:CampaignContext){
       if(a.goal)return;
       a.wait=Math.max(a.wait,t.rifleCycle-t.windup-t.firePose-t.duck-1.1+jitter(slot.seed+a.turns)*.55);
     }
-    if(a.sight&&a.wait<=0&&(!rocket||clock>=rocketAt&&!launcher&&a.heldUntil>clock)){
+    if(a.sight&&a.wait<=0&&clock>=raidPacing.grace&&(rocket?clock>=rocketAt&&!launcher&&a.heldUntil>clock:a.heldUntil>clock)){
       a.phase="aim";a.wait=rocket?t.rocketWindup:t.windup;
-      if(rocket){launcher=a;a.heldUntil=Math.max(a.heldUntil,clock+t.rocketWindup+t.firePose);c.shout?.(at,"launcher");}
+      a.heldUntil=Math.max(a.heldUntil,clock+a.wait+t.firePose);
+      if(rocket){launcher=a;c.shout?.(at,"launcher");}
     }else if(!a.sight||push&&a.wait<=0){
       a.phase="move";chooseSpot(slot,a,push);
     }else aim("duck","cover");
@@ -450,9 +459,9 @@ export function rivalClimb(c:CampaignContext){
   function stageAlly(m:number,dt:number){
     const n=c.state.flags.rivalSix?t.allies+1:t.allies;
     if(line.length<n){
-      const p=new CastPerson(allySkins[line.length],"rival ally",c.scene,57+line.length);
+      const p=new CastPerson(aurelioSkins[line.length],"rival ally",c.scene,57+line.length);
       const at=spot(roadside(Math.max(0,m-2-line.length*1.25),line.length%2?1.8:-1.8,t.bodyRadius));
-      p.root.position.set(at.x,c.ground(at.x,at.z),at.z);line.push(p);
+      p.root.position.set(at.x,c.ground(at.x,at.z),at.z);raidFighter(p,"ally");line.push(p);
       return true;
     }
     for(let i=0;i<line.length;i++){
@@ -484,6 +493,8 @@ export function rivalClimb(c:CampaignContext){
   }
   function update(dt:number){
     if(!active()||queued())return;
+    opening??=raidOpening("Aurélio’s crew");
+    opening.update(dt);
     clock+=dt;fx??=raidEffects(c.scene);
     const m=lastPosition=progress(),player=playerAim();
     if(!active())return;
@@ -498,11 +509,32 @@ export function rivalClimb(c:CampaignContext){
     for(const site of near)for(const slot of site.slots)if(slot.actor&&!slots.includes(slot))despawn(slot);
     const prop=near.find(site=>!site.built);
     if(prop)buildProp(prop);
-    const missing=slots.find(slot=>!slot.actor&&near.some(site=>site.built&&site.slots.includes(slot)));
-    if(!stageAlly(m,dt)&&missing)spawn(missing);
+    const eyes=raidEye(c);
+    const safe=(at:Point3)=>raidEntryClear(c,eyes,at,()=>[.6,1.5,2.5].every(y=>!!lineBlock(eyes,{...at,y:at.y+y})));
+    if(!stageAlly(m,dt)){
+      const missing=slots.find(slot=>!slot.actor&&near.some(site=>site.built&&site.slots.includes(slot))&&
+        dist(spot(slot.rest??slot.home),eyes)>=raidPacing.distance);
+      if(missing)spawn(missing);
+      if(clock>=nextArrival)for(const slot of slots){
+        const a=slot.actor;
+        if(!a?.p.actor||a.p.root.visible)continue;
+        // A marked doorway can be watched. Test the other shoulder and the road
+        // around this site before waiting for the player to round the next bend.
+        const options=[a.c,...[-7,7].flatMap(dm=>[a.c.o,-a.c.o].map(o=>roadside(a.c.m+dm,o,t.bodyRadius)))];
+        const home=options.find(candidate=>{
+          const at=point(spot(candidate));
+          return !blocked(at)&&safe(at)&&!slots.some(other=>other.actor?.p.root.visible&&dist(other.actor.p.root.position,at)<1.3);
+        });
+        if(!home)continue;
+        const at=spot(home);a.c=home;
+        a.p.root.position.set(at.x,c.ground(at.x,at.z),at.z);a.p.root.rotation.y=at.yaw;
+        revealRaidCast(a.p,eyes);nextArrival=clock+raidPacing.arrivalGap;
+        break;
+      }
+    }
     for(const slot of slots){
       const a=slot.actor;
-      if(!a||slot.kind==="resident"||a.p.health<=0||a.sightAt>clock)continue;
+      if(!a||!a.p.root.visible||slot.kind==="resident"||a.p.health<=0||a.sightAt>clock)continue;
       const at=muzzle(a);
       a.sight=dist(at,player)<t.engage&&!lineBlock(at,player);a.sightAt+=t.sightTick;
     }
@@ -512,22 +544,22 @@ export function rivalClimb(c:CampaignContext){
       const visible:Actor[]=[];
       for(const slot of slots){
         const a=slot.actor;
-        if(!a||!a.sight||a.p.health<=0||a.heldUntil>clock)continue;
+        if(!a||!a.p.root.visible||!a.sight||a.p.health<=0||a.heldUntil>clock)continue;
         if(slot.kind==="rifle"||slot.kind==="launcher"&&!launcher&&clock>=rocketAt)visible.push(a);
       }
       const held=slots.filter(slot=>slot.actor&&slot.actor.p.health>0&&slot.actor.heldUntil>clock).length;
       visible.sort((a,b)=>dist(a.p.root.position,player)-dist(b.p.root.position,player))
-        .slice(0,t.aimSlots-held).forEach(a=>a.heldUntil=clock+t.aimHold);
+        .slice(0,Math.max(0,(clock<raidPacing.opening?t.openingAim:t.aimSlots)-held)).forEach(a=>a.heldUntil=clock+t.aimHold);
     }
     for(const slot of slots){
       if(queued())return;
-      const a=slot.actor;if(!a)continue;
+      const a=slot.actor;if(!a||!a.p.root.visible)continue;
       const p=a.p;
       if(p.health!==a.health){
         if(slot.kind==="resident"){a.panic=clock+t.panicFor;if(p.health>0)c.shout?.(p.root.position,"hit");}
         a.health=steps[slot.key]=p.health;dirty();
       }
-      if(p.health<=0){p.pose="ko";p.gesture=undefined;if(a.tube)a.tube.root.visible=false;if(a.art)a.art.visible=false;continue;}
+      if(p.health<=0){if(a.marker)a.marker.visible=false;p.pose="ko";p.gesture=undefined;if(a.tube)a.tube.root.visible=false;if(a.art)a.art.visible=false;continue;}
       if(slot.kind==="resident")resident(slot,a,dt,m);else gunman(slot,a,dt,player,m);
     }
     if(queued())return;
@@ -563,7 +595,7 @@ export function rivalClimb(c:CampaignContext){
     const at=marks[mark];c.travel(at,at.yaw);advance(mark);return true;
   }
   return {update,objective,assist,blocks,round,castHit,fired(){combat=clock;},playerBlast(at:Point3){if(!queued())blast(at,true);},
-    dispose(){
+    dispose(){opening?.dispose();
       for(const site of sites)clearSite(site);
       for(const p of line)p.dispose();
       for(const r of rockets){r.model.root.removeFromParent();r.model.dispose();}

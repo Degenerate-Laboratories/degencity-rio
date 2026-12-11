@@ -166,11 +166,13 @@ try{
       run.impact({...ctx.player,y:ctx.ground(ctx.player.x,ctx.player.z),bystanders:20});
       const afterResidents=ctx.state.steps.raidResidents??0;
       run.testRocket();
-      return {before,after:ctx.state.steps.raidTank,afterResidents,failing:run.failing};
+      return {before,after:ctx.state.steps.raidTank,afterResidents,failing:run.failing,damage:run.rocketDamage};
     });
     assert.equal(impact.afterResidents,0,"resident hits do not affect convoy success");
     assert.equal(impact.failing,false);
-    assert.equal(impact.after,impact.before-7,"an RPG takes seven armour points");
+    assert.equal(impact.damage,6);
+    assert.equal(impact.after,impact.before-impact.damage,"one rocket removes six armour points");
+    await page.waitForFunction(()=>document.querySelector(".raid-factions:not([hidden])")?.textContent.includes("Marimbondos"));
     await shot("g8-rpg-hit");
     await page.waitForTimeout(10000);
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.minutes),stopped,"raid clock frozen");
@@ -184,7 +186,7 @@ try{
     });
     const halfway=await page.evaluate(()=>{
       const c=window.__campaign,{ctx}=c;
-      ctx.state.steps.raidTank=7;window.__raidRun.testRocket();
+      ctx.state.steps.raidTank=window.__raidRun.rocketDamage;window.__raidRun.testRocket();
       return {from:ctx.state.steps.raidRunFrom,armour:ctx.state.steps.raidTank,failing:c.gangInspect().convoy.failing};
     });
     assert.equal(halfway.armour,0);assert.equal(halfway.failing,true);
@@ -254,6 +256,12 @@ try{
       const allyCount=window.__campaign.ctx.state.flags.gangAlly?3:2;
       return ridge&&[...window.__castPeople].filter(p=>p.kind==="gang ally"&&p.root.position.x<ridge.x+35.6).length===allyCount;
     },undefined,{timeout:25000});
+    const crew=await page.evaluate(()=>[...window.__castPeople].filter(p=>p.kind==="gang ally").map(p=>({side:p.raidSide,damageable:p.damageable})));
+    assert.ok(crew.length>=2&&crew.every(p=>p.side==="ally"&&!p.damageable),"green-marked gang allies are protected");
+    await page.waitForFunction(()=>{
+      const t=window.__rivalFight?.fight;
+      return t?.live.size>0&&[...t.live.keys()].every(g=>g.p.root.userData.raidEntryDistance>=25)&&t.aimLimit===1;
+    },null,{timeout:30000});
     await shot("g9-yard-allies");
     await advance("Lift the kennel latch");
     await page.waitForFunction(()=>window.__campaign.ctx.state.rivalRecovery?.last.campaign.flags.farofaFree);

@@ -1,7 +1,7 @@
 // The squad and the residents share the compound's half-metre walking surface.
 export type Spot={x:number;z:number};
 type Point=Spot&{y:number};
-type Blocked=(x:number,z:number,r:number)=>boolean;
+type Blocked=(x:number,z:number,r:number,y?:number)=>boolean;
 const cell=.5,step=.5,body=.3;
 const gap=(a:Spot,b:Spot)=>Math.hypot(a.x-b.x,a.z-b.z);
 
@@ -137,7 +137,7 @@ export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:B
     const r=gap(a,b),n=Math.ceil(r/.35);
     for(let i=1;i<n;i++){
       const f=i/n,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=a.y+(b.y-a.y)*f,h=ground(x,z);
-      if(y<h||y<h+3.3&&blocked(x,z,.04))return false;
+      if(y<h||y<h+3.3&&blocked(x,z,.04,y))return false;
     }
     return true;
   }

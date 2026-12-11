@@ -5,7 +5,7 @@ import type {WorldStage,EndingCutId as Ending} from "./ending-film";
 import type {Shout} from "../content/city-dialogue";
 export type {EndingCutId as Ending} from "./ending-film";
 export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
-export type RadioChannel = "POLICE" | "CORUJAS";
+export type RadioChannel = "POLICE" | "CORUJAS" | "MARIMBONDOS" | "AURÉLIO";
 export type Point3 = {x:number;y:number;z:number};
 export type Track = "police" | "rival" | "money" | "gang";
 export type ShotAsset = () => "ready" | "loading" | "failed";
@@ -48,6 +48,8 @@ export interface CampaignContext {
   helm?(boat?:{pose:import("../world/boat-motion").BoatPose;drive(input:import("../world/boat-motion").BoatInput,dt:number):void}):void;
   surfMeters?(spotted?:number,hull?:number):void;
   ground(x:number,z:number):number;
+  raidInView?(feet:Point3):boolean;
+  raidTargetHeight?():number;
   staticBox?(centre:{x:number;y:number;z:number},size:{x:number;y:number;z:number}): (()=>void)|undefined;
   cash():number;
   earn(amount:number):void;
@@ -106,7 +108,7 @@ export interface CampaignContext {
   /** Plays screenplay scenes `from` through `through` mid-campaign (the story bridge, main.ts), then calls done. */
   story?(from:string,through:string,done:()=>void,flags?:Record<string,string>):void;
   /** Says one screenplay line by id: its recorded clip and its subtitle. Returns its seconds, 0 when unknown. */
-  sayLine?(id:string,person?:import("../client/cast-person").CastPerson,channel?:"RADIO"):number;
+  sayLine?(id:string,person?:import("../client/cast-person").CastPerson,channel?:"RADIO"|"MARIMBONDOS"):number;
   queueStoryLine?(id:string,person:()=>import("../client/cast-person").CastPerson|undefined):void;
   /** The car Léo is in, or undefined on foot. */
   car?():{x:number;y:number;z:number;yaw:number;speed:number;model:string}|undefined;

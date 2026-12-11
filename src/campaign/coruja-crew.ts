@@ -3,17 +3,18 @@
 import * as T from "three/webgpu";
 import { CastPerson } from "../client/cast-person";
 import { createWeaponArt } from "../gyms/combat/weapon-art";
+import {raidFighter} from "./raid-combat";
 import {warRoute} from "./war-route";
 import type { CampaignContext, CampaignState, Place } from "./types";
 import type { CrewNav, Spot } from "./crew-nav";
 
 export const rivalTuning={
-  crew:70,alive:18,aim:3,rounds:95,
-  aimHold:2,windup:.55,shot:1.95,damage:8,accuracy:.85,accuracyWithSix:.8,
+  crew:70,alive:12,aim:3,openingAim:2,rounds:95,
+  aimHold:2.6,windup:1.05,shot:2.9,damage:7,accuracy:.68,accuracyWithSix:.6,
   near:35,range:32,perchRange:70,recycleRange:45,recycleAfter:4,
-  groupMin:2,groupMax:4,groupGap:3,urgentGap:1.25,urgentCount:4,
+  groupMin:2,groupMax:4,groupGap:4,urgentGap:2,urgentCount:4,
 };
-const gangTuning={...rivalTuning,crew:20,alive:8,aim:2,windup:.9,shot:2.6,damage:6,accuracy:.65,groupMax:3};
+const gangTuning={...rivalTuning,crew:20,alive:8,aim:2,openingAim:1,windup:1.15,shot:3.1,damage:6,accuracy:.60,groupMax:3};
 export const assaultTuning=(s:CampaignState)=>s.track==="gang"?gangTuning:rivalTuning;
 export const isRivalAssault=(s:CampaignState)=>warRoute(s)&&!!s.flags.rivalAssault;
 export const rivalLeft=(s:CampaignState)=>Math.min(
@@ -23,14 +24,14 @@ export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:n
 const exposed=new Set(["bell","cars","yard","hall"].map(n=>"ridge-"+n));
 export const airDefender=(post:GuardPost)=>!!post.hunt||exposed.has(post.key);
 const markerShape=new T.ConeGeometry(.36,.62,4).rotateZ(Math.PI);
-const markerInk=new T.MeshBasicMaterial({color:0xffcf71,toneMapped:false});
+const markerInk=new T.MeshBasicMaterial({color:0xff4d58,toneMapped:false});
 const standing=new Set<{p:CastPerson;post:GuardPost}>();
 if(import.meta.env.DEV)Object.assign(globalThis,{__guards:standing}); // read by scripts/combat-check.mjs
 export function raidOpponent(at:{x:number;z:number}) {
   let nearest:{p:CastPerson;post:GuardPost}|undefined;
   let distance=Infinity;
   for(const g of standing){
-    if(g.p.health<=0||!airDefender(g.post))continue;
+    if(g.p.health<=0||!g.p.visible||!airDefender(g.post))continue;
     const d=Math.hypot(g.p.root.position.x-at.x,g.p.root.position.z-at.z);
     if(d<distance){distance=d;nearest=g;}
   }
@@ -47,7 +48,9 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
   const p=new CastPerson(post.skin,"coruja",ctx.scene,post.x*.31);
   p.root.position.set(post.x,ctx.ground(post.x,post.z)+(post.height??0),post.z);
   p.root.rotation.y=post.yaw;p.gesture="rifleAim";
-  const marker=new T.Mesh(markerShape,markerInk);marker.name="raid-marker";marker.position.y=2.7;marker.visible=false;p.root.add(marker);
+  const raid=rival||!!ctx.state.flags.policeAssault||!!ctx.state.flags.convoyRiding;
+  const marker=raid?raidFighter(p,"enemy",2.7):new T.Mesh(markerShape,markerInk);
+  if(!raid){marker.name="raid-marker";marker.position.y=2.7;marker.visible=false;p.root.add(marker);}
   const max=post.boss?600:100;
   p.health=rival?max:Math.max(0,Math.min(max,ctx.state.steps[post.key]??max));
   if(!p.health)p.pose="ko";
@@ -62,7 +65,11 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
   let path:Spot[]|undefined,waypoint:Spot|undefined,end:Spot|undefined,target:Spot|undefined;
   let stalled=0,stalls=0,shots=0,hits=0,relocations=0,remaining=Infinity,version=-1,retry=0,retried=0,canFire=false,windup=0;
   function pursue(dt:number,alert:boolean,hit:boolean) {
-    const at=p.root.position,to={x:ctx.player.x,y:ctx.ground(ctx.player.x,ctx.player.z)+1.25,z:ctx.player.z};
+    const at=p.root.position,player={x:ctx.player.x,y:ctx.ground(ctx.player.x,ctx.player.z)+(ctx.raidTargetHeight?.()??1.25),z:ctx.player.z};
+    const muzzle={x:at.x,y:at.y+1.37,z:at.z};
+    const ally=guard.decoys.find(a=>a.visible&&a.health>0&&Math.hypot(at.x-a.root.position.x,at.z-a.root.position.z)<26&&
+      nav!.sees(muzzle,{...a.root.position,y:a.root.position.y+1.25}));
+    const to=ally&&(shots+Math.abs(Math.round(post.x)))%3!==0?{...ally.root.position,y:ally.root.position.y+1.25}:player;
     const r=Math.hypot(at.x-to.x,at.z-to.z),range=mobile?rivalTuning.range:rivalTuning.perchRange;
     canFire=r>=2&&r<range&&(!mobile||nav!.free(p,at))&&nav!.sees({x:at.x,y:at.y+1.37,z:at.z},to);
     if(nav!.version!==version){
@@ -76,14 +83,16 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
     if(recoil>0){recoil-=dt;return true;}
     if(canFire){
       path=undefined;target=undefined;remaining=Infinity;stalled=retried=0;nav!.claim(p,at);
-      p.root.rotation.y=Math.atan2(to.x-at.x,to.z-at.z);p.pose="aim";p.gesture="rifleAim";windup+=dt;
+      p.root.rotation.y=Math.atan2(to.x-at.x,to.z-at.z);
+      if(!guard.aimToken){windup=0;p.pose="cover";p.gesture=undefined;return true;}
+      p.pose="aim";p.gesture="rifleAim";windup+=dt;
       if(wait<=0&&windup>=tuning.windup){
         wait=tuning.shot+Math.abs(post.x%1)*.3;recoil=.3;windup=0;shots++;
         const accuracy=ctx.state.flags.rivalSix?tuning.accuracyWithSix:tuning.accuracy;
         const aim=(!rival||guard.aimToken>0)&&Math.random()<accuracy;
         ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},
           {x:to.x+(aim?0:Math.cos(p.root.rotation.y)*3.5),y:to.y+(aim?0:.8),z:to.z-(aim?0:Math.sin(p.root.rotation.y)*3.5)});
-        if(aim){hits++;ctx.hurt?.(tuning.damage);}
+        if(aim&&to===player){hits++;ctx.hurt?.(tuning.damage);}
         p.pose="fire";p.gesture="rifleFire";
       }
       return true;
@@ -98,7 +107,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
       if(nav!.hidden(to,at)){
         spawn=guard.recover?.();
         const home=spawn?-1:nav!.grid.nearest(post,undefined,.5);
-        if(home>=0){
+        if(home>=0&&!rival){
           const candidate=nav!.grid.spot(home);
           if(Math.hypot(candidate.x-at.x,candidate.z-at.z)>2&&nav!.hidden(to,candidate))spawn=candidate;
         }
@@ -128,9 +137,9 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
     p.root.rotation.y=Math.atan2(to.x-at.x,to.z-at.z);p.pose="aim";p.gesture="rifleAim";
     return hit;
   }
-  function update(ctx:CampaignContext,dt:number,active:boolean,alert:boolean,blocked:(x:number,z:number,r:number)=>boolean) {
+  function update(ctx:CampaignContext,dt:number,active:boolean,alert:boolean,blocked:(x:number,z:number,r:number,y?:number)=>boolean) {
     const air=ctx.raidTargets;
-    marker.visible=!!air && active && p.health>0;
+    marker.visible=(rival?active&&(guard.canFire||p.health<max):!!air&&active)&&p.health>0;
     const at=p.root.position;
     const hit=p.health<lastHealth;
     if(p.health!==lastHealth){
@@ -181,11 +190,12 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
     const range=air?105:alert?70:post.height?70:dayHour<6||dayHour>=19?20:40;
     const cone=Math.cos(p.root.rotation.y)*dz+Math.sin(p.root.rotation.y)*dx;
     let sees=r<range&&(alert||cone>r*.5||hit);
-    const playerY=air?.eye.y??ctx.ground(ctx.player.x,ctx.player.z)+1.25;
+    const playerY=air?.eye.y??ctx.ground(ctx.player.x,ctx.player.z)+(ctx.raidTargetHeight?.()??1.25);
     if(sees){
       for(let d=1.25;d<r-.4;d+=1.3){
-        if(at.y+1.35+(playerY-at.y-1.35)*d/r>ctx.ground(at.x+dx*d/r,at.z+dz*d/r)+3.3)continue;
-        if(blocked(at.x+dx*d/r,at.z+dz*d/r,.04)){sees=false;break;}
+        const x=at.x+dx*d/r,z=at.z+dz*d/r,y=at.y+1.35+(playerY-at.y-1.35)*d/r;
+        if(y>ctx.ground(x,z)+3.3)continue;
+        if(blocked(x,z,.04,y)){sees=false;break;}
       }
     }
     sight=sees?sight+dt:0;
@@ -204,8 +214,9 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
     }
     if(post.hunt&&r>12&&wait>.6&&!goal&&Math.random()<dt*1.5)move(5); // close in between shots
     p.pose="aim";p.gesture="rifleAim";
+    if(air&&!guard.aimToken){p.pose="cover";p.gesture=undefined;return true;}
     if(wait<=0){
-      wait=(post.boss?1.1:1.7)+(post.x%1)*.3;
+      wait=(air?3.4:post.boss?1.1:1.7)+(post.x%1)*.3;
       const aim=(!ctx.state.flags.rivalAssault||Math.random()>(ctx.state.flags.rivalSix ? .65 : .53))&&Math.random()<Math.max(.14,.72-r*.012);
       let to={x:ctx.player.x+(aim?0:2.7),y:playerY+(aim?0:.8),z:ctx.player.z+(aim?0:1.4)};
       if(air && !ctx.state.flags.raidVanHit){
@@ -214,7 +225,9 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
         ctx.say("Van driver","My windscreen! We’re still here, Coronel.","POLICE");
       }else if(air){
         const officer=air.officerHit?.();
-        if(officer)to=officer;else if(aim)air.hit();
+        if(officer)to=officer;
+        else if(Math.random()<.6)to=air.van;
+        else if(aim)air.hit();
       }
       ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},to);
       if(aim&&!air)ctx.hurt?.(post.boss?12:5);
@@ -223,7 +236,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
     }
     return true;
   }
-  const guard={p,post,update,aimToken:0,recover:undefined as (()=>Spot|undefined)|undefined,
+  const guard={p,post,update,aimToken:0,decoys:[] as CastPerson[],recover:undefined as (()=>Spot|undefined)|undefined,
     get shots(){return shots;},get hits(){return hits;},get stalls(){return stalls;},get stalled(){return stalled;},
     get canFire(){return canFire;},get relocations(){return relocations;},dispose(){nav?.forget(p);standing.delete(guard);p.dispose();}};
   standing.add(guard);

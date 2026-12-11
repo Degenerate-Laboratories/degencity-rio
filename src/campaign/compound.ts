@@ -10,6 +10,7 @@ import dogUrl from "../client/assets/home/dog.glb?url";
 import { CastPerson } from "../client/cast-person";
 import { ridge, mark, makeRidgeSet, compoundGate,eastGate,terrace,kennel,annex,vault,gen,dinner } from "./coruja-set";
 import { airDefender, makeGuard, clearGuards, isRivalAssault, rivalLeft, assaultTuning, type GuardPost } from "./coruja-crew";
+import {raidEntryClear,raidEye,raidOpening,raidPacing,revealRaidCast} from "./raid-combat";
 import { crewNav, type CrewNav } from "./crew-nav";
 import { landing, poolDoor } from "./raid-checkpoint";
 import { rivalAssault } from "./rival-assault";
@@ -38,8 +39,8 @@ export function compoundRoof(x:number,z:number){
 export function compoundHeight(x:number,z:number) {
   return Math.abs(x-ridge.x)<67&&Math.abs(z-ridge.z)<40?activeSet?.heightAt(x,z):undefined;
 }
-export function compoundBlocks(x:number,z:number,r:number) {
-  return Math.abs(x-ridge.x)<115+r&&Math.abs(z-ridge.z)<150+r&&!!activeSet?.blocks(x,z,r);
+export function compoundBlocks(x:number,z:number,r:number,y?:number) {
+  return Math.abs(x-ridge.x)<115+r&&Math.abs(z-ridge.z)<150+r&&!!activeSet?.blocks(x,z,r,y);
 }
 const posts:[string,string,number,number,number,number?][]=[
   ["bell","coruja-rider",-30,23,.1],["hut","coruja-young",-20,19,1.02],
@@ -94,7 +95,7 @@ const openSafe=act(vault,"Open the office safe",ctx=>{
 });
 const openEast=act(eastGate,"Unhook the east wicket",ctx=>{
   ctx.state.flags.ridgeEast=true;if(isRivalAssault(ctx.state))ctx.state.flags.ridgeCommitted=true;
-  if(ctx.state.track!=="gang")ctx.say("Nando","That gate squeaks louder than my aunt’s TV. Easy, irmão.");ctx.save();
+  if(ctx.state.track==="rival")ctx.say("Nando","That gate squeaks louder than my aunt’s TV. Easy, irmão.","AURÉLIO");ctx.save();
 },4);
 const openFront=act(compoundGate,"Open the Alto da Coruja gate",ctx=>{
   ctx.state.flags.ridgeFront=true;ctx.say("Pinho","Gate’s open. Ferraz wants Tomé on his feet.");ctx.save();
@@ -127,6 +128,39 @@ export function createCompound(){
   const bathers:CastPerson[]=[];
   let swimTime=0;
   const guards:ReturnType<typeof makeGuard>[]=[];
+  let airTime=0,airArrival=0,reliefReadyAt=0;
+  let airBriefing:ReturnType<typeof raidOpening>|undefined;
+  const relief:GuardPost[]=[];
+  const airEntries=[mark(-35,38,"Gate road"),mark(-33,29,"Gatehouse"),mark(40,11,"East lane"),
+    mark(38,-2,"East lane bend"),mark(-22,-9,"Bedroom stair"),mark(10,-10,"Annex doors")];
+  function addGuard(ctx:CampaignContext,role:GuardPost){
+    const g=makeGuard(ctx,role);
+    if(ctx.state.track==="police"&&(ctx.state.flags.convoyRiding||ctx.state.flags.policeAssault)&&g.p.health>0){
+      g.p.root.visible=false;g.p.preload=true;
+    }
+    guards.push(g);
+  }
+  function revealPolice(ctx:CampaignContext,eye:Point3){
+    if(clock<airArrival)return;
+    const air=!!ctx.raidTargets;
+    const pending=guards.filter(g=>g.p.health>0&&!g.p.root.visible&&g.p.actor&&!g.post.boss&&(!air||airDefender(g.post)));
+    for(const g of pending){
+      const at=g.p.root.position;
+      const spot=[at,...(air?airEntries:[])].find(spot=>{
+        const feet={x:spot.x,y:"y" in spot?spot.y as number:ctx.ground(spot.x,spot.z),z:spot.z};
+        return (spot===at||!compoundBlocks(feet.x,feet.z,.35))&&
+          !guards.some(other=>other.p.root.visible&&dist(other.p.root.position,feet)<1.4)&&
+          raidEntryClear(ctx,eye,feet);
+      });
+      if(!spot)continue;
+      if(spot!==at){
+        at.set(spot.x,ctx.ground(spot.x,spot.z),spot.z);
+        Object.assign(g.post,{x:at.x,z:at.z,height:0});
+      }
+      revealRaidCast(g.p,eye);airArrival=clock+raidPacing.arrivalGap;
+      return;
+    }
+  }
   let distant=true,nav:CrewNav|undefined,fight:ReturnType<typeof rivalAssault>|undefined;
   let residents:ReturnType<typeof compoundResidents>|undefined;
   function build(ctx:CampaignContext){
@@ -142,7 +176,7 @@ export function createCompound(){
   }
   function people(ctx:CampaignContext) {
     const f=ctx.state.flags;
-    if(!isRivalAssault(ctx.state))for(const row of posts)guards.push(makeGuard(ctx,post(...row)));
+    if(!isRivalAssault(ctx.state))for(const row of posts)addGuard(ctx,post(...row));
     if(!f.policeAssault&&!f.rivalAssault&&!f.tomeKey){
       guards.push(makeGuard(ctx,{...post("tome","tome",-1,-16.1,0),boss:true}));
     }
@@ -190,12 +224,15 @@ export function createCompound(){
     for(let i=0;i<4;i++){
       const [x,z,yaw]=gate?[-36+i*2,25,Math.PI]:[38,7+i*1.6,-Math.PI/2];
       const role={...post("relief-"+(index*4+i+1),skins[i],x,z,yaw),hunt:true};
-      if(ctx.state.steps[role.key]!==0)guards.push(makeGuard(ctx,role));
+      if(ctx.state.steps[role.key]!==0){
+        if(ctx.raidTargets)relief.push(role);
+        else addGuard(ctx,role);
+      }
     }
   }
   function clearFight(){residents?.dispose();residents=undefined;fight?.dispose();fight=undefined;nav=undefined;
     if(import.meta.env.DEV)Object.assign(globalThis,{__rivalFight:undefined});}
-  function clearPeople(){clearFight();for(const b of bathers)b.dispose();bathers.length=0;clearGuards(guards);luana?.dispose();luana=undefined;}
+  function clearPeople(){airBriefing?.dispose();airBriefing=undefined;relief.length=0;airTime=airArrival=reliefReadyAt=0;clearFight();for(const b of bathers)b.dispose();bathers.length=0;clearGuards(guards);luana?.dispose();luana=undefined;}
   const route:MissionRoute & {dogStatus:ShotAsset;drop():boolean;castHit(person:CastPerson,at:Point3,killed:boolean):void}={
     dogStatus:loadHound,
     drop:()=>fight?.drop()??false,
@@ -237,7 +274,7 @@ export function createCompound(){
       const rivalOnSite=rival&&!ctx.state.ending&&!f.gondolaChase&&!f.gondolaDone;
       if(rivalOnSite&&!fight){
         clearGuards(guards);
-        nav=crewNav(ridge,ctx.ground,(x,z,r)=>compoundBlocks(x,z,r)||!!ctx.streetBlocked?.(x,z,r));
+        nav=crewNav(ridge,ctx.ground,(x,z,r,y)=>compoundBlocks(x,z,r,y)||!!ctx.streetBlocked?.(x,z,r,y));
         const marks=posts.map(row=>post(...row));
         fight=rivalAssault(ctx,nav,marks);
         residents=compoundResidents(ctx,nav,marks);
@@ -245,7 +282,7 @@ export function createCompound(){
           yard:fightMark,front:mark(-28,20,"Inside the front gate"),office:mark(4,-5,"Office")}});
       }else if(!rivalOnSite&&fight){
         clearFight();
-        if(!rival&&!distant)for(const row of posts)guards.push(makeGuard(ctx,post(...row)));
+        if(!rival&&!distant)for(const row of posts)addGuard(ctx,post(...row));
       }
       if(distant){people(ctx);distant=false;}
       loadHound();
@@ -304,7 +341,21 @@ export function createCompound(){
       if(rival&&secured&&!f.tomeKey){f.tomeKey=true;ctx.save();}
       const live=!f.poolScene&&(!secured||air)&&(air||(rival?f.ridgeEast:within)&&!f.convoyRiding&&!invited)&&!ctx.state.ending&&!f.ransomPaid&&!f.gondolaChase&&!f.gondolaDone;
       // Rehydrate only surviving hunters when a player resumes in the orbit.
-      if(air)while(waves<(ctx.state.steps.raidWaves??0)){spawnWave(ctx,waves++);lastWave=clock;}
+      if(air&&!f.airYardClear){
+        airBriefing??=raidOpening("Police");
+        if(!ctx.scenePending)airBriefing.update(dt);
+        airTime+=dt;
+        while(waves<(ctx.state.steps.raidWaves??0)){spawnWave(ctx,waves++);lastWave=clock;}
+        if(relief.length&&clock>=reliefReadyAt){
+          addGuard(ctx,relief.shift()!);reliefReadyAt=clock+raidPacing.arrivalGap;
+        }
+      }
+      if(!air||f.airYardClear){airBriefing?.dispose();airBriefing=undefined;}
+      if((police&&live)||f.convoyRiding)revealPolice(ctx,ctx.raidTargets?.eye??raidEye(ctx));
+      const airReady=guards.filter(g=>airDefender(g.post)&&g.p.visible&&g.p.health>0);
+      const airLimit=airTime<raidPacing.opening?2:3;
+      const first=Math.floor(airTime/4)%Math.max(1,airReady.length);
+      for(const [i,g] of airReady.entries())g.aimToken=airTime>=raidPacing.grace&&(i-first+airReady.length)%airReady.length<airLimit?1:0;
       if(fight&&residents){
         const s=ctx.state,stop=s.steps.rivalCompoundStop??0;
         if(!s.steps.rivalRetry&&(s.steps.rivalResidents??0)<climbTuning.residents&&f.ridgeEast&&f.farofaFree){
@@ -339,6 +390,7 @@ export function createCompound(){
           continue;
         }
         if(g.post.boss && !yardSecured(ctx.state.steps) && g.p.health<600)g.p.health=600;
+        if(!g.p.root.visible)continue;
         const shooting=live && (!air||!ctx.scenePending) && (!air||airDefender(g.post)&&!f.airYardClear) && !(import.meta.env.DEV && f.castVisit) && (!g.post.boss || yardSecured(ctx.state.steps));
         const guardTakingHit=g.p.health<(ctx.state.steps[g.post.key]??(g.post.boss?600:100));
         const engaged=g.update(ctx,dt,shooting,air||alarm&&!f.ridgeNoiseOff,compoundBlocks);
@@ -350,13 +402,13 @@ export function createCompound(){
         if(!f.raidCasualty && guards.some(g=>airDefender(g.post)&&!g.p.health)){
           f.raidCasualty=true;ctx.say("Coruja lookout","Yard crew’s hit. Tomé?","CORUJAS");
         }
-        if((ctx.state.steps.raidWaves??0)>=1 && !guards.some(g=>airDefender(g.post)&&g.p.health>0)){
+        if((ctx.state.steps.raidWaves??0)>=1 && !relief.length && !guards.some(g=>airDefender(g.post)&&g.p.health>0)){
           f.airYardClear=true;ctx.say("Pilot","Yard’s clear. I’m putting you on the pad.","POLICE");ctx.save();
         }
       }
       if((raised||air)&&!alarm){
         alarm=true;
-        if(air && !waves)lastWave=clock-10;
+        if(air && !waves)lastWave=clock;
         if(!assault&&!f.luanaMoved){
           f.luanaMoved=true;ctx.say("Tomé","You rang my bell without an invitation. Luana’s on her way to the marina. Come back when you have something to offer.");ctx.save();
         }else if(!air)ctx.say("Coruja lookout",f.ridgeNoiseOff?"I see somebody in the yard!":"Alarme! Movement in the yard!");
