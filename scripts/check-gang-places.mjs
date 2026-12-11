@@ -29,6 +29,9 @@ try{
   const ladeira=region.roads.filter(r=>/42161338|622500513/.test(String(r.id))).flatMap(r=>r.points.map(p=>({x:p[0]??p.x,z:p[1]??p.z})));
   const toLine=(p,line)=>{let best=Infinity;for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1;
     const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l));best=Math.min(best,Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t));}return best;};
+  const separation=gap(g.neideKiosk,g.neideSkewers);
+  (separation>1.8+1.5?ok:fail)(`Neide’s hold and skewer prompts are ${separation.toFixed(2)} m apart`);
+
   console.log("The boca box on the Ladeira");
   const off=toLine(g.bocaBox,ladeira);(off<4?ok:fail)(`boca box centre ${off.toFixed(1)} m from the Ladeira's centreline`);
   const bump=toLine(g.speedBump,ladeira);(bump<1?ok:fail)(`speed bump ${bump.toFixed(2)} m from the centreline`);

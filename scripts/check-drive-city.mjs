@@ -18,7 +18,7 @@ import { createServer } from "vite";
 
 const speeds = process.argv.slice(2).map(Number).filter(Boolean);
 if (!speeds.length) speeds.push(130, 200);
-const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
+const server = await createServer({ configLoader: "runner", server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 try {
   const { region } = await server.ssrLoadModule("/src/world/regional.ts");
   const { readStreetPlan, roadLevel, walkLevel } = await server.ssrLoadModule("/src/world/street-plan.ts");
