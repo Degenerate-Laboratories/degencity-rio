@@ -23,6 +23,12 @@ OpenGame entries close **December 18, 2026 at 11:59 p.m. PT** (December 19 at 1:
 
 Ship a cohesive solo loop with an understandable objective or a replayable challenge. Keep the single Play action and offline world entry. Evaluate the two gyms separately and bring the accepted parts into the game in time for the candidate. If the integration slips, favor a polished, replayable loop from the system that is ready. Reserve the full linear campaign, expanded cast, additional vehicles and weapons, and multiplayer for a later milestone. [World baseline](WORLD.md) · [Gym acceptance checks](HANDOFF.md)
 
+## Minimum hardware
+
+The [low-end performance plan](PERFORMANCE-PLAN.md) tracks the Windows baseline, renderer comparison and the work needed before setting the minimum spec.
+
+The campaign targets a physical MacBook Neo on AC power. Use the public Play path with default graphics settings for the baseline. Record cold launch, the Santa Marta prologue, the dawn motorcycle ride, the police convoy and piloted helicopter flight through **M → Cheats → Board a helicopter here**. For the gameplay windows capture the actual renderer and drawing-buffer dimensions, frame p50/p95/p99 and long-frame counts. Record the AC state on the device. The campaign reports platform and renderer families, so a macOS report alone gives no hardware-specific result. The Neo run is pending. [Hosted reporting](HACKATHON-HOSTING.md#campaign-performance-reports)
+
 ## Submission workflow
 
 1. Run `npm ci`, `npm run check` and `npm run build`. Use the standalone package in `dist/` with its root HTML and local assets. Check that the asset credits match what ships.

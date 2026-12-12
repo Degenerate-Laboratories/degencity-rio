@@ -3,8 +3,17 @@
 import * as T from "three/webgpu";
 import { CastPerson } from "../client/cast-person";
 import { createWeaponArt } from "../gyms/combat/weapon-art";
-import type { CampaignContext, Place } from "./types";
+import type { CampaignContext, CampaignState, Place } from "./types";
+import type { CrewNav, Spot } from "./crew-nav";
 
+export const rivalTuning={
+  crew:70,alive:18,aim:3,rounds:95,
+  aimHold:2,windup:.55,shot:1.95,damage:8,accuracy:.85,accuracyWithSix:.8,
+  near:35,range:32,perchRange:70,recycleRange:45,recycleAfter:4,
+  groupMin:2,groupMax:4,groupGap:3,urgentGap:1.25,urgentCount:4,
+};
+export const isRivalAssault=(s:CampaignState)=>s.track==="rival"&&!!s.flags.rivalAssault;
+export const rivalLeft=(s:CampaignState)=>s.steps.rivalCorujas??(s.flags.tomeKey||s.flags.ridgeCaptured?0:rivalTuning.crew);
 export type GuardPost = Place & { skin:string; key:string; yaw:number; height?:number; boss?:boolean; hunt?:boolean; cover?:{x:number;z:number} };
 // The marked outdoor posts cover the yard. The house and Tomé stay for the terrace assault.
 const exposed=new Set(["bell","cars","yard","hall"].map(n=>"ridge-"+n));
@@ -29,13 +38,13 @@ export function dropGuards(x:number,z:number,airOnly=false){
   for(const g of near)g.p.health=0;
   return near.length>0;
 }
-export function makeGuard(ctx:CampaignContext,post:GuardPost) {
+export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=false) {
   const p=new CastPerson(post.skin,"coruja",ctx.scene,post.x*.31);
   p.root.position.set(post.x,ctx.ground(post.x,post.z)+(post.height??0),post.z);
   p.root.rotation.y=post.yaw;p.gesture="rifleAim";
   const marker=new T.Mesh(markerShape,markerInk);marker.name="raid-marker";marker.position.y=2.7;marker.visible=false;p.root.add(marker);
   const max=post.boss?600:100;
-  p.health=Math.max(0,Math.min(max,ctx.state.steps[post.key]??max));
+  p.health=rival?max:Math.max(0,Math.min(max,ctx.state.steps[post.key]??max));
   if(!p.health)p.pose="ko";
   let lastHealth=p.health, sight=0, wait=.7+Math.abs(post.x%3)*.27;
   let held:typeof p.actor;
@@ -45,18 +54,88 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
   const mobile=!post.height; // a man on a roof holds his perch
   let goal:{x:number;z:number}|undefined, down=0, stagger=0, lost=0, recoil=0;
   let leavingCover=false, shelter=0;
+  let path:Spot[]|undefined,waypoint:Spot|undefined,end:Spot|undefined,target:Spot|undefined;
+  let stalled=0,stalls=0,shots=0,hits=0,relocations=0,remaining=Infinity,version=-1,retry=0,retried=0,canFire=false,windup=0;
+  function pursue(dt:number,alert:boolean,hit:boolean) {
+    const at=p.root.position,to={x:ctx.player.x,y:ctx.ground(ctx.player.x,ctx.player.z)+1.25,z:ctx.player.z};
+    const r=Math.hypot(at.x-to.x,at.z-to.z),range=mobile?rivalTuning.range:rivalTuning.perchRange;
+    canFire=r>=2&&r<range&&(!mobile||nav!.free(p,at))&&nav!.sees({x:at.x,y:at.y+1.37,z:at.z},to);
+    if(nav!.version!==version){
+      version=nav!.version;path=undefined;target=undefined;retry=0;
+    }
+    wait-=dt;retry-=dt;
+    if(hit)stagger=.4;
+    if(stagger>0){
+      stagger-=dt;windup=0;p.pose="duck";p.gesture=undefined;return true;
+    }
+    if(recoil>0){recoil-=dt;return true;}
+    if(canFire){
+      path=undefined;target=undefined;remaining=Infinity;stalled=retried=0;nav!.claim(p,at);
+      p.root.rotation.y=Math.atan2(to.x-at.x,to.z-at.z);p.pose="aim";p.gesture="rifleAim";windup+=dt;
+      if(wait<=0&&windup>=rivalTuning.windup){
+        wait=rivalTuning.shot+Math.abs(post.x%1)*.3;recoil=.3;windup=0;shots++;
+        const accuracy=ctx.state.flags.rivalSix?rivalTuning.accuracyWithSix:rivalTuning.accuracy;
+        const aim=(!rival||guard.aimToken>0)&&Math.random()<accuracy;
+        ctx.incoming?.({x:at.x+Math.sin(p.root.rotation.y)*.48,y:at.y+1.37,z:at.z+Math.cos(p.root.rotation.y)*.48},
+          {x:to.x+(aim?0:Math.cos(p.root.rotation.y)*3.5),y:to.y+(aim?0:.8),z:to.z-(aim?0:Math.sin(p.root.rotation.y)*3.5)});
+        if(aim){hits++;ctx.hurt?.(rivalTuning.damage);}
+        p.pose="fire";p.gesture="rifleFire";
+      }
+      return true;
+    }
+    windup=0;
+    if(!mobile||!nav!.grid){p.pose="aim";p.gesture="rifleAim";return hit;}
+    const previous=stalled;
+    stalled+=dt;
+    if(previous<3&&stalled>=3)stalls++;
+    if(stalled>=6&&Math.floor(previous)!==Math.floor(stalled)){
+      let spawn:Spot|undefined;
+      if(nav!.hidden(to,at)){
+        spawn=guard.recover?.();
+        const home=spawn?-1:nav!.grid.nearest(post,undefined,.5);
+        if(home>=0){
+          const candidate=nav!.grid.spot(home);
+          if(Math.hypot(candidate.x-at.x,candidate.z-at.z)>2&&nav!.hidden(to,candidate))spawn=candidate;
+        }
+      }
+      if(spawn){
+        at.set(spawn.x,ctx.ground(spawn.x,spawn.z),spawn.z);path=target=undefined;remaining=Infinity;stalled=retried=0;relocations++;
+        nav!.forget(p);
+      }
+    }
+    const recovery=stalled>=4?2:stalled>=2?1:0;
+    if(retry<=0&&(!path?.length||!target||Math.hypot(target.x-to.x,target.z-to.z)>3||recovery>retried)){
+      const next=nav!.hunt(p,at,to,range-1,post.hunt||alert?undefined:post,recovery>1||!path?.length?end:undefined);
+      if(next!==null){
+        retried=recovery;
+        path=next;end=path?.at(-1);target=to;retry=path?.length ? .35 : .55;
+      }
+    }
+    if(path?.length){
+      const x=at.x,z=at.z;
+      if(nav!.advance(at,path,dt,3.6)){
+        const next=path[0],left=Math.hypot(next.x-at.x,next.z-at.z);
+        if(next!==waypoint){waypoint=next;remaining=Infinity;}
+        if(left<remaining-.12){remaining=left;stalled=retried=0;}
+        p.root.rotation.y=Math.atan2(at.x-x,at.z-z);p.pose="runGun";p.gesture=undefined;return true;
+      }
+    }
+    p.root.rotation.y=Math.atan2(to.x-at.x,to.z-at.z);p.pose="aim";p.gesture="rifleAim";
+    return hit;
+  }
   function update(ctx:CampaignContext,dt:number,active:boolean,alert:boolean,blocked:(x:number,z:number,r:number)=>boolean) {
     const air=ctx.raidTargets;
     marker.visible=!!air && active && p.health>0;
     const at=p.root.position;
     const hit=p.health<lastHealth;
     if(p.health!==lastHealth){
-      ctx.state.steps[post.key]=p.health;
-      lastHealth=p.health;ctx.save();
+      if(!rival){ctx.state.steps[post.key]=p.health;ctx.save();}
+      lastHealth=p.health;
     }
-    if(!p.health){p.pose="ko";p.gesture=undefined;return false;}
+    if(!p.health){nav?.forget(p);p.pose="ko";p.gesture=undefined;return false;}
     if(p.actor && held!==p.actor){p.actor.hold(createWeaponArt("carbine"));held=p.actor;}
-    if(!active){sight=0;goal=undefined;p.pose="idle";p.gesture="rifleAim";return false;}
+    if(!active){sight=0;goal=undefined;canFire=false;windup=0;p.pose="idle";p.gesture="rifleAim";return false;}
+    if(nav)return pursue(dt,alert,hit);
     const dx=ctx.player.x-at.x,dz=ctx.player.z-at.z,r=Math.hypot(dx,dz)||1;
     // `push` metres toward the player (negative backs off), and a few to one side.
     const move=(push:number)=>{
@@ -139,7 +218,9 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost) {
     }
     return true;
   }
-  const guard={p,post,update,dispose(){standing.delete(guard);p.dispose();}};
+  const guard={p,post,update,aimToken:0,recover:undefined as (()=>Spot|undefined)|undefined,
+    get shots(){return shots;},get hits(){return hits;},get stalls(){return stalls;},get stalled(){return stalled;},
+    get canFire(){return canFire;},get relocations(){return relocations;},dispose(){nav?.forget(p);standing.delete(guard);p.dispose();}};
   standing.add(guard);
   return guard;
 }

@@ -31,7 +31,7 @@ function districtScene(id:DistrictId) {
     const scale=t.palm?.9+(t.seed%7)*.03:t.height/12.5;
     return {id:trees+":"+i,species:t.palm?"palm" as const:"canopy" as const,x:t.x+o.x,y:t.y+o.y,z:t.z+o.z,yaw:t.seed*.036%(Math.PI*2),scale,height:t.height,
       crownRadius:t.palm?5*scale:5.6*scale,...(t.palm?{stemHeight:t.height-1.4*scale}:{})};
-  })):undefined);
+  })):undefined,new URLSearchParams(location.search).get("district-forest")!=="off");
   const group=new T.Group();
   group.position.set(o.x,o.y,o.z);group.add(city);
   const venue=p && id!=="hillside" && id!=="copa"?createVenue(id,{...p,y:id==="marina"?0:d.groundHeight(p.x,p.z)}):undefined;

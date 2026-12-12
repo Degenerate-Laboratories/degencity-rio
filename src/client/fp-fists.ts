@@ -129,8 +129,19 @@ export async function createFpFists(root: T.Object3D) {
 
   const gauze=new T.Group(),cloth=new T.MeshStandardMaterial({color:0xe9e0c9,roughness:1});
   const weave=new T.TorusGeometry(.043,.008,7,20).rotateY(Math.PI/2);
+  const stained=weave.clone(),positions=stained.attributes.position,colors=[];
+  const offWhite=new T.Color(0xe9e0c9),red=new T.Color(0xa45146);
+  for(let i=0;i<positions.count;i++){
+    const top=T.MathUtils.smoothstep(positions.getZ(i),.029,.049);
+    const side=1-T.MathUtils.smoothstep(Math.abs(positions.getY(i)-.015),.008,.032);
+    const color=offWhite.clone().lerp(red,top*side*.66);
+    colors.push(color.r,color.g,color.b);
+  }
+  stained.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  const stainedCloth=new T.MeshStandardMaterial({vertexColors:true,roughness:1});
   for(const x of [.023,.033,.043,.053,.063]){
-    const wrap=new T.Mesh(weave,cloth);wrap.position.set(x,-.007,-.009);wrap.scale.set(1,.84,.83);gauze.add(wrap);
+    const wrap=new T.Mesh(x===.043?stained:weave,x===.043?stainedCloth:cloth);
+    wrap.position.set(x,-.007,-.009);wrap.scale.set(1,.84,.83);gauze.add(wrap);
   }
   gauze.visible=false;rig.add(gauze);
   return {

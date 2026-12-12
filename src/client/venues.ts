@@ -1,3 +1,4 @@
+import {localizeMarkup} from "./ui-text";
 // Where the cash goes: a gun shop in Lapa, a paint booth in Copacabana and the indoor venues (interiors.ts), where
 // Gerente Duda gives out jobs, the counter sells a meal, the club's dancers take tips and the lounge's bar pours a
 // dose. All fictional places dressed in code where they stand, each with a lit sign, a glowing ring to stand in and a
@@ -6,18 +7,12 @@ import * as T from "three/webgpu";
 import {VenueKit} from "../world/venue-kit";
 import {createInteriors,glow,ring,sign} from "./interiors";
 import {reais,wallet} from "./money";
+import {ammoPrice,stock} from "../content/city-armory";
+export {stock} from "../content/city-armory";
 import type {WeaponId} from "../gyms/combat/weapons";
 
 type Spot={x:number;z:number};
 type Placed=ReturnType<VenueKit["finish"]>;
-/** What the gun shop sells, under its own names. Ammunition is two magazines for about an eighth of the price. */
-export const stock:{id:WeaponId;name:string;price:number}[]=[
-  {id:"knife",name:"Kitchen Knife",price:120},{id:"sidearm",name:".40 Sentinel Pistol",price:400},
-  {id:"compact",name:"Mosquito SMG",price:1200},{id:"pump",name:"Thunder Shotgun",price:1800},
-  {id:"carbine",name:"Patrol Rifle",price:3500},{id:"marksman",name:"Long Rifle",price:5000},
-  {id:"launcher",name:"Rocket Launcher",price:12000},
-];
-const ammoPrice=(price:number)=>Math.round(price*.012)*10;
 /** What a respray that loses the police costs, by stars. Lying low at a counter is free. */
 export const coverPrice=(stars:number)=>500+500*stars;
 // Placed against __carBlocked in the browser: the gun shop stands on the Joaquim Silva plaza facing the street and
@@ -101,6 +96,7 @@ export function createVenues(hooks:VenueHooks){
     const list=rows();
     panel.innerHTML=`<b>ARMARIA TIRO CERTO</b><span>${reais(wallet.cash)} cash</span><div>${list.map((r,i)=>
       `<button data-i="${i}" class="${i===focus?"focus":""}"${r.can?"":" disabled"}><b>${r.name}</b><small>${r.note}</small><em>${r.owned&&r.id==="knife"?"—":reais(r.price)}</em></button>`).join("")}</div><small>↑↓ · Enter buys · Esc or F closes</small>`;
+    localizeMarkup(panel);
   }
   function buy(i:number){
     const r=rows()[i],gun=hooks.gun();

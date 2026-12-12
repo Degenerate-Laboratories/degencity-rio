@@ -1,3 +1,4 @@
+import {uiText} from "./ui-text";
 import * as T from "three/webgpu";
 
 /**
@@ -25,7 +26,7 @@ export function createFpPhone(fists: { pose: Float32Array | undefined; carry(obj
     c.fillStyle = sky; c.fillRect(0, 0, w, h);
     c.fillStyle = "#fff"; c.textAlign = "center"; c.font = "600 32px sans-serif"; c.fillText("Luana", w / 2, 52);
     c.font = "17px sans-serif"; c.fillStyle = "#b9c8d6";
-    c.fillText(kind === "ring" ? "chamando…" : `0:${String(Math.floor(seconds)).padStart(2, "0")}`, w / 2, 78);
+    c.fillText(kind === "ring" ? uiText("Calling…") : `0:${String(Math.floor(seconds)).padStart(2, "0")}`, w / 2, 78);
     disc(w / 2, 150, 46, "#e58a6a");
     c.fillStyle = "#fff"; c.font = "700 46px sans-serif"; c.fillText("L", w / 2, 167);
     if (kind === "ring") disc(w / 2 + 44, 318, 26, "#35c46a");

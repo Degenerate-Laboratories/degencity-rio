@@ -3,7 +3,8 @@ import {barCounter,barParking} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
 import {savedEnding} from "./ending-cuts";
 import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-names";
-import type { CampaignState } from "./types";
+import type { CampaignState, ResidentState, RivalGuardState } from "./types";
+import {weapons} from "../gyms/combat/weapons";
 
 export const dawn = {x:-1444.4,z:3429.18,yaw:.46,name:"Rua Oswaldo Seabra"};
 // Where the campaign opens: Léo’s living room at the top of Santa Marta (client/casa.ts, house frame 0.6, 3.3), turned to
@@ -13,12 +14,13 @@ export const homeCar = {x:-1431.6,z:3862.5,yaw:2.746};
 export const posto = {x:-580,z:6262,name:"Posto 6"};
 export const deadline = 2388;
 export const freshCampaign = ():CampaignState => ({opening:"bike",flags:{},steps:{},clues:[],minutes:0,notes:{}});
-export function readCampaign(raw:unknown):CampaignState|undefined {
+export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   if(!raw||typeof raw!=="object")return;
   const v=raw as Partial<CampaignState>;
   if(!["bike","crash","briefing","routes"].includes(String(v.opening)))return;
   const s=freshCampaign();
   s.opening=v.opening!;
+  if(typeof v.runId==="string" && /^[a-z0-9-]{1,64}$/.test(v.runId))s.runId=v.runId;
   if(v.track&&["police","rival","money"].includes(v.track))s.track=v.track;
   const ending=savedEnding(v.ending);
   if(ending)s.ending=ending;
@@ -26,6 +28,17 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   const entries=(n:unknown)=>Object.entries(n&&typeof n==="object"?n:{});
   for(const [k,b] of entries(v.flags))if(typeof b==="boolean")s.flags[k]=b;
   for(const [k,b] of entries(v.steps))if(typeof b==="number"&&Number.isFinite(b))s.steps[k]=b;
+  if(s.track==="rival"&&s.flags.rivalAssault){
+    const people=(p:ResidentState[]|undefined)=>Array.isArray(p)?p.slice(0,31).filter(r=>r&&[r.x,r.z,r.yaw,r.health].every(Number.isFinite))
+      .map(r=>({x:r.x,z:r.z,yaw:r.yaw,health:Math.max(0,Math.min(100,r.health)),sheltered:!!r.sheltered})):[];
+    s.rivalPeople=people(v.rivalPeople);
+    if(Array.isArray(v.rivalGuards))s.rivalGuards=v.rivalGuards.slice(0,18).filter((g:RivalGuardState)=>
+      g&&typeof g.key==="string"&&[g.x,g.y,g.z,g.yaw,g.health].every(Number.isFinite)&&g.health>0)
+      .map(({key,x,y,z,yaw,health})=>({key,x,y,z,yaw,health:Math.min(100,health)}));
+    // Older compound saves counted wounds. Start the shared kill count at zero for those saves.
+    if(s.steps.rivalResidentHits!==undefined)delete s.steps.rivalResidents;
+    delete s.steps.rivalResidentHits;delete s.flags.rivalAssaultFailed;
+  }
   if(s.track==="police"&&s.flags.convoyRiding&&Array.isArray(v.raidRadio)){
     s.raidRadio=v.raidRadio.filter(line=>line&&typeof line.who==="string"&&typeof line.text==="string"&&
       (line.channel==="POLICE"||line.channel==="CORUJAS"));
@@ -62,6 +75,17 @@ export function readCampaign(raw:unknown):CampaignState|undefined {
   if(convoyWarning?.subject==="Paineiras")convoyWarning.subject="Gustavo Sampaio";
   if(v.lastPlace&&[v.lastPlace.x,v.lastPlace.z,v.lastPlace.yaw].every(Number.isFinite))s.lastPlace={...v.lastPlace};
   if(v.bikePlace&&[v.bikePlace.x,v.bikePlace.z,v.bikePlace.yaw].every(Number.isFinite))s.bikePlace={...v.bikePlace};
+  if(!nested&&s.track==="rival"&&!s.ending){
+    const checkpoint=(snap:NonNullable<CampaignState["rivalRecovery"]>["foot"]|undefined)=>{
+      if(!snap||!Number.isFinite(snap.cash)||!Array.isArray(snap.kit))return;
+      const campaign=readCampaign(snap.campaign,true);
+      if(campaign?.track!=="rival"||!campaign.lastPlace)return;
+      const kit=snap.kit.filter(k=>k&&Object.hasOwn(weapons,k.id)&&Number.isFinite(k.ammo)&&Number.isFinite(k.reserve));
+      return {campaign,cash:snap.cash,kit};
+    };
+    const foot=checkpoint(v.rivalRecovery?.foot),last=checkpoint(v.rivalRecovery?.last);
+    if(foot&&last)s.rivalRecovery={foot,last};
+  }
   for(const p of [s.lastPlace,s.bikePlace]){
     if(!p)continue;
     // A rival checkpoint saved at the old counter, accounts desk or loading bay.

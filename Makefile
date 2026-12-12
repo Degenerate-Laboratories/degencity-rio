@@ -19,6 +19,12 @@ deps:
 
 check:
 	npm run check
+	node scripts/check-rival-climb-logic.mjs
+	node scripts/check-crew-nav.mjs
+
+.PHONY: check-rival-climb
+check-rival-climb:
+	node scripts/check-rival-climb.mjs "$(BASE)/"
 
 check-cheats:
 	node scripts/check-cheats.mjs
@@ -151,7 +157,10 @@ opengame:
 	opengame $(ARGS)
 
 # Publishes dist-public to degencity.ai. Run `make build-public` first and note the live version for rollback.
-.PHONY: deploy deployments
+.PHONY: deploy deployments check-leaderboard
+check-leaderboard:
+	node scripts/check-leaderboard.mjs
+
 deployments:
 	wrangler deployments list --config wrangler.jsonc
 
@@ -481,3 +490,11 @@ playtest-walk:
 check-raid-art: PORT = 4533
 check-raid-art:
 	node scripts/check-raid-art.mjs "$(BASE)" $(ARGS)
+
+.PHONY: check-slow-assets
+check-slow-assets:
+	PORT=$(PORT) BROWSER=$(BROWSER) node scripts/check-slow-assets.mjs
+
+.PHONY: check-rival-fight
+check-rival-fight:
+	node scripts/check-rival-fight.mjs "$(BASE)" $(ARGS)

@@ -1,3 +1,5 @@
+import {localizeMarkup,setUiText,uiText} from "./ui-text";
+import {onLocaleChange} from "./locale";
 // The play HUD beyond the radar: cash, wanted stars, health, the weapon in hand, the speedometer, the clock, short
 // notices, a red edge when hurt, the weapon wheel (hold Tab) and the phone (P). Plain DOM over the canvas.
 import type { Weather } from "./light";
@@ -45,7 +47,7 @@ export function createHud(hooks: HudHooks) {
   /** A short notice; `cash` shows it green, for money. */
   function toast(text: string, kind?: "cash") {
     const item = document.createElement("div");
-    item.textContent = text; if (kind) item.className = kind; toasts.prepend(item);
+    setUiText(item, text); if (kind) item.className = kind; toasts.prepend(item);
     while (toasts.children.length > 3) toasts.lastElementChild!.remove();
     setTimeout(() => item.classList.add("out"), 3600);
     setTimeout(() => item.remove(), 4200);
@@ -67,9 +69,10 @@ export function createHud(hooks: HudHooks) {
       return `<button data-i="${start+i}" class="${w.locked ? "locked" : ""}${start+i === pick ? " on" : ""}" style="left:${50 + Math.cos(a) * 36}%;top:${50 + Math.sin(a) * 36}%">${svg(w.locked ? "locked" : w.icon ?? w.id)}<small>${w.locked ? "—" : w.name}</small></button>`;
     }).join("");
     const chosen = list[pick];
-    wheel.querySelector(".hub b")!.textContent = chosen && !chosen.locked ? chosen.name : hooks.actions?.() ? "Léo" : "Weapons";
-    wheel.querySelector(".hub span")!.textContent = "‹  "+(wheelPage+1)+" / "+Math.ceil(list.length/pageSize)+"  ›";
-    wheel.querySelector(".hub")!.setAttribute("title","Scroll or use left and right arrows");
+    setUiText(wheel.querySelector(".hub b")!, chosen && !chosen.locked ? chosen.name : hooks.actions?.() ? "Léo" : "Weapons");
+    setUiText(wheel.querySelector(".hub span")!, "‹  "+(wheelPage+1)+" / "+Math.ceil(list.length/pageSize)+"  ›");
+    wheel.querySelector(".hub")!.setAttribute("title",uiText("Scroll or use left and right arrows"));
+    localizeMarkup(wheel);
     wheel.style.setProperty("--n", String(n));
     wheel.style.setProperty("--a", pick < 0 ? "-999deg" : `${(pick-start) / n * 360 - 180 / n}deg`);
   }
@@ -122,6 +125,7 @@ export function createHud(hooks: HudHooks) {
     hooks.equip(i);
   }, { passive: true });
   window.addEventListener("blur", () => openWheel(false));
+  onLocaleChange(()=>{shownWeapon="";if(wheelOpen)drawWheel();});
 
   return {
     toast,
@@ -152,7 +156,7 @@ export function createHud(hooks: HudHooks) {
       const key = card ? card.id + card.ammo + "/" + card.reserve : "";
       if (key === shownWeapon) return;
       shownWeapon = key; weapon.hidden = !card;
-      if (card) weapon.innerHTML = `${svg(card.icon ?? card.id)}<div><b>${card.magazine ? card.ammo : ""}</b><small>${card.magazine ? "/ " + (card.reserve ?? card.magazine) + " · " + card.name : card.name}</small></div>`;
+      if (card) weapon.innerHTML = `${svg(card.icon ?? card.id)}<div><b>${card.magazine ? card.ammo : ""}</b><small>${card.magazine ? "/ " + (card.reserve ?? card.magazine) + " · " : ""}${uiText(card.name)}</small></div>`;
     },
     /** Speed, gear, nitro and the vehicle name while driving; nothing on foot. */
     speed(kmh: number | undefined, gear: string, nitro: number, name = "") {
@@ -165,7 +169,7 @@ export function createHud(hooks: HudHooks) {
       speedo.querySelector("em")!.textContent = name;
     },
     clock(hour: number, weather: Weather) {
-      clock.textContent = `${phoneTime(hour)} · ${weatherName[weather]}`;
+      setUiText(clock, `${phoneTime(hour)} · ${weatherName[weather]}`);
     },
   };
 }

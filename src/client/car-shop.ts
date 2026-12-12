@@ -17,6 +17,7 @@ import { reais } from "./money";
 import { ACCESSORIES, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
   classOfModel, engineOf, slotsFor, tuneSpec, type ShopModel } from "./car-shop-catalog";
 import { garageStorage, openGarage, type Garage, type Loadout } from "./garage-loadout";
+import { localizeMarkup, setUiText } from "./ui-text";
 
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
 const carOf = (id: string) => cars.find(c => c.id === id)!;
@@ -395,15 +396,18 @@ export function createCarShop(hooks: CarShopHooks) {
     `<button data-act="${act}" data-val="${val}" class="gs-chip${on ? " on" : ""}"><span>${label}${note ? `<small>${note}</small>` : ""}</span>${tag ? `<em>${tag}</em>` : ""}</button>`;
   const price = (n: number) => n ? reais(n) : "incl.";
 
-  function draw() {
+  /** Draw the panel for the current step, then translate it (ui-text) like the rest of the game's menus. */
+  function draw() { drawPanel(); localizeMarkup(opts); }
+  function drawPanel() {
     const m = model(), spec = carOf(m), cls = classOfModel(m);
-    hint.textContent = step === "home" ? "Choose a class · Esc leaves the showroom"
+    setUiText(hint, step === "home" ? "Choose a class · Esc leaves the showroom"
       : step === "floor" && overview ? "Pick a model · ← → browse the floor · Esc back to classes"
       : step === "floor" ? "← → browse the floor · Enter to customize · Esc back"
-      : auto ? "Drag to turn the car · scroll to zoom · Esc back" : "Turntable stopped · drag to turn · Esc back";
+      : auto ? "Drag to turn the car · scroll to zoom · Esc back" : "Turntable stopped · drag to turn · Esc back");
     strip.hidden = step === "home";
     strip.innerHTML = `<button data-act="prev" class="gs-arrow" aria-label="Previous model">‹</button><div class="gs-row">${FLOOR.map((x, i) =>
       `<button data-act="go" data-val="${i}" class="${i === focus && !overview ? "on" : classOfModel(x) === classOfModel(model()) ? "mate" : ""}"><small>${classOfModel(x).label}</small>${carOf(x).name}</button>`).join("")}</div><button data-act="next" class="gs-arrow" aria-label="Next model">›</button>`;
+    localizeMarkup(strip);
     if (step === "home") {
       opts.innerHTML = `
         <div class="gs-kicker">Leblon · Showroom</div>
@@ -546,7 +550,7 @@ export function createCarShop(hooks: CarShopHooks) {
       void init().catch(err => {
         // Leave a way out instead of a stuck loading screen.
         console.error("Showroom failed to open", err);
-        panel.querySelector(".gs-loading")!.textContent = "The showroom couldn't open · Esc to go back";
+        setUiText(panel.querySelector(".gs-loading")!, "The showroom couldn't open · Esc to go back");
         ready = undefined;
         throw err;
       }).then(() => {

@@ -6,12 +6,12 @@ import {bedroomEntry,bedroomStair,landing,RaidStage} from "./raid-checkpoint";
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 import { compoundObjective, photoAction, yardSecured } from "./compound";
-import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan } from "./police-places";
+import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan, Step } from "./police-places";
 import { createPoliceWorld } from "./police-world";
 import { raidMusterNote } from "./place-names";
 
 export const policeMusterMinutes = 24*60 + 17*60 - (6*60+12);
-export const enum Step { Report, Search, Cell, Deal, Truck, ListenOne, ListenTwo, Phone, Choice, ReportBack, Muster, Convoy, Assault, Flight, Party, Betrayal }
+export {Step} from "./police-places";
 const step = (ctx: CampaignContext) => ctx.state.steps.policeStep || Step.Report;
 const trust = (ctx: CampaignContext) => ctx.state.steps.policeTrust || 0;
 
@@ -139,7 +139,7 @@ export function createPoliceRoute(): MissionRoute {
         advance(c,Step.Search);
       });
       case Step.Search:return action(interview,"Give your statement to Pinho",c=>{
-        logDecision(c.state,"police:search","Gave a statement");c.state.minutes+=180;c.state.flags.policeDetained=true;
+        logDecision(c.state,"police:search","Gave a statement");c.state.minutes+=360;c.state.flags.policeDetained=true;
         cut(c,"room-wide");
         c.say("Pinho","Name, address, what they took. Slowly. I type with two fingers.");
         cut(c,"room-leo");
@@ -255,9 +255,9 @@ export function createPoliceRoute(): MissionRoute {
         logDecision(c.state,"police:search","Walked out");c.wanted?.(3);c.say("Pinho","Walking out? We’ll find you before you find her.");
         c.say("Nando","Then forget Ferraz. I’ve still got Aurélio’s number.");closeFile(c);
       })];
-      case Step.Deal:return !ctx.state.flags.dealHeard?[]:[action(cell,"Refuse the chief’s deal · lose three more hours",c=>{
-        logDecision(c.state,"police:deal","Refused the deal");c.state.minutes+=180;c.say("Léo","Keep the recorder. If this is your idea of help, open the door.");
-        c.say("Pinho","Three hours later and still a comedian. Out.");closeFile(c);c.travel(stationExit);
+      case Step.Deal:return !ctx.state.flags.dealHeard?[]:[action(cell,"Refuse the chief’s deal · lose six hours",c=>{
+        logDecision(c.state,"police:deal","Refused the deal");c.state.minutes+=360;c.say("Léo","Keep the recorder. If this is your idea of help, open the door.");
+        c.say("Pinho","Six hours later and still a comedian. Out.");closeFile(c);c.travel(stationExit);
       })];
       case Step.Phone:return [action(rally,"Leave the phone with Ícaro",c=>{
         logDecision(c.state,"police:phone","Left the phone");c.say("Léo","I’m leaving him his phone. There’s a kid watching.");

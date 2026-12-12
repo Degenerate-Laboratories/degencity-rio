@@ -1,3 +1,4 @@
+import {setUiText,uiText} from "../ui-text";
 const paths:Record<string,string>={
   messages:'<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.4-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 11.5h.01m3 0h.01m3 0h.01"/>',
   contacts:'<circle cx="12" cy="8" r="3"/><path d="M6 19v-1a6 6 0 0 1 12 0v1M3.5 5.5v13m17-13v13"/>',
@@ -16,17 +17,20 @@ const paths:Record<string,string>={
   notes:'<rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/>',
 };
 export const icon=(name:string)=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';
-export function element<K extends keyof HTMLElementTagNameMap>(tag:K,className="",text?:string){
+export function element<K extends keyof HTMLElementTagNameMap>(tag:K,className="",text?:string,localize=true){
   const node=document.createElement(tag);
   if(className)node.className=className;
-  if(text!==undefined)node.textContent=text;
+  if(text!==undefined){
+    if(localize)setUiText(node,text);
+    else{node.textContent=text;node.dataset.languageNeutral="";}
+  }
   return node;
 }
 export function button(label:string,run:()=>void,className="",glyph?:string,iconOnly=false){
   const b=element("button",className);
   b.type="button";b.onclick=run;b.dataset.focus=label;
   if(glyph)b.innerHTML=icon(glyph);
-  if(iconOnly){b.setAttribute("aria-label",label);b.title=label;}
-  else b.append(label);
+  if(iconOnly){b.setAttribute("aria-label",uiText(label));b.title=uiText(label);}
+  else b.append(uiText(label));
   return b;
 }

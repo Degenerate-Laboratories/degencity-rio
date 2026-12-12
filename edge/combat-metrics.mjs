@@ -1,6 +1,6 @@
 import { weapons } from "../src/gyms/combat/weapons.ts";
+import { numberIn, parseTiming, receiveMetrics } from "./metrics-request.mjs";
 
-const bodyLimit = 4096;
 const buildPattern = /^(development|index-[\w-]{6,24}\.js)$/;
 const platforms = ["Windows", "macOS", "Linux", "Other"];
 const browsers = ["Chrome", "Edge", "Firefox", "Safari", "Opera", "Other"];
@@ -13,18 +13,6 @@ const ranges = {
 };
 const integers = ["width", "height", "samples", "gpuSamples", "over25", "over50", "drawCalls", "triangles"];
 const timingFields = ["frame", "cpu", "simulation", "renderCpu", "gpu"];
-const quantiles = ["p50", "p95", "p99", "max"];
-
-function numberIn(value, min, max) {
-  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
-}
-
-function parseTiming(input) {
-  if (!input || typeof input !== "object") return null;
-  const times = quantiles.map(key => input[key]);
-  if (!times.every((value, index) => numberIn(value, index ? times[index - 1] : 0, 120000))) return null;
-  return Object.fromEntries(quantiles.map((key, index) => [key, times[index]]));
-}
 
 function parseReport(input) {
   if (!input || ![1, 2, 3].includes(input.version) || typeof input.build !== "string" || !buildPattern.test(input.build)
@@ -68,53 +56,18 @@ function parseReport(input) {
   return report;
 }
 
-async function readBody(request) {
-  if (!request.body || Number(request.headers.get("Content-Length")) > bodyLimit) return null;
-  const buffer = new Uint8Array(bodyLimit);
-  const reader = request.body.getReader();
-  let length = 0;
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    if (length + value.byteLength > bodyLimit) {
-      await reader.cancel();
-      return null;
-    }
-    buffer.set(value, length);
-    length += value.byteLength;
-  }
-  return new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, length));
-}
-
-export async function receiveCombatMetrics(request, env, origin) {
-  const headers = { "Cache-Control": "no-store" };
-  const respond = status => new Response(null, { status, headers });
-  if (request.method !== "POST") return new Response(null, { status: 405, headers: { ...headers, Allow: "POST" } });
-  if (request.headers.get("Origin") !== origin) return respond(403);
-  if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") return respond(415);
-  const { success } = await env.COMBAT_METRICS_LIMIT.limit({ key: "combat-metrics" });
-  if (!success) return new Response(null, { status: 429, headers: { ...headers, "Retry-After": "60" } });
-
-  let report;
-  try {
-    const text = await readBody(request);
-    if (text === null) return respond(413);
-    report = parseReport(JSON.parse(text));
-  } catch {
-    return respond(400);
-  }
-  if (!report) return respond(400);
-
-  env.COMBAT_METRICS.writeDataPoint({
-    indexes: ["combat-v1"],
-    blobs: [report.build, report.renderer, report.platform, report.browser, report.view, JSON.stringify(report), report.quality, report.source,
-      report.weapon ?? "", report.enemies === undefined ? "" : String(report.enemies), report.stage ?? "court"],
-    doubles: [
-      report.fps, report.frame.p50, report.frame.p95, report.frame.p99, report.frame.max,
-      report.cpu.p95, report.simulation.p95, report.renderCpu.p95, report.gpu?.p95 ?? -1,
-      report.width, report.height, report.pixelRatio, report.samples, report.over25, report.over50,
-      report.ticksPerSecond, report.lostSimulationMs, report.drawCalls, report.triangles, report.gpuSamples,
-    ],
+export function receiveCombatMetrics(request, env, origin) {
+  return receiveMetrics(request, origin, env.COMBAT_METRICS_LIMIT, "combat-metrics", parseReport, report => {
+    env.COMBAT_METRICS.writeDataPoint({
+      indexes: ["combat-v1"],
+      blobs: [report.build, report.renderer, report.platform, report.browser, report.view, JSON.stringify(report), report.quality, report.source,
+        report.weapon ?? "", report.enemies === undefined ? "" : String(report.enemies), report.stage ?? "court"],
+      doubles: [
+        report.fps, report.frame.p50, report.frame.p95, report.frame.p99, report.frame.max,
+        report.cpu.p95, report.simulation.p95, report.renderCpu.p95, report.gpu?.p95 ?? -1,
+        report.width, report.height, report.pixelRatio, report.samples, report.over25, report.over50,
+        report.ticksPerSecond, report.lostSimulationMs, report.drawCalls, report.triangles, report.gpuSamples,
+      ],
+    });
   });
-  return respond(204);
 }

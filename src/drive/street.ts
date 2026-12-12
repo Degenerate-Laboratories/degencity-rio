@@ -23,12 +23,12 @@ export const propKinds: Record<PropKind, { half: [number, number, number]; mass:
   bin: { half: [0.28, 0.45, 0.28], mass: 12, breakSpeed: 2 },
   cone: { half: [0.18, 0.3, 0.18], mass: 2, breakSpeed: 0.5 },
   barrier: { half: [0.9, 0.42, 0.22], mass: 25, breakSpeed: 3 },
-  crate: { half: [0.3, 0.22, 0.4], mass: 6, breakSpeed: 1 },
+  crate: { half: [0.3, 0.22, 0.4], mass: 4, breakSpeed: 0.8 },
   bench: { half: [0.9, 0.4, 0.28], mass: 40, breakSpeed: 6 },
   stall: { half: [1, 0.48, 0.55], mass: 35, breakSpeed: 4 },
   umbrella: { half: [0.12, 1.1, 0.12], mass: 6, breakSpeed: 1.5 },
   chair: { half: [0.24, 0.4, 0.24], mass: 4, breakSpeed: 0.8 },
-  table: { half: [0.4, 0.37, 0.4], mass: 10, breakSpeed: 1.5 },
+  table: { half: [0.4, 0.37, 0.4], mass: 6, breakSpeed: 0.5 },
   hydrant: { half: [0.16, 0.4, 0.16], mass: 60, breakSpeed: 8 },
   kiosk: { half: [1.5, 1.35, 1.5], mass: 520, breakSpeed: 15 },
   signal: { half: [0.11, 2.6, 0.11], mass: 70, breakSpeed: 8 },
@@ -150,7 +150,11 @@ export function sweeps(car: Car, x: number, y: number, z: number, radius: number
   const side = dot(d, car.right), along = dot(d, car.forward), s = car.spec, reach = Math.abs(car.vLong) * dt * 2 + 0.25;
   if (Math.abs(side) > s.width / 2 + radius + 0.05) return false;
   if (along > s.length / 2 + radius + (car.vLong > 0 ? reach : 0) || along < -s.length / 2 - radius - (car.vLong < 0 ? reach : 0)) return false;
-  return y < car.pos.y + 0.9 && y + height > car.pos.y - 0.45;
+  // y is the prop's collider centre height, height is its full height.
+  // Check the prop's vertical span against the car's vertical detection band.
+  const propBottom = y - height / 2;
+  const propTop = y + height / 2;
+  return propBottom < car.pos.y + 0.9 && propTop > car.pos.y - 0.45;
 }
 
 const cell = (x: number, z: number) => (Math.floor(x / 8) + 4096) * 8192 + Math.floor(z / 8) + 4096;

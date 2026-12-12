@@ -36,9 +36,9 @@ export const deliveryOffers = {
 
 export const witnessReply: Reply = ["Alô, polícia? Tem um maluco aqui!", "Hello, police? There's a maniac here!"];
 
-export type Shout = "near" | "hit" | "gun" | "cop" | Bark;
+export type Shout = "near" | "hit" | "gun" | "cop" | "launcher" | "taunt" | Bark;
 /** Who is shouting: someone on the sand, anyone else on the street, or an officer. */
-export type ShoutGroup = "beach" | "street" | "police";
+export type ShoutGroup = "beach" | "street" | "police" | "morro";
 /** The lines to record (E9), by shout. */
 export const shoutLines: Record<Shout, string[]> = {
   near: ["Ei!", "Cuidado!", "Tá maluco?", "Olha o carro!", "Devagar!", "Opa!"],
@@ -51,6 +51,8 @@ export const shoutLines: Record<Shout, string[]> = {
   beg: ["Calma, calma!", "Não atira!", "Tô com as mãos pra cima!", "Não fiz nada!"],
   film: ["Tá gravando?", "Filma, filma!", "Olha isso!", "Vai viralizar…"],
   body: ["Chama a ambulância!", "Tem gente caída!", "Ele não tá respirando!"],
+  launcher: [],
+  taunt: [],
 };
 /** Lines a group says in place of the street's own. */
 export const groupShoutLines: Record<ShoutGroup, Partial<Record<Shout, string[]>>> = {
@@ -66,5 +68,16 @@ export const groupShoutLines: Record<ShoutGroup, Partial<Record<Shout, string[]>
   police: {
     body: ["Civil ferido!", "Manda o resgate!"],
     run: ["Cerca ele!", "Vai pela esquerda!"],
+  },
+  morro: {
+    run: ["Corre, corre!", "Tiroteio! Corre!", "Sai da rua! Sai da rua!", "Vai, vai, vai!", "Tão atirando, corre!", "Entra, entra!"],
+    hide: ["Abaixa! Abaixa!", "Atrás do carro!", "Pra dentro, menino!", "Fecha a porta!"],
+    cower: ["Meu Deus do céu!", "Não, não, não!", "Pelo amor de Deus!", "Ai, meu pai!"],
+    beg: ["Não atira! Sou morador!", "Morador! Morador!", "Tô desarmado!", "Calma, moço, calma!", "Não fiz nada!"],
+    hit: ["Ai! Me acertaram!", "Socorro!", "Me ajuda, pelo amor de Deus!", "Ai, minha perna!"],
+    gun: ["É tiro! É tiro!", "Olha o tiro!", "Abaixa todo mundo!", "Ele tá armado!"],
+    body: ["Mataram ele!", "Tem gente caída aqui!", "Chama alguém!"],
+    launcher: ["Olha o foguete!", "Lança! Lança!", "Manda o rojão!"],
+    taunt: ["Aqui é Coruja!", "Sobe não, moleque!", "Pega ele!", "Fecha o beco! Fecha!", "Derruba ele!", "Volta pra Santa Marta!"],
   },
 };

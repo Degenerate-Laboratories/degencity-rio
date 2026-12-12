@@ -59,6 +59,10 @@ const GIVE_UP = 10;
 const LOOSE_CAP = 14;
 /** Seconds a driver stays annoyed before another bump counts again. */
 const BUMP_COOLDOWN = 2;
+/** Minimum seconds a knocked car must remain dynamic before it can rejoin a lane.
+ * Ensures a car knocked while moving slowly has time to actually move before
+ * recovering and becoming kinematic (unresponsive to further impacts). */
+const MIN_DYNAMIC_TIME = 2.0;
 /** Seconds with no frame after which the sim is taken to have stopped (a story ride) and following bodies are rebuilt. */
 const STALE = 0.3;
 /** Metres a following body may be asked to move in one frame. Further, its car has jumped and the body is rebuilt. */
@@ -100,10 +104,35 @@ interface Bound {
   from: { p: T.Vector3; q: T.Quaternion }; to: { p: T.Vector3; q: T.Quaternion };
   /** Fallback ground under a loose car. */
   slab?: RigidBody;
-  /** Whether the player set this car loose, so that pushing it into another car is the player's doing too. */
+  /** Fault flag and rest tracking. */
   fault: boolean;
   rest: number; since: number; annoyed: number;
+  /** Earliest sim time at which this knocked car may rejoin a lane. Prevents immediate
+   * recovery of a car that was moving slowly before impact and stops almost immediately. */
+  rejoinBlockedUntil: number;
 }
+
+export interface CollisionDiagnostic {
+  type: "bump" | "knock" | "wreck";
+  closing: number;
+  playerVyBefore: number;
+  playerVyAfter: number;
+  trafficVyBefore: number;
+  trafficVyAfter: number;
+  contactNormalY: number;
+  relativeVelocityY: number;
+  wasKinematic: boolean;
+  restitution: number;
+  /** The traffic car this diagnostic snapshot belongs to, so post-step updates don't mix collisions. */
+  car?: TrafficCar;
+}
+
+/** Last collision diagnostic, populated for debugging vertical launches. */
+export const collisionDiagnostic: CollisionDiagnostic = {
+  type: "bump", closing: 0, playerVyBefore: 0, playerVyAfter: 0,
+  trafficVyBefore: 0, trafficVyAfter: 0, contactNormalY: 0, relativeVelocityY: 0,
+  wasKinematic: true, restitution: 0, car: undefined,
+};
 
 export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, mayhem?: (points: number, who?: Witness) => void) {
   const sim = drive.sim, world = sim.world, bound = new Map<TrafficCar, Bound>(), loose: Bound[] = [];
@@ -133,11 +162,11 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     // A bike's box is short and flush with the road, so the car's low slab meets it squarely and shoves it rather than vaulting it.
     const half = { x: d.width / 2 - INSET, y: bike ? 0.28 : d.height / 2 - 0.12, z: d.length / 2 - INSET };
     const b: Bound = { car: t, body: undefined as unknown as RigidBody, half, lift: bike ? 0.02 : 0.14, mode: "follow", from: { p: new T.Vector3(), q: new T.Quaternion() },
-      to: { p: new T.Vector3(), q: new T.Quaternion() }, fault: false, rest: 0, since: 0, annoyed: -Infinity };
+      to: { p: new T.Vector3(), q: new T.Quaternion() }, fault: false, rest: 0, since: 0, annoyed: -Infinity, rejoinBlockedUntil: 0 };
     poseOf(b, 0, b.to);
     b.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(b.to.p.x, b.to.p.y, b.to.p.z).setRotation(b.to.q)
       .setGravityScale(t.type === "bike" ? 1 : carTuning.gravity).setLinearDamping(0.35).setAngularDamping(0.5));
-    world.createCollider(RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setMass(massOf(t)).setFriction(bike ? 0.15 : 0.7).setRestitution(bike ? 0 : 0.2)
+    world.createCollider(RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z).setMass(massOf(t)).setFriction(bike ? 0.15 : 0.7).setRestitution(0)
       .setCollisionGroups(groups(CAR | SLAB, GROUND | WALL | CAR | PROP | BODY | SLAB)), b.body);
     bound.set(t, b);
     return b;
@@ -163,11 +192,33 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
         const c = drive.car, side = (t.x - c.pos.x) * c.right.x + (t.z - c.pos.z) * c.right.z, k = (side < 0 ? -1 : 1) * massOf(t) * BIKE_SHOVE;
         b.body.applyImpulse({ x: c.right.x * k, y: 0, z: c.right.z * k }, true);
       }
+      // Separate slightly from the player so the dynamic transition does not start
+      // from an overlapping position. Rapier would otherwise resolve the overlap
+      // with a depenetration impulse that can launch the car vertically.
+      // Nudge by translation only — horizontal, proportional to measured overlap,
+      // capped at a strict maximum — so no artificial energy is added and no
+      // vertical velocity is ever introduced.
+      const MAX_SEP_NUDGE = 0.30;
+      const SEP_FACTOR = 0.5;
+      const c = drive.car;
+      const race = raceBox();
+      const trafficBox: Box = { x: t.x, z: t.z, fx, fz, hl: b.half.z, hw: b.half.x, vx: fx * t.speed, vz: fz * t.speed };
+      const { gap } = approach(race, trafficBox);
+      const overlap = Math.max(0, -gap);
+      const nudge = Math.min(overlap * SEP_FACTOR, MAX_SEP_NUDGE);
+      if (nudge > 0.01) {
+        const dx = t.x - c.pos.x, dz = t.z - c.pos.z, d = Math.hypot(dx, dz);
+        if (d > 0.01) {
+          const at = b.body.translation();
+          b.body.setTranslation({ x: at.x + (dx / d) * nudge, y: at.y, z: at.z + (dz / d) * nudge }, true);
+        }
+      }
       b.slab = sim.addMovingGround(b.half.x + SLAB_MARGIN, b.half.z + SLAB_MARGIN, true);
       placeSlab(b, 0);
       loose.push(b);
     }
     b.mode = mode; b.rest = 0; b.since = 0; b.fault ||= fault;
+    b.rejoinBlockedUntil = time + MIN_DYNAMIC_TIME;
     // Past the cap the oldest wreck goes, else the oldest knock; never this one, which the caller may still push.
     while (loose.length > LOOSE_CAP) { const old = loose.find(l => l !== b && l.mode === "wreck") ?? loose.find(l => l !== b)!; drop(old); traffic.retire(old.car); }
   }
@@ -179,6 +230,37 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     const at = b.body.translation(), v = b.body.linvel();
     drive.underlay(at.x + v.x * dt / 2, at.z + v.z * dt / 2, at.y, (x, z, from) => region.groundHeight(x, z, from), true, b.slab, yawQuat(b.car.yaw));
   }
+  /**
+   * World-space Y interval [bottom, top] of a rotated cuboid collider, given the
+   * body's world-space center Y, its rotation quaternion, the collider's local
+   * Y offset from the body center, and the collider's local half-extents.
+   *
+   * Computes the rotated box's world-space AABB height without allocating
+   * objects, using the rotation matrix's second row (world Y contributions
+   * from each local axis). Handles pitch and roll so that a vehicle climbing
+   * a crest or banking through a turn is tested against its true vertical
+   * extent rather than a fixed axis-aligned box.
+   */
+  function colliderYInterval(
+    bodyY: number,
+    q: { x: number; y: number; z: number; w: number },
+    localOffsetY: number,
+    localHalf: { x: number; y: number; z: number },
+  ): { bottom: number; top: number } {
+    const x = q.x, y = q.y, z = q.z, w = q.w;
+    const xx = x * x, zz = z * z;
+    const xy = x * y, wz = w * z, yz = y * z, wx = w * x;
+    // Rotation matrix row 1 (world Y from each local axis), column-major:
+    // elements[1] = 2(xy + wz), elements[5] = 1 - 2(xx + zz), elements[9] = 2(yz - wx)
+    const r10 = Math.abs(2 * (xy + wz));
+    const r11 = Math.abs(1 - 2 * (xx + zz));
+    const r12 = Math.abs(2 * (yz - wx));
+    const worldHalfY = r10 * localHalf.x + r11 * localHalf.y + r12 * localHalf.z;
+    // World Y of collider center = bodyY + localOffsetY * elements[5]
+    const centerY = bodyY + localOffsetY * (1 - 2 * (xx + zz));
+    return { bottom: centerY - worldHalfY, top: centerY + worldHalfY };
+  }
+
   /**
    * Gap between two boxes on the ground plane and how fast it is closing, from the separating axis between them:
    * negative gap is overlap. `own` is the part of the closing speed carried by `a`'s own motion toward `b`.
@@ -211,6 +293,9 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
    */
   function strike(b: Bound, closing: number, fault: boolean) {
     const t = b.car;
+    const c = drive.car;
+    const playerVyBefore = c.vel.y;
+    const trafficVyBefore = b.body.linvel().y;
     if (closing < BUMP_BELOW || dimensions[t.type].mass > FIXED_ABOVE) {
       if (closing >= ANNOY_FROM && time - b.annoyed > BUMP_COOLDOWN) { b.annoyed = time; note("bump", t, closing); }
       return false;
@@ -219,6 +304,23 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
     loosen(b, wreck ? "wreck" : "knock", fault);
     if (fault) mayhem?.(wreck ? (t.chase ? 20 : 3) : KNOCK_HEAT, t.chase ? "known" : "police");
     note(wreck ? "wreck" : "knock", t, closing);
+    // Capture diagnostic snapshot right after the transition.
+    collisionDiagnostic.type = wreck ? "wreck" : "knock";
+    collisionDiagnostic.closing = closing;
+    collisionDiagnostic.playerVyBefore = playerVyBefore;
+    collisionDiagnostic.playerVyAfter = c.vel.y;
+    collisionDiagnostic.trafficVyBefore = trafficVyBefore;
+    collisionDiagnostic.trafficVyAfter = b.body.linvel().y;
+    collisionDiagnostic.wasKinematic = true;
+    collisionDiagnostic.restitution = 0;
+    collisionDiagnostic.car = t;
+    if (Math.abs(collisionDiagnostic.trafficVyAfter) > 2 || Math.abs(collisionDiagnostic.playerVyAfter) > 2) {
+      console.warn("[collision] excessive vertical velocity after strike:", {
+        closing, playerVyBefore: playerVyBefore.toFixed(2), playerVyAfter: c.vel.y.toFixed(2),
+        trafficVyBefore: trafficVyBefore.toFixed(2), trafficVyAfter: b.body.linvel().y.toFixed(2),
+        wreck, fault,
+      });
+    }
     return true;
   }
 
@@ -243,11 +345,51 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
       // Fast approaches look further ahead (never under the fixed lookahead); gentle taps keep it, so they stay bumps.
       const rel = Math.hypot(c.vel.x - box.vx, c.vel.z - box.vz), look = rel >= BUMP_BELOW ? Math.max(LOOKAHEAD, (rel * STEP * LOOKAHEAD_STEPS + LOOKAHEAD_PAD) / rel) : LOOKAHEAD;
       if (spots.some(o => sweeps(c, p.x + fx * o, t.y, p.z + fz * o, d.width * 0.6, d.height, look))) {
+        // Vertical interval overlap with rotation-aware world-space AABBs.
+        // Only treat as a horizontal car-to-car collision when the vehicles'
+        // actual vertical extents intersect (with tolerance). A large height
+        // mismatch (one car on a curb, the other on the road) would produce a
+        // mostly-vertical contact normal and launch vehicles — skip the strike
+        // in that case, preserving legitimate collisions on slopes and when
+        // vehicles are pitched or rolled.
+        const qPlayer = c.body.rotation();
+        const playerMain = colliderYInterval(c.pos.y, qPlayer, 0.12, {
+          x: c.spec.width / 2, y: 0.32, z: c.spec.length / 2 - 0.05,
+        });
+        const playerBumper = colliderYInterval(c.pos.y, qPlayer, 0.28, {
+          x: c.spec.width / 2 - 0.1, y: 0.22, z: c.spec.length / 2 - 0.15,
+        });
+        const playerBottom = Math.min(playerMain.bottom, playerBumper.bottom);
+        const playerTop = Math.max(playerMain.top, playerBumper.top);
+
+        const qTraffic = b.body.rotation();
+        const trafficPos = b.body.translation();
+        const traffic = colliderYInterval(trafficPos.y, qTraffic, 0, b.half);
+
+        const VERTICAL_TOLERANCE = 0.15;
+        const verticalOverlap =
+          playerTop >= traffic.bottom - VERTICAL_TOLERANCE &&
+          traffic.top >= playerBottom - VERTICAL_TOLERANCE;
         const { gap, closing, own } = approach(race, box);
-        if (gap - Math.max(0, closing) * look < CONTACT_GAP) { struck = strike(b, closing, own > closing * FAULT_SHARE || own >= FAULT_DRIVE); if (!struck) drive.held(); }
+        if (verticalOverlap && gap - Math.max(0, closing) * look < CONTACT_GAP) {
+          struck = strike(b, closing, own > closing * FAULT_SHARE || own >= FAULT_DRIVE);
+          if (!struck) drive.held();
+        }
       }
       for (const { l, box: other } of knocked) {
         if (struck || Math.abs(l.car.y - t.y) > 2.6 || (other.x - p.x) ** 2 + (other.z - p.z) ** 2 > 100) continue;
+        // Vertical interval overlap between the two dynamic bodies, rotation-aware.
+        const qL = l.body.rotation();
+        const lPos = l.body.translation();
+        const lInterval = colliderYInterval(lPos.y, qL, 0, l.half);
+        const qT = b.body.rotation();
+        const tPos = b.body.translation();
+        const tInterval = colliderYInterval(tPos.y, qT, 0, b.half);
+        const VERTICAL_TOLERANCE = 0.15;
+        const verticalOverlap =
+          lInterval.top >= tInterval.bottom - VERTICAL_TOLERANCE &&
+          tInterval.top >= lInterval.bottom - VERTICAL_TOLERANCE;
+        if (!verticalOverlap) continue;
         // A car the player set loose, sliding into this one, passes the blame on; one this car drives into does not.
         const { gap, closing, own } = approach(other, box);
         if (gap - Math.max(0, closing) * LOOKAHEAD < CONTACT_GAP) struck = strike(b, closing, l.fault && own > closing * FAULT_SHARE);
@@ -281,11 +423,28 @@ export function createTrafficBodies(drive: CityDrive, traffic: TrafficHooks, may
         const at = b.body.translation();
         if (b.car.done || far > 230 || at.y < c.pos.y - 25) { drop(b); traffic.retire(b.car); continue; }
         placeSlab(b, dt);
+        // Post-step diagnostic: track vertical velocity of loose bodies (knock and wreck).
+        const v = b.body.linvel(), w = b.body.angvel(), r = b.body.rotation(), up = 1 - 2 * (r.x * r.x + r.z * r.z);
+        if (Math.abs(v.y) > 1 && collisionDiagnostic.car === b.car) {
+          collisionDiagnostic.trafficVyAfter = v.y;
+          collisionDiagnostic.playerVyAfter = c.vel.y;
+          if (Math.abs(v.y) > 3) {
+            console.warn("[collision] loose body vertical velocity after step:", {
+              vy: v.y.toFixed(2), ay: at.y.toFixed(2), mode: b.mode, since: b.since.toFixed(2),
+              playerVy: c.vel.y.toFixed(2),
+            });
+          }
+        }
         if (b.mode !== "knock") continue;
         b.since += dt;
-        const v = b.body.linvel(), w = b.body.angvel(), r = b.body.rotation(), up = 1 - 2 * (r.x * r.x + r.z * r.z);
+        // Extend the minimum dynamic period if the car is still moving from an impact.
+        // A subsequent meaningful collision before recovery keeps the car dynamic and
+        // responsive to further impacts instead of snapping back to kinematic (immovable).
+        if (Math.hypot(v.x, v.z) > REST_SPEED) {
+          b.rejoinBlockedUntil = time + MIN_DYNAMIC_TIME;
+        }
         b.rest = Math.hypot(v.x, v.y, v.z) < REST_SPEED && Math.hypot(w.x, w.y, w.z) < REST_SPIN && up > Math.cos(UPRIGHT) ? b.rest + dt : 0;
-        if (b.rest > REST_SECONDS && far > REJOIN_CLEAR && traffic.release(b.car, b.car)) {
+        if (b.rest > REST_SECONDS && far > REJOIN_CLEAR && time > b.rejoinBlockedUntil && traffic.release(b.car, b.car)) {
           // Back in its driver's hands: kinematic again, eased from where it lies onto the lane next frame.
           b.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
           b.body.enableCcd(false);

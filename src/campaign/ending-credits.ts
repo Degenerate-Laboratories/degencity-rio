@@ -1,3 +1,4 @@
+import {localizeMarkup,setUiText,uiText} from "../client/ui-text";
 import {createMusicBus, defaultMusicVolume} from "../client/music";
 import {playGallery} from "../client/story-gallery";
 import type {GallerySave} from "./story-stages";
@@ -10,6 +11,7 @@ export function playEndingCredits(ending:Ending,save:GallerySave,volume:number,o
     <h2>Made by Degen Labs with Claude</h2>
     <p>Three.js WebGPU · TypeScript · Vite<br>Meshy · ElevenLabs voices and music · Blender<br>Beast renderer with Qwen-Image and Sulphur-3</p>
     </section><div class="story-gallery" hidden></div><button type="button">Skip credits</button>`;
+  localizeMarkup(dialog);
   dialog.querySelector("img")!.src=new URL("./credits/degen-labs.png",document.baseURI).href;
   const button=dialog.querySelector("button")!,card=dialog.querySelector("section")!;
   const gallery=dialog.querySelector<HTMLElement>(".story-gallery")!;
@@ -38,8 +40,8 @@ export function playEndingCredits(ending:Ending,save:GallerySave,volume:number,o
     timer=window.setTimeout(done,800);
   }
   function slideshow(){
-    card.hidden=true;gallery.hidden=false;button.textContent="Skip slideshow";
-    dialog.setAttribute("aria-label","Story artwork");
+    card.hidden=true;gallery.hidden=false;setUiText(button, "Skip slideshow");
+    dialog.setAttribute("aria-label",uiText("Story artwork"));
     music.select("end-credits");visibility();
     stopGallery=playGallery(gallery,save,ending,finishSlideshow);
   }
