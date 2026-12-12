@@ -32,7 +32,7 @@ export function buildRua(spec: CarSpec, look?: CarLook): CoachKit {
         add(box(0.1, 0.3, 0.05), m.dark, s * 0.73, 1.08, 2.03);
         add(box(0.07, 0.25, 0.04), m.tail, s * 0.73, 1.08, 2.058);
         add(box(0.06, 0.05, 0.02), m.reverse, s * 0.62, 0.43, L + 0.034);
-        add(box(0.012, 0.02, 1.9), m.dark, s * 0.892, 0.6, 0);                // body-side moulding
+        add(box(0.012, 0.02, 1.7), m.dark, s * 0.892, 0.6, 0);                // body-side moulding, between the wells (±0.86)
         add(box(0.02, 0.025, 0.12), m.dark, s * 0.892, 0.84, 0.35);           // handle
         add(box(0.012, 0.5, 0.012), m.dark, s * 0.891, 0.6, -0.55);           // door shut line
       }

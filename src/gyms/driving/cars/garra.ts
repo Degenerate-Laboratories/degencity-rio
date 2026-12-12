@@ -31,7 +31,7 @@ export function buildGarra(spec: CarSpec, look?: CarLook): CoachKit {
         }
         // Quad round tail lamps.
         for (const dx of [0.5, 0.7]) k.roundLamp(1, s * dx, 0.78, 0.07, m.tail);
-        add(box(0.012, 0.07, 2.0), m.dark, s * 1.002, 0.7, -0.05);            // side stripe
+        add(box(0.012, 0.07, 1.98), m.dark, s * 1.002, 0.7, 0);               // side stripe, between the wells (±1.02)
         add(box(0.02, 0.025, 0.14), m.dark, s * 1.0, 0.86, 0.75);             // handle
         add(box(0.012, 0.5, 0.012), m.dark, s * 0.997, 0.6, -0.1);            // door shut line
         add(box(0.07, 0.07, 0.014), m.reverse, s * 0.36, 0.56, L + 0.004);
