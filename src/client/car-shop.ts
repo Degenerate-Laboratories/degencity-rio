@@ -14,8 +14,8 @@ import { restyleMaterial } from "../gyms/driving/car-finish";
 import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import { bikeModels, buildProceduralCar, type CarLook, type WheelStyle } from "../gyms/driving/procedural-car";
 import { reais } from "./money";
-import { ACCESSORIES, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
-  classOfModel, engineOf, slotsFor, tuneSpec, type ShopModel } from "./car-shop-catalog";
+import { ACCESSORIES, BRAKES, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
+  brakesOf, classOfModel, engineOf, slotsFor, tuneBrakes, tuneSpec, type ShopModel } from "./car-shop-catalog";
 import { garageStorage, openGarage, type Garage, type Loadout } from "./garage-loadout";
 import { localizeMarkup, setUiText } from "./ui-text";
 
@@ -43,6 +43,7 @@ function lookOf(m: ShopModel, l: Loadout): CarLook {
   return {
     parts, paint: parseInt(l.paint, 16), lamp: parseInt(l.lamp, 16), finish: l.finish as CarLook["finish"],
     wheel: l.wheel as WheelStyle | undefined, tint: l.tint as CarLook["tint"], engine: l.engine,
+    brakes: l.brakes, caliper: l.caliper ? parseInt(l.caliper, 16) : undefined,
   };
 }
 /** Quote: the base price plus every non-factory choice (factory-fitted parts are included). */
@@ -53,6 +54,8 @@ function quote(m: ShopModel, l: Loadout, g: Garage) {
   n += FINISHES.find(f => f.id === l.finish)!.price;
   n += LAMPS.find(x => x.id === parseInt(l.lamp, 16))!.price;
   n += engineOf(l.engine).price;
+  n += brakesOf(l.brakes).price;
+  if (l.caliper) n += CALIPERS.find(c => c.id === parseInt(l.caliper, 16))!.price;
   if (l.wheel && !g.isFactory("wheel")) n += WHEELS.find(w => w.id === l.wheel)!.price;
   if (l.tint) n += TINTS.find(t => t.id === l.tint)!.price;
   for (const a of ACCESSORIES) if (l["acc." + a.flag] === "on" && !g.isFactory("acc." + a.flag)) n += a.price;
@@ -64,12 +67,12 @@ const statDefs: { id: string; label: string; of: (s: CarSpec) => number }[] = [
   { id: "power", label: "Power", of: s => s.torque / s.mass },
   { id: "top", label: "Top speed", of: s => s.topSpeed },
   { id: "grip", label: "Grip", of: s => (s.gripFront + s.gripRear) / 2 },
-  { id: "brake", label: "Braking", of: s => s.brakeForce / s.mass },
+  { id: "brake", label: "Braking", of: s => s.brakeForce * (s.brakeBoost ?? 1) * (s.brakeBite ?? 1) / s.mass },
 ];
 const range = statDefs.map(d => { const v = FLOOR.map(m => d.of(carOf(m))); return [Math.min(...v), Math.max(...v)]; });
 const bar = (i: number, v: number) => Math.min(1, 0.14 + 0.86 * (v - range[i][0]) / Math.max(1e-6, range[i][1] - range[i][0]));
-function statsHtml(m: ShopModel, engine?: string) {
-  const base = carOf(m), tuned = tuneSpec({ ...base }, engine);
+function statsHtml(m: ShopModel, l: Loadout) {
+  const base = carOf(m), tuned = tuneBrakes(tuneSpec({ ...base }, l.engine), l.brakes);
   return `<div class="gs-stats">${statDefs.map((d, i) => {
     const a = bar(i, d.of(base)), b = bar(i, d.of(tuned));
     return `<div class="gs-stat"><span>${d.label}</span><i><b style="width:${(a * 100).toFixed(1)}%"></b>${b > a + 0.001 ? `<u style="left:${(a * 100).toFixed(1)}%;width:${((b - a) * 100).toFixed(1)}%"></u>` : ""}</i></div>`;
@@ -143,12 +146,14 @@ const HALL = { x0: -14, x1: ROW_END + 14, z0: -11, z1: 34, h: 9.6 };
 const DISPLAY_YAW = Math.PI - 0.62;
 
 type Step = "home" | "floor" | "garage";
-type Tab = "body" | "wheels" | "glass" | "engine" | "parts";
+type Tab = "body" | "wheels" | "brakes" | "glass" | "engine" | "parts";
 /** Garage camera per tab: turntable yaw (null = free spin), what to aim at, and the camera's offset from it. */
 const VIEWS: Record<Tab, { yaw: number | null; aim: "car" | "wheel" | "glass" | "rear"; off: [number, number, number] }> = {
   body: { yaw: null, aim: "car", off: [0.6, 1.5, 7.6] },
   wheels: { yaw: -Math.PI / 2 + 0.45, aim: "wheel", off: [0.8, 0.25, 3.1] },
   glass: { yaw: -Math.PI / 2 - 0.15, aim: "glass", off: [0.2, 0.55, 5.4] },
+  // The brake inspector: square-on to the front wheel and close, so the disc and caliper read through the spokes.
+  brakes: { yaw: -Math.PI / 2 + 0.2, aim: "wheel", off: [0.25, 0.12, 2.1] },
   engine: { yaw: Math.PI - 0.5, aim: "car", off: [0.4, 1.3, 6.4] },
   parts: { yaw: 0.65, aim: "rear", off: [0.2, 1.6, 6.9] },
 };
@@ -291,6 +296,7 @@ export function createCarShop(hooks: CarShopHooks) {
     if (kit.wheel && design) {
       for (const [z, r, , halfTrack] of design.axles) for (const side of [-1, 1]) {
         const w = kit.wheel.clone(true);
+        if (kit.brake) w.add(kit.brake.disc.clone(true), kit.brake.caliper.clone(true));
         if (side < 0) w.scale.x *= -1;
         w.position.set(side * halfTrack, r, z);
         s.car.add(w);
@@ -441,15 +447,15 @@ export function createCarShop(hooks: CarShopHooks) {
         <h2>${spec.name.toUpperCase()}</h2>
         <p class="gs-lede">${spec.cls} · ${custom ? "your saved build" : "factory spec"}</p>
         ${list}
-        ${statsHtml(m, l.engine)}
+        ${statsHtml(m, l)}
         <div class="gs-total"><span>${custom ? "Your build" : "From"}</span><b>${reais(quote(m, l, g))}</b></div>
         <button data-act="customize" class="gs-primary">Customize</button>
         <button data-act="assign" class="gs-secondary">Take it out</button>`;
       return;
     }
     const bike = isBike(m);
-    const tabs: [Tab, string][] = [["body", "Body"], ...(!bike ? [["wheels", "Wheels"], ["glass", "Glass"]] as [Tab, string][] : []),
-      ["engine", "Engine"], ...(MODEL_INFO[m].parts.length ? [["parts", "Parts"]] as [Tab, string][] : [])];
+    const tabs: [Tab, string][] = [["body", "Body"], ...(!bike ? [["wheels", "Wheels"]] as [Tab, string][] : []), ["brakes", "Brakes"],
+      ...(!bike ? [["glass", "Glass"]] as [Tab, string][] : []), ["engine", "Engine"], ...(MODEL_INFO[m].parts.length ? [["parts", "Parts"]] as [Tab, string][] : [])];
     const paintId = parseInt(l.paint, 16), paints = slotsFor(m, spec, bike).paint.map(x => parseInt(x, 16));
     const paintName = (c: number) => PAINTS.find(p => p.id === c)?.label ?? (spec.colors.includes(c) ? `${spec.name} factory ${spec.colors.indexOf(c) + 1}` : hex(c));
     let body = "";
@@ -462,11 +468,20 @@ export function createCarShop(hooks: CarShopHooks) {
     else if (tab === "wheels") body = `
       <div class="gs-grp"><label>Rims</label><div class="gs-chips">${WHEELS.map(w => chip("wheel", w.id, w.label, w.id === l.wheel,
         slotsFor(m, spec, bike).wheel[0] === w.id ? "factory" : reais(w.price))).join("")}</div></div>`;
+    else if (tab === "brakes") {
+      const cal = l.caliper ? parseInt(l.caliper, 16) : undefined, calName = CALIPERS.find(c => c.id === cal)?.label ?? "";
+      body = `
+      <div class="gs-grp"><label>Brake kit</label><div class="gs-chips">${BRAKES.map(b => chip("brakes", b.id, b.label, b.id === l.brakes, price(b.price), b.note)).join("")}</div></div>
+      ${cal === undefined ? "" : `<div class="gs-grp"><label>Calipers <span>${calName}</span></label><div class="gs-swatches">${CALIPERS.map(c =>
+        `<button data-act="caliper" data-val="${c.id.toString(16)}" class="gs-sw${c.id === cal ? " on" : ""}" style="--c:${hex(c.id)}" title="${c.label}${c.price ? " · " + reais(c.price) : ""}" aria-label="${c.label}"></button>`).join("")}</div></div>`}
+      ${statsHtml(m, l)}
+      ${!bike && l.wheel === "stock" ? `<p class="gs-note">The steel hubcap covers the brakes — open-spoke rims show them off.</p>` : ""}`;
+    }
     else if (tab === "glass") body = `
       <div class="gs-grp"><label>Window tint</label><div class="gs-chips">${TINTS.map(t => chip("tint", t.id, t.label, t.id === l.tint, price(t.price), `${t.note} light`)).join("")}</div></div>`;
     else if (tab === "engine") body = `
       <div class="gs-grp"><label>Engine stage</label><div class="gs-chips">${ENGINES.map(e => chip("engine", e.id, e.label, e.id === l.engine, price(e.price), e.note)).join("")}</div></div>
-      ${statsHtml(m, l.engine)}`;
+      ${statsHtml(m, l)}`;
     else body = `
       <div class="gs-grp"><label>Accessories</label><div class="gs-chips two">${ACCESSORIES.filter(a => MODEL_INFO[m].parts.includes(a.flag)).map(a =>
         chip("acc", a.flag, a.label, l["acc." + a.flag] === "on", g.isFactory("acc." + a.flag) && l["acc." + a.flag] === "on" ? "factory" : reais(a.price))).join("")}</div></div>`;
@@ -512,7 +527,7 @@ export function createCarShop(hooks: CarShopHooks) {
         else { step = "home"; overview = false; }
         break;
       case "tab": tab = val as Tab; if (VIEWS[tab].yaw !== null) auto = true; break;
-      case "paint": case "finish": case "wheel": case "tint": case "lamp": case "engine": g.select(a, val!); preview(); break;
+      case "paint": case "finish": case "wheel": case "tint": case "lamp": case "engine": case "brakes": case "caliper": g.select(a, val!); preview(); break;
       case "acc": g.select("acc." + val, g.value()["acc." + val] === "on" ? "off" : "on"); preview(); break;
       case "factory": g.factory(); preview(); break;
       case "cancel": g.cancel(); preview(); break;

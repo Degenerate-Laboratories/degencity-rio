@@ -2,6 +2,7 @@
 // wallet (see car-shop.ts). Each procedural model lists the accessories it can wear; the Jaguar template wears them
 // all, the simpler cars a subset. Flags map to car-geometry's PartFlags; wheel/lamp/finish/tint map to CarLook.
 import type { CarSpec } from "../drive/cars";
+import { FACTORY_CALIPER } from "../gyms/driving/brakes";
 import type { GlassTint, PaintFinish } from "../gyms/driving/car-finish";
 import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import type { WheelStyle } from "../gyms/driving/procedural-car";
@@ -110,6 +111,37 @@ export function tuneSpec(spec: CarSpec, engine?: string) {
   return spec;
 }
 
+/** Brake stages. Each fits a bigger disc and caliper (brakes.ts draws them) and scales the spawned car's service
+ *  braking (city-fleet take()): `boost` multiplies the pedal's force, `bite` the grip a tyre can use before it locks.
+ *  Bikes take the stage too (their own wheels show no kit). */
+export const BRAKES: { id: string; label: string; note: string; price: number; boost: number; bite: number }[] = [
+  { id: "stock", label: "Factory", note: "Iron discs, sliding caliper", price: 0, boost: 1, bite: 1 },
+  { id: "street", label: "Street", note: "Slotted discs, fast pads", price: 2600, boost: 1.12, bite: 1.05 },
+  { id: "sport", label: "Big brake kit", note: "Drilled discs, 6-piston", price: 7800, boost: 1.25, bite: 1.1 },
+  { id: "race", label: "Carbon-ceramic", note: "Race discs, monoblock", price: 16500, boost: 1.4, bite: 1.16 },
+];
+export const brakesOf = (id?: string) => BRAKES.find(b => b.id === id) ?? BRAKES[0];
+
+/** Apply a brake stage to a car spec in place (no-op for the factory stage). */
+export function tuneBrakes(spec: CarSpec, brakes?: string) {
+  const b = brakesOf(brakes);
+  if (b.id === "stock") return spec;
+  spec.brakeBoost = (spec.brakeBoost ?? 1) * b.boost;
+  spec.brakeBite = (spec.brakeBite ?? 1) * b.bite;
+  return spec;
+}
+
+/** Caliper paint. The factory red is free. */
+export const CALIPERS: { id: number; label: string; price: number }[] = [
+  { id: FACTORY_CALIPER, label: "Factory red", price: 0 },
+  { id: 0x16181c, label: "Gloss black", price: 450 },
+  { id: 0xf2c230, label: "Racing yellow", price: 450 },
+  { id: 0x1f5fd6, label: "Electric blue", price: 450 },
+  { id: 0x2fa84f, label: "Verde", price: 450 },
+  { id: 0xc0c4ca, label: "Anodised silver", price: 450 },
+  { id: 0xd9a03a, label: "Gold", price: 650 },
+];
+
 const ALL = ACCESSORIES.map(a => a.flag);
 /** Base price + the accessory flags each model is allowed to wear. */
 export const MODEL_INFO: Record<ShopModel, { basePrice: number; parts: (keyof PartFlags)[] }> = {
@@ -136,10 +168,12 @@ export function slotsFor(model: ShopModel, spec: CarSpec, bike: boolean): Record
     finish: FINISHES.map(f => f.id),
     lamp: LAMPS.map(l => l.id.toString(16)),
     engine: ENGINES.map(e => e.id),
+    brakes: BRAKES.map(b => b.id),
   };
   if (!bike) {
     slots.wheel = factoryFirst(WHEELS.map(w => w.id as string), FACTORY_WHEEL[model] ?? "star");
     slots.tint = TINTS.map(t => t.id);
+    slots.caliper = CALIPERS.map(c => c.id.toString(16));
   }
   const on = designOf(model)?.parts ?? {};
   for (const flag of MODEL_INFO[model].parts) slots["acc." + flag] = on[flag] ? ["on", "off"] : ["off", "on"];
