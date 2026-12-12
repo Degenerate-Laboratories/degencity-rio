@@ -255,11 +255,12 @@ export function buildWheel(spec: CarSpec, style: WheelStyle = "star"): THREE.Obj
     const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 6).rotateZ(Math.PI / 2), steel);
     lug.position.set(face + 0.04, Math.cos(a) * r * 0.24, Math.sin(a) * r * 0.24); wheel.add(lug);
   }
-  // Bolt-hole ring on the rim lip.
-  for (let i = 0; i < 18; i++) {
+  // Rivet ring on the steel itself, just inside the dish's edge (r × 0.8) and clear of the lightening holes, never on the
+  // tyre (which starts at r × 0.66 behind the dish and shows from r × 0.8 out).
+  if (style === "stock") for (let i = 0; i < 18; i++) {
     const a = i * Math.PI * 2 / 18;
-    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.045, 6).rotateZ(Math.PI / 2), dark);
-    bolt.position.set(face + 0.005, Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9); wheel.add(bolt);
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 6).rotateZ(Math.PI / 2), dark);
+    bolt.position.set(face + 0.028, Math.cos(a) * r * 0.71, Math.sin(a) * r * 0.71); wheel.add(bolt);
   }
   return wheel;
 }
