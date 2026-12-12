@@ -508,11 +508,13 @@ try{
   await page.reload();await play();
   await page.waitForFunction(()=>{
     window.__campaign?.skipLine();
-    return document.querySelector(".campaign-choice[open]")?.textContent.includes("Find Neblina")||
-      (!window.__campaign?.ctx.state.flags.copaBreakfast&&window.__campaign?.leadChoices().length);
+    return !window.__campaign?.ctx.state.flags.copaBreakfast&&!!document.querySelector('#phone.up[data-page="maps"] [data-path="gang"]');
   },undefined,{timeout:90000,polling:200});
-  const pick=await page.evaluate(()=>{const c=window.__campaign.leadChoices().find(c=>c.label==="Find Neblina");c?.pick();return c?.note;});
+  const pick=await page.evaluate(()=>window.__campaign.leadChoices().find(c=>c.label==="Find Neblina")?.note);
   assert.match(pick??"",/Pluma Dourada/);
+  await page.locator('#phone.up[data-page="maps"] [data-path="gang"]').click();
+  await page.keyboard.press("Escape");
+  await page.locator("#phone.up").waitFor({state:"hidden"});
   let s=await steps();assert.equal(s.track,"gang");assert.ok(s.flags.travelGang);
   console.log("lead picked ·",pick);
 

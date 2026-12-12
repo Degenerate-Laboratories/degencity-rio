@@ -1,6 +1,6 @@
 import {warRoute} from "./war-route";
 import {copaErrandNote,vanMusterNote} from "../world/copa-workplaces";
-import {barCounter,barHeading,barParking,rivalLead} from "./rival-places";
+import {barCounter,barHeading,barParking,rivalLead,threeLeads} from "./rival-places";
 import {corujaSite,eastApproach} from "../world/coruja-site";
 import {savedEnding} from "./ending-cuts";
 import {compoundClueNote,compoundLocationNote,raidMusterNote} from "./place-names";
@@ -57,7 +57,7 @@ export function readCampaign(raw:unknown,nested=false):CampaignState|undefined {
   }
   // Update the generated directions in saves from before the bar moved to the top of the Ladeira dos Tabajaras.
   const notes=s.notes!;
-  if(notes["Three leads"])notes["Three leads"]=notes["Three leads"].replace(/Aurélio on (the Tabajaras road|Rua Jupira in Santa Marta)/,"Aurélio at the top of the Ladeira dos Tabajaras");
+  if(notes["Three leads"])notes["Three leads"]=threeLeads;
   if(/^Find Seu Aurélio at his bar on (the Tabajaras road|Rua Jupira in Santa Marta)\.$/.test(notes.Lead??""))notes.Lead=rivalLead;
   if(s.track==="rival"&&s.steps.rival>=1)notes["Aurélio’s Copa errands"]=copaErrandNote;
   if(s.track==="rival"&&s.steps.rival>=8)notes["Van muster"]=vanMusterNote;

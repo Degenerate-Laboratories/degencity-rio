@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'three-pins-in-copa', date: '2026-12-12', status: 'draft', order: 49, topic: 'Story',
+    title: 'Three pins in Copacabana',
+    hook: 'Over coffee at Farol do Lido, Nando puts three leads in Léo’s phone. He has a favourite. You can change your mind.',
+    stack: ['Three.js', 'Web Audio'],
+    broke: ['The old menu made the first lead feel final. Our first camera check also caught Léo holding his fists up across the breakfast table.'],
+    how: ['Nando now sits across from Léo and talks him through Maps. We followed the police pin, switched jobs, visited the Neblina lead and checked that the phone remembered Duda after a reload.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'imperial-on-the-floor', date: '2026-12-12', status: 'draft', order: 48, topic: 'Driving',
     title: 'An Imperial for the weekend',
     hook: 'Pick the Imperial in Leblon, add a roof basket and take it down to the beach.',

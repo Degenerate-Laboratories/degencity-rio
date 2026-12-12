@@ -15,11 +15,13 @@ The local ending player accepts a single scene for review, for example `?ending=
 
 Use [the cutscene guide](CUTSCENES.md#first-passes-to-try) for proposed picture and sound passes on the campaign’s existing beats. Its [review checklist](CUTSCENES.md#shot-notes-and-review) covers the normal campaign trigger, shot continuity, offline playback and the return to play.
 
-## Playable campaign, December 2
+## Playable campaign, December 12
 
-Press **E** at Léo’s motorcycle on Rua Oswaldo Seabra and choose who drives. If Léo drives, Nando rides pillion. If Nando takes the bars, Léo can use the phone as a passenger. The first clue is the visor and box Nando brought from Voluntários to the first bend on their street. Inspecting them opens all three leads immediately. At the first lead choice, either make your own way or skip the connecting ride with Nando and arrive with your bike. **F** interacts at a stop. Hold **Tab** for the action wheel, use **P** for the phone, or open the map with **M**. The smaller direction arrow sits above the road. The map shows the current job and available evidence. Selecting evidence changes the route on the radar.
+Nando brings Léo to Farol do Lido in Copacabana. They talk about the ransom, the danger Neblina poses and paid work with Seu Aurélio. In 5.32.06–08 Nando explains Maps, the gold line on the radar and how to change leads. His message stays in the Nando thread. Maps opens at the end of the conversation with no lead selected. Closing it is fine.
 
-The phone keeps the three leads, clues, work dispatches and conversations together. Calls arrive during quiet stretches between objectives. Answer for two replies, or find the missed call in Notes. Ferraz, Aurélio and Duda have calls for their respective tracks. The campaign clock and wallet survive a reload. Missing the Day 2 deadline plays The Courier and offers a dawn restart with collected clues.
+Use **P → Maps** or **M** for the expanded view. The three entries are **Go to the police**, **Paid work** and **Find Neblina**. Paid work defaults to Aurélio and offers Duda on the same card. Both jobs retain their own steps. Tapping a lead replaces any old evidence or contact waypoint. The gold line follows the current step. The expanded view keeps the evidence and travel controls. Rota links back to Maps and shows progress, money, evidence and the deadline.
+
+Switch during free play and pick up where you left off. A suspended rescue keeps the remaining rescue time. The campaign deadline and the scheduled police departure still apply. Custody, scripted transitions, a committed finale and closed leads keep their existing restrictions. Calls arrive between objectives. Missed calls stay in Messages. The campaign clock and wallet survive a reload. Missing the Day 2 deadline plays The Courier and offers a dawn restart with collected clues.
 
 The police track reaches The Yacht. On the legit side, Léo can pay for Fetch or take Aurélio’s vans to the standoff and its spare or kill endings. Duda pays R$25,000 per completed dispatch. Four dispatches cover the ransom on their own. Duda calls at acceptance and settlement. Each starts at her counter on the Farol pavement.
 
@@ -63,6 +65,8 @@ Open **M → Cheats** to browse grouped codes, enter one by hand and see which m
 Enter a local QA code by hand to jump directly to an ending. The Cheats list omits those shortcuts to avoid spoilers.
 
 Enter a local QA code by hand to jump directly to an ending. The Cheats list omits those shortcuts to avoid spoilers.
+
+Use `skip2` to review the table conversation without replaying the motorcycle ride. It preserves the visor, call notes, parked bike and the separate regular save. Reloading during the conversation starts at the table. `skip1` includes the ride. Older saves at the visor can still open the same Maps screen after the briefing. Run `make check-phone-maps BASE=http://127.0.0.1:4467/` against a local development server.
 
 The `playtest` code restarts the game at the balcony with both testing codes on. Space then answers the phone, cuts to the next line, travels to the marked step and does it, fights included. V and Z mark the step on the checklist in the map tab. [Playtest and checklist](PLAYTEST.md)
 
@@ -185,11 +189,11 @@ The fictional compound occupies a residential block on Morro da Babilônia. Its 
 
 ## 5. The flow, beat by beat
 
-### 5.1 The opening (always)
+### 5.1 The opening
 
-1. **06:12, Rua Oswaldo Seabra.** Dani and Léo finish the prologue at the drivable end of the road. Léo has R$ 40. His motorcycle is parked in front of him. Press **E** beside it to choose the driver. Nando calls at dawn.
-2. **The ride.** A short surface trip on Rua Oswaldo Seabra brings both riders to the cracked visor and velvet box. Nando picked them up at the Voluntários crash. The original site still works for returning riders. The local clue opens the three leads. There is no required Rua Real Grandeza or Posto 6 waypoint on the opening ride. Nando will talk at the corner about the hill and the leads. After the calls, he can also talk about Farofa and lunch. Tomé asks for R$ 100,000 by 22:00 tomorrow. Choosing to skip the connecting ride drops Léo and his motorcycle at the selected contact, where the mission begins normally.
-3. A route can be abandoned until its point of no return.
+1. The morning ride covers the visor and velvet box, Tomé’s call and the trip to Copacabana. Léo starts with R$ 40. The older interactive driver choice remains available to returning saves.
+2. At Farol do Lido the motorcycle is parked by the kerb. Nando sits across from Léo under the awning. A reload at the table repeats their conversation.
+3. Maps opens on the three leads. **F** reopens it when there is no active lead. **P → Maps** and **M** let the player change leads during free play.
 
 ### 5.2 Route 1: the police ("The Yacht")
 

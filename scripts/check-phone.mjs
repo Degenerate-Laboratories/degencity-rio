@@ -49,7 +49,7 @@ try{
   await page.keyboard.press("Enter"); // Nando is selected on open.
   await phone.getByRole("heading",{name:"Nando",exact:true}).waitFor();
   await phone.getByText("Meet me by the motorcycle.",{exact:true}).waitFor();
-  await phone.getByRole("button",{name:"Go to the police",exact:true}).waitFor();
+  await button("Open Maps").waitFor();
   const field=phone.getByRole("textbox",{name:"Text message"});
   await field.focus();
   const before=await position();
@@ -97,7 +97,7 @@ try{
   assert.match(await phone.locator('[aria-current="step"]').innerText(),/Bring Ferraz the evidence/);
   assert.match(await phone.locator(".ph-deadline").innerText(),/\d+h \d+m left/);
   await still("rota-1920");
-  await button("Open full map").click();await page.locator("#map[open]").waitFor();
+  await button("Open Maps").click();await button("Open full map").click();await page.locator("#map[open]").waitFor();
   assert.deepEqual(errors,[]);
   console.log("Passed legacy save, Messages and offline reply, input isolation, contact growth, waypoint and save/reload, Rota and pause map.");
 }finally{await browser.close();}

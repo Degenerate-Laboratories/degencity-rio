@@ -20,6 +20,7 @@ deps:
 check:
 	npm run check
 	node scripts/check-rival-climb-logic.mjs
+	node scripts/check-gang-switch.mjs
 	node scripts/check-crew-nav.mjs
 	node scripts/check-cast-lod.mjs
 	node scripts/check-raid-bodies.mjs
@@ -520,12 +521,12 @@ check-quest-jumps:
 check-codes:
 	node scripts/code-check.mjs $(BASE)
 
-.PHONY: check-phone check-campaign-phone check-campaign-ride check-opening-drivers playtest-walk
+.PHONY: check-phone check-phone-maps check-campaign-phone check-campaign-ride check-opening-drivers playtest-walk
 check-phone: OUT = artifacts/phone
 check-phone:
 	node scripts/check-phone.mjs "$(BASE)" "$(OUT)"
 
-check-campaign-phone check-campaign-ride check-opening-drivers:
+check-phone-maps check-campaign-phone check-campaign-ride check-opening-drivers:
 	node scripts/$@.mjs "$(BASE)"
 
 playtest-walk: OUT = test-results/playtest-walk

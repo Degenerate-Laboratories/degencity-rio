@@ -139,6 +139,7 @@ export function createPoliceRoute(): MissionRoute {
         advance(c,Step.Search);
       });
       case Step.Search:return action(interview,"Give your statement to Pinho",c=>{
+        delete c.state.flags.returnForStatement;
         logDecision(c.state,"police:search","Gave a statement");c.state.minutes+=360;c.state.flags.policeDetained=true;
         cut(c,"room-wide");
         c.say("Pinho","Name, address, what they took. Slowly. I type with two fingers.");
@@ -293,7 +294,9 @@ export function createPoliceRoute(): MissionRoute {
     // Saves from the cable-car version of this finale go straight to the ending.
     const f=ctx.state.flags;
     if(s>=Step.Flight||s===Step.Assault&&(f.gondolaDone||f.gondolaChase&&!f.cableVisit)){ctx.finish("police");return;}
-    if(s===Step.Search&&Math.hypot(ctx.player.x-stationDesk.x,ctx.player.z-stationDesk.z)>12){
+    // Only walking out on an active interview counts as refusing the search.
+    if(s===Step.Search&&f.returnForStatement&&Math.hypot(ctx.player.x-stationDesk.x,ctx.player.z-stationDesk.z)<8)delete f.returnForStatement;
+    if(s===Step.Search&&!f.returnForStatement&&Math.hypot(ctx.player.x-stationDesk.x,ctx.player.z-stationDesk.z)>12){
       logDecision(ctx.state,"police:search","Left before the search");ctx.wanted?.(3);ctx.say("Pinho","We still have your statement, Léo!");closeFile(ctx);return;
     }
     if(s===Step.Truck&&ctx.player.mode==="drive"&&!ctx.state.flags.policeRadio){

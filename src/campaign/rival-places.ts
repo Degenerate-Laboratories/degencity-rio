@@ -28,7 +28,7 @@ export const ledgerDesk=barMark(4,-3.2,"Bar do Aurélio · escritório");
 export const barParking={...barMark(-5.8,4.15,"Ladeira dos Tabajaras · yard"),yaw:barHeading(1.95)};
 /** The rival lead's directions, shared by the opening's notes and the lead's card. */
 export const rivalLead="Find Seu Aurélio at his bar at the top of the Ladeira dos Tabajaras.";
-export const threeLeads="Ferraz at Posto 6, Aurélio at the top of the Ladeira dos Tabajaras, or Duda at Farol do Lido.";
+export const threeLeads="I saved the police, paid work and Neblina in Maps. Open your phone with P and tap Maps, or press M. Tap a lead and follow the gold line. You can switch without losing your progress.";
 export function nearBoteco(x:number,z:number){
   return Math.hypot(x-aurelioBar.x,z-aurelioBar.z)<9;
 }

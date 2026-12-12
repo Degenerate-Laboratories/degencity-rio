@@ -1,3 +1,4 @@
+import {G6} from "./gang-baile";
 import {gangMission} from "./gang-convoy";
 import type {GallerySave} from "./story-stages";
 import {compoundLocation} from "./place-names";
@@ -27,7 +28,7 @@ import {rivalLead,threeLeads} from "./rival-places";
 import {carryYardProgress,climbTuning,residentDown,rivalMission,seedRivalRecovery} from "./rival-climb";
 import {eastApproach} from "../world/coruja-site";
 import type {CastPerson} from "../client/cast-person";
-import {createPoliceRoute} from "./police";
+import {createPoliceRoute,Step} from "./police";
 import {carryingTill} from "./duda-dispatch";
 import {bookRansom,cancelRansomMeeting,createMoneyRoute,moneyPhoneActions,ransomAvailable,ransomPrice} from "./money-route";
 import {createClues, crashSite, openingKerb, dudaStand, inspectCrash, clueLeads, trackedEvidence} from "./clues";
@@ -44,7 +45,7 @@ const legitChoiceTitle="Choose how to reach Tomé";
 type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save"> & {
   gallerySave():GallerySave; current():CampaignState; write():void; autosave?(label:string):void; caption(who:string,text:string,channel?:RadioChannel):number;
   dropOff(at:Place):void; bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
-  openPhone():void; closePhone():void; openProgress?():void; quiet():boolean; shotWaiting?():boolean;
+  openPhone(page?:"maps"):void; closePhone():void; phoneOpen?():boolean; openProgress?():void; quiet():boolean; shotWaiting?():boolean;
   onResults?():void;
   recoverRival?(snapshot:Omit<RivalRecovery,"campaign">&{campaign:CampaignState}):void;
 };
@@ -216,6 +217,9 @@ export function startCampaign(h:Hooks) {
     if(f.travelRival||s.track==="rival"||(s.track!=="gang"&&s.steps.rival))stops.push(aurelioBar);
     if(f.travelMoney||s.track==="money"||s.steps.runsDone||s.steps.moneyJob)stops.push(firstContacts.money);
     if((f.travelGang||s.track==="gang")&&!s.steps.gang)stops.push(plumaDoor);
+    if(s.track==="gang"&&f.gangPaused){
+      const resume=gang.objective(ctx)?.at;if(resume)stops.push(resume);
+    }
     if(s.track==="rival"&&(s.steps.rival??0)>=7)stops.push(tunnel);
     if((s.steps.policeStep??0)>=10)stops.push(muster);
     if(f.ridgeWarned)stops.push(compoundGate);
@@ -227,27 +231,48 @@ export function startCampaign(h:Hooks) {
     pendingHold=undefined;h.dropOff(stop);return true;
   }
   function choices(){
-    const items=leadChoices();
-    if(items.length)show("Choose a lead",items,"Nando recommends paid work with Seu Aurélio. You can change leads on the phone until you commit.");
+    if(leadChoices().length)h.openPhone("maps");
   }
-  function leadChoices():MenuItem[]{
-    if(state().opening!=="routes"||routeLocked()||state().ending)return [];
+  function canSwitch(s:CampaignState){
+    return s.opening==="routes"&&!s.flags.copaBreakfast&&!s.ending&&!routeLocked()&&
+      !s.flags.escortRiding&&!s.flags.courierRide&&!(s.track==="gang"&&s.steps.gang===G6.out);
+  }
+  function leadChoices(){
+    if(!canSwitch(state()))return [];
     return (Object.keys(routes) as Track[]).filter(t=>!state().flags[t+"Closed"]).map(t=>({
-      label:routes[t].name,note:routes[t].about,pick(){const s=state(),keys={police:"travelPolice",rival:"travelRival",money:"travelMoney",gang:"travelGang"};
-        if(s.opening!=="routes"||routeLocked()||s.ending||s.flags[t+"Closed"])return;
-        if(s.track)s.flags[keys[s.track]]=true;
-        s.flags[keys[t]]=true;logDecision(s,"leads",routes[t].name);s.track=t;delete state().steps.trackedClue;note("Lead",routes[t].about);h.write();close();
-        // Léo's recorded line first: Nando's voice message waits until it is over.
-        if(t==="gang")talking=Math.max(talking,(h.sayLine?.("5.00.01")??0)+.4);
-        if(!s.flags.baileMessage){
-          s.flags.baileMessage=true;
-          ctx.offerCall?.("baile","Nando","Luana in August","People on the morro say Luana was at Tomé's baile in August. I'm sorry, irmão.");
-          note("Nando · Luana in August",s.messages!["mission:baile"].lines[0]);
-          h.write();
+      track:t,at:firstContacts[t],label:routes[t].name,note:routes[t].about,pick(){
+        const s=state(),keys={police:"travelPolice",rival:"travelRival",money:"travelMoney",gang:"travelGang"};
+        if(!canSwitch(s)||s.flags[t+"Closed"])return;
+        if(!s.track&&!s.flags.baileMessage)s.flags.leadIntroPending=true;
+        if(s.track==="police"&&t!=="police"&&s.steps.policeStep===Step.Search)s.flags.returnForStatement=true;
+        if(s.track==="rival"&&t!=="rival"&&s.steps.rival===6&&s.steps.rescueUntil!==undefined){
+          s.steps.rescueRemaining=Math.max(0,s.steps.rescueUntil-s.minutes);delete s.steps.rescueUntil;
         }
-        if(t==="gang")return;
-        say("Léo",t==="police"?"The chain has a receipt somewhere. Let's see what the police say.":t==="rival"?"Nando, give me Aurélio's name again. I want to hear what he asks for.":"My bike, my money. Duda first.");}
+        if(t==="rival"&&s.steps.rescueRemaining!==undefined){
+          s.steps.rescueUntil=s.minutes+s.steps.rescueRemaining;delete s.steps.rescueRemaining;
+        }
+        if(s.track==="gang"&&t!=="gang")gang.suspend(ctx);
+        if(s.track)s.flags[keys[s.track]]=true;
+        pendingHold=undefined;
+        delete s.flags.corujasPinned;delete s.steps.trackedClue;
+        if(s.phone)delete s.phone.waypoint;
+        if(t==="rival"||t==="money")s.flags.dudaPreferred=t==="money";
+        s.flags[keys[t]]=true;logDecision(s,"leads",routes[t].name);s.track=t;
+        h.write();
+      }
     }));
+  }
+  // Let players preview several pins before Léo comments on the one they follow.
+  function introduceLead(s:CampaignState){
+    const t=s.track;
+    if(!t||!s.flags.leadIntroPending||h.phoneOpen?.())return;
+    delete s.flags.leadIntroPending;
+    if(t==="gang")talking=Math.max(talking,(h.sayLine?.("5.00.01")??0)+.4);
+    else say("Léo",t==="police"?"The chain has a receipt somewhere. Let's see what the police say.":t==="rival"?"Nando, give me Aurélio's name again. I want to hear what he asks for.":"My bike, my money. Duda first.");
+    s.flags.baileMessage=true;
+    ctx.offerCall?.("baile","Nando","Luana in August","People on the morro say Luana was at Tomé's baile in August. I'm sorry, irmão.");
+    note("Nando · Luana in August",s.messages!["mission:baile"].lines[0]);
+    h.write();
   }
   function scriptedCall(id:string):PhoneCall|undefined {
     let scene:{who:string;listen():void}|undefined,subject:string;
@@ -370,8 +395,24 @@ export function startCampaign(h:Hooks) {
   let atTable=false;
   const morningTable=breakfastTable();
   let ride:ReturnType<typeof copaRide>|undefined;
+  function tableTalk(){
+    // Reloading at the table should never send the player back through the ride.
+    state().flags.copaTableOnly=true;h.write();
+    morningTable.update(ctx,0);
+    ctx.shot(morningTable.eye,morningTable.look,Infinity,undefined,true);
+    breakfast((id,nando)=>queued.push({run(next){
+      talking=Math.max(talking,(h.sayLine?.(id,nando?morningTable.nando:undefined)??0)+.25);
+      next();
+    }}));
+    queued.push({run(done){
+      ctx.endShot?.();
+      delete state().flags.copaBreakfast;delete state().flags.copaTableOnly;
+      note("Three leads",threeLeads);h.write();done();choices();
+    }});
+  }
   function copaMorning(){
     atTable=true;
+    if(state().flags.copaTableOnly){tableTalk();return;}
     ride=copaRide(ctx);
     const scene=(next:RideScene)=>queued.push({run(done){ride?.play(next);done();}});
     scene("visor");
@@ -386,12 +427,7 @@ export function startCampaign(h:Hooks) {
     queued.push({run(done){
       ride?.end();ride=undefined;
       const s=state();ctx.travel(s.lastPlace!,s.lastPlace!.yaw,s.bikePlace);
-      breakfast((id,nando)=>queued.push({run(next){
-        talking=Math.max(talking,(h.sayLine?.(id,nando?morningTable.nando:undefined)??0)+.25);
-        next();
-      }}));
-      // The flag stays until the table talk is over, so a reload plays the morning again.
-      queued.push({run(done){delete state().flags.copaBreakfast;h.write();done();choices();}});
+      tableTalk();
       done();
     }});
   }
@@ -485,6 +521,7 @@ export function startCampaign(h:Hooks) {
     if(s.ending){if(worldFilm)compound.update?.(ctx,dt);return;} // the film may return to the compound
     if(s.flags.ridgeCaptured){showRidgeCapture();return;}
     if(s.flags.copaBreakfast&&!atTable){copaMorning();return;}
+    if(!menu.open&&!calls.busy)introduceLead(s);
     if(!menu.open||calls.connected){
       const lines=calls.connected?phoneLines:queued;
       if(talking>0){
@@ -540,14 +577,14 @@ export function startCampaign(h:Hooks) {
       if(!h.ridingBike())offeredSeat=false;
       else if(!offeredSeat){offeredSeat=true;chooseDriver();return;}
     }
-    if(elapsed>0&&!pendingHold&&!(s.track==="money"&&s.flags.paymentMeeting)&&
+    if(elapsed>0&&!pendingHold&&!h.phoneOpen?.()&&!(s.track==="money"&&s.flags.paymentMeeting)&&
       (vansReady()&&!s.flags.legitLedgerChosen||cashReady()&&!s.flags.legitCashChosen)){
       chooseLegit();
       if(menu.open)return;
     }
     const freeToCall=!s.flags.ransomReactionDue&&elapsed>0&&!queued.length&&talking<=0&&!routeLocked();
     openingRide(ctx,elapsed,h.ridingBike(),!calls.busy&&freeToCall,beat=>calls.schedule("ride"+beat));
-    if(!s.flags.ransomReactionDue&&s.messages?.["mission:baile"]&&!calls.busy&&!queued.length&&talking<=0)
+    if(!h.phoneOpen?.()&&!s.flags.ransomReactionDue&&s.messages?.["mission:baile"]&&!calls.busy&&!queued.length&&talking<=0)
       calls.connect(scriptedCall("mission:baile")!);
     calls.update(elapsed,freeToCall);
     clues.update?.(ctx,dt);
@@ -599,7 +636,7 @@ export function startCampaign(h:Hooks) {
       const s=state();if(s.ending)return endingTitle(s.ending);
       if(rivalMission(s))return "Residents killed "+(s.steps.rivalResidents??0)+" / "+climbTuning.residents;
       if(!deadlineActive(s))return s.flags.ransomPaid?"Ransom paid":"Raid in progress";
-      if(s.track==="gang"&&s.steps.gang===2)return "Sedan "+Math.round(s.steps.gangCar??100)+"% · Thaís and Bruna aboard";
+      if(s.track==="gang"&&!s.flags.gangPaused&&s.steps.gang===2)return "Sedan "+Math.round(s.steps.gangCar??100)+"% · Thaís and Bruna aboard";
       const day=s.minutes+372>=1440?2:1;
       return "Day "+day+" · R$ "+Math.max(0,100000-cash).toLocaleString("pt-BR")+" to raise · due 22:00 Day 2";
     },

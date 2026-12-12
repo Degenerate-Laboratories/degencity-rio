@@ -1080,6 +1080,24 @@
           "id": "5.32.05",
           "speaker": "NANDO",
           "text": "Seu Aurélio's a good man. He's got work and he pays cash. Talk to him. Have faith, irmão."
+        },
+        {
+          "kind": "line",
+          "id": "5.32.06",
+          "speaker": "NANDO",
+          "text": "Here, Léo. I put all three leads in Maps on your phone. The police, paid work, and Neblina."
+        },
+        {
+          "kind": "line",
+          "id": "5.32.07",
+          "speaker": "NANDO",
+          "text": "Tap a lead. See that gold line? Follow it on the little map in the corner."
+        },
+        {
+          "kind": "line",
+          "id": "5.32.08",
+          "speaker": "NANDO",
+          "text": "Change your mind? Open Maps and tap another lead. I saved all three for you, irmão."
         }
       ]
     },

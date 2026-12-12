@@ -118,6 +118,7 @@ export const people:Person[]=[
 ];
 
 export function noteContact(title:string){
+  if(title==="Three leads")return "Nando";
   return people.find(p=>title.startsWith(p.name+" · ")||title.startsWith(p.name+"’s "))?.name;
 }
 

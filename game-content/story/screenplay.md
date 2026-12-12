@@ -762,6 +762,9 @@ The live window's one bark, said by the campaign (campaign/gang-bucket.ts) when 
 - `5.32.03` LÉO: Tomé kills people too.
 - `5.32.04` NANDO: And you cried three days over that dog. You've got a good heart, Léo.
 - `5.32.05` NANDO: Seu Aurélio's a good man. He's got work and he pays cash. Talk to him. Have faith, irmão.
+- `5.32.06` NANDO: Here, Léo. I put all three leads in Maps on your phone. The police, paid work, and Neblina.
+- `5.32.07` NANDO: Tap a lead. See that gold line? Follow it on the little map in the corner.
+- `5.32.08` NANDO: Change your mind? Open Maps and tap another lead. I saved all three for you, irmão.
 
 ### 5.33 · Dia cinco
 

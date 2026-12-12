@@ -1,21 +1,19 @@
 import {deadline} from "../../campaign/save";
 import {evidenceNotes} from "../../campaign/clues";
 import {endingNames,questGroups,questStage} from "../../campaign/quest-outline";
-import type {CampaignState,Ending,Place,Track} from "../../campaign/types";
+import type {CampaignState,Ending,Place} from "../../campaign/types";
 import {reais} from "../money";
 import {button,element} from "./dom";
 import {metres} from "./inbox";
 import {setUiText,uiText} from "../ui-text";
 
 const leadGroups={police:3,rival:4,money:5,gang:6};
-const trackNames={police:"Police",rival:"Rival crew",money:"Independent",gang:"Neblina"};
-const travelFlags={police:"travelPolice",rival:"travelRival",money:"travelMoney",gang:"travelGang"};
 const evidenceCount=Object.keys(evidenceNotes).length;
 type Action={label:string;pick():void};
 type Rota={
   state:CampaignState; cash:number; from:Pick<Place,"x"|"z">; objective?:{label:string;at:Place}; waypoint?:Place; deadlineActive:boolean;
-  clues:{id:number;label:string;at:Place}[]; endings:Ending[]; actions:Action[]; canChoose:boolean;
-  navigate(at:Place,name?:string):void; clear():void; track(id?:number):void; openMap():void; choose():void; draw(canvas:HTMLCanvasElement):void;
+  clues:{id:number;label:string;at:Place}[]; endings:Ending[]; actions:Action[];
+  navigate(at:Place,name?:string):void; clear():void; track(id?:number):void; openMap():void;
 };
 export function refreshRota(container:ParentNode,minutes:number,from:Pick<Place,"x"|"z">,objective?:Place){
   const remain=Math.max(0,Math.ceil(deadline-minutes)),timer=container.querySelector<HTMLElement>(".ph-deadline");
@@ -25,19 +23,14 @@ export function refreshRota(container:ParentNode,minutes:number,from:Pick<Place,
 }
 export function buildRota(scroll:HTMLElement,h:Rota){
   const {state:s,cash,objective,waypoint}=h,stage=questStage(s,cash);
-  const hero=element("div","ph-rota-hero"),map=element("canvas");
-  map.width=620;map.height=290;map.setAttribute("aria-label",uiText("Rio map with main objective and waypoint"));
-  const mapFrame=element("div","ph-minimap"),legend=element("div","ph-map-legend");
-  if(objective)legend.append(element("span","objective","Objective"));
-  if(waypoint)legend.append(element("span","waypoint","Waypoint"));
-  mapFrame.append(map,legend);hero.append(mapFrame);
+  const hero=element("div","ph-rota-hero");
   const objectiveCard=element("div","ph-objective"),row=element("div","ph-objective-row");
   row.append(element("small","","CURRENT OBJECTIVE"),element("span","ph-objective-distance"));
   objectiveCard.append(row,element("strong","",objective?.label??"Check your messages for the next move"));
   const nav=element("div","ph-actions");
-  if(objective)nav.append(button("Navigate",()=>h.navigate(objective.at),"ph-primary","pin"));
-  nav.append(button("Open full map",h.openMap,"ph-soft","map"));
-  objectiveCard.append(nav);hero.append(objectiveCard);scroll.append(hero);h.draw(map);
+  if(objective&&(s.track||s.opening!=="routes"||s.flags.corujasPinned||s.steps.trackedClue))nav.append(button("Navigate",()=>h.navigate(objective.at),"ph-primary","pin"));
+  nav.append(button("Open Maps",h.openMap,"ph-soft","map"));
+  objectiveCard.append(nav);hero.append(objectiveCard);scroll.append(hero);
   if(waypoint){
     const line=element("div","ph-route-line");
     line.append(element("span","",waypoint.name),button("Cancel waypoint",h.clear,"ph-soft"));scroll.append(line);
@@ -51,10 +44,9 @@ export function buildRota(scroll:HTMLElement,h:Rota){
   }
   refreshRota(scroll,s.minutes,h.from,objective?.at);
 
-  if(h.actions.length||h.canChoose&&!s.track){
+  if(h.actions.length){
     const actions=element("div","ph-rota-actions");
     for(const a of h.actions)actions.append(button(a.label,a.pick,"ph-soft"));
-    if(h.canChoose&&!s.track)actions.append(button("Choose a lead in Messages",h.choose,"ph-soft","messages"));
     scroll.append(actions);
   }
   const group=questGroups[s.track?leadGroups[s.track]:1],timeline=element("ol","ph-timeline");
@@ -86,15 +78,6 @@ export function buildRota(scroll:HTMLElement,h:Rota){
     timeline.append(item);
   }
   scroll.append(timeline);
-  const tracks=element("div","ph-tracks");
-  for(const track of Object.keys(trackNames) as Track[]){
-    const line=element("div"),status=s.flags[track+"Closed"]?"Closed":s.track===track||s.flags[travelFlags[track]]?"Open":"Not started";
-    line.append(element("b","",trackNames[track]),element("span","",status));tracks.append(line);
-  }
-  scroll.append(element("h3","ph-section","Leads"));
-  if(s.decisions?.leads)scroll.append(element("p","ph-lead-choice",s.decisions.leads));
-  scroll.append(tracks);
-  if(h.canChoose&&s.track)scroll.append(button("Change lead in Messages",h.choose,"ph-soft","messages"));
   const found=s.clues.filter(id=>Object.hasOwn(evidenceNotes,id));
   scroll.append(element("h3","ph-section","Evidence · "+new Set(found).size+"/"+evidenceCount));
   const evidence=element("div","ph-evidence");

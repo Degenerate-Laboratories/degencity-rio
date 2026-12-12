@@ -36,7 +36,7 @@ export function campaignCalls(h:Hooks){
   function decline(){
     if(!ringing)return;
     const call=ringing;ringing=undefined;silence();panel.hide();missed(call);
-    h.notice("Missed call · "+call.who+" · Return it from Phone → Notes");
+    h.notice("Missed call · "+call.who+" · Return it from Messages");
   }
   function finish(){
     if(!connected)return;

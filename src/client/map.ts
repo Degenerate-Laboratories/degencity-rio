@@ -165,3 +165,52 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
   ctx.fillStyle="#e4e6d4";ctx.font="bold 13px system-ui";ctx.fillText("N",9,18);
   if(overview){const measure=1000*scale;ctx.fillRect(12,h-14,measure,2);ctx.fillText("1 km",12,h-21);}
 }
+
+// A north-up crop of the same streets as the radar. Keep its pins independent of
+// the hit targets on the expanded map. A nearby lead can share Léo's position.
+type ChartPoint={x:number;z:number};
+export function drawPhoneMap(canvas:HTMLCanvasElement,from:ChartPoint,leads:(ChartPoint|undefined)[],active:number,route:Point[],waypoint?:ChartPoint){
+  const ctx=canvas.getContext("2d")!,w=canvas.width,h=canvas.height;
+  const xs=[from.x],zs=[from.z];
+  for(const p of [...leads,waypoint])if(p){xs.push(p.x);zs.push(p.z);}
+  for(const [x,z] of route){xs.push(x);zs.push(z);}
+  const x=Math.min(...xs),z=Math.min(...zs),width=Math.max(...xs)-x,height=Math.max(...zs)-z;
+  const scale=Math.min((w-100)/Math.max(350,width),(h-94)/Math.max(220,height));
+  const px=(a:number)=>w/2+(a-x-width/2)*scale,pz=(b:number)=>h/2+(b-z-height/2)*scale;
+  ctx.fillStyle="#192f2c";ctx.fillRect(0,0,w,h);
+  ctx.drawImage(regionalChart(),px(bounds.minX),pz(bounds.minZ),areaWidth*scale,areaHeight*scale);
+  ctx.fillStyle="#07181935";ctx.fillRect(0,0,w,h);
+  const gold="#ffce54",ink="#152121",target=waypoint??leads[active];
+  if(target){
+    ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(px(from.x),pz(from.z));
+    for(const [a,b] of route)ctx.lineTo(px(a),pz(b));
+    ctx.lineTo(px(target.x),pz(target.z));
+    ctx.strokeStyle=ink;ctx.lineWidth=10;ctx.stroke();ctx.strokeStyle=waypoint?"#ff7290":gold;ctx.lineWidth=6;ctx.stroke();
+  }
+  function dot(x:number,y:number,r:number,color:string,outline:string){
+    ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();ctx.lineWidth=4;ctx.strokeStyle=outline;ctx.stroke();
+  }
+  const occupied=[[px(from.x),pz(from.z)]],markers:{x:number;z:number;i:number}[]=[];
+  dot(px(from.x),pz(from.z),11,"#409fff","#fff");
+  if(waypoint)dot(px(waypoint.x),pz(waypoint.z),10,"#ff7290",ink);
+  ctx.font="bold 25px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";
+  leads.forEach((at,i)=>{
+    if(!at)return;
+    const a=px(at.x),b=pz(at.z);
+    let u=a,v=b;
+    // Offset a label, never the destination, when two stops are close.
+    for(let k=0;k<12&&occupied.some(([l,t])=>Math.hypot(u-l,v-t)<44);k++){
+      u=Math.max(24,Math.min(w-24,a+Math.cos(k*Math.PI/4)*(49+Math.floor(k/8)*45)));
+      v=Math.max(24,Math.min(h-24,b+Math.sin(k*Math.PI/4)*(49+Math.floor(k/8)*45)));
+    }
+    occupied.push([u,v]);markers.push({x:u,z:v,i});
+    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(u,v);ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.stroke();
+    dot(u,v,21,i===active?gold:"#abe4db",ink);
+    ctx.fillStyle=ink;ctx.fillText(String(i+1),u,v+1);
+  });
+  return (e:MouseEvent)=>{
+    const bounds=canvas.getBoundingClientRect();
+    const u=(e.clientX-bounds.left)*w/bounds.width,v=(e.clientY-bounds.top)*h/bounds.height;
+    return markers.find(m=>Math.hypot(u-m.x,v-m.z)<=25)?.i;
+  };
+}

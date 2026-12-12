@@ -33,7 +33,7 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
   ]},
   {name:"Apartment and prologue",about:"Jump to any of the eight opening scenes.",items:[
     {code:"skip1",label:"Skip to breakfast in Copacabana"},
-    {code:"skip2",label:"Skip ahead to choosing a lead"},
+    {code:"skip2",label:"Meet Nando at the table in Copacabana"},
     {code:"skip3",label:"Skip to your route’s finale"},
     {code:"intro1",label:"Sunday · Answer the balcony call"},
     {code:"intro2",label:"Home · Luana arrives"},

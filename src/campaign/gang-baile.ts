@@ -9,7 +9,7 @@ import type {VenueBatches} from "../world/venue-kit";
 import {swingKinds} from "../drive/street";
 import {buildBaile,type Baile} from "./gang-baile-set";
 import {disposeSet} from "./gang-compound";
-import {frameHeading,frameMark,neideKiosk,neideSkewers,partyEdge,quadraCentre,quadraFrame} from "./gang-places";
+import {frameHeading,frameMark,gangActive,neideKiosk,neideSkewers,partyEdge,quadraCentre,quadraFrame} from "./gang-places";
 import {clinicExit,clinicSign} from "./gang-clinic";
 import {logDecision} from "./save";
 import type {CampaignContext,MissionAction,Place} from "./types";
@@ -32,6 +32,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
   let set:Baile|undefined,fight:Fight|undefined,hud:HTMLElement|undefined,cover:HTMLElement|undefined;
   const said=new Set<string>();let drawnAt=-99;
   let sign:ReturnType<typeof clinicSign>|undefined;
+  let cancelWake:(()=>void)|undefined;
   function line(c:CampaignContext,id:string){return c.sayLine?.(id)??0;}
   function dressing(c:CampaignContext,canBuild:boolean){
     const before=set;
@@ -153,9 +154,16 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     black(true);
     c.clip?.("gang-batismo.mp4","Kauã's phone: the last floodlight against a grey dawn, Bruna shouting from the wall, Neblina's watch going in and out of focus.");
     c.cue?.(done=>{
+      const current=()=>fight===f&&gangActive(c.state)&&n(c)===G6.out;
+      if(!current()){done();return;}
       black(true);
       const a=line(c,"5.22.09");
-      setTimeout(()=>{const b=line(c,"5.22.10");setTimeout(()=>{knockout(c);done();},b*1000+700);},a*1000+500);
+      let timer=setTimeout(()=>{
+        if(!current()){cancelWake=undefined;done();return;}
+        const b=line(c,"5.22.10");
+        timer=setTimeout(()=>{cancelWake=undefined;if(current())knockout(c);done();},b*1000+700);
+      },a*1000+500);
+      cancelWake=()=>{clearTimeout(timer);cancelWake=undefined;done();};
     });
   }
   function knockout(c:CampaignContext){
@@ -165,11 +173,11 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     c.state.steps.gang=G6.hospital;
     (c.state.notes??={})["Neblina"]="Léo woke up at Hospital do Leme. The crew is waiting outside.";
     logDecision(c.state,"gang:hospital","Woke at Hospital do Leme"+(ally?"":" · no ally, Tiziu's belt: an hour longer"));
-    endFight(c);black(false);
+    endFight();black(false);
     c.travel(clinicExit,clinicExit.yaw);c.recoverAtClinic?.();c.save();
     c.notice("Hospital do Leme · "+clock(c.state.minutes));
   }
-  function endFight(_c:CampaignContext){
+  function endFight(){
     if(!fight)return;
     for(const {p} of fight.fighters)p.sceneCast=false;
     for(const p of fight.extra)p.dispose();
@@ -179,7 +187,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
 
   function at(step:number,place:Place,label:string,run:(c:CampaignContext)=>void,radius=3,hold?:number):MissionAction{
     return {at:place,label,radius,holdSeconds:hold,use(c){
-      if(n(c)!==step||gap(c.player,place)>radius)return;
+      if(!gangActive(c.state)||n(c)!==step||gap(c.player,place)>radius)return;
       if(c.player.mode!=="foot"){c.notice("Get out and walk.");return;}
       run(c);c.save();
     }};
@@ -220,7 +228,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
         return;
       }
       if(step===G6.batismo){
-        if(!fight&&set?.mode==="dawn"&&!c.scenePending)startFight(c);
+        if(!fight&&set?.mode==="dawn"&&!c.scenePending&&c.player.mode==="foot"&&gap(c.player,quadraCentre)<15)startFight(c);
         if(fight)fightUpdate(c,dt);
         return;
       }
@@ -233,6 +241,10 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     blocks:(x:number,z:number,r:number)=>set?.blocks(x,z,r)??false,
     inspect:()=>({baile:set?{mode:set.mode,crowd:set.crowd.length,projector:!!set.projector,floods:set.floods.length}:undefined,
       fight:fight?{phase:fight.phase,count:+fight.count.toFixed(2),fighters:fight.fighters.map(f=>({id:f.p.id,pose:f.p.pose})),restarts:fight.restarts}:undefined}),
-    dispose(){sign?.dispose();if(fight)for(const p of fight.extra)p.dispose();fight=undefined;showHud();black(false);if(set){disposeSet(set);set=undefined;}},
+    dispose(){
+      cancelWake?.();sign?.dispose();sign=undefined;
+      endFight();black(false);
+      if(set){disposeSet(set);set=undefined;}
+    },
   };
 }

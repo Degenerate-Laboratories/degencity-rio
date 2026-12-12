@@ -1,6 +1,8 @@
 import {compoundLocationNote} from "./place-names";
 import type {CampaignContext} from "./types";
 
+export const ransomNote="R$ 100,000 by 22:00 on Day 2. Luana and Farofa were both on the line. Call Tomé from the phone when the money is ready.";
+
 /** The phone owns the ring and pickup. Merely scheduling a call never speaks its lines. */
 export function rideCall(ctx:CampaignContext,beat:number,withNando=true) {
   switch(beat){
@@ -17,7 +19,7 @@ export function rideCall(ctx:CampaignContext,beat:number,withNando=true) {
       ctx.say("Tomé","Tell him, Lu.");
       ctx.say("Luana","Just do what he says, Léo.");
       ctx.say("Tomé","When you've got the hundred thousand, call this number. I'll tell you where to meet. Until ten tomorrow, you have my word.");
-      (ctx.state.notes??={})["Tomé · ransom"]="R$ 100,000 by 22:00 on Day 2. Luana and Farofa were both on the line. Call Tomé from the phone when the money is ready.";
+      (ctx.state.notes??={})["Tomé · ransom"]=ransomNote;
     }};
     case 1:return {who:"Mãe",listen(){
       ctx.state.flags.lunchCall=true;

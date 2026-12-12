@@ -61,17 +61,15 @@ Rules this sheet follows:
 
 ## 1. Where the route sits: breakfast at Farol do Lido
 
-At breakfast Léo chooses from four playable leads. Nando recommends paid work with Seu Aurélio. The proposed consolidation below awaits approval.
+Nando saves three leads in Maps at the Farol do Lido table. He recommends paid work with Seu Aurélio. The player can put the phone away, follow a lead, or change the route later. **P → Maps** opens the phone and **M** opens the same leads beside the full street plan.
 
-| Lead | Who | Track | What it is | How it ends |
-|---|---|---|---|---|
-| Go to the police | Ferraz, Bastos | `police` | Unchanged | The Yacht |
-| **Work for Seu Aurélio** | Aurélio, then Duda | `money` (Aurélio's errands merge into it) | Honest, paid work. Nando's choice. | Fetch: Léo pays the ransom |
-| **Find Neblina** | Neblina and Os Marimbondos | `rival` (re-pointed) | Take Babilônia with killers. Nando's nightmare. | A spare or kill standoff, then "Dia cinco" or "A cadeira" (§9) |
+| Maps entry | Contact | Saved track | First destination |
+|---|---|---|---|
+| Go to the police | Ferraz | `police` | Posto 6 |
+| Paid work | Aurélio or Duda | `rival` or `money` | Tabajaras or Farol do Lido |
+| Find Neblina | Neblina | `gang` | Pluma Dourada |
 
-This mapping adds no fourth `Track` (src/campaign/types.ts:10). The gang inherits everything the `rival` track already owns: the climb, the compound, the kennel, the standoff, the ending films and the clock-stop flag (play.ts:453). Aurélio's errands join Duda's R$ 25,000 runs, which fixes the pay gap. His current errands pay only about R$ 5,000.
-
-**Build note, 2026-12-11.** Aurélio's route is built and playable as the `rival` track today. To keep it working while the gang route is built, the gang ships first as its own lead (`Track` `"gang"`, src/campaign/gang.ts). It shares the war systems (climb, compound, standoff, ending films) through a single "war route" test rather than taking the `rival` id. Folding Aurélio into `money` (§8) is a separate change for the owner to approve.
+The two jobs retain their own steps, rates and outcomes. Switching away from Neblina releases his mission actors and controls. Returning during the drive, rooftop encounter, boat trip or Batismo marks a reachable checkpoint. Interact there to resume. The brief blackout leading to the hospital and the committed convoy remain scripted. The first line from Léo waits until the phone closes so it matches the destination he actually follows.
 
 ### Nando's pitch
 The playable breakfast uses a recorded version of this exchange in 5.32. In the longer version, Nando puts his fork down before he starts.

@@ -21,12 +21,20 @@ const play=async()=>{
 };
 const phone=page.locator(".campaign-phone[open]");
 const handset=page.locator("#phone.up");
+const maps=page.locator('#phone.up[data-page="maps"]');
 const pick=label=>phone.getByRole("button",{name:label,exact:typeof label==="string"}).click();
-const pickLead=async label=>{
-  await page.keyboard.press("p");
-  await handset.getByRole("button",{name:/^Nando/}).click();
-  await handset.getByRole("button",{name:label}).click();
-  if(await handset.isVisible())await page.keyboard.press("Escape");
+const pickLead=async route=>{
+  if(!await maps.isVisible()){
+    await page.keyboard.press("p");
+    await handset.getByRole("button",{name:/^Nando/}).click();
+    await handset.getByRole("button",{name:"Open Maps",exact:true}).click();
+  }
+  const paid=route==="rival"||route==="money";
+  await maps.locator(`[data-path="${paid?"paid":route}"]`).click();
+  if(paid)await maps.locator(`[data-job="${route}"]`).click();
+  await page.waitForFunction(t=>__campaign.ctx.state.track===t,route);
+  await page.keyboard.press("Escape");
+  await handset.waitFor({state:"hidden"});
 };
 const atObjective=()=>page.evaluate(()=>{const c=__campaign;c.ctx.travel(c.objective().at,0);});
 async function use(){
@@ -115,19 +123,16 @@ async function checkBeats(){
     if(file==="after-call")assert.equal(await page.locator(".campaign-call").isVisible(),false);
     await still(file);
   }
-  await page.waitForFunction(()=>{__campaign.skipLine(false);return document.querySelector("dialog[open] h2")?.textContent==="Choose a lead";});
-  for(const [route,choice] of [["rival",/Talk to Aurélio/],["police",/Go to the police/],["money",/Work for yourself/]]){
-    if(route!=="rival"){
-      await checkpoint("leads");await pickLead(choice);
-    }
-    else await pick(choice);
-    if(await phone.getByRole("button",{name:"Make my own way"}).isVisible())await pick("Make my own way");
+  await page.waitForFunction(()=>{__campaign.skipLine(false);return !!document.querySelector('#phone.up[data-page="maps"]');});
+  for(const route of ["rival","police","money"]){
+    if(route!=="rival")await checkpoint("leads");
+    await pickLead(route);
     await subtitle(baile);await still("message-"+route);
     assert.equal(await page.evaluate(()=>__campaign.ctx.state.notes["Nando · Luana in August"]),baile);
   }
   // A second lead choice must leave the already delivered message read.
   await page.waitForFunction(()=>{__campaign.skipLine(false);return !__campaign.ctx.state.messages?.["mission:baile"];});
-  await pickLead(/Go to the police/);
+  await pickLead("police");
   assert.equal(await page.evaluate(()=>__campaign.ctx.state.messages?.["mission:baile"]),undefined);
 
   for(const [route,id,next] of [["rival","rival:yard","Face Tomé"],["police","police:yard","Face Tomé"],["money","money:meeting","Pay Tomé"]]){

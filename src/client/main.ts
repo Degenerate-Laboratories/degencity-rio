@@ -104,6 +104,7 @@ import {createSoundscape} from "./soundscape";
 import {drawRegionMap,hitMapPin,hitStop,stopPose} from "./map";
 import {createHud} from "./hud";
 import {createPhone,type Service} from "./phone";
+import {buildMaps} from "./phone/maps";
 import {readPhone} from "./phone/inbox";
 import {readSaveSlot} from "./save-storage";
 import {deliveryReplies,garageReplies,hotlineReply,lawyerReplies,taxiReply,voicemailNames,voicemailReply,witnessReply} from "../content/city-dialogue";
@@ -269,7 +270,7 @@ function holdForCast(hold:boolean){
   castHolding=hold;
   // Peixe swaps rigs as he dives off the moving speedboat. A brief wait for
   // his swim animation must not drop the player's held throttle or steering.
-  const holdHelm=save.campaign?.track==="gang"&&save.campaign.steps.gang===G5.escape&&
+  const holdHelm=save.campaign?.track==="gang"&&!save.campaign.flags.gangPaused&&save.campaign.steps.gang===G5.escape&&
     !missionShot&&!missions?.busy&&!phone.open&&!map.open&&!qaOpen&&!story?.quiet;
   if(hold){
     phone.close();controller.setActive(false,holdHelm);
@@ -408,7 +409,7 @@ function beginMissions(resuming=false){
     pause:on=>{controller.setActive(!on&&!map.open&&!missionShot&&!castHolding&&!phone.open);if(!on&&!phone.open)canvas.focus();}, quiet:()=>!!story?.quiet||map.open,
     restart:keepClues=>{missionCastLoader.reset();castWaitingSince=undefined;if(qaActive)rewindEntries();const before=save.campaign,next=atBreakfast(freshCampaign());if(keepClues&&before){next.clues=[...new Set([...next.clues,...before.clues])];next.notes=Object.fromEntries(Object.entries(before.notes??{}).filter(([k])=>next.clues.includes(k)));}missions?.dispose();missions=undefined;
       missionShot=undefined;delete el("hud").dataset.cinematic;save.campaign=next;restartStreet();gun?.strip();wallet.cash=40;showCash(0);relocate(next.lastPlace!,next.lastPlace!.yaw,next.bikePlace);beginMissions();store();controller.setActive(true);},
-    openPhone:phone.enter,closePhone:phone.close,
+    openPhone:phone.enter,closePhone:phone.close,phoneOpen:()=>phone.open,
     openProgress:()=>{openMap();mapView("quests");},travel:relocate,streetBlocked,stars:()=>heat?.stars??0,hurt:n=>heat?.hurt(n),wanted:n=>{if(!heat)return;if(n>heat.stars)heat.restore(n);else if(n===heat.stars)heat.spot();},arm:()=>{if(gun){if(!gun.owns("sidearm"))gun.grant("sidearm");else gun.buyAmmo("sidearm",2); }},
     canBeCaptured:()=> (heat?.health??100)>0, recoverAtClinic:()=>heat?.heal(),recoverHealth:amount=>heat?.recover(amount),health:()=>heat?.health??100,struck:()=>gun?.struck(),
     clearHeat:()=>{heat?.clear();chopper?.clear();},
@@ -1063,7 +1064,7 @@ function frame(time: number) {
   fpPhone?.update(dt);gun?.fists.bandage(onFoot&&!missionShot&&!gun.held&&!!save.campaign?.flags.ridgeBandage);
   const swim=controller.swim;
   if(swim.underwater&&swim.breath===0&&!missionShot&&!castHolding&&!story?.quiet)heat?.hurt(dt*12);
-  if(save.campaign?.track!=="gang"||(save.campaign.steps.gang??0)<10||(save.campaign.steps.gang??0)>14){
+  if(save.campaign?.track!=="gang"||save.campaign.flags.gangPaused||(save.campaign.steps.gang??0)<10||(save.campaign.steps.gang??0)>14){
     const breath=swim.underwater?Math.round(swim.breath/12*100):undefined;
     if(missionSurfMeters||breath!==shownBreath){shownBreath=breath;missionSurfMeters=false;hudView.surf(breath);}
   }
@@ -1228,6 +1229,10 @@ let transitPreview:Place|undefined;
 function campaignMap(){
   if(!missions)return;
   const list=el("places"),leads=missions.mapLeads(),active=leads[0],s=controller.state;
+  const host=el("map-leads");
+  const focused=host.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.focus:undefined;
+  buildMaps(host,missions,s,()=>{transitPreview=undefined;campaignMap();});
+  if(focused)[...host.querySelectorAll<HTMLButtonElement>("button")].find(b=>b.dataset.focus===focused)?.focus({preventScroll:true});
   const focus=list.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.lead:undefined;
   list.querySelectorAll("[data-lead]").forEach(b=>b.remove());
   for(const b of list.querySelectorAll<HTMLElement>("[data-id]"))b.hidden=true;
@@ -1298,10 +1303,13 @@ function openMap() {
   controller.setActive(false);
   ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);cityCar?.audio.park();
   el("slot-status").textContent="";mapView("streets");
+  el("map-to-phone").hidden=!missions;
+  if(!missions)el("map-leads").replaceChildren();
   map.showModal(); if(missions){campaignMap();return;} select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
 }
 function resume() { if (map.open) map.close(); }
-map.addEventListener("close",() => { if(!carShop.busy){controller.setActive(!flight&&!story?.watching&&!missions?.busy&&!missionShot&&!castHolding); canvas.focus();} last = 0;
+el("map-to-phone").onclick=()=>{resume();phone.enter("maps");};
+map.addEventListener("close",() => { if(!carShop.busy&&!phone.open){controller.setActive(!flight&&!story?.watching&&!missions?.busy&&!missionShot&&!castHolding); canvas.focus();} last = 0;
   if(save.campaign?.ending&&!missions?.busy)missions?.showEnding(); });
 map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
@@ -1341,7 +1349,7 @@ el("sound").onclick = () => {
 };
 function travelTarget(){
   if(!travelAssist||!missions||!save.campaign||save.campaign.ending||save.campaign.flags.ridgeCaptured)return;
-  if(save.campaign.track==="gang"&&save.campaign.steps.gang>=10&&save.campaign.steps.gang<=14)return;
+  if(save.campaign.track==="gang"&&!save.campaign.flags.gangPaused&&save.campaign.steps.gang>=10&&save.campaign.steps.gang<=14)return;
   const delivery=deliveries?.current;
   const action=missions.objective();
   const at=delivery?.target??action?.at;

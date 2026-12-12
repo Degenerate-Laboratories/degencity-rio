@@ -95,11 +95,14 @@ try {
   if(await guided.locator('.campaign-call[data-phase="ringing"]').isVisible())await guided.keyboard.press("j");
   await guided.keyboard.press("f");
   await guided.waitForFunction(()=>__campaign.ctx.state.opening==="routes");
-  const phone=guided.locator(".campaign-phone[open]");
-  for(const name of [/^Go to the police/,/^Talk to Aurélio/,/^Work for yourself/]){
-    assert.equal(await phone.getByRole("button",{name}).isVisible(),true);
+  const maps=guided.locator('#phone.up[data-page="maps"]');
+  await maps.waitFor();
+  for(const path of ["police","paid","gang"]){
+    assert.equal(await maps.locator(`[data-path="${path}"]`).isVisible(),true);
   }
-  await phone.getByRole("button",{name:/^Go to the police/}).click();
+  await maps.locator('[data-path="police"]').click();
+  await guided.keyboard.press("Escape");
+  await guided.locator("#phone.up").waitFor({state:"hidden"});
   // The lead is chosen at the kerb and the trip to the station is Léo's to ride: no offer to skip it.
   await guided.waitForFunction(()=>__campaign.ctx.state.track==="police");
   assert.equal(await guided.getByRole("button",{name:/Skip the ride/}).count(),0);

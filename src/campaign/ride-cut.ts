@@ -17,7 +17,7 @@ const streets=[
   [-293.2,3259.6,-319.1,3333.3],    // the bay
   [193.2,4534.6,217.5,4550.6],      // toward the hill
   [534.1,5402.2,569,5476],          // Princesa Isabel, the sea ahead
-  [300,5640,400,5590],              // Avenida Atlântica
+  [301.88,5643.76,401.88,5593.76],  // Avenida Atlântica, 4.2 m seaward of the raised divider
 ];
 // [metres behind, metres right, height, metres ahead looked at]: chase, side, front, faces, wheel, high
 const angles=[[5,1.6,2.1,2],[0,-4.6,1.6,0],[-6,1.8,1.5,-1],[-2.4,1.2,1.55,-.3],[2.2,-2,.7,.5],[11,3,7,4]];
@@ -29,7 +29,7 @@ const traffic:Car[][]=[
   [["bus",blue,6,7,5.5],["sedan",yellow,-12,3.6,11],["hatch",red,20,3.6,7],["bike",black,16,-2.4,9],["sedan",black,34,7,-9]],
   [["sedan",grey,18,-3.4,7],["hatch",yellow,20,3.4,6.5],["van",white,34,0,7],["bus",green,40,-7.5,6],["bike",blue,5,2,9.5],["sedan",red,28,6.8,7]],
   [["sedan",yellow,18,-3.5,7.5],["bus",blue,24,7,6],["bike",black,6,2.1,9],["hatch",white,36,-3.5,7],["van",grey,30,-8,-8],["sedan",red,48,0,7]],
-  [["sedan",grey,16,-3.5,7],["bus",green,22,7,6.5],["bike",red,9,2.4,8.5],["hatch",yellow,34,0,7],["van",white,40,-8,-8]],
+  [["sedan",grey,16,-2.8,7],["bus",green,22,2.9,6.5],["bike",red,9,2.8,8.5],["hatch",yellow,34,0,7]],
 ];
 const people=["city-student","city-office","local-umbrella-seller","beach-tourist","city-motoboy","beach-volley"];
 const CUT=6;
@@ -61,7 +61,7 @@ export function copaRide(ctx:CampaignContext){
       });
     }
     for(const [k,id] of people.entries()){
-      const p=person(id,41+k),back=k%2===0,start=4+k*7,right=(k%3?1:-1)*(8+k%2);p.pose=k%4===3?"idle":"walk";
+      const p=person(id,41+k),back=k%2===0,start=4+k*7,right=i===4?6.3+k%2:(k%3?1:-1)*(8+k%2);p.pose=k%4===3?"idle":"walk";
       moving.push(time=>{const [x,z]=at(start+(p.pose==="idle"?0:(back?-1.3:1.3)*time),right);place(p.root,x,z,ahead+(back?Math.PI:0));});
     }
   }

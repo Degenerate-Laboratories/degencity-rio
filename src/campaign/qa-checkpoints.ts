@@ -28,6 +28,8 @@ import {cell, firstPost, secondPost, rally, interview, marchStart, helicopterDoo
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
 import {atBreakfast} from "./copa-opening";
+import {ransomNote} from "./opening-ride";
+import {compoundLocationNote} from "./place-names";
 import {casaGate,plumaDoor,quadraCentre,quadraGate,quadraKerb} from "./gang-places";
 import {CLOCK,G6} from "./gang-baile";
 import {BUCKET_AT,G4} from "./gang-bucket";
@@ -116,7 +118,18 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "visit:bondinho":
       policeAfterTerrace(terrace,PoliceStep.Assault);campaign.flags.cableVisit=true;campaign.minutes=218;break;
     case "dawn":at={...home};break;
-    case "breakfast":atBreakfast(campaign);at={...campaign.lastPlace!,yaw:campaign.lastPlace!.yaw!};break;
+    case "breakfast":case "lunch":
+      atBreakfast(campaign);
+      at={...campaign.lastPlace!,yaw:campaign.lastPlace!.yaw!};
+      if(id==="lunch"){
+        // Skip the ride but keep what Léo learned on the way to Nando's table.
+        Object.assign(campaign.flags,{copaTableOnly:true,lunchCall:true,heardDogRide:true});
+        campaign.steps.rideBeat=5;
+        const notes=campaign.notes??={};
+        notes["Tomé · ransom"]=ransomNote;
+        notes["Alto da Coruja"]=compoundLocationNote;
+      }
+      break;
     case "crash":campaign.opening="crash";at={...openingKerb,yaw:0};campaign.bikePlace={x:at.x-2,z:at.z-1,yaw:1.5};break;
     case "leads":route(openingKerb);break;
     case "police":police(stationExit,PoliceStep.Report);break;

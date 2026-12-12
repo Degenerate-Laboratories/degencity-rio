@@ -19,6 +19,8 @@ export const drivePoints=[
   {x:-858,z:5703,yaw:1.6,name:"Siqueira Campos"},
   {x:-830,z:5615,yaw:-.66,name:"Ladeira dos Tabajaras · past the boca"},
 ];
+/** The same corner is used by a retry, a reload and the return pin in the phone. */
+export const driveCheckpoint=(s:CampaignContext["state"])=>s.steps.gang===3?3:Math.min(s.steps.gangCheckpoint??0,2);
 // The bark scene (screenplay 5.90): line ids by event.
 const bark={start:"5.90.01",left:"5.90.02",right:"5.90.03",incoming:"5.90.04",miss:"5.90.05",countRounds:"5.90.06",brunaHit:"5.90.07",
   one:"5.90.08",two:"5.90.09",three:"5.90.10",carBehind:"5.90.11",ramChance:"5.90.12",reload:"5.90.13",trunk:"5.90.14",swerve:"5.90.15",
@@ -287,7 +289,7 @@ export function gangDrive(c:CampaignContext,events:{failed(why:string):void;boca
     show(viatura,viaturaOn);
   }
   /** A fresh run of the drive from a recovery point: a new sedan, full health, the chasers behind it (not in the police phase). */
-  function start(point=Math.min(s.steps.gangCheckpoint??0,s.steps.gang===3?3:2)){
+  function start(point=driveCheckpoint(s)){
     const at=s.steps.gang===3?drivePoints[3]:drivePoints[Math.min(point,2)];
     c.travel({...at},at.yaw,s.bikePlace);
     c.spawnCar?.(gangCar.model,at,gangCar.paint,true);
@@ -328,7 +330,11 @@ export function gangDrive(c:CampaignContext,events:{failed(why:string):void;boca
     leaveCar(){if(carPose)for(const g of girls)seat(g,carPose,false);},
     takeGirls(){const out=girls;girls=[];return out.map(g=>{g.gun.removeFromParent();return g.p;});},
     roadUsers(out:{x:number;y:number;z:number}[]){for(const ch of alive())out.push(ch.pose);},
-    dispose(){clearChasers();dropGirls();show(viatura,false);viaturaOn=false;},
+    dispose(suspending=false){
+      clearChasers();dropGirls();show(viatura,false);viaturaOn=false;
+      // A pursuit scripted by the car job should end with the chasers.
+      if(suspending&&s.steps.gang===2&&(shotFired||driveCheckpoint(s)===2)&&c.stars?.()===2)c.clearHeat?.();
+    },
     get gangCarHealth(){return s.steps.gangCar??CAR_HEALTH;},
     rearm(){for(const g of girls){g.shots=0;g.reload=0;}},
     sedanIn:()=>!!inSedan(),

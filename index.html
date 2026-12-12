@@ -106,7 +106,7 @@
     <button id="resume" class="primary-action" autofocus>Resume <kbd aria-hidden="true">Esc</kbd></button>
   </header>
   <div id="map-tabs" role="tablist" aria-label="Pause menu">
-    <button id="streets-tab" role="tab" aria-controls="streets-panel" aria-selected="true">Street map</button>
+    <button id="streets-tab" role="tab" aria-controls="streets-panel" aria-selected="true">Maps</button>
     <button id="quests-tab" role="tab" aria-controls="quests-panel" aria-selected="false" tabindex="-1">Quest progression</button>
     <button id="cheats-tab" role="tab" aria-controls="cheats-panel" aria-selected="false" tabindex="-1">Cheats</button>
     <button id="game-tab" role="tab" aria-controls="game-panel" aria-selected="false" tabindex="-1">Game</button>
@@ -117,8 +117,11 @@
   <p id="save-status" role="status" hidden></p>
   <p id="good-boy-entry" hidden></p>
   <div id="streets-panel" role="tabpanel" aria-labelledby="streets-tab" class="sheet-body">
-    <nav id="places" aria-label="Travel to district"></nav>
-    <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="arrive" class="primary-action">Travel here</button></div>
+    <div class="map-sidebar">
+      <div id="map-leads"></div>
+      <nav id="places" aria-label="Travel to district"></nav>
+    </div>
+    <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="map-to-phone" hidden>View on phone</button><button id="arrive" class="primary-action">Travel here</button></div>
   </div>
   <div id="quests-panel" role="tabpanel" aria-labelledby="quests-tab" hidden></div>
   <div id="cheats-panel" role="tabpanel" aria-labelledby="cheats-tab" hidden>

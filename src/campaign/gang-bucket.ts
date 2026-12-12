@@ -17,7 +17,7 @@ import {createWeaponArt} from "../gyms/combat/weapon-art";
 import {bowedFor,bucketHandoff,bucketMarks as M,bucketOnTable,clippersProp,fabinhoFalls,haircut,hands,holdInHand,seatOnChair,toward,type Hands} from "../story/stage/bucket";
 import {casaRoofY} from "./gang-compound";
 import {dressFabinho,dressWound,noWings,wounds} from "./gang-wounds";
-import {backRoute,casaFrame,casaGate,frameMark} from "./gang-places";
+import {backRoute,casaFrame,casaGate,frameMark,gangActive} from "./gang-places";
 import {logDecision} from "./save";
 import type {CampaignContext,MissionAction} from "./types";
 
@@ -150,7 +150,12 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
       w.queue.push({at:w.t+1.1,run(){
         c.clip?.("",`${by} put Léo down before he could fire again. Again, from the bucket.`);
         // Again from the bucket as it was: Léo's health and magazine full, last attempt's blood gone.
-        c.cue?.(done=>{c.recoverAtClinic?.();c.clearWounds?.();c.armory?.grant("sidearm",0);c.state.steps.gang=G4.window;c.save();open(c);done();});
+        c.cue?.(done=>{
+          if(table===w&&gangActive(c.state)){
+            c.recoverAtClinic?.();c.clearWounds?.();c.armory?.grant("sidearm",0);c.state.steps.gang=G4.window;c.save();open(c);
+          }
+          done();
+        });
       }});
       logDecision(c.state,"gang:bucket","Wrong man: shot at the table, Tiziu put him down");
       return;
@@ -267,7 +272,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
         case G4.wait:{
           const late=!c.state.flags.gangRoam&&c.state.minutes>=BUCKET_AT;
           return {at:casaGate,label:late?"15:00 · Neblina's table on the pool laje":"Stay close · Neblina's table at 15:00 · hold F at the back gate to go up now",radius:4,holdSeconds:late?undefined:1.2,use(c){
-            if(n(c)!==G4.wait||gap(c.player,casaGate)>4)return;
+            if(!gangActive(c.state)||n(c)!==G4.wait||gap(c.player,casaGate)>4)return;
             if(c.player.mode!=="foot"){c.notice("Get out and walk.");return;}
             begin(c);
           }};
@@ -290,8 +295,10 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
       // A reload mid-scene, or mid-window, plays it again from the bucket; one after the window plays the table after.
       if(settle<1.5||c.scenePending)return;
       if(step===G4.scene){c.travel({...casaGate},casaGate.arrivalHeading,c.state.bikePlace);begin(c);return;}
-      if(step===G4.window){if(!table)open(c);else windowUpdate(c,dt);return;}
-      if(step===G4.branch){const o=outcomes[(c.state.steps.gangBucket??1)-1]??"kill";c.travel({...casaGate},casaGate.arrivalHeading,c.state.bikePlace);branch(c,o);}
+      // The outcome is saved two seconds before the next scene. A switch or reload in that gap keeps it.
+      if(step===G4.window&&table){windowUpdate(c,dt);return;}
+      if(step===G4.window&&!c.state.steps.gangBucket){open(c);return;}
+      if(step===G4.branch||step===G4.window){const o=outcomes[(c.state.steps.gangBucket??1)-1]??"kill";c.travel({...casaGate},casaGate.arrivalHeading,c.state.bikePlace);branch(c,o);}
     },
     castHit(c:CampaignContext,person:CastPerson){
       const w=table;if(!w||!w.started||w.outcome||n(c)!==G4.window)return;
@@ -321,6 +328,14 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
       seat:{x:seat.x,y:casaRoofY(),z:seat.z},walk:+(1.2+table.walk).toFixed(2),sat:+table.sat.toFixed(2),
       cast:Object.fromEntries(Object.entries(table.cast).map(([k,p])=>[k,{x:+p.root.position.x.toFixed(2),y:+p.root.position.y.toFixed(2),z:+p.root.position.z.toFixed(2),pose:p.pose,gesture:p.gesture,hands:table!.hands[k as Who]?.mode,health:Math.round(p.health),loaded:!!p.actor}])),gun:table.gun.visible}:undefined,
       leaving:leaving?{x:leaving.p.root.position.x,z:leaving.p.root.position.z,s:+leaving.s.toFixed(1)}:undefined}),
-    dispose(c?:CampaignContext){close();leaving?.p.dispose();leaving=undefined;c?.seat?.();},
+    dispose(c?:CampaignContext){
+      if(table&&c){
+        c.seat?.();
+        // The enclosed roof has no walkable way out. Leave by the same gate as the scene.
+        if(gangActive(c.state))c.travel(casaGate,casaGate.arrivalHeading,c.state.bikePlace);
+      }
+      if(bucketHandoff.onEnter===close)bucketHandoff.onEnter=undefined;
+      close();leaving?.p.dispose();leaving=undefined;busy=false;settle=0;
+    },
   };
 }

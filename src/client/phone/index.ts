@@ -4,7 +4,6 @@ import type {Ending,Place,PhoneText} from "../../campaign/types";
 import {region} from "../../world/regional";
 import type {ControllerState} from "../../world/controller";
 import type {Weather} from "../light";
-import {drawRegionMap} from "../map";
 import {people,answer,noteContact,type Person} from "./contacts";
 import {addPhoneText,collectStory,metres,phoneSave,phoneTime} from "./inbox";
 import {button,element,icon} from "./dom";
@@ -12,6 +11,7 @@ import {buildRota,refreshRota} from "./rota";
 import {onLocaleChange} from "../locale";
 import {localizeMarkup,setUiText,uiText} from "../ui-text";
 import "./phone.css";
+import {buildMaps} from "./maps";
 
 export type Service={name:string;role:string;at?:Place;freeRoamOnly?:boolean;call():[pt:string,en:string]};
 type Hooks={
@@ -22,9 +22,9 @@ type Hooks={
   setWeather(value:Weather|"auto"):void; setHour(hour:number):void; caption(text:string,en?:string):number;
   isCaptionCurrent(text:string):boolean;
 };
-type Page="home"|"messages"|"thread"|"contacts"|"contact"|"rota"|"weather"|"call";
+type Page="home"|"messages"|"thread"|"contacts"|"contact"|"rota"|"maps"|"weather"|"call";
 type Contact={name:string;role:string;color:string;at?:Place;person?:Person;service?:Service};
-const notes="Field notes",routeColor="#ff7290",objectiveColor="#ffd364";
+const notes="Field notes",routeColor="#ff7290";
 const weatherNames={clear:"Clear",cloudy:"Cloudy",rain:"Rain"};
 
 export function createPhone(root:HTMLElement,h:Hooks){
@@ -124,10 +124,10 @@ export function createPhone(root:HTMLElement,h:Hooks){
     clearTimeout(callTimer);callTimer=0;
     open=false;root.classList.remove("up");root.inert=true;h.active(false);
   }
-  function enter(){
-    if(open){close();return;}
+  function enter(start?:"maps"){
+    if(open){if(start)show(start);else close();return;}
     open=true;root.inert=false;root.classList.add("up");h.active(true);
-    sync(false);show("messages");
+    sync(false);show(start??"messages");
   }
   function launch(openNext:()=>void){close();openNext();}
   function callService(c:Service){
@@ -163,7 +163,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     const apps=element("div","ph-apps");
     apps.append(app("Messages","messages",()=>show("messages"),incoming()),app("Contacts","contacts",()=>show("contacts")));
     if(h.missions())apps.append(app("Rota","rota",()=>show("rota")));
-    apps.append(app("Map","map",()=>launch(h.openMap)));
+    apps.append(app("Maps","map",()=>h.missions()?show("maps"):launch(h.openMap)));
     if(h.isFreeRoam())apps.append(app("Weather","weather",()=>show("weather")));
     if(h.openCheats)apps.append(app("Enter cheat code","cheats",()=>launch(()=>h.openCheats?.())));
     apps.append(app(h.sound()?"Sound on":"Sound off",h.sound()?"sound":"mute",()=>{h.toggleSound();draw();}));
@@ -231,10 +231,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     const transcript=element("div","ph-transcript ph-scroll");
     transcript.setAttribute("role","log");transcript.setAttribute("aria-label","Conversation with "+who);view.append(transcript);
     const chips=element("div","ph-chips"),mission=h.missions(),objective=mission?.objective(),p=contact(who);
-    if(who==="Nando")for(const lead of mission?.leadChoices()??[]){
-      const pick=button(lead.label,()=>{lead.pick();if(open)sync(false);},"ph-chip");
-      pick.title=lead.note??"";chips.append(pick);
-    }
+    if(who==="Nando"&&mission)chips.append(button("Open Maps",()=>show("maps"),"ph-chip","map"));
     if(who==="Tomé"||who==="Nando"){
       const action=mission?.phoneActions().find(a=>a.label==="Choose how to reach Tomé"||who==="Tomé"&&a.label.startsWith("Call Tomé ·"));
       if(action)chips.append(button(action.label,action.pick,"ph-chip","call"));
@@ -296,15 +293,8 @@ export function createPhone(root:HTMLElement,h:Hooks){
     if(!mission)return;
     const objective=mission.objective(),waypoint=at();
     buildRota(scroll,{state:state(),cash:h.cash(),from:h.player(),objective,waypoint,deadlineActive:mission.deadlineActive,
-      clues:mission.evidenceLeads(),endings:h.endings(),actions:mission.phoneActions(),canChoose:!!mission.leadChoices().length,
-      navigate,clear:()=>clear(),openMap:()=>launch(h.openMap),choose:()=>thread("Nando"),track(id){mission.trackEvidence(id);draw();},
-      draw(map){
-        const from=h.player();
-        const pins=peopleNow().flatMap(p=>p.person&&p.at&&metres(from,p.at)<125?[{...p.at,color:"#92d6cc",size:5}]:[]);
-        if(objective)pins.push({...objective.at,color:objectiveColor,size:9});
-        if(waypoint)pins.push({...waypoint,color:routeColor,size:8});
-        drawRegionMap(map,from,undefined,waypoint?roadRoute():[],pins,routeColor);
-      },
+      clues:mission.evidenceLeads(),endings:h.endings(),actions:mission.phoneActions(),
+      navigate,clear:()=>clear(),openMap:()=>show("maps"),track(id){mission.trackEvidence(id);draw();},
     });
   }
   function weather(scroll:HTMLElement){
@@ -327,9 +317,10 @@ export function createPhone(root:HTMLElement,h:Hooks){
     header.hidden=page==="home";
     if(page!=="home"){
       header.append(button("Back",back,"ph-round","back",true));
-      const titles:Record<Exclude<Page,"home">,string>={messages:"Messages",contacts:"Contacts",rota:"Rota",thread:who,contact:"Contact",weather:"Weather",call:"Call"};
+      const titles:Record<Exclude<Page,"home">,string>={messages:"Messages",contacts:"Contacts",rota:"Rota",maps:"Maps",thread:who,contact:"Contact",weather:"Weather",call:"Call"};
       const title=element("h2","",titles[page]);header.append(title);
-      if(page==="messages"&&h.missions())header.append(button("Rota",()=>show("rota"),"ph-round","rota",true));
+      if(page==="messages"&&h.missions())header.append(button("Maps",()=>show("maps"),"ph-open-maps","map"));
+      if(page==="maps"&&h.missions())header.append(button("Rota",()=>show("rota"),"ph-round","rota",true));
       if(page==="messages"||page==="contacts"){
         header.append(button(page==="messages"?"Contacts":"Messages",()=>show(page==="messages"?"contacts":"messages"),"ph-round",page==="messages"?"contacts":"messages",true));
       }
@@ -347,6 +338,10 @@ export function createPhone(root:HTMLElement,h:Hooks){
       if(page==="contacts")for(const p of peopleNow())scroll.append(row(p.name,p.role,()=>{who=p.name;show("contact");},0,p));
       if(page==="contact")contactCard(scroll);
       if(page==="rota")rota(scroll);
+      if(page==="maps"){
+        const mission=h.missions();
+        if(mission)buildMaps(scroll,mission,h.player(),()=>{sync(false);refreshView();},{expand:()=>launch(h.openMap),close});
+      }
       if(page==="weather")weather(scroll);
       if(page==="call"){
         const hero=element("div","ph-contact-hero");
@@ -356,7 +351,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     }
     localizeMarkup(root);
     const target=keep&&old?[...root.querySelectorAll<HTMLElement>("[data-focus]")].find(b=>b.dataset.focus===old):undefined;
-    (target??view.querySelector<HTMLElement>("button,input")??header.querySelector<HTMLElement>("button")??home).focus({preventScroll:true});
+    (target??view.querySelector<HTMLElement>("[data-path][aria-pressed=true]:enabled")??view.querySelector<HTMLElement>("[data-path]:enabled")??view.querySelector<HTMLElement>("button:enabled,input")??header.querySelector<HTMLElement>("button")??home).focus({preventScroll:true});
   }
   function sync(notify=true){
     const s=state(),newSession=session!==s,save=book(),names=new Set(peopleNow().filter(p=>p.person).map(p=>p.name));
@@ -395,8 +390,10 @@ export function createPhone(root:HTMLElement,h:Hooks){
   }
   function refreshView(){
     if(page==="thread"){updateTranscript();return;}
-    const mission=h.missions(),s=state(),objective=page==="rota"?mission?.objective():undefined;
+    const mission=h.missions(),s=state(),objective=page==="rota"||page==="maps"?mission?.objective():undefined;
     const key=JSON.stringify([page,who,[...seen],book().order,incoming(),
+      page==="maps"?[s.track,s.opening,s.flags.copaBreakfast,s.flags.corujasPinned,s.steps.trackedClue,
+        mission?.leadChoices().map(c=>c.track),objective?.label,Math.round(objective?.at.x??0),Math.round(objective?.at.z??0)]:null,
       page==="rota"?[h.cash(),mission?.deadlineActive,objective?.at.x,objective?.at.z,objective?.label,s.track,s.clues,s.steps.trackedClue,s.decisions]:null,at()]);
     if(lastDraw!==key){lastDraw=key;draw();}
     if(page==="rota")refreshRota(view,s.minutes,h.player(),objective?.at);
@@ -407,6 +404,9 @@ export function createPhone(root:HTMLElement,h:Hooks){
     if(event.isComposing)return;
     if(event.code==="Escape"){event.preventDefault();close();return;}
     if(event.altKey||event.metaKey||event.ctrlKey)return;
+    if(event.code==="KeyM"&&!editing){
+      event.preventDefault();if(!event.repeat)launch(h.openMap);return;
+    }
     if(event.code==="KeyP"&&!editing){
       event.preventDefault();if(event.repeat)return;
       const mission=h.missions();if(mission?.menuLabel().startsWith("Answer "))mission.phone();else close();
@@ -423,7 +423,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     const arrows=["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"];
     if(event.code!=="Tab"&&(!arrows.includes(event.code)||editing))return;
     event.preventDefault();
-    const targets=[...root.querySelectorAll<HTMLElement>("button,input,summary")].filter(el=>el.getClientRects().length);
+    const targets=[...root.querySelectorAll<HTMLElement>("button:enabled,input,summary")].filter(el=>el.getClientRects().length);
     const focus=targets.indexOf(document.activeElement as HTMLElement);
     const sign=event.shiftKey||["ArrowUp","ArrowLeft"].includes(event.code)?-1:1;
     const stride=page==="home"&&["ArrowUp","ArrowDown"].includes(event.code)?3:1;

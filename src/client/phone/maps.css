@@ -1,0 +1,52 @@
+/* Shared by the phone and the expanded Maps tab in the pause menu. */
+#phone.up~#hint{visibility:hidden}
+.ph-leads{display:grid;gap:7px;text-align:left;line-height:1.25;--pin:#abe4db}
+.ph-leads svg{width:19px;height:19px;flex:none}
+.ph-lead-help{display:grid;gap:3px;margin:4px 0 3px}
+.ph-lead-help strong{font-size:16px;color:var(--paper)}
+.ph-lead-help span,.ph-lead-text span{font-size:13px;color:#c5c1b5}
+:is(#phone,#map) button.ph-lead{
+  display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:1px solid #ffffff24;
+  background:#272721;border-radius:12px;text-align:left;color:var(--paper);font:inherit;
+}
+.ph-lead .ph-pin{
+  display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;
+  background:var(--pin);color:#14241f;font:bold 15px/1 var(--body);
+}
+.ph-lead-text{display:grid;gap:2px;flex:1;font-size:15px}
+:is(#phone,#map) .ph-leads [aria-pressed=true]{
+  --pin:var(--gold);border-color:var(--gold);background:#39301d;color:var(--gold);
+}
+:is(#phone,#map) .ph-leads button:disabled{opacity:.62;cursor:default}
+.ph-employers{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-left:26px}
+:is(#phone,#map) .ph-employers button{padding:7px 10px;background:#292723;border:1px solid #ffffff24;border-radius:18px;font:600 14px/1.25 var(--body)}
+#phone .ph-open-maps{display:flex;align-items:center;gap:4px;background:#302b1d;color:var(--gold);border-radius:20px;padding:9px 8px;font-size:14px;font-weight:650}
+#phone[data-page=messages] .ph-header{gap:6px;padding-inline:10px}
+#phone[data-page=messages] h2{font-size:1.28rem}
+@media(max-width:360px){
+  #phone .ph-open-maps svg{display:none}
+}
+#phone .ph-atlas{position:relative;display:block;overflow:hidden;border-radius:15px;padding:0;width:100%}
+#phone .ph-atlas canvas{cursor:pointer;display:block;width:100%;height:auto}
+#phone .ph-expand{color:white;display:flex;align-items:center;gap:5px;position:absolute;bottom:6px;right:6px;padding:4px 8px;background:#101b1def;border-radius:10px;font-size:12px}
+#phone .ph-atlas svg{width:15px;height:15px}
+#phone .ph-guidance{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px;color:var(--gold);font-size:13px;min-height:32px}
+#phone .ph-guidance b+span{white-space:nowrap;color:var(--paper)}
+#map-leads .ph-leads:not(:empty){margin-bottom:12px}
+@media(min-width:651px){
+  #streets-panel .detail{position:sticky;top:0}
+}
+@media(max-height:680px){
+  #phone .ph-leads{gap:5px}
+  #phone button.ph-lead{padding:6px 10px}
+}
+@media(max-height:560px){
+  #phone .ph-expand{font-size:0;padding:6px;gap:0}
+  #phone[data-page=maps] .ph-content{padding:6px 10px 12px}
+  #phone[data-page=maps] .ph-header{padding-block:0 5px}
+  #phone .ph-lead-help{margin:0}
+  #phone .ph-lead-help strong{display:none}
+  #phone button.ph-lead{padding:4px 9px}
+  #phone .ph-lead-text{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  #phone .ph-lead-text span{font-size:12px}
+}

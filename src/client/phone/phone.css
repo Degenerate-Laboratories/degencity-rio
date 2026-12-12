@@ -161,15 +161,6 @@
 #phone .ph-location b{display:block;margin-bottom:2px;font-size:.64rem;letter-spacing:.09em;color:var(--ph-faint)}
 #phone .ph-location small{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
 #phone .ph-rota-hero{background:var(--ph-raised);border:1px solid #ffffff16;border-radius:13px;overflow:hidden}
-#phone .ph-rota-hero canvas{display:block;width:100%;height:auto;aspect-ratio:620/290;object-fit:fill}
-#phone .ph-minimap{position:relative;overflow:hidden}
-#phone .ph-map-legend{
-  position:absolute;right:5px;top:5px;padding:4px 6px;border-radius:5px;display:flex;gap:7px;
-  background:#141210e6;font-size:.62rem;font-weight:650;
-}
-#phone .ph-map-legend span{display:flex;align-items:center;gap:4px}
-#phone .ph-map-legend span::before{content:"";width:6px;height:6px;border-radius:50%;background:#ffd364}
-#phone .ph-map-legend .waypoint::before{background:#ff7290}
 #phone .ph-objective{padding:10px}
 #phone .ph-objective-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #phone .ph-objective-row small,#phone .ph-stats small{font-size:.64rem;font-weight:800;letter-spacing:.09em;color:var(--muted)}
@@ -193,8 +184,6 @@
 #phone .ph-timeline li[data-status="current"]::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 3px #ffc21a35}
 #phone .ph-timeline li[data-status="done"]::before{background:var(--green);border-color:var(--green)}
 #phone .ph-timeline small{display:block;color:var(--muted);font-size:.72rem}
-#phone .ph-tracks>div{display:flex;justify-content:space-between;gap:8px;padding:7px 5px;border-bottom:1px solid #ffffff14;font-size:.85rem}
-#phone .ph-tracks span{color:var(--muted)}
 #phone .ph-evidence{display:grid;gap:5px}
 #phone .ph-evidence button{justify-content:flex-start;text-align:left}
 #phone .ph-evidence details{padding:5px 8px;background:#ffffff09;border-radius:5px;font-size:.8rem}
@@ -208,7 +197,6 @@
 }
 @media(prefers-reduced-motion:reduce){#phone{transition:none}}
 @media(max-height:650px){#phone{height:calc(100dvh - 24px)}#phone .ph-wall-city{margin-bottom:20px}}
-#phone .ph-lead-choice{margin:0 0 5px;color:var(--muted);font-size:.82rem}
 
 /* The pocket phone: a small handset in the corner of the HUD while the real one is down. */
 .phone-dock{

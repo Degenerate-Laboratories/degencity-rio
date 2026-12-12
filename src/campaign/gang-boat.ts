@@ -9,7 +9,7 @@ import {garageLocal,marinaGarage} from "../world/marina-garage-plan";
 import {createBoat,steerBoat} from "../world/boat";
 import {region} from "../world/regional";
 import {holdInHand} from "../story/stage/bucket";
-import {casaGate,casaWalk,quadraKerb} from "./gang-places";
+import {casaGate,casaWalk,gangActive,quadraKerb} from "./gang-places";
 import {CLOCK,G6} from "./gang-baile";
 import {
   approach,boostTop,charterBlocksBoat,departure,fishingBoats,gap,garageInside,garageMouth,harbourChannel,harbourStart,heading,
@@ -22,6 +22,8 @@ import type {CampaignContext,Place} from "./types";
 export const G5={ride:10,surf:11,return:12,escape:13,transfer:14} as const;
 const step=(c:CampaignContext)=>c.state.steps.gang??0;
 const transfer=(c:CampaignContext)=>c.state.steps.gangEscape??TRANSFER.harbour;
+const beachMeet={...sand,name:"Posto 5 · beach",yaw:Math.PI/2};
+export const boatMeet=(c:CampaignContext)=>step(c)===G5.transfer?marinaFoot:beachMeet;
 type Boat=ReturnType<typeof createBoat>;
 type Cast={rat:CastPerson;bruna:CastPerson;girls:CastPerson[];neblina:CastPerson;peixe:CastPerson;minders:CastPerson[]};
 const still={throttle:0,steer:0};
@@ -345,7 +347,7 @@ export function createGangBoat(){
       if(c.ridingBike?.()&&Math.abs(local.x)<marinaGarage.doorWidth/2&&local.z>-2.8&&local.z<marinaGarage.d/2-1)garage(c);
     }else if(beat===TRANSFER.garage&&!garageScene&&attempt>=garageAt){
       garageScene=true;c.endShot?.();
-      if(c.story)c.story("5.10","5.10",()=>finish(c));
+      if(c.story)c.story("5.10","5.10",()=>{if(garageScene&&owner===c)finish(c);});
       else finish(c);
     }
   }
@@ -374,6 +376,15 @@ export function createGangBoat(){
   }
   return {
     start:go,
+    suspend(c:CampaignContext){
+      if(!owner)return;
+      const atHelm=attached,phase=step(c);
+      clean();
+      if(!gangActive(c.state))return;
+      if(phase===G5.return||phase===G5.escape||phase===G5.transfer&&transfer(c)===TRANSFER.street)c.clearHeat?.();
+      // Releasing the helm alone would leave Léo at the old embarkation point, in open water.
+      if(atHelm){const shore=boatMeet(c);c.travel(shore,shore.yaw,c.state.bikePlace);}
+    },
     down,
     restart(c:CampaignContext){
       if(step(c)===G5.ride){go(c);return true;}
@@ -382,7 +393,7 @@ export function createGangBoat(){
     objective(c:CampaignContext){
       const phase=step(c);
       function at(place:Place,label:string,radius=0,use=()=>{}){
-        return {at:place,label,radius,use(){if(step(c)===phase&&gap(c.player,place)<=radius)use();}};
+        return {at:place,label,radius,use(){if(owner===c&&step(c)===phase&&gap(c.player,place)<=radius)use();}};
       }
       switch(phase){
         case G5.ride:return at(offshore,boarding?"Over the side":"Ride with Peixe",boarding&&attempt>=lineAt?12:0,()=>reachSurf(c,false));
