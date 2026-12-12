@@ -9,7 +9,8 @@ import { carUrl, loadGlb, paint } from "./assets";
 import { buildProceduralCar, proceduralModels } from "./procedural-car";
 import { restyleMaterial } from "./car-finish";
 
-export interface CarKit { chassis?: THREE.Object3D; wheel?: THREE.Object3D }
+/** `brake`: one right-hand brake in the wheel's frame (brakes.ts), the disc for the spinning hub, the caliper for the upright. */
+export interface CarKit { chassis?: THREE.Object3D; wheel?: THREE.Object3D; brake?: { disc: THREE.Object3D; caliper: THREE.Object3D } }
 const kits = new Map<string, Promise<CarKit>>();
 
 /**
@@ -113,6 +114,13 @@ export class CarView {
       if (w.side < 0) tyre.scale.x *= -1;
       tyre.traverse(node => { node.castShadow = shadows; });
       spin.add(tyre); pivot.add(spin); this.group.add(pivot);
+      // The brake: its disc turns with the wheel, its caliper stays put on the upright and only follows the steering.
+      if (kit.wheel && kit.brake) {
+        const disc = kit.brake.disc.clone(true), caliper = kit.brake.caliper.clone(true);
+        if (w.side < 0) { disc.scale.x *= -1; caliper.scale.x *= -1; }
+        disc.traverse(node => { node.castShadow = shadows; }); caliper.traverse(node => { node.castShadow = shadows; });
+        spin.add(disc); pivot.add(caliper);
+      }
       this.wheels.push({ pivot, spin });
     }
     // Tail lamps: a red bar each side that brightens under braking, with a flare that reads from the chase camera,

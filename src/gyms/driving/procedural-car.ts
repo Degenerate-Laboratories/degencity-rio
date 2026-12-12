@@ -5,6 +5,7 @@ import * as THREE from "three/webgpu";
 import type { CarSpec } from "../../drive/cars";
 import type { CarKit } from "./carview";
 import type { GlassTint, PaintFinish } from "./car-finish";
+import { buildBrake } from "./brakes";
 import { buildImperial } from "./cars/imperial";
 import { buildCopa } from "./cars/copa";
 import { buildRua } from "./cars/rua";
@@ -28,6 +29,9 @@ export interface CarLook {
   finish?: PaintFinish; tint?: GlassTint;
   /** Engine stage id (car-shop-catalog ENGINES); the fleet scales the car's power from it when it spawns. */
   engine?: string;
+  /** Brake stage id (brakes.ts / car-shop-catalog BRAKES) and caliper colour: the fitted disc and caliper, and the
+   *  fleet scales the car's braking from the stage when it spawns. */
+  brakes?: string; caliper?: number;
 }
 
 /** A dark resting colour for a lit lens: the emissive colour scaled down so the unlit lamp reads as deep, not black. */
@@ -49,7 +53,6 @@ function buildMeshWheel(spec: CarSpec): THREE.Object3D {
   const rubber = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.93 });
   const alloy = new THREE.MeshStandardMaterial({ color: 0xb9bec6, roughness: 0.28, metalness: 0.9 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.6, metalness: 0.4 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x6d7076, roughness: 0.5, metalness: 0.8 });
   // Tyre: a lathed profile with a round shoulder (x = radius, y = axial), then laid along X.
   const rim = R * 0.68, h = w / 2;
   const prof = [[rim, -h * 0.9], [R * 0.78, -h], [R * 0.93, -h * 0.97], [R * 0.995, -h * 0.72], [R, -h * 0.3], [R, h * 0.3], [R * 0.995, h * 0.72], [R * 0.93, h * 0.97], [R * 0.78, h], [rim, h * 0.9]];
@@ -59,11 +62,8 @@ function buildMeshWheel(spec: CarSpec): THREE.Object3D {
   const face = h - 0.035;
   const lip = new THREE.Mesh(new THREE.TorusGeometry(rim * 0.98, 0.011, 8, 40).rotateY(Math.PI / 2), alloy);
   lip.position.x = h * 0.92; g.add(lip);
-  // Brake disc and caliper behind the spokes.
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.5, 0.022, 28).rotateZ(Math.PI / 2), iron);
-  disc.position.x = h - 0.09; g.add(disc);
-  const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.17), new THREE.MeshStandardMaterial({ color: 0xa3141a, roughness: 0.4, metalness: 0.4 }));
-  caliper.position.set(h - 0.085, R * 0.4, 0.0); g.add(caliper);
+  // The brake disc and caliper are not part of the rim: buildBrake (brakes.ts) makes them, so the disc spins on the hub
+  // while the caliper stays on the upright.
   // Ten slim spokes in five twin pairs, slightly dished; hub cap with five lugs.
   const spokeLen = rim * 0.88 - R * 0.1;
   for (let i = 0; i < 10; i++) {
@@ -83,12 +83,12 @@ function buildMeshWheel(spec: CarSpec): THREE.Object3D {
   return g;
 }
 
-/** Shared dished-alloy body for the 3D rims: lathed tyre, dark barrel well, outer lip, brake disc and red caliper.
+/** Shared dished-alloy body for the 3D rims: lathed tyre, dark barrel well and outer lip (brakes come from brakes.ts).
  *  Same conventions as buildMeshWheel: centred, rolling about X, face toward +X. Each style adds its spokes and hub. */
 function wheelBase(spec: CarSpec, lipColor = 0xb9bec6) {
   const R = spec.wheelR, w = 0.235, h = w / 2, rim = R * 0.68, g = new THREE.Group();
   const m = (color: number, roughness: number, metalness: number) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-  const mats = { rubber: m(0x111216, 0.93, 0), alloy: m(0xb9bec6, 0.28, 0.9), chrome: m(0xdfe3ea, 0.12, 1), dark: m(0x14161b, 0.6, 0.4), iron: m(0x6d7076, 0.5, 0.8), lip: m(lipColor, 0.2, 0.95) };
+  const mats = { rubber: m(0x111216, 0.93, 0), alloy: m(0xb9bec6, 0.28, 0.9), chrome: m(0xdfe3ea, 0.12, 1), dark: m(0x14161b, 0.6, 0.4), lip: m(lipColor, 0.2, 0.95) };
   const prof = [[rim, -h * 0.9], [R * 0.78, -h], [R * 0.93, -h * 0.97], [R * 0.995, -h * 0.72], [R, -h * 0.3], [R, h * 0.3], [R * 0.995, h * 0.72], [R * 0.93, h * 0.97], [R * 0.78, h], [rim, h * 0.9]];
   g.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(([x, y]) => new THREE.Vector2(x, y)), 40).rotateZ(-Math.PI / 2), mats.rubber));
   g.add(new THREE.Mesh(new THREE.CylinderGeometry(rim, rim, w * 0.8, 36).rotateZ(Math.PI / 2), mats.dark));
@@ -97,10 +97,6 @@ function wheelBase(spec: CarSpec, lipColor = 0xb9bec6) {
   // A second, slimmer bead just inside the lip gives the barrel its stepped deep-dish edge.
   const step = new THREE.Mesh(new THREE.TorusGeometry(rim * 0.9, 0.008, 6, 40).rotateY(Math.PI / 2), mats.alloy);
   step.position.x = h * 0.7; g.add(step);
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.5, R * 0.5, 0.022, 32).rotateZ(Math.PI / 2), mats.iron);
-  disc.position.x = h - 0.09; g.add(disc);
-  const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.17), m(0xa3141a, 0.4, 0.4));
-  caliper.position.set(h - 0.085, R * 0.4, 0); g.add(caliper);
   return { g, R, h, rim, face: h - 0.035, mats };
 }
 
@@ -257,8 +253,15 @@ export function buildProceduralBike(spec: CarSpec, look?: CarLook): CarKit {
 /** Models fitted with the 10-spoke mesh rim at the factory (any rim the garage fits wins). */
 const MESH_WHEEL_MODELS = new Set(["copa", "jaguar", "garra"]);
 
-/** Build the painted shell, the glazing and one wheel for a code-modelled car (the Jaguar today). */
+/** Build a code-modelled car: its body, glazing and one wheel, plus (cars, not bikes) one brake — a disc for the hub and
+ *  a caliper for the upright, at the look's brake stage and caliper colour. */
 export function buildProceduralCar(spec: CarSpec, look?: CarLook): CarKit {
+  const kit = buildBody(spec, look);
+  if (kit.wheel && !bikeModels.has(spec.model)) kit.brake = buildBrake(spec, look?.brakes, look?.caliper);
+  return kit;
+}
+
+function buildBody(spec: CarSpec, look?: CarLook): CarKit {
   if (bikeModels.has(spec.model)) return buildProceduralBike(spec, look);
   if (spec.model === "imperial") return buildImperial(spec, look);
   if (spec.model === "ninho") return buildNinho(spec, look);
