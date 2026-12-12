@@ -1,17 +1,26 @@
-// The car shop: a panel over the game (opened by the `carshop` QA code) that renders a procedural car on a small
-// turntable and lets the player pick the model, its wheels, accessories, tail-lamp colour and paint — each with a
-// price that adds to a running total (display only, nothing is spent). "Buy & Spawn" drops the chosen model at the
-// player with the chosen paint. Wheels and accessories show live in the preview here; the in-world car wears them in
-// a later pass (the city traffic renderer is instanced). Built like the gun-shop panel in venues.ts.
+// The showroom garage (opened by the `carshop` QA code): a full-screen dealership floor with every procedural model on
+// its own plinth, in class order, and a frosted panel on the right. Three steps:
+//   home   — the whole floor from the mezzanine; the panel lists the classes.
+//   floor  — the camera walks the row of cars; ‹ › (or the arrow keys) step model to model, across classes.
+//   garage — the chosen car on its turntable; paint & finish, rims, glass tint, engine stage and accessories.
+// Every model keeps one saved build (garage-loadout.ts). Changes preview on the car on the floor; Cancel restores the
+// saved build, Factory previews the defaults, Fit & Assign saves the build and drops the car at the player to drive.
+// The car on the road is restyled by the same car-finish.ts restyle the preview uses, and its engine stage is applied
+// to the spawned car's simulation (city-fleet.ts). Prices are a quote only: nothing is taken from the wallet.
 import * as T from "three/webgpu";
-import { cars } from "../drive/cars";
+import { reflector, texture } from "three/tsl";
+import { cars, type CarSpec } from "../drive/cars";
+import { restyleMaterial } from "../gyms/driving/car-finish";
 import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import { bikeModels, buildProceduralCar, type CarLook, type WheelStyle } from "../gyms/driving/procedural-car";
 import { reais } from "./money";
-import { ACCESSORIES, CLASSES, LAMPS, MODEL_INFO, WHEELS, type ShopModel } from "./car-shop-catalog";
+import { ACCESSORIES, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
+  classOfModel, engineOf, slotsFor, tuneSpec, type ShopModel } from "./car-shop-catalog";
+import { garageStorage, openGarage, type Garage, type Loadout } from "./garage-loadout";
 
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
 const carOf = (id: string) => cars.find(c => c.id === id)!;
+const isBike = (m: ShopModel) => bikeModels.has(m);
 
 export interface CarShopHooks {
   /** Drop the chosen model at the player and seat them in it, painted `paint`. True when it spawned. */
@@ -20,210 +29,525 @@ export interface CarShopHooks {
   setPaused(paused: boolean): void;
 }
 
+// ---- Loadout ↔ look ------------------------------------------------------------------------------------------------
+const garages = new Map<ShopModel, Garage>();
+function garageOf(m: ShopModel) {
+  let g = garages.get(m);
+  if (!g) garages.set(m, g = openGarage(garageStorage, m, slotsFor(m, carOf(m), isBike(m))));
+  return g;
+}
+function lookOf(m: ShopModel, l: Loadout): CarLook {
+  const parts: Partial<PartFlags> = {};
+  for (const a of ACCESSORIES) parts[a.flag] = l["acc." + a.flag] === "on";
+  return {
+    parts, paint: parseInt(l.paint, 16), lamp: parseInt(l.lamp, 16), finish: l.finish as CarLook["finish"],
+    wheel: l.wheel as WheelStyle | undefined, tint: l.tint as CarLook["tint"], engine: l.engine,
+  };
+}
+/** Quote: the base price plus every non-factory choice (factory-fitted parts are included). */
+function quote(m: ShopModel, l: Loadout, g: Garage) {
+  const spec = carOf(m);
+  let n = MODEL_INFO[m].basePrice;
+  if (!spec.colors.includes(parseInt(l.paint, 16))) n += PAINT_PRICE;
+  n += FINISHES.find(f => f.id === l.finish)!.price;
+  n += LAMPS.find(x => x.id === parseInt(l.lamp, 16))!.price;
+  n += engineOf(l.engine).price;
+  if (l.wheel && !g.isFactory("wheel")) n += WHEELS.find(w => w.id === l.wheel)!.price;
+  if (l.tint) n += TINTS.find(t => t.id === l.tint)!.price;
+  for (const a of ACCESSORIES) if (l["acc." + a.flag] === "on" && !g.isFactory("acc." + a.flag)) n += a.price;
+  return n;
+}
+
+// ---- Stats (bars normalised across the showroom) -------------------------------------------------------------------
+const statDefs: { id: string; label: string; of: (s: CarSpec) => number }[] = [
+  { id: "power", label: "Power", of: s => s.torque / s.mass },
+  { id: "top", label: "Top speed", of: s => s.topSpeed },
+  { id: "grip", label: "Grip", of: s => (s.gripFront + s.gripRear) / 2 },
+  { id: "brake", label: "Braking", of: s => s.brakeForce / s.mass },
+];
+const range = statDefs.map(d => { const v = FLOOR.map(m => d.of(carOf(m))); return [Math.min(...v), Math.max(...v)]; });
+const bar = (i: number, v: number) => Math.min(1, 0.14 + 0.86 * (v - range[i][0]) / Math.max(1e-6, range[i][1] - range[i][0]));
+function statsHtml(m: ShopModel, engine?: string) {
+  const base = carOf(m), tuned = tuneSpec({ ...base }, engine);
+  return `<div class="gs-stats">${statDefs.map((d, i) => {
+    const a = bar(i, d.of(base)), b = bar(i, d.of(tuned));
+    return `<div class="gs-stat"><span>${d.label}</span><i><b style="width:${(a * 100).toFixed(1)}%"></b>${b > a + 0.001 ? `<u style="left:${(a * 100).toFixed(1)}%;width:${((b - a) * 100).toFixed(1)}%"></u>` : ""}</i></div>`;
+  }).join("")}<div class="gs-stat-line">${Math.round(tuned.topSpeed * 3.6)} km/h top · ${Math.round(tuned.torque)} N·m · ${Math.round(base.mass)} kg</div></div>`;
+}
+
+// ---- Canvas textures -----------------------------------------------------------------------------------------------
+function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  draw(cv.getContext("2d")!);
+  const t = new T.CanvasTexture(cv);
+  t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...repeat); }
+  return t;
+}
+/** Polished cream porcelain, 2×2 tiles per texture with faint grout and a little tile-to-tile variation. */
+const tileTex = (rx: number, ry: number) => canvasTex(512, 512, c => {
+  for (let i = 0; i < 4; i++) {
+    const v = 232 + Math.round((Math.sin(i * 12.9) * 0.5 + 0.5) * 8);
+    c.fillStyle = `rgb(${v},${v - 3},${v - 9})`; c.fillRect((i % 2) * 256, (i >> 1) * 256, 256, 256);
+  }
+  c.strokeStyle = "#cdc6ba"; c.lineWidth = 3;
+  for (const p of [1.5, 256, 510.5]) { c.beginPath(); c.moveTo(p, 0); c.lineTo(p, 512); c.moveTo(0, p); c.lineTo(512, p); c.stroke(); }
+}, [rx, ry]);
+/** White wall cladding: vertical boards with soft shadowed grooves, like the reference showroom. */
+const panelTex = (rx: number) => canvasTex(256, 64, c => {
+  c.fillStyle = "#f3f1ec"; c.fillRect(0, 0, 256, 64);
+  for (let x = 0; x < 256; x += 32) { c.fillStyle = "#d9d5cd"; c.fillRect(x, 0, 2, 64); c.fillStyle = "#ffffff"; c.fillRect(x + 2, 0, 2, 64); }
+}, [rx, 1]);
+/** What the tall windows look out on: a bright coastal sky, a granite morro, green hills and a few palms. */
+const viewTex = () => canvasTex(2048, 512, c => {
+  const sky = c.createLinearGradient(0, 0, 0, 512); sky.addColorStop(0, "#8ec9f2"); sky.addColorStop(0.7, "#d9efff"); sky.addColorStop(1, "#f4fbff");
+  c.fillStyle = sky; c.fillRect(0, 0, 2048, 512);
+  c.fillStyle = "#9cb7a8";
+  c.beginPath(); c.moveTo(0, 400); for (let x = 0; x <= 2048; x += 32) c.lineTo(x, 360 - 50 * Math.sin(x / 260) - 30 * Math.sin(x / 97)); c.lineTo(2048, 512); c.lineTo(0, 512); c.fill();
+  c.fillStyle = "#7f8c88"; // a rounded granite dome on the skyline
+  c.beginPath(); c.moveTo(1180, 420); c.bezierCurveTo(1200, 150, 1330, 120, 1370, 240); c.bezierCurveTo(1390, 300, 1420, 380, 1440, 420); c.fill();
+  c.fillStyle = "#5d8a5f";
+  c.beginPath(); c.moveTo(0, 470); for (let x = 0; x <= 2048; x += 24) c.lineTo(x, 430 - 22 * Math.sin(x / 140 + 1) - 12 * Math.sin(x / 41)); c.lineTo(2048, 512); c.lineTo(0, 512); c.fill();
+  c.strokeStyle = "#3f5a3c"; c.fillStyle = "#3f5a3c"; c.lineWidth = 6;
+  for (const px of [160, 420, 760, 1560, 1880]) {
+    c.beginPath(); c.moveTo(px, 512); c.quadraticCurveTo(px + 14, 400, px + 6, 300); c.stroke();
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; c.beginPath(); c.ellipse(px + 6 + Math.cos(a) * 34, 300 + Math.sin(a) * 12, 38, 7, a, 0, Math.PI * 2); c.fill(); }
+  }
+});
+/** The info totem's screen beside each plinth. */
+function totemTex(m: ShopModel) {
+  const spec = carOf(m);
+  return canvasTex(256, 512, c => {
+    c.fillStyle = "#fbfaf7"; c.fillRect(0, 0, 256, 512);
+    c.fillStyle = "#d61f2c"; c.fillRect(0, 0, 256, 120);
+    c.fillStyle = hex(spec.colors[0]); c.fillRect(24, 150, 208, 120);
+    c.fillStyle = "#ffffff"; c.font = "700 22px system-ui,sans-serif"; c.fillText(classOfModel(m).label.toUpperCase(), 22, 70);
+    c.fillStyle = "#16181b"; c.font = "800 44px Anton,Impact,sans-serif"; c.fillText(spec.name.toUpperCase(), 22, 330);
+    c.font = "500 20px system-ui,sans-serif"; c.fillStyle = "#4b4f55";
+    c.fillText(`Top speed ${Math.round(spec.topSpeed * 3.6)} km/h`, 22, 372);
+    c.fillText(`${Math.round(spec.torque)} N·m · ${spec.mass} kg`, 22, 402);
+    c.fillStyle = "#16181b"; c.font = "800 30px system-ui,sans-serif"; c.fillText(reais(MODEL_INFO[m].basePrice), 22, 462);
+  });
+}
+const shadowTex = () => canvasTex(128, 128, c => {
+  const g = c.createRadialGradient(64, 64, 4, 64, 64, 64);
+  g.addColorStop(0, "rgba(0,0,0,0.85)"); g.addColorStop(0.55, "rgba(0,0,0,0.45)"); g.addColorStop(1, "rgba(0,0,0,0)");
+  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+});
+
+// ---- The floor plan ------------------------------------------------------------------------------------------------
+const SPACING = 7.4, ROW_X = (i: number) => i * SPACING, ROW_END = ROW_X(FLOOR.length - 1);
+const HALL = { x0: -14, x1: ROW_END + 14, z0: -11, z1: 34, h: 9.6 };
+/** The showroom pose: nose toward the aisle, three-quarter front to the visitor. */
+const DISPLAY_YAW = Math.PI - 0.62;
+
+type Step = "home" | "floor" | "garage";
+type Tab = "body" | "wheels" | "glass" | "engine" | "parts";
+/** Garage camera per tab: turntable yaw (null = free spin), what to aim at, and the camera's offset from it. */
+const VIEWS: Record<Tab, { yaw: number | null; aim: "car" | "wheel" | "glass" | "rear"; off: [number, number, number] }> = {
+  body: { yaw: null, aim: "car", off: [0.6, 1.5, 7.6] },
+  wheels: { yaw: -Math.PI / 2 + 0.45, aim: "wheel", off: [0.8, 0.25, 3.1] },
+  glass: { yaw: -Math.PI / 2 - 0.15, aim: "glass", off: [0.2, 0.55, 5.4] },
+  engine: { yaw: Math.PI - 0.5, aim: "car", off: [0.4, 1.3, 6.4] },
+  parts: { yaw: 0.65, aim: "rear", off: [0.2, 1.6, 6.9] },
+};
+
 export function createCarShop(hooks: CarShopHooks) {
   const panel = document.getElementById("carshop") as HTMLDivElement;
   const canvas = document.getElementById("carshop-view") as HTMLCanvasElement;
-  const opts = document.getElementById("carshop-opts") as HTMLDivElement;
-  const nameTag = document.getElementById("carshop-name") as HTMLDivElement;
+  const opts = document.getElementById("carshop-opts") as HTMLElement;
+  const strip = document.getElementById("carshop-strip") as HTMLElement;
+  const hint = document.getElementById("carshop-hint") as HTMLElement;
 
-  // Wizard state: pick a class, then a model, then customise it.
-  type Step = "class" | "model" | "custom";
-  let step: Step = "class";
-  let cls = CLASSES[0].id;
-  let model: ShopModel = "jaguar";
-  let parts = new Set<keyof PartFlags>();
-  let wheel: WheelStyle = "star";
-  let lamp = LAMPS[0].id;
-  let paint = carOf(model).colors[0];
-  function reset(to: ShopModel) {
-    model = to;
-    const avail = MODEL_INFO[to].parts, on = designOf(to)?.parts ?? {};
-    parts = new Set(avail.filter(f => on[f]));
-    wheel = "star"; lamp = LAMPS[0].id; paint = carOf(to).colors[0];
-  }
-  const classOf = (id: string) => CLASSES.find(c => c.id === id) ?? CLASSES[0];
-  reset("jaguar");
+  let step: Step = "home", tab: Tab = "body", focus = 0, auto = true, error = "";
+  const model = () => FLOOR[focus];
 
-  function look(): CarLook {
-    const p: Partial<PartFlags> = {};
-    for (const a of ACCESSORIES) p[a.flag] = parts.has(a.flag);
-    return { parts: p, wheel, lamp, paint };
-  }
-  function price() {
-    let n = MODEL_INFO[model].basePrice;
-    for (const a of ACCESSORIES) if (parts.has(a.flag)) n += a.price;
-    if (!bikeModels.has(model)) n += WHEELS.find(w => w.id === wheel)!.price;
-    n += LAMPS.find(l => l.id === lamp)!.price;
-    return n;
-  }
+  // ---- 3D showroom -------------------------------------------------------------------------------------------------
+  let renderer: T.WebGPURenderer | undefined, ready: Promise<void> | undefined;
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1.6, 0.1, 200);
+  const camPos = new T.Vector3(ROW_END / 2, 7, 26), camAim = new T.Vector3(ROW_END / 2, 1, 0);
+  const wantPos = camPos.clone(), wantAim = camAim.clone();
+  interface Stand { root: T.Group; table: T.Group; car: T.Group; ring: T.MeshBasicMaterial; wheel: T.Object3D; glass: T.Object3D; rear: T.Object3D; yaw: number }
+  const stands: Stand[] = [];
+  const keyLight = new T.SpotLight(0xfff4e6, 900, 22, 0.5, 0.65, 2), fillLight = new T.SpotLight(0xe6f0ff, 380, 20, 0.6, 0.8, 2);
 
-  // ---- Options panel (a three-step wizard: class → model → customise) ---------------------------------------------
-  const chip = (act: string, val: string, label: string, on: boolean, tag = "", cn = "") =>
-    `<button data-act="${act}" data-val="${val}" class="${cn}${on ? " on" : ""}">${label}${tag ? `<em>${tag}</em>` : ""}</button>`;
-
-  function draw() {
-    const spec = carOf(model), avail = MODEL_INFO[model].parts, group = classOf(cls);
-    if (step === "class") {
-      nameTag.textContent = "Choose a class";
-      opts.innerHTML = `
-        <b>CAR SHOP</b>
-        <div class="crumb">Step 1 of 3 · Class</div>
-        <div class="grp"><label>Class</label><div class="row pick">${CLASSES.map(c =>
-          chip("class", c.id, c.label, c.id === cls, `${c.models.length} model${c.models.length > 1 ? "s" : ""}`)).join("")}</div></div>
-        <small>Pick a class, then a model, then paint &amp; accessories · Esc closes</small>`;
-      return;
+  function buildHall() {
+    const { x0, x1, z0, z1, h } = HALL, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const white = new T.MeshStandardMaterial({ color: 0xf6f4ef, roughness: 0.75 });
+    const clad = new T.MeshStandardMaterial({ map: panelTex(w / 3), roughness: 0.7 });
+    const steel = new T.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.35, metalness: 0.85 });
+    const chrome = new T.MeshStandardMaterial({ color: 0xd9dce0, roughness: 0.15, metalness: 1 });
+    const gold = new T.MeshStandardMaterial({ color: 0xc99a45, roughness: 0.25, metalness: 1 });
+    const glassRail = new T.MeshStandardMaterial({ color: 0xcfe6ea, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.22, depthWrite: false });
+    const lamp = new T.MeshBasicMaterial({ color: new T.Color(0xfff6e8).multiplyScalar(5) });
+    const box = (sx: number, sy: number, sz: number, mat: T.Material, x: number, y: number, z: number) => {
+      const m = new T.Mesh(new T.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); scene.add(m); return m;
+    };
+    // Floor (its mirror sheen is added after the environment map is baked), ceiling, walls.
+    const floor = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new T.MeshStandardNodeMaterial({ map: tileTex(w / 2.4, d / 2.4), roughness: 0.16, metalness: 0 }));
+    floor.position.set(cx, 0, cz); scene.add(floor);
+    box(w, 0.2, d, white, cx, h + 0.1, cz);
+    box(w, 4.4, 0.3, clad, cx, 2.2, z0);                                        // back wall, ground floor
+    box(w, 1.2, 0.3, white, cx, h - 0.6, z0);                                   // back wall, header over the glazing
+    const view = new T.Mesh(new T.PlaneGeometry(w + 30, (w + 30) / 4), new T.MeshBasicMaterial({ map: viewTex() }));
+    view.position.set(cx, 6.6, z0 - 14); scene.add(view);                       // the city through the upper glazing
+    for (let x = x0; x <= x1; x += 4) box(0.12, h - 5.6, 0.16, steel, x, 6.6, z0 + 0.05); // mullions
+    for (const x of [x0, x1]) box(0.3, h, d, clad, x, h / 2, cz);              // end walls
+    box(w, h, 0.3, white, cx, h / 2, z1);                                       // front wall (behind the camera)
+    // The mezzanine along the back: slab, gold-railed glass balustrade, and its columns.
+    const mz = z0 + 4.2;
+    box(w, 0.4, 4.2, white, cx, 4.6, z0 + 2.1);
+    box(w, 0.06, 4.0, new T.MeshStandardMaterial({ color: 0xe9e6e0, roughness: 0.3 }), cx, 4.83, z0 + 2.1);
+    box(w, 1.05, 0.04, glassRail, cx, 5.35, mz);
+    box(w, 0.06, 0.08, gold, cx, 5.9, mz);
+    for (let x = x0 + 6; x < x1; x += 1.6) box(0.04, 1.05, 0.04, chrome, x, 5.35, mz);
+    for (let x = x0 + 8; x < x1 - 2; x += 14.8) box(0.7, 4.4, 0.7, white, x, 2.2, mz - 0.6);
+    // Recessed downlights under the mezzanine and in the ceiling, and long strip lights over the row (these are what
+    // glossy paint reflects: the env map is baked from this room).
+    const disc = new T.CircleGeometry(0.16, 20).rotateX(Math.PI / 2);
+    for (let x = x0 + 3; x < x1; x += 3.2) {
+      const a = new T.Mesh(disc, lamp); a.position.set(x, 4.39, z0 + 2.1); scene.add(a);
+      for (const z of [8, 15, 22, 29]) { const b = new T.Mesh(disc, lamp); b.position.set(x, h - 0.01, z); scene.add(b); }
     }
-    if (step === "model") {
-      nameTag.textContent = `${group.label} · ${spec.name}`;
-      opts.innerHTML = `
-        <b>CAR SHOP</b>
-        <button data-act="back" class="back">‹ Classes</button>
-        <div class="crumb">Step 2 of 3 · ${group.label} model</div>
-        <div class="grp"><label>Model</label><div class="row pick">${group.models.map(m =>
-          chip("model", m, carOf(m).name, m === model, reais(MODEL_INFO[m].basePrice))).join("")}</div></div>
-        <small>Choose a model to customise it · Esc closes</small>`;
-      return;
+    for (const z of [-2.6, 2.6]) for (let x = x0 + 4; x < x1 - 4; x += 9) {
+      box(7.2, 0.08, 0.5, lamp, x + 3.6, h - 0.32, z);
+      box(7.4, 0.14, 0.6, steel, x + 3.6, h - 0.22, z);
     }
-    nameTag.textContent = `${spec.name} · ${spec.cls}`;
-    opts.innerHTML = `
-      <b>CAR SHOP</b>
-      <button data-act="back" class="back">‹ ${group.label} models</button>
-      <div class="crumb">Step 3 of 3 · ${spec.name}</div>
-      ${bikeModels.has(model) ? "" : `<div class="grp"><label>Wheels</label><div class="row">${WHEELS.map(w =>
-        chip("wheel", w.id, w.label, w.id === wheel, w.price ? reais(w.price) : "incl.")).join("")}</div></div>`}
-      <div class="grp"><label>Paint</label><div class="row swatches">${spec.colors.map(c =>
-        `<button data-act="paint" data-val="${c}" class="sw ${c === paint ? "on" : ""}" style="background:${hex(c)}" aria-label="paint"></button>`).join("")}</div></div>
-      <div class="grp"><label>Tail lamps</label><div class="row swatches">${LAMPS.map(l =>
-        `<button data-act="lamp" data-val="${l.id}" class="sw ${l.id === lamp ? "on" : ""}" style="background:${hex(l.id)}" title="${l.label}${l.price ? " · " + reais(l.price) : ""}" aria-label="${l.label}"></button>`).join("")}</div></div>
-      ${avail.length ? `<div class="grp"><label>Accessories</label><div class="row">${ACCESSORIES.filter(a => avail.includes(a.flag)).map(a =>
-        chip("acc", a.flag, a.label, parts.has(a.flag), a.price ? reais(a.price) : "free")).join("")}</div></div>` : ""}
-      <div class="total"><span>Total</span><b>${reais(price())}</b></div>
-      <button data-act="buy" class="buy">Buy &amp; Spawn</button>
-      <button data-act="spin" class="spin">${auto ? "⟳ Auto-spin: on" : "✋ Manual — drag to turn"}</button>
-      <small>Price is a quote — nothing is charged · drag the car to spin · Esc closes</small>`;
+    // Truss rails with track spots aimed at the plinths.
+    for (const z of [-0.2, 6.2]) {
+      box(w - 6, 0.18, 0.18, steel, cx, h - 1.4, z);
+      for (let x = x0 + 5; x < x1 - 4; x += 3.7) {
+        const can = new T.Mesh(new T.CylinderGeometry(0.13, 0.17, 0.42, 16), steel);
+        can.position.set(x, h - 1.75, z); can.rotation.x = z > 0 ? 0.5 : -0.5; scene.add(can);
+        const lens = new T.Mesh(new T.CircleGeometry(0.12, 16), lamp);
+        lens.position.set(0, -0.215, 0); lens.rotation.x = Math.PI / 2; can.add(lens);
+        box(0.04, 1.2, 0.04, steel, x, h - 0.8, z);
+      }
+    }
+    scene.add(new T.HemisphereLight(0xfff8ee, 0xcfc6b8, 1.4));
+    const sun = new T.DirectionalLight(0xfff1dc, 1.4); sun.position.set(cx - 20, 30, -30); scene.add(sun);
+    scene.add(keyLight, keyLight.target, fillLight, fillLight.target);
+    return floor;
   }
 
-  function onClick(event: MouseEvent) {
-    const b = (event.target as HTMLElement).closest<HTMLElement>("[data-act]");
-    if (!b) return;
-    const act = b.dataset.act, val = b.dataset.val;
-    if (act === "buy") { hooks.spawn(model, paint, look()); open(false); return; }
-    if (act === "spin") { auto = !auto; draw(); opts.querySelector<HTMLElement>('[data-act="spin"]')?.focus(); return; }
-    switch (act) {
-      case "back": step = step === "custom" ? "model" : "class"; break;
-      case "class": cls = val!; reset(classOf(val!).models[0]); step = "model"; break;
-      case "model": reset(val as ShopModel); step = "custom"; break;
-      case "wheel": wheel = val as WheelStyle; break;
-      case "paint": paint = Number(val); break;
-      case "lamp": lamp = Number(val); break;
-      case "acc": { const f = val as keyof PartFlags; parts.has(f) ? parts.delete(f) : parts.add(f); break; }
-      default: return;
-    }
-    rebuild(); draw();
-    // draw() replaced the buttons. For an in-place change (paint/wheel/lamp/accessory) the same button is still there,
-    // so refocus it; a step change (class/model/back) removes it, so focus the new step's first control instead.
-    const same = opts.querySelector<HTMLElement>(`[data-act="${act}"][data-val="${val ?? ""}"]`);
-    (same ?? opts.querySelector<HTMLElement>("[data-act]"))?.focus();
+  function buildStand(i: number): Stand {
+    const m = FLOOR[i], root = new T.Group(), table = new T.Group(), car = new T.Group();
+    root.position.set(ROW_X(i), 0, 0);
+    const ring = new T.MeshBasicMaterial({ color: new T.Color(0x9fd8ff).multiplyScalar(1.6) });
+    const plinth = new T.Mesh(new T.CylinderGeometry(3.0, 3.08, 0.18, 64), new T.MeshStandardMaterial({ color: 0xf8f8f6, roughness: 0.22, metalness: 0.05 }));
+    plinth.position.y = 0.09;
+    const led = new T.Mesh(new T.TorusGeometry(3.05, 0.025, 6, 96).rotateX(Math.PI / 2), ring); led.position.y = 0.05;
+    const shadow = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false, opacity: 0.75 }));
+    const spec = carOf(m); shadow.scale.set(spec.width * 1.35, 1, spec.length * 1.15); shadow.position.y = 0.185;
+    car.position.y = 0.18;
+    table.add(plinth, shadow, car); table.rotation.y = DISPLAY_YAW;
+    root.add(table, led);
+    // The totem beside the plinth: white post, red header, the model's card.
+    const totem = new T.Group();
+    const part = (geo: T.BufferGeometry, mat: T.Material, y: number, z = 0) => { const m = new T.Mesh(geo, mat); m.position.set(0, y, z); totem.add(m); };
+    part(new T.BoxGeometry(0.9, 1.75, 0.1), new T.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.4 }), 1.05);
+    part(new T.PlaneGeometry(0.8, 1.6), new T.MeshBasicMaterial({ map: totemTex(m) }), 1.05, 0.052);
+    part(new T.BoxGeometry(0.6, 0.18, 0.4), new T.MeshStandardMaterial({ color: 0xe9e9e6, roughness: 0.4 }), 0.09);
+    totem.position.set(-3.55, 0, 2.2); totem.rotation.y = 0.35;
+    root.add(totem);
+    const wheel = new T.Object3D(), glass = new T.Object3D(), rear = new T.Object3D();
+    glass.position.set(0, 1.1, 0); rear.position.set(0, 0.7, spec.length * 0.3);
+    car.add(wheel, glass, rear);
+    scene.add(root);
+    return { root, table, car, ring, wheel, glass, rear, yaw: DISPLAY_YAW };
   }
 
-  // ---- 3D turntable preview ---------------------------------------------------------------------------------------
-  let renderer: T.WebGPURenderer | undefined, scene: T.Scene, camera: T.PerspectiveCamera;
-  const carGroup = new T.Group();
-  let ready: Promise<void> | undefined, running = false, auto = true, dragging = false, lastX = 0, spin = 0;
+  /** Dispose a stand's car and build it again from a loadout. Same restyle as CarView on the road. */
+  function dress(i: number, l: Loadout) {
+    const m = FLOOR[i], s = stands[i], spec = carOf(m), look = lookOf(m, l);
+    for (const node of s.car.children.slice()) {
+      if (node === s.wheel || node === s.glass || node === s.rear) continue;
+      const seen = new Set<T.Material>();
+      node.traverse(o => {
+        const mesh = o as T.Mesh; if (!mesh.isMesh) return;
+        mesh.geometry?.dispose();
+        for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (mat && !seen.has(mat)) { seen.add(mat); mat.dispose(); }
+      });
+      s.car.remove(node);
+    }
+    const kit = buildProceduralCar(spec, look);
+    if (kit.chassis) {
+      const originals = new Set<T.Material>();
+      kit.chassis.traverse(o => {
+        const mesh = o as T.Mesh; if (!mesh.isMesh) return;
+        const all = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        all.forEach(x => originals.add(x));
+        const next = all.map(src => restyleMaterial(src, look.paint ?? spec.colors[0], look));
+        mesh.material = next.length === 1 ? next[0] : next;
+      });
+      originals.forEach(x => x.dispose());
+      s.car.add(kit.chassis);
+    }
+    const design = designOf(m);
+    if (kit.wheel && design) {
+      for (const [z, r, , halfTrack] of design.axles) for (const side of [-1, 1]) {
+        const w = kit.wheel.clone(true);
+        if (side < 0) w.scale.x *= -1;
+        w.position.set(side * halfTrack, r, z);
+        s.car.add(w);
+      }
+      const [fz, fr, , ht] = design.axles[0];
+      s.wheel.position.set(ht, fr, fz);
+    } else s.wheel.position.set(0.4, spec.wheelR, -spec.wheelbase / 2);
+  }
 
-  function initRenderer() {
+  async function init() {
     if (ready) return ready;
-    renderer = new T.WebGPURenderer({ canvas, forceWebGL: true, antialias: true, alpha: true });
-    scene = new T.Scene();
-    camera = new T.PerspectiveCamera(32, 1.6, 0.05, 100);
-    camera.position.set(3.8, 1.9, 5.0); camera.lookAt(0, 0.5, 0);
-    scene.add(new T.HemisphereLight(0xfff0de, 0x30343a, 1.5));
-    const key = new T.DirectionalLight(0xffdeb5, 2.3); key.position.set(-4, 6, 5); scene.add(key);
-    const rim = new T.DirectionalLight(0xabcfe4, 1.2); rim.position.set(3, 4, -4); scene.add(rim);
-    const floor = new T.Mesh(new T.CircleGeometry(4, 48).rotateX(-Math.PI / 2),
-      new T.MeshStandardMaterial({ color: 0x15181c, roughness: 0.9 }));
-    scene.add(floor, carGroup);
-    ready = renderer.init().then(() => { rebuild(); });
+    renderer = new T.WebGPURenderer({ canvas, forceWebGL: true, antialias: true });
+    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+    ready = renderer.init().then(async () => {
+      try { await document.fonts.ready; } catch { /* */ }
+      const floor = buildHall();
+      // Bake the room into the environment map first, so every finish reflects the strip lights and white walls.
+      const pmrem = new T.PMREMGenerator(renderer!);
+      scene.environment = pmrem.fromScene(scene, 0.03).texture; scene.environmentIntensity = 0.9;
+      scene.background = new T.Color(0xf1efea);
+      pmrem.dispose();
+      // Then give the porcelain its mirror sheen (a reflection of the room and the cars on it).
+      const mirror = reflector({ resolutionScale: 0.5, bounces: false });
+      floor.add(mirror.target); mirror.target.rotation.x = -Math.PI / 2;
+      (floor.material as T.MeshStandardNodeMaterial).emissiveNode = mirror.rgb.mul(0.2);
+      for (let i = 0; i < FLOOR.length; i++) { stands.push(buildStand(i)); dress(i, garageOf(FLOOR[i]).saved()); }
+    });
     return ready;
   }
 
-  /** Dispose everything the preview car owns, then build it from the current look. */
-  function rebuild() {
-    for (const node of carGroup.children.slice()) {
-      (node as T.Object3D).traverse(o => {
-        const m = o as T.Mesh;
-        if (!m.isMesh) return;
-        m.geometry?.dispose();
-        for (const mat of Array.isArray(m.material) ? m.material : [m.material]) mat?.dispose();
-      });
+  function placeCamera(snap = false) {
+    const s = stands[focus], at = s?.root.position ?? new T.Vector3(ROW_X(focus), 0, 0);
+    if (step === "home") {
+      wantAim.set(ROW_END / 2, 0.8, -2); wantPos.set(ROW_END / 2 + 3, 7.4, 31);
+    } else if (step === "floor") {
+      wantAim.set(at.x, 0.8, 0); wantPos.set(at.x + 2.2, 2.0, 9.2);
     }
-    carGroup.clear();
-    const spec = carOf(model), kit = buildProceduralCar(spec, look()), design = designOf(model);
-    if (kit.chassis) carGroup.add(kit.chassis);
-    if (kit.wheel && design) for (const [z, r, , halfTrack] of design.axles) for (const side of [-1, 1]) {
-      const w = kit.wheel.clone(true);
-      if (side < 0) w.scale.x *= -1;
-      w.position.set(side * halfTrack, r, z);
-      carGroup.add(w);
-    }
+    // The garage view is solved every frame (it follows the turntable); see frame().
+    if (snap) { camPos.copy(wantPos); camAim.copy(wantAim); }
+    // Key and fill follow the car in focus: a broad overhead key, a cool kicker from the aisle.
+    keyLight.position.set(at.x - 1.5, HALL.h - 0.4, 3.5); keyLight.target.position.set(at.x, 0.4, 0);
+    fillLight.position.set(at.x + 5, 3.2, 8); fillLight.target.position.set(at.x, 0.6, 0);
+    stands.forEach((st, i) => st.ring.color.set(i === focus && step !== "home" ? 0xffc21a : 0x9fd8ff).multiplyScalar(i === focus && step !== "home" ? 2.2 : 1.4));
   }
 
-  function resize() {
-    if (!renderer) return;
-    const w = canvas.clientWidth || 480, h = canvas.clientHeight || 300;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h; camera.updateProjectionMatrix();
+  const tmp = new T.Vector3();
+  function solveGarageView(dt: number) {
+    const s = stands[focus], v = VIEWS[tab];
+    if (v.yaw === null || !auto) { if (auto && !dragging) s.yaw += dt * 0.32; }
+    else s.yaw += Math.atan2(Math.sin(v.yaw - s.yaw), Math.cos(v.yaw - s.yaw)) * (1 - Math.exp(-4 * dt));
+    s.table.rotation.y = s.yaw;
+    s.root.updateMatrixWorld(true);
+    const anchor = v.aim === "wheel" ? s.wheel : v.aim === "glass" ? s.glass : v.aim === "rear" ? s.rear : undefined;
+    if (anchor) anchor.getWorldPosition(tmp); else tmp.set(s.root.position.x, 0.62, 0);
+    if (v.aim === "rear") tmp.set(s.root.position.x, 0.7, 0);
+    wantAim.copy(tmp);
+    wantPos.set(tmp.x + v.off[0], tmp.y + v.off[1], tmp.z + v.off[2] * zoom);
   }
 
-  let last = performance.now();
+  // ---- Render loop and input ---------------------------------------------------------------------------------------
+  let running = false, last = 0, dragging = false, lastX = 0, zoom = 1;
   function frame() {
     if (!running || !renderer) return;
-    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (auto && !dragging) spin += dt * 0.5;
-    carGroup.rotation.y = spin;
+    const now = performance.now(), real = Math.min(0.3, (now - last) / 1000), dt = Math.min(0.05, real); last = now;
+    if (step === "garage") solveGarageView(dt);
+    else for (const s of stands) { s.yaw += Math.atan2(Math.sin(DISPLAY_YAW - s.yaw), Math.cos(DISPLAY_YAW - s.yaw)) * (1 - Math.exp(-3 * dt)); s.table.rotation.y = s.yaw; }
+    const k = 1 - Math.exp(-3.2 * real); // camera eases on wall time, so a slow frame rate never leaves it lagging
+    camPos.lerp(wantPos, k); camAim.lerp(wantAim, k);
+    camera.position.copy(camPos); camera.lookAt(camAim);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
-
-  canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId); if (auto) { auto = false; draw(); } });
-  canvas.addEventListener("pointermove", e => { if (dragging) { spin += (e.clientX - lastX) * 0.01; lastX = e.clientX; } });
+  function resize() {
+    if (!renderer) return;
+    const w = innerWidth, h = innerHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // Centre the scene in the space left of the panel, so the car is never under it.
+    const side = w > 820 || w > h ? Math.min(460, w * 0.36) : 0;
+    if (side) camera.setViewOffset(w, h, side / 2, 0, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+  canvas.addEventListener("pointerdown", e => {
+    if (step !== "garage") return;
+    dragging = true; lastX = e.clientX; canvas.setPointerCapture(e.pointerId);
+    if (auto) { auto = false; draw(); }
+  });
+  canvas.addEventListener("pointermove", e => { if (dragging) { stands[focus].yaw += (e.clientX - lastX) * 0.01; lastX = e.clientX; } });
   canvas.addEventListener("pointerup", e => { dragging = false; try { canvas.releasePointerCapture(e.pointerId); } catch { /* */ } });
+  canvas.addEventListener("wheel", e => { if (step === "garage") { zoom = Math.min(1.5, Math.max(0.6, zoom * (1 + Math.sign(e.deltaY) * 0.08))); e.preventDefault(); } }, { passive: false });
 
-  // ---- Open / close -----------------------------------------------------------------------------------------------
+  // ---- Panel -------------------------------------------------------------------------------------------------------
+  const chip = (act: string, val: string, label: string, on: boolean, tag = "", note = "") =>
+    `<button data-act="${act}" data-val="${val}" class="gs-chip${on ? " on" : ""}"><span>${label}${note ? `<small>${note}</small>` : ""}</span>${tag ? `<em>${tag}</em>` : ""}</button>`;
+  const price = (n: number) => n ? reais(n) : "incl.";
+
+  function draw() {
+    const m = model(), spec = carOf(m), cls = classOfModel(m);
+    hint.textContent = step === "home" ? "Choose a class · Esc leaves the showroom"
+      : step === "floor" ? "← → browse the floor · Enter to customize · Esc back"
+      : auto ? "Drag to turn the car · scroll to zoom · Esc back" : "Turntable stopped · drag to turn · Esc back";
+    strip.hidden = step === "home";
+    strip.innerHTML = `<button data-act="prev" class="gs-arrow" aria-label="Previous model">‹</button><div class="gs-row">${FLOOR.map((x, i) =>
+      `<button data-act="go" data-val="${i}" class="${i === focus ? "on" : ""}"><small>${classOfModel(x).label}</small>${carOf(x).name}</button>`).join("")}</div><button data-act="next" class="gs-arrow" aria-label="Next model">›</button>`;
+    if (step === "home") {
+      opts.innerHTML = `
+        <div class="gs-kicker">Leblon · Showroom</div>
+        <h2>DEGEN MOTORS</h2>
+        <p class="gs-lede">${FLOOR.length} cars on the floor. Pick a class to walk the row.</p>
+        <div class="gs-classes">${CLASSES.map(c => `<button data-act="class" data-val="${c.id}">
+          <span><b>${c.label}</b><small>${c.blurb}</small></span>
+          <em>${c.models.length} model${c.models.length > 1 ? "s" : ""}<br>from ${reais(Math.min(...c.models.map(x => MODEL_INFO[x].basePrice)))}</em></button>`).join("")}</div>
+        <button data-act="close" class="gs-link">Leave showroom</button>`;
+      return;
+    }
+    const g = garageOf(m), l = g.value();
+    if (step === "floor") {
+      const custom = Object.keys(l).some(k => !g.isFactory(k));
+      opts.innerHTML = `
+        <button data-act="back" class="gs-back">‹ Classes</button>
+        <div class="gs-kicker">${cls.label} · ${focus + 1} / ${FLOOR.length}</div>
+        <h2>${spec.name.toUpperCase()}</h2>
+        <p class="gs-lede">${spec.cls} · ${custom ? "your saved build" : "factory spec"}</p>
+        ${statsHtml(m, l.engine)}
+        <div class="gs-total"><span>${custom ? "Your build" : "From"}</span><b>${reais(quote(m, l, g))}</b></div>
+        <button data-act="customize" class="gs-primary">Customize</button>
+        <button data-act="assign" class="gs-secondary">Take it out</button>`;
+      return;
+    }
+    const bike = isBike(m);
+    const tabs: [Tab, string][] = [["body", "Body"], ...(!bike ? [["wheels", "Wheels"], ["glass", "Glass"]] as [Tab, string][] : []),
+      ["engine", "Engine"], ...(MODEL_INFO[m].parts.length ? [["parts", "Parts"]] as [Tab, string][] : [])];
+    const paintId = parseInt(l.paint, 16), paints = slotsFor(m, spec, bike).paint.map(x => parseInt(x, 16));
+    const paintName = (c: number) => PAINTS.find(p => p.id === c)?.label ?? (spec.colors.includes(c) ? `${spec.name} factory ${spec.colors.indexOf(c) + 1}` : hex(c));
+    let body = "";
+    if (tab === "body") body = `
+      <div class="gs-grp"><label>Paint <span>${paintName(paintId)}${spec.colors.includes(paintId) ? "" : " · " + reais(PAINT_PRICE)}</span></label>
+        <div class="gs-swatches">${paints.map(c => `<button data-act="paint" data-val="${c.toString(16)}" class="gs-sw${c === paintId ? " on" : ""}" style="--c:${hex(c)}" title="${paintName(c)}" aria-label="${paintName(c)}"></button>`).join("")}</div></div>
+      <div class="gs-grp"><label>Finish</label><div class="gs-chips">${FINISHES.map(f => chip("finish", f.id, f.label, f.id === l.finish, price(f.price), f.note)).join("")}</div></div>
+      <div class="gs-grp"><label>Tail lamps <span>${LAMPS.find(x => x.id === parseInt(l.lamp, 16))!.label}</span></label><div class="gs-swatches">${LAMPS.map(x =>
+        `<button data-act="lamp" data-val="${x.id.toString(16)}" class="gs-sw lamp${x.id === parseInt(l.lamp, 16) ? " on" : ""}" style="--c:${hex(x.id)}" title="${x.label}${x.price ? " · " + reais(x.price) : ""}" aria-label="${x.label}"></button>`).join("")}</div></div>`;
+    else if (tab === "wheels") body = `
+      <div class="gs-grp"><label>Rims</label><div class="gs-chips">${WHEELS.map(w => chip("wheel", w.id, w.label, w.id === l.wheel,
+        slotsFor(m, spec, bike).wheel[0] === w.id ? "factory" : reais(w.price))).join("")}</div></div>`;
+    else if (tab === "glass") body = `
+      <div class="gs-grp"><label>Window tint</label><div class="gs-chips">${TINTS.map(t => chip("tint", t.id, t.label, t.id === l.tint, price(t.price), `${t.note} light`)).join("")}</div></div>`;
+    else if (tab === "engine") body = `
+      <div class="gs-grp"><label>Engine stage</label><div class="gs-chips">${ENGINES.map(e => chip("engine", e.id, e.label, e.id === l.engine, price(e.price), e.note)).join("")}</div></div>
+      ${statsHtml(m, l.engine)}`;
+    else body = `
+      <div class="gs-grp"><label>Accessories</label><div class="gs-chips two">${ACCESSORIES.filter(a => MODEL_INFO[m].parts.includes(a.flag)).map(a =>
+        chip("acc", a.flag, a.label, l["acc." + a.flag] === "on", g.isFactory("acc." + a.flag) && l["acc." + a.flag] === "on" ? "factory" : reais(a.price))).join("")}</div></div>`;
+    opts.innerHTML = `
+      <button data-act="back" class="gs-back">‹ The floor</button>
+      <div class="gs-kicker">${cls.label} · Garage bay</div>
+      <h2>${spec.name.toUpperCase()}</h2>
+      <div class="gs-tabs">${tabs.map(([id, label]) => `<button data-act="tab" data-val="${id}" class="${id === tab ? "on" : ""}">${label}</button>`).join("")}</div>
+      <div class="gs-body">${body}</div>
+      <div class="gs-foot">
+        <div class="gs-total"><span>${g.dirty ? "Quote · unsaved" : "Quote · saved build"}</span><b>${reais(quote(m, l, g))}</b></div>
+        ${error ? `<p class="gs-error" role="alert">${error}</p>` : ""}
+        <button data-act="assign" class="gs-primary">Fit &amp; assign</button>
+        <div class="gs-actions"><button data-act="factory" class="gs-link">Factory</button><button data-act="cancel" class="gs-link" ${g.dirty ? "" : "disabled"}>Cancel changes</button>
+        <button data-act="spin" class="gs-link">${auto ? "Stop turntable" : "Start turntable"}</button></div>
+        <small>Prices are a quote · nothing is charged</small>
+      </div>`;
+  }
+
+  function setFocus(i: number) {
+    const n = FLOOR.length;
+    // Leaving a car resets its unsaved preview back to its saved build.
+    if (i !== focus) { const g = garageOf(model()); if (g.dirty && stands[focus]) dress(focus, g.cancel()); }
+    focus = ((i % n) + n) % n;
+  }
+  function preview() { if (stands[focus]) dress(focus, garageOf(model()).value()); }
+
+  function act(a: string, val?: string) {
+    const m = model(), g = garageOf(m);
+    error = "";
+    switch (a) {
+      case "close": open(false); return;
+      case "class": setFocus(FLOOR.indexOf(CLASSES.find(c => c.id === val)!.models[0])); step = "floor"; break;
+      case "prev": setFocus(focus - 1); if (step === "garage") tab = "body"; break;
+      case "next": setFocus(focus + 1); if (step === "garage") tab = "body"; break;
+      case "go": setFocus(Number(val)); tab = "body"; break;
+      case "customize": step = "garage"; tab = "body"; auto = true; zoom = 1; break;
+      case "back":
+        if (step === "garage") { if (g.dirty) dress(focus, g.cancel()); step = "floor"; }
+        else step = "home";
+        break;
+      case "tab": tab = val as Tab; if (VIEWS[tab].yaw !== null) auto = true; break;
+      case "paint": case "finish": case "wheel": case "tint": case "lamp": case "engine": g.select(a, val!); preview(); break;
+      case "acc": g.select("acc." + val, g.value()["acc." + val] === "on" ? "off" : "on"); preview(); break;
+      case "factory": g.factory(); preview(); break;
+      case "cancel": g.cancel(); preview(); break;
+      case "spin": auto = !auto; break;
+      case "assign": {
+        let saved: Loadout;
+        try { saved = g.save(); } catch { error = "Couldn't save this build — your changes are still here. Try again."; draw(); return; }
+        const look = lookOf(m, saved);
+        if (hooks.spawn(m, look.paint!, look)) { open(false); return; }
+        error = "Saved. The car can't be dropped here — step out onto the street and try again.";
+        break;
+      }
+      default: return;
+    }
+    placeCamera(); draw();
+    const same = opts.querySelector<HTMLElement>(`[data-act="${a}"][data-val="${val ?? ""}"]`) ?? (a === "prev" || a === "next" ? strip.querySelector<HTMLElement>(`[data-act="${a}"]`) : null);
+    (same ?? opts.querySelector<HTMLElement>("[data-act]:not(.gs-back)"))?.focus({ preventScroll: true });
+  }
+  function onClick(event: MouseEvent) {
+    const b = (event.target as HTMLElement).closest<HTMLElement>("[data-act]");
+    if (b && !(b as HTMLButtonElement).disabled) act(b.dataset.act!, b.dataset.val);
+  }
+
+  // ---- Open / close ------------------------------------------------------------------------------------------------
   let shopOpen = false;
   function open(on: boolean) {
+    if (!on && shopOpen) { const g = garageOf(model()); if (g.dirty && stands[focus]) dress(focus, g.cancel()); }
     shopOpen = on; panel.hidden = !on;
     hooks.setPaused(on);
     if (on) {
       if (document.pointerLockElement) document.exitPointerLock();
-      step = "class"; // always start the wizard at class selection
+      step = "home"; error = "";
+      panel.classList.add("loading");
       draw();
-      void initRenderer().then(() => {
-        if (!shopOpen) return; // closed again before the renderer finished initialising — don't start a hidden loop
-        resize(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+      void init().catch(err => {
+        // Leave a way out instead of a stuck loading screen.
+        console.error("Showroom failed to open", err);
+        panel.querySelector(".gs-loading")!.textContent = "The showroom couldn't open · Esc to go back";
+        ready = undefined;
+        throw err;
+      }).then(() => {
+        panel.classList.remove("loading");
+        if (!shopOpen) return; // closed again before the showroom finished building — don't start a hidden loop
+        resize(); placeCamera(true);
+        if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
       });
-    } else {
-      running = false;
-    }
+    } else running = false;
   }
   panel.hidden = true;
   panel.addEventListener("click", onClick);
   // Taken ahead of the game's keys, like the gun shop: Esc would otherwise open the map.
   window.addEventListener("keydown", event => {
     if (!shopOpen || event.altKey || event.metaKey || event.ctrlKey) return;
-    if (event.code !== "Escape" && event.code !== "Backquote") return;
+    const k = event.code;
+    const nav = step !== "home" && (k === "ArrowLeft" || k === "ArrowRight");
+    const enter = step === "floor" && (k === "Enter" || k === "NumpadEnter") && !(document.activeElement as HTMLElement)?.closest?.("#carshop-opts,#carshop-strip");
+    if (k !== "Escape" && k !== "Backquote" && !nav && !enter) return;
     event.preventDefault(); event.stopImmediatePropagation();
-    if (!event.repeat) open(false);
+    if (event.repeat && !nav) return;
+    if (k === "Backquote") open(false);
+    else if (k === "Escape") act(step === "home" ? "close" : "back");
+    else if (nav) act(k === "ArrowLeft" ? "prev" : "next");
+    else act("customize");
   }, { capture: true });
   window.addEventListener("resize", () => { if (shopOpen) resize(); });
 
   return {
     open,
     get busy() { return shopOpen; },
-    dispose() {
-      running = false; open(false);
-      renderer?.dispose();
-    },
+    dispose() { running = false; open(false); renderer?.dispose(); },
   };
 }
