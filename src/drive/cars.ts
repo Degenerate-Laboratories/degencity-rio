@@ -17,6 +17,9 @@ export interface CarSpec {
   downforce: number; weightFrontBias: number;
   cd: number; frontArea: number; inertiaK: number; nosDuration: number; corneringStiffness: number; steerBalance: number;
   finalDrive?: number;
+  /** Brake upgrade (garage brake stage), service brakes only: `brakeBoost` scales the pedal's force, `brakeBite` the grip
+   *  the tyres can use under braking. Unset = 1. Reverse and the handbrake ignore both. */
+  brakeBoost?: number; brakeBite?: number;
   /** Per-vehicle gearbox ratios (high → low). Unset = the shared default set in car.ts (6-speed). */
   gears?: readonly number[];
   colors: number[];
