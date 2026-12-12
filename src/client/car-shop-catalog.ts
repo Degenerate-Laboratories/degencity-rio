@@ -12,8 +12,7 @@ export type ShopModel = typeof SHOP_MODELS[number];
 
 /** The classes and their models. The menu and the showroom floor list them cheapest first (CLASSES / FLOOR below). */
 const CLASS_LIST: { id: string; label: string; blurb: string; models: ShopModel[] }[] = [
-  { id: "gt", label: "Grand Tourer", blurb: "Long nose, big shove", models: ["jaguar"] },
-  { id: "brake", label: "Shooting Brake", blurb: "A GT with a boot", models: ["imperial"] },
+  { id: "gt", label: "Grand Tourer", blurb: "Long nose, big shove", models: ["jaguar", "imperial"] },
   { id: "muscle", label: "Muscle", blurb: "Torque first, corners later", models: ["garra"] },
   { id: "coupe", label: "Coupé", blurb: "Low, light, two doors", models: ["copa"] },
   { id: "sedan", label: "Sedan", blurb: "Three boxes, four doors", models: ["barca"] },

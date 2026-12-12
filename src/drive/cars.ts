@@ -83,9 +83,9 @@ export const cars: CarSpec[] = [
     length: 4.92, width: 1.93, wheelR: 0.34, wheelTrack: 1.64, wheelbase: 2.96, mass: 1850, topSpeed: 74, torque: 980, brakeForce: 18500, weightFrontBias: 0.56,
     gripFront: 1.18, gripRear: 1.26, steerLock: 0.56, driftAngle: 0.145, stability: 1.5, driftDamp: 2.6, redline: 6200, downforce: 0.9,
     colors: [0xd0d4d8, 0x1b2026, 0x2f6f4e, 0x7a1f1f, 0x355a7a, 0xe0a33a] },
-  // Code-modelled retro-JDM shooting brake (model → src/gyms/driving/cars/imperial.ts): fastback with a roof basket and a
-  // full-width LED tail bar. Light, balanced and eager, tuned between the Copa and the Jaguar.
-  { ...base, id: "imperial", name: "Imperial", cls: "B · Shooting brake", model: "imperial",
+  // Code-modelled retro-JDM grand tourer (model → src/gyms/driving/cars/imperial.ts): a long-roofed fastback with a roof
+  // basket and a full-width LED tail bar. Light, balanced and eager, tuned between the Copa and the Jaguar.
+  { ...base, id: "imperial", name: "Imperial", cls: "B · Grand tourer", model: "imperial",
     length: 4.45, width: 1.82, wheelR: 0.34, wheelTrack: 1.56, wheelbase: 2.62, mass: 1420, topSpeed: 86, torque: 960, brakeForce: 20000, weightFrontBias: 0.5,
     gripFront: 1.32, gripRear: 1.44, steerLock: 0.56, driftAngle: 0.13, stability: 1.7, driftDamp: 2.9, redline: 7600, downforce: 1.3,
     colors: [0xaab0b8, 0x101318, 0xf2f4f8, 0x8c1622, 0x2a66c4, 0xd8c04a] },
