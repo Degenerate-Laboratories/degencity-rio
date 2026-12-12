@@ -180,6 +180,8 @@ export function createCarShop(hooks: CarShopHooks) {
   const stands: Stand[] = [];
   const keyLight = new T.SpotLight(0xfff4e6, 900, 22, 0.5, 0.65, 2), fillLight = new T.SpotLight(0xe6f0ff, 380, 20, 0.6, 0.8, 2);
 
+  /** The painted city behind the glazing. Kept out of the environment bake: its green hills tinted every paint. */
+  let hallView: T.Object3D | undefined;
   function buildHall() {
     const { x0, x1, z0, z1, h } = HALL, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const white = new T.MeshStandardMaterial({ color: 0xf6f4ef, roughness: 0.75 });
@@ -200,6 +202,7 @@ export function createCarShop(hooks: CarShopHooks) {
     box(w, 1.2, 0.3, white, cx, h - 0.6, z0);                                   // back wall, header over the glazing
     const view = new T.Mesh(new T.PlaneGeometry(w + 30, (w + 30) / 4), new T.MeshBasicMaterial({ map: viewTex() }));
     view.position.set(cx, 6.6, z0 - 14); scene.add(view);                       // the city through the upper glazing
+    hallView = view;
     for (let x = x0; x <= x1; x += 4) box(0.12, h - 5.6, 0.16, steel, x, 6.6, z0 + 0.05); // mullions
     for (const x of [x0, x1]) box(0.3, h, d, clad, x, h / 2, cz);              // end walls
     box(w, h, 0.3, white, cx, h / 2, z1);                                       // front wall (behind the camera)
@@ -315,7 +318,10 @@ export function createCarShop(hooks: CarShopHooks) {
       const floor = buildHall();
       // Bake the room into the environment map first, so every finish reflects the strip lights and white walls.
       const pmrem = new T.PMREMGenerator(renderer!);
+      // The backdrop is hidden for the bake: paint should mirror the white room and its lights, not the green hillside.
+      if (hallView) hallView.visible = false;
       scene.environment = pmrem.fromScene(scene, 0.03).texture; scene.environmentIntensity = 0.9;
+      if (hallView) hallView.visible = true;
       scene.background = new T.Color(0xf1efea);
       pmrem.dispose();
       // Then give the porcelain its mirror sheen (a reflection of the room and the cars on it).
