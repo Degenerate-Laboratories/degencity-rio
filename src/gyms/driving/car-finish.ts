@@ -38,7 +38,8 @@ export function coatPaint(source: THREE.MeshStandardMaterial, color?: number, fi
   const f = FINISH_PARAMS[finish] ?? FINISH_PARAMS.metallic;
   if (color !== undefined) { material.color.set(color); material.map = null; Object.assign(material, { metalness: f.metalness, roughness: f.roughness }); }
   Object.assign(material, { clearcoat: f.clearcoat, clearcoatRoughness: f.clearcoatRoughness, envMapIntensity: 2.2 });
-  if (f.iridescence) Object.assign(material, { iridescence: f.iridescence, iridescenceIOR: 1.8, iridescenceThicknessMinimum: 250, iridescenceThicknessMaximum: 650 });
+  // Set every time (0 when off), so a physical source that was pearl does not keep its colour shift in another finish.
+  Object.assign(material, { iridescence: f.iridescence ?? 0, iridescenceIOR: 1.8, iridescenceThicknessMinimum: 250, iridescenceThicknessMaximum: 650 });
   return material;
 }
 

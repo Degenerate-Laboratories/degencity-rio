@@ -19,6 +19,7 @@ export function buildBarca(spec: CarSpec, look?: CarLook): CoachKit {
     ],
     windows: [[-0.62, 0.34], [0.50, 1.22]], windshield: [-0.93, -0.3, 0.84], backlight: [1.0, 1.55, 0.8],
     crown: [0.9, 0.02], paint: 0x1b2a3a, wheel: "star",
+    addOns: { spoiler: "boot", skirts: "skirt", splitter: true, exhaust: { y: 0.27, x: [-0.55, 0.55], r: 0.04 }, fin: true },
     detail(k) {
       const { m, L, add, box } = k;
       for (const s of [-1, 1]) {
@@ -45,8 +46,8 @@ export function buildBarca(spec: CarSpec, look?: CarLook): CoachKit {
       add(box(1.26, 0.04, 0.02), m.chrome, 0, 0.82, L + 0.004);               // tail chrome bar
       k.plate(1, 0.62, 0.5); k.plate(-1, 0.4, 0.46);
       add(box(1.1, 0.02, 0.04), m.dark, 0, 0.93, 1.6);                        // trunk shut line
-      k.tip(-0.55, 0.27, 0.04, L - 0.02);
-      add(k.tube(k.V(0.86, 0.94, 1.7), k.V(0.86, 1.4, 1.74), 0.005), m.metal); // fender antenna
+      if (!k.on("exhaust")) k.tip(-0.55, 0.27, 0.04, L - 0.02);
+      if (!k.on("sharkFin")) add(k.tube(k.V(0.86, 0.94, 1.7), k.V(0.86, 1.4, 1.74), 0.005), m.metal); // fender antenna
       k.mirrors(-0.64, 0.98, 0.84, m.chrome);
       add(box(1.0, 0.012, 0.012), m.dark, 0, 0.935, -0.97);                    // hood shut line
     },

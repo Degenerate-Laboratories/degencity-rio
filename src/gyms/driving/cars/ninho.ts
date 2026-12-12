@@ -21,6 +21,7 @@ export function buildNinho(spec: CarSpec, look?: CarLook): CoachKit {
     ],
     windows: [[-0.42, 0.58], [0.72, 1.52]], windshield: [-0.86, -0.16, 0.8],
     crown: [0.92, 0.02], paint: 0xc0211e, wheel: "stock",
+    addOns: { spoiler: "roof", skirts: "skirt", splitter: true, exhaust: { y: 0.27, x: [-0.42, 0.42], r: 0.034 }, fin: true },
     detail(k) {
       const { m, L, add, box } = k;
       const amber = new THREE.MeshStandardMaterial({ name: "lamp-amber", color: 0xffa21a, emissive: 0xff8a00, emissiveIntensity: 0.6, roughness: 0.3 });
@@ -36,7 +37,7 @@ export function buildNinho(spec: CarSpec, look?: CarLook): CoachKit {
         add(box(0.03, 0.26, 0.14), m.tail, s * 0.765, 0.9, L - 0.1);
         add(box(0.06, 0.05, 0.02), m.reverse, s * 0.52, 0.44, L + 0.03);
         // Body-side rubbing strip, door handle, shut lines.
-        add(box(0.012, 0.07, 2.5), m.dark, s * 0.78, 0.62, -0.05);
+        add(box(0.012, 0.07, 1.6), m.dark, s * 0.78, 0.62, 0);                // between the wheel wells (±0.81)
         add(box(0.02, 0.025, 0.12), m.dark, s * 0.782, 0.86, 0.45);
         add(box(0.012, 0.52, 0.012), m.dark, s * 0.779, 0.62, -0.38);
         add(box(0.012, 0.52, 0.012), m.dark, s * 0.779, 0.62, 0.62);
@@ -48,8 +49,7 @@ export function buildNinho(spec: CarSpec, look?: CarLook): CoachKit {
       add(box(1.54, 0.17, 0.1), m.dark, 0, 0.4, L - 0.03);                     // rear bumper
       k.plate(-1, 0.4, 0.44); k.plate(1, 0.54, 0.44);
       k.endGlass(1.805, 0.93, 1.27, -0.58, 0.58);                              // hatch window
-      add(box(1.18, 0.025, 0.07), m.dark, 0, 1.43, 1.78);                      // small tailgate lip
-      k.tip(0.5, 0.27, 0.028, L - 0.02);
+      if (!k.on("exhaust")) k.tip(0.5, 0.27, 0.028, L - 0.02);
       k.mirrors(-0.5, 0.98, 0.7, m.dark);
       add(box(1.1, 0.012, 0.012), m.dark, 0, 0.815, -0.88);                    // hood shut line
     },

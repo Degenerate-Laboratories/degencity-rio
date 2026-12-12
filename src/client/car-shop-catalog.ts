@@ -4,7 +4,7 @@
 import type { CarSpec } from "../drive/cars";
 import { FACTORY_CALIPER } from "../gyms/driving/brakes";
 import type { GlassTint, PaintFinish } from "../gyms/driving/car-finish";
-import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
+import type { PartFlags } from "../gyms/driving/car-geometry";
 import type { WheelStyle } from "../gyms/driving/procedural-car";
 
 export const SHOP_MODELS = ["jaguar", "imperial", "garra", "copa", "rua", "ninho", "barca", "perua", "cavalaque", "sombra"] as const;
@@ -22,21 +22,29 @@ const CLASS_LIST: { id: string; label: string; blurb: string; models: ShopModel[
   { id: "bike", label: "Bike", blurb: "Two wheels, no excuses", models: ["cavalaque", "sombra"] },
 ];
 
-/** The optional parts the garage toggles, each with a display price, cheapest first. */
+/** The bolt-on parts the garage sells, cheapest first. Every one is off at the factory; each model offers the ones that
+ *  suit its class (MODEL_INFO) and may name them its own way (ACCESSORY_LABELS). Body details such as mirrors, wipers
+ *  and handles are part of each body, not for sale. */
 export const ACCESSORIES: { flag: keyof PartFlags; label: string; price: number }[] = [
-  { flag: "wipers", label: "Wipers", price: 120 },
-  { flag: "doorHandles", label: "Chrome handles", price: 150 },
-  { flag: "shutLines", label: "Panel trim", price: 200 },
-  { flag: "frontGrille", label: "Front grille", price: 300 },
-  { flag: "mirrors", label: "Sport mirrors", price: 350 },
   { flag: "sharkFin", label: "Shark-fin antenna", price: 400 },
-  { flag: "roofPanel", label: "Hard roof panel", price: 600 },
   { flag: "lowerGrille", label: "Front splitter", price: 700 },
-  { flag: "exhaust", label: "Twin exhaust tips", price: 900 },
+  { flag: "exhaust", label: "Sport exhaust", price: 900 },
   { flag: "sideSkirts", label: "Side skirts", price: 1200 },
   { flag: "rearDiffuser", label: "Rear diffuser", price: 1500 },
   { flag: "rearSpoiler", label: "Rear spoiler", price: 1800 },
 ];
+/** Each model's own name for a part, where its shape differs (a coupé's spoiler is a wing, a van's skirts are steps). */
+const ACCESSORY_LABELS: Partial<Record<ShopModel, Partial<Record<keyof PartFlags, string>>>> = {
+  ninho: { rearSpoiler: "Roof spoiler", exhaust: "Twin exhaust" },
+  rua: { rearSpoiler: "Roof spoiler", exhaust: "Twin exhaust" },
+  barca: { rearSpoiler: "Boot-lid spoiler", exhaust: "Twin exhaust" },
+  perua: { rearSpoiler: "Roof spoiler", sideSkirts: "Side steps" },
+  copa: { rearSpoiler: "GT wing", exhaust: "Quad exhaust" },
+  garra: { rearSpoiler: "Ducktail spoiler", exhaust: "Side pipes" },
+  imperial: { rearSpoiler: "Roof spoiler" },
+  jaguar: { exhaust: "Twin exhaust" },
+};
+export const accessoryLabel = (m: ShopModel, a: { flag: keyof PartFlags; label: string }) => ACCESSORY_LABELS[m]?.[a.flag] ?? a.label;
 
 /** Rim styles, cheapest first (procedural-car builds every one for every car). The steel hubcap is every model's
  *  factory rim, so it is free in the quote. */
@@ -137,17 +145,16 @@ export const CALIPERS: { id: number; label: string; price: number }[] = [
   { id: 0xd9a03a, label: "Gold", price: 650 },
 ];
 
-const ALL = ACCESSORIES.map(a => a.flag);
 /** Base price + the accessory flags each model is allowed to wear. */
 export const MODEL_INFO: Record<ShopModel, { basePrice: number; parts: (keyof PartFlags)[] }> = {
-  jaguar: { basePrice: 42000, parts: ALL },
-  imperial: { basePrice: 36000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "lowerGrille", "mirrors", "roofPanel", "sharkFin", "exhaust", "rearSpoiler"] },
-  garra: { basePrice: 38000, parts: ALL },
-  copa: { basePrice: 28000, parts: ALL },
-  rua: { basePrice: 16000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin", "exhaust"] },
-  ninho: { basePrice: 14000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin"] },
-  barca: { basePrice: 22000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "lowerGrille", "mirrors", "roofPanel", "exhaust", "sharkFin"] },
-  perua: { basePrice: 26000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin"] },
+  jaguar: { basePrice: 42000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearDiffuser", "rearSpoiler"] },
+  imperial: { basePrice: 36000, parts: ["sharkFin", "lowerGrille", "sideSkirts", "rearDiffuser", "rearSpoiler"] },
+  garra: { basePrice: 38000, parts: ["lowerGrille", "exhaust", "sideSkirts", "rearSpoiler"] },
+  copa: { basePrice: 28000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearDiffuser", "rearSpoiler"] },
+  rua: { basePrice: 16000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearSpoiler"] },
+  ninho: { basePrice: 14000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearSpoiler"] },
+  barca: { basePrice: 22000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearSpoiler"] },
+  perua: { basePrice: 26000, parts: ["sharkFin", "sideSkirts", "rearSpoiler"] },
   // The bikes: no car accessories, rims or glass (their own kit comes later). Paint, finish, lamps and engine apply.
   cavalaque: { basePrice: 24000, parts: [] },
   sombra: { basePrice: 27000, parts: [] },
@@ -180,7 +187,7 @@ export function slotsFor(model: ShopModel, spec: CarSpec, bike: boolean): Record
     slots.tint = TINTS.map(t => t.id);
     slots.caliper = CALIPERS.map(c => c.id.toString(16));
   }
-  const on = designOf(model)?.parts ?? {};
-  for (const flag of MODEL_INFO[model].parts) slots["acc." + flag] = on[flag] ? ["on", "off"] : ["off", "on"];
+  // Every accessory is a bolt-on: off at the factory.
+  for (const flag of MODEL_INFO[model].parts) slots["acc." + flag] = ["off", "on"];
   return slots;
 }
