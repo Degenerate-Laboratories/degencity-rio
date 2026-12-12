@@ -304,7 +304,8 @@ dialog::backdrop{background:#090807b3}
 #carshop .gs-models em{font-style:normal;font-size:.74rem;color:var(--gold);white-space:nowrap}
 /* Tabs, groups, chips, swatches */
 #carshop .gs-tabs{display:flex;gap:4px;padding:4px;background:#0006;border-radius:12px;border:1px solid #ffffff14}
-#carshop .gs-tabs button{flex:1;background:none;border:0;border-radius:9px;padding:.45rem .2rem;font-size:.76rem;font-weight:700;letter-spacing:.04em;color:#b8c3ce}
+#carshop .gs-tabs button{flex:1;min-width:0;background:none;border:0;border-radius:9px;padding:.45rem .1rem;font-size:.72rem;font-weight:700;letter-spacing:.02em;color:#b8c3ce;white-space:nowrap}
+#carshop .gs-note{margin:0;font-size:.72rem;color:#c3ccd6;background:#ffffff0d;border:1px dashed #ffffff2a;border-radius:9px;padding:.45rem .6rem}
 #carshop .gs-tabs button.on{background:#f3f5f8;color:#0d1116;box-shadow:0 2px 8px #0006}
 #carshop .gs-body{display:flex;flex-direction:column;gap:14px;flex:1}
 #carshop .gs-grp{display:flex;flex-direction:column;gap:8px}

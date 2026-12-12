@@ -238,6 +238,7 @@ export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachD
 
   const setBrake = (on: boolean) => { m.tail.emissiveIntensity = on ? 3.4 : 0.55; };
   g.userData.setBrake = setBrake;
-  const wheelStyle: WheelStyle = look?.wheel ?? def.wheel;
+  // Every model leaves the factory on the steel hubcap; `def.wheel` is the design's own suggestion, unused at the factory.
+  const wheelStyle: WheelStyle = look?.wheel ?? "stock";
   return { chassis: g, wheel: buildWheel(spec, wheelStyle), setBrake };
 }

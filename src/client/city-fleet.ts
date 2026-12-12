@@ -1,5 +1,5 @@
 import * as T from "three/webgpu";
-import {tuneSpec} from "./car-shop-catalog";
+import {tuneBrakes,tuneSpec} from "./car-shop-catalog";
 import {Car} from "../drive/car";
 import {cars,heavy,type CarSpec} from "../drive/cars";
 import {dimensions,type TrafficPose} from "../world/traffic-fleet";
@@ -67,6 +67,7 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     }
     // A garage engine stage scales this car's own copy of the spec (never the shared roster entry).
     if(look?.engine&&!raceSpec)tuneSpec(spec,look.engine);
+    if(look?.brakes&&!raceSpec)tuneBrakes(spec,look.brakes);
     const car=new Car(drive.sim.world,spec,skin);car.look=look;
     const entry={car,personal,skin:{...skin,driverTaken:true,flash:0}};
     owned.push(entry);current=entry;drive.selectCar(car);
