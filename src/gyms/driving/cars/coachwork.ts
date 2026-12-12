@@ -184,17 +184,19 @@ export function cabinInterior(g: THREE.Group, shellGeo: THREE.BufferGeometry, ca
   const dashZ = ws[0] + (ws[1] - ws[0]) * 0.5, [hbD] = cabinAt(dashZ);
   put(new THREE.BoxGeometry(hbD * 1.85, 0.1, 0.3), new THREE.MeshStandardMaterial({ name: "trim", color: 0x18191d, roughness: 0.7, metalness: 0.1 }), 0, belt + 0.05, dashZ);
   put(new THREE.TorusGeometry(0.15, 0.018, 8, 24), seat, -0.36, belt + 0.2, dashZ + 0.26, -0.45);
+  // A real cushion sits below the belt line, inside the body, so only the upper seat back and the headrest show
+  // through the glass: the backs rise from the belt-level floor, the cushions are not drawn.
   const seats = (z: number, xs: number[], w: number) => {
-    const head = cabinAt(z + 0.2)[2] - belt, back = Math.min(0.5, head * 0.62);
-    if (back < 0.18 || z + 0.3 > z1) return;
+    const head = cabinAt(z + 0.2)[2] - belt, back = Math.min(0.34, head * 0.5);
+    if (back < 0.14 || z + 0.3 > z1) return;
     for (const x of xs) {
-      put(new THREE.BoxGeometry(w, 0.1, 0.44), seat, x, belt + 0.06, z);
-      put(new THREE.BoxGeometry(w, back, 0.1), seat, x, belt + 0.11 + back / 2, z + 0.22, -0.12);
+      put(new THREE.BoxGeometry(w, back, 0.1), seat, x, belt + back / 2, z + 0.22, -0.1);
+      put(new THREE.BoxGeometry(Math.min(w, 0.26), 0.13, 0.08), seat, x, belt + back + 0.09, z + 0.24, -0.1);   // headrest
     }
   };
   const front = ws[1] + 0.35;
   seats(front, [-0.36, 0.36], 0.46);
-  seats(front + 0.85, [0], hb * 1.6);
+  seats(front + 0.85, [-0.35, 0.35], 0.7);   // the rear bench as two halves that meet, one headrest each
 }
 
 export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachDef): CoachKit {
