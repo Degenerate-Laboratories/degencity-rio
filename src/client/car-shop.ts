@@ -14,7 +14,7 @@ import { restyleMaterial } from "../gyms/driving/car-finish";
 import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import { bikeModels, buildProceduralCar, type CarLook, type WheelStyle } from "../gyms/driving/procedural-car";
 import { reais } from "./money";
-import { ACCESSORIES, BRAKES, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
+import { ACCESSORIES, accessoryLabel, BRAKES, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
   brakesOf, classOfModel, engineOf, slotsFor, tuneBrakes, tuneSpec, type ShopModel } from "./car-shop-catalog";
 import { garageStorage, openGarage, type Garage, type Loadout } from "./garage-loadout";
 import { localizeMarkup, setUiText } from "./ui-text";
@@ -39,7 +39,7 @@ function garageOf(m: ShopModel) {
 }
 function lookOf(m: ShopModel, l: Loadout): CarLook {
   const parts: Partial<PartFlags> = {};
-  for (const a of ACCESSORIES) parts[a.flag] = l["acc." + a.flag] === "on";
+  for (const a of ACCESSORIES) if (MODEL_INFO[m].parts.includes(a.flag)) parts[a.flag] = l["acc." + a.flag] === "on";
   return {
     parts, paint: parseInt(l.paint, 16), lamp: parseInt(l.lamp, 16), finish: l.finish as CarLook["finish"],
     wheel: l.wheel as WheelStyle | undefined, tint: l.tint as CarLook["tint"], engine: l.engine,
@@ -58,7 +58,7 @@ function quote(m: ShopModel, l: Loadout, g: Garage) {
   if (l.caliper) n += CALIPERS.find(c => c.id === parseInt(l.caliper, 16))!.price;
   if (l.wheel && !g.isFactory("wheel")) n += WHEELS.find(w => w.id === l.wheel)!.price;
   if (l.tint) n += TINTS.find(t => t.id === l.tint)!.price;
-  for (const a of ACCESSORIES) if (l["acc." + a.flag] === "on" && !g.isFactory("acc." + a.flag)) n += a.price;
+  for (const a of ACCESSORIES) if (l["acc." + a.flag] === "on") n += a.price;
   return n;
 }
 
@@ -484,7 +484,7 @@ export function createCarShop(hooks: CarShopHooks) {
       ${statsHtml(m, l)}`;
     else body = `
       <div class="gs-grp"><label>Accessories</label><div class="gs-chips two">${ACCESSORIES.filter(a => MODEL_INFO[m].parts.includes(a.flag)).map(a =>
-        chip("acc", a.flag, a.label, l["acc." + a.flag] === "on", g.isFactory("acc." + a.flag) && l["acc." + a.flag] === "on" ? "factory" : reais(a.price))).join("")}</div></div>`;
+        chip("acc", a.flag, accessoryLabel(m, a), l["acc." + a.flag] === "on", reais(a.price))).join("")}</div></div>`;
     opts.innerHTML = `
       <button data-act="back" class="gs-back">‹ The floor</button>
       <div class="gs-kicker">${cls.label} · Garage bay</div>

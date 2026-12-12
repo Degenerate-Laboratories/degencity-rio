@@ -9,6 +9,7 @@
 // the glazing is laid on the glasshouse between its pillars. The tail lamps use the material name "lamp-tail", which
 // CarView already drives from the brake input, so braking lights the bar in the race view with no extra wiring.
 import * as THREE from "three/webgpu";
+import { fitAddOns } from "./addons";
 import type { CarSpec } from "../../../drive/cars";
 import type { CarKit } from "../carview";
 import { buildWheel, type CarLook } from "../procedural-car";
@@ -253,7 +254,6 @@ export function buildImperial(spec: CarSpec, look?: CarLook): ImperialKit {
     add(cylZ(0.028, 0.02), headLens, s * 0.3, 0.38, -L + 0.005);
   }
   add(box(0.5, 0.11, 0.04), dark, 0, 0.5, -L + 0.012);               // grille
-  add(box(1.5, 0.035, 0.3), dark, 0, 0.21, -L + 0.06);               // splitter blade
   add(box(1.28, 0.1, 0.05), dark, 0, 0.27, -L + 0.03);               // lower intake
 
   // --- Rear: tail face, light bar, round lamp clusters, plate, bumper valance
@@ -292,6 +292,13 @@ export function buildImperial(spec: CarSpec, look?: CarLook): ImperialKit {
   }
   for (let i = 0; i < 6; i++) add(tube(V(-rx, ry - 0.04, z0 + (z1 - z0) * i / 5), V(rx, ry - 0.04, z0 + (z1 - z0) * i / 5), 0.008), rack); // slats
   add(roundedBox(0.8, 0.14, 0.98, 0.07), new THREE.MeshStandardMaterial({ name: "cargo", color: darkTone.clone().multiplyScalar(1.3), roughness: 0.7, metalness: 0.2 }), 0, ry - 0.03, 0.7);
+
+  // The garage's bolt-on parts (addons.ts): a spoiler on the roof's trailing edge, skirts, a splitter, a diffuser
+  // and a shark fin ahead of the roof basket.
+  fitAddOns({
+    add, L, axleZ: IMPERIAL.axleZ, wellR: WELL_R, body: z => sample(BODY, z), cabin: z => sample(CABIN, z), cabinZ: [-0.85, 2.02],
+    paint, dark, chrome,
+  }, look, { spoiler: "roof", spoilerZ: 1.62, skirts: "skirt", splitter: true, diffuser: true, fin: true, finZ: -0.02 });
 
   // The brake toggle: bar + lamps share `tail`. Running = dim warm red-orange; braking = bright full red.
   const setBrake = (on: boolean) => {

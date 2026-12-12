@@ -19,6 +19,7 @@ export function buildRua(spec: CarSpec, look?: CarLook): CoachKit {
     ],
     windows: [[-0.50, 0.55], [0.70, 1.90]], windshield: [-0.92, -0.2, 0.84],
     crown: [0.9, 0.025], paint: 0xd0d4d8, wheel: "stock",
+    addOns: { spoiler: "roof", skirts: "skirt", splitter: true, exhaust: { y: 0.3, x: [-0.5, 0.5], r: 0.038 }, fin: true },
     detail(k) {
       const { m, L, add, box, cylZ } = k;
       for (const s of [-1, 1]) {
@@ -41,9 +42,8 @@ export function buildRua(spec: CarSpec, look?: CarLook): CoachKit {
       add(box(0.5, 0.06, 0.04), m.dark, 0, 0.36, -L + 0.0);                   // lower intake
       k.plate(-1, 0.4, 0.46); k.plate(1, 0.58, 0.5);
       k.endGlass(2.02, 0.98, 1.34, -0.6, 0.6);                                // hatch window
-      add(box(1.3, 0.03, 0.14), m.paint, 0, 1.4, 2.0, [0.2, 0, 0]);           // roof lip spoiler
-      add(k.tube(k.V(0.6, 1.455, -0.05), k.V(0.6, 1.72, -0.15), 0.006), m.metal);  // antenna
-      k.tip(0.55, 0.3, 0.032, L - 0.02);
+      if (!k.on("sharkFin")) add(k.tube(k.V(0.6, 1.455, -0.05), k.V(0.6, 1.72, -0.15), 0.006), m.metal);  // antenna
+      if (!k.on("exhaust")) k.tip(0.55, 0.3, 0.032, L - 0.02);
       k.mirrors(-0.82, 0.98, 0.84, m.dark);
       add(box(1.22, 0.012, 0.012), m.dark, 0, 0.865, -0.95);                   // hood shut line
     },

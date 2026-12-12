@@ -7,6 +7,8 @@ import * as THREE from "three/webgpu";
 import type { CarSpec } from "../../../drive/cars";
 import type { CarKit } from "../carview";
 import { buildWheel, type CarLook, type WheelStyle } from "../procedural-car";
+import type { PartFlags } from "../car-geometry";
+import { fitAddOns, partOn, type AddOnFit } from "./addons";
 
 export interface CoachKit extends CarKit { setBrake(on: boolean): void }
 
@@ -31,8 +33,10 @@ export interface CoachDef {
   paint: number; wheel: WheelStyle;
   /** Pressed-in depth of the wheel wells. */
   wellDepth?: number;
-  /** Add the car's own lamps, grille, bumpers, exhaust, trim. */
+  /** Add the car's own lamps, grille, bumpers, exhaust, trim. Stock pieces an accessory replaces check `k.on`. */
   detail(k: Kit): void;
+  /** The garage's bolt-on parts this body takes, and their shape (addons.ts). */
+  addOns?: AddOnFit;
 }
 
 export interface Kit {
@@ -46,6 +50,8 @@ export interface Kit {
   tube(a: THREE.Vector3, b: THREE.Vector3, r: number): THREE.BufferGeometry;
   roundedBox(w: number, h: number, d: number, r: number): THREE.BufferGeometry;
   V(x: number, y: number, z: number): THREE.Vector3;
+  /** Whether the look fits this accessory (always false at the factory). */
+  on(flag: keyof PartFlags): boolean;
   /** Glass on a vertical end face (z), between heights y0..y1 and x from xa to xb. */
   endGlass(z: number, y0: number, y1: number, xa: number, xb: number): void;
   /** A round lamp: dark housing and a lens on the nose (sign -1) or tail (+1) face. */
@@ -211,6 +217,7 @@ export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachD
 
   const kit: Kit = {
     def, spec, look, L, g, m, add, box, cylZ, tube, roundedBox, V,
+    on: flag => partOn(look, flag),
     endGlass(z, y0, y1, xa, xb) {
       const o = Math.sign(z) * 0.004;
       add(patch(4, 8, (u, v) => V(xa + (xb - xa) * u, y0 + (y1 - y0) * v, z + o)), m.glass);
@@ -235,6 +242,10 @@ export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachD
     },
   };
   def.detail(kit);
+  if (def.addOns) fitAddOns({
+    add, L, axleZ: def.axleZ, wellR, body: z => sample(def.body, z), cabin: z => sample(def.cabin, z), cabinZ: [z0, z1],
+    paint: m.paint, dark: m.dark, chrome: m.chrome,
+  }, look, def.addOns);
 
   const setBrake = (on: boolean) => { m.tail.emissiveIntensity = on ? 3.4 : 0.55; };
   g.userData.setBrake = setBrake;
