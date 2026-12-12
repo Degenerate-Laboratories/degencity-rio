@@ -1,6 +1,6 @@
 // The driving gym's race car inside the game: the same simulation on the city's own streets, drawn with the
 // gym's car view and handed to the world controller in place of the hatchback.
-import type { Object3D } from "three/webgpu";
+import type { Material, Mesh, Object3D } from "three/webgpu";
 import { cars, heavy } from "../drive/cars";
 import { CityDrive } from "../drive/city";
 import { GymAudio } from "../gyms/driving/audio";
@@ -45,6 +45,19 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
       scene.remove(v.view.group);
       v.kit.chassis?.traverse(o => (o as any).geometry?.dispose?.());
       v.kit.wheel?.traverse(o => (o as any).geometry?.dispose?.());
+      // The four wheels clone the same disc and caliper. Release each resource
+      // once per kit, keeping the shared brake-face textures for the next car.
+      if (v.kit.brake) {
+        const materials = new Set<Material>();
+        for (const root of [v.kit.brake.disc, v.kit.brake.caliper]) root.traverse(o => {
+          const mesh = o as Mesh;
+          if (!mesh.isMesh) return;
+          mesh.geometry.dispose();
+          if (Array.isArray(mesh.material)) mesh.material.forEach(m => materials.add(m));
+          else materials.add(mesh.material);
+        });
+        for (const m of materials) m.dispose();
+      }
       views.delete(c);
     }
     for (const [c, look] of want) if (!views.has(c)) {

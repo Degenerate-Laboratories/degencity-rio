@@ -1,7 +1,7 @@
 import * as T from "three/webgpu";
 import {tuneBrakes,tuneSpec} from "./car-shop-catalog";
 import {Car} from "../drive/car";
-import {cars,heavy,type CarSpec} from "../drive/cars";
+import {cars,cityBikeTune,heavy,type CarSpec} from "../drive/cars";
 import {dimensions,type TrafficPose} from "../world/traffic-fleet";
 import {bikeModels,proceduralModels} from "../gyms/driving/car-geometry";
 import type {CarLook} from "../gyms/driving/procedural-car";
@@ -51,20 +51,8 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const finalDrive=heavyRig?(redline*.92*2*Math.PI*d.radius)/(60*topSpeed*topRatio):undefined;
     const torque=finalDrive?scaled.torque*(3.55/finalDrive):tune?scaled.torque*tune.torqueMul:scaled.torque;
     const spec=raceSpec??{...scaled,id:skin.type,name:skin.type,length:d.length,width:d.width,
-      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive,torque,gears:bigRig?truckGears:undefined};
-    if(isBike){
-      // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds. A short final drive
-      // (vs the 3.55 car default) spreads the ratios so it runs up through four gears to its top speed instead of
-      // topping out in 2nd — its small wheel otherwise redlines 2nd right at the speed cap.
-      Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8,finalDrive:6.3});
-      // The Cavalaque is a code-modelled hyperbike, not a commuter: ~450 km/h flat out. That needs taller gearing than the
-      // commuter's 6.3 (6th would otherwise redline near 320 km/h), big power, a slim frontal area to cut drag, and
-      // much stronger brakes to haul it down. The generic city bike above stays a 126 km/h commuter on finalDrive 6.3.
-      if(bikeModels.has(skin.type))Object.assign(spec,{torque:450,topSpeed:125,frontArea:0.6,finalDrive:4.3,brakeForce:mass*26});
-      // The Sombra is a torquier muscle bike, not a hyperbike: more shove off the line, a lower ~300 km/h ceiling (shorter
-      // gearing), a fatter frontal area for drag, and brakes that are strong but not hyper-grade.
-      if(skin.type==="sombra")Object.assign(spec,{torque:620,topSpeed:85,frontArea:0.75,finalDrive:5.2,brakeForce:mass*20});
-    }
+      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive,torque,gears:bigRig?truckGears:scaled.gears};
+    if(isBike)Object.assign(spec,cityBikeTune(skin.type,mass));
     // A garage engine stage scales this car's own copy of the spec (never the shared roster entry).
     if(look?.engine&&!raceSpec)tuneSpec(spec,look.engine);
     if(look?.brakes&&!raceSpec)tuneBrakes(spec,look.brakes);

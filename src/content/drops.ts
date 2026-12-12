@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'imperial-on-the-floor', date: '2026-12-12', status: 'draft', order: 48, topic: 'Driving',
+    title: 'An Imperial for the weekend',
+    hook: 'Pick the Imperial in Leblon, add a roof basket and take it down to the beach.',
+    stack: ['Three.js', 'Rapier'],
+    broke: ['On a narrow screen the showroom camera backed through a wall to fit two cars. An upgraded brake kit also changed how the handbrake felt in a turn.'],
+    how: ['We widened the view on phones and paused the city while you browse. A driving test now compares all four brake kits from 100 km/h and repeats the same handbrake turn with each one.'],
+    links: [],
+    thread: [],
+  },
+  {
     id: 'room-for-one-more', date: '2026-12-12', status: 'draft', order: 47, topic: 'Story',
     title: 'Room for one more',
     hook: 'At the beginning, Farofa puts a paw in Léo’s hand. At the end, look where he sits.',

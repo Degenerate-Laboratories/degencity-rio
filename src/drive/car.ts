@@ -292,9 +292,10 @@ export class Car {
       Fy = clamp(Fy, -Math.abs(vs) * quarter, Math.abs(vs) * quarter);
       let Fx = 0, used = 0;
       const stop = Math.abs(vl) * quarter, cap = Math.max(1, grip * Fz);
-      const hbBrake = w.front ? 0 : hb * s.brakeForce * 0.28;
-      // Upgraded brakes (brakeBite) let the tyre take a little more braking before it locks.
-      const biteCap = cap * (s.brakeBite ?? 1);
+      // Only the service pedal gets extra bite. Even with both controls down, the
+      // handbrake's share cannot exceed the tyre's original grip.
+      const hbBrake = w.front ? 0 : Math.min(hb * s.brakeForce * 0.28, cap);
+      const biteCap = brake > 0.01 && service > 0 ? cap * (s.brakeBite ?? 1) : cap;
       const braking = Math.min(service * (w.front ? 0.3 : 0.2) + hbBrake, biteCap, stop);
       const dragging = w.flat ? Math.min(carTuning.flatDrag * Fz, stop) : 0;
       Fx -= Math.sign(vl) * (braking + dragging);

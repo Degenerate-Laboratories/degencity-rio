@@ -167,7 +167,7 @@ const phone=createPhone(el("phone"),{
   isCaptionCurrent:hudSubtitles.isShowing,
 });
 function togglePhone(){
-  if(map.open||flight||qaOpen||missions?.busy||missionShot||story?.quiet||venues?.busy)return;
+  if(map.open||flight||qaOpen||carShop.busy||missions?.busy||missionShot||story?.quiet||venues?.busy)return;
   if(missions)missions.phone();else phone.enter();
 }
 const hudView=createHud({
@@ -795,7 +795,7 @@ const carShop=createCarShop({
   },
   setPaused:on=>{
     if(on){if(started)controller?.setActive(false);return;}
-    if(started){controller?.setActive(!flight&&!story?.watching&&!missions?.busy&&!map.open&&!missionShot);canvas.focus();}
+    if(started&&!qaOpen&&!map.open){controller?.setActive(!flight&&!story?.watching&&!missions?.busy&&!phone.open&&!castHolding&&!missionShot);canvas.focus();}
   },
 });
 const openCheats=installQAConsole(()=>{
@@ -804,7 +804,7 @@ const openCheats=installQAConsole(()=>{
   if(started)controller?.setActive(false);
 },()=>{
   qaOpen=false;
-  if(started){controller?.setActive(!flight&&!story?.watching&&!missions?.busy&&!map.open&&!missionShot);canvas.focus();}
+  if(started&&!carShop.busy){controller?.setActive(!flight&&!story?.watching&&!missions?.busy&&!map.open&&!missionShot);canvas.focus();}
 },flyReview,()=>{
   if(started)store();
   return save.snapshot();
@@ -1011,7 +1011,7 @@ function frame(time: number) {
   const elapsed=last?Math.max(0,(time-last)/1000):0;
   const dt=Math.min(.1,elapsed)*hudView.slow;
   last = time;
-  const paused=!started || document.hidden || map.open || qaOpen;
+  const paused=!started || document.hidden || map.open || qaOpen || carShop.busy;
   music.mute(paused || !!missions?.playingClip || !ambience.enabled);
   if (paused || story?.playingIntro) {   // a pause (map / QA / hidden tab) silences all world audio; the next live frame restores it
     missions?.hushRing(); citySound.hush(); nightGunfire.update(dt, 0, false);
@@ -1293,7 +1293,7 @@ for(const [index,id] of pauseTabs.entries()){
   };
 }
 function openMap() {
-  if (!started || map.open || flight || missions?.playingClip) return;
+  if (!started || map.open || carShop.busy || flight || missions?.playingClip) return;
   encounters.stop();hudView.close();venues?.close();
   controller.setActive(false);
   ambience.update(false,false,0);soundscape.mute();trafficSound?.update(0,[],{x:0,z:0,yaw:0},true);cityCar?.audio.park();
@@ -1301,7 +1301,7 @@ function openMap() {
   map.showModal(); if(missions){campaignMap();return;} select(Math.hypot(controller.state.x-archesView.x,controller.state.z-archesView.z)<95?"arches":district);
 }
 function resume() { if (map.open) map.close(); }
-map.addEventListener("close",() => { controller.setActive(!flight&&!story?.watching&&!missions?.busy&&!missionShot&&!castHolding); canvas.focus(); last = 0;
+map.addEventListener("close",() => { if(!carShop.busy){controller.setActive(!flight&&!story?.watching&&!missions?.busy&&!missionShot&&!castHolding); canvas.focus();} last = 0;
   if(save.campaign?.ending&&!missions?.busy)missions?.showEnding(); });
 map.addEventListener("cancel",event => { event.preventDefault(); resume(); });
 el("map-button").onclick = openMap; el("resume").onclick = resume;
@@ -1425,7 +1425,7 @@ window.addEventListener("keydown",event=>{
   store();hudView.toast("Arrived · "+target.at.name);
 },true);
 window.addEventListener("keydown",event => {
-  if (!started || phone.open || missions?.busy || missionShot || castHolding || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (!started || carShop.busy || phone.open || missions?.busy || missionShot || castHolding || event.repeat || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.code === "KeyE" && !map.open && !qaOpen && nandoAtBars()) {
     event.preventDefault();pillion?.askToStop();return;
   }

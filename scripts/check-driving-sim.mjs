@@ -12,6 +12,7 @@ registerHooks({
 const { DriveSim, STEP } = await import("../src/drive/sim.ts");
 const { cars } = await import("../src/drive/cars.ts");
 const { carTuning } = await import("../src/drive/car.ts");
+const { BRAKES, tuneBrakes } = await import("../src/client/car-shop-catalog.ts");
 const { Race } = await import("../src/drive/race.ts");
 const { gunnerTuning } = await import("../src/drive/gunner.ts");
 const { streetTuning } = await import("../src/drive/street.ts");
@@ -64,6 +65,34 @@ for (const spec of cars) {
   run(5, { brake: 1 }, t => { if (!stopped && car.vLong < 0.5) stopped = Math.abs(car.pos.z - z); });
   assert.ok(from > 95 && stopped > 10 && stopped < 45 && Math.abs(car.yaw) < 0.02, `braking ${stopped} m from ${from}`);
   report.push(`brake ${from.toFixed(0)}-0 km/h in ${stopped.toFixed(1)} m`);
+}
+
+// Garage stages shorten a pedal stop without changing a handbrake turn or reverse.
+{
+  const base = cars.find(s => s.id === "jaguar");
+  const distances = [];
+  let stockTurn, stockReverse;
+  for (const { id } of BRAKES) {
+    const spec = tuneBrakes({ ...base }, id);
+    const stop = await flat(spec), turn = await flat(spec), back = await flat(spec);
+    for (const { run } of [stop, turn, back]) run(1);
+    for (const { car } of [stop, turn]) car.body.setLinvel({ x: 0, y: 0, z: -100 / 3.6 }, true);
+    const z = stop.car.pos.z;
+    let distance = 0;
+    stop.run(4, { brake: 1 }, t => {
+      if (t > 0 && !distance && stop.car.vLong < .5) distance = z - stop.car.pos.z;
+    });
+    assert.ok(distance > 0 && distance < (distances.at(-1) ?? Infinity), `${id} brake distance ${distance} m after ${distances}`);
+    distances.push(distance);
+    turn.run(.8, { handbrake: 1, steer: 1 });
+    back.run(1, { brake: 1 });
+    const pose = [turn.car.pos.x, turn.car.pos.z, turn.car.yaw, turn.car.speed, ...turn.car.wheels.map(w => w.skid)];
+    stockTurn ??= pose;
+    stockReverse ??= back.car.vLong;
+    assert.deepEqual(pose, stockTurn, `${id} changed the handbrake turn`);
+    assert.equal(back.car.vLong, stockReverse, `${id} changed reverse`);
+  }
+  report.push(`garage brakes from 100 km/h: ${distances.map(d => d.toFixed(1)).join(", ")} m, handbrake and reverse unchanged`);
 }
 
 // Cornering: the player layer holds a tighter line than the raw model, and the car stays on its wheels.

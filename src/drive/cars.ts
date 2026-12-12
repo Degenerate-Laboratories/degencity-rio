@@ -115,4 +115,13 @@ export const heavy = (spec: CarSpec, times: number): CarSpec => ({
   ...spec, mass: spec.mass * times, torque: spec.torque * times, brakeForce: spec.brakeForce * times, downforce: spec.downforce * times, cd: spec.cd * times,
 });
 
+/** The showroom and ride use the same city gearing and speed caps.
+ * The race roster above retains its separate circuit handling. */
+export function cityBikeTune(id:string,mass:number) {
+  const handling = {steerLock:.31,gripRear:1.65,driftDamp:3.8};
+  if(id==="cavalaque")return {...handling,torque:450,topSpeed:125,frontArea:0.6,finalDrive:4.3,brakeForce:mass*26};
+  if(id==="sombra")return {...handling,torque:620,topSpeed:85,frontArea:0.75,finalDrive:5.2,brakeForce:mass*20};
+  return {...handling,torque:92,topSpeed:35,brakeForce:mass*11,finalDrive:6.3};
+}
+
 export const rivalNames = ["Vega", "Kaz", "Mercer", "Nova", "Ryu", "Sable", "Onyx", "Hawk"];

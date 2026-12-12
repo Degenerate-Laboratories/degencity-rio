@@ -9,7 +9,7 @@
 // to the spawned car's simulation (city-fleet.ts). Prices are a quote only: nothing is taken from the wallet.
 import * as T from "three/webgpu";
 import { reflector, texture } from "three/tsl";
-import { cars, type CarSpec } from "../drive/cars";
+import { cars, cityBikeTune, type CarSpec } from "../drive/cars";
 import { restyleMaterial } from "../gyms/driving/car-finish";
 import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import { bikeModels, buildProceduralCar, type CarLook, type WheelStyle } from "../gyms/driving/procedural-car";
@@ -17,10 +17,11 @@ import { reais } from "./money";
 import { ACCESSORIES, accessoryLabel, BRAKES, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
   brakesOf, classOfModel, engineOf, slotsFor, tuneBrakes, tuneSpec, type ShopModel } from "./car-shop-catalog";
 import { garageStorage, openGarage, type Garage, type Loadout } from "./garage-loadout";
-import { localizeMarkup, setUiText } from "./ui-text";
+import { localizeMarkup, setUiText, uiText } from "./ui-text";
 
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
-const carOf = (id: string) => cars.find(c => c.id === id)!;
+const showroomCars = cars.map(c => bikeModels.has(c.id) ? {...c, ...cityBikeTune(c.id, c.mass)} : c);
+const carOf = (id: string) => showroomCars.find(c => c.id === id)!;
 const isBike = (m: ShopModel) => bikeModels.has(m);
 
 export interface CarShopHooks {
@@ -76,7 +77,7 @@ function statsHtml(m: ShopModel, l: Loadout) {
   return `<div class="gs-stats">${statDefs.map((d, i) => {
     const a = bar(i, d.of(base)), b = bar(i, d.of(tuned));
     return `<div class="gs-stat"><span>${d.label}</span><i><b style="width:${(a * 100).toFixed(1)}%"></b>${b > a + 0.001 ? `<u style="left:${(a * 100).toFixed(1)}%;width:${((b - a) * 100).toFixed(1)}%"></u>` : ""}</i></div>`;
-  }).join("")}<div class="gs-stat-line">${Math.round(tuned.topSpeed * 3.6)} km/h top · ${Math.round(tuned.torque)} N·m · ${Math.round(base.mass)} kg</div></div>`;
+  }).join("")}<div class="gs-stat-line">${uiText("{0} km/h top", Math.round(tuned.topSpeed * 3.6))} · ${Math.round(tuned.torque)} N·m · ${Math.round(base.mass)} kg</div></div>`;
 }
 
 // ---- Canvas textures -----------------------------------------------------------------------------------------------
@@ -125,10 +126,10 @@ function totemTex(m: ShopModel) {
     c.fillStyle = "#fbfaf7"; c.fillRect(0, 0, 256, 512);
     c.fillStyle = "#d61f2c"; c.fillRect(0, 0, 256, 120);
     c.fillStyle = hex(spec.colors[0]); c.fillRect(24, 150, 208, 120);
-    c.fillStyle = "#ffffff"; c.font = "700 22px system-ui,sans-serif"; c.fillText(classOfModel(m).label.toUpperCase(), 22, 70);
+    c.fillStyle = "#ffffff"; c.font = "700 22px system-ui,sans-serif"; c.fillText(uiText(classOfModel(m).label).toUpperCase(), 22, 70, 212);
     c.fillStyle = "#16181b"; c.font = "800 44px Anton,Impact,sans-serif"; c.fillText(spec.name.toUpperCase(), 22, 330);
     c.font = "500 20px system-ui,sans-serif"; c.fillStyle = "#4b4f55";
-    c.fillText(`Top speed ${Math.round(spec.topSpeed * 3.6)} km/h`, 22, 372);
+    c.fillText(uiText("Top speed {0} km/h", Math.round(spec.topSpeed * 3.6)), 22, 372, 212);
     c.fillText(`${Math.round(spec.torque)} N·m · ${spec.mass} kg`, 22, 402);
     c.fillStyle = "#16181b"; c.font = "800 30px system-ui,sans-serif"; c.fillText(reais(MODEL_INFO[m].basePrice), 22, 462);
   });
@@ -435,9 +436,11 @@ export function createCarShop(hooks: CarShopHooks) {
     lastW = w; lastH = h; lastDpr = devicePixelRatio;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Centre the scene in the space left of the panel, so the car is never under it.
+    // Preserve enough horizontal field of view to frame two stands inside the hall.
+    // On phones the strip and panel sit below the car, so shift the projection up.
     const side = w > 820 || w > h ? Math.min(460, w * 0.36) : 0;
-    if (side) camera.setViewOffset(w, h, side / 2, 0, w, h); else camera.clearViewOffset();
+    camera.fov = Math.max(38, 2 * T.MathUtils.radToDeg(Math.atan(0.4 / camera.aspect)));
+    camera.setViewOffset(w, h, side / 2, side ? 0 : h * 0.28, w, h);
     camera.updateProjectionMatrix();
   }
   canvas.addEventListener("pointerdown", e => {
@@ -466,11 +469,12 @@ export function createCarShop(hooks: CarShopHooks) {
     strip.innerHTML = `<button data-act="prev" class="gs-arrow" aria-label="Previous model">‹</button><div class="gs-row">${FLOOR.map((x, i) =>
       `<button data-act="go" data-val="${i}" class="${i === focus && !overview ? "on" : classOfModel(x) === classOfModel(model()) ? "mate" : ""}"><small>${classOfModel(x).label}</small>${carOf(x).name}</button>`).join("")}</div><button data-act="next" class="gs-arrow" aria-label="Next model">›</button>`;
     localizeMarkup(strip);
+    if (!strip.hidden) strip.querySelector<HTMLElement>('[data-act="go"][data-val="' + focus + '"]')?.scrollIntoView({inline:"center",block:"nearest"});
     if (step === "home") {
       opts.innerHTML = `
         <div class="gs-kicker">Leblon · Showroom</div>
         <h2>DEGEN MOTORS</h2>
-        <p class="gs-lede">${FLOOR.length} cars on the floor. Pick a class to walk the row.</p>
+        <p class="gs-lede">${uiText("{0} cars on the floor. Pick a class to walk the row.", FLOOR.length)}</p>
         <div class="gs-classes">${CLASSES.map(c => `<button data-act="class" data-val="${c.id}">
           <span><b>${c.label}</b><small>${c.blurb}</small></span>
           <em>${c.models.length} model${c.models.length > 1 ? "s" : ""}<br>from ${reais(Math.min(...c.models.map(x => MODEL_INFO[x].basePrice)))}</em></button>`).join("")}</div>
@@ -478,6 +482,7 @@ export function createCarShop(hooks: CarShopHooks) {
       return;
     }
     const g = garageOf(m), l = g.value();
+    const alert = error ? `<p class="gs-error" role="alert">${error}</p>` : "";
     if (step === "floor") {
       const custom = Object.keys(l).some(k => !g.isFactory(k));
       const list = cls.models.length > 1 ? `<div class="gs-models">${cls.models.map(x => {
@@ -488,13 +493,13 @@ export function createCarShop(hooks: CarShopHooks) {
         opts.innerHTML = `
           <button data-act="back" class="gs-back">‹ Classes</button>
           <div class="gs-kicker">${cls.label} · ${cls.models.length} models</div>
-          <h2>${cls.label.toUpperCase()}</h2>
-          <p class="gs-lede">${cls.blurb}. Pick a model to step up to it.</p>
+          <h2>${uiText(cls.label).toUpperCase()}</h2>
+          <p class="gs-lede">${uiText("{0}. Pick a model to step up to it.", cls.blurb)}</p>
           ${list}`;
         return;
       }
       opts.innerHTML = `
-        <button data-act="back" class="gs-back">‹ ${cls.models.length > 1 ? cls.label : "Classes"}</button>
+        <button data-act="back" class="gs-back">‹ ${uiText(cls.models.length > 1 ? cls.label : "Classes")}</button>
         <div class="gs-kicker">${cls.label} · ${focus + 1} / ${FLOOR.length}</div>
         <h2>${spec.name.toUpperCase()}</h2>
         <p class="gs-lede">${spec.cls} · ${custom ? "your saved build" : "factory spec"}</p>
@@ -502,6 +507,7 @@ export function createCarShop(hooks: CarShopHooks) {
         ${statsHtml(m, l)}
         <div class="gs-total"><span>${custom ? "Your build" : "From"}</span><b>${reais(quote(m, l, g))}</b></div>
         <button data-act="customize" class="gs-primary">Customize</button>
+        ${alert}
         <button data-act="assign" class="gs-secondary">Take it out</button>`;
       return;
     }
@@ -509,11 +515,12 @@ export function createCarShop(hooks: CarShopHooks) {
     const tabs: [Tab, string][] = [["body", "Body"], ...(!bike ? [["wheels", "Wheels"]] as [Tab, string][] : []), ["brakes", "Brakes"],
       ...(!bike ? [["glass", "Glass"]] as [Tab, string][] : []), ["engine", "Engine"], ...(MODEL_INFO[m].parts.length ? [["parts", "Parts"]] as [Tab, string][] : [])];
     const paintId = parseInt(l.paint, 16), paints = slotsFor(m, spec, bike).paint.map(x => parseInt(x, 16));
-    const paintName = (c: number) => PAINTS.find(p => p.id === c)?.label ?? (spec.colors.includes(c) ? `${spec.name} factory ${spec.colors.indexOf(c) + 1}` : hex(c));
+    const paintName = (c: number) => PAINTS.find(p => p.id === c)?.label ?? (spec.colors.includes(c) ? uiText("{0} factory {1}", spec.name, spec.colors.indexOf(c) + 1) : hex(c));
     let body = "";
     if (tab === "body") body = `
       <div class="gs-grp"><label>Paint <span>${paintName(paintId)}${spec.colors.includes(paintId) ? "" : " · " + reais(PAINT_PRICE)}</span></label>
         <div class="gs-swatches">${paints.map(c => `<button data-act="paint" data-val="${c.toString(16)}" class="gs-sw${c === paintId ? " on" : ""}" style="--c:${hex(c)}" title="${paintName(c)}" aria-label="${paintName(c)}"></button>`).join("")}</div></div>
+      ${bike ? '<p class="gs-note">On bikes, finish and lamp colour are showroom previews only.</p>' : ''}
       <div class="gs-grp"><label>Finish</label><div class="gs-chips">${FINISHES.map(f => chip("finish", f.id, f.label, f.id === l.finish, price(f.price), f.note)).join("")}</div></div>
       <div class="gs-grp"><label>Tail lamps <span>${LAMPS.find(x => x.id === parseInt(l.lamp, 16))!.label}</span></label><div class="gs-swatches">${LAMPS.map(x =>
         `<button data-act="lamp" data-val="${x.id.toString(16)}" class="gs-sw lamp${x.id === parseInt(l.lamp, 16) ? " on" : ""}" style="--c:${hex(x.id)}" title="${x.label}${x.price ? " · " + reais(x.price) : ""}" aria-label="${x.label}"></button>`).join("")}</div></div>`;
@@ -545,7 +552,7 @@ export function createCarShop(hooks: CarShopHooks) {
       <div class="gs-body">${body}</div>
       <div class="gs-foot">
         <div class="gs-total"><span>${g.dirty ? "Quote · unsaved" : "Quote · saved build"}</span><b>${reais(quote(m, l, g))}</b></div>
-        ${error ? `<p class="gs-error" role="alert">${error}</p>` : ""}
+        ${alert}
         <button data-act="assign" class="gs-primary">Fit &amp; assign</button>
         <div class="gs-actions"><button data-act="factory" class="gs-link">Factory</button><button data-act="cancel" class="gs-link" ${g.dirty ? "" : "disabled"}>Cancel changes</button>
         <button data-act="spin" class="gs-link">${auto ? "Stop turntable" : "Start turntable"}</button></div>
@@ -586,7 +593,7 @@ export function createCarShop(hooks: CarShopHooks) {
       case "spin": auto = !auto; break;
       case "assign": {
         let saved: Loadout;
-        try { saved = g.save(); } catch { error = "Couldn't save this build — your changes are still here. Try again."; draw(); return; }
+        try { saved = g.save(); } catch { error = "Couldn't save this build — your changes are still here. Try again."; break; }
         const look = lookOf(m, saved);
         if (hooks.spawn(m, look.paint!, look)) { open(false); return; }
         error = "Saved. The car can't be dropped here — step out onto the street and try again.";
@@ -595,8 +602,13 @@ export function createCarShop(hooks: CarShopHooks) {
       default: return;
     }
     draw(); placeCamera();   // the panel first: the floor framing measures it
-    const same = opts.querySelector<HTMLElement>(`[data-act="${a}"][data-val="${val ?? ""}"]`) ?? (a === "prev" || a === "next" ? strip.querySelector<HTMLElement>(`[data-act="${a}"]`) : null);
-    (same ?? opts.querySelector<HTMLElement>("[data-act]:not(.gs-back)"))?.focus({ preventScroll: true });
+    // Enter should customize the displayed model, even after browsing with the arrow keys.
+    const next = error ? '[data-act="assign"]'
+      : step === "floor" && !overview ? '[data-act="customize"]'
+      : val === undefined ? `[data-act="${a}"]:enabled:not(.gs-back)` : `[data-act="${a}"][data-val="${val}"]`;
+    const target = opts.querySelector<HTMLElement>(next) ?? opts.querySelector<HTMLElement>("[data-act]:enabled:not(.gs-back)");
+    target?.focus({ preventScroll: true });
+    if (error) opts.querySelector(".gs-error")?.scrollIntoView({ block: "nearest" });
   }
   function onClick(event: MouseEvent) {
     const b = (event.target as HTMLElement).closest<HTMLElement>("[data-act]");
@@ -613,18 +625,19 @@ export function createCarShop(hooks: CarShopHooks) {
       if (document.pointerLockElement) document.exitPointerLock();
       step = "home"; error = "";
       panel.classList.add("loading");
+      setUiText(panel.querySelector(".gs-loading")!, "Opening the showroom…");
       draw();
-      void init().catch(err => {
+      void init().then(() => {
+        panel.classList.remove("loading");
+        if (!shopOpen) return; // closed again before the showroom finished building — don't start a hidden loop
+        resize(); placeCamera(true);
+        opts.querySelector<HTMLElement>('[data-act="class"]')?.focus({ preventScroll: true });
+        if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+      }).catch(err => {
         // Leave a way out instead of a stuck loading screen.
         console.error("Showroom failed to open", err);
         setUiText(panel.querySelector(".gs-loading")!, "The showroom couldn't open · Esc to go back");
         ready = undefined;
-        throw err;
-      }).then(() => {
-        panel.classList.remove("loading");
-        if (!shopOpen) return; // closed again before the showroom finished building — don't start a hidden loop
-        resize(); placeCamera(true);
-        if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
       });
     } else running = false;
   }

@@ -43,6 +43,14 @@ Driving / Racing evidence, 2026-11-19, Chrome on WebGPU at 1280 × 720: `make ch
 
 **Driving / Racing · 2026-12-12.** Taller low gears let Rua, Ninho and Perua reach 100 km/h with one shift. The hatchbacks and Cavalaque gained rear grip, and both bikes now use their city frontal areas for drag. In `make check-driving` all 15 vehicles reached 100 km/h in 3.69–5.91 s. Cavalaque reached 323 km/h, up from 260. Trovão retained its 3.69 s launch and 340 km/h top speed.
 
+## Showroom · 2026-12-12
+
+During play press slash followed by X and enter `carshop`. The city pauses while the showroom is open. Enter opens the selected model’s customization panel. Escape steps back. Fit & assign saves the build for that model and places the player in the vehicle. Prices are quotes. The saved build survives a reload, the spawned vehicle does not.
+
+Imperial shares Grand Tourer with Jaguar. Its roof basket is optional. Brake upgrades affect pedal stops. The handbrake and reverse keep their factory response. The two bikes show their city speed caps in the showroom. Their paint and performance upgrades carry over to the road. The lamp and finish previews only appear on the stand.
+
+Run `node scripts/check-showroom.mjs http://127.0.0.1:4463 --stills` against the dev server, adjusting the port as needed. Add `--pt` for Brazilian Portuguese. The check covers an older Imperial save, both viewport orientations, controls, pause, parts, brakes, assignment and reopening.
+
 ## Gyms in the main game
 
 November 25 local build. Free roam shares the court’s 29 weapon models, launcher, blades, fire patterns and magazine handling. The shotgun starts equipped. The entire city crowd uses the Rio cast. Ten nearby walkers jog. Firearms, blades and vehicle impacts use the gym’s wound, severing and bleeding systems in city coordinates, including street-level pooling. The wheel holds six entries per page. Keys 3 and 5 select the shotgun and minigun. [City loadout](SYSTEMS.md) · [Street cast](CHARACTER-PIPELINE.md)
