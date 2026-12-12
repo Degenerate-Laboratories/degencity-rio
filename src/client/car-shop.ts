@@ -425,9 +425,14 @@ export function createCarShop(hooks: CarShopHooks) {
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
+  let lastW = 0, lastH = 0, lastDpr = 0;
   function resize() {
     if (!renderer) return;
-    const w = innerWidth, h = innerHeight;
+    // The canvas's own CSS box, not the window: they differ with scrollbars, mobile toolbars and zoom, and a drawing
+    // buffer sized to one but shown in the other renders the cars stretched.
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    if (w === lastW && h === lastH && devicePixelRatio === lastDpr) return;
+    lastW = w; lastH = h; lastDpr = devicePixelRatio;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // Centre the scene in the space left of the panel, so the car is never under it.
@@ -640,7 +645,10 @@ export function createCarShop(hooks: CarShopHooks) {
     else if (nav) act(k === "ArrowLeft" ? "prev" : "next");
     else act(overview && classOfModel(model()).models.length > 1 ? "model" : "customize", overview ? String(focus) : undefined);
   }, { capture: true });
-  window.addEventListener("resize", () => { if (shopOpen) { resize(); placeCamera(); } });
+  // Resize whenever the canvas box changes (window, devtools, toolbars, the panel layout), not only on window resize.
+  const onResize = () => { if (shopOpen && renderer) { resize(); placeCamera(); } };
+  window.addEventListener("resize", onResize);
+  new ResizeObserver(onResize).observe(canvas);
 
   return {
     open,
