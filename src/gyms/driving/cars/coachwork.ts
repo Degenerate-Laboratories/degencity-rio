@@ -183,7 +183,8 @@ export function cabinInterior(g: THREE.Group, shellGeo: THREE.BufferGeometry, ca
   put(new THREE.BoxGeometry(hb * 1.9, 0.02, z1 - z0 - 0.12), seat, 0, belt + 0.01, mid);
   const dashZ = ws[0] + (ws[1] - ws[0]) * 0.5, [hbD] = cabinAt(dashZ);
   put(new THREE.BoxGeometry(hbD * 1.85, 0.1, 0.3), new THREE.MeshStandardMaterial({ name: "trim", color: 0x18191d, roughness: 0.7, metalness: 0.1 }), 0, belt + 0.05, dashZ);
-  put(new THREE.TorusGeometry(0.15, 0.018, 8, 24), seat, -0.36, belt + 0.2, dashZ + 0.26, -0.45);
+  // The rim's top just clears the dash top (belt + 0.1), as a real wheel does seen through the side glass.
+  put(new THREE.TorusGeometry(0.15, 0.018, 8, 24), seat, -0.36, belt - 0.02, dashZ + 0.22, -0.45);
   // A real cushion sits below the belt line, inside the body, so only the upper seat back and the headrest show
   // through the glass: the backs rise from the belt-level floor, the cushions are not drawn.
   const seats = (z: number, xs: number[], w: number) => {
