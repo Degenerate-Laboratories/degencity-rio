@@ -176,7 +176,7 @@ export function createCarShop(hooks: CarShopHooks) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1.6, 0.1, 200);
   const camPos = new T.Vector3(ROW_END / 2, 7, 26), camAim = new T.Vector3(ROW_END / 2, 1, 0);
   const wantPos = camPos.clone(), wantAim = camAim.clone();
-  interface Stand { root: T.Group; table: T.Group; car: T.Group; ring: T.MeshBasicMaterial; wheel: T.Object3D; glass: T.Object3D; rear: T.Object3D; yaw: number }
+  interface Stand { root: T.Group; table: T.Group; car: T.Group; ring: T.MeshBasicMaterial; wheel: T.Object3D; glass: T.Object3D; rear: T.Object3D; totem: T.Object3D; yaw: number }
   const stands: Stand[] = [];
   const keyLight = new T.SpotLight(0xfff4e6, 900, 22, 0.5, 0.65, 2), fillLight = new T.SpotLight(0xe6f0ff, 380, 20, 0.6, 0.8, 2);
 
@@ -260,13 +260,14 @@ export function createCarShop(hooks: CarShopHooks) {
     part(new T.BoxGeometry(0.9, 1.75, 0.1), new T.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.4 }), 1.05);
     part(new T.PlaneGeometry(0.8, 1.6), new T.MeshBasicMaterial({ map: totemTex(m) }), 1.05, 0.052);
     part(new T.BoxGeometry(0.6, 0.18, 0.4), new T.MeshStandardMaterial({ color: 0xe9e9e6, roughness: 0.4 }), 0.09);
-    totem.position.set(-3.55, 0, 2.2); totem.rotation.y = 0.35;
+    // Front-left of its own plinth, clear of the neighbour's (so a car and its card frame together).
+    totem.position.set(-2.9, 0, 3.3); totem.rotation.y = 0.35;
     root.add(totem);
     const wheel = new T.Object3D(), glass = new T.Object3D(), rear = new T.Object3D();
     glass.position.set(0, 1.1, 0); rear.position.set(0, 0.7, spec.length * 0.3);
     car.add(wheel, glass, rear);
     scene.add(root);
-    return { root, table, car, ring, wheel, glass, rear, yaw: DISPLAY_YAW };
+    return { root, table, car, ring, wheel, glass, rear, totem, yaw: DISPLAY_YAW };
   }
 
   /** Dispose a stand's car and build it again from a loadout. Same restyle as CarView on the road. */
@@ -333,16 +334,56 @@ export function createCarShop(hooks: CarShopHooks) {
     return ready;
   }
 
+  /** Solve wantAim/wantPos so the stands' plinths, cars and cards fill the free part of the screen (left of the panel,
+   *  or above it in portrait; above the model strip), seen from the usual front-right angle. False before the stands
+   *  exist. A few passes: project the outline, scale the distance to fit, slide the aim to centre it. */
+  const fitCam = new T.PerspectiveCamera(), fitDir = new T.Vector3(0.22, 0.17, 1).normalize(), fitRight = new T.Vector3(), fitUp = new T.Vector3();
+  function fitFloor(ids: number[]): boolean {
+    const pts: T.Vector3[] = [], box = new T.Box3(), c = new T.Vector3();
+    for (const i of ids) {
+      const st = stands[i]; if (!st) return false;
+      const x = ROW_X(i);
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; pts.push(new T.Vector3(x + Math.cos(a) * 3.1, 0.15, Math.sin(a) * 3.1)); }
+      pts.push(new T.Vector3(x, 1.7, 0));
+      st.root.updateMatrixWorld(true); box.setFromObject(st.totem);
+      for (const bx of [box.min.x, box.max.x]) for (const by of [box.min.y, box.max.y]) for (const bz of [box.min.z, box.max.z]) pts.push(new T.Vector3(bx, by, bz));
+    }
+    // The free window in normalised device coordinates, with a small margin.
+    const cv = renderer!.domElement.getBoundingClientRect(), pr = opts.getBoundingClientRect(), sr = strip.getBoundingClientRect();
+    const side = pr.width > 0 && pr.left > cv.left + cv.width * 0.4;
+    const nx = (px: number) => (px - cv.left) / cv.width * 2 - 1, ny = (py: number) => 1 - (py - cv.top) / cv.height * 2;
+    const wx0 = -0.94, wx1 = (side ? nx(pr.left) : 1) - 0.06, wy1 = 0.8;
+    const wy0 = Math.max(sr.height ? ny(sr.top) : -1, !side && pr.height ? ny(pr.top) : -1) + 0.06;
+    for (const p of pts) c.add(p);
+    const aim = c.divideScalar(pts.length);
+    // The real projection, view offset included (resize shifts the frustum away from the panel).
+    fitCam.projectionMatrix.copy(camera.projectionMatrix); fitCam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    const tanV = Math.tan(T.MathUtils.degToRad(camera.fov) / 2), tanH = tanV * camera.aspect;
+    let d = 10;
+    for (let pass = 0; pass < 5; pass++) {
+      fitCam.position.copy(aim).addScaledVector(fitDir, d); fitCam.lookAt(aim); fitCam.updateMatrixWorld(true);
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const p of pts) { const q = p.clone().project(fitCam); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+      const s = Math.max((x1 - x0) / (wx1 - wx0), (y1 - y0) / (wy1 - wy0));
+      fitRight.setFromMatrixColumn(fitCam.matrixWorld, 0); fitUp.setFromMatrixColumn(fitCam.matrixWorld, 1);
+      aim.addScaledVector(fitRight, ((x0 + x1) / 2 - (wx0 + wx1) / 2) * d * tanH).addScaledVector(fitUp, ((y0 + y1) / 2 - (wy0 + wy1) / 2) * d * tanV);
+      d *= s;
+    }
+    wantAim.copy(aim); wantPos.copy(aim).addScaledVector(fitDir, d);
+    return true;
+  }
+
   function placeCamera(snap = false) {
     const s = stands[focus], at = s?.root.position ?? new T.Vector3(ROW_X(focus), 0, 0);
     if (step === "home") {
       wantAim.set(ROW_END / 2, 0.8, -2); wantPos.set(ROW_END / 2 + 3, 7.4, 31);
-    } else if (step === "floor" && overview) {
-      // Frame every car of the class: centre on the group and pull back with its width.
-      const xs = classIdx().map(ROW_X), x0 = Math.min(...xs), x1 = Math.max(...xs), cx = (x0 + x1) / 2, span = x1 - x0;
-      wantAim.set(cx, 0.7, 0); wantPos.set(cx + 1.6, 2.6 + span * 0.2, 10.4 + span * 0.95);
     } else if (step === "floor") {
-      wantAim.set(at.x, 0.8, 0); wantPos.set(at.x + 2.2, 2.0, 9.2);
+      // The car in focus (or every car of the class) with its plinth and card, framed in the screen the panel and the
+      // model strip leave free.
+      if (!fitFloor(overview ? classIdx() : [focus])) {
+        const xs = (overview ? classIdx() : [focus]).map(ROW_X), cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+        wantAim.set(cx, 0.8, 0); wantPos.set(cx + 2.2, 2.4, 9.2 + (Math.max(...xs) - Math.min(...xs)) * 0.95);
+      }
     }
     // The garage view is solved every frame (it follows the turntable); see frame().
     if (snap) { camPos.copy(wantPos); camAim.copy(wantAim); }
@@ -548,7 +589,7 @@ export function createCarShop(hooks: CarShopHooks) {
       }
       default: return;
     }
-    placeCamera(); draw();
+    draw(); placeCamera();   // the panel first: the floor framing measures it
     const same = opts.querySelector<HTMLElement>(`[data-act="${a}"][data-val="${val ?? ""}"]`) ?? (a === "prev" || a === "next" ? strip.querySelector<HTMLElement>(`[data-act="${a}"]`) : null);
     (same ?? opts.querySelector<HTMLElement>("[data-act]:not(.gs-back)"))?.focus({ preventScroll: true });
   }
@@ -599,7 +640,7 @@ export function createCarShop(hooks: CarShopHooks) {
     else if (nav) act(k === "ArrowLeft" ? "prev" : "next");
     else act(overview && classOfModel(model()).models.length > 1 ? "model" : "customize", overview ? String(focus) : undefined);
   }, { capture: true });
-  window.addEventListener("resize", () => { if (shopOpen) resize(); });
+  window.addEventListener("resize", () => { if (shopOpen) { resize(); placeCamera(); } });
 
   return {
     open,
