@@ -1,6 +1,7 @@
 // The Copa: a low, wide two-door sports coupe. A short nose with slim LED headlamps and a wide mouth, a hood bulge,
-// side gills behind the front wheels, a long fastback glasshouse falling to a ducktail, a fixed GT wing on stalks, a
-// diffuser with twin centre exhausts and paired round tail lamps joined by a thin red strip. Built on coachwork.ts.
+// side gills behind the front wheels, a long fastback glasshouse falling to a ducktail, a
+// valance with twin centre exhausts and paired round tail lamps joined by a thin red strip. The garage adds a GT wing,
+// splitter, diffuser, skirts, quad tips and a shark fin (addons.ts). Built on coachwork.ts.
 import type { CarSpec } from "../../../drive/cars";
 import type { CarLook } from "../procedural-car";
 import { buildCoach, type CoachKit } from "./coachwork";
@@ -19,6 +20,7 @@ export function buildCopa(spec: CarSpec, look?: CarLook): CoachKit {
     ],
     windows: [[-0.40, 1.30]], windshield: [-0.68, -0.12, 0.82], backlight: [1.24, 1.82, 0.78],
     paint: 0x2a66c4, wheel: "mesh",
+    addOns: { spoiler: "wing", skirts: "skirt", splitter: true, diffuser: true, exhaust: { y: 0.28, x: [-0.44, -0.27, 0.27, 0.44], r: 0.04 }, fin: true },
     detail(k) {
       const { m, L, add, box, cylZ } = k;
       for (const s of [-1, 1]) {
@@ -31,19 +33,14 @@ export function buildCopa(spec: CarSpec, look?: CarLook): CoachKit {
         // Paired round tail lamps with dark housings.
         for (const dx of [0.55, 0.72]) k.roundLamp(1, s * dx, 0.72, 0.062, m.tail);
         add(box(0.07, 0.07, 0.014), m.reverse, s * 0.33, 0.5, L + 0.004);
-        // GT wing stalks and endplates.
-        add(box(0.04, 0.16, 0.07), m.dark, s * 0.45, 0.97, 2.02);
-        add(box(0.02, 0.13, 0.3), m.paint, s * 0.77, 1.06, 2.02);
         add(box(0.02, 0.025, 0.14), m.dark, s * 0.955, 0.8, 0.5);          // door handle
         add(box(0.012, 0.42, 0.012), m.dark, s * 0.953, 0.58, -0.45);      // door shut lines
         add(box(0.012, 0.42, 0.012), m.dark, s * 0.953, 0.58, 0.95);
       }
       add(box(0.62, 0.02, 0.012), m.tail, 0, 0.72, L + 0.004);           // red link strip between the inner lamps
-      add(box(1.5, 0.035, 0.28), m.paint, 0, 1.05, 2.02, [0.06, 0, 0]);   // wing blade
       add(box(0.95, 0.13, 0.04), m.dark, 0, 0.5, -L + 0.012);            // wide mouth
-      add(box(1.7, 0.03, 0.32), m.dark, 0, 0.2, -L + 0.07);              // splitter blade
-      add(box(1.4, 0.12, 0.1), m.dark, 0, 0.35, L - 0.04);               // diffuser
-      for (const dx of [-0.34, 0.34]) k.tip(dx, 0.28, 0.048, L - 0.02);   // twin centre tips
+      add(box(1.4, 0.1, 0.06), m.dark, 0, 0.33, L - 0.02);               // rear valance
+      if (!k.on("exhaust")) for (const dx of [-0.34, 0.34]) k.tip(dx, 0.28, 0.048, L - 0.02);   // twin centre tips
       k.plate(1, 0.52, 0.5);
       add(k.roundedBox(0.5, 0.045, 1.0, 0.18), m.paint, 0, 0.805, -1.3);   // hood bulge
       k.mirrors(-0.58, 0.97, 0.9);

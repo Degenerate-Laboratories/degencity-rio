@@ -247,7 +247,7 @@ export class Car {
     if (drive > ceiling) drive = Math.max(rearCap * 0.72, ceiling - (drive - ceiling) * 0.06);
     let service = 0, reverse = 0;
     if (brake > 0.01) {
-      if (this.vLong > 0.4 || this.frozen) service = brake * s.brakeForce;
+      if (this.vLong > 0.4 || this.frozen) service = brake * s.brakeForce * (s.brakeBoost ?? 1);
       // The player's car backs out of trouble briskly: more shove and a higher reverse speed.
       else if (this.vLong > -(this.assist ? 16 : reverseMax)) reverse = brake * s.brakeForce * (this.assist ? 0.5 : 0.18);
     }
@@ -293,7 +293,9 @@ export class Car {
       let Fx = 0, used = 0;
       const stop = Math.abs(vl) * quarter, cap = Math.max(1, grip * Fz);
       const hbBrake = w.front ? 0 : hb * s.brakeForce * 0.28;
-      const braking = Math.min(service * (w.front ? 0.3 : 0.2) + hbBrake, cap, stop);
+      // Upgraded brakes (brakeBite) let the tyre take a little more braking before it locks.
+      const biteCap = cap * (s.brakeBite ?? 1);
+      const braking = Math.min(service * (w.front ? 0.3 : 0.2) + hbBrake, biteCap, stop);
       const dragging = w.flat ? Math.min(carTuning.flatDrag * Fz, stop) : 0;
       Fx -= Math.sign(vl) * (braking + dragging);
       if (!w.front) {
@@ -310,7 +312,7 @@ export class Car {
       body.applyImpulseAtPoint(scale(add(scale(roll, Fx), scale(side, Fy)), dt), addScaled(w.point, up, lift), true);
       w.spin += vl / this.wheelRadius(w) * dt;
       const sliding = clamp((Math.abs(Math.atan2(vs, Math.max(3.4, Math.abs(vl)))) - 0.14) / 0.3, 0, 1);
-      w.skid = this.speed > 4 ? Math.max(sliding, w.front ? 0 : this.wheelSpin * 0.8, braking >= cap * 0.98 ? 0.6 : 0) : 0;
+      w.skid = this.speed > 4 ? Math.max(sliding, w.front ? 0 : this.wheelSpin * 0.8, braking >= biteCap * 0.98 ? 0.6 : 0) : 0;
     }
 
     // Air and rolling resistance.

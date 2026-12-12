@@ -7,6 +7,8 @@ import * as THREE from "three/webgpu";
 import type { CarSpec } from "../../../drive/cars";
 import type { CarKit } from "../carview";
 import { buildWheel, type CarLook, type WheelStyle } from "../procedural-car";
+import type { PartFlags } from "../car-geometry";
+import { fitAddOns, partOn, type AddOnFit } from "./addons";
 
 export interface CoachKit extends CarKit { setBrake(on: boolean): void }
 
@@ -31,8 +33,10 @@ export interface CoachDef {
   paint: number; wheel: WheelStyle;
   /** Pressed-in depth of the wheel wells. */
   wellDepth?: number;
-  /** Add the car's own lamps, grille, bumpers, exhaust, trim. */
+  /** Add the car's own lamps, grille, bumpers, exhaust, trim. Stock pieces an accessory replaces check `k.on`. */
   detail(k: Kit): void;
+  /** The garage's bolt-on parts this body takes, and their shape (addons.ts). */
+  addOns?: AddOnFit;
 }
 
 export interface Kit {
@@ -46,6 +50,8 @@ export interface Kit {
   tube(a: THREE.Vector3, b: THREE.Vector3, r: number): THREE.BufferGeometry;
   roundedBox(w: number, h: number, d: number, r: number): THREE.BufferGeometry;
   V(x: number, y: number, z: number): THREE.Vector3;
+  /** Whether the look fits this accessory (always false at the factory). */
+  on(flag: keyof PartFlags): boolean;
   /** Glass on a vertical end face (z), between heights y0..y1 and x from xa to xb. */
   endGlass(z: number, y0: number, y1: number, xa: number, xb: number): void;
   /** A round lamp: dark housing and a lens on the nose (sign -1) or tail (+1) face. */
@@ -69,15 +75,19 @@ export function sample(rows: Row[], z: number): number[] {
   return a.slice(1).map((v, k) => v + (b[k + 1] - v) * t);
 }
 
-/** Loft closed rings (counter-clockwise seen from +Z) along z into an end-capped solid. */
-function loft(zs: number[], ringAt: (z: number) => P2[]): THREE.BufferGeometry {
+/** Loft closed rings (counter-clockwise seen from +Z) along z into an end-capped solid. `open(i, z)` leaves out the
+ *  band from ring point i to i + 1 between two stations whose middle is z (a window opening); `capEnd: false` leaves the
+ *  last station open for a cap the caller builds. */
+export function loft(zs: number[], ringAt: (z: number) => P2[], opts: { open?: (i: number, z: number) => boolean; capEnd?: boolean } = {}): THREE.BufferGeometry {
   const rings = zs.map(ringAt), n = rings[0].length, pos: number[] = [], idx: number[] = [];
   rings.forEach((ring, k) => ring.forEach(([x, y]) => pos.push(x, y, zs[k])));
   for (let k = 0; k < zs.length - 1; k++) for (let i = 0; i < n; i++) {
+    if (opts.open?.(i, (zs[k] + zs[k + 1]) / 2)) continue;
     const a = k * n + i, b = k * n + (i + 1) % n, c = (k + 1) * n + i, d = (k + 1) * n + (i + 1) % n;
     idx.push(a, b, c, b, d, c);
   }
   for (const [k, sign] of [[0, -1], [zs.length - 1, 1]] as const) {
+    if (sign > 0 && opts.capEnd === false) continue;
     const cy = rings[k].reduce((s, p) => s + p[1], 0) / n, c = pos.length / 3;
     pos.push(0, cy, zs[k]);
     const base = pos.length / 3;
@@ -90,10 +100,11 @@ function loft(zs: number[], ringAt: (z: number) => P2[]): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
-const range = (a: number, b: number, step: number) => {
+export const range = (a: number, b: number, step: number) => {
   const out: number[] = [];
   for (let z = a; z < b - 1e-6; z += step) out.push(z);
   out.push(b);
@@ -131,6 +142,62 @@ function roundedBox(w: number, h: number, d: number, r: number): THREE.BufferGeo
   const bevel = Math.min(0.02, h * 0.25);
   const geo = new THREE.ExtrudeGeometry(s, { depth: h - bevel * 2, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 4 });
   return geo.rotateX(-Math.PI / 2).translate(0, bevel, 0);
+}
+
+/** Which bands of a glasshouse ring (the doubled-belt ring both builders use: 0 belt, 1 side, 2 roof edge, 3 crown
+ *  shoulder, 4 inner crown, 5 roof centre, then mirrored) are glass at z: the sides within a side window's span, the
+ *  crown from shoulder to shoulder within the windshield's or backlight's. */
+export function windowOpenings(side: [number, number][], crown: [number, number][]) {
+  const within = (z: number, spans: [number, number][]) => spans.some(([a, b]) => z > a && z < b);
+  return (i: number, z: number) => ((i === 1 || i === 8) && within(z, side)) || (i >= 3 && i <= 6 && within(z, crown));
+}
+
+/** Glass for a crown opening: shoulder to shoulder (± hr × shoulder), following the crown's drop toward the edges so it
+ *  meets the roof on both sides. */
+export function crownPane(cabinAt: (z: number) => number[], a: number, b: number, shoulder: number, drop: number) {
+  return patch(10, 8, (u, v) => {
+    const z = a + (b - a) * v, [, hr, ry] = cabinAt(z), f = (u * 2 - 1) * shoulder, k = Math.max(0, (Math.abs(f) - 0.55) / (shoulder - 0.55));
+    return new THREE.Vector3(f * hr, ry - drop * k + 0.004, z);
+  });
+}
+
+/** Glass for a side opening: the whole side band, belt to roof edge, 4 mm proud. */
+export function sidePane(cabinAt: (z: number) => number[], belt: number, s: number, a: number, b: number) {
+  return patch(4, 14, (u, v) => {
+    const z = a + (b - a) * u, [hb, hr, ry] = cabinAt(z);
+    return new THREE.Vector3(s * (hb + (hr - hb) * v + 0.004), belt + (ry - 0.05 - belt) * v, z);
+  });
+}
+
+/** What shows through the glass: a dark lining inside the glasshouse, a floor, a dash with a steering wheel (driver on
+ *  the left, -X) and seats sized to the headroom. `ws` is the windshield's [base z, top z]. */
+export function cabinInterior(g: THREE.Group, shellGeo: THREE.BufferGeometry, cabinAt: (z: number) => number[], belt: number,
+  z0: number, z1: number, ws: [number, number]) {
+  const lining = new THREE.MeshStandardMaterial({ name: "trim", color: 0x18191d, roughness: 0.85, metalness: 0.05, side: THREE.BackSide });
+  const seat = new THREE.MeshStandardMaterial({ name: "trim", color: 0x2b2d32, roughness: 0.8, metalness: 0.05 });
+  const put = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0) => {
+    const mesh = new THREE.Mesh(geo, mat); mesh.position.set(x, y, z); mesh.rotation.x = rx; g.add(mesh);
+  };
+  put(shellGeo, lining, 0, 0, 0);
+  const mid = (z0 + z1) / 2, hb = cabinAt(mid)[0];
+  put(new THREE.BoxGeometry(hb * 1.9, 0.02, z1 - z0 - 0.12), seat, 0, belt + 0.01, mid);
+  const dashZ = ws[0] + (ws[1] - ws[0]) * 0.5, [hbD] = cabinAt(dashZ);
+  put(new THREE.BoxGeometry(hbD * 1.85, 0.1, 0.3), new THREE.MeshStandardMaterial({ name: "trim", color: 0x18191d, roughness: 0.7, metalness: 0.1 }), 0, belt + 0.05, dashZ);
+  // The rim's top just clears the dash top (belt + 0.1), as a real wheel does seen through the side glass.
+  put(new THREE.TorusGeometry(0.15, 0.018, 8, 24), seat, -0.36, belt - 0.02, dashZ + 0.22, -0.45);
+  // A real cushion sits below the belt line, inside the body, so only the upper seat back and the headrest show
+  // through the glass: the backs rise from the belt-level floor, the cushions are not drawn.
+  const seats = (z: number, xs: number[], w: number) => {
+    const head = cabinAt(z + 0.2)[2] - belt, back = Math.min(0.34, head * 0.5);
+    if (back < 0.14 || z + 0.3 > z1) return;
+    for (const x of xs) {
+      put(new THREE.BoxGeometry(w, back, 0.1), seat, x, belt + back / 2, z + 0.22, -0.1);
+      put(new THREE.BoxGeometry(Math.min(w, 0.26), 0.13, 0.08), seat, x, belt + back + 0.09, z + 0.24, -0.1);   // headrest
+    }
+  };
+  const front = ws[1] + 0.35;
+  seats(front, [-0.36, 0.36], 0.46);
+  seats(front + 0.85, [-0.35, 0.35], 0.7);   // the rear bench as two halves that meet, one headrest each
 }
 
 export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachDef): CoachKit {
@@ -181,22 +248,15 @@ export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachD
   // --- Glasshouse
   const cabinRing = (z: number): P2[] => {
     const [hb, hr, ry] = sample(def.cabin, z);
-    const half: P2[] = [[hb, def.belt], [hr, ry - 0.05], [hr * crown[0], ry - crown[1]], [hr * 0.55, ry], [0, ry]];
-    return [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y] as P2)];
+    // The belt corner twice (bottom face, then side) so the smooth normals keep a hard edge there. Unlike the shell's
+    // ring this one does not start on the centre line, so the left half mirrors every point but the roof centre.
+    const half: P2[] = [[hb, def.belt], [hb, def.belt], [hr, ry - 0.05], [hr * crown[0], ry - crown[1]], [hr * 0.55, ry], [0, ry]];
+    return [...half, ...half.slice(0, -1).reverse().map(([x, y]) => [-x, y] as P2)];
   };
   const z0 = def.cabin[0][0], z1 = def.cabin[def.cabin.length - 1][0];
-  add(loft(range(z0, z1, 0.05), cabinRing), m.paint);
-  const side = (s: number, a: number, b: number) => patch(4, 14, (u, v) => {
-    const z = a + (b - a) * u, [hb, hr, ry] = sample(def.cabin, z), t = 0.09 + 0.81 * v;
-    return V(s * (hb + (hr - hb) * t + 0.004), def.belt + (ry - 0.05 - def.belt) * t, z);
-  });
-  for (const s of [-1, 1]) for (const [a, b] of def.windows) add(side(s, a, b), m.glass);
-  const crownGlass = (a: number, b: number, inset: number) => patch(10, 8, (u, v) => {
-    const z = a + (b - a) * v, [, hr, ry] = sample(def.cabin, z);
-    return V((u * 2 - 1) * hr * inset, ry + 0.004, z);
-  });
-  add(crownGlass(...def.windshield), m.glass);
-  if (def.backlight) add(crownGlass(...def.backlight), m.glass);
+  // Glass on the tail face (a hatch or barn doors) that `detail` lays with endGlass: the cabin's tail cap gets a hole
+  // for each, so the cabin is built after `detail`.
+  const tailPanes: [number, number, number, number][] = [];
 
   // --- Wheel-well liners and sills
   const hwWheel = sample(def.body, def.axleZ)[0];
@@ -211,7 +271,9 @@ export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachD
 
   const kit: Kit = {
     def, spec, look, L, g, m, add, box, cylZ, tube, roundedBox, V,
+    on: flag => partOn(look, flag),
     endGlass(z, y0, y1, xa, xb) {
+      if (Math.abs(z - z1) < 0.06) tailPanes.push([y0, y1, xa, xb]);
       const o = Math.sign(z) * 0.004;
       add(patch(4, 8, (u, v) => V(xa + (xb - xa) * u, y0 + (y1 - y0) * v, z + o)), m.glass);
     },
@@ -236,8 +298,32 @@ export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachD
   };
   def.detail(kit);
 
+  // --- Glasshouse: open where the glass is, glazed, lined inside and furnished so the windows read as glass.
+  const cabinAt = (z: number) => sample(def.cabin, z);
+  const crownSpans = [def.windshield, ...(def.backlight ? [def.backlight] : [])].map(([a, b]) => [a, b] as [number, number]);
+  const cabinGeo = loft(range(z0, z1, 0.05), cabinRing, { open: windowOpenings(def.windows, crownSpans), capEnd: !tailPanes.length });
+  add(cabinGeo, m.paint);
+  if (tailPanes.length) {
+    // The tail cap as a flat face with a hole per pane, each kept inside the cap's outline.
+    const [hbT, hrT, ryT] = cabinAt(z1), xMax = Math.min(hbT, hrT) * 0.95;
+    const cap = new THREE.Shape(cabinRing(z1).map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const [y0, y1, xa, xb] of tailPanes) {
+      const ya = Math.max(y0, def.belt + 0.02), yb = Math.min(y1, ryT - 0.06), x0 = Math.max(xa, -xMax), x1 = Math.min(xb, xMax);
+      if (yb > ya && x1 > x0) cap.holes.push(new THREE.Path([new THREE.Vector2(x0, ya), new THREE.Vector2(x0, yb), new THREE.Vector2(x1, yb), new THREE.Vector2(x1, ya)]));
+    }
+    add(new THREE.ShapeGeometry(cap), m.paint, 0, 0, z1);
+  }
+  for (const s of [-1, 1]) for (const [a, b] of def.windows) add(sidePane(cabinAt, def.belt, s, a, b), m.glass);
+  for (const [a, b] of crownSpans) add(crownPane(cabinAt, a, b, crown[0], crown[1]), m.glass);
+  cabinInterior(g, cabinGeo, cabinAt, def.belt, z0, z1, [def.windshield[0], def.windshield[1]]);
+  if (def.addOns) fitAddOns({
+    add, L, axleZ: def.axleZ, wellR, body: z => sample(def.body, z), cabin: z => sample(def.cabin, z), cabinZ: [z0, z1],
+    paint: m.paint, dark: m.dark, chrome: m.chrome,
+  }, look, def.addOns);
+
   const setBrake = (on: boolean) => { m.tail.emissiveIntensity = on ? 3.4 : 0.55; };
   g.userData.setBrake = setBrake;
-  const wheelStyle: WheelStyle = def.wheel === "mesh" ? (look?.wheel === "stock" ? "stock" : "mesh") : (look?.wheel ?? def.wheel);
+  // Every model leaves the factory on the steel hubcap; `def.wheel` is the design's own suggestion, unused at the factory.
+  const wheelStyle: WheelStyle = look?.wheel ?? "stock";
   return { chassis: g, wheel: buildWheel(spec, wheelStyle), setBrake };
 }

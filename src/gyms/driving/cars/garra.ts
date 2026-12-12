@@ -19,6 +19,7 @@ export function buildGarra(spec: CarSpec, look?: CarLook): CoachKit {
     ],
     windows: [[0.12, 1.25], [1.36, 1.78]], windshield: [-0.13, 0.55, 0.8], backlight: [1.74, 2.12, 0.76],
     paint: 0x8c1622, wheel: "mesh",
+    addOns: { spoiler: "ducktail", skirts: "skirt", splitter: true, exhaust: { side: true } },
     detail(k) {
       const { m, L, add, box, cylZ } = k;
       for (const s of [-1, 1]) {
@@ -30,7 +31,7 @@ export function buildGarra(spec: CarSpec, look?: CarLook): CoachKit {
         }
         // Quad round tail lamps.
         for (const dx of [0.5, 0.7]) k.roundLamp(1, s * dx, 0.78, 0.07, m.tail);
-        add(box(0.012, 0.07, 2.0), m.dark, s * 1.002, 0.7, -0.05);            // side stripe
+        add(box(0.012, 0.07, 1.98), m.dark, s * 1.002, 0.7, 0);               // side stripe, between the wells (±1.02)
         add(box(0.02, 0.025, 0.14), m.dark, s * 1.0, 0.86, 0.75);             // handle
         add(box(0.012, 0.5, 0.012), m.dark, s * 0.997, 0.6, -0.1);            // door shut line
         add(box(0.07, 0.07, 0.014), m.reverse, s * 0.36, 0.56, L + 0.004);
@@ -40,13 +41,12 @@ export function buildGarra(spec: CarSpec, look?: CarLook): CoachKit {
       add(box(1.8, 0.07, 0.07), m.chrome, 0, 0.37, -L + 0.02);               // chrome front bumper
       add(box(1.78, 0.1, 0.14), m.dark, 0, 0.25, -L + 0.07);                 // air dam
       add(box(1.9, 0.08, 0.08), m.chrome, 0, 0.42, L - 0.02);                // chrome rear bumper
-      for (const dx of [-0.42, 0.42]) k.tip(dx, 0.27, 0.05, L - 0.02);       // dual exhaust
+      if (!k.on("exhaust")) for (const dx of [-0.42, 0.42]) k.tip(dx, 0.27, 0.05, L - 0.02);   // dual exhaust
       k.plate(1, 0.6, 0.52);
       // Hood scoop with an intake mouth, and hood pins.
       add(k.roundedBox(0.52, 0.09, 0.8, 0.14), m.paint, 0, 0.93, -1.25);
       add(box(0.4, 0.05, 0.02), m.dark, 0, 0.96, -1.64);
       for (const dx of [-0.45, 0.45]) add(box(0.025, 0.02, 0.025), m.chrome, dx, 0.935, -1.9);
-      add(box(1.7, 0.03, 0.2), m.paint, 0, 0.985, 2.3, [0.08, 0, 0]);        // ducktail
       k.mirrors(-0.05, 1.0, 0.99, m.dark);
     },
   });

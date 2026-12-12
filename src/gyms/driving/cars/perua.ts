@@ -20,6 +20,7 @@ export function buildPerua(spec: CarSpec, look?: CarLook): CoachKit {
     ],
     windows: [[-0.85, -0.12], [0.36, 1.05], [1.2, 2.28]], windshield: [-1.17, -0.45, 0.86],
     crown: [0.95, 0.03], paint: 0xd0d4d8, wheel: "stock",
+    addOns: { spoiler: "roof", skirts: "step", fin: true },
     detail(k) {
       const { m, L, add, box } = k;
       for (const s of [-1, 1]) {

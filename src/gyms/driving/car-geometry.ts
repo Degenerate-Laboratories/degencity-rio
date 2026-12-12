@@ -30,6 +30,7 @@ export interface PartFlags {
   rearDiffuser?: boolean;
   rearSpoiler?: boolean;
   sharkFin?: boolean;     // roof antenna
+  roofRack?: boolean;     // roof basket with a cargo box (the Imperial's)
 }
 export interface CarDesign {
   length: number;

@@ -7,8 +7,10 @@ import type { CarSpec } from "../../drive/cars";
 import type { Gunner } from "../../drive/gunner";
 import { carUrl, loadGlb, paint } from "./assets";
 import { buildProceduralCar, proceduralModels } from "./procedural-car";
+import { restyleMaterial } from "./car-finish";
 
-export interface CarKit { chassis?: THREE.Object3D; wheel?: THREE.Object3D }
+/** `brake`: one right-hand brake in the wheel's frame (brakes.ts), the disc for the spinning hub, the caliper for the upright. */
+export interface CarKit { chassis?: THREE.Object3D; wheel?: THREE.Object3D; brake?: { disc: THREE.Object3D; caliper: THREE.Object3D } }
 const kits = new Map<string, Promise<CarKit>>();
 
 /**
@@ -29,18 +31,6 @@ export function loadCarKit(spec: CarSpec): Promise<CarKit> {
   }
   kits.set(spec.id, kit);
   return kit;
-}
-
-/** Show-car paint: metallic base under a mirror-smooth clearcoat, so the sky and the street slide over the body. */
-function gloss(source: THREE.MeshStandardMaterial, color?: number) {
-  const material = (source as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial ? source.clone() as THREE.MeshPhysicalMaterial : new THREE.MeshPhysicalMaterial({
-    color: source.color, map: source.map, normalMap: source.normalMap, roughnessMap: source.roughnessMap, metalnessMap: source.metalnessMap,
-    emissive: source.emissive, emissiveMap: source.emissiveMap, emissiveIntensity: source.emissiveIntensity, roughness: source.roughness, metalness: source.metalness,
-  });
-  material.name = source.name;
-  if (color !== undefined) { material.color.set(color); material.map = null; Object.assign(material, { metalness: 0.85, roughness: 0.28 }); }
-  Object.assign(material, { clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2 });
-  return material;
 }
 
 let glowMap: THREE.Texture | undefined, flareMap: THREE.Texture | undefined;
@@ -98,14 +88,9 @@ export class CarView {
         // The converter names the materials this page restyles: paint takes the driver's colour under a clearcoat,
         // glass goes dark and mirror-like. A car painted by one baked texture gets the clearcoat over all of it.
         const all = Array.isArray(mesh.material) ? mesh.material : [mesh.material], baked = all.length === 1 && !!(all[0] as THREE.MeshStandardMaterial).map;
+        // The garage look (paint finish, window tint) is applied by the same restyle the showroom preview uses.
         const materials = all.map(source => {
-          if (source.name.startsWith("paint_")) return gloss(source as THREE.MeshStandardMaterial, paintColor);
-          if (baked) return gloss(source as THREE.MeshStandardMaterial);
-          const material = source.clone() as THREE.MeshStandardMaterial;
-          if (source.name.startsWith("glass_")) {
-            Object.assign(material, { transparent: true, opacity: 0.5, roughness: 0.02, metalness: 0.9, envMapIntensity: 2.4, depthWrite: false });
-            material.color.set(0x0c0f16);
-          } else material.envMapIntensity = 1.4;
+          const material = restyleMaterial(source, paintColor, car.look, baked) as THREE.MeshStandardMaterial;
           if (source.name === "lamp-tail") this.procBrake.push(material);
           if (source.name === "lamp-reverse") this.procReverse.push(material);
           return material;
@@ -129,6 +114,13 @@ export class CarView {
       if (w.side < 0) tyre.scale.x *= -1;
       tyre.traverse(node => { node.castShadow = shadows; });
       spin.add(tyre); pivot.add(spin); this.group.add(pivot);
+      // The brake: its disc turns with the wheel, its caliper stays put on the upright and only follows the steering.
+      if (kit.wheel && kit.brake) {
+        const disc = kit.brake.disc.clone(true), caliper = kit.brake.caliper.clone(true);
+        if (w.side < 0) { disc.scale.x *= -1; caliper.scale.x *= -1; }
+        disc.traverse(node => { node.castShadow = shadows; }); caliper.traverse(node => { node.castShadow = shadows; });
+        spin.add(disc); pivot.add(caliper);
+      }
       this.wheels.push({ pivot, spin });
     }
     // Tail lamps: a red bar each side that brightens under braking, with a flare that reads from the chase camera,
