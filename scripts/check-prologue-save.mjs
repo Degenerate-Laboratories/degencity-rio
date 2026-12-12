@@ -45,6 +45,11 @@ try {
   await page.keyboard.press("f");
   await stage(frame, "0.01", 8);
   console.log("Answered the phone and reached optional cleanup.");
+  await frame.locator(".story-hint").filter({hasText:"F · Wait for Luana"}).waitFor();
+  await page.keyboard.down("Tab");
+  await frame.getByRole("button",{name:"Tidy up",exact:true}).click({force:true});
+  await page.keyboard.up("Tab");
+  await frame.locator(".story-objective").filter({hasText:/crate|sofa|bedroom|sink|foot of the bed/}).waitFor();
   await frame.evaluate(() => {
     const piece = globalThis.__scene.getObjectByName("pizza");
     const {x,z} = piece.getWorldPosition(piece.position.clone());
@@ -64,7 +69,8 @@ try {
     return {key, visible:globalThis.__scene.getObjectByName(key).visible};
   });
   assert.equal(restored.visible,false);
-  await page.keyboard.press("n");
+  await frame.locator(".story-hint").filter({hasText:"F · Wait for Luana"}).waitFor();
+  await page.keyboard.press("f");
   await frame.waitForFunction(() => document.body.dataset.storyScene === "0.02" && document.querySelector(".story-caption")?.textContent.includes("Farofa!"));
   await page.close();
   ({page, frame} = await open());

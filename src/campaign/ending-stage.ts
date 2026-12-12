@@ -4,6 +4,7 @@ import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 import {isWaterPose,placeSwimmer,swimmerRipples} from "../client/swimming";
 import {loadStreetActor} from "../client/street-actor";
+import {chairCycle} from "../client/seated-clip";
 import {partyCorner,endingCompound,type CompoundFrame} from "./ending-compound";
 import {swimmerSpots,waterline} from "./courtyard-water";
 import {endingRoom,type RoomKind} from "./ending-rooms";
@@ -290,14 +291,9 @@ export async function createEndingStage(canvas:HTMLCanvasElement) {
         continue;
       }
       a.root.visible=true;a.root.position.set(mark.x,mark.y,mark.z);a.root.rotation.set(0,mark.angle,0);
-      a.poseAt(a.has(clip)?clip:"idle",time+(i*.373)%1.5);
-      if(mark.clip==="chairSeat"){
-        // The mocap sitting clip pivots across the seat. Place the seated pelvis directly on the cushion.
-        a.root.updateWorldMatrix(true,true);
-        a.seat();
-        const hips=a.bone("hips");
-        if(hips){hips.getWorldPosition(joint);a.root.position.x+=mark.x-joint.x;a.root.position.y+=.62-joint.y;a.root.position.z+=mark.z-joint.z;}
-      }
+      const seat=clip==="chairSeat"||id==="police-cell"?"bunk":clip==="sit"||clip==="sit2"?"dining":undefined;
+      if(seat)a.poseAt(seat,1+(time+i*1.43)%chairCycle);
+      else a.poseAt(a.has(clip)?clip:"idle",time+(i*.373)%1.5);
       const head=a.bone("head");
       if(head){
         previousBones.set(head,head.quaternion.clone());

@@ -101,8 +101,17 @@ dialog::backdrop{background:#090807b3}
 #travel kbd{margin-left:.22em}
 .nav{position:absolute;left:24px;bottom:24px;display:flex;flex-direction:column;gap:5px}
 #radar{display:block;width:148px;height:auto;border:1px solid var(--gold)}
-#health{width:148px;height:7px;background:linear-gradient(90deg,var(--gold) var(--left,100%),var(--ink) 0);border:1px solid var(--ink)}
-#health.low{background:linear-gradient(90deg,var(--pink) var(--left,100%),var(--ink) 0);animation:low 1s infinite}
+#health{display:grid;grid-template-columns:14px 1fr 3.2ch;align-items:center;gap:5px;width:148px;height:23px;padding:0 6px;background:var(--panel);color:var(--gold);font:400 1rem/1 var(--display)}
+#health::before{content:"";background:currentColor;height:14px;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)}
+#health::after{content:attr(aria-valuenow);color:var(--paper);text-align:right;font-variant-numeric:tabular-nums}
+#health.low{color:var(--pink)}
+#health.low::before{content:"!";background:var(--pink);color:var(--ink);clip-path:polygon(50% 0,100% 100%,0 100%);font:400 11px/18px var(--display);text-align:center}
+/* Health moves at once. A pale segment holds the amount just lost, then catches up. */
+#health i{position:relative;height:10px;background:var(--line);mask-image:repeating-linear-gradient(to right,#000 0 calc(25% - 1px),transparent 0 25%)}
+#health i::before,#health i::after{content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--fraction,1))}
+#health i::before{background:var(--paper)}
+#health i::after{background:currentColor}
+#health.damaged i::before{transition:transform .35s ease-out .28s}
 @keyframes low{50%{opacity:.55}}
 #car-state{align-self:flex-start;background:var(--panel);padding:.25rem .5rem;font:400 .79rem/1.1 var(--display);text-transform:uppercase;letter-spacing:.03em}
 #car-state:empty,#hint:empty{display:none}
@@ -152,7 +161,8 @@ dialog::backdrop{background:#090807b3}
 @keyframes deadline{50%{transform:scale(1.08)}}
 #hud:not([data-cinematic]):has(#deadline:is([data-tier=late],[data-tier=last]):not([hidden]))::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 110px 10px #ff4f6d55;animation:low 1s ease-in-out infinite}
 #hud:not([data-cinematic]):has(#deadline[data-tier=last]:not([hidden]))::after{box-shadow:inset 0 0 150px 10px #ff4f6d99;animation-duration:.5s}
-#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#ff4f6daa);transition:opacity .45s}
+#hurt{position:absolute;inset:0;opacity:0;background:linear-gradient(90deg,#ff4f6d8a,transparent 15% 85%,#ff4f6d8a),linear-gradient(#ff4f6d66,transparent 15% 85%,#ff4f6d66);transition:opacity .42s ease-out}
+#hurt.hit{opacity:var(--impact);transition:none}
 #speedo{position:absolute;right:136px;bottom:26px;width:132px}
 #speedo em{display:block;text-align:center;margin-bottom:6px;font:400 .82rem/1.2 var(--display);color:var(--gold);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:.7px #000;paint-order:stroke fill;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 #speedo em:empty{display:none}
@@ -200,6 +210,7 @@ dialog::backdrop{background:#090807b3}
 #graphics p{margin:0;font-size:.78rem}
 #achievement-banner{position:fixed;z-index:12;top:max(1rem,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:.65rem 1.1rem;pointer-events:none}
 #achievement-banner small,#achievement-banner strong,#achievement-banner span{display:block}
+body[data-story-scene="0.01"] #achievement-banner{left:auto;right:1.25rem;transform:none}
 #achievement-banner small{font-size:.72rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
 #achievement-banner span,#good-boy-entry{font-size:.84rem}
 .flight-controls,.playtest-note{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--panel);color:var(--paper);border-left:3px solid var(--gold);padding:.5rem .85rem;text-align:center;pointer-events:none}
@@ -255,7 +266,9 @@ dialog::backdrop{background:#090807b3}
   #wheel{width:min(82vmin,420px)}
 }
 @media(prefers-reduced-motion:reduce){
-  #cash.pop,#heat.search i.on,#health.low,#toasts div,#wheel,#deadline,#hud::after{animation:none!important}
+  #cash.pop,#heat.search i.on,#toasts div,#wheel,#deadline,#hud::after{animation:none!important}
+  #health.damaged i::before{transition:transform 0s .55s}
+  #hurt.hit{opacity:min(.4,var(--impact))}
   #toasts div,#hurt{transition:none}
 }
 

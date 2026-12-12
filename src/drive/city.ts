@@ -183,22 +183,33 @@ export class CityDrive {
       this.sinceBlocked += dt;
       if (!inside(p.x, p.z)) this.good = { p, q: body.rotation() };
       else {
+        // Contacts can be many frames apart. Limit the turn per impact and per second,
+        // so a higher frame rate does not leave the nose pinned against the wall.
+        const turn = 5 * Math.min(this.sinceBlocked, 1 / 30);
         this.sinceBlocked = 0;
-        // The way out is the shortest move to a spot where the whole outline is clear: look round the car in
-        // widening rings and take the first that has one. That is the true push-out direction for a wall, a
-        // corner or a pump island alike, whichever way the car is pointing.
+        // Find the nearest ring on which the whole outline can clear the obstacle.
         const v = body.linvel(), speed = Math.hypot(v.x, v.z);
         let out: { x: number; z: number } | undefined;
         for (const reach of [0.12, 0.25, 0.45, 0.75, 1.2, 1.9]) {
-          let best = -Infinity;
+          let best = -Infinity, sumX = 0, sumZ = 0;
           for (let k = 0; k < 16; k++) {
             const dx = Math.cos(k * Math.PI / 8) * reach, dz = Math.sin(k * Math.PI / 8) * reach;
             if (inside(p.x + dx, p.z + dz)) continue;
-            // Among equally short ways out, prefer the one that gives up least of the car's motion.
+            sumX += dx; sumZ += dz;
+            // Keep a clear fallback in case there are separate gaps either side of a corner.
             const keep = speed > 0.5 ? (dx * v.x + dz * v.z) / (reach * speed) : 0;
             if (keep > best) { best = keep; out = { x: dx, z: dz }; }
           }
-          if (out) break;
+          if (out) {
+            // The middle of the clear arc points away from the wall. Its edges are almost tangent
+            // on a shallow overlap, so bouncing off an edge would fling a head-on car sideways.
+            const length = Math.hypot(sumX, sumZ);
+            if (length > reach) {
+              const x = sumX * reach / length, z = sumZ * reach / length;
+              if (!inside(p.x + x, p.z + z)) out = { x, z };
+            }
+            break;
+          }
         }
         if (!out) {
           // Boxed in on every side: back to where it last stood clear, stopped.
@@ -211,12 +222,15 @@ export class CityDrive {
           // nudge of at most 1.5 m/s: a real bounce off a wall at speed throws the car back down the road.
           const into = v.x * nx + v.z * nz, scrape = Math.exp(-0.5 * dt), away = into < 0 ? -into + Math.min(1.5, -into * 0.08) : 0;
           if (into < 0) body.setLinvel({ x: (v.x + nx * away) * scrape, y: v.y, z: (v.z + nz * away) * scrape }, true);
-          // The obstacle turns the nose along itself, toward the way the car already leans, so the drive carries on.
-          const f = car.forward, nose = f.x * nx + f.z * nz;
-          if (nose < -0.05 && speed > 2) {
+          // Keep guiding a driver holding the gas along the wall even after a square hit has cut their speed.
+          const f = car.forward, nose = f.x * nx + f.z * nz, square = nose <= -0.94; // within 20° of head-on
+          const driving = I.throttle > 0.3 && !I.brake && I.handbrake < 0.5 && !car.frozen;
+          if (nose < -0.05 && (driving || (speed > 2 && !square))) {
             let tx = -nz, tz = nx;
-            if (f.x * tx + f.z * tz < 0) { tx = -tx; tz = -tz; }
-            const half = -wrapAngle(Math.atan2(tx, -tz) - car.yaw) * Math.min(1, 5 * dt) / 2, sin = Math.sin(half), cos = Math.cos(half), q = body.rotation();
+            // Near square-on, the player gets to choose which way to pull out.
+            const turnRight = square && Math.abs(I.steer) > 0.2 ? I.steer > 0 : f.x * tx + f.z * tz < 0;
+            if (turnRight) { tx = -tx; tz = -tz; }
+            const half = -wrapAngle(Math.atan2(tx, -tz) - car.yaw) * turn / 2, sin = Math.sin(half), cos = Math.cos(half), q = body.rotation();
             body.setRotation({ x: cos * q.x + sin * q.z, y: cos * q.y + sin * q.w, z: cos * q.z - sin * q.x, w: cos * q.w - sin * q.y }, true);
           }
           const spin = body.angvel();

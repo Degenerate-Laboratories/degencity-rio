@@ -1,7 +1,7 @@
 // Tests the distance batch and packed mission preload using Vite's SSR transforms.
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {Scene,Group,PerspectiveCamera} from "three/webgpu";
+import {Scene,Group,PerspectiveCamera,Vector3} from "three/webgpu";
 import {createServer} from "vite";
 
 const vite=await createServer({configFile:false,appType:"custom",optimizeDeps:{noDiscovery:true},server:{middlewareMode:true,watch:null,ws:false}});
@@ -102,6 +102,82 @@ try{
   mission.dispose();
   assert.equal(idle.size,0);
   console.log("G8 packed cast preload · "+Math.round(entry.duration)+" ms with a 150 ms held response · warm restart immediate");
+
+  // Replay the actual seats, including a backwards seek, on each figure's shipped rig.
+  const seating={
+    armchair:["leo"],withdrawn:["leo"],bunk:["leo"],interview:["police-1","leo"],
+    dining:["aurelio","crew-motoboy","luana","tome","davi-19","serginho","coruja-rider","coruja-lieutenant",
+      "city-student","crew-boteco","dani","nando","bikini-ipanema","bikini-barra","bikini-leme"],
+    booth:["davi-19","carol","leo"],patio:["davi-19","carol","leo","serginho","aurelio"],
+  };
+  const {chairCycle}=await vite.ssrLoadModule("/src/client/seated-clip.ts");
+  let seated=0;
+  for(const [clip,ids] of Object.entries(seating))for(const id of ids){
+    const actor=await loadStreetActor(id,signal,true,true);
+    const bone=name=>actor.bone(name).getWorldPosition(new Vector3());
+    const label=id+" "+clip;
+    const feet=["leftFoot","rightFoot"],rest=feet.map(name=>bone(name).y);
+    actor.poseAt(clip,1);
+    assert.equal(actor.clip,clip);
+    const hip=bone("hips"),head=bone("head"),planted=feet.map(bone);
+    let motion=0;
+    for(const seconds of [0,.25,.5,.75,1,1.75,2.5,3.1,1+chairCycle-.001,1]){
+      actor.poseAt(clip,seconds);
+      assert.ok(Math.abs(bone("head").x)<.085,label+" leans sideways");
+      feet.forEach((name,i)=>{
+        const foot=bone(name);
+        assert.ok(Math.abs(foot.y-rest[i])<.015,label+" ankle leaves the floor");
+        if(seconds>=1)assert.ok(foot.distanceTo(planted[i])<.002,label+" planted foot slides");
+      });
+      if(seconds===0)assert.ok(bone("hips").y>hip.y+.12,label+" failed to rise");
+      if(seconds>=1){
+        assert.ok(bone("hips").distanceTo(hip)<.002,label+" slides on the chair");
+        motion=Math.max(motion,bone("head").distanceTo(head));
+      }
+    }
+    assert.ok(motion>.002&&bone("head").distanceTo(head)<.001,label+" lacks motion or failed seek");
+    actor.dispose();seated++;
+  }
+  console.log("Fitted seats passed · "+seated+" rig and furniture combinations · planted feet, stable hips, motion and rewind");
+
+  // Evaluate the clip the live renderer uses. A late cut or replay must never wrap to standing.
+  const deaths={tome:"tomeFall","davi-19":"neblinaFall",serginho:"sideFall",leo:"sideFall","local-flanelinha":"sideFall"};
+  for(const [id,clip] of Object.entries(deaths)){
+    const actor=await loadStreetActor(id,signal,true,true);
+    const at=seconds=>{
+      actor.poseAt(clip,seconds,true);
+      assert.equal(actor.clip,clip,id+" missing the staged fall");
+      return ["head","hips","rightHand","leftFoot"].map(name=>actor.bone(name).getWorldPosition(new Vector3()));
+    };
+    actor.play("idle",1);actor.update(.35);
+    const start=at(0),early=at(.12),mid=at(.75),end=at(3);
+    assert.ok(start[0].y>1.25&&early[0].y>1.2&&mid[0].y>.6,id+" cuts straight to the ground");
+    assert.ok(end[0].y<.27&&end[0].y>.07&&end[1].y<.26,id+" failed to settle on the floor");
+    assert.ok(Math.hypot(end[1].x-start[1].x,end[1].z-start[1].z)>.72,id+" missing hip travel");
+    for(const [time,expected] of [[13,end],[.75,mid],[6,end]]){
+      at(time).forEach((point,i)=>assert.ok(point.distanceTo(expected[i])<.001,id+" changed pose on hold or seek"));
+    }
+    actor.dispose();
+  }
+  console.log("Cinematic falls passed · 5 shipped rigs · hip travel, floor, last frame and rewind");
+
+  // Check the real green marker on a close pass, a distant view and a return to the gate.
+  const {raidFighter}=await vite.ssrLoadModule("/src/campaign/raid-combat.ts");
+  const ally=new CastPerson("serginho","gang ally",scene),marker=raidFighter(ally,"ally");
+  ally.raidFallback=true;castDetail.count=0;
+  const height=marker.position.y;
+  for(const [depth,fov] of [[2,60],[6,38],[40,60],[2,60]]){
+    camera.fov=fov;camera.updateProjectionMatrix();
+    ally.root.position.set(180,0,180-depth);renderer.update(.016,camera);
+    const fraction=.8*marker.scale.x*camera.projectionMatrix.elements[5]/(2*depth);
+    assert.ok(marker.visible&&fraction>.015&&fraction<.05,"ally marker should stay compact and visible");
+    if(depth===40){
+      assert.equal(marker.position.y,height);
+      assert.ok(Math.abs(marker.scale.x-Math.hypot(depth,1)/26)<1e-6,"distant scale changed");
+    }else assert.ok(marker.position.y<height&&marker.position.y>1.9);
+  }
+  ally.dispose();
+  console.log("Ally marker passed · close, narrow view, distant and back");
 }finally{
   globalThis.fetch=originalFetch;
   delete globalThis.document;

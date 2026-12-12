@@ -1,7 +1,7 @@
 """Record and cut the two rival ending films, "The long table" and "The chair" (docs/ENDINGS.md).
 
-    make rival-table            record what is missing, mix both cuts, write them into the game's timeline
-    make rival-table ARGS=--plan    list the lines and what each would cost, without a request
+This first pass also supplies the recording helpers for the current narrated cuts.
+Use make rival-table ARGS=--plan to check the current edit.
 
 A line the shipped cut already had is lifted from that mix as it was (a private copy of the mix is kept the first time
 this runs). A new line is spoken by the speaker's cast voice: ElevenLabs for Léo, Luana, Tomé, Nando and the Narrator,
@@ -206,6 +206,8 @@ def main(plan):
     (WORK / "prior").mkdir(parents=True, exist_ok=True)
     timeline_path, prior_path = GAME / "timeline.json", WORK / "prior/timeline.json"
     timeline = json.loads(timeline_path.read_text())
+    if not plan and any("-narrated-" in c["audio"] for c in timeline["cuts"]):
+        raise SystemExit("This first pass would overwrite the narrated films. Use make rival-table.")
     if not prior_path.exists():  # the shipped cuts are the source of every line that stays
         shutil.copyfile(timeline_path, prior_path)
         for cut in timeline["cuts"]:

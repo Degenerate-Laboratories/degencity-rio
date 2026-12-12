@@ -244,7 +244,7 @@ export function createPoliceWorld(){
     const m=marks[name],o=station.built.group.position,[ferraz,pinho,chief]=station.staff,leo=station.leo;
     const put=(p:CastPerson,at:[number,number,number,Pose?]|undefined,i:number)=>{
       const [x,z,yaw,pose]=at??[...home[i],undefined];
-      p.root.position.set(x,.08,z);p.root.rotation.y=yaw;p.pose=pose??"idle";p.table=pose==="seat";p.face=true;
+      p.root.position.set(x,.08,z);p.root.rotation.y=yaw;p.pose=pose??"idle";p.chair=pose==="seat"?{clip:"interview"}:undefined;p.face=true;
       // The one the camera is on talks; the others listen. A held pose (hands up, seated) plays as itself: a gesture clip would stand the hips up.
       p.gesture=pose?undefined:name.endsWith(talker(p))?"talk":"idle";
     };
@@ -480,7 +480,12 @@ export function createPoliceWorld(){
           cellAim.set(o.x+1.73,y+.74,o.z-3);
           if(cut)ctx.shot(cellEye,cellAim,60,dog);
         }
-        positionCast(ctx,"leo",lx,y,lz,inCell?.5*Math.PI:Math.atan2(dx-lx,dz-lz),inCell?"sit":"idle");
+        const leo=positionCast(ctx,"leo",lx,y,lz,inCell?.5*Math.PI:Math.atan2(dx-lx,dz-lz),inCell?"seat":"idle");
+        if(cut){
+          leo.chair=inCell?{clip:"bunk"}:undefined;
+          leo.mood=inCell?{sad:.74}:undefined;
+          leo.perform=inCell?performer(leo,()=>farofa):undefined;
+        }
         if(!inCell){
           const [px,pz]=at(3.5,-.2),[qx,qz]=at(1.35,.1);
           positionCast(ctx,"police-2",px,y,pz,-2.2);positionCast(ctx,"police-1",qx,y,qz,2.6);

@@ -155,7 +155,24 @@ try{
   const set=makeRidgeSet();
   const ground=(x,z)=>set.heightAt(x,z)??region.groundHeight(x,z);
   const blocked=(x,z,r)=>set.blocks(x,z,r)||!region.canMove(x,z,r);
+  (blocked(ridge.x+36,ridge.z+6,.29)?ok:fail)("Closed wicket blocks the player");
   set.openDoors(false,true,false,false);
+  function wicketWalk(name,line){
+    let worst=0,obstructed=false;
+    for(let i=1;i<line.length;i++){
+      const [ax,az]=line[i-1],[bx,bz]=line[i],n=Math.ceil(Math.hypot(bx-ax,bz-az)/.05);
+      let previous=ground(ridge.x+ax,ridge.z+az);
+      for(let j=0;j<=n;j++){
+        const x=ridge.x+ax+(bx-ax)*j/n,z=ridge.z+az+(bz-az)*j/n,y=ground(x,z);
+        worst=Math.max(worst,Math.abs(y-previous));
+        obstructed||=blocked(x,z,.29);
+        previous=y;
+      }
+    }
+    (!obstructed&&worst<=.26?ok:fail)(`${name}: largest step ${worst.toFixed(2)} m${obstructed?", collision blocks the path":""}`);
+  }
+  for(const x of [37.45,39.45,40.85])wicketWalk(`South approach at ${x} m to the open wicket`,[[x,11.25],[x,6.05],[33,6.05]]);
+  wicketWalk("Rua Dom Hélder Câmara to the open wicket",[[40,-2.8],[40,6.05],[33,6.05]]);
   const grid=walkGrid({x:ridge.x+16,z:ridge.z-3},53,49,ground,blocked);
   for(const _ of grid.build()){}
   for(const [i,{start,entry}] of gangWicketPositions.entries()){

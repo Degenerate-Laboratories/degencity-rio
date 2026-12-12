@@ -6,12 +6,17 @@
       "music": {
         "id": "ending-deadline",
         "src": "music/ending-deadline.ogg",
-        "scene": "deadline-later",
-        "at": 0
+        "scene": "deadline-memory",
+        "at": 0,
+        "reprise": {
+          "until": "deadline-return",
+          "scene": "deadline-later",
+          "offset": 16.12
+        }
       },
       "title": "Time runs out",
-      "duration": 73.4921,
-      "audio": "audio/deadline-copa.ogg",
+      "duration": 73.31321,
+      "audio": "audio/deadline-narrated-dfd2bc68ca5b432b.ogg",
       "lines": [
         {
           "who": "Nando",
@@ -50,36 +55,38 @@
         },
         {
           "who": "Narrator",
-          "text": "After they buried Léo, Nando hung his key by the door. It’s still there.",
-          "start": 50.2197,
-          "end": 56.0247
+          "text": "That night, Tomé's bomb killed Léo. After the funeral Nando hung Léo's key by the door.",
+          "pt": "Naquela noite, a bomba do Tomé matou o Léo. Depois do enterro, o Nando pendurou a chave do Léo do lado da porta.",
+          "start": 50.21971,
+          "end": 55.92271
         },
         {
           "who": "Tomé",
           "text": "Lu! You know this one?",
-          "start": 56.7147,
-          "end": 58.6603,
+          "start": 56.6127,
+          "end": 58.5583,
           "mouth": "0022778ff6531000000000011423686266212579711000000"
         },
         {
           "who": "Luana",
           "text": "I know it.",
-          "start": 58.9003,
-          "end": 60.4203,
+          "start": 58.7983,
+          "end": 60.3183,
           "mouth": "001122358ba88bb87665310044321000000000"
         },
         {
           "who": "Narrator",
-          "text": "Luana stayed on the hill. She never asked what happened at the kiosk.",
-          "start": 64.5002,
-          "end": 68.8421
+          "text": "Luana stayed with Tomé. Farofa was still tied up by the kennel.",
+          "pt": "A Luana ficou com o Tomé. O Farofa ainda tava amarrado no canil.",
+          "start": 64.39821,
+          "end": 68.66321
         }
       ],
       "scenes": [
         {
           "id": "deadline-clock",
           "start": 0.0,
-          "end": 12.3418,
+          "end": 12.34179,
           "action": "At a lit Copacabana kiosk Léo stops beside his red motorbike. His phone reads 21:00. He picks up when Nando rings. Nando hears a bus pass at Léo’s end and waits for the street name. Léo puts the phone in his pocket.",
           "cards": [
             {
@@ -91,8 +98,8 @@
         },
         {
           "id": "deadline-ten",
-          "start": 12.3418,
-          "end": 13.9418,
+          "start": 12.34179,
+          "end": 13.94179,
           "action": "An hour passes.",
           "black": true,
           "cards": [
@@ -104,28 +111,28 @@
         },
         {
           "id": "deadline-arrival",
-          "start": 13.9418,
-          "end": 21.0497,
+          "start": 13.94179,
+          "end": 21.04971,
           "action": "Tomé and two of his crew come up the wave pavement. Léo looks past them for Luana.",
           "fadeIn": 0.32
         },
         {
           "id": "deadline-look",
-          "start": 21.0497,
-          "end": 21.9497,
+          "start": 21.04971,
+          "end": 21.94971,
           "action": "Léo looks down as the reflection catches his eye."
         },
         {
           "id": "deadline-notice",
-          "start": 21.9497,
-          "end": 22.8997,
+          "start": 21.94971,
+          "end": 22.89971,
           "action": "Léo catches an amber blink beneath the motorcycle.",
           "fadeOut": 0.24
         },
         {
           "id": "deadline-memory",
-          "start": 22.8997,
-          "end": 39.0197,
+          "start": 22.89971,
+          "end": 39.01971,
           "action": "At home on the balcony, Farofa plays with his ball while Luana and Léo laugh.",
           "clip": {
             "src": "clips/deadline-memory.mp4",
@@ -137,16 +144,16 @@
         },
         {
           "id": "deadline-return",
-          "start": 39.0197,
-          "end": 39.8197,
+          "start": 39.01971,
+          "end": 39.81971,
           "action": "Back at the kiosk. The light beneath his bike.",
           "fadeIn": 0.18,
           "fadeOut": 0.18
         },
         {
           "id": "deadline-flash",
-          "start": 39.8197,
-          "end": 49.8197,
+          "start": 39.81971,
+          "end": 49.81971,
           "action": "The bike erupts and throws Léo onto the paving. Flames and smoke rise from the fallen bike.",
           "clip": {
             "src": "clips/deadline-blast.mp4",
@@ -158,8 +165,8 @@
         },
         {
           "id": "deadline-later",
-          "start": 49.8197,
-          "end": 56.4747,
+          "start": 49.81971,
+          "end": 56.37271,
           "action": "On black, the narrator remembers Léo.",
           "black": true,
           "cards": [
@@ -172,22 +179,22 @@
         },
         {
           "id": "deadline-party",
-          "start": 56.4747,
-          "end": 61.9102,
+          "start": 56.37271,
+          "end": 61.80821,
           "action": "At Tomé’s hillside home the DJ plays beneath a crowded balcony. Luana stands with the women at the near left edge of the blue pool. From across the water Tomé calls out when he recognizes the song. Luana answers so quietly only the woman beside her turns. Tomé is already dancing. Luana watches the water.",
           "fadeIn": 0.4
         },
         {
           "id": "deadline-kennel",
-          "start": 61.9102,
-          "end": 64.2602,
+          "start": 61.80821,
+          "end": 64.15821,
           "action": "Farofa waits tethered beside the kennel, ears down.",
           "fadeOut": 0.35
         },
         {
           "id": "deadline-fate",
-          "start": 64.2602,
-          "end": 69.2921,
+          "start": 64.15821,
+          "end": 69.11321,
           "action": "On black, the narrator remembers Luana.",
           "black": true,
           "cards": [
@@ -200,8 +207,8 @@
         },
         {
           "id": "deadline-last",
-          "start": 69.2921,
-          "end": 73.4921,
+          "start": 69.11321,
+          "end": 73.31321,
           "action": "At the pool Luana wears the gold chain. She stays by Tomé, watching the water.",
           "fadeIn": 0.35,
           "fadeOut": 0.9,
@@ -219,8 +226,8 @@
       "id": "ransom",
       "title": "The money changes hands",
       "pictureLocked": true,
-      "duration": 85.38071,
-      "audio": "audio/ransom-40b48696595c7234.ogg",
+      "duration": 87.52875,
+      "audio": "audio/ransom-narrated-99210989960e4c92.ogg",
       "lines": [
         {
           "who": "Léo",
@@ -287,29 +294,30 @@
         },
         {
           "who": "Narrator",
-          "text": "Down on the street, you could still hear the music.",
+          "text": "Léo paid the ransom and got Farofa back. Luana chose to stay with Tomé.",
+          "pt": "O Léo pagou o resgate e trouxe o Farofa de volta. A Luana escolheu ficar com o Tomé.",
           "start": 60.18,
-          "end": 62.91996
+          "end": 65.068
         },
         {
           "who": "Tomé",
           "text": "Lu! You know this one?",
-          "start": 66.04996,
-          "end": 68.12996,
+          "start": 68.198,
+          "end": 70.278,
           "mouth": "0157eefffdc73100000000013958dfd5dd645cfff43100000000"
         },
         {
           "who": "Luana",
           "text": "I know your part, too. You come in late!",
-          "start": 68.62996,
-          "end": 72.06996,
+          "start": 70.778,
+          "end": 74.218,
           "mouth": "1338bbd8b8368eff779f8411ffe7202338778ac75400010002449f907af98f9668ffbf7632112210000000"
         },
         {
           "who": "Narrator",
           "text": "He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill.",
-          "start": 77.06996,
-          "end": 83.18071
+          "start": 79.218,
+          "end": 85.32875
         }
       ],
       "scenes": [
@@ -421,40 +429,41 @@
         {
           "id": "ransom-later",
           "start": 59.78,
-          "end": 63.46996,
+          "end": 65.618,
           "action": "Black. Music carries down the hill.",
           "black": true,
           "cards": [
             {
               "at": 0.2,
-              "text": "Later that night…"
+              "text": "Later that night…",
+              "length": 5.338
             }
           ]
         },
         {
           "id": "ransom-party",
-          "start": 63.46996,
-          "end": 65.86996,
+          "start": 65.618,
+          "end": 68.018,
           "action": "Across the pool at Alto da Coruja, Luana catches Tomé’s eye.",
           "fadeIn": 0.55
         },
         {
           "id": "ransom-party-call",
-          "start": 65.86996,
-          "end": 68.42996,
+          "start": 68.018,
+          "end": 70.578,
           "action": "Tomé calls over the water."
         },
         {
           "id": "ransom-party-reply",
-          "start": 68.42996,
-          "end": 72.96996,
+          "start": 70.578,
+          "end": 75.118,
           "action": "Luana laughs and catches him coming in late.",
           "fadeOut": 0.65
         },
         {
           "id": "ransom-kitchen",
-          "start": 72.96996,
-          "end": 76.06996,
+          "start": 75.118,
+          "end": 78.218,
           "action": "Black. Santa Marta that night.",
           "black": true,
           "cards": [
@@ -466,8 +475,8 @@
         },
         {
           "id": "ransom-home",
-          "start": 76.06996,
-          "end": 85.38071,
+          "start": 78.218,
+          "end": 87.52875,
           "action": "On his Santa Marta balcony Léo crouches beside Farofa. Hold on the two of them.",
           "fadeIn": 0.55,
           "fadeOut": 0.65,
@@ -486,16 +495,20 @@
       "music": {
         "id": "ending-ransom",
         "src": "music/ending-ransom.ogg",
-        "scene": "ransom-kitchen",
+        "scene": "ransom-release",
         "at": 0,
-        "offset": 59.61325
+        "reprise": {
+          "until": "ransom-party",
+          "scene": "ransom-kitchen",
+          "offset": 43.598
+        }
       }
     },
     {
       "id": "rival-kill",
       "title": "The Chair",
-      "duration": 157.504,
-      "audio": "audio/rival-kill-7b54455e61ccf230.ogg",
+      "duration": 163.22898,
+      "audio": "audio/rival-kill-narrated-2fb18af6f0b86cad.ogg",
       "lines": [
         {
           "who": "Seu Aurélio",
@@ -576,80 +589,87 @@
         },
         {
           "who": "Narrator",
-          "text": "Three places set. By morning there was nobody left to clear the table.",
+          "text": "Léo killed Aurélio and Valmir, the men who helped him take the hill. He kept their share.",
+          "pt": "O Léo matou o Aurélio e o Valmir, os caras que ajudaram ele a tomar o morro. Ficou com a parte dos dois.",
           "start": 89.853,
-          "end": 94.349,
-          "mouth": "0168ffac437fcd646c6434da641010000000000000000000000dec99ffffdba96cb8d8bfcbb59aa7aca72026668acca37252dbc8574420000"
+          "end": 95.166
         },
         {
           "who": "Léo",
           "text": "They ate at my table yesterday.",
-          "start": 97.149,
-          "end": 99.283,
+          "start": 97.966,
+          "end": 100.1,
           "mouth": "1448c5224cbc7ef337fc4336f855ef78ec7356dc59445433211000"
         },
         {
           "who": "Nando",
           "text": "Six months, Léo. Now you remember my number?",
-          "start": 100.283,
-          "end": 103.916,
+          "start": 101.1,
+          "end": 104.733,
           "mouth": "017ffffe4822dfa005768bf869ff407866653200000000000006866aba9cacdceddedeabcddccabbcc889500000"
         },
         {
           "who": "Nando",
           "text": "Aurélio and Valmir went up that hill with you. Tell me you didn’t kill them.",
-          "start": 104.916,
-          "end": 109.663,
+          "start": 105.733,
+          "end": 110.48,
           "mouth": "0acedffeefffdbc93afdaabccedccb68cb723f9109f93417cfeb79500045221000000000000001213389acccd99a4208f7a960435c9624432100000"
         },
         {
           "who": "Léo",
           "text": "I did, Nando.",
-          "start": 110.663,
-          "end": 112.017,
+          "start": 111.48,
+          "end": 112.834,
           "mouth": "05fe40bffc8311100000acb97674100000"
         },
         {
           "who": "Nando",
           "text": "Then what are you calling me for?",
-          "start": 113.017,
-          "end": 114.959,
+          "start": 113.834,
+          "end": 115.776,
           "mouth": "01188865334bbbdefe13733dfedeffdde6210398863210000"
         },
         {
           "who": "Narrator",
           "text": "The following summer you could see half of Rio from Léo’s chair. Nobody came up to visit.",
-          "start": 118.259,
-          "end": 123.518,
+          "start": 119.076,
+          "end": 124.335,
           "mouth": "0ba5decfba88655bdcdb960007f99f655ffb85dfcb52c748dfecc987423efecdba86655076ca9855530000000000000007dfff8fafb35bfddd6106c8cf9565220000"
         },
         {
           "who": "Luana",
           "text": "The boat next, Léo. I want the boat.",
-          "start": 125.718,
-          "end": 128.498,
+          "start": 126.535,
+          "end": 129.315,
           "mouth": "046b4afff9479fd73453238aa998652000000000137cc7fe40a530aaa7420021200000"
         },
         {
           "who": "Luana",
           "text": "Léo? Come do this clasp for me.",
-          "start": 131.598,
-          "end": 134.237,
+          "start": 132.415,
+          "end": 135.054,
           "mouth": "0135afeeeffa74200000000003178366fe1d91010316fdc4110000253232221000"
         },
         {
           "who": "Léo",
           "text": "Come on, Farofa. There’s room up here.",
-          "start": 137.537,
-          "end": 140.308,
+          "start": 138.354,
+          "end": 141.125,
           "mouth": "0318bbb9abca862249879994227aa730000000000029977524fffffd3142b964210000"
         },
         {
           "who": "Léo",
           "text": "All right, boy. Stay there.",
-          "start": 143.708,
-          "end": 146.004,
+          "start": 144.525,
+          "end": 146.821,
           "mouth": "00129fffeff73003567874321100000000000026874cfd758652200000"
+        },
+        {
+          "who": "Narrator",
+          "text": "Luana got the boat. Léo kept the money. On his own terrace, he ate alone.",
+          "pt": "A Luana ganhou o barco. O Léo ficou com o dinheiro. No próprio terraço, ele jantava sozinho.",
+          "start": 153.071,
+          "end": 157.979
         }
       ],
       "scenes": [
@@ -746,17 +766,17 @@
           "start": 89.153,
           "action": "The table, the next morning.",
           "black": true,
-          "end": 95.549
+          "end": 96.366
         },
         {
           "id": "rival-takeover",
-          "start": 95.549,
+          "start": 96.366,
           "action": "Two empty chairs and spilled glasses. Léo calls Nando.",
-          "end": 117.559
+          "end": 118.376
         },
         {
           "id": "rival-black-summer",
-          "start": 117.559,
+          "start": 118.376,
           "action": "A year alone on the hill.",
           "cards": [
             {
@@ -766,127 +786,160 @@
             }
           ],
           "black": true,
-          "end": 124.718
+          "end": 125.535
         },
         {
           "id": "rival-mirror",
-          "start": 124.718,
+          "start": 125.535,
           "action": "Two at the long table, far apart, her end covered in opened gifts. Then Luana at the mirror. Farofa lies by the door.",
-          "end": 136.837
+          "end": 137.654
         },
         {
           "id": "rival-chair",
-          "start": 136.837,
+          "start": 137.654,
           "action": "Léo alone at the head of the empty table. Farofa will not come up.",
-          "end": 151.504
+          "end": 152.321
         },
         {
           "id": "rival-black-fate",
-          "start": 151.504,
+          "start": 152.321,
           "action": "Léo and Luana’s fates.",
           "cards": [
             {
-              "at": 0.0,
+              "at": 5.708,
               "text": "LÉO · He kept both crews. He lost his friends."
             },
             {
-              "at": 3.0,
+              "at": 8.708,
               "text": "LUANA · She stayed with whoever held the chair."
             }
           ],
           "black": true,
-          "end": 157.504
+          "end": 163.22898
         }
       ],
       "music": {
         "id": "ending-rival-kill",
         "src": "music/ending-rival-kill.ogg",
-        "scene": "rival-black-table",
-        "at": 0
+        "scene": "rival-black-chair",
+        "at": 0,
+        "reprise": {
+          "until": "rival-betrayal",
+          "scene": "rival-black-table",
+          "offset": 63.5
+        }
       }
     },
     {
       "id": "rival-spare",
       "title": "The Long Table",
-      "duration": 89.766,
-      "audio": "audio/rival-spare-de636f4ac0ead436.ogg",
+      "duration": 126.68935,
+      "audio": "audio/rival-spare-narrated-a85578d3a27e7fca.ogg",
       "lines": [
         {
           "who": "Narrator",
-          "text": "He went up that hill for a dog.",
+          "text": "Léo went up the hill for Farofa. He spared Tomé, sent Luana away, and made a deal with Aurélio to run the hill together.",
+          "pt": "O Léo subiu o morro pelo Farofa. Poupou o Tomé, mandou a Luana embora e fez um acordo com o Aurélio pra mandar no morro junto.",
           "start": 1.2,
-          "end": 2.861,
-          "mouth": "02fbffc67b50097222dca75226aa74aba964210000"
+          "end": 8.366
         },
         {
           "who": "Tomé",
           "text": "Guns down. You heard the boss.",
-          "start": 6.661,
-          "end": 9.331,
+          "start": 12.166,
+          "end": 14.836,
           "mouth": "000005dffca942fffda7422100000000000000016db8aa832322245532234321000"
         },
         {
           "who": "Seu Aurélio",
           "text": "Two hills, one table. Sit, rapaz.",
-          "start": 9.881,
-          "end": 13.44,
+          "start": 15.386,
+          "end": 18.945,
           "mouth": "1dcccdddeccdbaaa886cedc6008ceeece8fba9bb77987540000ffffdbb9930359cbc606bccbccbba9cfcaa200"
+        },
+        {
+          "who": "Narrator",
+          "text": "Six months later, Tomé was still collecting. Now he brought the money to Léo, who gave Aurélio's crew their half.",
+          "pt": "Seis meses depois, o Tomé ainda recolhia o dinheiro. Agora levava pro Léo, que dava a metade pro bonde do Aurélio.",
+          "start": 23.895,
+          "end": 30.58235
         },
         {
           "who": "Tomé",
           "text": "Boss. Leme, Chapéu and the kiosks. It’s all there.",
-          "start": 24.94,
-          "end": 29.595,
+          "start": 37.13235,
+          "end": 41.78735,
           "mouth": "028fd844564300000000000000037dffe68987310003677f3009deffda52014677224475333223323220000000000014146afffb6864323210000"
         },
         {
           "who": "Léo",
           "text": "Half goes to Seu Aurélio’s boys. Then get a drink, Tomé.",
-          "start": 30.145,
-          "end": 33.586,
+          "start": 42.33735,
+          "end": 45.77835,
           "mouth": "018ccb1109ffd2148554fccffc9fd9a842134311134331000000001366342cbab858fc95100365566420000"
         },
         {
           "who": "Tomé",
           "text": "Sim, chefe.",
-          "start": 34.136,
-          "end": 35.534,
+          "start": 46.32835,
+          "end": 47.72635,
           "mouth": "014bcefffb9520000003897873445210000"
+        },
+        {
+          "who": "Narrator",
+          "text": "Léo kept his deal with Aurélio. The people who helped him still had a place at his table.",
+          "pt": "O Léo manteve o acordo com o Aurélio. Quem ajudou ele ainda tinha lugar na mesa.",
+          "start": 51.27635,
+          "end": 56.00735
         },
         {
           "who": "Nando",
           "text": "Irmão! You own a hill and I still ride the bus?",
-          "start": 44.734,
-          "end": 48.731,
+          "start": 61.65735,
+          "end": 65.65435,
           "mouth": "00010ff9db877cdbdefdca7400000000057aab9fecccfda549ffadbb788ada665300cbee99ded65aa44119cefa6244321000"
         },
         {
           "who": "Léo",
           "text": "Sit down, Nando. That chair’s had your name on it all year.",
-          "start": 49.281,
-          "end": 53.902,
+          "start": 66.20435,
+          "end": 70.82535,
           "mouth": "011000e50002344560a63002dfbdffe765565655aaab4000000000004de6025beff74cfd54ac7688985afb8d9105affdf874357775ac94210000"
         },
         {
           "who": "Seu Aurélio",
           "text": "To the roof that doesn’t leak!",
-          "start": 63.302,
-          "end": 64.804,
+          "start": 80.22535,
+          "end": 81.72735,
           "mouth": "3f997a8549b89330bb830f9aefb98358865400"
         },
         {
           "who": "Léo",
           "text": "To the table. May it never get smaller.",
-          "start": 65.354,
-          "end": 68.393,
+          "start": 82.27735,
+          "end": 85.31635,
           "mouth": "039bc2783158fdda44521100000000023577aa70034455ffc3af54fd91344468985322110000"
         },
         {
           "who": "Narrator",
           "text": "A hill can be taken with a gun. It is kept with a table.",
-          "start": 80.293,
-          "end": 83.366,
+          "start": 97.21635,
+          "end": 100.28935,
           "mouth": "19a7affdb935a998258eb54a8965545edba555300000399f9533fb2144e664166fef766431000"
+        },
+        {
+          "who": "Narrator",
+          "text": "On Sundays, Léo took his friends out on the bay. Bruna brought the women from the club.",
+          "pt": "Aos domingos, Léo levava os amigos pra passear pela baía. Bruna trazia as meninas da boate.",
+          "start": 107.33935,
+          "end": 112.26035
+        },
+        {
+          "who": "Narrator",
+          "text": "Léo started dating Bruna, the lead singer at Pluma Dourada. For once, they got to dance to her song together.",
+          "pt": "Léo começou a namorar a Bruna, a cantora principal da Pluma Dourada. Dessa vez, os dois puderam dançar juntos ao som da música dela.",
+          "start": 115.33935,
+          "end": 122.02435
         }
       ],
       "scenes": [
@@ -898,61 +951,61 @@
             {
               "at": 0,
               "text": "ALTO DA CORUJA · THAT NIGHT",
-              "length": 4.461
+              "length": 8.616
             }
           ],
           "black": true,
-          "end": 4.461
+          "end": 9.966
         },
         {
           "id": "rival-spare-yard",
-          "start": 4.461,
+          "start": 9.966,
           "action": "The Corujas lower their guns. Léo takes the big chair and Farofa jumps up beside him.",
-          "end": 17.64
+          "end": 23.145
         },
         {
           "id": "rival-black-months",
-          "start": 17.64,
+          "start": 23.145,
           "action": "Six months of collections.",
           "cards": [
             {
               "at": 0,
               "text": "SIX MONTHS LATER",
-              "length": 4.0
+              "length": 7.68735
             }
           ],
           "black": true,
-          "end": 21.64
+          "end": 33.83235
         },
         {
           "id": "rival-spare-party",
-          "start": 21.64,
+          "start": 33.83235,
           "action": "Léo holds the pool party. Tomé walks up with the week's envelope.",
-          "end": 38.334
+          "end": 50.52635
         },
         {
           "id": "rival-black-summer",
-          "start": 38.334,
+          "start": 50.52635,
           "action": "A year on the hill.",
           "cards": [
             {
               "at": 0,
               "text": "THE FOLLOWING SUMMER",
-              "length": 4.0
+              "length": 5.731
             }
           ],
           "black": true,
-          "end": 42.334
+          "end": 59.25735
         },
         {
           "id": "rival-spare-table",
-          "start": 42.334,
+          "start": 59.25735,
           "action": "Seven at the table. Nando arrives with his bag.",
-          "end": 56.702
+          "end": 73.62535
         },
         {
           "id": "rival-black-years",
-          "start": 56.702,
+          "start": 73.62535,
           "action": "Years at the table.",
           "cards": [
             {
@@ -962,17 +1015,17 @@
             }
           ],
           "black": true,
-          "end": 60.702
+          "end": 77.62535
         },
         {
           "id": "rival-spare-feast",
-          "start": 60.702,
+          "start": 77.62535,
           "action": "Every chair is taken. Farofa sleeps with his head on Léo's knee.",
-          "end": 79.293
+          "end": 96.21635
         },
         {
           "id": "rival-black-fate",
-          "start": 79.293,
+          "start": 96.21635,
           "action": "Léo and Luana’s fates.",
           "cards": [
             {
@@ -985,7 +1038,19 @@
             }
           ],
           "black": true,
-          "end": 89.766
+          "end": 106.68935
+        },
+        {
+          "id": "gang-yacht-party",
+          "action": "Léo's friends and the women from Pluma Dourada dance on the yacht.",
+          "start": 106.68935,
+          "end": 114.68935
+        },
+        {
+          "id": "gang-bruna-date",
+          "action": "Léo and Bruna dance together at sunset.",
+          "start": 114.68935,
+          "end": 126.68935
         }
       ],
       "music": {
@@ -998,8 +1063,8 @@
     {
       "id": "police",
       "title": "Cell and yacht",
-      "duration": 138.1435,
-      "audio": "audio/police-posto6.ogg",
+      "duration": 144.89379,
+      "audio": "audio/police-narrated-cdbac9c1ff1a500a.ogg",
       "lines": [
         {
           "who": "Léo",
@@ -1066,58 +1131,60 @@
         },
         {
           "who": "Narrator",
-          "text": "Ferraz called the raid a success. Léo’s name didn’t make the report.",
-          "start": 93.3643,
-          "end": 98.3334
+          "text": "Ferraz called the raid a success. His report left Léo out. By midnight, Léo and Farofa were locked up at Posto Six.",
+          "pt": "O Ferraz disse que a operação foi um sucesso. O nome do Léo ficou fora do relatório. À meia-noite, Léo e Farofa tavam presos no Posto Seis.",
+          "start": 93.36429,
+          "end": 101.03829
         },
         {
           "who": "Léo",
           "text": "Farofa. Here, boy.",
-          "start": 99.1234,
-          "end": 101.3171
+          "start": 101.8283,
+          "end": 104.022
         },
         {
           "who": "Léo",
           "text": "Easy. It’s just the keys. I heard them too.",
-          "start": 103.0471,
-          "end": 106.6442
+          "start": 105.752,
+          "end": 109.3491
         },
         {
           "who": "Luana",
           "text": "Come on, Captain. Watch my feet.",
-          "start": 114.6241,
-          "end": 117.3441
+          "start": 117.329,
+          "end": 120.049
         },
         {
           "who": "Tomé",
           "text": "Give him a little room!",
-          "start": 117.5841,
-          "end": 119.1149
+          "start": 120.289,
+          "end": 121.8198
         },
         {
           "who": "Ferraz",
           "text": "To Maré Branca. Another Sunday in paradise!",
-          "start": 119.3549,
-          "end": 123.0349
+          "start": 122.0598,
+          "end": 125.7398
         },
         {
           "who": "Narrator",
-          "text": "On the fifth, the envelope came just like always.",
-          "start": 129.5249,
-          "end": 132.5435
+          "text": "Bastos kept Ícaro's folder, and the march was stopped. Tomé kept the hill. On the fifth, he paid Ferraz again.",
+          "pt": "O Bastos ficou com a pasta do Ícaro, e a marcha foi impedida. O Tomé ficou com o morro. No dia cinco, pagou o Ferraz de novo.",
+          "start": 132.22979,
+          "end": 139.29379
         }
       ],
       "scenes": [
         {
           "id": "police-crossing",
           "start": 0.0,
-          "end": 2.4947,
+          "end": 2.49471,
           "action": "Pinho? You've got the wrong man."
         },
         {
           "id": "police-cuffs",
-          "start": 2.4947,
-          "end": 13.1947,
+          "start": 2.49471,
+          "end": 13.19471,
           "action": "Pinho and an officer turn Léo and cuff his hands behind his back.",
           "clip": {
             "src": "clips/police-cuffs.mp4",
@@ -1127,13 +1194,13 @@
         },
         {
           "id": "police-bound",
-          "start": 13.1947,
-          "end": 14.4447,
+          "start": 13.19471,
+          "end": 14.44471,
           "action": "Léo stands beside Pinho, his hands cuffed behind his back."
         },
         {
           "id": "police-payday",
-          "start": 14.4447,
+          "start": 14.44471,
           "end": 16.8505,
           "action": "Your chain, Tomé. You got my money?"
         },
@@ -1157,12 +1224,12 @@
         {
           "id": "police-deal",
           "start": 32.9205,
-          "end": 37.1772,
+          "end": 37.17721,
           "action": "His rivals are gone. He keeps the hill. I get paid every fifth."
         },
         {
           "id": "police-folder",
-          "start": 37.1772,
+          "start": 37.17721,
           "end": 41.8524,
           "action": "I've got Ícaro's folder. The march is finished. Pilot, let's go."
         },
@@ -1203,19 +1270,19 @@
         {
           "id": "police-reply",
           "start": 72.0329,
-          "end": 73.7943,
+          "end": 73.79429,
           "action": "You could've told me, Lu."
         },
         {
           "id": "police-dog",
-          "start": 73.7943,
-          "end": 79.7943,
+          "start": 73.79429,
+          "end": 79.79429,
           "action": "Put them in the same cell. You can stay with your beloved dog."
         },
         {
           "id": "police-away",
-          "start": 79.7943,
-          "end": 90.4943,
+          "start": 79.79429,
+          "end": 90.49429,
           "action": "An officer leads Farofa to the van. Pinho pushes Léo after him.",
           "clip": {
             "src": "clips/police-away.mp4",
@@ -1225,55 +1292,55 @@
         },
         {
           "id": "police-van",
-          "start": 90.4943,
-          "end": 92.9443,
+          "start": 90.49429,
+          "end": 92.94429,
           "action": "Farofa walks to the open van. Pinho brings Léo behind him.",
           "fadeOut": 0.85
         },
         {
           "id": "police-night",
-          "start": 92.9443,
-          "end": 98.8834,
+          "start": 92.94429,
+          "end": 101.58829,
           "action": "On black, the Narrator speaks.",
           "black": true,
           "cards": [
             {
               "at": 0,
               "text": "DOPA POSTO 6 · THAT NIGHT",
-              "length": 5.9391
+              "length": 8.344
             }
           ]
         },
         {
           "id": "police-arrest",
-          "start": 98.8834,
-          "end": 102.8071,
+          "start": 101.58829,
+          "end": 105.512,
           "action": "At DOPA Posto 6 an officer holds the cell gate while his partner waits. Farofa hesitates at the sill. Léo calls to him and the gate slides shut.",
           "fadeIn": 0.65
         },
         {
           "id": "police-cell",
-          "start": 102.8071,
-          "end": 108.1341,
+          "start": 105.512,
+          "end": 110.839,
           "action": "Léo sits against the painted wall of the holding cell. Farofa presses in beside him. Keys pass in the corridor."
         },
         {
           "id": "police-bars",
-          "start": 108.1341,
-          "end": 109.5341,
+          "start": 110.839,
+          "end": 112.239,
           "action": "From the corridor, the crosspiece fills the frame."
         },
         {
           "id": "police-rail",
-          "start": 109.5341,
-          "end": 111.5341,
+          "start": 112.239,
+          "end": 114.239,
           "action": "The steel crossbar cuts to the rail of Maré Branca, with the water beyond.",
           "fadeOut": 0.45
         },
         {
           "id": "police-sunday",
-          "start": 111.5341,
-          "end": 114.3841,
+          "start": 114.239,
+          "end": 117.089,
           "action": "Sunday at the marina.",
           "black": true,
           "cards": [
@@ -1286,16 +1353,16 @@
         },
         {
           "id": "police-yacht",
-          "start": 114.3841,
-          "end": 124.5249,
+          "start": 117.089,
+          "end": 127.22979,
           "action": "On Maré Branca at Marina da Glória the helicopter settles over the stern. Tomé’s crew dance with Luana and Ferraz joins them.",
           "fadeIn": 0.55,
           "fadeOut": 0.7
         },
         {
           "id": "police-leo-fate",
-          "start": 124.5249,
-          "end": 128.8249,
+          "start": 127.22979,
+          "end": 131.52979,
           "action": "Léo stays in custody with Farofa.",
           "black": true,
           "cards": [
@@ -1308,8 +1375,8 @@
         },
         {
           "id": "police-luana-fate",
-          "start": 128.8249,
-          "end": 133.3435,
+          "start": 131.52979,
+          "end": 140.09379,
           "action": "On black, the Narrator speaks.",
           "black": true,
           "cards": [
@@ -1322,8 +1389,8 @@
         },
         {
           "id": "police-last",
-          "start": 133.3435,
-          "end": 138.1435,
+          "start": 140.09379,
+          "end": 144.89379,
           "action": "Luana stays close to Tomé on the aft deck.",
           "fadeIn": 0.5,
           "fadeOut": 0.85
@@ -1332,7 +1399,7 @@
       "music": {
         "id": "ending-police",
         "src": "music/ending-police.ogg",
-        "scene": "police-night",
+        "scene": "police-folder",
         "at": 0
       }
     }

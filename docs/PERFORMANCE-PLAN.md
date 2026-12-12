@@ -47,3 +47,11 @@ RIO_PERF_CPU=4 RIO_PERF_RENDERER=webgl2 node scripts/perf-gang.mjs http://127.0.
 ```
 
 Use `RIO_PERF_HEADED=1` for a visible Chrome window and `RIO_PERF_PRESET=high` to fix the graphics tier. With `RIO_PERF_EXIT=1`, continue through the live bucket and its closing scene, or finish the boat leg and garage handoff in the same tab. The script reports the post-collection JS heap at the end of the sample and after the route exit. The browser CPU throttle applies to the page, so assess the shipping target on the target hardware as well.
+
+## Driving through the crowd · 2026-12-12
+
+Measure the submitted game frames with `make check-frame`. Counting every browser animation callback had included test polling and the position display in the frame rate. The corrected run at the Atlântica forecourt showed a CPU p95 of 19.5–20.9 ms on the review machine.
+
+Each street model keeps its baked idle, walk and jog. The first request for another motion converts it using the model’s rest pose. Later actors with the same skin reuse the finished clip. Vehicle collisions keep the existing reaction, sound, impact and ragdoll. They skip building a separate wound mesh. Film close-ups still use the detailed body effects.
+
+The 1920 × 1080, 2× Chrome WebGPU retest measured 15.4 ms p95 CPU and 16.7 ms p95 frame interval on the crowd drive. It averaged 59 FPS, with a longest interval of 33.4 ms. The separate firefight test still had an isolated 116.7 ms frame.

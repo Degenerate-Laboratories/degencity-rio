@@ -70,23 +70,23 @@ async function parseSkin(id:string,path:string,signal:AbortSignal) {
   if(!["idle","walk","jog"].every(name=>asset.animations.some(clip=>clip.name===name))){
     asset.dispose();throw Error("Incomplete street animation for "+id);
   }
-  const extra=await crowdClips(path,asset.vrm).catch(error=>{console.warn("Crowd clips unavailable",error);return [];});
+  const extra=await crowdClips(path,asset.vrm,id).catch(error=>{console.warn("Crowd clips unavailable",error);return undefined;});
   if(signal.aborted){asset.dispose();signal.throwIfAborted();}
   mitten(asset.vrm);
-  const clips=[...asset.animations,...extra];
-  const seated=(name:import("./seated-clip").SeatedClip)=>{
-    let clip=clips.find(entry=>entry.name===name);
-    if(!clip){clip=seatedClip(asset.vrm,name);clips.push(clip);}
+  const clips=[...asset.animations];
+  const loadClip=(name:string)=>{
+    const clip=extra?.(name)??(isSeatedClip(name)?seatedClip(asset.vrm,name):undefined);
+    if(clip)clips.push(clip);
     return clip;
   };
-  return {...asset,clips,seated,fingers:fists(asset.vrm)};
+  return {...asset,clips,loadClip,fingers:fists(asset.vrm)};
 }
 
 type SkinTemplate=Awaited<ReturnType<typeof parseSkin>>;
 type SkinInstance={
   root:T.Object3D;clips:T.AnimationClip[];dispose():void;bone(name:string):T.Object3D|null;
   vrm?:Pick<VRM,"expressionManager"|"lookAt">;
-  seated?:SkinTemplate["seated"];
+  loadClip?:SkinTemplate["loadClip"];
   fists?:SkinTemplate["fingers"];
 };
 type SharedSkin={job:Promise<SkinTemplate>;abort:AbortController;users:number;expiry?:ReturnType<typeof setTimeout>};
@@ -140,7 +140,7 @@ async function cloneSkin(template:SkinTemplate,release:()=>void):Promise<SkinIns
     lookAt.autoUpdate=eyes.autoUpdate;
   }
   const fingers=template.fingers.map(finger=>({...finger,bone:nodes.get(finger.bone)!}));
-  return {root,bone,clips:template.clips,seated:template.seated,fists:fingers,vrm:{expressionManager,lookAt},
+  return {root,bone,clips:template.clips,loadClip:template.loadClip,fists:fingers,vrm:{expressionManager,lookAt},
     dispose(){
       root.removeFromParent();
       root.traverse(node=>(node as T.SkinnedMesh).skeleton?.dispose());
@@ -210,7 +210,7 @@ async function loadSkin(id: string, signal: AbortSignal, face: boolean, share: b
     if(instance)return instance;
   }
   const asset=await parseSkin(id,path,signal);
-  return {root:asset.vrm.scene,vrm:asset.vrm,clips:asset.clips,dispose:asset.dispose,seated:asset.seated,
+  return {root:asset.vrm.scene,vrm:asset.vrm,clips:asset.clips,dispose:asset.dispose,loadClip:asset.loadClip,
     fists:asset.fingers,bone:name=>asset.vrm.humanoid.getRawBoneNode(name as VRMHumanBoneName)};
 }
 
@@ -284,7 +284,7 @@ function fists(vrm: import("@pixiv/three-vrm").VRM) {
 
 /** `face` asks for the skin whose face moves, where the person has one. */
 export async function loadStreetActor(id: string, signal: AbortSignal, face = false, share = false) {
-  const {root, vrm, clips, dispose, bone, seated, fists: fingers = []} = await loadSkin(id,signal,face,share);
+  const {root, vrm, clips, dispose, bone, loadClip, fists: fingers = []} = await loadSkin(id,signal,face,share);
   const mixer = new T.AnimationMixer(root);
   const meshes:T.Mesh[]=[],owned:(()=>void)[]=[];
   root.updateMatrixWorld(true);
@@ -302,9 +302,7 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
   });
   let shadow=!share;
   function findClip(name:string){
-    let clip=clips.find(c=>c.name===name);
-    if(!clip&&seated&&isSeatedClip(name))clip=seated(name);
-    return clip;
+    return clips.find(c=>c.name===name)??loadClip?.(name);
   }
   let held: T.Object3D | undefined;
   const grip=new T.Vector3(), support=new T.Vector3(), up=new T.Vector3(), side=new T.Vector3(), basis=new T.Matrix4(), inv=new T.Quaternion();
@@ -409,16 +407,28 @@ export async function loadStreetActor(id: string, signal: AbortSignal, face = fa
     /** The clip playing, for checks. */
     get clip() { return gait; },
     /** Evaluate a film frame from its absolute time, including after scrubbing backwards. */
-    poseAt(name: string, seconds: number) {
+    poseAt(name: string, seconds: number, hold=false) {
       const clip = findClip(name) ?? findClip("idle");
       if (!clip) return;
       if (action?.getClip() !== clip) {
-        mixer.stopAllAction();
-        action = mixer.clipAction(clip).reset().play();
+        const previous=action;
+        action = mixer.clipAction(clip).reset();
+        // A cut directly to the final pose must never fade through a standing frame.
+        if(hold && previous && seconds<.14)action.crossFadeFrom(previous,.14,false);
+        else mixer.stopAllAction();
+        action.play();
         gait = clip.name;
       }
-      action.time = ((seconds % clip.duration) + clip.duration) % clip.duration;
-      mixer.update(0);
+      if(hold){
+        // Cross-fade over the first 140 ms of the film clock, then freeze the mixer.
+        const next=Math.min(seconds,clip.duration-.0001);
+        const delta=Math.max(0,Math.min(next,.14)-Math.min(action.time,.14));
+        action.time=next-delta;
+        mixer.update(delta);
+      }else{
+        action.time = ((seconds % clip.duration) + clip.duration) % clip.duration;
+        mixer.update(0);
+      }
     },
     update(dt: number) { mixer.update(dt); },
     dispose() {

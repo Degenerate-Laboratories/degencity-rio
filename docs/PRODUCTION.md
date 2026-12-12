@@ -1,6 +1,6 @@
 # Production and submission plan
 
-The playable campaign follows Léo from the prologue to three leads in Rio. The motorcycle, route objectives, Coruja compound and four endings use the saved single-player city. Act I remains available for authoring on the dev server. [Campaign handoff](CAMPAIGN-GAMEPLAN.md) · [Current game sheet](../GAMESHEET.md)
+The playable campaign follows Léo from the prologue to three leads in Rio. The motorcycle, route objectives, Coruja compound and five endings use the saved single-player city. Two choices have separate films for each crew, for seven films total. Act I remains available for authoring on the dev server. [Campaign handoff](CAMPAIGN-GAMEPLAN.md) · [Current game sheet](../GAMESHEET.md)
 
 The gym schedule below records the driving and combat milestones.
 
@@ -30,6 +30,12 @@ The [low-end performance plan](PERFORMANCE-PLAN.md) tracks the Windows baseline,
 The campaign targets a physical MacBook Neo on AC power. Use the public Play path with default graphics settings for the baseline. Record cold launch, the Santa Marta prologue, the dawn motorcycle ride, the police convoy and piloted helicopter flight through **M → Cheats → Board a helicopter here**. For the gameplay windows capture the actual renderer and drawing-buffer dimensions, frame p50/p95/p99 and long-frame counts. Record the AC state on the device. The campaign reports platform and renderer families, so a macOS report alone gives no hardware-specific result. The Neo run is pending. [Hosted reporting](HACKATHON-HOSTING.md#campaign-performance-reports)
 
 ## Local performance recording
+
+For the first-play check, pet Farofa at the balcony, interrupt the apartment call, resume cleanup and meet Luana. Drive along a wall and steer away, then check the side entrance at the raid. Friendly markers should leave faces visible at close range. A hit should show the health change immediately, including with reduced motion. The phone and the HUD should agree on the current objective.
+
+`make check-frame` uses the development probe once per game frame. Other callbacks in the same browser refresh, including the test harness, must not count as extra frames. Check both the interval between frames and the CPU time of the game loop.
+
+The first visit offers the graphics choice while the main bundle downloads. When the player starts a fresh campaign, the game can prepare Léo and Luana during shader compilation. It loads the apartment dialogue first and requests the city jobs and other story recordings on leaving home. The frame check reads the dev renderer callback once per submitted frame. The coordinate display and the browser automation also schedule callbacks, so counting all animation callbacks inflated the previous FPS result.
 
 Open **Settings → Performance** or press **F3** to show the overlay. Its frame times cover the last five seconds of game renders. The graph marks 33 ms. The CPU readings measure update/AI and render submission time on the main thread. Shooters are live people currently aiming or firing.
 

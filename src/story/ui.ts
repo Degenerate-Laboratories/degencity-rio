@@ -1,5 +1,3 @@
-import {entryGallerySave,playGallery} from "../client/story-gallery";
-import type {GallerySave} from "../campaign/story-stages";
 // The story's screen layer: captions, the objective, mission titles, choices, cards and the fade to black. Plain
 // DOM on <body>, outside the game's #hud, so it still shows while the HUD is hidden for a watched scene.
 import "./story.css";
@@ -8,7 +6,7 @@ import {onLocaleChange,gameLocale} from "../client/locale";
 import {subtitleChannel,subtitleText} from "../client/subtitles";
 import {localizeMarkup,setUiText,uiText} from "../client/ui-text";
 
-export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): StoryUi {
+export function createStoryUi(): StoryUi {
   const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name = "", text = "", localize = true) => {
     const el = document.createElement(tag);
     el.className = name;
@@ -18,11 +16,10 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
   };
   const layer = add(document.body, "div", "story-ui");
   const black = add(layer, "div", "story-black"), film = add(layer, "div", "story-film"), card = add(layer, "div", "story-card");
-  const loading=document.createElement("div");
-  loading.className="story-loading story-gallery";loading.hidden=true;black.after(loading);
-  const retry=add(layer,"button","story-retry","Retry");
-  retry.hidden=true;
-  let stopLoading:(()=>void)|undefined;
+  const loading = add(layer, "div", "story-loading"), status = add(loading, "span"), retry = add(loading, "button", "story-retry", "Retry");
+  loading.hidden = retry.hidden = true;
+  status.setAttribute("role", "status");
+  let revealStatus = 0, waiting = "";
   // Films sit beside the page, wherever the build is served from.
   let activeVideo: HTMLVideoElement | undefined;
   let stopFilm: (() => void) | undefined;
@@ -74,20 +71,25 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
   }
 
   return {
-    loading(on,immediate=false){
-      stopLoading?.();stopLoading=undefined;loading.hidden=true;
-      if(on){
-        const reveal=()=>{
-          loading.hidden=false;stopLoading=playGallery(loading,gallerySave());
-        };
-        if(immediate)reveal();
-        else{
-          const timer=window.setTimeout(reveal,1000);
-          stopLoading=()=>clearTimeout(timer);
-        }
+    loading(message = "", again) {
+      // The same black covers scenery and cast. Keep short waits silent, including
+      // a change of phase, and show failures as soon as Retry can do something.
+      if (message === waiting && !again) return;
+      waiting = message;
+      loading.hidden = !message;
+      retry.hidden = !again;
+      retry.onclick = again ?? null;
+      if (!message || again || status.textContent) {
+        clearTimeout(revealStatus);
+        revealStatus = 0;
+        setUiText(status, message);
+      } else if (!revealStatus) {
+        revealStatus = window.setTimeout(() => {
+          revealStatus = 0;
+          setUiText(status, waiting);
+        }, 650);
       }
     },
-    retryCast(again){retry.hidden=!again;retry.onclick=again??null;},
     caption(...line) { cue = line; renderCaption(); },
     clearCaption() { cue = undefined; renderCaption(); },
     objective(text) {
@@ -99,13 +101,16 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
       const line = add(title, "span", "", text);
       line.addEventListener("animationend", () => line.remove());
     },
-    black(on, seconds = 0.5) {
+    black(on, seconds = .3) {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) seconds = 0;
       endFade();
+      const opacity = on ? "1" : "0";
+      // A title card or a skipped opening may have already finished this fade.
+      if ((black.style.opacity || "0") === opacity) return Promise.resolve();
       // Reading the layout first makes a fade asked for as soon as the layer is built still run.
       void black.offsetWidth;
       black.style.transition = `opacity ${seconds}s linear`;
-      black.style.opacity = on ? "1" : "0";
+      black.style.opacity = opacity;
       // The browser starts a transition a frame or two late, so the timer ends it: the screen is at its final
       // value when this resolves. A new fade ends the one before it the same way.
       return new Promise(done => {
@@ -184,6 +189,6 @@ export function createStoryUi(gallerySave:()=>GallerySave=entryGallerySave): Sto
     muteFilm(muted) { if (activeVideo && activeVideo.muted !== muted) activeVideo.muted = muted; },
     hint(text = "") { setUiText(hint,text); },
     choose(prompt) { return ask(prompt, true); },
-    dispose() { stopLocalizing();stopLoading?.();stopFilm?.();layer.remove(); },
+    dispose() { stopLocalizing();clearTimeout(revealStatus);stopFilm?.();layer.remove(); },
   };
 }

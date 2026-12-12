@@ -2,7 +2,6 @@ import {localizeMarkup,setUiText} from "./ui-text";
 import {onLocaleChange} from "./locale";
 import type * as T from "three/webgpu";
 import {defaultMusicVolume} from "./music";
-import {castDetail} from "./cast-person";
 import {advancedWater,copaLab,quality,rendererChoice,setAdvancedWater,setQuality,setRendererChoice,type Preset,type RendererChoice} from "./settings";
 
 // In-game graphics panel: live quality knobs for experimenting, kept in this browser. It stays open over the running
@@ -40,8 +39,11 @@ function savePreset(preset:Preset){
   setQuality(preset);
   try{if(!copaLab)localStorage.setItem(KEY,JSON.stringify(settings));}catch{/* Live settings still work. */}
 }
-/** First start: nothing loads until a preset is picked, because Low changes how the renderer is built. */
-export function chooseGraphics():Promise<void>{
+// The title starts this while the main module downloads. The renderer waits on
+// the same choice, even when the player is still reading the recommendations.
+let pendingChoice:Promise<void>|undefined;
+export function chooseGraphics(){return pendingChoice??=firstPreset();}
+function firstPreset():Promise<void>{
   // ponytail: automated checks (webdriver) skip the dialog and keep the hardware recommendation.
   if(copaLab||quality||navigator.webdriver)return Promise.resolve();
   const dialog=document.createElement("dialog");
@@ -54,7 +56,9 @@ export function chooseGraphics():Promise<void>{
     dialog.onclick=e=>{
       const preset=(e.target as HTMLElement).closest("button")?.value as Preset|undefined;
       if(!preset)return;
-      savePreset(preset);dialog.remove();
+      savePreset(preset);
+      for(const select of document.querySelectorAll<HTMLSelectElement>("[data-graphics-preset]"))select.value=preset;
+      dialog.remove();
       if(preset==="low"&&advancedWater){setAdvancedWater(false);return;}
       done();
     };
@@ -87,7 +91,8 @@ export function setupGraphicsPresets(){
 }
 
 
-export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,post:Post|undefined,resize:()=>void,openCheats:()=>void,setMusicVolume:(value:number)=>void,setForestReach:(value:number)=>void,setPerformance:(on:boolean)=>void){
+// Keep the title independent of the city and character modules.
+export function createGraphicsPanel(renderer:T.WebGPURenderer,scene:T.Scene,castDetail:typeof import("./cast-person").castDetail,post:Post|undefined,resize:()=>void,openCheats:()=>void,setMusicVolume:(value:number)=>void,setForestReach:(value:number)=>void,setPerformance:(on:boolean)=>void){
   const s=load(),panel=document.createElement("div"),fps=document.createElement("p");
   panel.id="graphics";panel.hidden=true;panel.setAttribute("role","region");panel.setAttribute("aria-label","Settings");
   const native=Math.max(1,devicePixelRatio);

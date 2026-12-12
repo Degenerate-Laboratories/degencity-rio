@@ -295,7 +295,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     const mission=h.missions();
     if(!mission)return;
     const objective=mission.objective(),waypoint=at();
-    buildRota(scroll,{state:state(),cash:h.cash(),from:h.player(),objective,waypoint,
+    buildRota(scroll,{state:state(),cash:h.cash(),from:h.player(),objective,waypoint,deadlineActive:mission.deadlineActive,
       clues:mission.evidenceLeads(),endings:h.endings(),actions:mission.phoneActions(),canChoose:!!mission.leadChoices().length,
       navigate,clear:()=>clear(),openMap:()=>launch(h.openMap),choose:()=>thread("Nando"),track(id){mission.trackEvidence(id);draw();},
       draw(map){
@@ -397,7 +397,7 @@ export function createPhone(root:HTMLElement,h:Hooks){
     if(page==="thread"){updateTranscript();return;}
     const mission=h.missions(),s=state(),objective=page==="rota"?mission?.objective():undefined;
     const key=JSON.stringify([page,who,[...seen],book().order,incoming(),
-      page==="rota"?[h.cash(),objective?.at.x,objective?.at.z,objective?.label,s.track,s.clues,s.steps.trackedClue,s.decisions]:null,at()]);
+      page==="rota"?[h.cash(),mission?.deadlineActive,objective?.at.x,objective?.at.z,objective?.label,s.track,s.clues,s.steps.trackedClue,s.decisions]:null,at()]);
     if(lastDraw!==key){lastDraw=key;draw();}
     if(page==="rota")refreshRota(view,s.minutes,h.player(),objective?.at);
   }

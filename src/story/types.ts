@@ -163,7 +163,7 @@ export interface SceneStage {
   /** How single lines are played, keyed by line id ("0.07.01"). */
   lines?: Record<string, LineStage>;
   /** Runs once as the scene opens, behind black: set the place as this scene needs it. */
-  enter?: (world: StoryWorld, freshOpening: boolean) => void;
+  enter?: (world: StoryWorld, freshOpening: boolean, flags: SceneContext["flags"]) => void;
   /** Also hold the opening for prepared actors who enter during the scene. */
   waitForPreparedCast?: boolean;
   /** Runs once, when the scene ends and the next one opens: strike anything the scene built, such as a staged race. */
@@ -174,8 +174,8 @@ export interface SceneStage {
 
 /** The story's own screen layer: captions, objective, cards. It sits outside the game HUD so the HUD can hide. */
 export interface StoryUi {
-  loading(on:boolean,immediate?:boolean):void;
-  retryCast(retry?:()=>void):void;
+  /** Hold the black across loading phases, with a delayed status or an immediate retry. */
+  loading(message?: string, retry?: () => void): void;
   /** Show a line. `channel` styles a phone, radio, tape or off-screen voice. */
   caption(speaker: string, text: string, channel?: LineRow["channel"], note?: string): void;
   clearCaption(): void;

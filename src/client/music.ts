@@ -2,7 +2,7 @@ import {cityOutput, unlockAudio} from "./audio-context";
 
 // Loop masters are cut to the loop boundaries before encoding. Native media looping
 // then uses the entire file without timer-driven seeks or a decoded minute of PCM.
-interface Track {id:string; file:string; loopPoints:[number,number]|null}
+interface Track {id:string; title:string; file:string; loopPoints:[number,number]|null}
 interface Deck {audio:HTMLAudioElement; source:MediaElementAudioSourceNode; gain:GainNode}
 const fadeSeconds=.8;
 export const defaultMusicVolume=45;
@@ -35,6 +35,12 @@ export function createMusicBus(){
     output.gain.setTargetAtTime(gain,output.context.currentTime,gain < lastGain ? .025 : .18);
     lastGain=gain;
   }
+  function catalogue(){
+    return tracks??=fetch(new URL("tracks.json",base)).then(async response=>{
+      if(!response.ok)throw Error("Music manifest "+response.status);
+      return await response.json() as Track[];
+    }).catch(error=>{tracks=undefined;throw error;});
+  }
   function select(id?:string){
     if(id===wanted && (!retryAt||performance.now()<retryAt))return;
     wanted=id;retryAt=0;
@@ -42,11 +48,7 @@ export function createMusicBus(){
     release(incoming);incoming=undefined;
     if(!id){fadeOut();return;}
     async function start(){
-      tracks??=fetch(new URL("tracks.json",base)).then(async response=>{
-        if(!response.ok)throw Error("Music manifest "+response.status);
-        return await response.json() as Track[];
-      }).catch(error=>{tracks=undefined;throw error;});
-      const track=(await tracks).find(track=>track.id===id);
+      const track=(await catalogue()).find(track=>track.id===id);
       if(ticket!==revision)return;
       if(!track){fadeOut();return;}
       const ctx=unlockAudio();
@@ -75,6 +77,7 @@ export function createMusicBus(){
     });
   }
   return {select,
+    async title(id:string){return (await catalogue()).find(track=>track.id===id)?.title;},
     setVolume(value:number){volume=Number.isFinite(value)?Math.max(0,Math.min(100,value)):defaultMusicVolume;mix();},
     mute(active:boolean){muted=active;mix();},
     duck(active:boolean){ducked=active;mix();},

@@ -5,7 +5,8 @@
 import * as T from "three/webgpu";
 import {CastPerson,sitLift} from "../client/cast-person";
 import {VenueKit,random,type VenueBatches} from "../world/venue-kit";
-import {black,brick,chair,lift,mortar,solid,table,type GangSet} from "./gang-compound";
+import {black,brick,chair,lift,mortar,roofTank,solid,table,white,type GangSet} from "./gang-compound";
+import {terrace} from "./tabajaras-surfaces";
 import {frameMark,gangCompound,jurandirFrame,lookoutFrame,partyFrame,rehearsalFrame,stashFrame,wingApproaches,type Frame} from "./gang-places";
 import type {CampaignContext} from "./types";
 
@@ -80,12 +81,13 @@ export function buildParty(c:CampaignContext,batches:VenueBatches):GangSet{
   houseUnder(k,w,d,base-68,9052,["s","w"]);
   k.floor(0,0,w,d,0);
   approach(k,c,partyFrame,base,"party");
+  terrace(k,w,d,0,false);
   // A low parapet on three sides; the north side is the way on from the beco.
   for(const [x,z,lw,ld] of [[-hw,0,.2,d],[0,hd,w,.2],[hw,0,.2,d]] as const){k.wall(0xb7ad9f,x,.45,z,lw,.9,ld);solid(c,partyFrame,base,colliders,x,.45,z,lw,.9,ld);}
   for(const x of [-hw+.6,hw-.6])k.box(0xb7ad9f,x,.45,-hd,1.2,.9,.2);
   // Rebar stubs and a water tank where the next storey will go one day.
   for(let i=0;i<6;i++)k.beam(0x7a4a30,[-hw+1+i*.4,0,-hd+.5],[-hw+1+i*.4,1.1,-hd+.5],.012);
-  k.part("column","paint",0x2a62b8,-hw+1.6,.55,hd-1.4,1.1,1.1,1.1);
+  roofTank(k,-hw+1.6,0,hd-1.4,1.14);
   const dressing=k.addLayer(),lastCabinet=k.addLayer(),speakerColliders:(()=>void)[]=[];
   dressing.add(lastCabinet);
   k.layer=dressing;
@@ -116,6 +118,8 @@ export function buildParty(c:CampaignContext,batches:VenueBatches):GangSet{
   k.layer=undefined;
   // A few plastic chairs and a cool box where the crew sits out the last light.
   chair(k,-3.8,0,1.6,.8);chair(k,-2.6,0,2.6,-.3,0x2f6fb0);k.box(0xd8322a,-3.2,.22,2,.6,.44,.4,"paint");
+  k.box(white,-3.2,.44,2,.63,.08,.43,"paint");
+  k.box(0x274d64,-3.2,.38,2,.616,.054,.402,"paint");
   const set=k.finish({x:partyFrame.x,y:base,z:partyFrame.z,yaw:partyFrame.yaw});
   const clearSpeakers=()=>{for(const off of speakerColliders.splice(0))off();};
   dressing.visible=false;

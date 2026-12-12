@@ -20,7 +20,7 @@ async function start(name) {
     if(!localStorage.getItem("rio-save"))localStorage.setItem("rio-save",JSON.stringify({campaign:{opening:"bike",flags:{nandoRang:true}}}));
   });
   await load(page);
-  await page.waitForFunction(()=>__controller.state.canEnter);
+  await page.waitForFunction(()=>__controller.state.canEnter&&document.querySelector("#shot-loading").hidden);
   await page.keyboard.press("e");
   await page.getByRole("button",{name}).click();
   await page.waitForFunction(()=>__controller.state.mode==="drive"&&__campaign.ctx.state.opening==="crash");

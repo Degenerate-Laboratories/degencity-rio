@@ -22,7 +22,7 @@ interface Hit {local:T.Vector3;dir:T.Vector3;amount:number;blade:boolean}
  * `zone` and `strike` (the player's jab, cross, hookL, hookR or upper) pick how it is taken;
  * `blocked` comes back true when the one hit covered up in time.
  */
-export interface Blow {quiet?:boolean;blunt?:boolean;zone?:"head"|"body";strike?:string;blocked?:boolean}
+export interface Blow {quiet?:boolean;blunt?:boolean;vehicle?:boolean;zone?:"head"|"body";strike?:string;blocked?:boolean}
 /** Crowd reaction clips' lengths in seconds (bake-crowd-clips). */
 const reactions:Record<string,number>={headL:1.23,headR:1.17,headS:1.23,headBig:1.53,gut:1.2,gutBig:1.4,body:1.6,kidney:1.13,liver:2.8,blockHigh:.95,blockBody:.85};
 const v=new T.Vector3(), point=new T.Vector3(), along=new T.Vector3();
@@ -35,6 +35,7 @@ interface Piece {frame:T.Object3D;bone:T.Object3D;body:RAPIER.RigidBody;borrowed
 
 export class CityInjury {
   body?:DestructibleBody;
+  cinematic=false;
   readonly pending:Hit[]=[];
   private pieces=new Map<string,Piece>();
   private damage=new Float32Array(injuryRoles.length);
@@ -51,6 +52,30 @@ export class CityInjury {
     }
     return index;
   }
+  /** Locate the three costume marks in the actor's moving frame, including
+   * when a preview starts on the floor. Keep the authored fall in charge. */
+  private filmFrame(body:DestructibleBody,film:NonNullable<CastPerson["filmImpacts"]>){
+    this.cinematic=true;
+    const {time,cues}=film;
+    if(body.wounds && time<cues[body.wounds-1]){
+      this.fx.streams.release(body);body.reset();
+    }
+    if(body.wounds>=cues.length||time<cues[body.wounds])return;
+    const rig=this.person.actor!;
+    // A direct preview can start on a posed rig before the first render.
+    rig.root.updateMatrixWorld(true);
+    const joint=(name:string)=>rig.bone(name)!.getWorldPosition(new T.Vector3());
+    const base=joint("hips"),top=joint("neck");
+    const across=joint("leftUpperArm").sub(joint("rightUpperArm")).normalize();
+    const front=across.clone().cross(top.clone().sub(base)).normalize();
+    const dir=front.clone().negate();
+    while(body.wounds<cues.length&&time>=cues[body.wounds]){
+      const i=body.wounds,live=time-cues[i]<.25;
+      const at=base.clone().lerp(top,[.72,.69,.33][i]).addScaledVector(across,[-.107,.115,.012][i]);
+      body.impact(1,at,dir,32,false,false,live);
+      if(live)this.fx.impact(at.addScaledVector(front,.16),front,false,true);
+    }
+  }
   update(dt:number) {
     const actor=this.person.actor;
     if(!actor || !this.person.visible)return;
@@ -59,6 +84,7 @@ export class CityInjury {
       this.body=new DestructibleBody({root:actor.root,id:"street-"+actor.id,street:true,organs:this.organs,targetBone:actor.bone,
         sourceBone:role=>this.pieces.get(role)?.frame ?? actor.bone(role)});
     }
+    if(this.person.filmImpacts)this.filmFrame(this.body,this.person.filmImpacts);
     for(const h of this.pending.splice(0)){
       const world=h.local.clone().applyMatrix4(this.person.worldMatrix),dir=h.dir.clone().transformDirection(this.person.worldMatrix);
       const i=this.link(world),role=injuryRoles[i],bone=actor.bone(role)!;
@@ -177,8 +203,8 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     // Knocked out by a fist it drops with the clip first, then lies as a body; any other death throws it down at once.
     if(!person.health && blow.blunt && (falling.has(person) || alive && !person.ragdoll && person.ped && street.floor(person.ped)))falling.set(person,falling.get(person)??clock+1.1);
     else if(!person.health && (!person.ragdoll || person.ped?.state==="down"))knock(person,{x:dir.x*3,y:1.2,z:dir.z*3});
-    // A bruise needs no wound rig: a fatal blow has its ragdoll rig from knock() above.
-    if(blow.blunt){fx.impact(at,{x:-dir.x,y:-dir.y,z:-dir.z},blade,alive && !person.health);return alive && !person.health;}
+    // Collisions already have a ragdoll. Keep their impact without building a penetrating wound rig.
+    if(blow.blunt||blow.vehicle){fx.impact(at,{x:-dir.x,y:-dir.y,z:-dir.z},blade,alive && !person.health);return alive && !person.health;}
     person.forced=true;
     person.injury??=new CityInjury(person,scene,drive,organs.scene,fx);
     const inverse=person.worldMatrix.clone().invert();
@@ -297,7 +323,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
           if(along>car.length*.5+.2 || along< -car.length*.5-reach)continue;
           const v={x:car.vx*.8,y:1.3+Math.min(3,car.speed*.09),z:car.vz*.8};
           if(hitRaidBody(p,v.x,v.z,220,"vehicle")!==undefined)continue;
-          knock(p,v);hit(p,p.position.clone().add(new T.Vector3(0,.9,0)),new T.Vector3().copy(v).normalize(),Math.min(220,40+car.speed*4));p.health=0;
+          knock(p,v);hit(p,p.position.clone().add(new T.Vector3(0,.9,0)),new T.Vector3().copy(v).normalize(),Math.min(220,40+car.speed*4),false,{vehicle:true});p.health=0;
         }
       }
       // Ground under every live ragdoll. The sim only holds mesh for streets, so each body gets a slab of its own,
@@ -309,7 +335,11 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
         drive.underlay(t.x,t.z,t.y+1.5,(x,z,from)=>ground(x,z,from??t.y+1.5)+.03,true,slabs[live++]); // underlay lays it 3 cm low, for wheels
       }
       for(;live<slabs.length;live++)slabs[live].setTranslation({x:0,y:-1000,z:0},false);
-      for(const p of people)if(p.injury)p.injury.update(dt);
+      for(const p of people){
+        if(p.filmImpacts&&p.visible&&p.actor)p.injury??=new CityInjury(p,scene,drive,organs.scene,fx);
+        else if(!p.filmImpacts&&p.injury?.cinematic){p.injury.dispose();p.injury=undefined;}
+        p.injury?.update(dt);
+      }
       fx.update(dt,p=>ground(p.x,p.z,p.y+.4));
     },
     clear(){

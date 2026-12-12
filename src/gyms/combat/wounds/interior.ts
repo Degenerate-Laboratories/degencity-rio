@@ -25,7 +25,7 @@ export interface InteriorSegment {
 const bakes: Record<string, Bake> = { davi: daviBake, lia: liaBake };
 const distance2 = (p: Float32Array, a: number, b: number) =>
   (p[3 * a] - p[3 * b]) ** 2 + (p[3 * a + 1] - p[3 * b + 1]) ** 2 + (p[3 * a + 2] - p[3 * b + 2]) ** 2;
-const loaded = new Map<string, { segments: InteriorSegment[]; skinned: boolean }>();
+const loaded = new Map<string, { segments: InteriorSegment[] }>();
 
 /** Decode a cast's bake into one geometry per segment (buckets merged: the lining's winding is flipped so one
  * front-side draw covers all of it). Called once per cast from loadCostume. */
@@ -84,7 +84,7 @@ export async function loadInterior(id: string) {
     geometry.computeBoundingSphere();
     segments.push({ key, link: -1, center: new THREE.Vector3().fromArray(seg.center), radius: seg.radius, geometry });
   }
-  loaded.set(id, { segments, skinned: false });
+  loaded.set(id, { segments });
 }
 
 /** Register the workshop segments in this street skin's bind space. The baked art and its UVs are shared. */
@@ -95,6 +95,8 @@ export function fitStreetInterior(id:string, transforms:ReadonlyMap<string,THREE
   const segments=loaded.get("davi")!.segments.map(source=>{
     const matrix=transforms.get(source.key)!;
     const geometry=source.geometry.clone();
+    // A workshop shell may already have been skinned. A street actor has a different skeleton.
+    geometry.deleteAttribute("skinIndex").deleteAttribute("skinWeight");
     geometry.applyMatrix4(matrix);
     geometry.setAttribute("dqBind",geometry.getAttribute("position"));
     geometry.computeBoundingSphere();
@@ -103,7 +105,7 @@ export function fitStreetInterior(id:string, transforms:ReadonlyMap<string,THREE
     for(let i=0;i<span.count;i++)span.setX(i,span.getX(i)*matrix.getMaxScaleOnAxis());
     return {...source,geometry,radius,center};
   });
-  loaded.set(id,{segments,skinned:false});
+  loaded.set(id,{segments});
 }
 
 export function releaseStreetInterior(id:string) {
@@ -170,7 +172,6 @@ function skinGrid(bind: Float32Array, list: ArrayLike<number>) {
 function skinWeights(id: string, shell: THREE.SkinnedMesh, members: Uint32Array[], links: readonly string[], follow: readonly number[]) {
   const record = loaded.get(id);
   if (!record) throw Error(`Interior for ${id} was not loaded`);
-  if (record.skinned) return record.segments;
   // The court has no foot links: a bake that carries feet drops them here.
   record.segments = record.segments.filter(segment => (segment.link = links.indexOf(segment.key)) >= 0);
   // Every attribute of a costume shell is a plain Float32 (skinIndex Uint16) array after loadCostume's unpack().
@@ -178,7 +179,8 @@ function skinWeights(id: string, shell: THREE.SkinnedMesh, members: Uint32Array[
   const skinIndex = shell.geometry.getAttribute("skinIndex").array, skinWeight = shell.geometry.getAttribute("skinWeight").array;
   const limbs = links.map((_, link) => link > 2);
   const blend = new Float64Array(shell.skeleton.bones.length), touched: number[] = [];
-  for (const segment of record.segments) {
+  const prepare = (segment: InteriorSegment) => {
+    if (segment.geometry.hasAttribute("skinWeight")) return;
     const position = segment.geometry.getAttribute("position").array as Float32Array, count = position.length / 3;
     segment.geometry.setAttribute("dqLink", new THREE.BufferAttribute(new Float32Array(count).fill(segment.link), 1));
     const limb = limbs[segment.link], mask = follow[segment.link];
@@ -211,9 +213,8 @@ function skinWeights(id: string, shell: THREE.SkinnedMesh, members: Uint32Array[
     }
     segment.geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(index, 4));
     segment.geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weight, 4));
-  }
-  record.skinned = true;
-  return record.segments;
+  };
+  return { segments: record.segments, prepare };
 }
 
 /** One opponent's interior: a SkinnedMesh per segment on its costume skeleton, hidden until a deep wound opens it.
@@ -224,11 +225,21 @@ export function mountInterior(id: string, shell: THREE.SkinnedMesh, members: Uin
   const group = new THREE.Group();
   group.name = "Wound interior";
   const identity = new THREE.Matrix4();
-  const parts = skinWeights(id, shell, members, links, follow).map(segment => {
+  const skin = skinWeights(id, shell, members, links, follow);
+  const parts = skin.segments.map(segment => {
     // The opponent owns its skin weights (cutInterior rewrites them after a sever); every other buffer is shared.
     const geometry = new THREE.BufferGeometry();
     for (const [name, attribute] of Object.entries(segment.geometry.attributes))
-      geometry.setAttribute(name, name.startsWith("skin") ? attribute.clone() : attribute);
+      if (!name.startsWith("skin")) geometry.setAttribute(name, attribute);
+    // Street collisions usually expose only one or two parts. Fit each just before its first
+    // visible frame, using the original bind arrays captured before any cuts. Keep gym warm-up eager.
+    const prepare = () => {
+      if (geometry.hasAttribute("skinWeight")) return;
+      skin.prepare(segment);
+      geometry.setAttribute("dqLink", segment.geometry.getAttribute("dqLink"));
+      for (const name of ["skinIndex", "skinWeight"]) geometry.setAttribute(name, segment.geometry.getAttribute(name).clone());
+    };
+    if (!fittedUsers.has(id)) prepare();
     geometry.setIndex(segment.geometry.index);
     geometry.boundingSphere = segment.geometry.boundingSphere;
     const mesh = new THREE.SkinnedMesh(geometry, material);
@@ -243,7 +254,7 @@ export function mountInterior(id: string, shell: THREE.SkinnedMesh, members: Uin
     mesh.renderOrder = 1;
     mesh.visible = false;
     group.add(mesh);
-    return { ...segment, source: segment.geometry, geometry, mesh, cut: false };
+    return { ...segment, source: segment.geometry, geometry, mesh, cut: false, prepare };
   });
   return { group, parts };
 }
@@ -255,6 +266,7 @@ export type InteriorPart = ReturnType<typeof mountInterior>["parts"][number];
  * with the piece, `boneLink` the link of every skeleton bone; a vertex left with no weight follows its link's bone. */
 export function cutInterior(parts: InteriorPart[], loose: number, boneLink: ArrayLike<number>, linkBone: readonly number[]) {
   for (const part of parts) {
+    part.prepare();
     const side = loose >> part.link & 1;
     const index = part.geometry.getAttribute("skinIndex") as THREE.BufferAttribute, weight = part.geometry.getAttribute("skinWeight") as THREE.BufferAttribute;
     const ids = index.array, w = weight.array;

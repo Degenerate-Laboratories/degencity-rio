@@ -3,7 +3,7 @@ import {framedPhoto,photoMount} from "./pool-photo";
 import {buildCourtyard} from "./coruja-courtyard";
 import * as T from "three/webgpu";
 import { VenueKit } from "../world/venue-kit";
-import {corujaSite,eastStair,gateBell,parcelHeight,poolLanding,officeLanding,annexLanding,kennelLanding} from "../world/coruja-site";
+import {corujaSite,eastStair,eastWicket,gateBell,parcelHeight,poolLanding,officeLanding,annexLanding,kennelLanding} from "../world/coruja-site";
 import { region } from "../world/regional";
 import type { Place } from "./types";
 
@@ -13,8 +13,10 @@ export function mark(x:number,z:number,name:string):Place {
 }
 // Set the threshold from the same road surface on which Léo arrives.
 const deckY=region.corujaGrade+.19;
+const eastWidth=eastWicket.southZ-eastWicket.northZ;
+const eastHingeX=eastWicket.x+.27;
 export const compoundGate={x:gateBell[0],z:gateBell[1],name:"Rua Mário de Carvalho · Alto da Coruja gate"};
-export const eastGate=mark(38,6,"Beco da Coruja · east gate");
+export const eastGate=mark(eastWicket.x+eastWidth/2,eastStair.landingZ,"Beco da Coruja · east gate");
 export const terrace=mark(-1,-14,"Alto da Coruja · terrace");
 export const kennel=mark(22.5,10,"Farofa’s kennel");
 export const annex=mark(14,-9.5,"Luana’s annex");
@@ -120,7 +122,6 @@ export function makeRidgeSet() {
   for(const h of [.66,.80])k.box(0xa47d54,chair,h,back-.18,.42,.084,.044,"paint");
   k.part("column","glass",0x476b3b,x+.34,.89,z,.087,.22,.087);
   k.part("column","glass",0x476b3b,x+.34,1.044,z,.039,.09,.039);
-  // A continuous stepped path from the last district lane to the east wicket.
   k.elevation=0;
   // Cross the side lane and meet the edge of Rua Doutor Vitorino. The road
   // is cambered around a bend, so each side of the apron has its own elevation.
@@ -143,22 +144,48 @@ export function makeRidgeSet() {
   apron.computeVertexNormals();
   k.custom(apron,new T.MeshStandardMaterial({color:0x978d7c,roughness:.96}));
   k.floor(-29.5,28+sillRun/2,sillWidth,sillRun,sillHeight);
-  const startY=parcelHeight(36,6);
-  const {x:stairX,streetZ,landingZ,width}=eastStair;
-  // Finish the flight at the near edge of the mapped carriageway. Keep a
-  // level turning landing beside the open wicket and a full tread at the kerb.
-  const topZ=streetZ+2.45,bottomZ=landingZ-width/2;
-  const streetY=region.groundHeight(ridge.x+stairX,ridge.z+streetZ)-deckY;
-  function tread(x:number,z:number,w:number,d:number,y:number){
-    k.box(0xbba991,x,y-.6,z,w,1.2,d);k.floor(x,z,w,d,y);
+  const {x:stairX,streetZ,headZ:topZ,width,landingNorthZ:bottomZ,landingSouthZ,apronZ}=eastStair;
+  // A small concrete reveal at the tile edge keeps the two surfaces distinct.
+  const startY=kennelLanding+.025;
+  const streetHeight=(x:number,z:number)=>region.groundHeight(ridge.x+x,ridge.z+z)-deckY;
+  const streetY=streetHeight(stairX,streetZ);
+  const concrete=new T.MeshStandardMaterial({color:0xb4aa97,roughness:.94});
+  function pavement(name:string,left:number,right:number,near:number,far:number,height:(x:number,z:number)=>number){
+    const w=right-left,d=far-near,cx=(left+right)/2,cz=(near+far)/2;
+    const depth=2.2,geometry=new T.BoxGeometry(w,depth,d,10,1,9);
+    const p=geometry.attributes.position;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i)+cx,z=p.getZ(i)+cz;
+      p.setXYZ(i,x,p.getY(i)-depth/2+height(x,z),z);
+    }
+    geometry.computeVertexNormals();
+    k.custom(geometry,concrete).name=name;
+    k.floor(cx,cz,w,d,height);
   }
-  tread((36+stairX+width/2)/2,landingZ,stairX+width/2-36,width,startY);
+  const leftEdge=eastWicket.x-.20,railX=stairX+width/2;
+  const apronStart=[streetHeight(leftEdge,apronZ),streetHeight(railX,apronZ)];
+  pavement("East wicket south approach",leftEdge,railX,landingSouthZ,apronZ,(x,z)=>{
+    const side=(x-leftEdge)/(railX-leftEdge),t=(z-landingSouthZ)/(apronZ-landingSouthZ);
+    const approach=apronStart[0]+(apronStart[1]-apronStart[0])*side;
+    return startY+(approach-startY)*t;
+  });
+  // Overlap the courtyard paving under the gate and support both edges of
+  // the stoop down to the bank. The surface and foot collision share a level.
+  pavement("East wicket landing",leftEdge,railX,bottomZ-.28,landingSouthZ,()=>startY);
+  const returnZ=topZ-.82,stairLeft=stairX-width/2;
+  const kerb=[streetHeight(stairLeft,returnZ),streetHeight(railX,returnZ)];
+  pavement("East stair street threshold",stairLeft,railX,returnZ,topZ,(x,z)=>{
+    const across=(x-stairLeft)/width,t=(z-returnZ)/(topZ-returnZ);
+    const edge=kerb[0]+(kerb[1]-kerb[0])*across;
+    return edge+(streetY-edge)*t+.012*(1-t);
+  });
   const count=Math.ceil(Math.abs(streetY-startY)/.17),run=(bottomZ-topZ)/count;
   for(let i=0;i<count;i++){
     const y=startY+(streetY-startY)*(i+1)/count;
-    tread(stairX,bottomZ-(i+.5)*run,width,run+.001,y);
+    const z=bottomZ-(i+.5)*run;
+    k.box(0xb4aa97,stairX,y-1.1,z,width,2.2,run+.001);
+    k.floor(stairX,z,width,run+.001,y);
   }
-  const railX=stairX+width/2;
   k.beam(iron,[railX,startY+.9,bottomZ],[railX,streetY+.9,topZ],.035);
   for(const f of [0,.5,1]){
     const z=bottomZ+(topZ-bottomZ)*f,y=startY+(streetY-startY)*f;
@@ -185,7 +212,8 @@ export function makeRidgeSet() {
     leaf.position.set(w/2,h/2,0);leaf.castShadow=true;p.add(leaf);return p;
   }
   const front=leaf("Portão",-34,28,9,2.75,0x586762);
-  const east=leaf("Wicket",36,4,4,1.78,0x735540);
+  const east=leaf("Wicket",eastHingeX,eastWicket.northZ,eastWidth,1.78,0x735540);
+  east.position.y=startY;
   const guest=leaf("Annex door",12.95,-11.58,2.1,2.5,0x6e4935);
   const latch=leaf("Kennel gate",21,8,4,1.28,0x4b625d);
   const states={front:false,east:false,guest:false,latch:false};
@@ -193,7 +221,7 @@ export function makeRidgeSet() {
     Object.assign(states,{front:frontOpen||frontDown,east:eastOpen,guest:guestOpen,latch:latchOpen});
     // The front gate slides along the wall. Hinged leaves park beside the opening. The police tank lays it flat in the yard.
     front.position.x=frontOpen&&!frontDown?-24.8:-34;front.rotation.x=frontDown?-1.47:0;
-    east.rotation.y=eastOpen?0:-Math.PI/2;
+    east.rotation.y=eastOpen?Math.PI/2:-Math.PI/2;
     guest.rotation.y=guestOpen?Math.PI/2:0;
     latch.rotation.y=latchOpen?Math.PI:-Math.PI/2;
   }
@@ -204,7 +232,7 @@ export function makeRidgeSet() {
     const planter=yardCover.some(p=>Math.abs(lx-p.x)<p.width/2+r&&Math.abs(lz-p.z)<p.depth/2+r&&
       (y===undefined||y<=deckY+parcelHeight(p.x,p.z)+p.height));
     return planter||(!states.front&&Math.abs(lx+29.5)<=4.5+r&&Math.abs(lz-28)<r+.08)
-      ||(states.east ? Math.abs(lz-4)<r+.08&&Math.abs(lx-38)<=2+r : Math.abs(lx-36)<r+.08&&Math.abs(lz-6)<=2+r)
+      ||(Math.abs(lx-eastHingeX)<r+.08&&Math.abs(lz-(states.east?eastWicket.northZ-eastWidth/2:eastStair.landingZ))<=eastWidth/2+r)
       ||(states.guest ? Math.abs(lx-12.95)<r+.08&&Math.abs(lz+12.63)<=1.05+r : Math.abs(lx-14)<=1.05+r&&Math.abs(lz+11.58)<r+.08)
       ||(states.latch ? Math.abs(lz-8)<r+.08&&Math.abs(lx-19)<=2+r : Math.abs(lx-21)<r+.08&&Math.abs(lz-10)<=2+r);
   }

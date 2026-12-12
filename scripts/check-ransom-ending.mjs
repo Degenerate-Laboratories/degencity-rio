@@ -79,7 +79,7 @@ try{
   ]);
   const narration=cut.lines.filter(line=>line.who==="Narrator");
   assert.deepEqual(narration.map(line=>line.text),[
-    "Down on the street, you could still hear the music.",
+    "Léo paid the ransom and got Farofa back. Luana chose to stay with Tomé.",
     "He paid a hundred thousand for a dog. He'd have paid it twice. Luana never came back down the hill.",
   ]);
   const narratorScenes=["ransom-later","ransom-home"];
@@ -169,8 +169,9 @@ try{
   const videos=await page.evaluate(()=>window.videoCues);
   const score=await page.evaluate(()=>window.scoreProof);
   const visibleSeconds=await page.evaluate(()=>window.visibleSeconds);
-  assert.ok(score.some(e=>e.event==="playing"&&e.scene==="ransom-kitchen"),"Score enters on the second black");
-  assert.ok(score.some(e=>e.scene==="ransom-home"&&e.time>cut.music.offset+3&&e.volume>0),"The score carries onto the balcony");
+  assert.ok(score.some(e=>e.event==="playing"&&e.scene==="ransom-release"),"Score enters as Farofa runs free");
+  assert.ok(score.some(e=>e.event==="playing"&&e.scene==="ransom-kitchen"),"Score returns on the second black");
+  assert.ok(score.some(e=>e.scene==="ransom-home"&&e.time>cut.music.reprise.offset+3&&e.volume>0),"The score carries onto the balcony");
   assert.ok(dogClips.size>=4,"Farofa is heard through the handoff and the film: "+[...dogClips]);
   if(blockClips)assert.equal(videos.length,0,"Missing media must fall back to the matching world shot");
   else for(const s of cut.scenes.filter(s=>s.clip)){

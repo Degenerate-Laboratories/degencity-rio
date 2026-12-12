@@ -284,7 +284,10 @@ export function createCompound(){
       }
       if(distant){people(ctx);distant=false;}
       loadHound();
-      const occupied=!alarm&&!f.policeAssault&&!f.rivalAssault;
+      // The rival films stage their own party swimmers. The regular bathers
+      // sit at the feast, and the last empty-table shot belongs to Léo and Farofa.
+      const rivalFilm=ctx.state.ending==="rival-kill"||ctx.state.ending==="rival-spare";
+      const occupied=!rivalFilm&&!alarm&&!f.policeAssault&&!f.rivalAssault;
       poolGuests(ctx,dt,occupied);set.updateWater(dt,occupied);clock+=dt;
       const h=ctx.filmHour??((ctx.state.minutes+372)/60)%24;
       set.lightYard(ctx.player.x-ridge.x,ctx.player.z-ridge.z,near<72&&(h>=17||h<7));
@@ -322,7 +325,7 @@ export function createCompound(){
       // The deadline film places these two by the pool. Their ordinary
       // terrace and annex marks are both visible from across the water.
       const deadlineParty=ctx.state.ending==="deadline";
-      const filmCast=deadlineParty||ctx.state.ending==="ransom"||!!ctx.state.ending?.startsWith("rival-"); // the rival films seat their own Tomé and Luana on this terrace
+      const filmCast=deadlineParty||ctx.state.ending==="ransom"||rivalFilm; // the rival films seat their own Tomé and Luana on this terrace
       const together=inSuite(ctx);
       if(luana){
         luana.root.visible=!f.poolScene&&!filmCast&&(!f.luanaMoved||!!f.rivalAssault||!!f.policeAssault)&&(!f.gondolaChase||(!!f.rivalAssault&&!!f.gondolaDone));

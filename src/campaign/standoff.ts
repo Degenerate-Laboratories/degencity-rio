@@ -2,6 +2,7 @@ import * as T from "three/webgpu";
 import {clone} from "three/addons/utils/SkeletonUtils.js";
 import {CastPerson} from "../client/cast-person";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
+import {filmSidearm,singleReport} from "./film-sidearm";
 import {campaignPerformance} from "../story/performance";
 import {showRidge} from "./compound";
 import {isRivalAssault,rivalLeft} from "./coruja-crew";
@@ -30,8 +31,8 @@ const cameras:Record<BedroomShot,Shot>={
   lower:[[-27.9,1.5,-19.6],[-25.2,1.15,-16.2],.22,.23],
   order:[[-26.12,1.58,-17.48],[-25.3,1.56,-15.72],.14,.16],
   shout:[[-25.63,1.65,-16.46],[-25.3,1.58,-15.72],.08,-.06],
-  fall:[[-27.85,1.68,-17.43],[-24.97,1.07,-20],.2,-.28],
-  down:[[-27.82,1.62,-18.55],[-25.5,.49,-21.37],.14,-.22],
+  fall:[[-24.65,1.52,-15.45],[-25.15,1.38,-16.52],.04,-.07],
+  down:[[-25.30,1.35,-22.80],[-24.50,.26,-23.00],.18,-.12],
   leave:[[-27.1,1.61,-16.8],[-23.30,1.13,-13.96],.18,.22],
 };
 
@@ -55,15 +56,16 @@ function bedroomScene(c:CampaignContext){
     const idle=asset.animations.find(clip=>clip.name==="idle-breathing");
     if(idle)mixer.clipAction(idle).play();return true;
   });
-  const guns=new Map<CastPerson,{actor:CastPerson["actor"];art:T.Object3D}>();
-  function sidearm(p:CastPerson,visible:boolean){
+  const guns=new Map<CastPerson,{art:T.Object3D;place:ReturnType<typeof filmSidearm>}>();
+  function sidearm(p:CastPerson,visible:boolean,time=0){
     if(!p.actor)return;
     let gun=guns.get(p);
-    if(visible&&gun?.actor!==p.actor){
-      const grip=new T.Group(),art=createWeaponArt("sidearm");
-      grip.add(art);p.actor.hold(grip);gun={actor:p.actor,art};guns.set(p,gun);
+    if(visible&&!gun){
+      const art=createWeaponArt("sidearm");
+      gun={art,place:filmSidearm(c,art,true)};guns.set(p,gun);
     }
     if(gun)gun.art.visible=visible;
+    if(visible)gun?.place(p.actor,time,singleReport);
   }
   function put(id:string,x:number,z:number,yaw:number,gesture:string){
     let p=cast.get(id);
@@ -80,7 +82,8 @@ function bedroomScene(c:CampaignContext){
     const falling=name==="fall"||name==="down",arrest=name==="cuffs"||name==="custody";
     const armed=!released&&!(falling||arrest||name==="lower"||name==="leave");
     if(name==="release")released=true;
-    const tome=put("tome",-24.9,-21.45,-.07,arrest?"handsUp":armed?"rifleAim":"idle");
+    const tome=put("tome",-24.9,-21.45,-.07,arrest?"handsUp":armed?"sidearmIdle":"idle");
+    if(!falling){tome.death=undefined;tome.filmImpacts=undefined;}
     const lastLuana=name==="luana"&&spared;
     const luanaX=between?-24.95:released?-22.85:-24,luanaZ=between?-18.65:released?-18.8:-20.45;
     const stepX=name==="choice"?-24.95:-22.85,stepZ=name==="choice"?-18.65:-18.8;
@@ -90,7 +93,7 @@ function bedroomScene(c:CampaignContext){
     if(name==="threat")aimed=true;
     if(name==="lower")spared=true;
     const raised=!police&&(name==="threat"||name==="choice"||name==="lower"&&aimed||name==="fall");
-    const leo=put("leo",-25.3,-15.72,3.08,raised?"rifleAim":"idle");
+    const leo=put("leo",-25.3,-15.72,3.08,raised?"sidearmIdle":"idle");
     leo.mood=name==="shout"?{angry:1}:undefined;
     if(name==="shout")leo.gesture="argue";
     if(name==="leave")put("crew-motoboy",-24.02,-14.1,1.9,"idle");
@@ -152,13 +155,15 @@ function bedroomScene(c:CampaignContext){
         if(mesh.visible&&joint){joint.getWorldPosition(mesh.position);joint.getWorldQuaternion(mesh.quaternion);}
       }
       if(falling){
-        const fall=name==="down"?1:move(1.06,1.76);
-        tome.root.position.y=.02+.22*fall;
-        tome.root.rotation.z=fall*Math.PI/2;
-        if(name==="fall"&&t>=1.06)leo.gesture=t<1.4?"rifleFire":"rifleAim";
+        // Keep the same Mixamo take through the cut to his face, including the settling motion.
+        const time=t+(name==="down"?2.4:0),seconds=time-singleReport[0];
+        if(name==="fall")to.y=floor+target[1]-.16*move(1.26,2.37);
+        tome.filmImpacts={time,cues:singleReport};
+        if(seconds>=0)luana.root.rotation.y=T.MathUtils.lerp(-.26,-2.60,T.MathUtils.smoothstep(seconds,.1,.81));
+        tome.death=seconds<0?undefined:{clip:"tomeFall",seconds,eyesClosed:T.MathUtils.smoothstep(seconds,1.5,2.3)};
       }
       if(name==="lower"&&t>1.15)leo.gesture="idle";
-      sidearm(tome,armed);sidearm(leo,raised&&(name!=="lower"||t<=1.15));
+      sidearm(tome,armed);sidearm(leo,raised&&(name!=="lower"||t<=1.15),name==="fall"?t:0);
       if(spared){dog?.position.set(-24.86,.02,-15.76);if(dog)dog.rotation.y=2.9;}
       if(name==="leave"){
         const step=move(.1,4.4);
@@ -173,6 +178,7 @@ function bedroomScene(c:CampaignContext){
     removeVest?.();
     for(const {mesh} of cuffs)mesh.removeFromParent();
     metal.dispose();ring.dispose();mixer?.stopAllAction();
+    if(cast.get("tome")?.filmImpacts)c.clearWounds?.();
     for(const p of cast.values())p.dispose();
     lamp.dispose();fill.dispose();group.removeFromParent();
   }};
@@ -201,7 +207,8 @@ export function standoffDirector(){
       c.state.steps.rival=10;c.state.steps.poolOutcome=fire?2:1;c.save();
       if(fire){
         cut("threat");c.say("Léo","Luana. Move.");
-        beat("fall",2.4);beat("down",1.8);
+        // The gang film opens on the shooting, with its own in-engine fallback.
+        if(c.state.track!=="gang"){beat("fall",2.4);beat("down",1.8);}
       }else{
         cut("lower");c.say("Léo","You live, Tomé. The hill is mine. From tonight you collect for me.");
         cut("tome");c.say("Tomé","You’d leave me breathing?");

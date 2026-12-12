@@ -47,7 +47,9 @@ body:has(.story-objective:not(:empty)) #toasts{position:fixed;top:162px;max-widt
 @keyframes story-film-in{from{opacity:0}to{opacity:1}}
 .story-film .shot{max-width:min(80%,40em);padding-bottom:18vh;font:italic 400 clamp(1rem,1.8vw,1.4rem)/1.5 var(--display);color:#cfc8b4;text-align:center}
 
-.story-loading { position:absolute; inset:0; background:var(--ink); }
+.story-loading { position:absolute; inset:0; background:#000; z-index:1; }
+.story-loading span { position:absolute; right:24px; bottom:24px; font-size:.85rem; color:#d9d3bf; }
+.story-loading:has(.story-retry:not([hidden])) span { inset:auto 12px calc(50% + 2.5rem); text-align:center; }
 .story-retry { position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); padding:.5em .85em;
   pointer-events:auto; cursor:pointer; color:var(--ink); background:var(--gold); font:inherit; }
 

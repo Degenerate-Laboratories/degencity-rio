@@ -45,6 +45,7 @@ type Hooks = Omit<CampaignContext,"state"|"clue"|"finish"|"choose"|"say"|"save">
   gallerySave():GallerySave; current():CampaignState; write():void; autosave?(label:string):void; caption(who:string,text:string,channel?:RadioChannel):number;
   dropOff(at:Place):void; bike():Place|undefined; ridingBike():boolean; pause(on:boolean):void; restart(keepClues:boolean):void;
   openPhone():void; closePhone():void; openProgress?():void; quiet():boolean; shotWaiting?():boolean;
+  onResults?():void;
   recoverRival?(snapshot:Omit<RivalRecovery,"campaign">&{campaign:CampaignState}):void;
 };
 const dist=(a:{x:number;z:number},b:Place)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -153,29 +154,33 @@ export function startCampaign(h:Hooks) {
     const ending=state().ending;
     if(!ending||closeFilm)return;
     const query=new URLSearchParams(location.search);
-    const preview=query.get("ending")===ending;
+    // Both crews share save IDs, but the public preview links name the actual film.
+    const previewId=query.get("ending");
+    const preview=previewId===ending||state().track==="gang"&&previewId===ending.replace(/^rival-/,"gang-");
     const previewScene=preview&&(ending==="deadline"||ending==="ransom"||import.meta.env.DEV)?query.get("shot")??undefined:undefined;
+    const reviewFrom=import.meta.env.DEV&&preview?query.get("fromScene")??undefined:undefined;
     function results(){
       show(endingTitle(ending!),[
         {label:"Replay ending",pick(){close();watch();}},
         ...(preview?[{label:"Back to game",pick(){
-          const url=new URL(location.href);url.searchParams.delete("ending");url.searchParams.delete("shot");
+          const url=new URL(location.href);url.searchParams.delete("ending");url.searchParams.delete("shot");url.searchParams.delete("fromScene");
           location.replace(url.href);
         }}]:[]),
         ...(h.openProgress?[{label:"Quest progression",pick(){close();h.openProgress!();}}]:[]),
         {label:"Start again at dawn",pick(){close();h.restart(ending==="deadline");}},
       ], state().steps.runSeconds!==undefined?`Run time · ${runClock(state().steps.runSeconds!)}${state().flags.cheated?"* · cheats used":""}`:undefined);
+      h.onResults?.();
     }
     function watch(afterPool=false){
       h.closePhone();h.pause(true);
       const rival=ending==="rival-kill"||ending==="rival-spare";
       const set=ending==="deadline"?deadlineWorld(ctx):ending==="ransom"?routesById.money.film?.(ctx):ending==="police"?routesById.police.film?.(ctx):rival?routesById.rival.film?.(ctx):undefined;
       worldFilm=set;
-      const world=set&&{shot:(scene:string,t:number,speaker?:string,mouth?:number,cue?:import("./ending-film").EndingLineCue)=>set.shot(scene,t,speaker,mouth,cue)&&!h.shotWaiting?.(),
+      const world:WorldStage|undefined=set&&{shot:(...args)=>set.shot(...args)&&!h.shotWaiting?.(),
         dispose(){set.dispose();worldFilm=undefined;h.endShot?.();}};
       const variant=rival&&state().track==="gang"?"gang":undefined;
-      const startScene=afterPool&&rival&&!variant?(ending==="rival-kill"?"rival-yard":"rival-black-hill"):undefined;
-      closeFilm=playEndingFilm(ending!,{world,variant,previewScene,startScene,volume:h.soundEnabled?.()===false?0:1,
+      const startScene=afterPool&&rival&&!variant?(ending==="rival-kill"?"rival-yard":"rival-black-hill"):reviewFrom;
+      closeFilm=playEndingFilm(ending!,{title:endingTitle(ending!),world,variant,previewScene,startScene,volume:h.soundEnabled?.()===false?0:1,
         gallerySave:h.gallerySave,onFilmEnd(played){
           if(played){state().flags.endingWatched=true;h.write();}
           h.pause(true);
@@ -186,6 +191,8 @@ export function startCampaign(h:Hooks) {
     if(state().flags.endingWatched)results();else watch(playedPool);
   }
   const routeLocked=()=>!!(gondolaActive(ctx)||rivalMission(state())||gangMission(state())||state().flags.ridgeCommitted||state().flags.ransomPaid||state().flags.policeDetained||state().flags.policeCinematic);
+  // Rota and the objective strip retire the ransom reminder together when the finale starts.
+  const deadlineActive=(s:CampaignState)=>!s.ending&&!s.flags.ransomPaid&&!s.flags.ridgeCommitted&&!rivalMission(s)&&!gangMission(s);
   function mapLeads(){
     const s=state(),active=objective(),mission=s.steps.trackedClue&&s.track?routesById[s.track].objective(ctx):undefined;
     const leads=s.opening==="routes"&&!routeLocked()?clueLeads(ctx):[];
@@ -587,9 +594,11 @@ export function startCampaign(h:Hooks) {
     /** Playtest skip travel while driving the gang route's sedan: the car moves on, and the girls and the chasers with it. */
     skipDrive(){return !menu.open&&!closeClip&&gang.skipDrive(ctx);},
     gangInspect:gang.inspect,hushRing(){calls.hush();},phone,routeLocked,leadChoices,callContact,returnCall,evidenceLeads,trackEvidence,phoneActions,objective,interact,assist,skipLine,get talking(){return scenePending()||!!calls.ringing;},showEnding,mapLeads,travelStops,fastTravel,get busy(){return !!closeFilm||!!closeClip||menu.open;},get playingClip(){return !!closeClip;},get filmHour(){return worldFilm?.hour;},get filming(){return !!worldFilm&&!menu.open;},cancelHold(){pendingHold=undefined;},
+    get deadlineActive(){return deadlineActive(state());},
     status(cash:number){
       const s=state();if(s.ending)return endingTitle(s.ending);
       if(rivalMission(s))return "Residents killed "+(s.steps.rivalResidents??0)+" / "+climbTuning.residents;
+      if(!deadlineActive(s))return s.flags.ransomPaid?"Ransom paid":"Raid in progress";
       if(s.track==="gang"&&s.steps.gang===2)return "Sedan "+Math.round(s.steps.gangCar??100)+"% · Thaís and Bruna aboard";
       const day=s.minutes+372>=1440?2:1;
       return "Day "+day+" · R$ "+Math.max(0,100000-cash).toLocaleString("pt-BR")+" to raise · due 22:00 Day 2";

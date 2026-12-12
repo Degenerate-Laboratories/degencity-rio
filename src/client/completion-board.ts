@@ -1,7 +1,7 @@
 // A finished run goes to our own board (degencity.ai) under the name the player types, and to OpenGame's board
 // when they are signed in there. Both wait in this browser until they get through.
 import {og} from "@opengamehq/sdk";
-import {setUiText} from "./ui-text";
+import {setUiText,uiText} from "./ui-text";
 import {runClock} from "../campaign/run-clock";
 import {endingNames} from "../campaign/quest-outline";
 
@@ -24,15 +24,20 @@ function drop(id:string){
 export function queueCompletion(id:string, seconds:number, ending:string, cheated:boolean){
   const run:Run={seconds, ending, cheated, player:og.player.id??undefined};
   keep(id,run);
-  askName(id,run);
 }
 
-function askName(id:string, run:Run){
+// The finish is saved before the credits. Only ask once Results owns the screen,
+// including when a player closed the tab during the roll and came back later.
+export function promptCompletion(id:string){
+  const run=pending.get(id);
+  if(!run||run.name||run.sent)return;
   const dialog=document.createElement("dialog");dialog.className="campaign-phone";
   const title=document.createElement("h2"),about=document.createElement("p"),form=document.createElement("form"),
     input=document.createElement("input"),send=document.createElement("button"),skip=document.createElement("button");
   title.textContent=runClock(run.seconds);
   setUiText(about,"Enter a username for the leaderboard. Your name, time and ending are public.");
+  input.setAttribute("aria-label",uiText("Username"));
+  input.autocomplete="off";
   input.required=true;input.minLength=2;input.maxLength=20;input.pattern="[\\p{L}\\p{N} _.\\-]+";
   try {input.value=localStorage.getItem(nameKey)??og.player.handle??"";} catch {input.value=og.player.handle??"";}
   input.addEventListener("keydown",e=>{if(e.key!=="Escape")e.stopPropagation();});
@@ -107,7 +112,7 @@ export function openCompletionBoard(){
     setUiText(status,rows.length?"Real time from New game to the ending.":"No times yet.");
     for(const row of rows){
       const item=document.createElement("li");
-      item.textContent=`${runClock(row.seconds)}${row.cheated?"*":""} · ${row.name} · ${endingNames[row.ending]??row.ending}${row.cheated?" · * cheats":""}`;
+      item.textContent=`${runClock(row.seconds)}${row.cheated?"*":""} · ${row.name} · ${uiText(endingNames[row.ending]??row.ending)}${row.cheated?" · * "+uiText("cheats used"):""}`;
       list.append(item);
     }
   }).catch(()=>setUiText(status,"Leaderboard unavailable."));

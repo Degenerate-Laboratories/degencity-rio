@@ -3,18 +3,17 @@
 // flag `gangOutcome` (kill, early, bullet or miss), and 5.06 the close every branch shares. The Casa and its roof are
 // the campaign's (campaign/gang-compound.ts); marks are metres in the Casa's frame (+x east, +z south) above the floor.
 import * as T from "three/webgpu";
-import { CastPerson, sitLift } from "../../client/cast-person";
+import { CastPerson } from "../../client/cast-person";
 import { hasFaceRig } from "../../client/street-actor";
 import { createWeaponArt } from "../../gyms/combat/weapon-art";
-import { casaFrame, casaGate, quadraKerb, frameMark } from "../../campaign/gang-places";
-import { casaRoofY } from "../../campaign/gang-compound";
+import { casaGate, quadraKerb } from "../../campaign/gang-places";
+import { roofSpot as spot, roofStage } from "./casa-roof";
 import { bower, dressFabinho, dressWound, noWings, reach, wounds } from "../../campaign/gang-wounds";
 import { performer } from "../performance";
 import type { LineStage, SceneContext, SceneStage, StoryWorld } from "../types";
 
 type Mark = [x: number, y: number, z: number];
 type Actor = NonNullable<CastPerson["actor"]>;
-const spot = ([x, y, z]: Mark) => ({ ...frameMark(casaFrame, x, z, ""), y: casaRoofY() + y });
 const shot = (from: Mark, to: Mark, fov: number) => {
   const { x, y, z } = spot(from), look = spot(to);
   return { kind: "fixed" as const, x, y, z, look: { x: look.x, y: look.y, z: look.z }, fov };
@@ -38,7 +37,8 @@ export const fabinhoFalls = Math.PI;
 export const toward = (a: Mark, b: Mark) => Math.atan2(b[0] - a[0], b[2] - a[2]);
 const head = (m: Mark, seated = false): Mark => [m[0], seated ? 1.18 : 1.6, m[2]];
 const M = bucketMarks;
-const wide = glide([-3.6, 2.7, 4.3], [2.6, .8, 1.2], 46, .25, .1);
+// Look back along the pool edge so the canopy clears the group and the table.
+const wide = glide([.75, 2.35, 4.7], [2.15, 1, 1.18], 40, .25, .1);
 const onNeblina = glide([1.5, 1.42, .6], head(M.neblina, true), 30, .1, .12);
 const onBruna = glide([2.2, 1.42, .5], [3.6, 1.28, 1.25], 34, .1, .05);
 const onThais = glide([3.4, 1.42, 2.25], head(M.thais, true), 32, .12, 0);
@@ -56,18 +56,16 @@ const onTiziuUp = glide([2.45, 1.6, 2.7], [4.7, 1.3, 2.75], 42, .1, 0);
 const onNeblinaUp = glide([2.1, 1.55, 1.2], [3.75, 1.55, 1.75], 32, .08, .06);
 const onPress = glide([2.9, 1.5, .55], [1.6, 1.0, 1.15], 36, 0, .08);
 const onSling = glide([2.0, 1.75, 2.6], [3.2, .95, 1.4], 36, .1, 0);
-const phoneShot = glide([3.6, 1.15, 2.85], [4.3, .05, 2.2], 30, .04, .03);
+// Ferraz's initial is a clue. Keep the contact upright and clear of the subtitles.
+const phoneMark: Mark = [4.25, .006, 2.15];
+const phoneShot = glide([3.99, .62, 2.45], phoneMark, 24, .035, -.04);
 
-/** Sits a story figure on a chair cushion, as the vouch does: the hips kept just above the 0.44 m seat. `look` is
- *  where the eyes go instead of the speaker, `bow` how far the spine leans (radians), `seated` whether it is still
- *  in the chair (up, it stands where it is put and keeps its face and gaze). */
-export function seatOnChair(p: CastPerson, base: () => number, o: { look?: () => T.Vector3 | undefined; bow?: () => number; seated?: () => boolean } = {}) {
+/** Share the same fitted seat between the roof cutscene and its live handoff. */
+export function seatOnChair(p: CastPerson, o: { look?: () => T.Vector3 | undefined; bow?: () => number } = {}) {
   p.pose = "seat";
-  p.root.position.y += sitLift;
-  const sit = performer(p, undefined, undefined, o.look), hips = new T.Vector3(), lean = bower();
+  p.chair = {clip:"patio"};
+  const sit = performer(p, undefined, undefined, o.look), lean = bower();
   p.perform = (actor, dt) => {
-    const bone = actor.bone("hips");
-    if (bone && (o.seated?.() ?? true)) { actor.root.position.y += base() + .44 + .1 - bone.getWorldPosition(hips).y; actor.root.updateWorldMatrix(false, true); }
     const angle = o.bow?.() ?? 0;
     if (angle) lean(actor, angle);
     sit(actor, dt);
@@ -179,16 +177,13 @@ function phoneMesh() {
 }
 
 function makeBucket(world: StoryWorld) {
-  const group = new T.Group();
-  group.name = "Casa do Neblina · the bucket";
-  world.scene.add(group);
-  const cast: CastPerson[] = [], walks = new Map<CastPerson, () => void>(), props: T.Object3D[] = [];
+  const { group, walk, release } = roofStage(world, "Casa do Neblina · the bucket");
+  const cast: CastPerson[] = [], props: T.Object3D[] = [];
   const put = (id: string, m: Mark, yaw: number, face = false) => {
     const p = new CastPerson(id, "story", group, cast.length * 6.7 + 11), at = spot(m);
     p.root.position.set(at.x, at.y, at.z); p.root.rotation.y = yaw; p.forced = true; p.face = face && hasFaceRig(id);
     cast.push(p); return p;
   };
-  const roof = casaRoofY;
   let cutting = true;
   const neblina = put("davi-19", M.neblina, -Math.PI / 2, true);
   const leo = put("leo", M.leo, Math.PI / 2, true);
@@ -197,9 +192,8 @@ function makeBucket(world: StoryWorld) {
   const bruna = put("passista-gold", M.bruna, -Math.PI / 2, true);
   const biel = put("gilvan-30", M.biel, toward(M.biel, M.neblina), true);
   const fabinho = put("local-flanelinha", M.fabinho, toward(M.fabinho, M.neblina));
-  let neblinaSeated = true;
-  seatOnChair(neblina, roof, { ...bowedFor(neblina, () => cutting), seated: () => neblinaSeated });
-  for (const p of [leo, thais, tiziu]) seatOnChair(p, roof);
+  seatOnChair(neblina, bowedFor(neblina, () => cutting));
+  for (const p of [leo, thais, tiziu]) seatOnChair(p);
   for (const p of [bruna, biel, fabinho]) p.perform = performer(p);
   noWings(bruna);
   haircut(bruna, neblina, () => cutting);
@@ -220,38 +214,28 @@ function makeBucket(world: StoryWorld) {
   const phone = phoneMesh(); phone.visible = false; group.add(phone); props.push(phone);
   const place = (p: CastPerson, m: Mark, yaw: number) => { const at = spot(m); p.root.position.set(at.x, at.y, at.z); p.root.rotation.y = yaw; };
 
-  function walk(ctx: SceneContext, p: CastPerson, to: Mark[], seconds: number, face?: number) {
-    walks.get(p)?.();
-    const points = [p.root.position.clone(), ...to.map(m => { const at = spot(m); return new T.Vector3(at.x, at.y, at.z); })];
-    const lengths = points.slice(1).map((q, i) => q.distanceTo(points[i])), total = lengths.reduce((a, b) => a + b, 0);
-    let travelled = 0, segment = 0;
-    p.pose = "walk"; p.gesture = undefined; p.speed = Math.max(.6, total / seconds / 1.4);
-    const stop = ctx.eachFrame(dt => {
-      travelled += total / seconds * dt;
-      while (segment < lengths.length && travelled >= lengths[segment]) travelled -= lengths[segment++];
-      if (segment >= lengths.length) { p.root.position.copy(points[points.length - 1]); done(); if (face !== undefined) p.root.rotation.y = face; return; }
-      const a = points[segment], b = points[segment + 1];
-      p.root.position.lerpVectors(a, b, travelled / lengths[segment]);
-      p.root.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
-    });
-    function done() { stop(); walks.delete(p); p.pose = "idle"; }
-    walks.set(p, done);
-  }
   /** The table as the live window left it. */
   let settled = false;
   function aftermath(outcome: string) {
     if (settled) return;
     settled = true; cutting = false;
-    // Fabinho where he went down behind the chair, laid out toward the north; a lying clip, not the live window's body.
+    // Hold the last frame behind the chair. This clip falls along local +X.
     const at = spot(M.behind);
-    fabinho.root.position.set(at.x, at.y, at.z); fabinho.root.rotation.y = fabinhoFalls + Math.PI; fabinho.pose = "lie";
+    fabinho.root.position.set(at.x, at.y + .01, at.z);
+    fabinho.root.rotation.y = fabinhoFalls - Math.PI / 2;
+    fabinho.pose = "lie";
+    fabinho.death = { clip: "sideFall", seconds: 2, eyesClosed: 1 };
+    const b = spot(bucketOnTable), k = spot([2.15, .8, 1.1]);
+    bucket.position.set(b.x, b.y, b.z);
+    can.position.set(k.x, k.y, k.z);
+    place(biel, M.bielUp, toward(M.bielUp, M.neblina));
     // Tiziu is up out of his chair at the body's feet, Fabinho's pistol in his hand.
     tiziu.perform = performer(tiziu); holdInHand(tiziu, pistol);
     place(tiziu, M.tiziuUp, toward(M.tiziuUp, M.neblina)); tiziu.pose = "idle";
     pistol.visible = true;
     if (outcome === "bullet") {
       // Neblina out of his chair at Léo's left shoulder, both hands pressing on it; Léo slumped in his, in pain.
-      neblinaSeated = false; neblina.pose = "idle";
+      neblina.pose = "idle";
       place(neblina, M.press, toward(M.press, M.leo));
       Object.assign(neblinaHands, { mode: "press", other: leo });
       leo.mood = { sad: .6, angry: .4 };
@@ -262,27 +246,36 @@ function makeBucket(world: StoryWorld) {
     neblina, tiziu, bruna, leo, fabinho, aftermath,
     beat(n: number, ctx: SceneContext) {
       // Tiziu pushes the can across to Fabinho's corner.
-      if (n === 8) { const to = spot([2.15, .8, 1.1]); can.position.set(to.x, to.y, to.z); }
+      if (n === 8) {
+        const from = can.position.clone(), to = spot([2.15, .8, 1.1]);
+        let elapsed = 0;
+        const stop = ctx.eachFrame(dt => {
+          const u = Math.min(1, (elapsed += dt) / .65);
+          can.position.lerpVectors(from, to, u * (2 - u));
+          if (u === 1) stop();
+        });
+      }
       if (n === 12) walk(ctx, biel, [M.bielUp], 2.2, toward(M.bielUp, M.neblina));
       if (n === 13) { const to = spot(bucketOnTable); bucket.position.set(to.x, to.y, to.z); }
       if (n === 14) walk(ctx, fabinho, [[1.9, 0, -1.2]], 1.6, toward([1.9, 0, -1.2], M.behind));
     },
     phone(ctx: SceneContext, held: boolean) {
       aftermath(ctx.flags.gangOutcome);
-      const f = spot([4.25, .02, 2.15]);
+      const f = spot(phoneMark);
       if (!held) {
         // Behind the insert Neblina gets up for the phone, whatever the outcome left him doing.
-        neblinaSeated = false; neblinaHands.mode = wounds.sling ? "clutch" : undefined; neblina.pose = "idle";
+        neblinaHands.mode = wounds.sling ? "clutch" : undefined; neblina.pose = "idle";
         place(neblina, M.neblinaUp, -Math.PI / 2);
-        phone.visible = true; phone.position.set(f.x, f.y, f.z); phone.rotation.y = .4 + Math.PI; ctx.cut({ ...phoneShot, over: 2.2 }); return;
+        phone.visible = true; phone.position.set(f.x, f.y, f.z);
+        phone.rotation.y = Math.atan2(phoneShot.x - f.x, phoneShot.z - f.z);
+        ctx.cut({ ...phoneShot, over: 2.2 }); return;
       }
       phone.removeFromParent(); holdInHand(tiziu, phone, [.03, .03, .05]); pistol.visible = false; phone.visible = true;
     },
     stop() {
-      for (const stop of walks.values()) stop();
+      release();
       for (const p of cast) p.dispose();
       for (const prop of props) { prop.removeFromParent(); prop.traverse(o => { const m = o as T.Mesh; m.geometry?.dispose(); }); }
-      group.removeFromParent();
     },
   };
 }
@@ -291,6 +284,8 @@ let bucket: ReturnType<typeof makeBucket> | undefined;
 /** The campaign's live window strikes its own table as the scene's cast goes up behind black. */
 export const bucketHandoff: { onEnter?: () => void } = {};
 const enter = (world: StoryWorld) => { bucketHandoff.onEnter?.(); bucketHandoff.onEnter = undefined; bucket ??= makeBucket(world); };
+// Pose everyone before the scene is uncovered, including on checkpoint reload.
+const enterAfter: SceneStage["enter"] = (world, _, flags) => { enter(world); bucket?.aftermath(flags.gangOutcome); };
 const leave = (next?: string) => { if (next === "5.06") return; bucket?.stop(); bucket = undefined; };
 const id = (scene: string, n: number) => `${scene}.${String(n).padStart(2, "0")}`;
 const is = (...outcomes: string[]) => (f: Record<string, string>) => outcomes.includes(f.gangOutcome);
@@ -330,11 +325,11 @@ export const bucketStage: Record<string, SceneStage> = {
     },
   },
   "5.05": {
-    ...place, enter, leave, shot: fallen, lines,
-    on: { aftermath: async ctx => { bucket?.aftermath(ctx.flags.gangOutcome); ctx.cut({ ...fallen, over: 2.4 }); await ctx.wait(2.4); } },
+    ...place, enter: enterAfter, leave, shot: fallen, lines,
+    on: { aftermath: async ctx => { ctx.cut({ ...fallen, over: 2.4 }); await ctx.wait(2.4); } },
   },
   "5.06": {
-    ...place, enter, leave, shot: phoneShot, lines,
+    ...place, enter: enterAfter, leave, shot: phoneShot, lines,
     cutFromPrevious: previous => previous === "5.05" ? phoneShot : undefined,
     on: {
       phone: async ctx => { bucket?.phone(ctx, false); await ctx.wait(2.2); },

@@ -63,7 +63,8 @@ function build(world:StoryWorld){
 }
 
 const frames={
-  "01":[1.7,2.1,-4.5,-1.9,1.3,1.6,58],
+  // Establish the crew from just beyond the street sign, clear of Léo's shoulder.
+  "01":[1.23,1.78,-1.52,-1.44,1.27,1.21,56],
   "02":[.7,1.67,2.5,-.8,1.55,1,37],
   "05":[.5,1.63,2.24,-.8,1.55,1,34],
   "06":[.4,1.69,4.05,-1.1,1.59,6,34],

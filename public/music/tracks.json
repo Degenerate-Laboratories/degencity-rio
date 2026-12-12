@@ -25,48 +25,66 @@
   },
   {
     "id": "ending-deadline",
-    "title": "The empty seat",
+    "title": "A chave na porta",
     "file": "ending-deadline.ogg",
-    "mood": "grief, stillness",
+    "mood": "memory, loss, unfinished lullaby",
     "loopPoints": null,
-    "length": 76.032,
-    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+    "length": 39.6135,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-12 • commercial indie-game use under https://elevenlabs.io/music-terms"
   },
   {
     "id": "ending-police",
-    "title": "Wake behind the boat",
+    "title": "Do outro lado da grade",
     "file": "ending-police.ogg",
-    "mood": "suspicion turning bitter",
+    "mood": "distrust, confinement, bitter glamour",
     "loopPoints": null,
-    "length": 78.024,
-    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+    "length": 107.71658333333333,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-12 • commercial indie-game use under https://elevenlabs.io/music-terms"
   },
   {
     "id": "ending-ransom",
-    "title": "Two bowls",
+    "title": "Dois no balcão",
     "file": "ending-ransom.ogg",
-    "mood": "tender, bittersweet",
+    "mood": "a joyful reunion, gentle acceptance",
     "loopPoints": null,
-    "length": 72.024,
-    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+    "length": 56.00875,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-12 • commercial indie-game use under https://elevenlabs.io/music-terms"
   },
   {
     "id": "ending-rival-kill",
-    "title": "The chair",
+    "title": "Prato vazio",
     "file": "ending-rival-kill.ogg",
-    "mood": "dark, gathering power",
+    "mood": "pride eroding into solitude",
     "loopPoints": null,
-    "length": 80.04,
-    "licenceNote": "ElevenLabs Music • Creator • 2026-12-04 • commercial indie-game use under https://elevenlabs.io/music-terms"
+    "length": 137.57597916666666,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-12 • commercial indie-game use under https://elevenlabs.io/music-terms"
   },
   {
     "id": "ending-rival-spare",
-    "title": "The long table",
+    "title": "Mais uma cadeira",
     "file": "ending-rival-spare.ogg",
-    "mood": "warm, growing celebration",
+    "mood": "trust, a growing family, celebration",
     "loopPoints": null,
-    "length": 92.04,
-    "licenceNote": "ElevenLabs Music • Creator • 2026-12-05 • commercial indie-game use under https://elevenlabs.io/music-terms"
+    "length": 126.68935416666666,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-12 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "ending-gang-kill",
+    "title": "Deixa a janela aberta",
+    "file": "ending-gang-kill.ogg",
+    "mood": "grief, temptation, abandonment",
+    "loopPoints": null,
+    "length": 144.33,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-12 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "ending-gang-spare",
+    "title": "Domingo na baía",
+    "file": "ending-gang-spare.ogg",
+    "mood": "relief, friendship, Sunday samba",
+    "loopPoints": null,
+    "length": 100.994,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-12 • commercial indie-game use under https://elevenlabs.io/music-terms"
   },
   {
     "id": "last-hour",

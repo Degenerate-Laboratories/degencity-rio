@@ -1,4 +1,4 @@
-import {entryGallerySave,playGallery} from "../client/story-gallery";
+import {entryGallerySave} from "../client/story-gallery";
 import {playEndingCredits} from "./ending-credits";
 import {seenEndings, type GallerySave} from "./story-stages";
 import {gameLocale} from "../client/locale";
@@ -9,23 +9,28 @@ import "./ending-film.css";
 import { isEndingCut, type EndingCutId } from "./ending-cuts";
 export { isEndingCut, type EndingCutId };
 
-type Line = { storyId?: string; mouth?: string; awaitingVoice?: boolean; who: string; text: string; start: number; end: number };
+type Line = { storyId?: string; mouth?: string; awaitingVoice?: boolean; who: string; text: string; pt?: string; start: number; end: number };
 type Scene = {
   id: string; start: number; end: number; action: string;
   cards?: { at: number; text: string; length?: number }[];
   black?: boolean; fadeIn?: number; fadeOut?: number;
   clip?: { src: string; at: number; length: number };
 };
-type Music = { id:string; src:string; scene:string; at:number; offset?:number };
+type Music = { id:string; src:string; scene:string; at:number; offset?:number;
+  reprise?:{until:string;scene:string;offset?:number} };
 type Cut = { music?:Music; id: EndingCutId; title: string; duration: number; audio: string; scenes: Scene[]; lines: Line[] };
 type Stage = Awaited<ReturnType<typeof import("./ending-stage").createEndingStage>>;
 const base = import.meta.env.BASE_URL + "film/endings/";
 
 /** The game world as the picture: places the scene, aims the game camera, and says whether its cast has loaded. */
 export type EndingLineCue = {id:string;seconds:number};
-export type WorldStage = { readonly hour?:number; shot(scene: string, seconds: number, speaker?: string, mouth?: number, cue?: EndingLineCue): boolean; dispose(): void };
+export type WorldStage = {
+  readonly hour?:number;
+  shot(scene:string,seconds:number,speaker?:string,mouth?:number,cue?:EndingLineCue,behindCard?:boolean):boolean;
+  dispose():void;
+};
 
-export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; gallerySave?:()=>GallerySave; onFilmEnd?:(played:boolean)=>void; volume?: number; captions?: boolean; previewScene?: string; startScene?:string; world?: WorldStage; variant?: "gang" }) {
+export function playEndingFilm(id: EndingCutId, options: { title:string; onDone: () => void; gallerySave?:()=>GallerySave; onFilmEnd?:(played:boolean)=>void; volume?: number; captions?: boolean; previewScene?: string; startScene?:string; world?: WorldStage; variant?: "gang" }) {
   const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const overlay = document.createElement("dialog");
   overlay.className = "ending-film";
@@ -42,10 +47,6 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     <button type="button" data-control="leave">Skip ending</button></footer>`;
   const el = <T extends HTMLElement>(selector: string) => overlay.querySelector<T>(selector)!;
   const canvas = el<HTMLCanvasElement>("canvas"), video = el<HTMLVideoElement>("video");
-  const preparing=document.createElement("div");
-  preparing.className="ef-preparing story-gallery";
-  overlay.insertBefore(preparing,el(".ef-status"));
-  const stopPreparing=playGallery(preparing,options.gallerySave?.()??entryGallerySave());
   const fade = el(".ef-fade");
   const status = el(".ef-status"), card = el(".ef-card"), action = el(".ef-action"), caption = el(".ef-caption");
   const speaker = el(".ef-caption b"), words = el(".ef-caption span");
@@ -57,7 +58,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
   caption.lang = gameLocale();
   const leave = el<HTMLButtonElement>('[data-control="leave"]');
   const audio = new Audio(), score = new Audio();
-  let scoreAt=Infinity,scoreFailed=false,scoreStarting=false;
+  let scoreAt=Infinity,scoreUntil=Infinity,repriseAt=Infinity,scoreFailed=false,scoreStarting=false;
   const musicSlider=document.querySelector<HTMLInputElement>("#settings-music");
   const musicLevel=Math.min(1,Math.max(0,(musicSlider?.valueAsNumber??45)/100));
   score.preload="auto";
@@ -105,7 +106,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
       if (!request.signal.aborted) rejectedClips.add(src);
     }
   }
-  let cut: Cut | undefined, stage: Stage | undefined, shot: Scene | undefined;
+  let cut: Cut | undefined, stage: Stage | undefined, shot: Scene | undefined, behindCard: Scene | undefined;
   let firstTime=0, endTime=0;
   let lastPicture=0,lastPaint=0;
   // A location change can stall the GPU while Chrome's independent audio clock keeps running.
@@ -115,7 +116,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
   }
   let played = false, running = false, closed = false, silent = false, captions = options.captions ?? true;
   let ready = false, frame = 0, elapsed = 0, started = 0, clipVisible = false, held = false;
-  let transportTimer=0;
+  let controlsTimer=0;
   let clipStarted=false,clipLastTime=0,clipProgressAt=0;
   let lastLine: Line | undefined, currentVideo = "", lastCard = "";
   let castWait=0, listenOnly=false;
@@ -126,11 +127,20 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
   // Focus the film so Space advances the visible cue.
   overlay.tabIndex = -1; overlay.focus();
 
+  // Keyboard focus and pause always restore the controls.
+  function showControls(){
+    overlay.removeAttribute("data-quiet");
+    clearTimeout(controlsTimer);
+    controlsTimer=window.setTimeout(()=>overlay.setAttribute("data-quiet",""),2100);
+  }
+  overlay.onpointermove=overlay.onpointerdown=showControls;
+  showControls();
+
   function dispose() {
     if (closed) return;
     closed = true;
-    stopPreparing();abort.abort();
-    cancelAnimationFrame(frame); clearTimeout(transportTimer);
+    abort.abort();
+    cancelAnimationFrame(frame); clearTimeout(controlsTimer);
     window.removeEventListener("keydown", keys, true);
     document.removeEventListener("visibilitychange", visibility);
     clearTake();
@@ -148,7 +158,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     const save=options.gallerySave?.()??entryGallerySave();
     // Standalone previews have no campaign writer. Keep their watched art in this showing only.
     const gallery=played?{...save,seenEndings:[...seenEndings(save),id]}:save;
-    stopCredits=playEndingCredits(id,gallery,options.volume??1,options.onDone,options.variant==="gang"?cut?.title:undefined);
+    stopCredits=playEndingCredits(id,gallery,options.volume??1,options.onDone,options.title,cut?.music?.id);
   }
   function showStatus(message: string) { setUiText(status,message); status.hidden = !message; }
   function time() { return silent ? elapsed + (running && !held ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }
@@ -164,7 +174,7 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     if (!running) return;
     if (silent) elapsed = time();
     running = false;lastPaint=0;
-    audio.pause(); video.pause(); score.pause(); cancelAnimationFrame(frame); clearTimeout(transportTimer);
+    audio.pause(); video.pause(); score.pause(); cancelAnimationFrame(frame);
     overlay.dataset.state = "paused"; setUiText(play,"Resume");
   }
   function visibleClip(active: boolean) {
@@ -174,15 +184,25 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     action.hidden = active || !!stage || !!options.world;
   }
   // The score follows the film clock on Space, pause and single-scene previews.
-  function scoreAtTime(t:number, dialogue:boolean) {
+  function scoreAtTime(t:number) {
     if (!cut?.music || scoreFailed) return;
-    const elapsed=t-scoreAt, offset=elapsed+(cut.music.offset??0);
-    if (!running || held || elapsed<0 || offset>=score.duration) {
+    const reprise=t>=repriseAt;
+    const elapsed=t-(reprise?repriseAt:scoreAt);
+    const offset=elapsed+((reprise?cut.music.reprise?.offset:cut.music.offset)??0);
+    const end=Math.min(endTime,reprise?Infinity:scoreUntil);
+    if (!running || held || elapsed<0 || t>=end || offset>=score.duration) {
       if(!score.paused) score.pause();
       return;
     }
-    const fade=Math.min(1,elapsed/.65,(endTime-t)/.9);
-    score.volume=audio.volume*musicLevel*(dialogue?.24:.72)*Math.max(0,fade);
+    const fade=Math.min(1,elapsed/.65,(end-t)/.9);
+    // Ease down before a line and back up after the answer. Adjacent voices
+    // share a dip so the music never jumps to full volume between sentences.
+    let room=1;
+    for(const line of cut.lines){
+      if(line.start>t+.26)break;
+      if(line.end>t-.85)room=Math.min(room,Math.max(0,(line.start-t)/.26,(t-line.end)/.85));
+    }
+    score.volume=audio.volume*musicLevel*(.24+.48*room)*Math.max(0,fade);
     if(score.readyState && !score.seeking && Math.abs(score.currentTime-offset)>.35) score.currentTime=offset;
     if(!scoreStarting && score.paused){
       scoreStarting=true;
@@ -194,32 +214,35 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
     if (!cut || closed) return;
     const now=performance.now();
     let t=Math.max(firstTime,seekTime ?? time());
-    if (seekTime===undefined && id.startsWith("rival-") && options.world && running && lastPaint && now-lastPaint>700 && t-lastPicture>.6) {
+    if (seekTime===undefined && id.startsWith("rival-") && options.world && running && lastPaint && now-lastPaint>700 && t-lastPicture>.6 && !shot?.black) {
       t=lastPicture;seek(t);
       if(clipVisible&&shot?.clip)video.currentTime=Math.max(0,t-shot.start-shot.clip.at);
-    }
-    if (seekTime===undefined && id==="ransom" && shot && t>=shot.end && shot.end<endTime) {
-      // Give a newly streamed location its first frame before its dialogue starts.
-      hold(true);
-      t=shot.end+.0001;
-      seek(t);
     }
     lastPicture=t;lastPaint=now;
     if (t >= endTime) { done(); return; }
     const s = cut.scenes.find(s => t < s.end) ?? cut.scenes.at(-1)!;
     paintedAt=t;
     const local = Math.max(0, t - s.start);
-    if (shot !== s) {
-      if(id.startsWith("rival-") && options.world && running)hold(true);
+    const entering=shot!==s;
+    if (entering) {
+      const index=cut.scenes.indexOf(s);
+      behindCard=s.black?cut.scenes[index+1]:undefined;
+      // Building a location can take a full frame on a cold GPU. Start the
+      // title and the narrator together after submitting that first frame.
+      if(options.world&&behindCard&&!behindCard.black)hold(true);
       shot = s; overlay.dataset.scene = s.id; overlay.toggleAttribute("data-black",!!s.black); setUiText(action,s.action);
-      if(currentVideo)clearTake();
-      currentVideo = s.clip?.src ?? "";
-      video.dataset.clip=currentVideo.split("/").pop()??"";
+      // Let the idle decoder prepare the next insert. Keep the same source across
+      // intervening dialogue, with no second player or repeated HTTP ranges.
+      const take=s.clip??cut.scenes.slice(index+1).find(next=>next.clip)?.clip;
+      const src=take?.src??"";
+      if(src!==currentVideo){
+        if(currentVideo)clearTake();
+        currentVideo=src;
+        if(src&&!rejectedClips.has(src))void loadTake(src);
+      }
+      video.dataset.clip=s.clip?.src.split("/").pop()??"";
       requestedPlay=false;clipStarted=false;clipLastTime=0;clipProgressAt=0;
       visibleClip(false);
-      if (currentVideo && !rejectedClips.has(currentVideo)) {
-        void loadTake(currentVideo);
-      }
     }
     const clip = s.clip;
     let waitingForClip=false;
@@ -251,18 +274,20 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
       if (clipVisible) visibleClip(false);
     }
     let clipShade=0;
-    if (id.startsWith("rival-") && clip && atClip)clipShade=Math.max(0,1-video.currentTime/.35,1-(clip.length-video.currentTime)/.35);
+    if (id.startsWith("rival-") && options.variant!=="gang" && clip && atClip)
+      clipShade=Math.max(0,1-video.currentTime/.35,1-(clip.length-video.currentTime)/.35);
     if (clipFade && clip && !rejectedClips.has(clip.src)) {
       clipShade = local < clip.at ? local / clipFade
         : !video.ended ? Math.max(1-video.currentTime/clipFade, 1-(clip.length-video.currentTime)/clipFade)
         : 1-Math.max(0,local-clipEnd)/clipFade;
     }
-    if(clip&&rejectedClips.has(clip.src)&&local>=clip.at&&local<clip.at+clip.length)action.hidden=false;
+    const explainClip=!!clip&&rejectedClips.has(clip.src)&&local>=clip.at&&local<clipEnd;
+    if(stage||options.world)action.hidden=!explainClip;
     const line = cut.lines.find(l => t >= l.start && t < l.end);
     if (line !== lastLine) {
       lastLine = line;
       speaker.textContent = portugueseCaptions && line?.who === "Narrator" ? "Narrador" : line?.who ?? "";
-      words.textContent = line ? subtitleText(line.text) : "";
+      words.textContent = line ? (portugueseCaptions ? line.pt ?? subtitleText(line.text) : line.text) : "";
     }
     caption.hidden = !(line && (captions || line.awaitingVoice));
     const title = s.cards?.find(c => local >= c.at && (id==="ransom" && s.black || local < c.at + (c.length ?? 3)))?.text ?? "";
@@ -274,28 +299,32 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
       const frameRate=id==="deadline"?25:line?.mouth?line.mouth.length/(line.end-line.start):0;
       const frame=Math.floor(elapsedLine*frameRate);
       const mouth=parseInt(line?.mouth?.[frame]??"0",16)/15;
-      const worldReady=options.world.shot(s.id,local,line?.who,mouth,line?.storyId?{id:line.storyId,seconds:elapsedLine}:undefined);
+      // Stage the next location under the black title. Keep its action at
+      // zero until the current narration and time card have finished.
+      const worldReady=behindCard&&!behindCard.black
+        ? options.world.shot(behindCard.id,0,undefined,0,undefined,true)
+        : options.world.shot(s.id,local,line?.who,mouth,line?.storyId?{id:line.storyId,seconds:elapsedLine}:undefined);
       const missingCast=!worldReady && !atClip && !s.black;
       if (missingCast && !castWait) castWait=performance.now();
       if (!missingCast) castWait=0;
       listen.hidden=listenOnly || !castWait || performance.now()-castWait<8000;
-      hold((missingCast && !listenOnly) || waitingForClip);
-      if(id==="ransom" && held && !listenOnly && !clipVisible)fade.style.opacity="1";
+      hold((missingCast && !listenOnly) || waitingForClip || !!(entering&&behindCard&&!behindCard.black));
+      const covered=!listenOnly&&!clipVisible&&(missingCast&&s.start===firstTime||waitingForClip&&clip?.at===0&&!clipStarted);
+      overlay.toggleAttribute("data-covered",covered);
+      if(covered)fade.style.opacity="1";
       if (missingCast && listenOnly) action.hidden=false;
-      else if (!clip || !rejectedClips.has(clip.src)) action.hidden=true;
     }
     else if (stage) {
       hold(waitingForClip);
       if(!clipVisible) try { stage.shot(s.id, local, s.end - s.start, line?.who); }
       catch (error) { console.error("Ending picture unavailable", error); stage.dispose(); stage = undefined; visibleClip(false); }
     }
-    scoreAtTime(t,!!line);
+    scoreAtTime(t);
   }
   function tick() {
     paint();
     if (!running || closed) return;
-    if(id==="ransom" && options.world) transportTimer=window.setTimeout(tick,32);
-    else frame=requestAnimationFrame(tick);
+    frame=requestAnimationFrame(tick);
   }
   async function start() {
     if (closed || running || !ready || !cut) return;
@@ -372,6 +401,10 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
       if(cut.music){
         const music=cut.music, cue=cut.scenes.find(s=>s.id===music.scene);
         if(cue){scoreAt=cue.start+music.at;score.src=new URL(music.src,document.baseURI).href;}
+        if(music.reprise){
+          scoreUntil=cut.scenes.find(s=>s.id===music.reprise!.until)?.start??Infinity;
+          repriseAt=cut.scenes.find(s=>s.id===music.reprise!.scene)?.start??Infinity;
+        }
       }
       const single=options.previewScene ? cut.scenes.find(scene=>scene.id===options.previewScene) : undefined;
       if(options.previewScene && !single)throw Error("Unknown scene in ending");
@@ -394,7 +427,6 @@ export function playEndingFilm(id: EndingCutId, options: { onDone: () => void; g
         console.error("Ending stage unavailable", error); stage?.dispose(); stage = undefined;
       }
       if (closed) return;
-      stopPreparing();preparing.remove();
       ready = true; play.disabled = false;
       overlay.dataset.state = "ready"; showStatus(cut.title); paint(); await start();
     } catch (error) {

@@ -130,16 +130,17 @@ export function deadlineWorld(ctx:CampaignContext): WorldStage {
       else if(who==="Luana"||t>=2.42)look("party-lu",[-6.05,1.54,-10.52],[-4.8,1.49,-10.1]);
       else look("party-tome",[-7.5,1.58,-8.58],[-4.54,1.37,-9.44]);
     }else if(burnt){
-      const body=actor("leo",.78,5.34,.63);
-      body.root.position.y=.15;body.root.rotateZ(-Math.PI*.5);
+      const body=actor("leo",.2,4.25,.79);
+      body.root.position.y=.006;
+      body.death={clip:"sideFall",seconds:t-3.7,eyesClosed:T.MathUtils.smoothstep(t,4.26,5.1)};
       if(!scorched&&wreck.children.length){
         wreck.traverse(o=>{if(o instanceof T.Mesh)o.material=char;});
         scorched=true;
       }
-      fire.update(t);look(name,[-3.15,1.17,6.4],[.12,.49,4.99]);
+      fire.update(t);look(name,[2.95,1.58,6.47],[.35,.56,4.22]);
     }else{
       const close=name==="clock",actorLeo=actor("leo",.2,4.25,close?-.25:.79,close?"phone":"idle");
-      actorLeo.pose="idle";
+      actorLeo.pose="idle";actorLeo.death=undefined;
       if(lookDown){actorLeo.root.rotation.y=-1.13;actorLeo.root.rotateX(.22);}
 
       if(close){

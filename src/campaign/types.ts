@@ -95,6 +95,8 @@ export interface CampaignContext {
   blastPerson?(person:import("../client/cast-person").CastPerson,at:Point3,dir:Point3,amount?:number):void;
   /** Wipes the blood and debris rounds have left (a retry in place). */
   clearWounds?():void;
+  /** Flash only. The ending mix already contains the report. */
+  filmFlash?(at:Point3,liveAudio:boolean):void;
   soundEnabled?():boolean;
   raidTargets?:{eye:Point3;van:Point3;hit():void;officerHit?():Point3|undefined};
   /** One round from the door gun: where it landed and how many bystanders it hit. */

@@ -97,8 +97,8 @@ try {
   const playback=await page.evaluate(()=>window.presentations);
   console.log(offline?"Offline completion":"Natural expiry and completion",JSON.stringify(playback));
   const scoreStarts=await page.evaluate(()=>window.scoreStarts);
-  assert.equal(scoreStarts[0]?.scene,"deadline-later");
-  assert.equal(scoreStarts[0].shade,1,"The first score frame must be black");
+  assert.equal(scoreStarts[0]?.scene,"deadline-memory");
+  assert.ok(scoreStarts.some(s=>s.scene==="deadline-later"&&s.shade===1),"The score returns over black");
   console.log("Score",JSON.stringify(scoreStarts[0]));
   const timeline=await page.evaluate(async()=> (await (await fetch("/film/endings/timeline.json")).json()).cuts.find(c=>c.id==="deadline"));
   const inserts=timeline.scenes.filter(scene=>scene.clip);
@@ -176,7 +176,7 @@ try {
     }
     assert.equal(stills.find(s=>s.still==="leo-on-phone.jpg").caption,"It's not enough, Nando. I counted it three times.");
     const later=stills.find(s=>s.still==="later.jpg");
-    assert.equal(later.caption,"After they buried Léo, Nando hung his key by the door. It’s still there.");
+    assert.equal(later.caption,"That night, Tomé's bomb killed Léo. After the funeral Nando hung Léo's key by the door.");
     assert.equal(later.card,"Later that night…");
     assert.equal(later.shade,1);
   }

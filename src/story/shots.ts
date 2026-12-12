@@ -42,6 +42,7 @@ export const carMounts: Record<CarMount, Mount> = {
 
 export function createCameraRig(camera: PerspectiveCamera, ground: (x: number, z: number, from?: number) => number): CameraRig {
   let shot: Shot | undefined, car: Ride | undefined;
+  const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   let found = camera.fov;
   let pushed = 0, moved = 0, angle = 0, planted: Triple | undefined;
 
@@ -56,12 +57,15 @@ export function createCameraRig(camera: PerspectiveCamera, ground: (x: number, z
     let at: Triple, look: Triple, fov = shot.fov;
     if (shot.kind === "fixed") {
       const dx = shot.look.x - shot.x, dy = shot.look.y - shot.y, dz = shot.look.z - shot.z, far = Math.hypot(dx, dy, dz);
-      pushed = Math.min(pushed + (shot.push ?? 0) * dt, Math.max(0, far - 2));
+      if (!reduced?.matches) pushed = Math.min(pushed + (shot.push ?? 0) * dt, Math.max(0, far - 2));
       const t = far > 0 ? pushed / far : 0;
       at = [shot.x + dx * t, shot.y + dy * t, shot.z + dz * t];
       look = [shot.look.x, shot.look.y, shot.look.z];
       const to = shot.to;
-      if (to) {
+      // A scene opens on its first framing. Its dialogue line or action supplies
+      // the duration and starts the move. Retain pans that follow a moving actor.
+      const following = to && (shot.look.x !== to.look.x || shot.look.y !== to.look.y || shot.look.z !== to.look.z);
+      if (to && shot.over !== undefined && (!reduced?.matches || following)) {
         moved += dt;
         const u = shot.over ? Math.min(1, moved / shot.over) : 1, k = u * u * (3 - 2 * u), mix = (a: number, b: number) => a + (b - a) * k;
         at = [mix(at[0], to.x), mix(at[1], to.y), mix(at[2], to.z)];
@@ -69,7 +73,7 @@ export function createCameraRig(camera: PerspectiveCamera, ground: (x: number, z
         if (to.fov !== undefined) fov = mix(fov ?? found, to.fov);
       }
     } else if (shot.kind === "orbit") {
-      angle += shot.rate * dt;
+      if (!reduced?.matches) angle += shot.rate * dt;
       const c = shot.centre;
       at = [c.x + Math.sin(angle) * shot.radius, c.y + shot.height, c.z - Math.cos(angle) * shot.radius];
       look = [c.x, c.y, c.z];
@@ -89,6 +93,10 @@ export function createCameraRig(camera: PerspectiveCamera, ground: (x: number, z
   return {
     get active() { return shot !== undefined; },
     cut(next, ride) {
+      // Neighbouring lines can share one authored move. The director copies
+      // the shot to give it a line duration, keeping both framing references.
+      if (shot?.kind === "fixed" && shot.to && shot.over !== undefined && next.kind === "fixed" &&
+          shot.look === next.look && shot.to === next.to && shot.x === next.x && shot.y === next.y && shot.z === next.z) return;
       if (!shot) found = camera.fov;
       shot = next; car = ride;
       pushed = moved = 0; planted = undefined;

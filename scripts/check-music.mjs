@@ -6,7 +6,7 @@ import {chromium} from "@playwright/test";
 
 const [base="http://127.0.0.1:4518"]=process.argv.slice(2);
 const fixture=process.argv.includes("--fixture");
-const ids=["raid-flight","raid-relief","ending-deadline","ending-police","ending-ransom","ending-rival-kill","ending-rival-spare","last-hour","copa-day","end-credits"];
+const ids=["raid-flight","raid-relief","rival-climb","rival-yard","ending-deadline","ending-police","ending-ransom","ending-rival-kill","ending-rival-spare","ending-gang-kill","ending-gang-spare","last-hour","copa-day","end-credits"];
 const out="test-results/music";
 await mkdir(out,{recursive:true});
 function tone(){
@@ -33,7 +33,26 @@ try{
     const response=await page.request.get(new URL("./music/tracks.json",base).href);
     assert.ok(response.ok());const tracks=await response.json();
     assert.deepEqual(tracks.map(track=>track.id).sort(),[...ids].sort(),"expected release score masters");
-    // Decode every release master in the target browser, including the five ending cues.
+    const lengths=new Map();
+    for(const name of ["timeline","gang-timeline"]){
+      const url=new URL("./film/endings/"+name+".json",base);
+      for(const cut of (await (await page.request.get(url.href)).json()).cuts){
+        const {music:m}=cut;
+        const start=id=>cut.scenes.find(s=>s.id===id).start;
+        const at=start(m.scene)+m.at;
+        const expected="ending-"+(name==="timeline"?cut.id:cut.id.replace("rival-","gang-"));
+        assert.equal(m.id,expected);
+        assert.equal(m.src,"music/"+expected+".ogg");
+        assert.ok(!lengths.has(m.id),"Shared ending score");
+        if(m.reprise){
+          assert.ok(start(m.reprise.until)>at&&start(m.reprise.scene)>start(m.reprise.until));
+          assert.ok(Math.abs(start(m.reprise.until)-at-m.reprise.offset)<.001);
+        }
+        lengths.set(m.id,cut.duration-(m.reprise?start(m.reprise.scene)-m.reprise.offset:at));
+      }
+    }
+    assert.equal(lengths.size,7);
+    // Decode the seven picture-length scores and the gameplay masters.
     await page.goto(new URL("./music/tracks.json",base).href);
     const decoded=await page.evaluate(async tracks=>{
       const context=new AudioContext({sampleRate:48000});
@@ -77,7 +96,9 @@ try{
     },tracks);
     for(const t of tracks){
       files.set(t.id,t.file);
-      assert.ok((t.id==="end-credits"?t.length>=90 && t.length<=120:t.length>=60 && t.length<=90) && t.mood && t.licenceNote,t.id);
+      assert.ok(t.mood&&t.licenceNote,t.id);
+      if(lengths.has(t.id))assert.ok(Math.abs(lengths.get(t.id)-t.length)<.001,t.id+" score length vs picture");
+      else assert.ok(t.id==="end-credits"?t.length>=90 && t.length<=120:t.length>=60 && t.length<=90,t.id);
       if(!t.id.startsWith("end"))assert.deepEqual(t.loopPoints,[0,t.length],t.id);
       else assert.equal(t.loopPoints,null,t.id);
       const master=decoded.find(master=>master.id===t.id);
@@ -116,7 +137,10 @@ try{
     await page.waitForFunction(file=>window.scoreRead().some(d=>d.file===file && d.time>.1 && d.rms>.00001),files.get(id));
     console.log(id,await page.evaluate(()=>window.scoreRead()));
   };
-  if(process.argv.includes("--offline")){
+  if(process.argv.includes("--masters")){
+    assert.ok(!fixture,"Use --masters with the release masters");
+    console.log("PASS music masters, seven picture lengths, stereo decode and loop points");
+  }else if(process.argv.includes("--offline")){
     // Run against the built game. Wait for the complete static edition to install.
     await page.goto(new URL("?renderer=webgl2",base).href);
     await play();
@@ -145,7 +169,7 @@ try{
     assert.equal(await page.locator("#view").getAttribute("data-renderer"),"WebGL 2");
     assert.deepEqual(errors,[]);
     await page.screenshot({path:out+"/after-offline.jpg"});
-    console.log("Music check passed · installed game · WebGL 2 · offline reload, daytime playback and nine cached media ranges");
+    console.log("Music check passed · installed game · WebGL 2 · offline reload, daytime playback and "+assets+" cached media ranges");
   }else{
     if(!process.argv.includes("--city-only")){
       await page.goto(base);await play();

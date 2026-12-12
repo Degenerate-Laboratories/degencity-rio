@@ -1,8 +1,9 @@
 import {entryGallerySave,playGallery} from "./story-gallery";
 import {og} from "@opengamehq/sdk";
+import {chooseGraphics,setupGraphicsPresets} from "./graphics";
 import {campaignPerformanceHosted,markCampaignPlayRequest,performanceNoticeKey,reportCampaignBoot} from "./campaign-performance";
 import {bindLanguageControls,onLocaleChange} from "./locale";
-import {localizeMarkup,uiText} from "./ui-text";
+import {localizeMarkup,setUiText,uiText} from "./ui-text";
 import "../world/map-fetch";
 loadCampaign();
 
@@ -16,12 +17,22 @@ function loadCampaign() {
   const game = document.getElementById("game")!;
   localizeMarkup(game);
   onLocaleChange(() => localizeMarkup(game));
-  const stopGallery=playGallery(document.getElementById("entry-gallery")!,entryGallerySave());
+  setupGraphicsPresets();
+  const choice=chooseGraphics();
+  const save=entryGallerySave();
+  const stopGallery=playGallery(document.getElementById("entry-gallery")!,save);
   const entryObserver=new MutationObserver(()=>{
     if(entry.hidden){stopGallery();entryObserver.disconnect();}
   });
   entryObserver.observe(entry,{attributes:true,attributeFilter:["hidden"]});
   const button = document.getElementById("play") as HTMLButtonElement;
+  // A clean campaign can accept Play as soon as the preset is chosen. Leave
+  // existing saves and review links to main's migration and start selection.
+  if ((!location.search || location.search==="?start=1") && !save.campaign && !save.prologue) void choice.then(()=>{
+    if(entry.dataset.playManaged || entry.dataset.playRequested)return;
+    setUiText(button,"New game");
+    button.disabled=false;
+  });
   const load = document.getElementById("load")!;
   function loadingCopy() { load.dataset.loadingText = uiText("Loading Rio…"); }
   loadingCopy();
@@ -85,6 +96,7 @@ function loadCampaign() {
     }
   }, () => {
     reportCampaignBoot("entry-error");
+    document.getElementById("graphics-choice")?.remove();
     entry.dataset.playManaged = "true";
     delete entry.dataset.playRequested;
     delete entry.dataset.launching;

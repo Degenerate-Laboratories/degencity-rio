@@ -1,4 +1,4 @@
-import {corujaSite,eastStair,siteDistance,parcelHeight} from "./coruja-site";
+import {corujaSite,eastStair,eastWicket,kennelLanding,siteDistance,parcelHeight} from "./coruja-site";
 import {HillsideGrade,pathSurface} from "./hillside-grade";
 import {inBabilonia,babiloniaRoadWidths} from "./babilonia";
 import {babiloniaGround} from "./babilonia-relief";
@@ -304,16 +304,19 @@ export class Region {
         h+=(terrace-h)*blend;
       }
     }
-    // Cut the bank under the east flight and its turning landing. The street
-    // retains its own transverse grade right up to the head of the stairs.
+    // The bank drops below the east steps and landing, then blends back into
+    // the south approach. Keep it clear of the paving even at terrain grid vertices.
     if(graded && this.corujaGrade!==undefined){
       const lx=x-corujaSite.x,lz=z-corujaSite.z;
-      if(lx>=34 && lx<eastStair.x+4 && lz>eastStair.streetZ-3 && lz<9){
+      if(lx>=eastWicket.x-.5 && lx<eastStair.x+4 && lz>eastStair.headZ && lz<eastStair.apronZ){
         const lane=this.babiloniaLanes.project(corujaSite.x+eastStair.x,corujaSite.z+eastStair.streetZ)!;
-        const t=clamp((eastStair.landingZ-eastStair.width/2-lz)/(eastStair.landingZ-eastStair.width/2-eastStair.streetZ-2.45));
-        const low=this.corujaGrade+parcelHeight(36,6),cut=low+(pathSurface(lane.section,lane.station)-low)*t;
-        const side=lz>=eastStair.landingZ-eastStair.width/2?Math.max(0,lx-eastStair.x):Math.abs(lx-eastStair.x);
-        h+=(Math.min(h,cut-.47)-h)*(1-smooth((side-eastStair.width/2-.8)/1.6));
+        const {x:stairX,width,headZ,landingNorthZ,landingSouthZ,apronZ}=eastStair;
+        const t=clamp((landingNorthZ-lz)/(landingNorthZ-headZ));
+        const low=this.corujaGrade+kennelLanding,cut=low+(pathSurface(lane.section,lane.station)-low)*t;
+        const west=stairX-width/2+(eastWicket.x-(stairX-width/2))*smooth((lz-2)/2);
+        const gap=Math.max(west-lx,lx-(stairX+width/2),0);
+        const south=1-smooth((lz-landingSouthZ)/(apronZ-landingSouthZ));
+        h+=(Math.min(h,cut-.55)-h)*(1-smooth(gap/1.8))*south;
       }
     }
     if(graded&&this.grade)h=this.vitorinoJunction(x,z,h);

@@ -1,5 +1,7 @@
 # Story system
 
+The apartment close-ups show Luana’s open bag and pendant on the kitchen table. Keep the watch and empty case above the subtitle area. At the balcony Léo kneels to meet Farofa’s paw. The apartment cleanup saves after each of the six items.
+
 The screenplay is the program. `make story` compiles [the screenplay](../game-content/story/screenplay.md) into `src/story/acts/`, and the director plays each scene's rows in order in the city. A scene that has only been written already plays, as captions over the real streets. Staging, the race, the cast models and recorded lines are added scene by scene on top. [Contract](../src/story/types.ts) · [Act I staging](../src/story/stage/act-1.ts)
 
 The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDOFF.md) asked for: an opening shot over the favela, a first-person phone call, optional tidying, the dog Farofa. Os Corujas take Luana and the dog (owner's decision, 2026-12-01).
@@ -24,6 +26,8 @@ Over black, George narrates what Nando did with Léo’s key. He returns after t
 
 ## Play it
 
+After the call, **F** at the balcony waits for Luana. The player can also hold **Tab** and choose **Wait for Luana** immediately. **Tidy up** points to the nearest remaining item and **F** picks it up. **Pet Farofa** frames both of them at floor level. Léo looks down, scratches Farofa behind the ears and meets his raised paw. The dog follows the kneeling actor even when the player opens the wheel from across the apartment. Good Boy appears with their greeting.
+
 Play opens the prologue for a new player. Returning in the same browser resumes the phone call, the apartment objective or the current scene. Each item Léo picks up stays tidied. Press F at the TV or choose **Play video game** from Tab to cut straight to Luana. The apartment prepares her full speaking rig before either action becomes available. If clutter remains, she catches him with the controller and calls him on it. Press F beside Farofa or choose **Pet Farofa** from Tab to earn **Good Boy**. The achievement banner and map show its status. Players can also earn it by throwing his ball in the Fetch ending. OpenGame receives the unlock when its achievement service is available. After scene 0.08, Dani leaves Léo beside his motorcycle on Rua Oswaldo Seabra and the save continues into the city. E mounts or dismounts, F inspects and talks, Tab opens the action wheel, P opens the phone and M opens the route map. Development links support `?freeroam` and `?story=<scene>`, including the retired Act I screenplay.
 
 | Link | What it plays |
@@ -39,7 +43,7 @@ Space or Enter ends a line early in a watched scene. N skips to the next scene. 
 
 ## Cast loading
 
-The city draws simplified crowd models beyond 12 m. Within 12 m of the camera a person draws their rigged model, or stays hidden while it loads. The story director and campaign cameras keep the loading card or black screen over staged cast until their rigs are ready. The Marimbondos, police raid and Aurélio’s assault preload their packed models on entry and checkpoint load. A restart in the same tab reuses the packed models and waits for any new instances the camera needs.
+The city draws simplified crowd models beyond 12 m. Within 12 m of the camera a person draws their rigged model, or stays hidden while it loads. Featured actors keep their rigs through reverse angles, including on Low. The director uses the existing fade for story waits. Campaign cameras hold the last complete frame for short waits and show a status after 650 ms. Story and film waits never fetch gallery art. The Marimbondos, police raid and Aurélio’s assault preload their packed models on entry and checkpoint load. A restart in the same tab reuses the packed models and waits for any new instances the camera needs.
 
 A character download retries if it receives no bytes for 12 visible seconds. After three failed attempts the loading card offers **Retry**. `make check` exercises the actual distance batch at the 12 m boundary and times the G8 packed cast preload with a delayed response. `make check-cast-loading PORT=4547` exercises the vouch scene and raid checkpoint reveals against a dev server on that port. It prints the measured browser waits.
 

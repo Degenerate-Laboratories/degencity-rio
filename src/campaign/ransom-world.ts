@@ -67,7 +67,7 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
   const friends=[scene.actor("bikini-ipanema",0,0,0),scene.actor("bikini-leme",0,0,0)];
   let houseDog:T.Object3D|undefined,houseDogVisible=false;
   type Role=keyof typeof cast;
-  let gaze:Role="leo",speaking="",opening=0,beat="";
+  let gaze:Role="leo",speaking="",opening=0,beat="",heard="";
   let dog:T.Object3D|undefined,mixer:T.AnimationMixer|undefined,disposed=false;
   const dogStatus=waitForDog(async()=>{
     const asset=await fetchDog();if(disposed)return false;
@@ -117,10 +117,11 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
     const y=balcony?casa.y:party?region.corujaGrade+.19+poolLanding:ctx.ground(at.x,at.z);
     scene.root.position.set(at.x,y,at.z);scene.root.rotation.y=balcony?casa.yaw:0;
     // Warm spill from the balcony doorway and pool lights reaches the faces.
-    fill.intensity=balcony?8:party?9:0;
+    fill.intensity=balcony?8:party?9:gateDialogue.has(id)?14:0;
     fill.visible=fill.intensity>0;
     if(balcony)fill.position.set(.75,1.95,-1.55);
     else if(party)fill.position.set(id==="ransom-party-call"?-12.45:-.22,2.1,-.45);
+    else if(gateDialogue.has(id))fill.position.set(.75,1.96,1.52);
     if(earn){
       place("leo",-.63,.1,.98);
       bag.root.position.set(0,.83,0);bag.root.rotation.y=-.1;
@@ -147,7 +148,8 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
       else if(id==="ransom-embrace")camera([-1.15,.88,2.92],[-.92,.72,1.29],true);
       else if(gateDialogue.has(id)){
         place("luana",1.90,.87,-1.50);
-        cast.luana.mood={happy:.12};
+        cast.luana.mood=id==="ransom-door"?{angry:.38}:{sad:.33};
+        cast.leo.mood={sad:.52};
         if(id==="ransom-offer")camera([-.02,1.62,1.48],[-1.13,1.48,1.02],true);
         else if(id==="ransom-took")camera([-.15,1.53,1.28],[-1.13,1.50,1.02],true);
         else if(id==="ransom-refusal")camera([.56,1.54,1.46],[1.90,1.46,.87],true);
@@ -159,8 +161,9 @@ export function ransomWorld(ctx:CampaignContext):WorldStage {
   }
   return {
     get hour(){return night?21.5:16.25;},
-    shot(id,t,speaker,mouth){
-      if(id!==beat){stage(id);beat=id;for(const [sound,gain] of dogHeard[id]??[])farofa(sound,gain);}
+    shot(id,t,speaker,mouth,_cue,behindCard){
+      if(id!==beat){stage(id);beat=id;}
+      if(!behindCard&&heard!==id){heard=id;for(const [sound,gain] of dogHeard[id]??[])farofa(sound,gain);}
       if(id==="ransom-home"&&casaProps.dog&&!houseDog){
         houseDog=casaProps.dog;houseDogVisible=houseDog.visible;houseDog.visible=false;
       }

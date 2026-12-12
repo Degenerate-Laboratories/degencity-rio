@@ -24,7 +24,9 @@ const spareOrder=[
 ];
 for(const [id,names] of Object.entries(expected)){
   const cut=cuts.find(c=>c.id===id);
-  assert.deepEqual(cut.scenes.map(s=>s.id),names.map(name=>"rival-"+name),titles[id]+" scene order");
+  const order=names.map(name=>"rival-"+name);
+  if(id==="rival-spare")order.push("gang-yacht-party","gang-bruna-date");
+  assert.deepEqual(cut.scenes.map(s=>s.id),order,titles[id]+" scene order");
   assert.equal(cut.title.toLowerCase(),titles[id].toLowerCase());
   assert.deepEqual(cut.scenes.filter(s=>s.clip).map(s=>s.clip.src),id==="rival-kill"?["../cutscenes/pool-fall.mp4"]:[]);
 }

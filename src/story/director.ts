@@ -1,4 +1,3 @@
-import type {GallerySave} from "../campaign/story-stages";
 // The director plays the compiled screenplay: it opens each scene where its staging says, plays the rows in order
 // and hands the player the controls in the scenes that are played. Each scene is an async function the frame loop
 // drives: its waits count scene time in `update`, so a paused game pauses the story.
@@ -6,7 +5,7 @@ import { courseThrough } from "../world/circuits";
 import {castAttempts,retryCast} from "../client/cast-person";
 import {recordCastWait} from "../client/shot-cast";
 import { createRide } from "./ride";
-import { missingCast, speak } from "./performance";
+import { missingCast, prepareFaces, speak } from "./performance";
 import { acts, findScene, nextScene } from "./script";
 import { createCameraRig } from "./shots";
 import { gangStage } from "./stage/gang";
@@ -28,12 +27,13 @@ const HOLD = 2.5;
 
 export function createStory(world: StoryWorld, options: {
   start?: string; outcome?: "win" | "lose";
-  gallerySave?:()=>GallerySave; resume?: PrologueCheckpoint; onCheckpoint?: (checkpoint: PrologueCheckpoint) => void;
+  resume?: PrologueCheckpoint; onCheckpoint?: (checkpoint: PrologueCheckpoint) => void;
   /** The story bridge (client/main.ts playStory): stop after this scene, call `onDone` behind black and never begin
    *  the campaign, which is already running. `flags` seeds the scene flags, as a line's `when` reads them. */
   through?: string; onDone?: () => void; flags?: Record<string, string>;
 } = {}): Story {
-  const ui = createStoryUi(options.gallerySave), rig = createCameraRig(world.camera, world.ground);
+  const ui = createStoryUi(), rig = createCameraRig(world.camera, world.ground);
+  prepareFaces();
   const flags: Record<string, string> = { ...options.flags };
   let resume = options.resume;
   if (resume?.homeArrival) flags.homeArrival = resume.homeArrival;
@@ -66,30 +66,28 @@ export function createStory(world: StoryWorld, options: {
   const wait = (seconds: number) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ left: seconds, done }));
   const until = (test: () => boolean, loading = false) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ test, done, loading }));
   async function castReady(includePrepared = false) {
-    if (skipping || !missingCast(world.scene,includePrepared).length) return;
+    if (skipping || !missingCast(world.scene,includePrepared).length) { ui.loading(); return; }
     waitingForCast = true;
-    ui.loading(true,true);
+    const loading = "Loading characters…";
+    ui.loading(loading);
     const start = performance.now();
-    let message = "";
+    let interrupted = false;
     await until(() => {
       const missing = missingCast(world.scene,includePrepared);
       if (!missing.length) return true;
-      const failed = missing.filter(person=>person.failedLoads>=castAttempts);
-      const next = failed.length ? "Character download interrupted. Try again." : "Loading characters…";
-      if (message !== next) {
-        ui.hint(message = next);
-        ui.retryCast(failed.length?()=>{
+      if (!interrupted && missing.some(person=>person.failedLoads>=castAttempts)) {
+        interrupted = true;
+        ui.loading("Character download interrupted. Try again.", () => {
           for(const person of missingCast(world.scene,includePrepared))if(person.failedLoads>=castAttempts)retryCast(person);
-          message="";ui.retryCast();
-        }:undefined);
+          interrupted = false;
+          ui.loading(loading);
+        });
       }
       return false;
     }, true);
     waitingForCast = false;
     if(!skipping)recordCastWait("story:"+(scene?.id??"scene"),start);
-    ui.loading(false);
-    ui.retryCast();
-    if (message) ui.hint();
+    ui.loading();
   }
   // For what the frame loop does not drive, a fade or the city loading. A story disposed of meanwhile stops here
   // for good, as it does in a wait.
@@ -139,7 +137,7 @@ export function createStory(world: StoryWorld, options: {
     stage = nextStage;
     strike();
 
-    stage.enter?.(world, next.id === "0.01" && !resume?.opening);
+    stage.enter?.(world, next.id === "0.01" && !resume?.opening, flags);
     if (resume) restoreClutter(resume.cleaned);
     checkpoint();
     const { at } = stage;
@@ -156,9 +154,9 @@ export function createStory(world: StoryWorld, options: {
     // Give the surrounding city up to ten seconds. The staged cast has a separate readiness check.
     if (!matchCut) {
       waitingForScenery = true;
-      ui.loading(true);
+      ui.loading("Loading Rio…");
       try {await Promise.race([real(world.settle()),wait(10)]);}
-      finally {waitingForScenery = false;ui.loading(false);}
+      finally {waitingForScenery = false;}
     }
     if(next.id==="0.08")world.parkMotorcycle();
     world.disarm();
@@ -349,6 +347,7 @@ export function createStory(world: StoryWorld, options: {
     for (; next; next = next.id === options.through ? undefined : nextScene(next.id)) {
       // A scene that fails is reported and the story carries on from the next one.
       try { await perform(next); } catch (error) { console.error(`Story scene ${next.id} stopped.`, error); }
+      ui.loading();
       pending.clear();
       endLine = undefined;
       ui.clearCaption();

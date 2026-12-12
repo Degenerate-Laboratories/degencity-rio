@@ -14,7 +14,12 @@
     // Preserve the first press and its audio activation while the entry modules download.
     entry.dataset.playRequested = "true";
     entry.dataset.launching = "";
-    if (location.origin === "https://degencity.ai") performance.mark("boot:play-request");
+    if (location.origin === "https://degencity.ai") {
+      performance.mark("boot:play-request");
+      if (window.top === window && document.fullscreenEnabled && !document.fullscreenElement) {
+        void document.documentElement.requestFullscreen().catch(() => {});
+      }
+    }
     play.disabled = true;
     const status = document.getElementById("load");
     if (status) status.textContent = status.dataset.loadingText ?? "Loading Rio…";
@@ -33,7 +38,7 @@
 <main id="game">
 <canvas id="view" tabindex="-1" aria-label="Explore Rio de Janeiro"></canvas>
 <div id="arrival-loading" hidden><div class="story-gallery"></div><span role="status">Loading Rio…</span></div>
-<div id="shot-loading" hidden><div class="story-gallery"></div><span id="shot-loading-status" role="status"></span><button id="shot-retry" hidden>Retry</button><button id="shot-listen" hidden>Continue with dialogue</button></div>
+<div id="shot-loading" hidden><span id="shot-loading-status" role="status"></span><button id="shot-retry" hidden>Retry</button><button id="shot-listen" hidden>Continue with dialogue</button></div>
 <section id="entry" aria-labelledby="title">
   <div id="entry-gallery" class="story-gallery"></div>
   <div class="entry-language" role="group" aria-label="Game language">
@@ -50,7 +55,7 @@
     <div class="entry-actions">
       <button id="play" type="button" disabled>Play Campaign</button>
       <button id="startup-new" type="button" hidden>New game</button>
-      <button id="startup-saves" type="button">Load game</button>
+      <button id="startup-saves" type="button" disabled>Load game</button>
       <button data-completion-board hidden type="button">Leaderboard</button>
       <div class="entry-graphics">
         <label>Graphics <select data-graphics-preset><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
@@ -130,7 +135,7 @@
   <div id="game-panel" role="tabpanel" aria-labelledby="game-tab" hidden>
     <section aria-labelledby="progress-title"><h3 id="progress-title">Progress</h3><div class="game-actions">
       <button id="restart">Restart district</button>
-      <button id="new-game" title="Start over: R$ 100 and bare hands. Progress is kept only in this browser.">New game</button>
+      <button id="new-game" title="Start the story again at home. Your saved games and unlocked artwork stay in this browser.">New game</button>
     </div></section>
     <section aria-labelledby="options-title"><h3 id="options-title">Options</h3><div class="game-actions">
       <button id="sound" aria-pressed="true">Sound on</button>

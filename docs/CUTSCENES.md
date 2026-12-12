@@ -14,6 +14,20 @@ Prefer in-engine dialogue, faces and cameras. The story rig supports fixed shots
 
 The Santa Marta opener uses a 12-second 720p video captured from the game’s existing camera path. The balcony and phone call resume in the engine. Space or Enter skips the video. Missing media and reduced motion go directly to the live balcony. Use `?live-fly-in` on the public build or `?campaign&live-fly-in` in development to compare the original camera move.
 
+## Reviewing a cut
+
+On degencity.ai use `/play/?ending=` followed by `deadline`, `ransom`, `police`, `rival-spare`, `rival-kill`, `gang-spare` (Dia cinco) or `gang-kill` (A cadeira). Press **Play Campaign**. The preview uses a separate tab save. **Back to game** on the results screen returns to the regular campaign.
+
+Run `node scripts/check-music.mjs http://127.0.0.1:4446 --masters` against the local server, adjusting the port if needed. The duration check counts only the scenes with music. `tools/ending-review/ending_score.py` calculates the return point from the picture times. `ending_sound.py` places the room tone and effects before the final dialogue encode. Keep the stereo score separate so the Music setting also controls the club chorus.
+
+To watch the yacht party and Bruna’s dance together, open `?gang=ending-spare&ending=rival-spare&fromScene=gang-yacht-party`. In development, `fromScene` plays from the named scene through credits. Use `shot=gang-bruna-date` instead for the dance alone. The bedroom and rooftop scenes in *A cadeira* are `rival-pool-fall` and `gang-shots`.
+
+On the development server, open `?gang=ending-kill` for *A cadeira* or `?gang=ending-spare` for *Dia cinco*. The other five cuts use `?review=film:deadline`, `?review=film:ransom`, `?review=film:police`, `?review=film:rival-kill` and `?review=film:rival-spare`. Press Play. Space goes to the next cue, Escape pauses, and the controls return on pointer movement or keyboard focus. For the dinner alone, use `?gang=ending-kill&ending=rival-kill&shot=rival-chair`.
+
+Run `make check-ending-playback ARGS=--stills` for one Chrome WebGL 2 observation per scene on Low. The report and stills are under `test-results/ending-playback`. Use `ARGS="--natural gang-kill"` to play through to credits without seeking, or `ARGS="--blocked-clip --pt police"` to check the live fallback and Portuguese captions. Run `make check-rival-stage` to compare framing, occupied places and the number of chairs.
+
+The shared director carries camera moves across consecutive lines with the same framing. Reduced motion suppresses decorative pushes and orbits while allowing pans that keep a moving person in view. Use fitted seat clips for dining chairs, armchairs, booths, the bunk and interviews. The hips settle onto the cushion and the limbs solve against the floor and armrests in each rig's proportions. Use a held last frame for a fallen actor through a reverse angle or a final line.
+
 ## First passes to try
 
 These are editorial proposals for existing scenes. Use the current script and ending timeline for approved story facts and timing.

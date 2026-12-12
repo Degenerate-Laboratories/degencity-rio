@@ -1,6 +1,6 @@
 import {velhoWallMaterial} from "./velho-lining";
 import {replacesStationBuilding} from "./bondinho";
-import {overlapsCorujaLot} from "./coruja-site";
+import {overlapsCorujaLot,poolLanding,siteDistance} from "./coruja-site";
 import {stationPathId} from "./praia-vermelha";
 import {inBabilonia} from "./babilonia";
 import {createHillsideLanes} from "./hillside-lanes";
@@ -68,7 +68,13 @@ function farGround(){
   const data=raw.groundMesh as unknown as {vertices:Point[];indices:number[];detailIndices:Record<DistrictId,number[]>},n=data.vertices.length;
   const xyz=new Float32Array(n*3),uv=new Float32Array(n*2);
   // The regional mesh is too coarse to follow a road cut. It lies a little low, under the near ground that replaces it.
-  data.vertices.forEach(([x,z],i)=>{xyz.set([x,region.terrainHeight(x,z)-1.4,z],i*3);uv.set(landscapeUv(x,z),i*2);});
+  data.vertices.forEach(([x,z],i)=>{
+    let y=region.terrainHeight(x,z);
+    // The 32 m grid bridges the retaining wall to the pool. Keep the two
+    // uphill samples just beyond the wall below the deck while near tiles stream.
+    if(siteDistance(x,z)<3)y=Math.min(y,region.corujaGrade+poolLanding);
+    xyz.set([x,y-1.4,z],i*3);uv.set(landscapeUv(x,z),i*2);
+  });
   const detail={} as Record<DistrictId,Uint32Array>;
   for(const id of region.detailIds){detail[id]=Uint32Array.from(data.detailIndices[id]);data.detailIndices[id].length=0;}
   farMesh={xyz,uv,cells:data.vertices.map(([x,z])=>Math.floor(x/region.cellSize)+"_"+Math.floor(z/region.cellSize)),indices:Uint32Array.from(data.indices),detail};

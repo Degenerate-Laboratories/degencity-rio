@@ -356,6 +356,13 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     },
     /** A restart in place: the same weapons and rounds, with nothing half done. */
     reset() { loseInput();boltLeft=0;reload=cooldown=aim=0;landing=-1;fists.cancel(); },
+    filmFlash(at:V3,liveAudio:boolean){
+      fx.worldFlash(at);
+      if(liveAudio){
+        audio.volume=world.muted()?0:.8;
+        if(audio.audible)audio.opponentShot(at);
+      }
+    },
     /** Someone else's round: its report from where it was fired and its streak to where it went. */
     incoming(from: V3, to: V3) {
       audio.volume = world.muted() ? 0 : 0.8;

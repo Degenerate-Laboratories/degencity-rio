@@ -14,6 +14,7 @@ import {MeshStandardNodeMaterial} from "three/webgpu";
 import {color as colorNode,mix as mixNode} from "three/tsl";
 import {lampGlow} from "./city-materials";
 import {dimensions,prepared,type BodyType} from "./traffic-fleet";
+import {bikeFittings,vanFittings} from "./traffic-fittings";
 import {designOf,bodyMesh,bodyParts,bikeModels,detailMounts,glassMesh,lampMounts,proceduralModels,type MeshData,type PartBox} from "../gyms/driving/car-geometry";
 import {buildProceduralBike} from "../gyms/driving/procedural-car";
 import {cars} from "../drive/cars";
@@ -205,8 +206,10 @@ async function vehicle(kind:BodyType):Promise<ModelPart[]> {
     const mesh=node as Mesh<BufferGeometry,MeshStandardMaterial>;
     if(!mesh.isMesh)return;
     const mat=mesh.material,g=mesh.geometry;
-    const matrix=origin.clone().multiply(node.matrixWorld),normal=new Matrix3().getNormalMatrix(matrix);
     sourceGeos.add(g);
+    if(!buckets.has(mat))buckets.set(mat,[]);
+    if(kind==="van"&&!mat.name.startsWith("wheel-"))return; // Rebuild the body in its existing material slots.
+    const matrix=origin.clone().multiply(node.matrixWorld),normal=new Matrix3().getNormalMatrix(matrix);
     const pos=g.getAttribute("position"),nor=g.getAttribute("normal"),col=g.getAttribute("color");
     const count=g.index?.count??pos.count;
     const positions=new Float32Array(count*3),normals=new Float32Array(count*3),colors=new Float32Array(count*3);
@@ -219,10 +222,12 @@ async function vehicle(kind:BodyType):Promise<ModelPart[]> {
     const piece=new BufferGeometry();
     piece.setAttribute("position",new Float32BufferAttribute(positions,3));piece.setAttribute("normal",new Float32BufferAttribute(normals,3));
     piece.setAttribute("color",new Float32BufferAttribute(colors,3));
-    if(!buckets.has(mat))buckets.set(mat,[]);buckets.get(mat)!.push(piece);
+    buckets.get(mat)!.push(piece);
   });
   const parts:ModelPart[]=[];
   for(const [material,pieces] of buckets){
+    if(kind==="bike"&&material.name==="trim")bikeFittings(pieces);
+    if(kind==="van")vanFittings(material.name,pieces);
     const geometry=mergeGeometries(pieces)!;
     material.vertexColors=true;
     const local=new Matrix4();let pivot:Vector3|undefined;

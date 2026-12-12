@@ -24,12 +24,13 @@ const CHIN: Record<string, number> = { tome: .26 };
 const EYE_LINE = .1;
 // The feelings a face can hold (a person's `mood`), and how fast it gets to them, per second.
 const MOODS = ["happy", "angry", "sad", "surprised", "relaxed"], SETTLE = 4;
-// The clips a standing speaker talks with, taken in turn.
-const TALK = ["talk", "talk2", "argue"];
+// Leave part of the actor's own nods and turns in the performance. The eyes can
+// keep contact through that small movement, even when a clip gestures broadly.
+const HEAD_FREEDOM = .105;
 
 interface Curves { fps: number; channels: string[]; lines: Record<string, [offset: number, frames: number]>; bytes: Uint8Array }
 let curves: Curves | undefined, asked = false;
-function fetchCurves() {
+export function prepareFaces() {
   if (asked) return;
   asked = true;
   const get = (file: string) => fetch(new URL(`./sound/story/${file}`, document.baseURI)).then(r => r.ok ? r : Promise.reject());
@@ -42,7 +43,6 @@ function fetchCurves() {
 let speaker: CastPerson | undefined, addressee: CastPerson | undefined, previous: CastPerson | undefined;
 // The speaker's mouth for the line now being said.
 let mouth: ((actor: Actor, dt: number) => void) | undefined;
-let turn = 0;
 
 const aim = new T.Vector3(), from = new T.Vector3(), dir = new T.Vector3(), faces = new T.Vector3(), want = new T.Vector3(), body = new T.Quaternion(), half = new T.Quaternion(),
   q = new T.Quaternion(), parent = new T.Quaternion(), still = new T.Quaternion(), bind = new T.Matrix4();
@@ -72,6 +72,13 @@ export function performer(person: CastPerson,
     // Never vrm.update(): it rewrites the bones the clip just posed.
     const face = actor.vrm?.expressionManager, eyes = actor.vrm?.lookAt, neck = actor.bone("neck"), head = actor.bone("head");
     animateMouth(actor, dt);
+    // The captured neck and head must settle with the body. Keep the voice through the final line.
+    if(person.death){
+      eyes?.reset();
+      if(face?.getExpression("blink"))face.setValue("blink",person.death.eyesClosed);
+      face?.update();
+      return;
+    }
     if (face) MOODS.forEach((name, i) => {
       felt[i] += ((person.mood?.[name] ?? 0) - felt[i]) * Math.min(1, SETTLE * dt);
       if (face.getExpression(name)) face.setValue(name, felt[i]);
@@ -94,7 +101,7 @@ export function performer(person: CastPerson,
       let toYaw = Math.atan2(faces.x, faces.z), toPitch = Math.asin(clamp(faces.y, 1));
       // The speaker looks at who the line is for, everyone else at the speaker; with nobody to look at, where the clip looks.
       const who = partner(), point = eyeTarget?.();
-      if (point || who && (who instanceof T.Vector3 || who instanceof T.Object3D || who !== person && people.has(who))) {
+      if (point || who && (who instanceof T.Vector3 || who instanceof T.Object3D || who !== person && who.root.visible && people.has(who))) {
         if (point) aim.copy(point);
         else if (who instanceof T.Vector3) aim.copy(who);
         else if (who instanceof T.Object3D) who.getWorldPosition(aim);
@@ -104,7 +111,15 @@ export function performer(person: CastPerson,
         }
         dir.copy(aim).sub(head.getWorldPosition(from)).applyQuaternion(q.copy(body).invert());
         const round = Math.atan2(dir.x, dir.z);
-        if (Math.abs(round) < BEHIND) { toYaw = clamp(round, CLAMP_YAW); toPitch = clamp(Math.atan2(dir.y, Math.hypot(dir.x, dir.z)), CLAMP_PITCH); looking = true; }
+        if (Math.abs(round) < BEHIND) {
+          const vertical = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+          // A specific prop or mark takes priority over the acting clip.
+          const give = point || who instanceof T.Vector3 || who instanceof T.Object3D ? 0 : .28;
+          toYaw = clamp(round + clamp((toYaw - round) * give, HEAD_FREEDOM), CLAMP_YAW);
+          toPitch = clamp(vertical + clamp((toPitch - vertical) * give, HEAD_FREEDOM), CLAMP_PITCH);
+          if (give) aim.y += EYE_LINE;
+          looking = true;
+        }
       }
       const k = yaw === undefined ? 1 : 1 - Math.exp(-EASE * dt);
       yaw = (yaw ?? 0) + (toYaw - (yaw ?? 0)) * k; pitch += (toPitch - pitch) * k;
@@ -123,33 +138,40 @@ export function performer(person: CastPerson,
       });
     }
     if (eyes) {
-      if (looking) eyes.lookAt(aim.setY(aim.y + EYE_LINE)); else eyes.reset();
+      if (looking) eyes.lookAt(aim); else eyes.reset();
       eyes.update(dt);
     }
     face?.update();
   };
 }
 
-/** The story people with faces now on stage, each given its frame work. */
-function onStage() {
+/** Give speaking parts without expression shapes a body performance too.
+ *  A preloaded speaker may be revealed by the first beat of their own line. */
+function onStage(id: string) {
   // Nobody is looked at once their scene has struck them.
   if (speaker && !people.has(speaker)) speaker = mouth = undefined;
   if (addressee && !people.has(addressee)) addressee = undefined;
   if (previous && !people.has(previous)) previous = undefined;
-  const cast: CastPerson[] = [];
-  for (const person of people) if (person.kind === "story" && person.face && person.root.visible) { person.perform ??= performer(person); cast.push(person); }
-  return cast;
+  let prepared: CastPerson | undefined;
+  for (const p of people) {
+    if (p.kind !== "story" || p.id !== id) continue;
+    if (p.root.visible) return p;
+    if (p.preload) prepared = p;
+  }
+  return prepared;
 }
 
 /** Readiness includes silent extras and passengers. Hidden cast can prepare for the next cut. */
 export function missingCast(scene:T.Object3D, includePrepared: boolean) {
-  fetchCurves();
-  onStage();
-  return Array.from(people).filter(person => {
-    if (person.hideBody || person.kind !== "story" && person.kind !== "story passenger") return false;
-    if (castInScene(person,scene)) return !person.actor?.root.visible;
-    return includePrepared && person.preload && castInScene(person,scene,true) && !person.actor;
-  });
+  const missing: CastPerson[] = [];
+  for (const person of people) {
+    if (person.hideBody || person.kind !== "story" && person.kind !== "story passenger") continue;
+    if (castInScene(person,scene)) {
+      if (person.face) person.perform ??= performer(person);
+      if (!person.actor?.root.visible) missing.push(person);
+    } else if (includePrepared && person.preload && !person.actor && castInScene(person,scene,true)) missing.push(person);
+  }
+  return missing;
 }
 
 const aliases: Record<string, string> = { neblina: "davi-19", bruna: "passista-gold", thais: "carol", biel: "gilvan-30", tiziu: "serginho", sorriso: "faisca", fabinho: "local-flanelinha" };
@@ -181,15 +203,15 @@ export function sing(person: CastPerson, sample: () => { channels: string[]; val
 }
 
 /**
- * A line starts. Its speaker, if they are on stage with a face, talks until the returned function is called: the mouth
+ * A line starts. Its speaker, if they are on stage, talks until the returned function is called: the mouth
  * follows `clock` (seconds into the recording) or scene time where that is undefined, and a speaker standing idle
  * plays a talking clip. A line's mood stays on its speaker's face until another line changes it. A voice on a phone or
  * off screen moves nobody.
  */
 export function speak(line: LineRow, staged: LineStage | undefined, clock: () => number | undefined, live?: CastPerson) {
-  fetchCurves();
+  prepareFaces();
   const id = castId(line.speaker);
-  const person = line.channel ? undefined : live ?? onStage().find(p => p.id === id);
+  const person = line.channel ? undefined : live ?? onStage(id);
   if (!person) return () => {};
   person.perform ??= performer(person);
   if (staged?.mood) person.mood = staged.mood;
@@ -209,8 +231,10 @@ export function speak(line: LineRow, staged: LineStage | undefined, clock: () =>
     bound!.apply(sampleFace({ fps: curves.fps, channels: curves.channels, offset: at[0], frameCount: at[1] }, curves.bytes, clock() ?? own, samples!));
     own += dt;
   };
-  // Someone walking keeps walking.
-  const gesture = person.pose === "walk" ? undefined : staged?.gesture ?? (person.pose === "idle" && !person.gesture ? TALK[turn++ % TALK.length] : undefined), before = person.gesture;
+  // Save broad gestures for angry lines. Pair neighbouring line numbers so
+  // alternating speakers both vary their delivery, including after a restart.
+  const talk = (person.mood?.angry ?? 0) >= .5 ? "argue" : Number(line.id.slice(-2)) & 2 ? "talk2" : "talk";
+  const gesture = person.pose === "walk" ? undefined : staged?.gesture ?? (person.pose === "idle" && !person.gesture ? talk : undefined), before = person.gesture;
   if (gesture) person.gesture = gesture;
   const said = mouth;
   return () => {

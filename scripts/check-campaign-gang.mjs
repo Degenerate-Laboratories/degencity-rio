@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import {mkdirSync} from "node:fs";
 import {join} from "node:path";
 import {chromium} from "@playwright/test";
+import gangTimeline from "../public/film/endings/gang-timeline.json" with {type:"json"};
 
 const args=process.argv.slice(2);
 const [address="http://127.0.0.1:4440",out=args.includes("--kill")?"artifacts/gang-check/kill":"artifacts/gang-check"]=args.filter(arg=>!arg.startsWith("--"));
@@ -124,8 +125,12 @@ try{
     const began=Date.now();
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),3);
     assert.equal((await boatView()).launches,2);
+    // Boarding changes the step before the new crew is ready to accept input.
+    // Wait for the player's action prompt and the cast hold to clear.
+    await page.waitForFunction(()=>document.querySelector("#shot-loading").hidden &&
+      document.querySelector("#hint").textContent.includes("Pop smoke"),undefined,{timeout:30000});
     await page.keyboard.press("f");
-    await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.screen>0);
+    await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.screen>0,undefined,{timeout:5000});
     await shot("g5-escape-start");
     for(const [i,at] of route.seaCourse.entries()){
       await driveTo(at,i===2?10:at.radius-4,{until:{gang:14}});
@@ -408,9 +413,13 @@ try{
     const film=page.locator(`dialog.ending-film[data-variant="gang"][data-ending="${ending}"]`);
     await film.waitFor();
     const title=outcome==="kill"?"A cadeira":"Dia cinco";
-    const finalStage=outcome==="kill"?"rival-chair":"rival-takeover";
+    const cut=gangTimeline.cuts.find(c=>c.id===ending);
+    const lastShot=cut?.scenes.findLast(scene=>!scene.black);
+    assert.equal(lastShot?.id,outcome==="kill"?"rival-chair":"gang-bruna-date","last live shot of "+title);
+    // The chair now appears more than two minutes in. Allow for the film's
+    // runtime and time spent holding for the cast or scenery on slower GPUs.
     await page.waitForFunction(id=>document.querySelector(".ending-film")?.dataset.scene===id,
-      finalStage,{timeout:90000});
+      lastShot.id,{timeout:Math.ceil((lastShot.start+60)*1000)});
     await page.locator("dialog.ending-credits").waitFor({timeout:90000});
     await page.locator("dialog.ending-credits").getByRole("heading",{name:title,exact:true}).waitFor();
     await page.getByRole("button",{name:/^Skip (credits|slideshow)$/}).click();

@@ -3,116 +3,208 @@
     {
       "id": "rival-spare",
       "title": "Dia cinco",
-      "audio": "audio/gang-rival-spare-5fbc1e07978ea639.ogg",
-      "duration": 39.16,
+      "audio": "audio/gang-rival-spare-9445a04afbba0b5c.ogg",
+      "duration": 100.994,
       "scenes": [
         {
           "id": "rival-black-hill",
-          "action": "ALTO DA CORUJA · THAT NIGHT",
+          "action": "Léo spares Tomé.",
           "start": 0.0,
-          "end": 3.0,
+          "end": 9.413,
           "black": true,
           "cards": [
             {
               "at": 0,
               "text": "ALTO DA CORUJA · THAT NIGHT",
-              "length": 3
+              "length": 9.413
             }
           ]
         },
         {
           "id": "rival-spare-yard",
-          "action": "Neblina tells Tomé who collects now.",
-          "start": 3.0,
-          "end": 15.64
+          "action": "Tomé takes orders from Léo.",
+          "start": 9.413,
+          "end": 21.95
         },
         {
           "id": "rival-black-months",
-          "action": "SIX MONTHS LATER",
-          "start": 15.64,
-          "end": 18.64,
+          "action": "The collections have become a routine.",
+          "start": 21.95,
+          "end": 30.461,
           "black": true,
           "cards": [
             {
               "at": 0,
               "text": "SIX MONTHS LATER",
-              "length": 3
+              "length": 8.511
             }
           ]
         },
         {
           "id": "gang-counter",
-          "action": "Léo pays Ferraz at the DOPA counter.",
-          "start": 18.64,
-          "end": 24.86
+          "action": "Léo passes the envelope to Ferraz.",
+          "start": 30.461,
+          "end": 36.566
         },
         {
           "id": "gang-farofa",
-          "action": "Farofa waits by Léo’s bike outside DOPA.",
-          "start": 24.86,
-          "end": 28.36
+          "action": "Farofa is waiting on the pavement by Léo's bike.",
+          "start": 36.566,
+          "end": 40.066
+        },
+        {
+          "id": "rival-takeover",
+          "action": "Léo calls Nando from the table.",
+          "start": 40.066,
+          "end": 51.007
         },
         {
           "id": "rival-black-summer",
-          "action": "THE FOLLOWING SUMMER",
-          "start": 28.36,
-          "end": 31.36,
+          "action": "Léo still pays Ferraz, and his friends come back.",
+          "start": 51.007,
+          "end": 58.054,
           "black": true,
           "cards": [
             {
               "at": 0,
               "text": "THE FOLLOWING SUMMER",
-              "length": 3
+              "length": 7.047
             }
           ]
         },
         {
-          "id": "rival-takeover",
-          "action": "Léo finally calls Nando.",
-          "start": 31.36,
-          "end": 39.16
+          "id": "rival-spare-feast",
+          "action": "Léo and his friends eat together. Tomé pours and Farofa rests his head on Léo's knee.",
+          "start": 58.054,
+          "end": 72.084
+        },
+        {
+          "id": "rival-black-fate",
+          "action": "Léo kept his friends and Farofa. Ferraz still gets paid.",
+          "start": 72.084,
+          "end": 80.994,
+          "black": true
+        },
+        {
+          "id": "gang-yacht-party",
+          "action": "Léo's friends and the women from Pluma Dourada dance on the yacht.",
+          "start": 80.994,
+          "end": 88.994
+        },
+        {
+          "id": "gang-bruna-date",
+          "action": "Léo and Bruna dance together at sunset.",
+          "start": 88.994,
+          "end": 100.994
         }
       ],
       "lines": [
         {
-          "storyId": "5.33.01",
+          "who": "Narrator",
+          "text": "Léo let Tomé live. He sent Luana down the hill and kept Farofa. Then Neblina told Tomé who he worked for now.",
+          "pt": "Léo poupou o Tomé. Mandou a Luana descer o morro e ficou com o Farofa. Aí o Neblina disse pro Tomé pra quem ele trabalhava agora.",
+          "start": 0.7,
+          "end": 8.213,
+          "mouth": "1bffffedbace80006bfdcb85556ba643110000000008a65ffc228effcbbb954caa76554cfc98962003fc45ce50301daceda3164442000000000000000000ffffdb934aefda7343dba443c9bca8996de89a7afd810419989aca9754431000"
+        },
+        {
           "who": "Neblina",
           "text": "On the fifth you pay Ferraz. Same as always. Bring the rest up here.",
-          "start": 4.0,
-          "end": 9.92
+          "pt": "Dia cinco tu paga o Ferraz. Igual sempre. Depois traz o resto pra cá.",
+          "start": 10.413,
+          "end": 16.326,
+          "storyId": "5.33.01"
         },
         {
-          "storyId": "5.33.02",
           "who": "Tomé",
           "text": "To you?",
-          "start": 10.42,
-          "end": 11.38
+          "pt": "Pra tu?",
+          "start": 16.836,
+          "end": 17.516,
+          "storyId": "5.33.02"
         },
         {
-          "storyId": "5.33.03",
           "who": "Neblina",
           "text": "To him.",
-          "start": 11.88,
-          "end": 12.84
+          "pt": "Pra ele.",
+          "start": 18.026,
+          "end": 18.75,
+          "storyId": "5.33.03"
         },
         {
-          "storyId": "5.33.04",
+          "who": "Narrator",
+          "text": "Tomé still collected the money. Now he brought it to Léo, and every fifth Léo took Ferraz his share at the police station.",
+          "pt": "Tomé ainda recolhia o dinheiro. Agora entregava pro Léo, e todo dia cinco o Léo levava a parte do Ferraz na delegacia.",
+          "start": 22.65,
+          "end": 29.261,
+          "mouth": "06fffed9533edb648ed9204b31769aa863320000000000049fffdcefa4cca468159bcdb9b76551000018cffe6b9322dd72059ecab87144f52238dacbaa8642966566ebaa7500510a9bc7531786556354320000"
+        },
+        {
           "who": "Ferraz",
           "text": "It's all here.",
-          "start": 21.740000000000002,
-          "end": 22.86
+          "pt": "Tá tudo aqui.",
+          "start": 33.611,
+          "end": 34.566,
+          "storyId": "5.33.04"
         },
         {
-          "storyId": "5.33.05",
           "who": "Nando",
           "text": "Six months, Léo. Now you remember my number?",
-          "start": 32.96,
-          "end": 36.16
+          "pt": "Seis meses, Léo. Agora tu lembra do meu número?",
+          "start": 41.816,
+          "end": 44.949,
+          "storyId": "5.33.05"
+        },
+        {
+          "who": "Léo",
+          "text": "I know, irmão. Come up for supper. Bring Dani.",
+          "pt": "Eu sei, irmão. Sobe pra jantar. Traz a Dani.",
+          "start": 45.459,
+          "end": 49.007,
+          "mouth": "03adcbbffeb87a658cc986200000000000000075edf903399bf8f70185200000000000002dfec77ffeb862000"
+        },
+        {
+          "who": "Narrator",
+          "text": "By the next summer, Léo was still carrying the envelope. At night, his friends came up to eat.",
+          "pt": "No verão seguinte, o Léo ainda carregava o envelope. De noite, os amigos dele subiam pra jantar.",
+          "start": 51.707,
+          "end": 56.854,
+          "mouth": "0efe8cbffa14322dba9864000009fffdab9874312db95235daba8655467bec68566520000000000000009c39ffea83185411e9997442ba983006822ee83010000"
+        },
+        {
+          "who": "Léo",
+          "text": "Sit down, Nando. That chair's got your name on it.",
+          "pt": "Senta, Nando. Essa cadeira aí é tua.",
+          "start": 59.754,
+          "end": 63.084,
+          "mouth": "01233188200cf1f8bd85555555599ad620000000037fb4044dfad651ffe227c977ba8459b85221000000"
+        },
+        {
+          "who": "Narrator",
+          "text": "Farofa slept at Léo's side. Luana never came back. And on the fifth, Ferraz always knew who would knock.",
+          "pt": "Farofa dormia do lado do Léo. A Luana nunca voltou. E no dia cinco, o Ferraz sempre sabia quem ia bater na porta.",
+          "start": 72.784,
+          "end": 78.994,
+          "mouth": "04dffffc5286433aea4006804aea97653332c9864431000000efefca998995350376552a86430000000000007ecfca7422aeb7110000003fffdbab8416eb996656bbb86545834305897530020000"
+        },
+        {
+          "who": "Narrator",
+          "text": "On Sundays, Léo took his friends out on the bay. Bruna brought the women from the club.",
+          "pt": "Aos domingos, Léo levava os amigos pra passear pela baía. Bruna trazia as meninas da boate.",
+          "start": 81.644,
+          "end": 86.565
+        },
+        {
+          "who": "Narrator",
+          "text": "Léo started dating Bruna, the lead singer at Pluma Dourada. For once, they got to dance to her song together.",
+          "pt": "Léo começou a namorar a Bruna, a cantora principal da Pluma Dourada. Dessa vez, os dois puderam dançar juntos ao som da música dela.",
+          "start": 89.644,
+          "end": 96.329
         }
       ],
       "music": {
-        "id": "ending-rival-spare",
-        "src": "music/ending-rival-spare.ogg",
+        "id": "ending-gang-spare",
+        "src": "music/ending-gang-spare.ogg",
         "scene": "rival-black-hill",
         "at": 0
       }
@@ -120,102 +212,339 @@
     {
       "id": "rival-kill",
       "title": "A cadeira",
-      "audio": "audio/gang-rival-kill-62e9e060d8da3df4.ogg",
-      "duration": 45.42,
+      "audio": "audio/gang-rival-kill-df9b7473a4540313.ogg",
+      "duration": 158.636,
       "scenes": [
         {
           "id": "rival-pool-fall",
-          "action": "Neblina walks in after the shot.",
+          "action": "Léo fires at Tomé. Tomé falls beside the rug.",
           "start": 0.0,
-          "end": 5.12
+          "end": 5.88
+        },
+        {
+          "id": "gang-tome-last",
+          "action": "Tomé holds Luana's hand as he dies.",
+          "start": 5.88,
+          "end": 11.872
+        },
+        {
+          "id": "gang-luana-grief",
+          "action": "Luana cries over Tomé. Neblina watches from the door.",
+          "start": 11.872,
+          "end": 20.463,
+          "clip": {
+            "src": "clips/gang-luana-grief.mp4",
+            "at": 0,
+            "length": 4.0417
+          }
+        },
+        {
+          "id": "rival-black-chair",
+          "action": "The crews recognize Léo as the new boss.",
+          "start": 20.463,
+          "end": 30.87,
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "ALTO DA CORUJA · THAT NIGHT",
+              "length": 10.407
+            }
+          ]
+        },
+        {
+          "id": "rival-inherits",
+          "action": "Eight at the table. Farofa lies at Léo's feet.",
+          "start": 30.87,
+          "end": 37.87
         },
         {
           "id": "rival-black-months",
-          "action": "SIX MONTHS LATER",
-          "start": 5.12,
-          "end": 8.12,
+          "action": "Both crews have been splitting the collections.",
+          "start": 37.87,
+          "end": 48.71,
           "black": true,
           "cards": [
             {
               "at": 0,
               "text": "SIX MONTHS LATER",
-              "length": 3
+              "length": 10.84
             }
           ]
         },
         {
+          "id": "gang-four",
+          "action": "Léo, Luana, Neblina and Tiziu eat together for the last time.",
+          "start": 48.71,
+          "end": 53.81
+        },
+        {
           "id": "rival-money",
-          "action": "Luana asks about Neblina’s share.",
-          "start": 8.12,
-          "end": 13.88
+          "action": "After dinner, Luana counts out the two shares in private.",
+          "start": 53.81,
+          "end": 71.722
+        },
+        {
+          "id": "gang-black-tabajaras",
+          "action": "Léo goes to see his former partners.",
+          "start": 71.722,
+          "end": 79.533,
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "TABAJARAS · LATER THAT NIGHT",
+              "length": 7.811
+            }
+          ]
+        },
+        {
+          "id": "gang-visit",
+          "action": "Tiziu opens the door and Léo steps inside.",
+          "start": 79.533,
+          "end": 86.323,
+          "clip": {
+            "src": "clips/gang-neblina-door.mp4",
+            "at": 0,
+            "length": 6.79
+          }
+        },
+        {
+          "id": "gang-shots",
+          "action": "Léo shoots Tiziu and Neblina.",
+          "start": 86.323,
+          "end": 92.123
+        },
+        {
+          "id": "gang-neblina-last",
+          "action": "Neblina recognizes the friend who killed him.",
+          "start": 92.123,
+          "end": 98.129
+        },
+        {
+          "id": "rival-black-table",
+          "action": "Léo returns to Alto da Coruja. Nando has heard the news.",
+          "start": 98.129,
+          "end": 107.038,
+          "black": true,
+          "cards": [
+            {
+              "at": 0,
+              "text": "ALTO DA CORUJA · THAT NIGHT",
+              "length": 8.909
+            }
+          ]
+        },
+        {
+          "id": "rival-takeover",
+          "action": "Nando calls. Léo says what he did.",
+          "start": 107.038,
+          "end": 117.847
         },
         {
           "id": "rival-black-summer",
-          "action": "THE FOLLOWING SUMMER",
-          "start": 13.88,
-          "end": 16.88,
+          "action": "Nobody from the old crew comes for supper.",
+          "start": 117.847,
+          "end": 126.156,
           "black": true,
           "cards": [
             {
               "at": 0,
               "text": "THE FOLLOWING SUMMER",
-              "length": 3
+              "length": 8.309
             }
           ]
         },
         {
-          "id": "rival-betrayal",
-          "action": "Farofa backs away as two shots ring out.",
-          "start": 16.88,
-          "end": 25.88
+          "id": "gang-two",
+          "action": "Léo and Luana eat far apart. Farofa lies at the doorway.",
+          "start": 126.156,
+          "end": 133.831
         },
         {
           "id": "gang-boat",
-          "action": "Luana is on the yacht.",
-          "start": 25.88,
-          "end": 30.88
-        },
-        {
-          "id": "rival-takeover",
-          "action": "Nando asks what happened to Neblina.",
-          "start": 30.88,
-          "end": 37.92
+          "action": "Luana goes to the yacht alone.",
+          "start": 133.831,
+          "end": 138.831
         },
         {
           "id": "rival-chair",
-          "action": "Léo sits alone. Farofa stays by the door.",
-          "start": 37.92,
-          "end": 45.42
+          "action": "Léo calls Farofa to the empty chair. Farofa backs away.",
+          "start": 138.831,
+          "end": 150.316
+        },
+        {
+          "id": "rival-black-fate",
+          "action": "Léo's money cannot bring his friends back.",
+          "start": 150.316,
+          "end": 158.636,
+          "black": true
         }
       ],
       "lines": [
         {
-          "storyId": "5.34.01",
+          "who": "Tomé",
+          "text": "Luana… leave the window open.",
+          "pt": "Luana… deixa a janela aberta.",
+          "start": 7.13,
+          "end": 9.872,
+          "mouth": "02bfcffffaba8642100000000000000000000009fff64798799867774675003240000"
+        },
+        {
+          "who": "Luana",
+          "text": "Tomé. Look at me, amor.",
+          "pt": "Tomé. Olha pra mim, amor.",
+          "start": 13.322,
+          "end": 16.011,
+          "mouth": "05ff8668f98cf21100000000000000456ef07af7003468766ad9457fe8f501100000"
+        },
+        {
           "who": "Neblina",
           "text": "Done.",
-          "start": 1.0,
-          "end": 2.12
+          "pt": "Pronto.",
+          "start": 17.111,
+          "end": 17.963,
+          "storyId": "5.34.01"
         },
         {
-          "storyId": "5.34.02",
+          "who": "Narrator",
+          "text": "Léo had killed Tomé. By supper, the Corujas and the Marimbondos were calling Léo boss. Both crews still had a claim on the money.",
+          "pt": "Léo tinha matado o Tomé. Na hora da janta, os Corujas e os Marimbondos já chamavam o Léo de chefe. Os dois bondes ainda tinham parte no dinheiro.",
+          "start": 21.163,
+          "end": 29.67,
+          "mouth": "08ffffdc89a2042fcb5255dabca98543200000000000000000006fc8534fa17ea6208775cbdfeda69a844765557dccc98749fdda6b98843068154ddc99788bcb866629c974232200000000000000000000fff92025ffca73324ea86a766073cca86666666aec754430000"
+        },
+        {
+          "who": "Narrator",
+          "text": "For six months, Léo and Neblina split the money down the middle. Four people still ate at the big table. Then Luana asked Léo for the other half.",
+          "pt": "Por seis meses, o Léo e o Neblina dividiram o dinheiro no meio. Quatro pessoas ainda jantavam na mesa grande. Aí a Luana pediu pro Léo a outra metade.",
+          "start": 38.57,
+          "end": 47.51,
+          "mouth": "04a855f5145efda84133000003bfffcbb99aa8518edca7534406f7009dddaba92aca88668cc957422100000000000136fff903fe40ab83432fea01cfc934309b67fa3054fcd7453210000000000000000000000cfffddfcddbccb307deb7301cecb878613c7dddd98885864441200000"
+        },
+        {
           "who": "Luana",
           "text": "Why does he get half?",
-          "start": 9.12,
-          "end": 10.879999999999999
+          "pt": "Metade é dele por quê?",
+          "start": 55.41,
+          "end": 57.106,
+          "storyId": "5.34.02"
         },
         {
-          "storyId": "5.34.03",
+          "who": "Léo",
+          "text": "Neblina and Tiziu came up that hill with me.",
+          "pt": "O Neblina e o Tiziu subiram aquele morro comigo.",
+          "start": 57.616,
+          "end": 60.571,
+          "mouth": "0049db64cbfecdffc45da800784deaab9cb940152ab8ab5009b61222ffe955512034310000"
+        },
+        {
+          "who": "Luana",
+          "text": "I want their half too, Léo. Get rid of them and it's all yours.",
+          "pt": "Eu quero a metade deles também, Léo. Dá um fim nos dois e fica tudo pra tu.",
+          "start": 61.081,
+          "end": 65.467,
+          "mouth": "2047523568610485457644300005544b96432343233210000000000002ffd246ff8f741ffcb8404533031000a947962453220002220000"
+        },
+        {
+          "who": "Léo",
+          "text": "He gave me a place at his table. I'm still going.",
+          "pt": "Ele me deu um lugar na mesa dele. Eu vou mesmo assim.",
+          "start": 65.977,
+          "end": 69.422,
+          "mouth": "01110000011f944ffd4ffdc0051fecdba9abc8178dc8686300000000000000000399cc4fff95dba87630000"
+        },
+        {
+          "who": "Narrator",
+          "text": "That night Léo went to Neblina's place. Tiziu let him in, the way he'd done a dozen times before.",
+          "pt": "Naquela noite o Léo foi na casa do Neblina. O Tiziu deixou ele entrar, como já tinha feito tantas vezes.",
+          "start": 72.422,
+          "end": 78.333,
+          "mouth": "38fffa02cfedb513bfecbcb97da5032abc728ccb9745005854322110000000000039ffc68ddfc87b73387ab9964330000006ebfec79944dc98745fd8686439876540052218db96542000"
+        },
+        {
+          "who": "Neblina",
+          "text": "I let you in, irmão.",
+          "pt": "Eu te deixei entrar, irmão.",
+          "start": 93.373,
+          "end": 95.129,
+          "mouth": "0367789fff00038bbccba85531000000265445765210"
+        },
+        {
+          "who": "Narrator",
+          "text": "Léo killed Tiziu and Neblina. He took their share. By the time he got back to the table, Nando was calling.",
+          "pt": "O Léo matou o Tiziu e o Neblina. Ficou com a parte dos dois. Quando chegou de volta na mesa, o Nando já tava ligando.",
+          "start": 98.829,
+          "end": 105.838,
+          "mouth": "0efffdcb522cd984015ba3246edc935cdbc946ab984343210000000000968fe220b865554ba98545410000000000000000000008ffafb56fecccd68c30cd6114936253fcc5776400000cffdba7664234304bca8544320000"
+        },
+        {
           "who": "Nando",
           "text": "They're saying Neblina's dead. Tell me it wasn't you.",
-          "start": 32.48,
-          "end": 35.92
+          "pt": "Tão falando que o Neblina morreu. Me diz que não foi tu.",
+          "start": 108.788,
+          "end": 112.201,
+          "storyId": "5.34.03"
+        },
+        {
+          "who": "Léo",
+          "text": "It was me.",
+          "pt": "Fui eu.",
+          "start": 112.711,
+          "end": 113.554,
+          "mouth": "01c66bdc9bfffd95000000"
+        },
+        {
+          "who": "Nando",
+          "text": "They were your friends, Léo.",
+          "pt": "Eles eram teus amigos, Léo.",
+          "start": 114.064,
+          "end": 115.847,
+          "mouth": "0058a7cfcaffb200004dcffeda5325799876410000000"
+        },
+        {
+          "who": "Narrator",
+          "text": "By the next summer, only Léo and Luana still ate at that table. She wanted the yacht. He bought it for her.",
+          "pt": "No verão seguinte, só o Léo e a Luana ainda jantavam naquela mesa. Ela queria o iate. Ele comprou pra ela.",
+          "start": 118.547,
+          "end": 124.956,
+          "mouth": "0efd7ecff504438ebcb95000006fffed9bbaba9a9988aaa9998754405ea703eca34500873007cfdb35333000000000000169ffcdb8844821768fdb731010000000000001ca5ffe95a5222956556440000"
+        },
+        {
+          "who": "Luana",
+          "text": "The boat next, Léo. I want the boat.",
+          "pt": "Agora o barco, Léo. Eu quero o barco.",
+          "start": 127.756,
+          "end": 130.631,
+          "mouth": "001e540ffff6588ac924541347abaa9753000000000147987df50a9303ec873002420000"
+        },
+        {
+          "who": "Léo",
+          "text": "Come on, Farofa. There’s room up here.",
+          "pt": "Vem, Farofa. Tem lugar aqui.",
+          "start": 139.681,
+          "end": 142.516,
+          "mouth": "0665fbedb8b731242799ca53427a8310000000000000029a9a41ffffff90838ba731000"
+        },
+        {
+          "who": "Narrator",
+          "text": "Luana stayed on the boat. Léo ate alone. Even Farofa kept to the doorway.",
+          "pt": "A Luana ficou no barco. O Léo jantava sozinho. Até o Farofa ficava só na porta.",
+          "start": 151.016,
+          "end": 155.936,
+          "mouth": "0afffffcba85330cbaa49766526c995000000000002fffec9931aea34779baa8433100000000000efcec734aacfc9356332f304593635fdcb8a73332000"
         }
       ],
       "music": {
-        "id": "ending-rival-kill",
-        "src": "music/ending-rival-kill.ogg",
+        "id": "ending-gang-kill",
+        "src": "music/ending-gang-kill.ogg",
         "scene": "rival-pool-fall",
-        "at": 0
+        "at": 2.5,
+        "reprise": {
+          "until": "gang-shots",
+          "scene": "rival-black-table",
+          "offset": 83.823
+        }
       }
     }
   ]

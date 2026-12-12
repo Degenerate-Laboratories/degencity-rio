@@ -8,7 +8,7 @@ export function siteDistance(x:number,z:number){
 export function overlapsCorujaLot(ring:ReadonlyArray<readonly [number,number]>){
   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
   for(const [x,z] of ring){minX=Math.min(x,minX);maxX=Math.max(x,maxX);minZ=Math.min(z,minZ);maxZ=Math.max(z,maxZ);}
-  const stair=minX<corujaSite.x+eastStair.x+1.4&&maxX>corujaSite.x+36&&minZ<corujaSite.z+7.4&&maxZ>corujaSite.z+eastStair.streetZ;
+  const stair=minX<corujaSite.x+eastStair.x+1.4&&maxX>corujaSite.x+eastWicket.x&&minZ<corujaSite.z+eastStair.apronZ&&maxZ>corujaSite.z+eastStair.streetZ;
   return stair || minX<corujaSite.x+36.6&&maxX>corujaSite.x-36.6&&minZ<corujaSite.z+28.6&&maxZ>corujaSite.z-33.4;
 }
 
@@ -34,14 +34,22 @@ export function parcelHeight(x:number,z:number){
     const a=contours[i-1],b=contours[i];
     if(z<=b[0]){
       const t=Math.max(0,(z-a[0])/(b[0]-a[0]));
-      return contour(a)+(contour(b)-contour(a))*t;
+      const y=contour(a)+(contour(b)-contour(a))*t;
+      // The wicket is cut through the uphill bank. Its stone retaining wall
+      // covers the short transition where the upper yard ends at the passage.
+      if(z<=eastWicket.northZ||z>=eastStair.landingZ||x<=31.5)return y;
+      const along=Math.max(0,Math.min(1,(z-eastWicket.northZ)/.45));
+      const across=Math.max(0,Math.min(1,(x-31.5)/2));
+      return y+(kennelLanding-y)*along*across;
     }
   }
   return contour(contours[contours.length-1]);
 }
 
 // Local metres. The east wicket turns uphill onto Rua Dom Hélder Câmara.
-export const eastStair={x:40,streetZ:-2.8,landingZ:6,width:2.5};
+export const eastWicket={x:36,northZ:4,southZ:8};
+export const eastStair={x:40,streetZ:-2.8,headZ:-.35,width:2.5,landingZ:6,
+  landingNorthZ:4.75,landingSouthZ:7.45,apronZ:11};
 export const eastApproach={x:corujaSite.x+eastStair.x,z:corujaSite.z+eastStair.streetZ,yaw:Math.PI,name:"Rua Dom Hélder Câmara · east stair"};
 export function gateOpening(x:number,z:number){
   const lx=x-corujaSite.x,lz=z-corujaSite.z;

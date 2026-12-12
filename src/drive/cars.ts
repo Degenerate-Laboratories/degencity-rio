@@ -27,6 +27,10 @@ const base = {
   corneringStiffness: 17, downforce: 1.35, driftDamp: 2.8, steerBalance: 0.83,
 };
 
+// The two hatchbacks and the van reach the rear tyres' traction limit early. Taller low gears
+// ease the launch and avoid a second shift before 100 km/h. Fifth and sixth retain the cruising ratios.
+const touringGears = [2.4, 1.72, 1.4, 1.2, 1.02, 0.84] as const;
+
 export const cars: CarSpec[] = [
   { ...base, id: "trovao", name: "Trovão", cls: "S · Hyper", model: "trovao",
     length: 4.8, width: 2.03, wheelR: 0.368, wheelTrack: 1.685, wheelbase: 2.698, mass: 1520, topSpeed: 97, torque: 1150, brakeForce: 21500,
@@ -59,13 +63,13 @@ export const cars: CarSpec[] = [
     length: 4.40, width: 1.90, wheelR: 0.335, wheelTrack: 1.60, wheelbase: 2.616, mass: 1480, topSpeed: 87, torque: 1000, brakeForce: 20000, weightFrontBias: 0.5,
     gripFront: 1.34, gripRear: 1.46, steerLock: 0.57, driftAngle: 0.13, stability: 1.72, driftDamp: 3.0, redline: 7200, downforce: 1.4,
     colors: [0x2a66c4, 0x101318, 0xf2f4f8, 0xffb020, 0xd8121a, 0x3dff9e] },
-  { ...base, id: "rua", name: "Rua", cls: "C · Compact", model: "rua",
+  { ...base, id: "rua", name: "Rua", cls: "C · Compact", model: "rua", gears: touringGears,
     length: 4.15, width: 1.78, wheelR: 0.32, wheelTrack: 1.50, wheelbase: 2.468, mass: 1320, topSpeed: 78, torque: 820, brakeForce: 17500, weightFrontBias: 0.58,
-    gripFront: 1.22, gripRear: 1.3, steerLock: 0.58, driftAngle: 0.14, stability: 1.55, driftDamp: 2.7, redline: 6600, downforce: 1.0,
+    gripFront: 1.22, gripRear: 1.32, steerLock: 0.58, driftAngle: 0.14, stability: 1.55, driftDamp: 2.7, redline: 6600, downforce: 1.0,
     colors: [0xd0d4d8, 0x1b2026, 0xb44532, 0x3a7d44, 0xf2c230, 0x355a7a] },
-  { ...base, id: "ninho", name: "Ninho", cls: "C · Compact", model: "ninho",
+  { ...base, id: "ninho", name: "Ninho", cls: "C · Compact", model: "ninho", gears: touringGears,
     length: 3.69, width: 1.55, wheelR: 0.28, wheelTrack: 1.30, wheelbase: 2.36, mass: 860, topSpeed: 66, torque: 520, brakeForce: 14000, weightFrontBias: 0.6,
-    gripFront: 1.15, gripRear: 1.22, steerLock: 0.6, driftAngle: 0.15, stability: 1.45, driftDamp: 2.6, redline: 6400, downforce: 0.8,
+    gripFront: 1.15, gripRear: 1.36, steerLock: 0.6, driftAngle: 0.15, stability: 1.45, driftDamp: 2.6, redline: 6400, downforce: 0.8,
     colors: [0xc0211e, 0xf0f0ec, 0x1b2026, 0x355a7a, 0xf2c230, 0x3a7d44] },
   { ...base, id: "garra", name: "Garra", cls: "A · Muscle", model: "garra",
     length: 4.78, width: 2.00, wheelR: 0.35, wheelTrack: 1.68, wheelbase: 2.843, mass: 1720, topSpeed: 89, torque: 1150, brakeForce: 21000, weightFrontBias: 0.53,
@@ -76,7 +80,7 @@ export const cars: CarSpec[] = [
     length: 4.72, width: 1.86, wheelR: 0.33, wheelTrack: 1.60, wheelbase: 2.82, mass: 1560, topSpeed: 82, torque: 920, brakeForce: 19000, weightFrontBias: 0.54,
     gripFront: 1.26, gripRear: 1.36, steerLock: 0.55, driftAngle: 0.138, stability: 1.6, driftDamp: 2.7, redline: 6700, downforce: 1.1,
     colors: [0x1b2a3a, 0x101318, 0xf2f4f8, 0x7a1f1f, 0x355a7a, 0xc9b26b] },
-  { ...base, id: "perua", name: "Perua", cls: "V · Van", model: "perua",
+  { ...base, id: "perua", name: "Perua", cls: "V · Van", model: "perua", gears: touringGears,
     length: 4.92, width: 1.93, wheelR: 0.34, wheelTrack: 1.64, wheelbase: 2.96, mass: 1850, topSpeed: 74, torque: 980, brakeForce: 18500, weightFrontBias: 0.56,
     gripFront: 1.18, gripRear: 1.26, steerLock: 0.56, driftAngle: 0.145, stability: 1.5, driftDamp: 2.6, redline: 6200, downforce: 0.9,
     colors: [0xd0d4d8, 0x1b2026, 0x2f6f4e, 0x7a1f1f, 0x355a7a, 0xe0a33a] },
@@ -87,13 +91,14 @@ export const cars: CarSpec[] = [
     gripFront: 1.32, gripRear: 1.44, steerLock: 0.56, driftAngle: 0.13, stability: 1.7, driftDamp: 2.9, redline: 7600, downforce: 1.3,
     colors: [0xaab0b8, 0x101318, 0xf2f4f8, 0x8c1622, 0x2a66c4, 0xd8c04a] },
   // Code-modelled motorbike (model → buildProceduralBike), an Akira-style power cruiser (model → cars/cavalaque.ts).
-  { ...base, id: "cavalaque", name: "Cavalaque", cls: "M · Street bike", model: "cavalaque",
+  // Both bikes use the frontal areas of their city counterparts in city-fleet.ts.
+  { ...base, id: "cavalaque", name: "Cavalaque", cls: "M · Street bike", model: "cavalaque", frontArea: 0.6,
     length: 2.9, width: 0.7, wheelR: 0.52, wheelTrack: 0.0, wheelbase: 1.58, mass: 240, topSpeed: 92, torque: 420, brakeForce: 9000, weightFrontBias: 0.49,
-    gripFront: 1.2, gripRear: 1.3, steerLock: 0.62, driftAngle: 0.15, stability: 1.4, driftDamp: 2.5, redline: 9000, downforce: 0.6,
+    gripFront: 1.2, gripRear: 1.32, steerLock: 0.62, driftAngle: 0.15, stability: 1.4, driftDamp: 2.5, redline: 9000, downforce: 0.6,
     colors: [0xc62828, 0x101318, 0xf2f4f8, 0xedc75a, 0x1b6ca8, 0x2b2f36] },
   // Code-modelled naked muscle cruiser (model → cars/sombra.ts): torquier and shorter than the Cavalaque, a muscle bike
   // rather than a hyperbike — more torque, lower top speed, a stout wheelbase.
-  { ...base, id: "sombra", name: "Sombra", cls: "M · Muscle bike", model: "sombra",
+  { ...base, id: "sombra", name: "Sombra", cls: "M · Muscle bike", model: "sombra", frontArea: 0.75,
     length: 2.45, width: 0.6, wheelR: 0.4, wheelTrack: 0.0, wheelbase: 1.9, mass: 290, topSpeed: 80, torque: 560, brakeForce: 9500, weightFrontBias: 0.47,
     gripFront: 1.25, gripRear: 1.35, steerLock: 0.6, driftAngle: 0.17, stability: 1.35, driftDamp: 2.4, redline: 7500, downforce: 0.5,
     colors: [0x4a3d33, 0x101318, 0x2b2f36, 0x6e5a3a, 0x5a1f1f, 0x8a8e96] },

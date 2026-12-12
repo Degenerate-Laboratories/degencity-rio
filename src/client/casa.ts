@@ -11,6 +11,8 @@ import {streetTexture} from "../world/street-detail-materials";
 import type {Room} from "./interiors";
 import {Skins,basin,bed,crate,dish,fan,fridge,gasBottle,picture,plasticChair,rebar,shower,sink,sofa,stove,surfaces,tanque,toilet,turned,tvRack,
   wall,wardrobe,washer,washing,waterFilter,waterTank,wire,woodChair,type Coat,type Kit} from "./casa-kit";
+import {footballShorts,pizzaCarton,sodaCan} from "./casa-clutter";
+import {tableBag} from "./casa-bag";
 import setteeUrl from "./assets/home/settee.glb?url";
 import dogUrl from "./assets/home/dog.glb?url";
 import dogBedUrl from "./assets/home/dog-bed.glb?url";
@@ -32,6 +34,8 @@ export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;bagChain?:T.Group;bagC
   shower(on:boolean, closeDoor?:boolean):void;
   /** Farofa does his play bow, now. */
   pet():void;
+  /** Direction of the kneeling actor while the first-person player stays on their mark. */
+  petYaw?:number;
   /** Farofa himself, for a scene that has him out of the room. */
   dog?:T.Object3D;
   loadDog():Promise<boolean>;
@@ -58,6 +62,36 @@ function model(url:string,parent:T.Object3D,x:number,y:number,z:number,yaw=0,rea
 }
 const flat=(color:number,roughness=.8)=>new T.MeshStandardMaterial({color,roughness});
 const lit=(map:T.Texture)=>new T.MeshBasicMaterial({map,toneMapped:false});
+
+// Two matted keepsakes over the settee. The pair on the shore are in silhouette.
+function coastPrint(sunset:boolean){
+  return new T.MeshStandardMaterial({roughness:.6,map:picture(192,252,(c,w,h)=>{
+    c.fillStyle="#fff6dc";c.fillRect(0,0,w,h);
+    c.beginPath();c.rect(11,12,w-22,h-36);c.clip();
+    const sky=c.createLinearGradient(0,0,0,145);
+    sky.addColorStop(0,sunset?"#72445c":"#2492bc");sky.addColorStop(1,sunset?"#feb468":"#fdedb7");
+    c.fillStyle=sky;c.fillRect(0,0,w,h);
+    const circle=(x:number,y:number,r:number)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();};
+    c.fillStyle="#fff5cb";circle(sunset?125:56,sunset?100:57,23);
+    c.fillStyle=sunset?"#633749":"#265764";
+    c.beginPath();c.moveTo(0,130);c.bezierCurveTo(32,134,14,100,54,119);
+    c.bezierCurveTo(98,137,77,70,105,77);c.bezierCurveTo(124,81,109,128,172,126);
+    c.lineTo(w,118);c.lineTo(w,146);c.lineTo(0,146);c.fill();
+    c.fillStyle=sunset?"#bd6261":"#178393";c.fillRect(0,140,w,66);
+    c.fillStyle="#ffda98";for(let i=0;i<8;i++)c.fillRect((sunset?120:52)-i*3+(i%2)*8,143+i*5,8+i*4,2);
+    c.fillStyle=sunset?"#41213b":"#edc784";c.fillRect(0,191,w,50);
+    if(sunset){
+      for(const [x,y] of [[70,132],[87,137]]){
+        circle(x,y,8);c.fillRect(x-8,y+7,16,26);
+        for(const s of [-1,1])c.fillRect(x+s*5-3,y+29,6,33);
+      }
+    }else{
+      c.fillStyle="#532731";c.fillRect(119,139,4,63);
+      c.fillStyle="#ed453c";c.beginPath();c.arc(121,157,37,Math.PI,2*Math.PI);c.fill();
+      c.fillStyle="#fff2c8";c.beginPath();c.ellipse(121,157,14,37,0,Math.PI,2*Math.PI);c.fill();
+    }
+  })});
+}
 
 // The television's game, drawn while it is on.
 let gaming=false,race=(_t:number)=>{};
@@ -266,7 +300,10 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     hang(new T.MeshStandardMaterial({roughness:.9,map:picture(128,192,(c,w,h)=>{c.fillStyle="#f4f1e6";c.fillRect(0,0,w,h);c.fillStyle="#c8452c";c.fillRect(0,0,w,58);c.fillStyle="#fff";c.font="800 13px sans-serif";c.textAlign="center";
       c.fillText("MERCADINHO",w/2,24);c.fillText("BOA ESPERANÇA",w/2,42);c.fillStyle="#222";c.font="700 12px sans-serif";c.fillText("DEZEMBRO",w/2,78);
       c.font="10px sans-serif";for(let d=1;d<=31;d++)c.fillText(String(d),14+((d+1)%7)*17,98+Math.floor((d+1)/7)*17);})}),4.79,1.55,.75,.3,.45,-Math.PI/2);
-    for(const [x,c] of [[-3.3,0x8a6a4a],[-2.9,0x3a3a3c]])k.box(c,x,1.6,-.325,.2,.26,.02,"paint");
+    for(const [x,c] of [[-3.3,0x8a6a4a],[-2.9,0x3a3a3c]]){
+      k.box(c,x,1.6,-.325,.23,.293,.024,"paint");
+      inn.fit(coastPrint(x===-3.3),[x-.099,1.47,-.311],[.198,0,0],[0,.26,0]);
+    }
 
     // The party speaker, the curtain tied back at the balcony door, their flip-flops where they were stepped out of.
     k.part("rounded","paint",0x18191b,-4.45,.36,3.25,.34,.72,.3);for(const y of [.2,.5])k.part("column","paint",0x3a3d42,-4.29,y,3.25,.2,.02,.2,0,0,Math.PI/2);
@@ -300,55 +337,17 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     k.box(wood,2.7,1.74,-.22,1.7,.03,.22,"paint");for(const x of [2.05,3.3])k.box(iron,x,1.66,-.24,.02,.14,.2,"metal");
     for(const [x,d,h,c] of [[2.1,.22,.14,0xb9bcba],[2.42,.18,.2,0x9a2f2a],[2.7,.26,.1,0xb9bcba],[3.05,.16,.16,0xd9d4c4],[3.32,.2,.12,0x2d5fa8]])k.part("column",c===0xb9bcba?"metal":"paint",c,x,1.755+h/2,-.22,d,h,d);
     // The table under the side window, an oilcloth on it, two chairs.
-    k.custom(new T.BoxGeometry(.84,.035,.84),S.check,2.75,.765,2.25).castShadow=true;
+    const cloth=new Skins();
+    cloth.block(S.check,2.75,.7475,2.25,.84,.035,.84,S.check);
+    cloth.ceiling(S.check,2.33,1.83,3.17,2.67,.7475);
+    cloth.flush(k,true);
     for(const [dx,dz] of [[-.36,-.36],[.36,-.36],[-.36,.36],[.36,.36]])k.box(0x5c4030,2.75+dx,.375,2.25+dz,.05,.75,.05,"paint");
     low({x:2.75,z:2.25,w:.84,d:.84});
     put(Math.PI/2,2.02,2.25,woodChair);put(-Math.PI/2,3.48,2.25,woodChair);low({x:2.02,z:2.25,w:.4,d:.4});low({x:3.48,z:2.25,w:.4,d:.4});
     model(bananasUrl,k.inner,2.95,.785,2.05,.6);
-    // Luana's handbag, on the table once she is home: coral leather, a flap with a gold clasp, two handles.
-    const bag=new T.Group();bag.position.set(2.6,.783,2.38);bag.rotation.y=.3;bag.scale.setScalar(.66);k.inner.add(bag);
-    const leather=new T.MeshStandardMaterial({color:0xd4486a,roughness:.42}),trim=new T.MeshStandardMaterial({color:0xa8324f,roughness:.42}),gold=new T.MeshStandardMaterial({color:0xd9b24c,roughness:.3,metalness:.9});
-    // A four-sided frustum turned square to the table: wider at the foot than at the mouth.
-    const body=new T.Mesh(new T.CylinderGeometry(.19,.235,.25,4,1).rotateY(Math.PI/4),leather);body.scale.z=.42;body.position.y=.125;body.castShadow=true;
-    const flap=new T.Mesh(new T.BoxGeometry(.28,.11,.012),trim);flap.position.set(0,.2,.075);flap.rotation.x=-.12;
-    const clasp=new T.Mesh(new T.BoxGeometry(.04,.03,.012),gold);clasp.position.set(0,.15,.088);
-    bag.add(body,flap,clasp);
-    for(const z of [-.05,.05]){const handle=new T.Mesh(new T.TorusGeometry(.085,.009,6,16,Math.PI),trim);handle.position.set(0,.245,z);handle.rotation.x=z*4;bag.add(handle);
-      for(const x of [-.085,.085]){const ring=new T.Mesh(new T.TorusGeometry(.012,.004,5,10),gold);ring.position.set(x,.245,z);ring.rotation.y=Math.PI/2;bag.add(ring);}}
-    // A folded length of the curb chain hangs over the flap until Luana takes it to the bathroom.
-    const chain=new T.Group();bag.add(chain);casaProps.bagChain=chain;
-    const link=new T.TorusGeometry(.016,.0045,6,14);
-    for(let i=0;i<19;i++){
-      const t=i/18,ring=new T.Mesh(link,gold);
-      ring.scale.y=.7;ring.rotation.y=i%2?.85:-.22;ring.rotation.z=(t-.5)*1.8;
-      ring.position.set(-.118+.228*t,.253-.126*Math.sin(Math.PI*t),.095+.013*Math.sin(Math.PI*t));
-      chain.add(ring);
-    }
-    const pendantGold=new T.MeshStandardMaterial({color:0xe2b756,metalness:.65,roughness:.32});
-    const pendant=new T.Mesh(new T.BoxGeometry(.057,.064,.014),pendantGold);
-    pendant.position.set(-.005,.097,.110);chain.add(pendant);
-    for(const [w,h,x,y] of [[.005,.032,-.008,0],[.019,.005,-.001,-.014]]){
-      const stamp=new T.Mesh(new T.BoxGeometry(w,h,.002),gold);
-      stamp.position.set(x,y,.008);pendant.add(stamp);
-    }
-    // Léo lays the pieces beside the handbag. The empty velvet box is pendant-sized.
-    const contents = new T.Group();
-    contents.position.set(2.46, .783, 2.53); k.inner.add(contents);
-    const velvet = flat(0x342235), lining = flat(0xdbcbb4);
-    const mount = (geometry:T.BufferGeometry, material:T.Material, x:number, y:number, z:number) => {
-      const mesh = new T.Mesh(geometry, material);
-      mesh.position.set(x,y,z); contents.add(mesh); return mesh;
-    };
-    mount(new T.BoxGeometry(.102,.021,.082),velvet,0,.01,0);
-    mount(new T.BoxGeometry(.091,.005,.071),lining,0,.023,0);
-    mount(new T.BoxGeometry(.102,.073,.013),velvet,0,.054,-.043).rotation.x=-.18;
-    mount(new T.BoxGeometry(.091,.061,.004),lining,0,.054,-.035).rotation.x=-.18;
-    mount(new T.BoxGeometry(.022,.006,.115),gold,-.083,.004,.016);
-    mount(new T.CylinderGeometry(.019,.019,.009,16),gold,-.083,.010,.016);
-    mount(new T.CylinderGeometry(.014,.014,.002,16),flat(0x24201b),-.083,.016,.016);
-    for (const x of [.066,.091]) mount(new T.TorusGeometry(.009,.0018,5,16),gold,x,.004,.025).rotation.x=Math.PI/2;
-    contents.visible=false; casaProps.bagContents=contents;
-    bag.visible=false;casaProps.bag=bag;
+    const {bag,chain,contents}=tableBag(S.pool);
+    k.inner.add(bag,contents);
+    Object.assign(casaProps,{bag,bagChain:chain,bagContents:contents});
 
     // ---- Bedroom ----
     bed(k,-3.3,-3.31);put(-Math.PI/2,-.33,-2.9,wardrobe);
@@ -400,20 +399,20 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     // ---- The weekend's mess, a cluster where each was left ----
     const pile=(x:number,y:number,z:number)=>{const g=new T.Group();g.position.set(x,y,z);k.inner.add(g);return g;};
     const add=(g:T.Group,geo:T.BufferGeometry,material:T.Material,x=0,y=0,z=0,yaw=0)=>{const m=new T.Mesh(geo,material);m.position.set(x,y,z);m.rotation.y=yaw;m.castShadow=m.receiveShadow=true;g.add(m);return m;};
-    const can=new T.CylinderGeometry(.033,.033,.12,10),tin=new T.MeshStandardMaterial({color:0xc9342c,metalness:.5,roughness:.4}),china=flat(0xf1efe8,.35);
-    // A pizza box on the crate, cans round it.
-    const pizza=pile(-2.5,.3,1.45);
-    add(pizza,new T.BoxGeometry(.36,.045,.36),new T.MeshStandardMaterial({roughness:.9,map:picture(128,128,(c,w,h)=>{c.fillStyle="#d8c7a0";c.fillRect(0,0,w,h);c.fillStyle="#b8322c";c.beginPath();c.arc(w/2,h/2,40,0,6.3);c.fill();
-      c.fillStyle="#fff";c.font="800 15px sans-serif";c.textAlign="center";c.fillText("PIZZA",w/2,h/2-2);c.fillText("DO MORRO",w/2,h/2+16);})}),0,.022,0,.35);
-    const cans=pile(-1.9,0,1.75);add(cans,can,tin,0,.06,0);add(cans,can,tin,.14,.033,.08).rotation.z=Math.PI/2;add(cans,can,tin,-.1,.06,.16);
+    const pizza=pile(-2.5,.3,1.45),carton=pizzaCarton();
+    add(pizza,carton.geo,carton.material,0,.0225,0,.35);
+    const cans=pile(-1.9,.004,1.75),{geo:can,material:tin}=sodaCan();
+    add(cans,can,tin,0,.06,0,.3);add(cans,can,tin,.14,.033,.08).rotation.z=Math.PI/2;add(cans,can,tin,-.1,.06,.16,-.7);
     // Dishes by the sink, a pan on top.
-    const dishes=pile(1.9,.9,.13);
+    const dishes=pile(1.9,.9,.13),china=flat(0xf1efe8,.35);
     for(let i=0;i<4;i++)add(dishes,new T.CylinderGeometry(.12,.1,.022,16),china,(i%2)*.012,.011+i*.024,0);
     add(dishes,new T.CylinderGeometry(.1,.09,.07,14),new T.MeshStandardMaterial({color:0x8d9092,metalness:.6,roughness:.4}),.26,.035,.04);
-    // A shirt on the bedroom floor, a towel over the sofa's arm, his shorts at the foot of the bed.
+    // A shirt on the bedroom floor, a towel on the cushion, his shorts at the foot of the bed.
     const shirt=pile(-1.75,.004,-1.9);model(shirtUrl,shirt,0,0,0,.6);
-    const towel=pile(-3.3,.47,.28);model(towelUrl,towel,0,0,0,1.2);
-    const shorts=pile(-2.35,.004,-2.55);add(shorts,new T.BoxGeometry(.4,.03,.3),flat(0x26364f,.95),0,.015,0,.4);add(shorts,new T.BoxGeometry(.18,.03,.24),flat(0x26364f,.95),-.14,.02,.2,.9);
+    // The settee's seat is 617 mm up. Lay the long edge along the seat and keep the same pickup point.
+    const towel=pile(-3.3,.616,.28);model(towelUrl,towel,.064,0,-.11,1.46);
+    const shorts=pile(-2.35,.005,-2.55),kit=footballShorts();
+    add(shorts,kit.geo,kit.material,.03,0,.075,.25);
     const clutter = {pizza,cans,dishes,shirt,towel,shorts};
     for (const [name, piece] of Object.entries(clutter)) piece.name = name;
     casaProps.mess=Object.values(clutter);
@@ -437,6 +436,7 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
     if(gaming)race(clock);
     if(!dog)return;
     dog.mixer.update(dt);
+    if(casaProps.petYaw!==undefined){dog.root.rotation.y=casaProps.petYaw;return;}
     // He turns to whoever is near, and every so often does his play bow.
     const c=Math.cos(casa.yaw),n=Math.sin(casa.yaw),dx=s.x-casa.x,dz=s.z-casa.z,x=dx*c-dz*n-dog.root.position.x,z=dx*n+dz*c-dog.root.position.z;
     if(Math.hypot(x,z)<4.5&&Math.hypot(x,z)>.6){const e=Math.atan2(x,z)-dog.root.rotation.y;dog.root.rotation.y+=Math.atan2(Math.sin(e),Math.cos(e))*Math.min(1,dt*2.2);}

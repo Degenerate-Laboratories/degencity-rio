@@ -47,7 +47,7 @@ import {installQAConsole,QA_SAVE,visitSave,qaActive,qaStart,travelAssist,replayE
 import {createCarShop} from "./car-shop";
 import {bikeModels} from "../gyms/driving/procedural-car";
 import {createNightGunfire} from "./night-gunfire";
-import {openCompletionBoard,queueCompletion,watchCompletionBoard} from "./completion-board";
+import {openCompletionBoard,promptCompletion,queueCompletion,watchCompletionBoard} from "./completion-board";
 import {autoSaveSlot,completedSnapshot,lockCompletedSave,openSaves,saveSlot} from "./save-slots";
 import {setMark,stepTitle} from "./checklist";
 import {questStage} from "../campaign/quest-outline";
@@ -58,7 +58,7 @@ import {createOcean} from "../world/ocean";
 import {createCopaMetrics} from "./copa-lab";
 import {advancedWater,chaos,copaLab,quality,rendererChoice,setAdvancedWater} from "./settings";
 import {createMusicBus} from "./music";
-import {activePreset,chooseGraphics,createGraphicsPanel,initialGraphics,setupGraphicsPresets} from "./graphics";
+import {activePreset,chooseGraphics,createGraphicsPanel,initialGraphics} from "./graphics";
 import {createPerformanceOverlay,heapUsed,type FrameScene} from "./performance-overlay";
 import type {createPerfRecorder} from "./perf-recorder";
 import {campaignPerformanceHosted,createCampaignPerformance,markCampaignPlayRequest,performanceNoticeKey,reportCampaignBoot,type CampaignPerformanceScene} from "./campaign-performance";
@@ -78,7 +78,9 @@ import {createWorldController} from "../world/controller";
 import {createCityFleet} from "./city-fleet";
 import {createRaceCar} from "./race-car";
 import {createHeat} from "./heat";
-import {castAttempts,CastPerson,createCastRenderer,people,retryCast} from "./cast-person";
+import {castAttempts,castDetail,CastPerson,createCastRenderer,people,retryCast} from "./cast-person";
+import {warmMissionCast} from "./street-actor";
+import {warmCrowdClips} from "./crowd-clips";
 import {swimRate} from "./swimming";
 import {createCityInjuries} from "./city-injury";
 import RAPIER from "@dimforge/rapier3d-compat";
@@ -191,7 +193,6 @@ installCoords(()=>{
 watchGoodBoy(qaActive);
 watchCompletionBoard();
 window.addEventListener("rio-cheat",()=>{if(!qaActive&&save.campaign){save.campaign.flags.cheated=true;keep();}});
-setupGraphicsPresets();
 document.querySelectorAll<HTMLButtonElement>("[data-completion-board]").forEach(button=>button.onclick=openCompletionBoard);
 // The soft account: cash and weapons saved in this browser shortly after each change, and as the page goes.
 // Restore the handset extension alongside the shared campaign parser.
@@ -266,11 +267,15 @@ let castHolding=false,castWaitingSince:number|undefined,castWaitLabel="";
 function holdForCast(hold:boolean){
   if(castHolding===hold)return;
   castHolding=hold;
+  // Peixe swaps rigs as he dives off the moving speedboat. A brief wait for
+  // his swim animation must not drop the player's held throttle or steering.
+  const holdHelm=save.campaign?.track==="gang"&&save.campaign.steps.gang===G5.escape&&
+    !missionShot&&!missions?.busy&&!phone.open&&!map.open&&!qaOpen&&!story?.quiet;
   if(hold){
-    phone.close();controller.setActive(false);
+    phone.close();controller.setActive(false,holdHelm);
     if(document.pointerLockElement)document.exitPointerLock();
   }else if(!missionShot&&!missions?.busy&&!phone.open&&!map.open&&!story?.quiet){
-    controller.setActive(true);canvas.focus();
+    controller.setActive(true,holdHelm);canvas.focus();
   }
 }
 continueShot.onclick=()=>{if(missionShot){missionShot.audioOnly=true;missionShot.waiting=false;canvas.focus();}};
@@ -288,13 +293,10 @@ function raidInView(at:{x:number;y:number;z:number}){
   raidViewBody.center.set(at.x,at.y+1.3,at.z);
   return raidFrustum.intersectsSphere(raidViewBody);
 }
-let stopShotGallery:(()=>void)|undefined;
 function showShotCover(visible:boolean){
   if(shotCover.hidden===!visible)return;
   shotCover.hidden=!visible;
   if(import.meta.env.DEV)localPerf?.loading("Mission cast or scene assets",visible);
-  stopShotGallery?.();
-  stopShotGallery=visible?playGallery(shotCover.querySelector(".story-gallery")!,save):undefined;
 }
 function updateShotCover(){
   const closeOnly=!missionShot||!!missionShot.sceneryOnly;
@@ -304,7 +306,10 @@ function updateShotCover(){
   const audioOnly=!!missionShot?.audioOnly;
   if(missionShot)missionShot.waiting=(!!cast?.length||asset!=="ready")&&!audioOnly;
   holdForCast(castMissing&&!audioOnly);
-  showShotCover(missing);
+  // The title or video is still playing. Staging behind it is not a visible
+  // wait. Recheck on the first uncovered frame so the retry controls work.
+  const behindFilm=missing&&save.campaign?.ending&&document.querySelector(".ending-film:is([data-black],[data-medium=clip])");
+  showShotCover(missing&&!audioOnly&&!behindFilm);
 
   if(cast?.length&&!audioOnly&&castWaitingSince===undefined){
     castWaitingSince=performance.now();
@@ -332,15 +337,19 @@ function parkBike(at=save.campaign?.bikePlace??{x:-1443.25,z:3426.82,yaw:1.515})
 let stopArrival:(()=>void)|undefined;
 function showArrival(){
   stopArrival?.();
-  if(missionShot)return; // a staged scene cuts between places: no loading card between its shots
+  if(missionShot||save.campaign?.ending)return;
   const tile=regional?.arrivalTile();
   if(!started || !tile)return;
   const cover=el("arrival-loading");
-  const stop=playGallery(cover.querySelector(".story-gallery")!,save);
+  // A quick transfer should not fetch a full-screen painting just to discard it.
+  let stop:(()=>void)|undefined;
+  const timer=window.setTimeout(()=>{
+    if(!missionShot&&!save.campaign?.ending)stop=playGallery(cover.querySelector(".story-gallery")!,save);
+  },1200);
   cover.hidden=false;
   if(import.meta.env.DEV)localPerf?.loading("Destination tile",true);
   const close=()=>{
-    stop();cover.hidden=true;stopArrival=undefined;
+    clearTimeout(timer);stop?.();cover.hidden=true;stopArrival=undefined;
     if(import.meta.env.DEV)localPerf?.loading("Destination tile",false);
   };
   stopArrival=close;
@@ -356,6 +365,7 @@ function relocate(at:Place,yaw=dawn.yaw,bike=fleet?.bike??save.campaign?.bikePla
 }
 function beginMissions(resuming=false){
   if(missions)return;
+  dialogueVoice.enterCity();
   if(!save.campaign){
     const home=save.prologue?.homeArrival;
     save.prologue=undefined;save.campaign=atBreakfast(freshCampaign());resuming=true; // resuming puts Léo at the table
@@ -372,6 +382,7 @@ function beginMissions(resuming=false){
   if(resuming && state.opening==="crash" && state.flags.nandoDrives && fleet?.mountPersonal())controller.ride();
   missions=startCampaign({
     gallerySave:()=>save,current:()=>save.campaign??(save.campaign=freshCampaign()),scene,get player(){return controller.state;},
+    onResults(){const id=save.campaign?.runId;if(!visitSave&&id)promptCompletion(id);},
     staticBox(centre,size){
       const world=cityCar?.city.sim.world;
       if(!world)return;
@@ -405,6 +416,7 @@ function beginMissions(resuming=false){
     shout:(at,kind)=>citySound.shout(at,kind,"morro"),
     blastPerson:(person,at,dir,amount=200)=>{injuries?.hit(person,at,dir,amount);},
     clearWounds:()=>injuries?.fx.clear(),
+    filmFlash:(at,liveAudio)=>gun?.filmFlash(at,liveAudio),
     ...(import.meta.env.DEV?{checkpointLoaded:(reason:string)=>localPerf?.checkpoint(reason)}:{}),
     recoverRival:snapshot=>{
       injuries?.clear();weaponDrops?.clear();cashDrops?.clear();chopper?.clear();
@@ -427,7 +439,13 @@ function beginMissions(resuming=false){
     carryPassenger:(at,yaw)=>controller.carryPassenger(at,yaw),
     seat:at=>{controller.seat(at);if(gun)gun.lowered=!!at;},
     hideTraffic:hide=>{traffic.group.visible=!hide;},
-    shot:(from,to,seconds,asset,sceneryOnly)=>{phone.close();missionShot={from,to,left:seconds,asset,sceneryOnly,waiting:(!!asset||!sceneryOnly)&&!shotRush,audioOnly:shotRush,since:performance.now()};el("hud").dataset.cinematic="";controller.setActive(false);},
+    shot:(from,to,seconds,asset,sceneryOnly)=>{
+      phone.close();stopArrival?.();
+      // A reverse angle on an already posed cast can continue on the same audio clock.
+      const waiting=!shotRush&&(!sceneryOnly||!!asset&&asset()!=="ready");
+      missionShot={from,to,left:seconds,asset,sceneryOnly,waiting,audioOnly:shotRush,since:performance.now()};
+      el("hud").dataset.cinematic="";controller.setActive(false);
+    },
     story:(from,through,done,flags)=>playStory(from,through,done,flags),
     sayLine:sayStoryLine,
     car(){
@@ -673,7 +691,7 @@ function streetReactions(dt:number,x:number,z:number,inCar:boolean,speed:number)
   for(const ped of street.swings.splice(0))if(!inCar&&heat&&heat.health>0){heat.hurt(6+Math.random()*3,{x:ped.x,y:ped.y+1.4,z:ped.z},"fist");gun?.struck();}
   for(const e of cityCar.city.events){
     if(e.type==="pedHit"){
-      const ped=street.peds[e.ped];if(ped)injuries?.hitPed(ped,e.at,{x:0,y:.15,z:1},Math.min(220,40+e.speed*4));
+      const ped=street.peds[e.ped];if(ped)injuries?.hitPed(ped,e.at,{x:0,y:.15,z:1},Math.min(220,40+e.speed*4),false,{vehicle:true});
     }
     if(e.type==="pedHit")citySound.shout(e.at,"hit");
     if(e.type==="wreck"||e.type==="crash"&&e.force>cityCar.city.car.spec.mass*60){
@@ -867,7 +885,9 @@ const showSaves=()=>openSaves({
   closed(){},
 });
 el("load-game").onclick=showSaves;
-el("startup-saves").onclick=showSaves;
+const startupSaves=el<HTMLButtonElement>("startup-saves");
+startupSaves.onclick=showSaves;
+startupSaves.disabled=false;
 // Every open is a choice: Continue or New game beside Load game. Play stays disabled in the page until it is labelled.
 if(campaign){
   const saved=!!(save.campaign||save.prologue);
@@ -906,11 +926,18 @@ let startOfflineWarm:(()=>void)|undefined;
 let perfStage:CampaignPerformanceScene="city",previousPerfTime=0,previousUpdate=0,previousSubmit=0;
 function describePerformance():FrameScene{
   const c=save.campaign,id=story?.sceneId;
+  const place=districtNames[district];
+  const scene=id?`story ${id} · ${place}`:perfStage==="city"?place:`${perfStage} · ${place}`;
+  // Gang films share the rival save IDs. Identify the actual cut even in
+  // the boot log, before the campaign has restored the on-screen title.
+  if(c?.track==="gang"&&(c.ending==="rival-kill"||c.ending==="rival-spare")){
+    const kill=c.ending==="rival-kill";
+    return {scene,step:kill?"film:gang-kill":"film:gang-spare",mission:missions?.status(wallet.cash)??(kill?"A cadeira":"Dia cinco")};
+  }
   const quest=questStage(c,wallet.cash,id),step=c?.track==="gang"&&!c.ending?`gang:${c.steps.gang??0}`:
     c?quest:id??(campaign?"prologue":"free roam");
-  const mission=missions?.objective()?.label??(id?stepTitle(id):c?stepTitle(quest):districtNames[district]);
-  const place=districtNames[district];
-  return {scene:id?`story ${id} · ${place}`:perfStage==="city"?place:`${perfStage} · ${place}`,step,mission};
+  const mission=missions?.objective()?.label??(id?stepTitle(id):c?stepTitle(quest):place);
+  return {scene,step,mission};
 }
 function performanceDetails(){
   const memory=renderer?.info.memory;
@@ -1052,9 +1079,16 @@ function frame(time: number) {
       const bike=c.spec.id==="bike",braba=bikeModels.has(c.spec.id);
       player.motorcycleClip=braba?"braba":bike?(friendDriving?"pillion":"motorcycle"):undefined;
       player.root.quaternion.copy(c.body.rotation());
-      if(player.motorcycleClip)player.root.position.set(c.pos.x,c.pos.y-.5+.026,c.pos.z);
-      else player.root.position.set(seat.x,seat.y,seat.z).applyQuaternion(player.root.quaternion).add(c.pos);
-      player.root.rotateY(Math.PI);
+      if(player.motorcycleClip){
+        // Match city-fleet's inward bike lean. Turning the rigid body around like a car
+        // would roll the rider the other way, lifting both hands off the grips.
+        const {x: pitch,z: roll}=player.root.rotation.setFromQuaternion(player.root.quaternion,"YXZ");
+        player.root.rotation.set(-pitch,Math.PI-c.yaw,roll,"YXZ");
+        player.root.position.set(c.pos.x,c.pos.y-.5+.026,c.pos.z);
+      }else{
+        player.root.position.set(seat.x,seat.y,seat.z).applyQuaternion(player.root.quaternion).add(c.pos);
+        player.root.rotateY(Math.PI);
+      }
     }else if(controller.boat){
       const {x,y,z,yaw}=controller.boat;
       player.pose="seat";
@@ -1146,6 +1180,13 @@ function frame(time: number) {
   castRenderer.update(dt,camera,!!story?.quiet || !!missionShot,!!ocean.post);
   updateShotCover();
   injuries?.update(dt);
+  // Keep the previous complete image during quick waits. Under an opaque card or
+  // video, render progressively so the first visible frame won't compile the whole set.
+  if((!shotCover.hidden||stopArrival)&&!document.querySelector(".ending-film:is([data-black],[data-covered],[data-medium=clip])")){
+    campaignPerformance?.interrupt();
+    if(perfOverlay||(import.meta.env.DEV&&localPerf))idlePerformance(time);
+    return;
+  }
   const stage=story?.quiet?"prologue":missionShot||missions?.filming?"cinematic":save.campaign?.flags.convoyRiding?"raid":"city";
   renderCampaignFrame(dt,elapsed,time,frameStart,stage);
   if(profile){
@@ -1454,7 +1495,7 @@ function begin() {
       // The speedrun clock: wall time from a new game's first scene. Nothing stops it. ponytail: the player's own clock.
       if(!storyStart&&!save.prologue)try{localStorage.setItem("rio-run-start",String(Date.now()));}catch{/* The run is untimed. */}
       story=createStory(storyWorld(),{
-        gallerySave:()=>save,start:storyStart||undefined,outcome,resume:storyStart?undefined:save.prologue,
+        start:storyStart||undefined,outcome,resume:storyStart?undefined:save.prologue,
         onCheckpoint:storyStart?undefined:checkpoint=>{
           if(save.campaign)return;
           save.prologue=checkpoint;store();
@@ -1472,7 +1513,7 @@ function begin() {
 function playStory(from:string,through:string,done:()=>void,flags?:Record<string,string>){
   phone.close();gun?.equip(0);missionShot=undefined;delete el("hud").dataset.cinematic;
   story?.dispose();
-  const bridge=story=createStory(storyWorld(),{gallerySave:()=>save,start:from,through,flags,onDone(){
+  const bridge=story=createStory(storyWorld(),{start:from,through,flags,onDone(){
     done();store();
     // The director fades back in from black, then the bridge's story is struck.
     setTimeout(()=>{if(story===bridge){story.dispose();story=undefined;}},1200);
@@ -1524,7 +1565,7 @@ play.onclick = () => {
   if (!copaLab&&location.origin==="https://degencity.ai"&&window.top===window&&document.fullscreenEnabled&&!document.fullscreenElement){
     void document.documentElement.requestFullscreen().catch(()=>{});
   }
-  try { ambience.start();soundscape.resume();citySound.start();dialogueVoice.start();nightGunfire.start();trafficSound??=createTrafficSound();if(cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput()); } catch { ambience.enabled = false; }
+  try { ambience.start();soundscape.resume();citySound.start();dialogueVoice.start(campaign&&!storyStart&&!save.campaign);nightGunfire.start();trafficSound??=createTrafficSound();if(cityCar)void cityCar.audio.start(cityCar.city.car,unlockAudio(),cityOutput()); } catch { ambience.enabled = false; }
   begin();
 };
 
@@ -1739,6 +1780,14 @@ async function boot() {
   }
   await regional.waitForTiles();
   performance.mark("boot:tiles");
+  // The first shot needs Léo, and prepares both speakers for the reunion.
+  // Fetch their packed data during shader compilation, before the full-size
+  // sky and traffic start. A failed warm-up is retried by the normal loader.
+  if(requested && campaign && !storyStart && !save.prologue && !save.campaign){
+    void import("./cast").catch(()=>{});
+    void warmMissionCast([["leo",true],["luana",true]],new AbortController().signal)?.catch(()=>{});
+    void warmCrowdClips().catch(()=>{});
+  }
   // Bake the leaf and impostor atlases behind the loading screen: one render per step.
   for(let i=0;forest && !forest.ready && i<600;i++){forest.update(camera,0);await new Promise(r=>setTimeout(r));}
   performance.mark("boot:forest");
@@ -1762,7 +1811,7 @@ async function boot() {
   await gpu.device?.queue.onSubmittedWorkDone();
   performance.mark("boot:gpu-drain");
   window.addEventListener("resize",resize);
-  graphics=createGraphicsPanel(renderer,scene,ocean.post,resize,openCheats,music.setVolume,reach=>forest?.setReach(reach),on=>{
+  graphics=createGraphicsPanel(renderer,scene,castDetail,ocean.post,resize,openCheats,music.setVolume,reach=>forest?.setReach(reach),on=>{
     if(on)perfOverlay??=createPerformanceOverlay(describePerformance,performanceDetails);
     else{perfOverlay?.dispose();perfOverlay=undefined;}
     if(!localPerf)previousPerfTime=0;

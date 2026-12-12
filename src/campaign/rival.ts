@@ -228,7 +228,7 @@ export function createRivalRoute() {
       aurelio.root.position.set(x,c.ground(x,z)+(place===tunnel?seatLift:0),z);
       aurelio.root.rotation.y=place===tunnel?Math.PI+boreYaw:place===dinner?1.4:0;
       aurelio.table=place===barMarkForLedger;
-      if(aurelio.table)aurelio.root.rotation.y=barYaw;
+      if(aurelio.table){aurelio.root.rotation.y=barYaw;aurelio.chair={clip:"patio"};}
       aurelio.pose=place===tunnel||aurelio.table?"seat":seat?"sit":"idle";leaderHere=place;leaderSeat=seat;
     }
     if(aurelio&&!aurelio.table&&!seat&&place!==tunnel)aurelio.root.rotation.y=Math.atan2(c.player.x-aurelio.root.position.x,c.player.z-aurelio.root.position.z);

@@ -7,7 +7,7 @@ import {roster} from "./street-roster";
 import {forgetRaidBody,hasRaidBody,poseRaidBody,raidFlinchTime,stepRaidBodies} from "./raid-body";
 import type {Ped} from "../drive/street";
 import type {CastRagdoll} from "./cast-ragdoll";
-import type {MotorcycleClip} from "./seated-clip";
+import {chairCycle,type ChairClip,type MotorcycleClip} from "./seated-clip";
 import type {CityInjury} from "./city-injury";
 
 /**
@@ -133,8 +133,14 @@ export class CastPerson {
   }
   /** A crowd clip played in place of the pose's own, where the skin has it. */
   gesture?:string;
+  /** Film time since impact. Keep the body on its final frame while the last line plays. */
+  death?:{clip:"tomeFall"|"neblinaFall"|"sideFall";seconds:number;eyesClosed:number};
+  /** Presented after the actor is posed. Film damage has no gameplay or ragdoll side effects. */
+  filmImpacts?:{time:number;cues:readonly number[]};
   /** Seated at a table: forearms on it instead of hands on a wheel. */
   table?:boolean;
+  /** Fitted furniture pose. Use the film clock for deterministic sits, rises and replays. */
+  chair?:{clip:ChairClip;time?:()=>number};
   motorcycleClip?:MotorcycleClip;
   /** What a moving face holds: how much of happy, angry, sad, surprised and relaxed, each 0 to 1. */
   mood?:Record<string,number>;
@@ -251,7 +257,15 @@ export async function createCastRenderer(scene:T.Scene){
         }
         person.position.setFromMatrixPosition(person.worldMatrix);
         const d=person.distanceSquared=person.position.distanceToSquared(eye);
-        if(person.hideBody)continue;
+        if(person.hideBody){
+          // First-person damage uses the player's joints for impact positions. Keep the rig
+          // off the draw and shadow lists, and only request it once there's damage to track.
+          if(person.kind==="player"&&person.injury){
+            person.wantsRig=true;
+            request(person,false,now);
+          }
+          continue;
+        }
         const story=person.kind==="story"||person.kind==="story passenger";
         const mission=!person.crowdLod&&needsCloseMissionRig(person);
         const radius=person.ragdoll||ground.has(person.pose)||person.health<=0?2.2:1.5;
@@ -316,7 +330,20 @@ export async function createCastRenderer(scene:T.Scene){
         person.flinch-=dt;person.guard-=dt;
         const phase=clock*person.speed+person.phase;
         const d=person.distanceSquared;
-        if(person.raidMarker?.visible)person.raidMarker.scale.setScalar(Math.max(1,Math.min(2.6,Math.sqrt(d)/26)));
+        const marker=person.raidMarker;
+        if(marker?.visible){
+          let scale=Math.max(1,Math.min(2.6,Math.sqrt(d)/26));
+          if(person.raidSide==="ally"){
+            // The 0.8 m outlined cone can fill a quarter of the view at the gate.
+            // Cap it near 5% of screen height and bring the tip closer to the ally.
+            const fullHeight=marker.userData.fullHeight??=marker.position.y;
+            p.copy(person.position).y+=1.9;
+            const depth=-p.applyMatrix4(camera.matrixWorldInverse).z;
+            scale=Math.min(scale,Math.max(.01,.12*depth/camera.projectionMatrix.elements[5]));
+            marker.position.y=T.MathUtils.lerp(1.9,fullHeight,Math.min(1,scale));
+          }
+          marker.scale.setScalar(scale);
+        }
         if(wet&&person.waterSurface!==undefined&&person.health>0&&!person.hideBody&&d<105**2){
           const {x,z}=person.position;
           ripples.add(x,person.waterSurface,z,person.root.rotation.y,pose,person.waterTime);
@@ -325,13 +352,20 @@ export async function createCastRenderer(scene:T.Scene){
         if(raidBody&&!knockout)tipOver(person);
         if(actor){
           person.worldMatrix.decompose(actor.root.position,actor.root.quaternion,actor.root.scale);
+          if(person.hideBody){actor.root.updateWorldMatrix(true,true);continue;}
           const farRaid=person.raidDetail&&d>30**2&&!cinematic;
           if(!person.inView&&!person.sceneCast&&person.kind!=="story"&&!person.perform)continue;
           if(farRaid&&clock+1e-6<person.nextRaidPose)continue;
           const poseDt=farRaid?Math.min(.1,clock-person.lastRaidPose):dt;
           person.lastRaidPose=clock;person.nextRaidPose=clock+1/15;
-          const clip=wet?pose:clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
+          const chair=pose==="seat"&&person.chair;
+          const clip=chair?chair.clip:wet?pose:clipFor(pose,person,actor),gait=clip==="jog"||clip==="walk"||clip==="sprint",reacting=person.flinch>0&&person.health>0;
           if(raidBody)poseRaidBody(person,actor,knockout);
+          else if(person.death){
+            const {clip,seconds}=person.death;
+            actor.poseAt(clip,seconds,true);
+          }
+          else if(chair)actor.poseAt(chair.clip,chair.time?.()??1+phase%chairCycle);
           else if(wet){
             const time=pose==="waterDive"?Math.min(person.waterTime,swimDuration.waterDive-.001):person.waterTime;
             actor.poseAt(clip,time);
@@ -341,7 +375,7 @@ export async function createCastRenderer(scene:T.Scene){
           }
           actor.fist(person.health>0&&(pose==="fight"||pose==="punch"||pose==="seat"&&(clip==="motorcycle"||clip==="braba")));
           if(person.ragdoll)person.ragdoll.pose(actor);
-          else if(pose==="seat"&&!person.motorcycleClip&&clip!=="hospital")actor.seat(person.table);
+          else if(pose==="seat"&&!chair&&!person.motorcycleClip&&clip!=="hospital")actor.seat(person.table);
           else if(pose==="film" && person.health>0)actor.film();
           actor.root.updateWorldMatrix(true,true);
           if(!wet&&!raidBody)person.perform?.(actor,poseDt);

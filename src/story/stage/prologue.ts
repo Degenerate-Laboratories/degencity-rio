@@ -1,5 +1,9 @@
 import {ringtone} from "../../client/phone-ring";
 import {earnGoodBoy} from "../../client/good-boy";
+import {Vector3} from "three/webgpu";
+import {farofa} from "../../campaign/dog-foley";
+import {bower,reach} from "../../campaign/gang-wounds";
+import {performer} from "../performance";
 // Where the prologue happens: Léo and Luana's house at the top of Santa Marta (src/client/casa.ts) and the lane below
 // it. Places are in the house's own frame (x across the front, +z out over the balcony, the floor at 0) and turned
 // into world metres here.
@@ -121,25 +125,48 @@ export function restoreClutter(cleaned: string[]) {
   for (const piece of casaProps.mess) piece.visible = !cleaned.includes(piece.name);
 }
 
-// Tab is the wheel of things to do. The HUD takes the key before anything else hears it, so this listens on the way down.
-let tabbed = false;
-window.addEventListener("keydown", event => { if (event.code === "Tab") tabbed = true; }, true);
-
 // Down beside Farofa, seen from the kitchen.
 async function pet(ctx: SceneContext) {
-  const { controller } = ctx.world, knee: [number, number] = [-.4, 3.05], dog: [number, number] = [.45, 3.2];
+  const { controller } = ctx.world, knee: [number, number] = [-.26, 3.05], dog: [number, number] = [.45, 3.2];
   if (!await Promise.race([casaProps.loadDog(), ctx.wait(5).then(() => false)])) return;
   ctx.ui.objective();
   await ctx.ui.black(true, .25);
   controller.setActive(false); ctx.world.hud(false);
-  put("leo", ...knee, toward(knee, dog), "crouch", {face:true});
-  ctx.cut(shot([1.7, .85, 1.5], [.1, .5, 3.1]));
+  const leo=put("leo", ...knee, toward(knee, dog), "crouch", {face:true});
+  const hound=casaProps.dog!,head=hound.getObjectByName("DEF-spine009")??hound;
+  const paw=hound.getObjectByName("DEF-front_toeL"),pad=new Vector3();
+  const lean=bower(),look=performer(leo,()=>head),hand=new Vector3(),other=new Vector3();
+  let time=0;
+  leo.mood={happy:.65,relaxed:.25};
+  leo.perform=(actor,dt)=>{
+    time+=dt;
+    // When Farofa stands, meet the lifted paw instead of following his head out of reach.
+    const raised=paw?Math.min(1,Math.max(0,(paw.getWorldPosition(pad).y-casa.y-.14)*3)):0;
+    lean(actor,.43-.29*raised);
+    look(actor,dt);
+    // Follow the moving head through the play bow. The free hand rests on his knee.
+    head.getWorldPosition(hand);
+    hand.y+=.125;
+    const stroke=.06*Math.sin(time*6)-.07;
+    hand.x+=c*stroke;
+    hand.z-=s*stroke;
+    pad.y+=.045;
+    pad.x-=c*.09;pad.z+=s*.09;
+    hand.lerp(pad,raised);
+    reach(actor,"left",hand);
+    const leg=actor.bone("rightLowerLeg");
+    if(leg){leg.getWorldPosition(other);other.y+=.07;reach(actor,"right",other);}
+  };
+  ctx.cut(shot([.17,.76,4.34], [.13,.60,3.2], 65));
   await ctx.castReady();
+  casaProps.petYaw=toward(dog,knee);
   casaProps.pet();
-  bark();
+  earnGoodBoy();
+  if(ctx.world.soundEnabled())farofa("play",.54);
   await ctx.ui.black(false, .25);
   await ctx.wait(3.6);
   await ctx.ui.black(true, .25);
+  casaProps.petYaw=undefined;
   ctx.ui.hint("");
   strike();
   ctx.rig.release(); controller.setActive(true); ctx.world.hud(true);
@@ -186,42 +213,44 @@ function stopShower() {
 
 // Sunday evening, and the game's controls. The weekend's mess is his to pick up or leave, the dog is there to pet and
 // the television to play on: the wheel (Tab) offers them. Both the balcony and the television bring Luana home.
+const tidyClues:Record<string,string>={
+  pizza:"Pizza box on the crate",cans:"Cans by the crate",dishes:"Dishes by the sink",
+  shirt:"Shirt on the bedroom floor",towel:"Towel on the sofa",shorts:"Shorts at the foot of the bed",
+};
 const tidy: Beat = async (ctx, row) => {
   await ctx.castReady(true);
-  const { controller } = ctx.world, total = casaProps.mess.length, from = { x: controller.state.x, z: controller.state.z };
-  let shown = "", todo = "", walked = false;
-  tabbed = false;
+  const { controller } = ctx.world, total = casaProps.mess.length;
+  let shown = "", todo = "", trackClutter = false;
+  pressed=false;
   const playGame = () => { todo = "game"; game(ctx); };
-  const petFarofa = () => { todo = "pet"; earnGoodBoy(); };
+  const petFarofa = () => { todo = "pet"; };
   ctx.world.actions([
     { id: "phone", name: "Phone", pick: () => window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyP" })) },
-    { id: "wallet", name: "R$ 40", pick: () => {} },
+    { id: "wait", name: "Wait for Luana", pick: () => { todo = "wait"; } },
     { id: "paw", name: "Pet Farofa", pick: petFarofa },
     { id: "pad", name: "Play video game", pick: playGame },
     { id: "shower", name: "Take a shower", pick: () => { todo = "shower"; } },
-    { id: "broom", name: "Tidy up", pick: () => {} },
+    { id: "broom", name: "Tidy up", pick: () => { trackClutter = true; } },
   ]);
   for (;;) {
     await ctx.until(() => {
       if (todo === "game") return true;
       const me = controller.state, at = local(me), left = casaProps.mess.filter(piece => piece.visible);
-      walked ||= Math.hypot(me.x - from.x, me.z - from.z) > 1.2;
-      const text = left.length ? `${row.strong} ${total - left.length} of ${total} picked up.` : "Play a video game or wait for Luana on the balcony.";
-      if (text !== shown) ctx.ui.objective(shown = text);
       const far = (piece: { position: { x: number; z: number } }) => Math.hypot(piece.position.x - at.x, piece.position.z - at.z);
       const piece = left.sort((a, b) => far(a) - far(b))[0];
+      const text = piece ? (trackClutter ? tidyClues[piece.name] : row.strong) + " · " + (total-left.length) + " of " + total + " picked up."
+        : "Play a video game or wait for Luana on the balcony.";
+      if (text !== shown) ctx.ui.objective(shown = text);
       const pieceDistance = piece ? far(piece) : Infinity;
       const dogDistance = Math.hypot(at.x - .45, at.z - 3.2);
       const tvDistance = Math.hypot(at.x + 4.2, at.z - 3.35); // reachable floor in front of the set
       const byDog = dogDistance <= 1.4 && dogDistance <= pieceDistance;
       const byTV = tvDistance <= 1.4 && tvDistance <= pieceDistance;
-      // The controls come first, one at a time; the rail waits until he has seen them.
-      const teach = !walked ? "WASD · Walk     Mouse · Look" : !tabbed ? "Hold Tab · Things to do" : "";
-      const rail = !teach && at.z > 4.9 && at.x > -4.9 && at.x < 2.9;
+      const rail = at.z > 4.9 && at.x > -4.9 && at.x < 2.9;
       const bath = Math.hypot(at.x - 2.2, at.z + 1.4) < 1.1;
       const action = bath ? "Take a shower" : byDog ? "Pet Farofa" : byTV ? "Play video game"
         : pieceDistance <= 1.5 ? "Pick up" : rail ? "Wait for Luana" : "";
-      ctx.ui.hint(action ? "F · " + action : teach);
+      ctx.ui.hint(action ? "F · " + action + (rail ? " · Hold Tab · Things to do" : "") : "Hold Tab · Things to do");
       const took = pressed;
       pressed = false;
       if (took && action === "Take a shower") todo = "shower";
@@ -344,7 +373,7 @@ export const prologueStage: Record<string, SceneStage> = {
     },
     at: standing(-1.8, 5.9, 0), car, hour: DUSK, weather: "clear", leave: next => {
       if (next !== "0.02") { for (const person of reunion) person.dispose(); reunion = []; }
-      endHomeRing?.(); casaProps.tv(false); stopShower(); strike();
+      endHomeRing?.(); casaProps.petYaw=undefined; casaProps.tv(false); stopShower(); strike();
     },
     lines: { "0.01.06": { when: flags => !flags.homeArrival } },
     on: { "shot:arrive": arrive, "phone:ring": ring, "phone:hang": hang, objective: tidy },
@@ -480,7 +509,7 @@ export const prologueStage: Record<string, SceneStage> = {
       // They close in. She recoils on her mark until the film takes over the action.
       "0.07.09": { shot: glide(shot([1.4, 1.6, 1.75], [2.4, 1.12, 3.3], 54), shot([1.55, 1.6, 1.85], [3.9, 1.28, 3.45], 48)), toward: "leo",
         beat: ctx => {
-          bark();
+          if(ctx.world.soundEnabled())bark();
           const luana = on("luana");
           if (luana) { luana.gesture = "terrified"; luana.mood = { angry: .45, surprised: .5 }; }
           walk(ctx, on("coruja-big"), [[3.35, 3.46]], LUANA7);
@@ -493,7 +522,7 @@ export const prologueStage: Record<string, SceneStage> = {
       "0.07.11": { shot: shot([3.48, 1.48, 2.55], [4.15, 1.58, 4.45], 34), toward: "leo", gesture: "idle",
         beat: () => { for (const arrive of [...walking.values()]) arrive(); } },
       "0.07.12": { shot: shot([3.29, 1.16, 2.24], [4, 1.10, 3.35], 36), toward: "leo",
-        beat: ctx => { walk(ctx, on("leo"), [], LUANA7); bark(); } },
+        beat: ctx => { walk(ctx, on("leo"), [], LUANA7); if(ctx.world.soundEnabled())bark(); } },
       "0.07.13": { shot: glide(shot([1.9, 1.5, 2.15], [.7, 1.58, 1.1], 30), shot([1.6, 1.52, 1.9], [.7, 1.58, 1.1], 30)), toward: "luana", gesture: "idle", mood: { sad: .7 } },
       "0.07.14": { shot: shot([2.7, 1.36, 1.65], [4.15, 1.35, 4.5], 47),
         beat: () => { for (const person of taken) { person.dispose(); cast.delete(person); } taken = []; } },

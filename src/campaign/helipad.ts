@@ -3,6 +3,7 @@ import * as T from "three/webgpu";
 import {CastPerson} from "../client/cast-person";
 import {performer} from "../story/performance";
 import {exhibit} from "./evidence-art";
+import {reach} from "./gang-wounds";
 import {policePad as pad} from "./police-places";
 import type {CampaignContext,ShotAsset} from "./types";
 
@@ -11,11 +12,11 @@ const views:Record<string,View>={
   crossing:[-6.08,1.62,.04,-6.6,1.51,-.8],
   cuffs:[-7.55,1.45,1.36,-6.6,1.19,-.93],
   bound:[-6.83,1.54,.30,-6.50,1.42,-.86],
-  payday:[-4.54,1.67,.58,-4.35,1.49,-.45],
-  payment:[-4.00,1.05,.63,-4.00,.92,-.39],
+  payday:[-4.12,1.54,.80,-4.01,1.29,-.35],
+  payment:[-4.00,1.31,.93,-4.00,1.19,-.14],
   cover:[-4.62,1.64,.45,-4.35,1.53,-.45],
   deal:[-4.81,1.61,.33,-4.35,1.49,-.45],
-  folder:[1.42,1.62,1.48,1.63,1.50,.55],
+  folder:[1.44,1.51,1.79,1.69,1.34,.66],
   boarding:[4.15,1.28,3.15,2.08,1.19,.45],
   reach:[-5.95,1.48,.58,-6.55,1.19,-.68],
   necklace:[-5.34,1.52,.79,-5.45,1.41,-.04],
@@ -68,16 +69,30 @@ export function helipadScene(c:CampaignContext){
   let cuffed=false;
   let cuffPose:"behind"|"front"|"reach"="front";
   let lookingAtChain=false,level=0,speaking:CastPerson|undefined,partner:CastPerson|undefined;
+  let showingFolder=false,exchange=false,offer=0,accept=0;
+  const grip=new T.Vector3(),rest=new T.Vector3();
   function put(id:string,x:number,z:number,yaw:number,gesture="idle",skin=id){
     let p=cast.get(id);
     if(!p){
-      p=new CastPerson(skin,"finale",c.scene,3);p.face=p.forced=true;cast.set(id,p);
+      p=new CastPerson(skin,"finale",c.scene,3);p.face=p.forced=p.sceneCast=true;cast.set(id,p);
       const person=p;
       const perform=performer(p,()=>person===speaking?partner:speaking,a=>a.vrm?.expressionManager?.setValue("aa",person===speaking?level:0),
         ()=>id==="luana"&&lookingAtChain?pendant:undefined);
       p.perform=(actor,dt)=>{
         if(id==="leo"&&cuffed)actor.cuffed(cuffPose);
         perform(actor,dt);
+        if(showingFolder&&id==="chief-tactical"){
+          grip.copy(folder.root.position);grip.x+=.155;grip.y-=.065;
+          reach(actor,"left",grip);
+        }
+        if(exchange&&(id==="tome"||id==="ferraz")){
+          const giving=id==="tome",weight=giving?offer:accept;
+          const wrist=actor.bone("leftHand");
+          if(wrist&&weight>0){
+            grip.copy(envelope.root.position);grip.x+=giving?.15:-.15;grip.y-=.025;grip.z+=.02;
+            reach(actor,"left",wrist.getWorldPosition(rest).lerp(grip,weight));
+          }
+        }
       };
     }
     p.root.visible=true;p.root.position.set(pad.x+x,c.ground(pad.x,pad.z),pad.z+z);p.root.rotation.y=yaw;p.gesture=gesture;
@@ -92,11 +107,12 @@ export function helipadScene(c:CampaignContext){
       cuffPose=name==="bound"?"behind":name==="reach"?"reach":"front";
       const leo=put("leo",-6.6,-.8,.77,name==="reach"?"talk":"idle");
       leo.mood=name==="crossing"?{surprised:.55}:name==="reach"||name==="reply"?{sad:.7}:{sad:.32};
-      const ferraz=put("ferraz",-4.35,-.45,-.73);
+      showingFolder=name==="folder";exchange=name==="payday"||name==="payment";
+      const ferraz=put("ferraz",-4.35,-.45,exchange?.52:-.73);
       const pair=["kiss","reply","dog","away","van"].includes(name);
       const lu=put("luana",pair?-5.42:-5.45,-.04,pair?1.18:.04);
       lu.mood=name==="necklace"?{sad:.38}:pair?{happy:.25}:undefined;
-      const tome=put("tome",pair?-4.74:name==="payment"||name==="payday"?-3.64:-3.5,pair?-.12:-.46,pair?-1.04:-.85);
+      const tome=put("tome",pair?-4.74:exchange?-3.64:-3.5,pair?-.12:-.46,pair?-1.04:exchange?-.52:-.85);
       if(pair){ferraz.root.visible=name==="dog"||name==="away"||name==="van";if(ferraz.root.visible){ferraz.root.position.z-=.6;ferraz.root.rotation.y=.58;}}
       const chief=put("chief-tactical",officersTogether?-5.72:1.63,officersTogether?-2.04:.55,-.69);
       chief.root.visible=!["reach","necklace","kiss","reply","dog","away","van"].includes(name);
@@ -109,7 +125,6 @@ export function helipadScene(c:CampaignContext){
       partner=speaking===leo?lu:speaking===lu?leo:speaking===ferraz&&name==="payday"?tome:leo;
       if(speaking&&name!=="reach")speaking.gesture=name==="necklace"?"idle":"talk";
       folder.root.visible=chief.root.visible;
-      envelope.root.visible=["payment","payday","cover","deal"].includes(name);
       const [x,y,z,tx,ty,tz]=views[name],base=c.ground(pad.x,pad.z);
       cuffEye.set(pad.x+x,base+y,pad.z+z);cuffTarget.set(pad.x+tx,base+ty,pad.z+tz);
       c.shot(cuffEye,cuffTarget,Infinity,()=>{
@@ -160,10 +175,24 @@ export function helipadScene(c:CampaignContext){
         m.scale.x=Math.max(.65,inside.distanceTo(outside)/(.028*wristLinks.length));
       }
     });
-    hand(folder,"chief-tactical","leftHand",-.13);
-    hand(envelope,"ferraz","leftHand",.01);
-    if(envelope.root.visible){envelope.root.position.z+=.075;envelope.root.rotation.z=-.14;}
-    if(name==="payment")envelope.root.position.set(pad.x-4.01,c.ground(pad.x,pad.z)+.92,pad.z-.33);
+    if(showingFolder){
+      // Bastos lifts the file as he names Ícaro, clear of the subtitle band.
+      const lift=T.MathUtils.smoothstep(seconds,0,.65)-T.MathUtils.smoothstep(seconds,3.65,4.6);
+      folder.root.position.set(pad.x+1.78,cast.get("chief-tactical")!.root.position.y+1.15+.14*lift,pad.z+.90);
+    }else hand(folder,"chief-tactical","leftHand",-.13);
+    // Tomé keeps the envelope through Ferraz's question. Follow the insert's
+    // clock if video is unavailable, including a seek back into the handoff.
+    envelope.root.visible=exchange;
+    if(exchange){
+      const t=name==="payment"?seconds:0;
+      const pass=T.MathUtils.smoothstep(t,1.4,3.5),take=T.MathUtils.smoothstep(t,3.8,5.6),pocket=T.MathUtils.smoothstep(t,7.8,9.4);
+      offer=1-T.MathUtils.smoothstep(t,3.7,4.6);
+      accept=T.MathUtils.smoothstep(t,2,3.3)*(1-T.MathUtils.smoothstep(t,9.1,10));
+      envelope.root.position.set(pad.x-3.79-.21*pass-.25*take,
+        cast.get("tome")!.root.position.y+1.01+.10*pass+.07*take-.29*pocket,pad.z-.12+.04*pass-.16*pocket);
+      envelope.root.rotation.z=-.16*(1-pass)+.09*take+.65*pocket;
+      envelope.root.visible=pocket<.94;
+    }
     const lu=cast.get("luana");
     if(lu){
       const neck=lu.actor?.bone("neck");

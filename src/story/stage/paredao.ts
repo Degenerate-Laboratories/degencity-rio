@@ -78,6 +78,11 @@ function makeParedao(world: StoryWorld) {
       ctx.cut({ ...onRig, over: .9 });
       await ctx.wait(.9);
       const pool = toPool();
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        ctx.cut(pool);
+        await ctx.wait(1.8);
+        return;
+      }
       const jitter = ctx.eachFrame(dt => {
         t += dt;
         const k = Math.max(0, 1 - t / 1.8) * .05;

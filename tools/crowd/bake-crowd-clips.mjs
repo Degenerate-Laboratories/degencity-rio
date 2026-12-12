@@ -41,7 +41,26 @@ const pick = {
   blockHigh: ["Center_Block_2", .15, 1.1], blockBody: ["Block", 1.5, 2.35],
   // Put down: knocked out onto its back, a body shot to one knee and up, and up off its back (the lying start cut, sped up).
   ko: "Stunned", liver: "Livershot_Knockdown", getUp: ["Stand_Up_2", 1.4, 6.4, 1.3],
+  // Cinematic deaths. Keep the settling motion and stop before the FBX loop seam.
+  tomeFall: ["Death", 0, 2.65], neblinaFall: ["Falling_Back_Death", 0, 2.40],
+  sideFall: ["Standing_Death_Left_01", 0, 2],
+  sidearmIdle: "Pistol_Idle_2",
 };
+const castFalls = {tomeFall:["tome"], neblinaFall:["davi-19"], sideFall:["serginho","leo","local-flanelinha"]};
+const castOnly = {...castFalls, sidearmIdle:["leo","tome"]};
+// Metres above the source hip track, fitted to the floor contacts sampled on each shipped skin.
+// A smooth curve keeps the hips from bobbing as the supporting limb changes.
+const floorFit = {
+  tomeFall: [[0,0],[.4,.012],[.65,.035],[1.05,.126],[1.16,.13],[1.3,.075],[2.65,.066]],
+  neblinaFall: [[0,0],[.6,0],[1.10,.058],[1.35,.033],[1.75,.004],[2.4,.012]],
+  sideFall: [[0,0],[.75,.01],[1,.056],[1.15,.09],[1.3,.07],[1.65,.047],[2,.054]],
+};
+function lift(keys,t){
+  const i=keys.findIndex(([end])=>t<=end);
+  if(i<=0)return keys[i===0?0:keys.length-1][1];
+  const [a,x]=keys[i-1],[b,y]=keys[i];
+  return T.MathUtils.lerp(x,y,(t-a)/(b-a));
+}
 // mixamorig joint → VRM humanoid bone (three-vrm's mixamo map, fingers left out: the crowd LODs carry few).
 const bones = {
   Hips: "hips", Spine: "spine", Spine1: "chest", Spine2: "upperChest", Neck: "neck", Head: "head",
@@ -69,7 +88,9 @@ for (const [name, use] of Object.entries(pick)) {
   asset.updateMatrixWorld(true);
   const hipsHeight = hipsNode.getWorldPosition(new T.Vector3()).y;
   const span = ((to ?? clip.duration) - from) / rate, frames = Math.max(2, Math.round(span * fps) + 1);
-  const data = new Int16Array(frames * (header.bones.length * 4 + 1));
+  const actors = castOnly[name], rootTravel = Object.hasOwn(castFalls,name);
+  const data = new Int16Array(frames * (header.bones.length * 4 + (rootTravel ? 3 : 1)));
+  const origin = new T.Vector3();
   const mixer = new T.AnimationMixer(asset); mixer.clipAction(clip).play();
   // Rest rotations come from the file's bind pose, before the mixer moves anything.
   const rests = Object.keys(bones).map(j => {
@@ -95,10 +116,17 @@ for (const [name, use] of Object.entries(pick)) {
       }
       data[o++] = qa.x * 32767; data[o++] = qa.y * 32767; data[o++] = qa.z * 32767; data[o++] = qa.w * 32767;
     }
-    // ponytail: only hip height is kept, as a fraction of rest height; the crowd moves the root itself.
-    data[o++] = Math.max(-32767, Math.min(32767, rests[0].node.getWorldPosition(at).y / hipsHeight * 16384));
+    // Walkers move in simulation. A staged fall needs the captured hip travel to keep the feet planted.
+    rests[0].node.getWorldPosition(at);
+    if (rootTravel) {
+      if (f === 0) origin.copy(at);
+      data[o++] = Math.round((at.x-origin.x) / hipsHeight * 16384);
+      data[o++] = Math.round((at.z-origin.z) / hipsHeight * 16384);
+    }
+    const height=at.y / hipsHeight + (rootTravel ? lift(floorFit[name], f/fps) : 0);
+    data[o++] = Math.max(-32767, Math.min(32767, height * 16384));
   }
-  header.clips.push({name, source: id, sha256: entry.sha256, frames, ...(to !== undefined && {from, to, rate})});
+  header.clips.push({name, source: id, sha256: entry.sha256, frames, ...(to !== undefined && {from, to, rate}), ...(actors && {actors}), ...(rootTravel && {rootTravel})});
   console.log(name.padEnd(12), span.toFixed(2) + " s");
   chunks.push(Buffer.from(data.buffer));
 }

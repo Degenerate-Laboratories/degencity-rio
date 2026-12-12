@@ -181,9 +181,9 @@ export class DestructibleBody {
     interior.removeFromParent();
   }
 
-  impact(link: number, point: V3, dir: V3, amount: number, severed: boolean, blade = false) {
+  impact(link: number, point: V3, dir: V3, amount: number, severed: boolean, blade = false, emit = true) {
     this.wounds++;
-    this.openWound(link,point,dir,amount,blade);
+    this.openWound(link,point,dir,amount,blade,emit);
     if (!severed || this.severed.has(link)) return;
     const target = this.costume.targetBone(injuryRoles[link]), source = this.costume.sourceBone(injuryRoles[link]);
     if (!target || !source) return;
@@ -211,7 +211,7 @@ export class DestructibleBody {
     this.severed.add(link);
   }
 
-  private openWound(link: number, point: V3, dir: V3, amount: number, blade: boolean) {
+  private openWound(link: number, point: V3, dir: V3, amount: number, blade: boolean, emit=true) {
     const bone = this.costume.targetBone(injuryRoles[link]);
     if (!bone) return;
     const origin = vector(point).addScaledVector(vector(dir),-.65), travel = vector(dir), ray = this.ray.ray;
@@ -280,6 +280,8 @@ export class DestructibleBody {
     // World down in the bind space of the site's bone, so the skin blood runs downhill from the pose it was shot in.
     this.siteMatrix(site,toWorld).invert();
     this.field.addBlood(site.id,hit.point,n,down.set(0,-1,0).transformDirection(toWorld),this.book.stainSize(site));
+    // Seeking straight to the aftermath restores the marks without replaying the spray.
+    if(!emit)return;
     // Every hit sprays (gore.js: 6 + 4 parcels per grade); a new or grown site (re)starts its outlet. The outlet rides the
     // site's bone, so it follows the body walking, falling or cut away, and stops once the site is gone.
     const outlet = !changed ? undefined : this.looseLinks >> site.link & 1 ? {...OUTLETS[site.grade], life:Math.min(OUTLETS[site.grade].life,PIECE_BLEED)} : OUTLETS[site.grade];
@@ -321,7 +323,7 @@ export class DestructibleBody {
     for (const cap of this.warmCaps) cap.visible = true;
     for (const organ of this.organs) organ.mesh.visible = true;
     this.warming = true;
-    for (const part of this.anatomy) part.mesh.visible = true;
+    for (const part of this.anatomy) { part.prepare(); part.mesh.visible = true; }
     // One wound through the chest, so the first real hit does not pay for compiling the cull code (6-12 ms).
     const chest = this.costume.targetBone('chest') as THREE.Object3D, point = chest.getWorldPosition(new THREE.Vector3());
     const front = new THREE.Vector3(0,0,1).transformDirection(this.costume.root.matrixWorld).negate();
@@ -369,8 +371,13 @@ export class DestructibleBody {
   /** A segment's interior is drawn while a deep site that may open its link lies within reach of its bounds
    * (the interior aperture spans |delta| <= 1.58 reach). */
   private expose() {
-    for (const part of this.anatomy) part.mesh.visible = this.warming || this.book.sites.some(site => site.deep
-      && (site.links >> part.link & 1) === 1 && site.p.distanceTo(part.center) < part.radius + 1.6 * site.reach);
+    // These meshes sit beside the actor's root, so hiding a first-person body must hide them too.
+    const visible = !this.costume.street || this.costume.root.visible;
+    for (const part of this.anatomy) {
+      part.mesh.visible = this.warming || visible && this.book.sites.some(site => site.deep
+        && (site.links >> part.link & 1) === 1 && site.p.distanceTo(part.center) < part.radius + 1.6 * site.reach);
+      if (part.mesh.visible) part.prepare();
+    }
   }
 
   stats() {

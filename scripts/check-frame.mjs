@@ -49,15 +49,18 @@ async function run(name, query, drive, { frames = 300, during, campaign, settle 
   const context = await browser.newContext({ ...(flags.includes("--big") ? { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 720 } }) }), page = await context.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e)));
-  // Time every rAF callback the page registers: the game has one loop.
+  // Use the game's dev probe. Counting every rAF callback also counts the coordinates
+  // display and Playwright polling, inflating FPS and diluting the frame percentiles.
   const tier = flags.find(f => f.startsWith("--tier="))?.slice(7);
   if (tier) await page.addInitScript(t => { localStorage.setItem("rio-quality", t); localStorage.removeItem("rio-graphics"); }, tier);
   await page.addInitScript(() => {
-    const raf = window.requestAnimationFrame.bind(window), probe = (globalThis.__probe = { cpu: [], gap: [], last: 0, on: false });
-    window.requestAnimationFrame = cb => raf(t => {
-      const a = performance.now(); cb(t);
-      if (probe.on) { probe.cpu.push(performance.now() - a); if (probe.last) probe.gap.push(t - probe.last); probe.last = t; }
-    });
+    const probe = (globalThis.__probe = { cpu: [], gap: [], last: 0, on: false });
+    globalThis.__yardFrame = (t, cpu) => {
+      if (!probe.on || t === probe.last) return;
+      probe.cpu.push(cpu);
+      if (probe.last) probe.gap.push(t - probe.last);
+      probe.last = t;
+    };
   });
   // A campaign save from a Quest jump, patched (steps, flags, clock), for scenarios inside a mission.
   if (campaign) {
@@ -68,7 +71,7 @@ async function run(name, query, drive, { frames = 300, during, campaign, settle 
       c.minutes = patch.minutes ?? c.minutes; localStorage.setItem("rio-save", JSON.stringify(save)); sessionStorage.clear();
     }, campaign);
   }
-  await page.goto(`${base}/?${["profile=1", query, extra].filter(Boolean).join("&")}`);
+  await page.goto(`${base}/?${["profile=1", "yard-profile", query, extra].filter(Boolean).join("&")}`);
   await page.waitForFunction(() => document.querySelector("canvas")?.dataset.ready === "true", null, { timeout: 240000 });
   await page.click("#play");
   await page.waitForTimeout(settle);

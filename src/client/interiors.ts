@@ -247,6 +247,38 @@ function neon(k:VenueKit,list:number[][]){
   list.forEach(([c,x,y,z,w,h,d],i)=>{mesh.setMatrixAt(i,m.makeScale(w,h,d).setPosition(x,y,z));mesh.setColorAt(i,new T.Color(c));});
   mesh.computeBoundingSphere();(k.inside?k.inner:k.group).add(mesh);
 }
+// The two lightboxes introduce Bruna before the camera finds her on stage.
+// The fan of feathers echoes the neon motif behind the band.
+function plumaBill(k:VenueKit,x:number,z:number,singer:boolean){
+  const map=canvasMap(512,384,(c,w,h)=>{
+    const gold="#ffda86",rose="#fb739e",bg=c.createLinearGradient(0,0,w,h);
+    bg.addColorStop(0,singer?"#5c153e":"#322556");bg.addColorStop(.7,"#200d27");bg.addColorStop(1,"#471339");
+    c.fillStyle=bg;c.fillRect(0,0,w,h);
+    c.strokeStyle=gold;c.lineWidth=2;c.strokeRect(13,13,w-26,h-26);
+    c.strokeStyle="#975367";c.strokeRect(19,19,w-38,h-38);
+    c.save();c.translate(w/2,167);
+    for(let i=-4;i<=4;i++){
+      c.save();c.rotate(i*.28);
+      const r=127-7*Math.abs(i);
+      c.fillStyle=i%2?rose:gold;
+      c.beginPath();c.moveTo(0,-7);c.bezierCurveTo(-3,-37,-29,-r+19,0,-r);
+      c.bezierCurveTo(28,-r+19,7,-59,0,-7);c.fill();
+      c.strokeStyle="#611c4a";c.beginPath();c.moveTo(0,-9);c.lineTo(0,-r+14);c.stroke();
+      c.restore();
+    }
+    c.restore();
+    for(const cx of [92,420])for(const [dx,y,r] of [[0,93,12],[-23,136,7],[28,64,5]]){
+      c.fillStyle="#ffefbd";c.beginPath();c.moveTo(cx+dx,y-r);c.lineTo(cx+dx+r*.6,y);
+      c.lineTo(cx+dx,y+r);c.lineTo(cx+dx-r*.6,y);c.fill();
+    }
+    c.textAlign="center";c.fillStyle=gold;c.font="600 19px Arial";c.fillText("P L U M A   D O U R A D A",256,201);
+    c.fillStyle="#fff1df";c.font="bold 84px Georgia,serif";c.fillText(singer?"BRUNA":"SAMBA",256,289,436);
+    c.fillStyle=rose;c.font="bold 27px Arial";c.fillText(singer?"A O   V I V O":"C O P A C A B A N A",256,340);
+  });
+  map.anisotropy=4;
+  k.custom(new T.PlaneGeometry(2.49,1.87),new T.MeshBasicMaterial({map,toneMapped:false}),x,1.3,z);
+}
+
 /** A club carpet: deep plum with small gold stars and violet rings. */
 function carpet(w:number,d:number){
   const map=canvasMap(128,128,c=>{
@@ -369,10 +401,21 @@ const venus:Room={name:"Pluma Dourada",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45
     lit.push([violet,4.57,.08,1.2,.03,.05,6.8]);lit.push([pink,4.42,1.1,1.2,.02,.02,7]);
     for(let z=-1.75;z<=4.2;z+=1.18){k.part("column","metal",0x9a9ca0,4.05,.36,z,.05,.72,.05);k.part("column","paint",leather,4.05,.74,z,.38,.07,.38);}
     k.box(0x221a20,6.35,.5,.2,.4,1,7);k.box(0x221a20,6.35,1.55,.2,.34,.04,6.6);k.box(0x221a20,6.35,2.25,.2,.34,.04,6.6);
-    k.custom(new T.PlaneGeometry(6.6,1.9),glow(0x6a3cff,.9),6.4,1.95,.2).rotation.y=-Math.PI/2;
-    for(let i=0;i<30;i++){
-      const z=-2.9+(i%15)*.44,y=i<15?1.73:2.43;
-      k.part("column","glass",[0x3d6b2e,0x6b2a1e,0xd9c9a0,0x2a3f6b,0xc9a45c][i%5],6.35,y,z,.08,.3+(i%3)*.05,.08);
+    const shelves=canvasMap(64,256,(c,w,ch)=>{
+      const g=c.createLinearGradient(0,0,0,ch);
+      for(const [at,tint] of [[0,"#20132e"],[.32,"#62396b"],[.35,"#d07870"],[.38,"#211532"],[.69,"#62396b"],[.72,"#d07870"],[.75,"#20132e"],[1,"#58304c"]] as const)g.addColorStop(at,tint);
+      c.fillStyle=g;c.fillRect(0,0,w,ch);
+    });
+    k.custom(new T.PlaneGeometry(6.6,1.9),new T.MeshBasicMaterial({map:shelves,toneMapped:false}),6.395,1.95,.2).rotation.y=-Math.PI/2;
+    for(const y of [1.55,2.25,2.91])k.box(gilt,6.16,y,.2,.053,.045,6.66,"metal");
+    for(let i=0;i<=4;i++)k.box(gilt,6.16,1.96,-3.1+i*1.65,.055,1.94,.044,"metal");
+    for(let i=0;i<40;i++){
+      const z=-2.81+(i%5)*.231+(Math.floor(i/5)%4)*1.65,y=i<20?1.57:2.27;
+      const size=.19+(i*7%5)*.028,glass=[0x447550,0x913d28,0xe0c591,0x43639d,0xc08840][(i+Math.floor(i/5))%5];
+      k.part("column","glass",glass,6.26,y+size/2,z,.104,size,.104);
+      k.part("column","glass",glass,6.26,y+size+.054,z,.042,.11,.042);
+      k.part("column","paint",i%3?0xd5bd94:0x942a43,6.26,y+size*.46,z,.108,.083,.108);
+      k.part("column","paint",gilt,6.26,y+size+.113,z,.046,.03,.046);
     }
     sign(k,"BAR",6.39,3.3,.2,1.6,.6,"#ffd36a",undefined,-Math.PI/2);
 
@@ -435,12 +478,25 @@ const venus:Room={name:"Pluma Dourada",x:-1102,z:7082.95,yaw:1.362,y:6.2,w:13.45
     sign(k,"PLUMA DOURADA",dr,2.78,d+.02,1.76,.3,"#ffcf70");
     k.box(black,dr,3,d+2.33,3.6,.52,.05,"paint");sign(k,"PLUMA DOURADA",dr,3,d+2.37,3.4,.48,"#ff4fb0");lit.push([pink,dr,2.73,d+2.36,3.6,.035,.035],[pink,dr,3.27,d+2.36,3.6,.035,.035]);
     for(const x of [dr-1.6,dr+1.6])for(const z of [d+.5,d+2.1])k.box(0xfff0f8,x,2.92,z,.18,.02,.18,"light");
-    for(const x of [-1.4,.1,1.5]){k.part("column","metal",gilt,x,-.55,12.9,.08,.95,.08);k.part("ball","metal",gilt,x,-.06,12.9,.12,.12,.12);k.block(x,12.9,.16,.16);}
-    for(const [x0,x1] of [[-1.4,.1],[.1,1.5]])k.beam(0xa3122e,[x0,-.22,12.9],[x1,-.22,12.9],.03,"paint");
+    for(const x of [a-.06,b+.06]){
+      k.box(gilt,x,1.32,d+.04,.102,2.67,.102,"metal");
+      lit.push([0xffc878,x,1.33,d+.097,.023,2.58,.012]);
+    }
+    for(const x of [-1.4,.1,1.5]){
+      k.part("column","metal",gilt,x,-.55,12.9,.08,.95,.08);
+      k.part("column","metal",gilt,x,-.99,12.9,.34,.074,.34);
+      k.part("ball","metal",gilt,x,-.06,12.9,.12,.12,.12);k.block(x,12.9,.16,.16);
+    }
+    for(const [x0,x1] of [[-1.4,.1],[.1,1.5]]){
+      const y=(t:number)=>-.17-.21*Math.sin(t*Math.PI);
+      for(let i=0;i<8;i++)k.beam(0xa3122e,[x0+(x1-x0)*i/8,y(i/8),12.9],[x0+(x1-x0)*(i+1)/8,y((i+1)/8),12.9],.032,"paint");
+    }
     sign(k,"BAR · SHOW · DANÇA",-3.6,3.8,d+.06,4.6,.6,"#c9a6ff");
-    // Blacked-out windows down the avenue front and the side street, each framed in neon.
+    // Show bills on the avenue and shaded glass down the side street.
     for(const x of [-4.6,-1.2]){
       k.box(0x0c0a0e,x,1.3,d+.02,2.6,2,.04,"glass");
+      plumaBill(k,x,d+.051,x===-1.2);
+      k.box(gilt,x,.245,d+.075,2.77,.056,.16,"metal");
       lit.push([violet,x,2.32,d+.05,2.7,.04,.04],[violet,x,.28,d+.05,2.7,.04,.04],[violet,x-1.33,1.3,d+.05,.04,2.04,.04],[violet,x+1.33,1.3,d+.05,.04,2.04,.04]);
     }
     for(const z of [-7.6,-4.2,-.8]){

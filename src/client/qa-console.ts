@@ -11,6 +11,7 @@ const endingPreview=new URLSearchParams(location.search).get("ending");
 const endingCheckpoints:Record<string,string>={
   deadline:"ending:courier",ransom:"money:departure",police:"film:police",
   "rival-kill":"film:rival-kill","rival-spare":"film:rival-spare",
+  "gang-kill":"gang:ending-kill","gang-spare":"gang:ending-spare",
 };
 // ?gang=<step> (dev): opens a gang-route test start directly, e.g. ?gang=gate or ?gang=assault. Ids as in the Load game Test starts.
 const gangStart=import.meta.env.DEV?new URLSearchParams(location.search).get("gang"):null;

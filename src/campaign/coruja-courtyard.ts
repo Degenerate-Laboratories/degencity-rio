@@ -1,6 +1,6 @@
 import {furnishCorujaHouse} from "./coruja-house";
 import {fillPool,poolRim} from "./courtyard-water";
-import {parcelHeight,poolLanding,officeLanding,annexLanding} from "../world/coruja-site";
+import {eastStair,eastWicket,kennelLanding,parcelHeight,poolLanding,officeLanding,annexLanding} from "../world/coruja-site";
 // Built in site metres. The street enters through the south arch, the loggia
 // turns onto the water, and the west stair rises to the bedroom gallery.
 import * as T from "three/webgpu";
@@ -212,6 +212,19 @@ export function buildCourtyard(k:VenueKit){
   edge(36,-12,.43,32,2.2);edge(36,18,.43,20,2.0);
   edge(-35,28,2,.44,2.64);edge(5.6,28,61,.44,2.5);
   level(0);
+  // Masonry closes the contour cut behind the wicket and returns along the
+  // lower flight. The flank sits behind the hinge so the open leaf has room.
+  const {x:gateX,northZ}=eastWicket,stairLeft=eastStair.x-eastStair.width/2;
+  const bankBase=kennelLanding-1.45,bankTop=officeLanding+.14;
+  for(const [x,z,w,d] of [
+    [gateX-2.62,northZ+.18,5.62,.58],
+    [gateX+.27,northZ-.28,.38,.52],
+    [(gateX+.36+stairLeft)/2,northZ-1.08,stairLeft-gateX-.36,2.02],
+  ]){
+    skin.block(stone,x,bankBase,z,w,bankTop-bankBase,d,m.cement);
+    skin.block(m.cream,x,bankTop-.04,z,w+.045,.11,d+.045,m.cement);
+    k.block(x,z,w,d);
+  }
   arch(k,-29.5,0,28,9.0,2.9,6.5,.64,m.ochre);earthRoof(k,-29.5,6.49,28,10.05,2.0);
   stackedHouse(k,skin,m,-18.4,24.8,10.4,5.5,6.15,m.aqua,12);
   stackedHouse(k,skin,m,-6.0,24.16,12.4,6.58,8.85,m.brick,7);

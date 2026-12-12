@@ -125,14 +125,13 @@ story-voices:
 shout-voices:
 	cd tools/voice && python3 shouts.py
 
-# The two rival ending films: records new lines in the cast voices, mixes both cuts and writes them to the timeline.
-.PHONY: rival-table
-.PHONY: gang-table
+# Recut from the archived originals. Pass ARGS=--plan to review without recording.
+.PHONY: rival-table gang-table
 gang-table:
-	python3 tools/ending-review/gang-table.py
+	python3 tools/ending-review/gang-table.py $(ARGS)
 
 rival-table:
-	python3 tools/ending-review/rival-table.py $(ARGS)
+	python3 tools/ending-review/polish-narration.py $(ARGS)
 
 .PHONY: check-voices
 check-voices:
@@ -462,6 +461,10 @@ check-rival-endings:
 .PHONY: check-rival-stage
 check-rival-stage:
 	node scripts/check-rival-stage.mjs $(ARGS)
+
+.PHONY: check-ending-playback
+check-ending-playback:
+	node scripts/check-ending-playback.mjs $(ARGS)
 
 .PHONY: check-story-art
 check-story-art:

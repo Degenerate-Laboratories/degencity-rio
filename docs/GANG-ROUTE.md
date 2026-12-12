@@ -35,11 +35,15 @@ The crew's compound now sits on the Copacabana face of the Tabajaras favela, on 
 | S2 follow-up | Bar furniture collision, QA roam without the scheduled bucket pull, revised soundcheck and moto-taxi staging, separate skewer and hold points, court lighting, subtitle-only blackout, and signed hospital arrival | Code updated | Browser verification and a fresh phone video still pending |
 | S3 | Verifier fixes: Bruna cuts Neblina's hair with both hands at his crown and his head down; Fabinho on the flanelinha skin without the rag and sandals, in black lace-up boots, a pistol in both hands on the draw; Léo's seated pistol rests low and right so it never covers the table; the dead fall the way the shot sends them (`fallToward`); the wrong-man retry clears the blood and refills the magazine; Tiziu stands up three-quarter to the table after the shot; the G4 close directs Léo to the back gate | Built | `campaign/gang-wounds.ts` (`noWings`, `dressFabinho`, `reach`, `bower`), `story/stage/bucket.ts`, `client/city-gun.ts` (`lowered`) |
 | S3 | Bruna's wings come off only in part: on passista-gold the feathers are welded into the body skin and bound to the same back bones as the skin, so a cut by depth leaves short feathers over the shoulders. A wingless passista skin is the fix | Open | |
-| S4 | G5 from Casa do Neblina’s back gate. Posto 5 surf hit, speedboat around the Forte, Marina da Glória mooring, motorcycle chase, garage scene and G6 | Boat simulation passed. Browser playthrough pending | `campaign/gang-boat.ts`, `world/boat.ts`. Load game `gang:boat`, `gang:escape`, `gang:harbour`, `gang:motorcycle`, `gang:garage`. Run `make check-boat` or `make check-campaign-gang ARGS=--g5` |
+| S4 | G5 from Casa do Neblina’s back gate. Posto 5 surf hit, speedboat around the Forte, Marina da Glória mooring, motorcycle chase, garage scene and G6 | Simulation and campaign playthrough passed | `campaign/gang-boat.ts`, `world/boat.ts`. Load game `gang:boat`, `gang:escape`, `gang:harbour`, `gang:motorcycle`, `gang:garage`. Run `make check-boat` or `make check-campaign-gang ARGS=--g5` |
 | S5 | G7 hospital wake and curb scene, then G8 in Biel’s pickup to the front gate | Convoy reached the gate at 4440 on 2026-12-11. The intermittent walkout was repaired in the follow-up. | Load game has Hospital do Leme and Bonde checkpoints. The parked crew waits on Rua Gustavo Sampaio. The raid freezes the deadline, restores the lead pickup after a loss and holds below the last launcher. |
 | S6 | G9 gate to east wicket, kennel, compound fight, bedroom and both Neblina endings | Both endings reached at 4440 on 2026-12-11. Follow-up play and staging checks are pending. | Load game `gang:gate` and `gang:assault` start on the road with the Patrol Rifle. The on-foot fight has 12 Corujas, up to six active and two relief groups of three. The five-resident rule and the arrival, kennel and halfway recovery points still apply. The photo and safe are optional. |
 | S6 | Nando’s breakfast pitch and the new lines in both ending cuts | Recorded and packed | 13 spoken lines and 13 Claire solves. Bruna keeps `passista-gold`. Pluma’s supporting dancers use three existing beach cast skins. |
 | S6 | Full route from breakfast to both endings | The 2026-12-11 browser check stopped on a script error at G9. | `make check-campaign-gang-route BASE=http://127.0.0.1:4440` now follows both films through credits to the results titles. Chrome aborted at launch on the follow-up. The full rerun, the dawn-to-ending timing and the no-code run through G2 are pending. |
+
+### Review run · 2026-12-12
+
+The breakfast route reached Dia cinco, the yacht, credits and results on one regular save. A short change of character models during Peixe’s dive keeps held steering and throttle at the helm. Releasing a key, leaving the tab, opening a menu, a cutscene or a pause of 650 ms or more clears the corresponding input.
 
 ### Performance pass · 2026-12-11
 
@@ -736,20 +740,25 @@ The gang version adds two recorded lines to the shared bedroom standoff.
 - The structure stays as approved: sparing and killing are opposites, and people are gained or lost across the time cards.
 - The ending is tied to clue C8, "F. – dia 5".
 
+**Local cut, 2026-12-11.** Both variants use the [ending player](CUTSCENES.md#reviewing-a-cut-locally). The narrator explains changes of allegiance and where the money goes. In *A cadeira*, “Deixa a janela aberta” enters 2.5 seconds into the bedroom scene. It drops out when the picture cuts to the roof and returns after Neblina’s last words, under the narrator and Nando’s call. “Domingo na baía” carries *Dia cinco* into Bruna’s song. The same eight chairs stay in the same wide shot as the table empties. The terrace is clear of other bathers. Farofa starts beside Léo and ends at the door.
+
 | | **Spare: "Dia cinco" (the fifth)** | **Kill: "A cadeira" (the chair)** |
 |---|---|---|
-| Standoff | Canon: "You live, Tomé… you collect for me." / "Dead men don't pay." Luana is sent off the hill. | Canon: Léo shoves Luana and fires. Her hand goes to his shoulder. |
-| Neblina walks in | To Tomé: "Dia cinco tu desce e paga o Ferraz. Igual sempre. Depois sobe com o resto." (*On the fifth you go down and pay Ferraz. Like always. Then bring the rest up here.*) Tomé: "Pra tu?" (*To you?*) Neblina, nodding at Léo: "Pra ele." (*To him.*) | Looks at the body: "Pronto." (*Done.*) |
-| SIX MONTHS LATER | The DOPA counter at Posto 6. Léo slides an envelope across the glass and Ferraz counts it: "Tá certo." (*It's right.*) Farofa waits on the bike outside. | The long table: Neblina at the head, Tiziu, Léo, Luana. Luana, low, to Léo: "Metade é dele por quê?" (*Why does he get half?*) |
-| THE FOLLOWING SUMMER | Léo is the bagman on every fifth. Tomé's money passes through his hands. Nando's canon call: "Six months, Léo. Now you remember my number?" | Two shots off-screen, staying on Farofa (the canon betrayal, recast). Luana on the boat. The chairs are empty and Farofa is in the doorway. Nando, on the phone: "Tão falando que o Neblina morreu. Me diz que não foi tu." (*They're saying Neblina's dead. Tell me it wasn't you.*) Léo hangs up. |
-| What it costs | He got the dog and became the man who carries the envelope. | He got the hill and the woman, and he ends up alone with the dog. |
+| Bedroom | Léo spares Tomé, sends Luana away and keeps Farofa. | Tomé falls and asks Luana to leave the window open. Luana kneels, reaches for him and begs him to look at her. |
+| That night | Neblina tells Tomé to deliver Ferraz’s share on the fifth and bring Léo the rest. | Neblina says “Done.” Eight people from both crews sit down to supper. |
+| Six months later | Léo pays Ferraz at Posto 6. Farofa waits outside. Léo invites Nando and Dani to supper. | Four people remain. Luana lifts the cash and asks Léo to get rid of his friends so they can keep both shares. Léo agrees. |
+| Tabajaras | — | Tiziu lets Léo in. Tiziu and Neblina fall. Neblina says “I let you in, irmão.” Back at the table, Léo admits what he did to Nando. |
+| The following summer | Léo’s friends fill the table. Farofa sleeps beside him. Ferraz still expects his envelope. | Luana and Léo eat together. She asks for the boat and stays aboard. Léo eats alone. Farofa backs away when called and lowers his head. |
+| Sundays on the bay | Bruna brings the women from Pluma Dourada to Maré Branca. The narrator says that Léo started dating Bruna, the club’s lead singer. They dance to her song with their friends. | — |
+
+The bedroom and roof scenes in *A cadeira* cut over Léo’s shoulder before the first sound cue. His hand pose, prop and flash follow the animation clock. The three impacts on Tomé and the one each on Tiziu and Neblina use the street cast’s visible damage. The Mixamo performances continue through each reaction and final line. Nando calls after Neblina finishes speaking.
 
 **Alternative.**
 - **Kill, "A casa no morro" (the house on the hill).** Neblina gives Léo Tomé's house to run. Luana stays and asks "Aqui ninguém tem medo, né?" (*Nobody's afraid up here, right?*), and Léo doesn't answer.
 - **Spare, "O troco" (the change).** Tomé walks down the hill broke and Luana follows him. Neblina drops exactly R$ 100,000 from Tomé's safe at Léo's feet, with nobody left to pay it to.
 - These need new films rather than recasts, and they drop the "Dia cinco" thread.
 
-Endings follow the existing rules: real places, talking heads in the engine, action only as frame-checked 10 s clips, time cards over black, and every line voiced and skippable.
+The game stages the falls with Mixamo motion and holds the final poses under dialogue. Two short Sulphur inserts cover Luana grieving and the arrival in Tabajaras. Both have live fallbacks. Time cards play over black and every line is voiced and skippable.
 
 ## 10. Open decisions for the owner
 

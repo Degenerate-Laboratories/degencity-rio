@@ -20,6 +20,7 @@ export interface HudHooks {
 const $ = (id: string) => document.getElementById(id)!;
 const weatherName: Record<Weather, string> = { clear: "Clear", cloudy: "Cloudy", rain: "Rain" };
 const icons: Record<string, string> = {
+  wait: '<g fill="none" stroke="currentColor" stroke-width="3"><circle cx="24" cy="18" r="15"/><path d="M24 7v11l7 4"/></g>',
   unarmed: '<path d="M14 30c-3 0-5-2-5-5V15c0-2 1-3 3-3s3 1 3 3V9c0-2 1-3 3-3s3 1 3 3v-1c0-2 1-3 3-3s3 1 3 3v2c0-2 1-3 3-3s3 1 3 3v12c0 6-4 10-10 10z"/>',
   pistol: '<path d="M4 9h34l2 3v4H24l-2 3-1 9h-8l2-10-2-2H4z"/>',
   machine: '<path d="M2 9h40v3h4v3h-4v2H27l-2 3v9h-6l1-9-3-3H9l-3-3H2zM29 18h5v10h-5z"/>',
@@ -51,7 +52,14 @@ export function createHud(hooks: HudHooks) {
   });
   $("hud").append(surf);
   stars.innerHTML = "<i></i>".repeat(5);
+  // Keep the localized Health label. The visible digits and accessible meter share one value.
+  health.setAttribute("role","meter");
+  health.setAttribute("aria-valuemin","0");
+  health.setAttribute("aria-valuemax","100");
+  health.setAttribute("aria-valuenow","100");
+  health.append(document.createElement("i"));
   let wheelOpen = false, wheelX = 0, wheelY = 0, pick = -1, shownWeapon = "", lastHealth = 100;
+  let hitTimer:number|undefined;
 
   /** A short notice; `cash` shows it green, for money. */
   function toast(text: string, kind?: "cash") {
@@ -163,10 +171,20 @@ export function createHud(hooks: HudHooks) {
       stars.classList.toggle("search", searching); stars.hidden = !count;
     },
     health(value: number) {
-      health.style.setProperty("--left", Math.round(value) + "%");
-      health.classList.toggle("low", value < 30);
-      if (value < lastHealth - 0.5) { hurt.style.opacity = String(Math.min(0.85, 0.35 + (lastHealth - value) / 25)); setTimeout(() => { hurt.style.opacity = "0"; }, 120); }
-      lastHealth = value;
+      const now=Math.max(0,Math.min(100,Math.round(value))),loss=lastHealth-now;
+      if(!loss)return;
+      lastHealth=now;
+      health.setAttribute("aria-valuenow",String(now));
+      health.style.setProperty("--fraction",String(now/100));
+      health.classList.toggle("low",now<30);
+      health.classList.toggle("damaged",loss>0);
+      // One burst has one release. An older timeout must never cut the next hit short.
+      clearTimeout(hitTimer);
+      if(loss>0){
+        hurt.style.setProperty("--impact",String(Math.min(.82,.18+loss/40)));
+        hurt.classList.add("hit");
+        hitTimer=window.setTimeout(()=>hurt.classList.remove("hit"),120);
+      }else hurt.classList.remove("hit");
     },
     /** Cash in hand. A change makes it pop. */
     cash(value: number, change = 0) {

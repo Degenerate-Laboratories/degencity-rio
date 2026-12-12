@@ -1,5 +1,5 @@
 import {
-  Box3,BoxGeometry,CanvasTexture,Color,Float32BufferAttribute,Group,InstancedBufferAttribute,InstancedMesh,Matrix4,MeshBasicMaterial,
+  Box3,BoxGeometry,CanvasTexture,CircleGeometry,Color,Float32BufferAttribute,Group,InstancedBufferAttribute,InstancedMesh,Matrix4,MeshBasicMaterial,
   MeshStandardMaterial,Object3D,PlaneGeometry,Quaternion,Sphere,SphereGeometry,SRGBColorSpace,Vector3,type BufferAttribute,type BufferGeometry,
   type Material,
 } from "three";
@@ -110,18 +110,41 @@ export function createTrafficArt(max:number) {
       for(const proxy of proxies)remove(proxy,kind);
     }).catch(()=>{ /* The instance proxies keep the road populated during an asset error. */ });
     batch(kind,kind+" contact",ground,shadow,[at(local(0,.087,0,width*1.7,1,length*1.25))],accepts).mesh.renderOrder=1;
-    const lamps:[Matrix4,number,number,number][]=[];
+    const lamps:[Matrix4,number,number,number,boolean?][]=[];
     // A responding vehicle's roof beacons light in turn while it is on a call.
     if(responders.includes(kind))for(const [i,sign] of [-1,1].entries())
       lamps.push([local(sign*width*.22,dimensions[kind].height+.07,length*.08,width*.3,.13,.2),[0xff2a2a,0x2f6bff][i],1,BEACON<<i]);
     // Night lamps for every body: the +Z nose gets warm white lenses, the tail red ones, low on the body at the track
     // width. Code-modelled bodies already glow through their own lamp materials, so they skip these.
-    if(!proceduralModels.has(kind)){
-      const y=bike?.93:bus?.9:kind==="van"||kind==="blindado"||lorry(kind)?.85:Math.max(.45,Math.min(.72,dimensions[kind].height*.4));
-      const x=bike?0:width*.34,w=bike?.16:lorry(kind)||bus?.3:.26;
-      for(const sign of bike?[0]:[-1,1]){
+    if(bike){
+      // The commuter's front tyre protrudes 40 cm past its round headlight.
+      // Sit the lit faces on the actual lenses, never on the body bounds.
+      lamps.push([local(0,.978,.652,.085,.085,1),0xfff0cf,2.4,NIGHT,true],
+        [local(0,.818,-.925,.172,.033,.004),0xff1a0a,.8,NIGHT],
+        [local(0,.818,-.929,.195,.043,.004),0xff3021,1.6,BRAKE]);
+      for(const side of [-1,1]){
+        const bit=side>0?LEFT:RIGHT;
+        lamps.push([local(side*.172,.877,.596,.054,.032,.008),0xffb036,1,bit],
+          [local(side*.168,.771,-.935,.06,.034,.005),0xffb036,1,bit]);
+      }
+    }else if(van){
+      // Cargo van lamp clusters, including the high-mounted centre brake strip.
+      lamps.push([local(0,2.179,-2.592,.342,.049,.008),0xff4027,1.2,BRAKE]);
+      for(const side of [-1,1]){
+        const bit=side>0?LEFT:RIGHT;
+        lamps.push([local(side*.698,.874,2.555,.296,.126,.008),0xfff0cf,2.4,NIGHT],
+          [local(side*.849,1.126,-2.606,.126,.15,.008),0xff1a0a,.8,NIGHT],
+          [local(side*.849,1.24,-2.606,.126,.08,.008),0xff4027,1.4,BRAKE],
+          [local(side*.849,.907,-2.606,.126,.063,.008),0xfff5e1,1,REVERSE],
+          [local(side*.899,.874,2.555,.075,.126,.008),0xffb036,1,bit],
+          [local(side*.849,.996,-2.606,.126,.082,.008),0xffb036,1,bit]);
+      }
+    }else if(!proceduralModels.has(kind)){
+      const y=bus?.9:kind==="blindado"||lorry(kind)?.85:Math.max(.45,Math.min(.72,dimensions[kind].height*.4));
+      const x=width*.34,w=lorry(kind)||bus?.3:.26;
+      for(const sign of [-1,1]){
         lamps.push([local(x*sign,y,length/2-.02,w,.1,.1),0xfff0cf,2.4,NIGHT]);
-        lamps.push([local(x*sign,bike?.73:y,-length/2+.02,w,.1,.1),0xff1a0a,1.5,NIGHT]);
+        lamps.push([local(x*sign,y,-length/2+.02,w,.1,.1),0xff1a0a,1.5,NIGHT]);
       }
     }
     // Code-modelled bodies carry their own head/tail lamps, but their brake + reverse lamps must react to the driver.
@@ -132,25 +155,25 @@ export function createTrafficArt(max:number) {
       lamps.push([local(0,.6,tailZ,width*.56,.11,.05),0xff4027,1,BRAKE]);
       for(const sign of [-1,1])lamps.push([local(sign*width*.2,.49,tailZ,.13,.07,.05),0xf4f6ff,1,REVERSE]);
     // Prepared bodies carry their own lamps.
-    }else if(!prepared(kind)){
-      const lampY=bike?.93:bus?.86:van?.72:.57;
-      const lampWidth=bike?.16:bus?.27:.22;
-      const front=bike?.683:bus?5.968:length*.485;
+    }else if(!prepared(kind)&&!bike&&!van){
+      const lampY=bus?.86:.57;
+      const lampWidth=bus?.27:.22;
+      const front=bus?5.968:length*.485;
       const heads:Piece[]=[];
-      for(const sign of bike?[0]:[-1,1]){
-        heads.push(at(local(width*.346*sign,lampY,front,lampWidth,bike?.13:.065,.035)));
-        lamps.push([local(width*.35*sign,bike?.73:lampY,-length*.491,lampWidth,.073,.027),0xff4027,1,BRAKE]);
+      for(const sign of [-1,1]){
+        heads.push(at(local(width*.346*sign,lampY,front,lampWidth,.065,.035)));
+        lamps.push([local(width*.35*sign,lampY,-length*.491,lampWidth,.073,.027),0xff4027,1,BRAKE]);
       }
       batch(kind,kind+" headlamp",box,frontLamp,heads,accepts,false,1);
       for(const sign of [-1,1]){
-        const x=-sign*width*(bike?.32:.445),side=sign<0?LEFT:RIGHT;
-        lamps.push([local(x,lampY,front,bike?.055:.087,.068,.037),0xffb036,1,side]);
-        lamps.push([local(x,bike?.72:lampY,-length*.49,bike?.055:.087,.068,.037),0xffb036,1,side]);
+        const x=-sign*width*.445,side=sign<0?LEFT:RIGHT;
+        lamps.push([local(x,lampY,front,.087,.068,.037),0xffb036,1,side]);
+        lamps.push([local(x,lampY,-length*.49,.087,.068,.037),0xffb036,1,side]);
       }
     }
     if(lamps.length){
-      const geo=mergeGeometries(lamps.map(([where,hex,strength,state])=>{
-        const g=box.clone().applyMatrix4(where),n=g.getAttribute("position").count,c=new Color(hex).multiplyScalar(strength).toArray();
+      const geo=mergeGeometries(lamps.map(([where,hex,strength,state,round])=>{
+        const g=(round?new CircleGeometry(1,16):box.clone()).applyMatrix4(where),n=g.getAttribute("position").count,c=new Color(hex).multiplyScalar(strength).toArray();
         g.deleteAttribute("uv");g.deleteAttribute("normal");
         g.setAttribute("color",new Float32BufferAttribute(new Float32Array(n*3).map((_,i)=>c[i%3]),3));
         g.setAttribute("lampBit",new Float32BufferAttribute(new Float32Array(n).fill(state),1));

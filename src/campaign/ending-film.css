@@ -7,6 +7,10 @@ dialog.ending-film {
 .ending-film [hidden] { display: none !important; }
 .ending-film canvas, .ending-film video { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .ending-film video { object-fit: contain; background: var(--ink); }
+/* Keep Luana and Tomé in frame and the distant courtyard out of this insert. */
+.ending-film[data-scene="gang-luana-grief"] video {
+  object-view-box:inset(46% 34% 0 12%); filter:sepia(.22) brightness(.86) saturate(.88);
+}
 .ending-film footer { position: absolute; bottom: max(.9rem, env(safe-area-inset-bottom)); right: 1rem; left: 1rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
 .ending-film button { font: 400 .9rem/1.2 var(--display); text-transform:uppercase; padding: .45rem .72rem; border: 1px solid var(--line); color: var(--paper); background: var(--panel); }
 .ending-film button[aria-pressed="true"] { color:var(--gold); border-color:var(--gold); }
@@ -51,20 +55,67 @@ dialog.ending-credits {
   padding:0; border:0; border-radius:0; overflow:hidden; background:var(--ink); color:var(--paper);
 }
 .ending-credits::backdrop { background:black; }
-.credits-card { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:1.1rem 1.1rem 3.5rem; animation:credits-card 8.5s ease both; }
-.credits-card img { width:min(32vw,30vh,16rem); height:auto; max-height:38vh; object-fit:contain; }
-.credits-card h2 { font:400 clamp(1.6rem,3.6vw,3.25rem)/1.1 var(--display); color:var(--gold); text-transform:uppercase; margin:1.3rem 0 .8rem; }
-.credits-card p { color:var(--muted); margin:0; font:400 clamp(.85rem,1.4vw,1.15rem)/1.65 system-ui,sans-serif; }
+.ending-credits {
+  --ivory:#f5efe4; --brass:#dab67c; --credit-type:Georgia,"Times New Roman",serif;
+  text-align:center; font:400 clamp(16px,min(2.15vw,3.4vh),36px)/1.38 var(--credit-type);
+}
+.ending-credits [hidden] { display:none!important; }
+.ending-credits :is(p,h2,h3) { margin:0; color:var(--ivory); text-wrap:balance; }
+.ending-credits :is(.credits-label,h3) {
+  font:550 max(11px,.53em)/1.5 var(--body); letter-spacing:.19em; text-transform:uppercase; color:var(--brass);
+}
+.credits-card {
+  position:absolute; inset:0 5% 2.4rem; display:flex; flex-direction:column; align-items:center; justify-content:center;
+}
+.credits-card h2 { font:400 clamp(2rem,min(9vw,11vh),8rem)/1.06 var(--credit-type); letter-spacing:-.035em; text-transform:none; }
+.credits-title .credits-label { margin-bottom:1.7em; letter-spacing:.48em; padding-left:.48em; }
+.credits-title svg { width:5.4em; margin-top:1.45em; fill:none; stroke:var(--brass); stroke-width:1.65; }
+.credits-letter h2 { font-size:clamp(1.65rem,min(7.7vw,7.4vh),5.5rem); margin-bottom:.65em; }
+.credits-letter p { max-width:31em; line-height:1.52; }
+.credits-letter p+p { margin-top:.7em; }
+.credits-letter em { margin-top:1.45em; color:var(--brass); }
+.credits-window { position:absolute; inset:0 0 3rem; overflow:hidden; mask-image:linear-gradient(transparent,#000 9% 91%,transparent); }
+.credits-roll { padding-inline:5%; }
+.credits-roll section { padding:1.8em 0; }
+.credits-roll h3 { margin-bottom:1.5em; }
+.credits-roll h3::after { content:""; display:block; width:3em; margin:.85em auto 0; border-bottom:1px solid currentColor; }
+.credits-roll .credits-label { margin:1.45em 0 .22em; color:#bfb8aa; letter-spacing:.13em; }
+.credits-end h2 { font-style:italic; }
+.credits-end img { width:min(24vw,19vh,10rem); height:min(24vw,19vh,10rem); object-fit:contain; margin:1.25em 0 .8em; }
 .ending-credits .story-gallery { position:absolute; inset:0; }
 .ending-credits .story-gallery img { object-fit:contain; animation:none; }
 .ending-credits.closing .story-gallery { opacity:0; transition:opacity .8s; }
-.ending-credits figcaption { padding-right:11rem; }
-.ending-credits button { position:absolute; right:1.2rem; bottom:1.1rem; background:var(--gold); color:var(--ink); border:1px solid var(--gold); box-shadow:3px 3px var(--pink); font:400 1rem var(--display); text-transform:uppercase; }
-@keyframes credits-card { 0%,5%,100%{opacity:0} 18%,88%{opacity:1} }
-@media(prefers-reduced-motion:reduce){  .credits-card,dialog.campaign-clip,.campaign-clip::backdrop { animation:none; } .ending-credits.closing .story-gallery,.campaign-clip.out,.campaign-clip.out::backdrop { transition:none; } }
-@media(max-width:600px){ .ending-credits figcaption { padding:3rem 1.2rem 4.2rem; } .ef-caption { bottom:max(6.5rem,14%); } }
+.ending-credits figcaption { padding-right:11rem; text-align:left; }
+.ending-credits footer { position:absolute; bottom:max(.6rem,env(safe-area-inset-bottom)); right:max(1.2rem,env(safe-area-inset-right)); display:flex; gap:.25rem; }
+.ending-credits button { color:#c7c1b7; background:transparent; border:1px solid transparent; padding:.52rem .7rem; font:500 .8rem/1.25 var(--body); }
+.ending-credits button:is(:focus-visible,:hover) { color:var(--paper); background:#171715; border-color:var(--brass); outline:none; }
+@media(prefers-reduced-motion:reduce) {
+  dialog.campaign-clip,.campaign-clip::backdrop { animation:none; }
+  .ending-credits.closing .story-gallery,.campaign-clip.out,.campaign-clip.out::backdrop { transition:none; }
+  .credits-window { mask-image:none; }
+  .credits-roll { height:100%; display:grid; place-items:center; }
+  .credits-roll section { padding:0; }
+}
+@media(max-width:600px){
+  .ending-credits figcaption { padding:3rem 1.2rem 4.2rem; }
+  .ef-caption { bottom:max(6.5rem,14%); }
+}
+@media(max-height:480px) {
+  .credits-letter { font-size:clamp(13px,4vh,16px); }
+  .credits-letter h2,.credits-letter em,.credits-letter p+p { margin-block:.3em; }
+  .credits-roll { font-size:min(4.5vh,16px); }
+  .credits-roll h3,.credits-roll .credits-label { margin:.38em auto .1em; }
+  .credits-roll h3::after { margin-top:.3em; }
+}
 
-.ending-film .ef-preparing { position:absolute; inset:0; }
+.ending-film[data-state="loading"] .ef-status { font-size:1rem; animation:ef-wait .18s ease-out .65s both; }
+@keyframes ef-wait { from {opacity:0} to {opacity:1} }
+.ending-film footer { transition:opacity .2s; }
+.ending-film[data-state="playing"][data-quiet]:has([data-control="listen"][hidden]) footer:not(:focus-within):not(:hover) { opacity:0; }
+@media(prefers-reduced-motion:reduce) {
+  .ending-film footer { transition:none; }
+  .ending-film[data-state="loading"] .ef-status { animation-duration:0s; }
+}
 
 .ending-film[data-ending^="rival-"][data-black]::before { content:""; position:absolute; inset:0; z-index:1; background:#000; }
 .ending-film[data-ending^="rival-"][data-black] :is(.ef-card,.ef-caption,footer,.ef-status) { z-index:2; }

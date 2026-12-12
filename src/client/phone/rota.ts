@@ -13,7 +13,7 @@ const travelFlags={police:"travelPolice",rival:"travelRival",money:"travelMoney"
 const evidenceCount=Object.keys(evidenceNotes).length;
 type Action={label:string;pick():void};
 type Rota={
-  state:CampaignState; cash:number; from:Pick<Place,"x"|"z">; objective?:{label:string;at:Place}; waypoint?:Place;
+  state:CampaignState; cash:number; from:Pick<Place,"x"|"z">; objective?:{label:string;at:Place}; waypoint?:Place; deadlineActive:boolean;
   clues:{id:number;label:string;at:Place}[]; endings:Ending[]; actions:Action[]; canChoose:boolean;
   navigate(at:Place,name?:string):void; clear():void; track(id?:number):void; openMap():void; choose():void; draw(canvas:HTMLCanvasElement):void;
 };
@@ -42,11 +42,13 @@ export function buildRota(scroll:HTMLElement,h:Rota){
     const line=element("div","ph-route-line");
     line.append(element("span","",waypoint.name),button("Cancel waypoint",h.clear,"ph-soft"));scroll.append(line);
   }
-  const stats=element("div","ph-stats"),timer=element("div"),wallet=element("div");
-  timer.append(element("small","","DUE 22:00 · DAY 2"),element("strong","ph-deadline"));
-  const progress=element("progress");progress.max=100000;progress.value=Math.max(0,Math.min(cash,100000));progress.setAttribute("aria-label",uiText("Ransom savings"));
-  wallet.append(element("small","","RANSOM · R$ 100.000"),element("strong","",reais(cash)),progress);
-  stats.append(timer,wallet);scroll.append(stats);
+  if(h.deadlineActive){
+    const stats=element("div","ph-stats"),timer=element("div"),wallet=element("div");
+    timer.append(element("small","","DUE 22:00 · DAY 2"),element("strong","ph-deadline"));
+    const progress=element("progress");progress.max=100000;progress.value=Math.max(0,Math.min(cash,100000));progress.setAttribute("aria-label",uiText("Ransom savings"));
+    wallet.append(element("small","","RANSOM · R$ 100.000"),element("strong","",reais(cash)),progress);
+    stats.append(timer,wallet);scroll.append(stats);
+  }
   refreshRota(scroll,s.minutes,h.from,objective?.at);
 
   if(h.actions.length||h.canChoose&&!s.track){

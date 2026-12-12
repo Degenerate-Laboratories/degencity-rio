@@ -1,6 +1,6 @@
 import * as T from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { CastPerson, sitLift } from "../../client/cast-person";
+import { CastPerson } from "../../client/cast-person";
 import { kerb } from "../../client/destinations";
 import { clubs, setPlumaCurtain, setStaged } from "../../client/interiors";
 import { hasFaceRig } from "../../client/street-actor";
@@ -126,30 +126,17 @@ function makeGang(world: StoryWorld) {
     return world.ground(at.x, at.z) - club.y;
   };
   const leo = put("leo", [3.2, exteriorY(3.2, 15.5), 15.5], Math.PI, true);
-  const neblina = put("davi-19", [-5.85, sitLift, 2.75], Math.PI / 2, true);
+  const neblina = put("davi-19", [-5.85, 0, 2.75], Math.PI / 2, true);
   // Inside the cushion's x range (-6.30 to -5.60), ahead of the backrest's front face at -6.15.
-  const thais = put("carol", [-5.77, sitLift, 3.71], Math.PI / 2, true);
+  const thais = put("carol", [-5.77, 0, 3.71], Math.PI / 2, true);
   const biel = put("gilvan-30", [2.79, 0, 7.94], .24);
   for (const person of [neblina, thais]) {
     person.pose = "seat";
-    person.table = true;
+    person.chair = {clip:"booth"};
   }
   biel.perform = performer(biel, () => leo);
-  const hipsAt = new T.Vector3();
-  const seated = (person: CastPerson) => {
-    const face = performer(person);
-    return (actor: NonNullable<CastPerson["actor"]>, dt: number) => {
-      const hips = actor.bone("hips");
-      if (person.pose === "seat" && hips) {
-        // The joint sits inside the pelvis, 10 cm above the compressed cushion.
-        actor.root.position.y += club.y + .46 + .10 - hips.getWorldPosition(hipsAt).y;
-        actor.root.updateWorldMatrix(false, true);
-      }
-      face(actor, dt);
-    };
-  };
-  leo.perform = seated(leo);
-  thais.perform = seated(thais);
+  leo.perform = performer(leo);
+  thais.perform = performer(thais);
 
   const bottle = new T.Group();
   group.add(bottle);
@@ -159,7 +146,7 @@ function makeGang(world: StoryWorld) {
     new T.Vector2(.018, .182), new T.Vector2(.014, .202), new T.Vector2(.014, .258), new T.Vector2(.017, .26),
   ], 16), 0x49351d, [0, 0, 0], .28);
   const label = piece(bottle, new T.CylinderGeometry(.039, .039, .052, 16, 1, true, .3, Math.PI * 1.62), 0xe7d2a0, [0, .09, 0]);
-  const watchNeblina = seated(neblina);
+  const watchNeblina = performer(neblina);
   neblina.perform = (actor, dt) => {
     watchNeblina(actor, dt);
     if (neblina.pose !== "seat" || bottle.parent !== group) return;
@@ -251,10 +238,10 @@ function makeGang(world: StoryWorld) {
 
   const setLeoSeated = () => {
     walks.get(leo)?.();
-    leo.root.position.set(-4.15, sitLift, 3.3);
+    leo.root.position.set(-4.15, 0, 3.3);
     leo.root.rotation.y = -Math.PI / 2;
     leo.pose = "seat";
-    leo.table = true;
+    leo.chair = {clip:"booth"};
   };
   const bootSong: Beat = async ctx => {
     await ctx.castReady();

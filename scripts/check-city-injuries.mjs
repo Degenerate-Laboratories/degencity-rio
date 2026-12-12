@@ -53,8 +53,18 @@ try {
   }
   await page.keyboard.press("m");await page.locator("#game-tab").click();await page.locator("#restart").click();assert.equal(await page.evaluate(()=>window.__injuries.stats().length),0);
   assert.equal(await page.evaluate(()=>window.__injuries.fx.film.stats().wetCells),0);
+  await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.kind==="player" && p.visible && p.hideBody));
+  assert(await page.evaluate(()=>{
+    const player=[...window.__castPeople].find(p=>p.kind==="player");
+    return !player.actor && !player.wantsRig;
+  }),"the unhurt player needs no first-person rig");
   await page.evaluate(()=>window.__heat.hurt(30));
   await page.waitForFunction(()=>window.__injuries.stats().some(s=>s.kind==="player" && s.wounds && s.blood<1));
+  assert(await page.evaluate(()=>{
+    const player=[...window.__castPeople].find(p=>p.kind==="player");
+    return player.actor && !player.actor.root.visible && player.injury.body.anatomy.every(part=>
+      !part.mesh.visible && !part.geometry.hasAttribute("skinWeight"));
+  }),"first-person damage tracks the body without drawing or fitting hidden meshes");
   await page.evaluate(()=>window.__heat.hurt(200));
   await page.waitForFunction(()=>[...window.__castPeople].some(p=>p.kind==="player" && p.actor?.root.visible && p.ragdoll && p.ped.parts.length>1));
   await page.waitForFunction(()=>window.__heat.health===100 && window.__injuries.stats().length===0);

@@ -36,10 +36,10 @@ export interface RaceCar {
 
 const step = 1 / 90;
 const personRadius = 0.29;
-const keysUsed = new Set([
-  "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
-  "ShiftLeft", "ShiftRight", "Space", "KeyE", "KeyC", "KeyT",
+const helmKeys = new Set([
+  "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight",
 ]);
+const keysUsed = new Set([...helmKeys, "Space", "KeyE", "KeyC", "KeyT"]);
 
 function typingTarget(target: EventTarget | null) {
   return target instanceof HTMLElement &&
@@ -184,14 +184,19 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   }
   window.addEventListener("keydown", keydown, options);
   window.addEventListener("keyup", event => keys.delete(event.code), options);
-  function neutralize() {
-    keys.clear();
+  let helmHoldUntil = 0;
+  function neutralize(keepHelm = false) {
+    if (keepHelm) {
+      // Keep the live set, never a snapshot. Keyup still removes a released key.
+      for (const key of keys) if (!helmKeys.has(key)) keys.delete(key);
+    } else keys.clear();
+    helmHoldUntil = 0;
     drag = null;
     accumulator = 0;
     footVX = footVZ = 0;
     footLift = liftVel = jumpBuffer = 0;
   }
-  window.addEventListener("blur", neutralize, options);
+  window.addEventListener("blur", () => neutralize(), options);
   document.addEventListener("visibilitychange", () => { if (document.hidden) neutralize(); }, options);
 
   function look(dx: number, dy: number) {
@@ -457,9 +462,13 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       if (driving) interact();
       return !driving;
     },
-    setActive(next: boolean) {
+    setActive(next: boolean, holdHelm = false) {
+      // Only a brief cast swap at the wheel may carry movement through.
+      // Any regular pause (menu, cutscene), blur or hidden tab clears it.
+      const keep = holdHelm && !!boat && (next ? performance.now() < helmHoldUntil : active);
+      neutralize(keep);
+      if (keep && !next) helmHoldUntil = performance.now() + 650;
       active = next;
-      neutralize();
       if (!active && document.pointerLockElement === canvas) document.exitPointerLock();
     },
     dispose() {

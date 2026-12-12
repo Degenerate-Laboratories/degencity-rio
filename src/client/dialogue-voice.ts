@@ -9,20 +9,31 @@ export function createDialogueVoice(muted: () => boolean) {
   // Encoded bytes are fetched up front (small); a clip is decoded the first time its line is said.
   const clips = new Map<string, { bytes?: ArrayBuffer; buffer?: AudioBuffer; seconds: number }>();
   let output: GainNode | undefined, current: AudioBufferSourceNode | undefined, said = 0, started: number | undefined, decoding = false;
-  async function load(folder: string) {
+  // The apartment only uses act 0. Keep the city jobs and later story voices
+  // off the connection until the player leaves home. Other starts load both.
+  let releaseCity:(()=>void)|undefined;
+  async function load(folder: string, city?: Promise<void>) {
     const base = new URL(`./sound/${folder}/`, document.baseURI);
     const manifest: Record<string, [string, number]> = await fetch(new URL("manifest.json", base)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    await Promise.all(Object.entries(manifest).map(([caption, [file, seconds]]) =>
-      fetch(new URL(file, base)).then(r => r.ok ? r.arrayBuffer() : undefined).then(bytes => { if (bytes) clips.set(caption, { bytes, seconds }); }).catch(() => {})));
+    await Promise.all(Object.entries(manifest).map(async ([caption, [file, seconds]]) => {
+      if(city && !caption.startsWith("0."))await city;
+      const bytes=await fetch(new URL(file, base)).then(r => r.ok ? r.arrayBuffer() : undefined).catch(() => undefined);
+      if(bytes)clips.set(caption, {bytes, seconds});
+    }));
   }
   return {
     /** After the Play gesture: unlock and fetch the clips. */
-    start() {
+    start(home=false) {
       if (output) return;
       const ctx = unlockAudio();
       output = ctx.createGain(); output.gain.value = 0.6; output.connect(cityOutput());
-      // After the first frame: the clips are not part of what it waits for.
-      void booted.then(() => { void load("lines"); void load("story"); });
+      const city=home?new Promise<void>(resolve=>{releaseCity=resolve;}):undefined;
+      void booted.then(()=>load("story",city));
+      void (city??booted).then(()=>load("lines"));
+    },
+    enterCity() {
+      releaseCity?.();
+      releaseCity=undefined;
     },
     /** The caption now on screen: stops the line before it and plays this one's clip. Returns the clip's length in ms (0 if none). */
     say(caption: string) {

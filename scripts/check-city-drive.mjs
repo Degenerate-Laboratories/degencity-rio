@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createServer } from "vite";
 
-const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
+const server = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
 try {
   const { region } = await server.ssrLoadModule("/src/world/regional.ts");
   const { readStreetPlan, roadLevel, walkLevel } = await server.ssrLoadModule("/src/world/street-plan.ts");
@@ -13,7 +13,7 @@ try {
   const { CityDrive } = await server.ssrLoadModule("/src/drive/city.ts");
   const { Course } = await server.ssrLoadModule("/src/drive/course.ts");
   const { Rival } = await server.ssrLoadModule("/src/drive/rival.ts");
-  const { cars } = await server.ssrLoadModule("/src/drive/cars.ts");
+  const { cars, heavy } = await server.ssrLoadModule("/src/drive/cars.ts");
   const packed = fs.readFileSync("src/world/data/street-deck.bin");
   const { tiles, scale, cell } = readStreetPlan(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.byteLength));
   const ground = { tiles, scale, cell, height: (x, z) => region.terrainHeight(x, z), roadLevel, walkLevel, hidden: (x, z) => mouthSide(x, z) === 1, strips: structureStrips };
@@ -97,6 +97,43 @@ try {
   const across = (drive.car.pos.x - start.x) * side.x + (drive.car.pos.z - start.z) * side.z;
   assert.ok(across < 3.4 && slideFor > 40 && slideSpeed > 12, `slides along a wall: ${slideFor.toFixed(0)} m down the road at up to ${(slideSpeed * 3.6).toFixed(0)} km/h, ${across.toFixed(1)} m across`);
 
+  // A flat wall across the car's path should remove motion into it without inventing sideways speed.
+  // Vary where the first contact falls within a frame, including backing into the wall.
+  const flat = () => 0, origin = { x: 0, y: 0, z: 0, yaw: 0 };
+  const starter = heavy(cars.find(c => c.id === "trovao"), 2.5);
+  const lot = await CityDrive.create(starter, { tiles: new Map(), scale: 1, cell: 128, height: flat, roadLevel: 0, walkLevel: 0 }, origin);
+  const { car } = lot;
+  function approach(yaw, speed) {
+    lot.place({ ...origin, yaw }, true, flat);
+    car.input.steer = car.input.throttle = 0;
+    for (let i = 0; i < 60; i++) lot.update(1 / 60, undefined, flat);
+    car.body.setLinvel({ x: Math.sin(yaw) * speed, y: 0, z: -Math.cos(yaw) * speed }, true);
+  }
+  for (const hz of [30, 60, 120]) for (const direction of [-1, 1]) for (const overlap of [0.02, 0.055, 0.085]) {
+    approach(0, -direction * 12);
+    const wall = car.spec.length / 2 + 12 / hz - overlap;
+    lot.update(1 / hz, (x, z, r) => direction * z + r > wall, flat);
+    const { x, z } = car.body.linvel(), away = -direction * z;
+    assert.ok(Math.abs(car.yaw) < 0.01, `square hit off the gas changed heading to ${car.yaw}`);
+    assert.ok(Math.abs(x) < 0.1 && away >= 0 && away <= 1.5,
+      `straight hit at ${hz} fps with ${overlap} m overlap produced ${x.toFixed(2)} m/s sideways, ${away.toFixed(2)} m/s away from the wall`);
+  }
+  // A brief steering input on impact should choose the way out even if the nose leans slightly the other way.
+  const departures = [];
+  for (const hz of [30, 60, 120]) for (const steer of [-1, 1]) {
+    approach(-steer * 0.08, 12);
+    const wall = car.spec.length / 2 + 0.035;
+    car.input.throttle = 1;
+    for (let i = 0; i < 3 * hz; i++) {
+      car.input.steer = i === 0 ? steer : 0;
+      lot.update(1 / hz, (x, z, r) => -z + r > wall, flat);
+    }
+    departures.push(car.pos.x * steer);
+  }
+  assert.ok(Math.min(...departures) > 8 && Math.max(...departures) - Math.min(...departures) < 2,
+    `distance along the wall after 3 s steering left or right at 30, 60 and 120 fps: ${departures.join(", ")}`);
+  lot.dispose();
+
   console.log([
     `ok  nine cells at placement, slowest cell built in ${drive.slowestBuild.toFixed(0)} ms`,
     `ok  parked on the road at the Atlântica start`,
@@ -106,6 +143,8 @@ try {
     `ok  a wall met head-on at speed keeps the car out and turns it along itself (never slower than ${slowest.toFixed(0)} m/s)`,
     `ok  from rest it reverses ${backedOff.toFixed(0)} m in 2.5 s`,
     `ok  steered into a wall it slides ${slideFor.toFixed(0)} m along it at up to ${(slideSpeed * 3.6).toFixed(0)} km/h`,
+    `ok  straight hits forward and in reverse have no sideways kick at 30, 60 and 120 fps`,
+    `ok  a steering tap chooses the exit side, ${Math.min(...departures).toFixed(1)}–${Math.max(...departures).toFixed(1)} m along the wall after 3 s`,
   ].join("\n"));
 } finally {
   await server.close();

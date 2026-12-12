@@ -171,7 +171,8 @@ export class VenueKit {
   private readonly solids: Rect[] = [];
   private readonly textures = new Set<T.Texture>();
 
-  constructor(private readonly shared?: VenueBatches) {}
+  private readonly shared?:VenueBatches;
+  constructor(shared?:VenueBatches){this.shared=shared;}
   /** Use the layer as the destination for parts of a static variant. */
   addLayer() {
     const group = new T.Group();

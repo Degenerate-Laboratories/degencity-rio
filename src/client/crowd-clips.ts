@@ -7,15 +7,25 @@ import {decodeCrowdMotion,retargetCrowdMotion} from "./crowd-motion";
 
 /** Shared motion baked in VRM-normalized form by `make bake-crowd-clips`. */
 let baked:Promise<ReturnType<typeof decodeCrowdMotion>>|undefined;
-const cache=new Map<string,Promise<AnimationClip[]>>();
+const cache=new Map<string,Map<string,AnimationClip>>();
 
-/** Call on a freshly loaded skin, still in its rest pose. Clips are shared by every instance of one skin. */
-export function crowdClips(asset:string,vrm:VRM){
-  let hit=cache.get(asset);
-  if(hit)return hit;
+/** Warm the shared motion pack independently of any particular skin. */
+export function warmCrowdClips(){
+  return baked??=downloadCast(url).then(unpackBytes).then(decodeCrowdMotion).catch(error=>{baked=undefined;throw error;});
+}
+
+/** Capture the rest pose at load. Only convert motions this skin actually plays.
+ * Share finished clips across instances, never the closure holding the model. */
+export async function crowdClips(asset:string,vrm:VRM,id:string){
   const retarget=retargetCrowdMotion(vrm);
-  baked??=downloadCast(url).then(unpackBytes).then(decodeCrowdMotion).catch(error=>{baked=undefined;throw error;});
-  hit=baked.then(b=>b.clips.map((c,k)=>retarget(b,c,k))).catch(error=>{cache.delete(asset);throw error;});
-  cache.set(asset,hit);
-  return hit;
+  const b=await warmCrowdClips();
+  const clips=cache.get(asset)??new Map<string,AnimationClip>();
+  cache.set(asset,clips);
+  return (name:string)=>{
+    const k=b.clips.findIndex(c=>c.name===name&&(!c.actors||c.actors.includes(id)));
+    if(k<0)return;
+    let clip=clips.get(name);
+    if(!clip){clip=retarget(b,b.clips[k],k);clips.set(name,clip);}
+    return clip;
+  };
 }

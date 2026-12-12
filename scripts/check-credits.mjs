@@ -1,4 +1,5 @@
-// Run against the dev server. --offline runs against the installed production preview.
+// Run against the dev server. --timed tests the results handoff with a mock board.
+// --offline runs against the installed production preview.
 import {mkdir} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
@@ -21,6 +22,55 @@ try {
     await page.locator("#entry").waitFor({state:"hidden"});
     assert.equal(await page.locator("#entry-gallery figure").count(),0,"entry gallery disposed");
   };
+  if(process.argv.includes("--timed")){
+    const submissions=[];
+    await page.route("**/api/leaderboard",async route=>{
+      const request=route.request();
+      if(request.method()==="POST"){
+        submissions.push(request.postDataJSON());
+        await route.fulfill({status:204});return;
+      }
+      await route.fulfill({json:submissions});
+    });
+    const name=page.getByRole("textbox",{name:"Username"});
+    const replay=page.getByRole("button",{name:"Replay ending"});
+    for(const reload of [false,true]){
+      await open("");
+      await page.evaluate(async()=>{
+        const {qaCheckpoint}=await import("/src/campaign/qa-checkpoints.ts");
+        const save=qaCheckpoint("ending:fetch");
+        save.campaign.steps.runStart=Date.now()-720000;
+        save.campaign.ending="ransom";
+        save.campaign.steps.runSeconds=720;
+        save.campaign.runId=crypto.randomUUID();
+        localStorage.setItem("rio-save",JSON.stringify(save));
+      });
+      await open("");await play();
+      await page.locator('.ending-film[data-state=playing] [data-control=leave]').click();
+      await page.locator(".ending-credits").waitFor();
+      assert.equal(await page.locator('dialog input[aria-label="Username"]').count(),0);
+      assert.ok(await page.evaluate(()=>Object.keys(localStorage).some(k=>k.startsWith("rio-completion-pending:"))));
+      if(reload){await page.reload({waitUntil:"domcontentloaded"});await play();}
+      else await page.keyboard.press("Escape");
+      await name.waitFor();
+      assert.ok(await name.evaluate(node=>node===document.activeElement));
+      if(reload)await page.getByRole("button",{name:"Skip",exact:true}).click();
+      else {
+        await name.fill("José 1");
+        await page.getByRole("button",{name:"Post my time"}).click();
+        await page.getByText(/José 1/).waitFor();
+        await page.getByRole("button",{name:"Back",exact:true}).click();
+      }
+      await replay.click();
+      await page.locator('.ending-film[data-state=playing] [data-control=leave]').click();
+      await page.locator(".ending-credits").waitFor();await page.keyboard.press("Escape");
+      await replay.waitFor();assert.equal(await name.count(),0);
+      assert.equal(submissions.length,1);
+      assert.equal(submissions[0].seconds,720);
+    }
+    console.log("Timed credits, reload, name, mock post, skip and replay passed.");
+    assert.deepEqual(errors,[]);await browser.close();process.exit(0);
+  }
   if(process.argv.includes("--routes")){
     await open("");await play();
     await page.keyboard.press("Slash");await page.keyboard.press("x");
@@ -178,7 +228,9 @@ try {
     console.log("Offline ransom balcony reached credits, artwork and results. Watched ending saved.");
   }else{
     await page.locator("#map-button").click();
-    await page.locator("#game-tab").click();await page.locator("#save-game").click();
+    await page.locator("#saves-tab").click();await page.locator("#save-game").click();
+    await page.keyboard.press("Escape");
+    const origin=await page.evaluate(()=>{const {x,z}=window.__campaign.ctx.player;return {x,z};});
     async function checkTransfer(action,name){
       await page.evaluate(()=>{
         const fetch=window.fetch;
@@ -194,6 +246,15 @@ try {
       try{
         await action();
         const cover=page.locator("#arrival-loading figure.current");
+        // A checkpoint can land back in a tile still resident from the outward trip.
+        if(name==="checkpoint"&&await page.locator("#arrival-loading").isHidden()){
+          await page.waitForFunction(from=>{
+            const p=window.__campaign.ctx.player;
+            return Math.hypot(from.x-p.x,from.z-p.z)<10;
+          },origin,{timeout:5000});
+          assert.equal(await cover.count(),0);
+          return;
+        }
         await cover.waitFor({timeout:15000});
         assert.equal(await cover.getAttribute("data-stage"),newest);
         await page.waitForTimeout(900);await still(name);
@@ -201,9 +262,13 @@ try {
       await page.waitForFunction(()=>document.querySelector("#arrival-loading").hidden);
       assert.equal(await page.locator("#arrival-loading figure").count(),0);
     }
-    await checkTransfer(()=>page.locator("#places button").filter({hasText:/Fast travel.*DOPA/i}).click(),"fast-travel");
+    // A normal campaign hides the fast-travel controls. Exercise the same drop-off directly.
+    await checkTransfer(()=>page.evaluate(()=>{
+      const c=window.__campaign,stop=c.travelStops().find(place=>/DOPA/i.test(place.name));
+      if(!stop||!c.fastTravel(stop))throw Error("Missing DOPA stop");
+    }),"fast-travel");
     await page.locator("#map-button").click();
-    await page.locator("#game-tab").click();await page.locator("#load-game").click();
+    await page.locator("#saves-tab").click();await page.locator("#load-game").click();
     await checkTransfer(()=>page.getByRole("dialog",{name:"Load game"}).locator("button").first().click(),"checkpoint");
     await page.locator("#map-button").click();
     await page.locator("#game-tab").click();
@@ -232,7 +297,18 @@ try {
     const credits=page.getByRole("dialog",{name:"End credits"});
     await credits.waitFor();
     await page.waitForTimeout(1800);await still("end-credits");
-    assert.ok(await credits.getByText("Made by Degen Labs with Claude").isVisible());
+    assert.ok(await credits.getByRole("heading",{name:"The police",exact:true}).isVisible());
+    await credits.getByText("Ao povo brasileiro").waitFor();
+    await page.waitForTimeout(1000);await still("dedication");
+    await credits.getByRole("button",{name:"Pause credits"}).click();
+    assert.equal(await credits.evaluate(d=>d.querySelector(".credits-letter").getAnimations()[0].playState),"paused");
+    await credits.getByRole("button",{name:"Resume credits"}).click();
+    await credits.locator(".credits-roll").waitFor();
+    for(const name of ["BitHighlander","rferrari"])assert.ok((await credits.locator(".credits-roll").textContent()).includes(name));
+    await page.waitForTimeout(20000);await still("roll");
+    assert.equal(await credits.locator("[data-cue] p:last-child").textContent(),"“Do outro lado da grade”");
+    await credits.locator(".credits-end").waitFor();
+    await page.waitForTimeout(1200);await still("fim");
     const slides=page.getByRole("dialog",{name:"Story artwork"});
     await slides.waitFor();
     const shown=slides.locator("figure.current");

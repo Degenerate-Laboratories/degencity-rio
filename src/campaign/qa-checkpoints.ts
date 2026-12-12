@@ -1,4 +1,4 @@
-import {prepareGangFinale} from "./gang-finale";
+import {G9,prepareGangFinale} from "./gang-finale";
 import {G8,convoyArrival,convoyKerb} from "./gang-convoy";
 import {clinicExit} from "./gang-clinic";
 import {G5,gangBaileArrival} from "./gang-boat";
@@ -229,6 +229,12 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       if(id==="gang:assault")prepareGangFinale(campaign);
       break;
     }
+    case "gang:ending-kill":case "gang:ending-spare":
+      route(compoundGate,"gang");
+      campaign.ending=id==="gang:ending-kill"?"rival-kill":"rival-spare";
+      campaign.steps.gang=G9.assault;
+      campaign.flags.gangConvoy=true;
+      break;
     case "dispatch":route(dudaStand,"money");break;
     case "money:delivery":route(dispatches[0].start,"money");Object.assign(campaign.steps,{moneyJob:1,parcelPhase:1,bellCloses:closingTime});campaign.clues.push("C10");break;
     case "money:collector":route(collector,"money");campaign.steps.moneyJob=2;break;
