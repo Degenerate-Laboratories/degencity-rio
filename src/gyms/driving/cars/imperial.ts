@@ -93,6 +93,7 @@ function loft(zs: number[], ringAt: (z: number) => P2[]): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
@@ -134,8 +135,10 @@ function bodyShell(): THREE.BufferGeometry {
 
 function cabinRing(z: number): P2[] {
   const [hb, hr, ry] = sample(CABIN, z), belt = IMPERIAL.belt;
-  const half: P2[] = [[hb, belt], [hr, ry - 0.05], [hr * 0.9, ry - 0.012], [hr * 0.55, ry], [0, ry]];
-  const left = half.slice(1, -1).reverse().map(([x, y]) => [-x, y] as P2);
+  // The belt corner twice (bottom face, then side) so the smooth normals keep a hard edge there; the left half mirrors
+  // every point but the roof centre (this ring does not start on the centre line, unlike the shell's).
+  const half: P2[] = [[hb, belt], [hb, belt], [hr, ry - 0.05], [hr * 0.9, ry - 0.012], [hr * 0.55, ry], [0, ry]];
+  const left = half.slice(0, -1).reverse().map(([x, y]) => [-x, y] as P2);
   return [...half, ...left];
 }
 

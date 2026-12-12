@@ -96,6 +96,7 @@ function loft(zs: number[], ringAt: (z: number) => P2[]): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
+  geo.computeVertexNormals();
   return geo;
 }
 
@@ -187,8 +188,10 @@ export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachD
   // --- Glasshouse
   const cabinRing = (z: number): P2[] => {
     const [hb, hr, ry] = sample(def.cabin, z);
-    const half: P2[] = [[hb, def.belt], [hr, ry - 0.05], [hr * crown[0], ry - crown[1]], [hr * 0.55, ry], [0, ry]];
-    return [...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y] as P2)];
+    // The belt corner twice (bottom face, then side) so the smooth normals keep a hard edge there. Unlike the shell's
+    // ring this one does not start on the centre line, so the left half mirrors every point but the roof centre.
+    const half: P2[] = [[hb, def.belt], [hb, def.belt], [hr, ry - 0.05], [hr * crown[0], ry - crown[1]], [hr * 0.55, ry], [0, ry]];
+    return [...half, ...half.slice(0, -1).reverse().map(([x, y]) => [-x, y] as P2)];
   };
   const z0 = def.cabin[0][0], z1 = def.cabin[def.cabin.length - 1][0];
   add(loft(range(z0, z1, 0.05), cabinRing), m.paint);
