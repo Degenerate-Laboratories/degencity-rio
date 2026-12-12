@@ -160,6 +160,9 @@ export function createCarShop(hooks: CarShopHooks) {
   const hint = document.getElementById("carshop-hint") as HTMLElement;
 
   let step: Step = "home", tab: Tab = "body", focus = 0, auto = true, error = "";
+  /** On the floor: true while the camera frames the whole class just picked, false once one model has the focus. */
+  let overview = false;
+  const classIdx = () => classOfModel(model()).models.map(x => FLOOR.indexOf(x));
   const model = () => FLOOR[focus];
 
   // ---- 3D showroom -------------------------------------------------------------------------------------------------
@@ -321,6 +324,10 @@ export function createCarShop(hooks: CarShopHooks) {
     const s = stands[focus], at = s?.root.position ?? new T.Vector3(ROW_X(focus), 0, 0);
     if (step === "home") {
       wantAim.set(ROW_END / 2, 0.8, -2); wantPos.set(ROW_END / 2 + 3, 7.4, 31);
+    } else if (step === "floor" && overview) {
+      // Frame every car of the class: centre on the group and pull back with its width.
+      const xs = classIdx().map(ROW_X), x0 = Math.min(...xs), x1 = Math.max(...xs), cx = (x0 + x1) / 2, span = x1 - x0;
+      wantAim.set(cx, 0.7, 0); wantPos.set(cx + 1.6, 2.6 + span * 0.2, 10.4 + span * 0.95);
     } else if (step === "floor") {
       wantAim.set(at.x, 0.8, 0); wantPos.set(at.x + 2.2, 2.0, 9.2);
     }
@@ -329,7 +336,12 @@ export function createCarShop(hooks: CarShopHooks) {
     // Key and fill follow the car in focus: a broad overhead key, a cool kicker from the aisle.
     keyLight.position.set(at.x - 1.5, HALL.h - 0.4, 3.5); keyLight.target.position.set(at.x, 0.4, 0);
     fillLight.position.set(at.x + 5, 3.2, 8); fillLight.target.position.set(at.x, 0.6, 0);
-    stands.forEach((st, i) => st.ring.color.set(i === focus && step !== "home" ? 0xffc21a : 0x9fd8ff).multiplyScalar(i === focus && step !== "home" ? 2.2 : 1.4));
+    // Plinth rings: gold under the car in focus, warm under the rest of its class, cool elsewhere.
+    const mates = step === "home" ? [] : classIdx();
+    stands.forEach((st, i) => {
+      const lit = step !== "home" && i === focus && !(step === "floor" && overview), mate = mates.includes(i);
+      st.ring.color.set(lit ? 0xffc21a : mate ? 0xffe39a : 0x9fd8ff).multiplyScalar(lit ? 2.2 : mate ? 1.7 : 1.4);
+    });
   }
 
   const tmp = new T.Vector3();
@@ -386,11 +398,12 @@ export function createCarShop(hooks: CarShopHooks) {
   function draw() {
     const m = model(), spec = carOf(m), cls = classOfModel(m);
     hint.textContent = step === "home" ? "Choose a class · Esc leaves the showroom"
+      : step === "floor" && overview ? "Pick a model · ← → browse the floor · Esc back to classes"
       : step === "floor" ? "← → browse the floor · Enter to customize · Esc back"
       : auto ? "Drag to turn the car · scroll to zoom · Esc back" : "Turntable stopped · drag to turn · Esc back";
     strip.hidden = step === "home";
     strip.innerHTML = `<button data-act="prev" class="gs-arrow" aria-label="Previous model">‹</button><div class="gs-row">${FLOOR.map((x, i) =>
-      `<button data-act="go" data-val="${i}" class="${i === focus ? "on" : ""}"><small>${classOfModel(x).label}</small>${carOf(x).name}</button>`).join("")}</div><button data-act="next" class="gs-arrow" aria-label="Next model">›</button>`;
+      `<button data-act="go" data-val="${i}" class="${i === focus && !overview ? "on" : classOfModel(x) === classOfModel(model()) ? "mate" : ""}"><small>${classOfModel(x).label}</small>${carOf(x).name}</button>`).join("")}</div><button data-act="next" class="gs-arrow" aria-label="Next model">›</button>`;
     if (step === "home") {
       opts.innerHTML = `
         <div class="gs-kicker">Leblon · Showroom</div>
@@ -405,11 +418,25 @@ export function createCarShop(hooks: CarShopHooks) {
     const g = garageOf(m), l = g.value();
     if (step === "floor") {
       const custom = Object.keys(l).some(k => !g.isFactory(k));
+      const list = cls.models.length > 1 ? `<div class="gs-models">${cls.models.map(x => {
+        const i = FLOOR.indexOf(x), on = i === focus && !overview;
+        return `<button data-act="model" data-val="${i}" class="${on ? "on" : ""}"><span><b>${carOf(x).name}</b><small>${carOf(x).cls}</small></span><em>${reais(MODEL_INFO[x].basePrice)}</em></button>`;
+      }).join("")}</div>` : "";
+      if (overview && cls.models.length > 1) {
+        opts.innerHTML = `
+          <button data-act="back" class="gs-back">‹ Classes</button>
+          <div class="gs-kicker">${cls.label} · ${cls.models.length} models</div>
+          <h2>${cls.label.toUpperCase()}</h2>
+          <p class="gs-lede">${cls.blurb}. Pick a model to step up to it.</p>
+          ${list}`;
+        return;
+      }
       opts.innerHTML = `
-        <button data-act="back" class="gs-back">‹ Classes</button>
+        <button data-act="back" class="gs-back">‹ ${cls.models.length > 1 ? cls.label : "Classes"}</button>
         <div class="gs-kicker">${cls.label} · ${focus + 1} / ${FLOOR.length}</div>
         <h2>${spec.name.toUpperCase()}</h2>
         <p class="gs-lede">${spec.cls} · ${custom ? "your saved build" : "factory spec"}</p>
+        ${list}
         ${statsHtml(m, l.engine)}
         <div class="gs-total"><span>${custom ? "Your build" : "From"}</span><b>${reais(quote(m, l, g))}</b></div>
         <button data-act="customize" class="gs-primary">Customize</button>
@@ -468,14 +495,17 @@ export function createCarShop(hooks: CarShopHooks) {
     error = "";
     switch (a) {
       case "close": open(false); return;
-      case "class": setFocus(FLOOR.indexOf(CLASSES.find(c => c.id === val)!.models[0])); step = "floor"; break;
-      case "prev": setFocus(focus - 1); if (step === "garage") tab = "body"; break;
-      case "next": setFocus(focus + 1); if (step === "garage") tab = "body"; break;
-      case "go": setFocus(Number(val)); tab = "body"; break;
-      case "customize": step = "garage"; tab = "body"; auto = true; zoom = 1; break;
+      case "class": { const c = CLASSES.find(x => x.id === val)!; setFocus(FLOOR.indexOf(c.models[0])); step = "floor"; overview = c.models.length > 1; break; }
+      case "model": setFocus(Number(val)); overview = false; break;
+      case "prev": setFocus(focus - 1); overview = false; if (step === "garage") tab = "body"; break;
+      case "next": setFocus(focus + 1); overview = false; if (step === "garage") tab = "body"; break;
+      case "go": setFocus(Number(val)); overview = false; tab = "body"; break;
+      case "customize": step = "garage"; overview = false; tab = "body"; auto = true; zoom = 1; break;
       case "back":
         if (step === "garage") { if (g.dirty) dress(focus, g.cancel()); step = "floor"; }
-        else step = "home";
+        // From one model of a bigger class, step back out to the whole class first.
+        else if (!overview && classOfModel(m).models.length > 1) overview = true;
+        else { step = "home"; overview = false; }
         break;
       case "tab": tab = val as Tab; if (VIEWS[tab].yaw !== null) auto = true; break;
       case "paint": case "finish": case "wheel": case "tint": case "lamp": case "engine": g.select(a, val!); preview(); break;
@@ -542,7 +572,7 @@ export function createCarShop(hooks: CarShopHooks) {
     if (k === "Backquote") open(false);
     else if (k === "Escape") act(step === "home" ? "close" : "back");
     else if (nav) act(k === "ArrowLeft" ? "prev" : "next");
-    else act("customize");
+    else act(overview && classOfModel(model()).models.length > 1 ? "model" : "customize", overview ? String(focus) : undefined);
   }, { capture: true });
   window.addEventListener("resize", () => { if (shopOpen) resize(); });
 

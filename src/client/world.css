@@ -277,6 +277,14 @@ dialog::backdrop{background:#090807b3}
 #carshop .gs-classes b{display:block;font:400 1.25rem var(--display);letter-spacing:.06em}
 #carshop .gs-classes small{display:block;font-size:.72rem;color:#aeb9c4;margin-top:2px}
 #carshop .gs-classes em{font-style:normal;font-size:.68rem;text-align:right;color:var(--gold);line-height:1.35}
+/* A class's models, listed on the floor step */
+#carshop .gs-models{display:flex;flex-direction:column;gap:6px}
+#carshop .gs-models button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:.65rem .85rem;border-radius:13px;background:#ffffff0f;border:1px solid #ffffff1c}
+#carshop .gs-models button:hover{background:#ffffff22}
+#carshop .gs-models button.on{background:#ffc21a1f;border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+#carshop .gs-models b{display:block;font:400 1.2rem var(--display);letter-spacing:.06em}
+#carshop .gs-models small{display:block;font-size:.7rem;color:#aeb9c4;margin-top:1px}
+#carshop .gs-models em{font-style:normal;font-size:.74rem;color:var(--gold);white-space:nowrap}
 /* Tabs, groups, chips, swatches */
 #carshop .gs-tabs{display:flex;gap:4px;padding:4px;background:#0006;border-radius:12px;border:1px solid #ffffff14}
 #carshop .gs-tabs button{flex:1;background:none;border:0;border-radius:9px;padding:.45rem .2rem;font-size:.76rem;font-weight:700;letter-spacing:.04em;color:#b8c3ce}
@@ -328,6 +336,7 @@ dialog::backdrop{background:#090807b3}
 #carshop .gs-row button{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;padding:.45rem .8rem;border-radius:12px;background:#ffffffa6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   border:1px solid #fff;font:400 1rem var(--display);letter-spacing:.06em;color:#14181d;box-shadow:0 4px 14px #0001}
 #carshop .gs-row button small{font:600 .56rem var(--body);letter-spacing:.16em;text-transform:uppercase;opacity:.55}
+#carshop .gs-row button.mate{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
 #carshop .gs-row button.on{background:#11151a;color:#fff;border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 #carshop .gs-arrow{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid #fff;background:#ffffffc0;backdrop-filter:blur(10px);font-size:1.6rem;line-height:1;color:#14181d;box-shadow:0 4px 14px #0002}
 #carshop .gs-arrow:hover{background:#fff}
