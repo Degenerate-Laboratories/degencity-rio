@@ -28,6 +28,7 @@ export const ACCESSORIES: { flag: keyof PartFlags; label: string; price: number 
   { flag: "sharkFin", label: "Shark-fin antenna", price: 400 },
   { flag: "lowerGrille", label: "Front splitter", price: 700 },
   { flag: "exhaust", label: "Sport exhaust", price: 900 },
+  { flag: "roofRack", label: "Roof basket & cargo box", price: 1100 },
   { flag: "sideSkirts", label: "Side skirts", price: 1200 },
   { flag: "rearDiffuser", label: "Rear diffuser", price: 1500 },
   { flag: "rearSpoiler", label: "Rear spoiler", price: 1800 },
@@ -147,7 +148,7 @@ export const CALIPERS: { id: number; label: string; price: number }[] = [
 /** Base price + the accessory flags each model is allowed to wear. */
 export const MODEL_INFO: Record<ShopModel, { basePrice: number; parts: (keyof PartFlags)[] }> = {
   jaguar: { basePrice: 42000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearDiffuser", "rearSpoiler"] },
-  imperial: { basePrice: 36000, parts: ["sharkFin", "lowerGrille", "sideSkirts", "rearDiffuser", "rearSpoiler"] },
+  imperial: { basePrice: 36000, parts: ["sharkFin", "lowerGrille", "roofRack", "sideSkirts", "rearDiffuser", "rearSpoiler"] },
   garra: { basePrice: 38000, parts: ["lowerGrille", "exhaust", "sideSkirts", "rearSpoiler"] },
   copa: { basePrice: 28000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearDiffuser", "rearSpoiler"] },
   rua: { basePrice: 16000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearSpoiler"] },

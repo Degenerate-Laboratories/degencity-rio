@@ -9,7 +9,7 @@
 // the glazing is laid on the glasshouse between its pillars. The tail lamps use the material name "lamp-tail", which
 // CarView already drives from the brake input, so braking lights the bar in the race view with no extra wiring.
 import * as THREE from "three/webgpu";
-import { fitAddOns } from "./addons";
+import { fitAddOns, partOn } from "./addons";
 import { cabinInterior, crownPane, loft as coachLoft, range as coachRange, sidePane, windowOpenings } from "./coachwork";
 import type { CarSpec } from "../../../drive/cars";
 import type { CarKit } from "../carview";
@@ -163,7 +163,7 @@ function roundedBox(w: number, h: number, d: number, r: number): THREE.BufferGeo
   return geo.rotateX(-Math.PI / 2).translate(0, bevel, 0);
 }
 
-/** Build the Imperial: shell, glasshouse, glazing, roof basket, lamps, quad exhaust and one wheel. */
+/** Build the Imperial: shell, glasshouse, glazing, lamps, the optional roof basket, quad exhaust and one wheel. */
 export function buildImperial(spec: CarSpec, look?: CarLook): ImperialKit {
   const g = new THREE.Group();
   const L = IMPERIAL.length / 2;
@@ -253,21 +253,23 @@ export function buildImperial(spec: CarSpec, look?: CarLook): ImperialKit {
     add(cylZ(0.020, 0.08, 14), dark, s * dx, 0.27, L + 0.0);
   }
 
-  // --- Roof basket: perimeter rails, slats, feet and a low cargo box
-  const rx = 0.5, z0 = 0.05, z1 = 1.35, ry = IMPERIAL.roof + 0.075;
-  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const corners = [V(-rx, ry, z0), V(rx, ry, z0), V(rx, ry, z1), V(-rx, ry, z1)];
-  corners.forEach((c, i) => add(tube(c, corners[(i + 1) % 4], 0.012), rack));
-  for (const c of corners) add(tube(V(c.x, IMPERIAL.roof - 0.01, c.z), c, 0.012), rack);   // corner posts down to the roof
-  for (const s of [-1, 1]) for (const z of [z0 + 0.3, 0.7, z1 - 0.3]) {
-    add(box(0.06, 0.03, 0.08), rack, s * rx, IMPERIAL.roof - 0.005, z);                      // feet
-    add(tube(V(s * rx, IMPERIAL.roof, z), V(s * rx, ry, z), 0.01), rack);
+  // --- Roof basket (a garage accessory, off at the factory): perimeter rails, slats, feet and a low cargo box
+  if (partOn(look, "roofRack")) {
+    const rx = 0.5, z0 = 0.05, z1 = 1.35, ry = IMPERIAL.roof + 0.075;
+    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const corners = [V(-rx, ry, z0), V(rx, ry, z0), V(rx, ry, z1), V(-rx, ry, z1)];
+    corners.forEach((c, i) => add(tube(c, corners[(i + 1) % 4], 0.012), rack));
+    for (const c of corners) add(tube(V(c.x, IMPERIAL.roof - 0.01, c.z), c, 0.012), rack);   // corner posts down to the roof
+    for (const s of [-1, 1]) for (const z of [z0 + 0.3, 0.7, z1 - 0.3]) {
+      add(box(0.06, 0.03, 0.08), rack, s * rx, IMPERIAL.roof - 0.005, z);                      // feet
+      add(tube(V(s * rx, IMPERIAL.roof, z), V(s * rx, ry, z), 0.01), rack);
+    }
+    for (let i = 0; i < 6; i++) add(tube(V(-rx, ry - 0.04, z0 + (z1 - z0) * i / 5), V(rx, ry - 0.04, z0 + (z1 - z0) * i / 5), 0.008), rack); // slats
+    add(roundedBox(0.8, 0.14, 0.98, 0.07), new THREE.MeshStandardMaterial({ name: "cargo", color: darkTone.clone().multiplyScalar(1.3), roughness: 0.7, metalness: 0.2 }), 0, ry - 0.03, 0.7);
   }
-  for (let i = 0; i < 6; i++) add(tube(V(-rx, ry - 0.04, z0 + (z1 - z0) * i / 5), V(rx, ry - 0.04, z0 + (z1 - z0) * i / 5), 0.008), rack); // slats
-  add(roundedBox(0.8, 0.14, 0.98, 0.07), new THREE.MeshStandardMaterial({ name: "cargo", color: darkTone.clone().multiplyScalar(1.3), roughness: 0.7, metalness: 0.2 }), 0, ry - 0.03, 0.7);
 
   // The garage's bolt-on parts (addons.ts): a spoiler on the roof's trailing edge, skirts, a splitter, a diffuser
-  // and a shark fin ahead of the roof basket.
+  // and a shark fin ahead of where the roof basket goes.
   fitAddOns({
     add, L, axleZ: IMPERIAL.axleZ, wellR: WELL_R, body: z => sample(BODY, z), cabin: z => sample(CABIN, z), cabinZ: [-0.85, 2.02],
     paint, dark, chrome,
