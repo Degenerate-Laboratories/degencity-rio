@@ -533,7 +533,8 @@ export function createCarShop(hooks: CarShopHooks) {
   window.addEventListener("keydown", event => {
     if (!shopOpen || event.altKey || event.metaKey || event.ctrlKey) return;
     const k = event.code;
-    const nav = step !== "home" && (k === "ArrowLeft" || k === "ArrowRight");
+    // Arrows only walk the floor: in the garage a stray press would leave the car and drop its unsaved changes.
+    const nav = step === "floor" && (k === "ArrowLeft" || k === "ArrowRight");
     const enter = step === "floor" && (k === "Enter" || k === "NumpadEnter") && !(document.activeElement as HTMLElement)?.closest?.("#carshop-opts,#carshop-strip");
     if (k !== "Escape" && k !== "Backquote" && !nav && !enter) return;
     event.preventDefault(); event.stopImmediatePropagation();
