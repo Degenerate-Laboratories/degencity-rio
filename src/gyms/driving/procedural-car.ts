@@ -270,8 +270,6 @@ export function buildProceduralBike(spec: CarSpec, look?: CarLook): CarKit {
   return spec.model === "sombra" ? buildSombra(spec, look) : buildCavalaque(spec, look);
 }
 
-/** Models fitted with the 10-spoke mesh rim at the factory (any rim the garage fits wins). */
-const MESH_WHEEL_MODELS = new Set(["copa", "jaguar", "garra"]);
 
 /** Build a code-modelled car: its body, glazing and one wheel, plus (cars, not bikes) one brake — a disc for the hub and
  *  a caliper for the upright, at the look's brake stage and caliper colour. */
@@ -345,5 +343,5 @@ function buildBody(spec: CarSpec, look?: CarLook): CarKit {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 12).rotateX(Math.PI / 2), chromeMat);
     pipe.position.set(m.x, m.y, m.z + 0.04); chassis.add(pipe);
   }
-  return { chassis, wheel: buildWheel(spec, look?.wheel ?? (MESH_WHEEL_MODELS.has(spec.model) ? "mesh" : "star")) };
+  return { chassis, wheel: buildWheel(spec, look?.wheel ?? "stock") };
 }
