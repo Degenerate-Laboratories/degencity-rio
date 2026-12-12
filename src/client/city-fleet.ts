@@ -1,4 +1,5 @@
 import * as T from "three/webgpu";
+import {tuneSpec} from "./car-shop-catalog";
 import {Car} from "../drive/car";
 import {cars,heavy,type CarSpec} from "../drive/cars";
 import {dimensions,type TrafficPose} from "../world/traffic-fleet";
@@ -64,6 +65,8 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
       // gearing), a fatter frontal area for drag, and brakes that are strong but not hyper-grade.
       if(skin.type==="sombra")Object.assign(spec,{torque:620,topSpeed:85,frontArea:0.75,finalDrive:5.2,brakeForce:mass*20});
     }
+    // A garage engine stage scales this car's own copy of the spec (never the shared roster entry).
+    if(look?.engine&&!raceSpec)tuneSpec(spec,look.engine);
     const car=new Car(drive.sim.world,spec,skin);car.look=look;
     const entry={car,personal,skin:{...skin,driverTaken:true,flash:0}};
     owned.push(entry);current=entry;drive.selectCar(car);
