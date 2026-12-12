@@ -1,25 +1,30 @@
-// What the car shop offers and what each item costs. Prices are a display figure only — nothing is taken from the
+// What the garage offers and what each item costs. Prices are a display figure only — nothing is taken from the
 // wallet (see car-shop.ts). Each procedural model lists the accessories it can wear; the Jaguar template wears them
-// all, the simpler cars a subset. Flags map to car-geometry's PartFlags; wheel/lamp map to procedural-car's CarLook.
-import type { PartFlags } from "../gyms/driving/car-geometry";
+// all, the simpler cars a subset. Flags map to car-geometry's PartFlags; wheel/lamp/finish/tint map to CarLook.
+import type { CarSpec } from "../drive/cars";
+import type { GlassTint, PaintFinish } from "../gyms/driving/car-finish";
+import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import type { WheelStyle } from "../gyms/driving/procedural-car";
 
 export const SHOP_MODELS = ["jaguar", "imperial", "garra", "copa", "rua", "ninho", "barca", "perua", "cavalaque", "sombra"] as const;
 export type ShopModel = typeof SHOP_MODELS[number];
 
-/** Wizard step 1: pick a class, then a model inside it. One template per class today; more models slot in here. */
-export const CLASSES: { id: string; label: string; models: ShopModel[] }[] = [
-  { id: "van", label: "Van", models: ["perua"] },
-  { id: "bike", label: "Bike", models: ["cavalaque", "sombra"] },
-  { id: "sedan", label: "Sedan", models: ["barca"] },
-  { id: "hatch", label: "Hatch", models: ["rua", "ninho"] },
-  { id: "coupe", label: "Coupé", models: ["copa"] },
-  { id: "muscle", label: "Muscle", models: ["garra"] },
-  { id: "brake", label: "Shooting brake", models: ["imperial"] },
-  { id: "gt", label: "GT", models: ["jaguar"] },
+/** The showroom floor runs class by class in this order; a class's models stand side by side. */
+export const CLASSES: { id: string; label: string; blurb: string; models: ShopModel[] }[] = [
+  { id: "gt", label: "Grand Tourer", blurb: "Long nose, big shove", models: ["jaguar"] },
+  { id: "brake", label: "Shooting Brake", blurb: "A GT with a boot", models: ["imperial"] },
+  { id: "muscle", label: "Muscle", blurb: "Torque first, corners later", models: ["garra"] },
+  { id: "coupe", label: "Coupé", blurb: "Low, light, two doors", models: ["copa"] },
+  { id: "sedan", label: "Sedan", blurb: "Three boxes, four doors", models: ["barca"] },
+  { id: "hatch", label: "Hatch", blurb: "City sized, city priced", models: ["rua", "ninho"] },
+  { id: "van", label: "Van", blurb: "Room for the whole bloco", models: ["perua"] },
+  { id: "bike", label: "Bike", blurb: "Two wheels, no excuses", models: ["cavalaque", "sombra"] },
 ];
+/** Every model in showroom order (class by class). */
+export const FLOOR: ShopModel[] = CLASSES.flatMap(c => c.models);
+export const classOfModel = (m: ShopModel) => CLASSES.find(c => c.models.includes(m))!;
 
-/** The optional parts the shop toggles, each with a display price, richest-looking first. */
+/** The optional parts the garage toggles, each with a display price, richest-looking first. */
 export const ACCESSORIES: { flag: keyof PartFlags; label: string; price: number }[] = [
   { flag: "rearSpoiler", label: "Rear spoiler", price: 1800 },
   { flag: "rearDiffuser", label: "Rear diffuser", price: 1500 },
@@ -35,22 +40,75 @@ export const ACCESSORIES: { flag: keyof PartFlags; label: string; price: number 
   { flag: "wipers", label: "Wipers", price: 120 },
 ];
 
-/** Rim styles (procedural-car builds them). */
+/** Rim styles (procedural-car builds every one for every car). */
 export const WHEELS: { id: WheelStyle; label: string; price: number }[] = [
   { id: "mesh", label: "Multi-spoke alloy", price: 3200 },
   { id: "turbine", label: "Turbine blades", price: 3800 },
   { id: "split", label: "Bronze twin-spoke", price: 3500 },
   { id: "star", label: "Deep-dish star", price: 2400 },
-  { id: "stock", label: "Steel hubcap", price: 0 },
+  { id: "stock", label: "Steel hubcap", price: 1200 },
 ];
+/** The rim each model leaves the factory on (what its builder fits when the look names none). Free in the quote. */
+export const FACTORY_WHEEL: Partial<Record<ShopModel, WheelStyle>> = {
+  jaguar: "mesh", imperial: "mesh", garra: "mesh", copa: "mesh", barca: "star", rua: "stock", ninho: "stock", perua: "stock",
+};
 
 /** Tail-lamp lens colours. */
 export const LAMPS: { id: number; label: string; price: number }[] = [
   { id: 0xff2410, label: "Red", price: 0 },
   { id: 0xff6a00, label: "Amber", price: 250 },
-  { id: 0xf4f6ff, label: "White", price: 350 },
+  { id: 0xf4f6ff, label: "Ice white", price: 350 },
   { id: 0xff1060, label: "Pink", price: 350 },
 ];
+
+/** The garage's own colour book, offered on every model after that model's factory colours. */
+export const PAINTS: { id: number; label: string }[] = [
+  { id: 0xf2f4f8, label: "Arpoador white" }, { id: 0x101318, label: "Midnight ink" }, { id: 0x8c1622, label: "Flamengo red" },
+  { id: 0xffb020, label: "Ipanema sun" }, { id: 0x1b3fbf, label: "Atlântico blue" }, { id: 0x0f5c3a, label: "Tijuca green" },
+  { id: 0xff2d78, label: "Lapa pink" }, { id: 0x39e6ff, label: "Neon lagoa" }, { id: 0x5b2a86, label: "Carnaval violet" },
+  { id: 0xc9b26b, label: "Champagne" }, { id: 0x6f757d, label: "Gunmetal" }, { id: 0xd8641c, label: "Copper sunset" },
+];
+/** Display price of a non-factory colour. */
+export const PAINT_PRICE = 1500;
+
+export const FINISHES: { id: PaintFinish; label: string; note: string; price: number }[] = [
+  { id: "metallic", label: "Metallic", note: "Factory flake", price: 0 },
+  { id: "gloss", label: "Solid gloss", note: "Deep wet clear", price: 800 },
+  { id: "satin", label: "Satin", note: "Soft broad sheen", price: 2200 },
+  { id: "pearl", label: "Pearl", note: "Shifts at the edges", price: 3400 },
+  { id: "liquid", label: "Liquid metal", note: "Near mirror", price: 5200 },
+];
+
+export const TINTS: { id: GlassTint; label: string; note: string; price: number }[] = [
+  { id: "factory", label: "Factory", note: "50%", price: 0 },
+  { id: "light", label: "Light", note: "70%", price: 300 },
+  { id: "smoke", label: "Smoke", note: "28%", price: 600 },
+  { id: "limo", label: "Limo", note: "5%", price: 900 },
+  { id: "blue", label: "Blue film", note: "38%", price: 750 },
+  { id: "gold", label: "Gold mirror", note: "14%", price: 1400 },
+];
+
+/** Engine stages. They scale the spawned car's simulation (city-fleet take()): torque for the pull, top speed with
+ *  a matching taller final drive so the new cap is reachable in top gear, and a slightly higher redline. */
+export const ENGINES: { id: string; label: string; note: string; price: number; torque: number; top: number; redline: number }[] = [
+  { id: "stock", label: "Factory", note: "As delivered", price: 0, torque: 1, top: 1, redline: 1 },
+  { id: "stage1", label: "Stage 1", note: "Remap + intake", price: 4500, torque: 1.12, top: 1.04, redline: 1.03 },
+  { id: "stage2", label: "Stage 2", note: "Turbo + exhaust", price: 11000, torque: 1.27, top: 1.08, redline: 1.06 },
+  { id: "stage3", label: "Stage 3", note: "Built motor", price: 24000, torque: 1.45, top: 1.13, redline: 1.1 },
+];
+export const engineOf = (id?: string) => ENGINES.find(e => e.id === id) ?? ENGINES[0];
+
+/** Apply an engine stage to a car spec in place (no-op for the factory stage). */
+export function tuneSpec(spec: CarSpec, engine?: string) {
+  const e = engineOf(engine);
+  if (e.id === "stock") return spec;
+  spec.torque *= e.torque;
+  spec.topSpeed *= e.top;
+  spec.redline *= e.redline;
+  // Top gear's speed at redline scales with redline / finalDrive: keep it in step with the new cap.
+  spec.finalDrive = (spec.finalDrive ?? 3.55) * e.redline / e.top;
+  return spec;
+}
 
 const ALL = ACCESSORIES.map(a => a.flag);
 /** Base price + the accessory flags each model is allowed to wear. */
@@ -63,8 +121,27 @@ export const MODEL_INFO: Record<ShopModel, { basePrice: number; parts: (keyof Pa
   ninho: { basePrice: 14000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin"] },
   barca: { basePrice: 22000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "lowerGrille", "mirrors", "roofPanel", "exhaust", "sharkFin"] },
   perua: { basePrice: 26000, parts: ["shutLines", "doorHandles", "wipers", "frontGrille", "mirrors", "roofPanel", "sharkFin"] },
-  // The Cavalaque is a bike: no car accessories (its own kit comes later). Paint + tail-lamp colour still apply.
+  // The bikes: no car accessories, rims or glass (their own kit comes later). Paint, finish, lamps and engine apply.
   cavalaque: { basePrice: 24000, parts: [] },
-  // The Sombra: a naked muscle cruiser, same story (paint + tail-lamp only).
   sombra: { basePrice: 27000, parts: [] },
 };
+
+/** The garage's option catalogue for one model: each slot lists its option ids, the factory choice first (the order
+ *  garage-loadout relies on). Accessory slots are "acc.<flag>" with "on"/"off". */
+export function slotsFor(model: ShopModel, spec: CarSpec, bike: boolean): Record<string, string[]> {
+  const factoryFirst = <T>(all: T[], first: T) => [first, ...all.filter(x => x !== first)];
+  const paints = [...new Set([...spec.colors, ...PAINTS.map(p => p.id)])];
+  const slots: Record<string, string[]> = {
+    paint: paints.map(c => c.toString(16)),
+    finish: FINISHES.map(f => f.id),
+    lamp: LAMPS.map(l => l.id.toString(16)),
+    engine: ENGINES.map(e => e.id),
+  };
+  if (!bike) {
+    slots.wheel = factoryFirst(WHEELS.map(w => w.id as string), FACTORY_WHEEL[model] ?? "star");
+    slots.tint = TINTS.map(t => t.id);
+  }
+  const on = designOf(model)?.parts ?? {};
+  for (const flag of MODEL_INFO[model].parts) slots["acc." + flag] = on[flag] ? ["on", "off"] : ["off", "on"];
+  return slots;
+}

@@ -4,6 +4,7 @@
 import * as THREE from "three/webgpu";
 import type { CarSpec } from "../../drive/cars";
 import type { CarKit } from "./carview";
+import type { GlassTint, PaintFinish } from "./car-finish";
 import { buildImperial } from "./cars/imperial";
 import { buildCopa } from "./cars/copa";
 import { buildRua } from "./cars/rua";
@@ -21,7 +22,13 @@ export { proceduralModels, bikeModels };
 export type WheelStyle = "star" | "stock" | "mesh" | "split" | "turbine";
 /** A per-car look layered over a model's base CarDesign: which optional parts are on, the rim style, the tail-lamp
  *  colour and the body paint. The race view and the shop preview both build from this; traffic ignores it for now. */
-export interface CarLook { parts?: Partial<PartFlags>; wheel?: WheelStyle; lamp?: number; paint?: number }
+export interface CarLook {
+  parts?: Partial<PartFlags>; wheel?: WheelStyle; lamp?: number; paint?: number;
+  /** Paint finish and window tint (car-finish.ts), applied by CarView and the garage preview alike. */
+  finish?: PaintFinish; tint?: GlassTint;
+  /** Engine stage id (car-shop-catalog ENGINES); the fleet scales the car's power from it when it spawns. */
+  engine?: string;
+}
 
 /** A dark resting colour for a lit lens: the emissive colour scaled down so the unlit lamp reads as deep, not black. */
 function dim(hex: number, f = 0.28) {
@@ -247,7 +254,7 @@ export function buildProceduralBike(spec: CarSpec, look?: CarLook): CarKit {
   return spec.model === "sombra" ? buildSombra(spec, look) : buildCavalaque(spec, look);
 }
 
-/** Models fitted with the 10-spoke mesh rim (a shop "stock" choice still wins). */
+/** Models fitted with the 10-spoke mesh rim at the factory (any rim the garage fits wins). */
 const MESH_WHEEL_MODELS = new Set(["copa", "jaguar", "garra"]);
 
 /** Build the painted shell, the glazing and one wheel for a code-modelled car (the Jaguar today). */
@@ -315,5 +322,5 @@ export function buildProceduralCar(spec: CarSpec, look?: CarLook): CarKit {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 12).rotateX(Math.PI / 2), chromeMat);
     pipe.position.set(m.x, m.y, m.z + 0.04); chassis.add(pipe);
   }
-  return { chassis, wheel: buildWheel(spec, MESH_WHEEL_MODELS.has(spec.model) && look?.wheel !== "stock" ? "mesh" : look?.wheel) };
+  return { chassis, wheel: buildWheel(spec, look?.wheel ?? (MESH_WHEEL_MODELS.has(spec.model) ? "mesh" : "star")) };
 }

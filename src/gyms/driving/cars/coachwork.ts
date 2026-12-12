@@ -238,6 +238,6 @@ export function buildCoach(spec: CarSpec, look: CarLook | undefined, def: CoachD
 
   const setBrake = (on: boolean) => { m.tail.emissiveIntensity = on ? 3.4 : 0.55; };
   g.userData.setBrake = setBrake;
-  const wheelStyle: WheelStyle = def.wheel === "mesh" ? (look?.wheel === "stock" ? "stock" : "mesh") : (look?.wheel ?? def.wheel);
+  const wheelStyle: WheelStyle = look?.wheel ?? def.wheel;
   return { chassis: g, wheel: buildWheel(spec, wheelStyle), setBrake };
 }

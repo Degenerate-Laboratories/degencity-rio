@@ -299,5 +299,5 @@ export function buildImperial(spec: CarSpec, look?: CarLook): ImperialKit {
     tail.emissiveIntensity = on ? 3.4 : 0.55;
   };
   g.userData.setBrake = setBrake;
-  return { chassis: g, wheel: buildWheel(spec, look?.wheel === "stock" ? "stock" : "mesh"), setBrake };
+  return { chassis: g, wheel: buildWheel(spec, look?.wheel ?? "mesh"), setBrake };
 }
