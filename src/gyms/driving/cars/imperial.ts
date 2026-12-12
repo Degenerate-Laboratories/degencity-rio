@@ -10,6 +10,7 @@
 // CarView already drives from the brake input, so braking lights the bar in the race view with no extra wiring.
 import * as THREE from "three/webgpu";
 import { fitAddOns } from "./addons";
+import { cabinInterior, crownPane, loft as coachLoft, range as coachRange, sidePane, windowOpenings } from "./coachwork";
 import type { CarSpec } from "../../../drive/cars";
 import type { CarKit } from "../carview";
 import { buildWheel, type CarLook } from "../procedural-car";
@@ -142,39 +143,6 @@ function cabinRing(z: number): P2[] {
   return [...half, ...left];
 }
 
-/** A grid of points -> two-sided surface patch (glass). */
-function patch(rows: number, cols: number, at: (u: number, v: number) => THREE.Vector3): THREE.BufferGeometry {
-  const pos: number[] = [], idx: number[] = [];
-  for (let r = 0; r <= rows; r++) for (let c = 0; c <= cols; c++) { const v = at(c / cols, r / rows); pos.push(v.x, v.y, v.z); }
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const a = r * (cols + 1) + c, b = a + 1, d = a + cols + 1, e = d + 1;
-    idx.push(a, b, d, b, e, d);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/** Side glass on the glasshouse flank between z0..z1, clear of the pillars; side is +1 (right) or -1. */
-function sideGlass(side: number, z0: number, z1: number): THREE.BufferGeometry {
-  return patch(4, 14, (u, v) => {
-    const z = z0 + (z1 - z0) * u, [hb, hr, ry] = sample(CABIN, z);
-    // Taper the glass ends so the frame follows the raked pillars.
-    const t0 = 0.09, t1 = 0.9, t = t0 + (t1 - t0) * v;
-    return new THREE.Vector3(side * (hb + (hr - hb) * t + 0.004), IMPERIAL.belt + (ry - 0.05 - IMPERIAL.belt) * t, z);
-  });
-}
-
-/** Windshield / hatch glass laid on the glasshouse crown between z0..z1. */
-function crownGlass(z0: number, z1: number, inset: number): THREE.BufferGeometry {
-  return patch(10, 8, (u, v) => {
-    const z = z0 + (z1 - z0) * v, [, hr, ry] = sample(CABIN, z);
-    return new THREE.Vector3((u * 2 - 1) * hr * inset, ry + 0.004, z);
-  });
-}
-
 /** A cylinder between two points. */
 function tube(a: THREE.Vector3, b: THREE.Vector3, r: number): THREE.BufferGeometry {
   const dir = b.clone().sub(a), len = dir.length();
@@ -221,13 +189,15 @@ export function buildImperial(spec: CarSpec, look?: CarLook): ImperialKit {
 
   // --- Shell and glasshouse
   add(bodyShell(), paint);
-  add(loft(range(-0.85, 2.02, 0.05), cabinRing), paint);
-  for (const s of [-1, 1]) {
-    add(sideGlass(s, -0.5, 0.6), glass);   // door window, ahead of the B pillar
-    add(sideGlass(s, 0.74, 1.5), glass);   // quarter window, behind it
-  }
-  add(crownGlass(-0.8, -0.14, 0.82), glass);   // raked windshield
-  add(crownGlass(1.66, 1.98, 0.8), glass);     // hatch window
+  // The glasshouse is open where the glass is (coachwork's helpers), glazed, lined inside and furnished.
+  const cabinAt = (z: number) => sample(CABIN, z);
+  const sides: [number, number][] = [[-0.5, 0.6], [0.74, 1.5]];            // door window, quarter window
+  const crowns: [number, number][] = [[-0.8, -0.14], [1.66, 1.98]];         // raked windshield, hatch window
+  const cabinGeo = coachLoft(coachRange(-0.85, 2.02, 0.05), cabinRing, { open: windowOpenings(sides, crowns) });
+  add(cabinGeo, paint);
+  for (const s of [-1, 1]) for (const [a, b] of sides) add(sidePane(cabinAt, IMPERIAL.belt, s, a, b), glass);
+  for (const [a, b] of crowns) add(crownPane(cabinAt, a, b, 0.9, 0.012), glass);
+  cabinInterior(g, cabinGeo, cabinAt, IMPERIAL.belt, -0.85, 2.02, crowns[0]);
 
   // Wheel-well liners: a dark disc on the pressed-in flank and a dark arch over the tyre.
   for (const s of [-1, 1]) for (const wz of [-IMPERIAL.axleZ, IMPERIAL.axleZ]) {
