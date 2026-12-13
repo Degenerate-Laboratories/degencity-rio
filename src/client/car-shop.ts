@@ -15,13 +15,14 @@ import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import { bikeModels, buildProceduralCar, type CarLook, type WheelStyle } from "../gyms/driving/procedural-car";
 import { reais } from "./money";
 import { loadCarKit } from "../gyms/driving/carview";
-import { ACCESSORIES, accessoryLabel, BRAKES, GLB_MODELS, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
+import { loadTraffic } from "../gyms/driving/assets";
+import { ACCESSORIES, accessoryLabel, BRAKES, GLB_MODELS, STREET_BIKE, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
   brakesOf, classOfModel, engineOf, slotsFor, tuneBrakes, tuneSpec, type ShopModel } from "./car-shop-catalog";
 import { garageStorage, openGarage, type Garage, type Loadout } from "./garage-loadout";
 import { localizeMarkup, setUiText } from "./ui-text";
 
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
-const carOf = (id: string) => cars.find(c => c.id === id)!;
+const carOf = (id: string) => id === "bike" ? STREET_BIKE : cars.find(c => c.id === id)!;
 const isBike = (m: ShopModel) => bikeModels.has(m);
 
 export interface CarShopHooks {
@@ -317,8 +318,42 @@ export function createCarShop(hooks: CarShopHooks) {
     s.wheel.position.set(spec.wheelTrack / 2, spec.wheelR, -spec.wheelbase / 2);
   }
 
+  /** A traffic model (Léo's commuter bike) on its stand: loaded once, turned nose to −Z and stood on its wheels at the
+   *  turntable's centre, its `coachwork` taking the paint as the traffic renderer does on the road. Same stale-load
+   *  guard as dressGlb; the cached geometry is never disposed. */
+  const trafficBodies = new Map<string, Promise<T.Object3D>>();
+  function dressTraffic(s: Stand, m: string, spec: CarSpec, look: CarLook) {
+    const token = s.token = (s.token ?? 0) + 1;
+    let load = trafficBodies.get(m);
+    if (!load) trafficBodies.set(m, load = loadTraffic(m).then(scene => {
+      const box = new T.Box3().setFromObject(scene), c = box.getCenter(new T.Vector3());
+      scene.position.set(-c.x, -box.min.y, -c.z);
+      const turned = new T.Group(); turned.rotation.y = Math.PI; turned.add(scene); // traffic faces +Z
+      return turned;
+    }));
+    void load.then(src => {
+      if (s.token !== token) return;
+      undress(s);
+      const body = src.clone(true);
+      body.userData.glb = "body";
+      body.traverse(o => {
+        const mesh = o as T.Mesh; if (!mesh.isMesh) return;
+        const all = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const next = all.map(x => {
+          const mat = x.clone() as T.MeshStandardMaterial;
+          if (x.name === "coachwork") { mat.color.setHex(look.paint ?? spec.colors[0]); mat.roughness = 0.3; mat.metalness = 0.5; }
+          return mat;
+        });
+        mesh.material = next.length === 1 ? next[0] : next;
+      });
+      s.car.add(body);
+    });
+    s.wheel.position.set(0.2, spec.wheelR, -spec.wheelbase / 2);
+  }
+
   function dress(i: number, l: Loadout) {
     const m = FLOOR[i], s = stands[i], spec = carOf(m), look = lookOf(m, l);
+    if (GLB_MODELS[m]?.traffic) { dressTraffic(s, m, spec, look); return; }
     if (GLB_MODELS[m]) { dressGlb(s, spec, look); return; }
     undress(s);
     const kit = buildProceduralCar(spec, look);
