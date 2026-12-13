@@ -1,4 +1,4 @@
-// The showroom garage (opened by the `carshop` QA code): a full-screen dealership floor with every procedural model on
+// The showroom garage (opened by the `carshop` QA code): a full-screen dealership floor with every shop model (procedural and GLB) on
 // its own plinth, in class order, and a frosted panel on the right. Three steps:
 //   home   — the whole floor from the mezzanine; the panel lists the classes.
 //   floor  — the camera walks the row of cars; ‹ › (or the arrow keys) step model to model, across classes.
@@ -14,7 +14,8 @@ import { restyleMaterial } from "../gyms/driving/car-finish";
 import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import { bikeModels, buildProceduralCar, type CarLook, type WheelStyle } from "../gyms/driving/procedural-car";
 import { reais } from "./money";
-import { ACCESSORIES, accessoryLabel, BRAKES, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
+import { loadCarKit } from "../gyms/driving/carview";
+import { ACCESSORIES, accessoryLabel, BRAKES, GLB_MODELS, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
   brakesOf, classOfModel, engineOf, slotsFor, tuneBrakes, tuneSpec, type ShopModel } from "./car-shop-catalog";
 import { garageStorage, openGarage, type Garage, type Loadout } from "./garage-loadout";
 import { localizeMarkup, setUiText } from "./ui-text";
@@ -41,7 +42,8 @@ function lookOf(m: ShopModel, l: Loadout): CarLook {
   const parts: Partial<PartFlags> = {};
   for (const a of ACCESSORIES) if (MODEL_INFO[m].parts.includes(a.flag)) parts[a.flag] = l["acc." + a.flag] === "on";
   return {
-    parts, paint: parseInt(l.paint, 16), lamp: parseInt(l.lamp, 16), finish: l.finish as CarLook["finish"],
+    // A slot the model does not offer (a GLB body has no lamp lens, the Trovão no paint) stays undefined, not NaN.
+    parts, paint: l.paint ? parseInt(l.paint, 16) : undefined, lamp: l.lamp ? parseInt(l.lamp, 16) : undefined, finish: l.finish as CarLook["finish"],
     wheel: l.wheel as WheelStyle | undefined, tint: l.tint as CarLook["tint"], engine: l.engine,
     brakes: l.brakes, caliper: l.caliper ? parseInt(l.caliper, 16) : undefined,
   };
@@ -50,9 +52,9 @@ function lookOf(m: ShopModel, l: Loadout): CarLook {
 function quote(m: ShopModel, l: Loadout, g: Garage) {
   const spec = carOf(m);
   let n = MODEL_INFO[m].basePrice;
-  if (!spec.colors.includes(parseInt(l.paint, 16))) n += PAINT_PRICE;
-  n += FINISHES.find(f => f.id === l.finish)!.price;
-  n += LAMPS.find(x => x.id === parseInt(l.lamp, 16))!.price;
+  if (l.paint && !spec.colors.includes(parseInt(l.paint, 16))) n += PAINT_PRICE;
+  n += FINISHES.find(f => f.id === l.finish)?.price ?? 0;
+  n += l.lamp ? LAMPS.find(x => x.id === parseInt(l.lamp, 16))?.price ?? 0 : 0;
   n += engineOf(l.engine).price;
   n += brakesOf(l.brakes).price;
   if (l.caliper) n += CALIPERS.find(c => c.id === parseInt(l.caliper, 16))!.price;
@@ -176,7 +178,7 @@ export function createCarShop(hooks: CarShopHooks) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1.6, 0.1, 200);
   const camPos = new T.Vector3(ROW_END / 2, 7, 26), camAim = new T.Vector3(ROW_END / 2, 1, 0);
   const wantPos = camPos.clone(), wantAim = camAim.clone();
-  interface Stand { root: T.Group; table: T.Group; car: T.Group; ring: T.MeshBasicMaterial; wheel: T.Object3D; glass: T.Object3D; rear: T.Object3D; totem: T.Object3D; yaw: number }
+  interface Stand { root: T.Group; table: T.Group; car: T.Group; ring: T.MeshBasicMaterial; wheel: T.Object3D; glass: T.Object3D; rear: T.Object3D; totem: T.Object3D; yaw: number; token?: number }
   const stands: Stand[] = [];
   const keyLight = new T.SpotLight(0xfff4e6, 900, 22, 0.5, 0.65, 2), fillLight = new T.SpotLight(0xe6f0ff, 380, 20, 0.6, 0.8, 2);
 
@@ -271,18 +273,54 @@ export function createCarShop(hooks: CarShopHooks) {
   }
 
   /** Dispose a stand's car and build it again from a loadout. Same restyle as CarView on the road. */
-  function dress(i: number, l: Loadout) {
-    const m = FLOOR[i], s = stands[i], spec = carOf(m), look = lookOf(m, l);
+  /** Take a stand's car off its turntable. A procedural car owns its meshes and materials; a GLB car's geometry and
+   *  wheel materials belong to the shared kit cache (the road car may use them too), so only its restyled clones go. */
+  function undress(s: Stand) {
     for (const node of s.car.children.slice()) {
       if (node === s.wheel || node === s.glass || node === s.rear) continue;
-      const seen = new Set<T.Material>();
-      node.traverse(o => {
+      const shared = node.userData.glb as "body" | "wheel" | undefined, seen = new Set<T.Material>();
+      if (shared !== "wheel") node.traverse(o => {
         const mesh = o as T.Mesh; if (!mesh.isMesh) return;
-        mesh.geometry?.dispose();
+        if (!shared) mesh.geometry?.dispose();
         for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (mat && !seen.has(mat)) { seen.add(mat); mat.dispose(); }
       });
       s.car.remove(node);
     }
+  }
+
+  /** A GLB car on its stand: the cached kit's body restyled (paint, finish, tint, as on the road), its own wheel on all
+   *  four corners from the spec's track and wheelbase, the left pair mirrored. The load is async: a newer dress of the
+   *  same stand wins, so quick clicks never stack two cars. */
+  function dressGlb(s: Stand, spec: CarSpec, look: CarLook) {
+    const token = s.token = (s.token ?? 0) + 1;
+    void loadCarKit(spec).then(kit => {
+      if (s.token !== token || !kit.chassis) return;
+      undress(s);
+      const body = kit.chassis.clone(true);
+      body.userData.glb = "body";
+      body.traverse(o => {
+        const mesh = o as T.Mesh; if (!mesh.isMesh) return;
+        const all = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const baked = all.length === 1 && !!(all[0] as T.MeshStandardMaterial).map;
+        const next = all.map(src => restyleMaterial(src, look.paint ?? spec.colors[0], look, baked));
+        mesh.material = next.length === 1 ? next[0] : next;
+      });
+      s.car.add(body);
+      if (kit.wheel) for (const side of [-1, 1]) for (const end of [-1, 1]) {
+        const w = kit.wheel.clone(true);
+        w.userData.glb = "wheel";
+        if (side < 0) w.scale.x *= -1;
+        w.position.set(side * spec.wheelTrack / 2, spec.wheelR, end * spec.wheelbase / 2);
+        s.car.add(w);
+      }
+    });
+    s.wheel.position.set(spec.wheelTrack / 2, spec.wheelR, -spec.wheelbase / 2);
+  }
+
+  function dress(i: number, l: Loadout) {
+    const m = FLOOR[i], s = stands[i], spec = carOf(m), look = lookOf(m, l);
+    if (GLB_MODELS[m]) { dressGlb(s, spec, look); return; }
+    undress(s);
     const kit = buildProceduralCar(spec, look);
     if (kit.chassis) {
       const originals = new Set<T.Material>();
@@ -506,20 +544,24 @@ export function createCarShop(hooks: CarShopHooks) {
       return;
     }
     const bike = isBike(m);
-    const tabs: [Tab, string][] = [["body", "Body"], ...(!bike ? [["wheels", "Wheels"]] as [Tab, string][] : []), ["brakes", "Brakes"],
-      ...(!bike ? [["glass", "Glass"]] as [Tab, string][] : []), ["engine", "Engine"], ...(MODEL_INFO[m].parts.length ? [["parts", "Parts"]] as [Tab, string][] : [])];
-    const paintId = parseInt(l.paint, 16), paints = slotsFor(m, spec, bike).paint.map(x => parseInt(x, 16));
+    // Only the tabs whose slots this model offers (a GLB body has no rims, lamps or parts; the Trovão no paint either).
+    const slots = slotsFor(m, spec, bike);
+    const tabs = ([["body", "Body", !!slots.paint || !!slots.lamp], ["wheels", "Wheels", !!slots.wheel], ["brakes", "Brakes", true],
+      ["glass", "Glass", !!slots.tint], ["engine", "Engine", true], ["parts", "Parts", MODEL_INFO[m].parts.length > 0]] as [Tab, string, boolean][])
+      .filter(t => t[2]).map(([id, label]) => [id, label] as [Tab, string]);
+    if (!tabs.some(([id]) => id === tab)) tab = tabs[0][0];
+    const paintId = l.paint ? parseInt(l.paint, 16) : NaN, paints = (slots.paint ?? []).map(x => parseInt(x, 16));
     const paintName = (c: number) => PAINTS.find(p => p.id === c)?.label ?? (spec.colors.includes(c) ? `${spec.name} factory ${spec.colors.indexOf(c) + 1}` : hex(c));
     let body = "";
-    if (tab === "body") body = `
+    if (tab === "body") body = (!slots.paint ? "" : `
       <div class="gs-grp"><label>Paint <span>${paintName(paintId)}${spec.colors.includes(paintId) ? "" : " · " + reais(PAINT_PRICE)}</span></label>
         <div class="gs-swatches">${paints.map(c => `<button data-act="paint" data-val="${c.toString(16)}" class="gs-sw${c === paintId ? " on" : ""}" style="--c:${hex(c)}" title="${paintName(c)}" aria-label="${paintName(c)}"></button>`).join("")}</div></div>
-      <div class="gs-grp"><label>Finish</label><div class="gs-chips">${FINISHES.map(f => chip("finish", f.id, f.label, f.id === l.finish, price(f.price), f.note)).join("")}</div></div>
+      <div class="gs-grp"><label>Finish</label><div class="gs-chips">${FINISHES.map(f => chip("finish", f.id, f.label, f.id === l.finish, price(f.price), f.note)).join("")}</div></div>`) + (!slots.lamp ? "" : `
       <div class="gs-grp"><label>Tail lamps <span>${LAMPS.find(x => x.id === parseInt(l.lamp, 16))!.label}</span></label><div class="gs-swatches">${LAMPS.map(x =>
-        `<button data-act="lamp" data-val="${x.id.toString(16)}" class="gs-sw lamp${x.id === parseInt(l.lamp, 16) ? " on" : ""}" style="--c:${hex(x.id)}" title="${x.label}${x.price ? " · " + reais(x.price) : ""}" aria-label="${x.label}"></button>`).join("")}</div></div>`;
+        `<button data-act="lamp" data-val="${x.id.toString(16)}" class="gs-sw lamp${x.id === parseInt(l.lamp, 16) ? " on" : ""}" style="--c:${hex(x.id)}" title="${x.label}${x.price ? " · " + reais(x.price) : ""}" aria-label="${x.label}"></button>`).join("")}</div></div>`);
     else if (tab === "wheels") body = `
       <div class="gs-grp"><label>Rims</label><div class="gs-chips">${WHEELS.map(w => chip("wheel", w.id, w.label, w.id === l.wheel,
-        slotsFor(m, spec, bike).wheel[0] === w.id ? "factory" : reais(w.price))).join("")}</div></div>`;
+        slots.wheel?.[0] === w.id ? "factory" : reais(w.price))).join("")}</div></div>`;
     else if (tab === "brakes") {
       const cal = l.caliper ? parseInt(l.caliper, 16) : undefined, calName = CALIPERS.find(c => c.id === cal)?.label ?? "";
       body = `
@@ -588,7 +630,7 @@ export function createCarShop(hooks: CarShopHooks) {
         let saved: Loadout;
         try { saved = g.save(); } catch { error = "Couldn't save this build — your changes are still here. Try again."; draw(); return; }
         const look = lookOf(m, saved);
-        if (hooks.spawn(m, look.paint!, look)) { open(false); return; }
+        if (hooks.spawn(m, look.paint ?? carOf(m).colors[0], look)) { open(false); return; }
         error = "Saved. The car can't be dropped here — step out onto the street and try again.";
         break;
       }

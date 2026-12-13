@@ -26,6 +26,9 @@ const wild={
   formula:{length:4.4,width:2.14,radius:.33,axles:2.884,track:1.737,height:.97,mass:260},
   vibora:{length:4.46,width:2.06,radius:.355,axles:2.607,track:1.553,height:1.22,mass:400},
   onca:{length:4.69,width:2.12,radius:.353,axles:2.711,track:1.706,height:1.36,mass:460},
+  // The hero car, spawnable from the showroom. There is no low-poly wild/trovao.glb, so far off (past the detailed views)
+  // it is drawn as the city sedan; driven or parked near it keeps its own GLB body (race-car.ts). Not in wildMix.
+  trovao:{length:4.8,width:2.03,radius:.368,axles:2.698,track:1.685,height:1.16,mass:420,model:"sedan"},
   // Modelled in code, not from a GLB (src/gyms/driving/car-geometry.ts). prepared() excludes it so the traffic
   // renderer builds it procedurally instead of reaching for a wild/jaguar.glb that does not exist.
   jaguar:{length:4.64,width:1.95,radius:.345,axles:2.76,track:1.64,height:1.295,mass:460},

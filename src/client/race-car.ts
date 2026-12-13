@@ -5,7 +5,7 @@ import { cars, heavy } from "../drive/cars";
 import { CityDrive } from "../drive/city";
 import { GymAudio } from "../gyms/driving/audio";
 import { CarView, loadCarKit, type CarKit } from "../gyms/driving/carview";
-import { buildProceduralCar, type CarLook } from "../gyms/driving/procedural-car";
+import { buildProceduralCar, proceduralModels, type CarLook } from "../gyms/driving/procedural-car";
 import type { Car } from "../drive/car";
 import type { RaceCar, WorldPose } from "../world/controller";
 import { mouthSide } from "../world/ground";
@@ -35,7 +35,9 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
   // The fleet lists them each frame through setDetailedCars; the starter car keeps its own always-present view.
   // Only bespoke bodies named in the car list qualify; street bodies (hatch/sedan/van) and bikes keep the traffic
   // renderer. Street bodies copy model from cars[0], so the roster id test excludes them.
-  const views = new Map<Car, { view: CarView; kit: CarKit }>();
+  // A GLB kit is the shared loadCarKit cache (`shared`): its geometry is never disposed here. `pending` holds GLB cars
+  // whose kit is still loading, so a car dropped before it arrives is not given a view.
+  const views = new Map<Car, { view: CarView; kit: CarKit; shared?: boolean }>(), pending = new Set<Car>();
   const live = () => views.get(drive.car)?.view ?? starterView;
   let lastLive: CarView = starterView, lastTick = performance.now();
   function setDetailedCars(entries: { car: Car; look?: CarLook }[]) {
@@ -43,15 +45,22 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
     for (const e of entries) if (e.car !== car) want.set(e.car, e.look ?? e.car.look);
     for (const [c, v] of views) if (!want.has(c)) {
       scene.remove(v.view.group);
-      v.kit.chassis?.traverse(o => (o as any).geometry?.dispose?.());
-      v.kit.wheel?.traverse(o => (o as any).geometry?.dispose?.());
+      if (!v.shared) {
+        v.kit.chassis?.traverse(o => (o as any).geometry?.dispose?.());
+        v.kit.wheel?.traverse(o => (o as any).geometry?.dispose?.());
+      }
       views.delete(c);
     }
-    for (const [c, look] of want) if (!views.has(c)) {
-      const kit = buildProceduralCar(c.spec, look);
+    for (const c of pending) if (!want.has(c)) pending.delete(c);
+    const show = (c: Car, look: CarLook | undefined, kit: CarKit, shared?: boolean) => {
       const view = new CarView(c, kit, look?.paint ?? c.spec.colors[0], true, 0x39e6ff, "nando");
       view.night = lastLive.night; view.snap();
-      views.set(c, { view, kit }); scene.add(view.group);
+      views.set(c, { view, kit, shared }); scene.add(view.group);
+    };
+    for (const [c, look] of want) if (!views.has(c) && !pending.has(c)) {
+      if (proceduralModels.has(c.spec.model)) { show(c, look, buildProceduralCar(c.spec, look)); continue; }
+      pending.add(c);
+      void loadCarKit(c.spec).then(kit => { if (pending.delete(c) && !views.has(c)) show(c, look, kit, true); });
     }
     // Pose every view, parked ones included. Runs from the fleet's per-frame update, so it also runs on foot.
     const now = performance.now(), dt = Math.min(0.1, (now - lastTick) / 1000); lastTick = now;
