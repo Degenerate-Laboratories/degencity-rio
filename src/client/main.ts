@@ -790,7 +790,11 @@ function frame(time: number) {
   if(player){
     const drive=!onFoot && cityCar;
     player.root.visible=!story?.quiet;
-    player.forced=!!(drive && fleet?.current.personal && openingRun?.opening==="crash");
+    // On two wheels the rider is in full view, so keep the player's rig loaded there, like the opening ride always did.
+    // Otherwise, after the opening (from Nando's restaurant stop on), the player competed for the nearest-24 detail
+    // slots with the crowd and, under any cinematic flag, was dropped with no stand-in, leaving Léo's bike riderless.
+    const twoWheels=!!drive&&(drive.city.car.spec.id==="bike"||bikeModels.has(drive.city.car.spec.id));
+    player.forced=!!(drive && (twoWheels || fleet?.current.personal && openingRun?.opening==="crash"));
     player.hideBody=onFoot && !down;
     player.pose=drive?"seat":"idle";
     if(drive){
