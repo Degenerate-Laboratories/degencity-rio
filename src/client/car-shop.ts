@@ -612,7 +612,9 @@ export function createCarShop(hooks: CarShopHooks) {
       case "model": setFocus(Number(val)); overview = false; break;
       case "prev": setFocus(focus - 1); overview = false; if (step === "garage") tab = "body"; break;
       case "next": setFocus(focus + 1); overview = false; if (step === "garage") tab = "body"; break;
-      case "go": setFocus(Number(val)); overview = false; tab = "body"; break;
+      // Picking a car on the carousel leaves the garage and shows that car whole on the floor (an unsaved draft of the
+      // previous car is dropped by setFocus, as Back would).
+      case "go": setFocus(Number(val)); overview = false; tab = "body"; step = "floor"; break;
       case "customize": step = "garage"; overview = false; tab = "body"; auto = true; zoom = 1; break;
       case "back":
         if (step === "garage") { if (g.dirty) dress(focus, g.cancel()); step = "floor"; }
