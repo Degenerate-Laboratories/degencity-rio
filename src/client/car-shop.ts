@@ -185,6 +185,8 @@ export function createCarShop(hooks: CarShopHooks) {
 
   /** The painted city behind the glazing. Kept out of the environment bake: its green hills tinted every paint. */
   let hallView: T.Object3D | undefined;
+  /** The front wall, behind the camera. A class of three framed whole can need the camera past it; then it is hidden. */
+  let frontWall: T.Object3D | undefined;
   function buildHall() {
     const { x0, x1, z0, z1, h } = HALL, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const white = new T.MeshStandardMaterial({ color: 0xf6f4ef, roughness: 0.75 });
@@ -208,7 +210,7 @@ export function createCarShop(hooks: CarShopHooks) {
     hallView = view;
     for (let x = x0; x <= x1; x += 4) box(0.12, h - 5.6, 0.16, steel, x, 6.6, z0 + 0.05); // mullions
     for (const x of [x0, x1]) box(0.3, h, d, clad, x, h / 2, cz);              // end walls
-    box(w, h, 0.3, white, cx, h / 2, z1);                                       // front wall (behind the camera)
+    frontWall = box(w, h, 0.3, white, cx, h / 2, z1);                           // front wall (behind the camera)
     // The mezzanine along the back: slab, gold-railed glass balustrade, and its columns.
     const mz = z0 + 4.2;
     box(w, 0.4, 4.2, white, cx, 4.6, z0 + 2.1);
@@ -495,6 +497,7 @@ export function createCarShop(hooks: CarShopHooks) {
     const k = 1 - Math.exp(-3.2 * real); // camera eases on wall time, so a slow frame rate never leaves it lagging
     camPos.lerp(wantPos, k); camAim.lerp(wantAim, k);
     camera.position.copy(camPos); camera.lookAt(camAim);
+    if (frontWall) frontWall.visible = camPos.z < HALL.z1 - 0.4;
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
