@@ -52,6 +52,8 @@ export class Car {
   steer = 0; wheelSpin = 0; drift = 0; brakeLight = 0; grounded = 0; trauma = 0; tipped = 0;
   private steerSmoothed = 0;
   private shiftT = 0;
+  /** One cruise upshift per climb: set when taken, cleared by any downshift (see driveline). */
+  private cruised = false;
   private readonly yawInertia: number;
 
   private readonly world: World;
@@ -98,7 +100,7 @@ export class Car {
     this.body.setRotation(yawQuat(pose.yaw), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    this.gear = 1; this.rpm = 900; this.steerSmoothed = 0; this.trauma = 0; this.tipped = 0; this.shiftT = 0;
+    this.gear = 1; this.rpm = 900; this.steerSmoothed = 0; this.trauma = 0; this.tipped = 0; this.shiftT = 0; this.cruised = false;
     if (full) { this.nos = 1; for (const w of this.wheels) w.flat = false; }
     for (const w of this.wheels) { w.compression = sag; w.skid = 0; }
     this.read();
@@ -136,7 +138,7 @@ export class Car {
   private driveline(dt: number) {
     const s = this.spec, I = this.input;
     if (this.frozen) {
-      this.gear = 1;
+      this.gear = 1; this.cruised = false;
       this.rpm = lerp(this.rpm, 900 + I.throttle * (s.redline * 0.8 - 900), 1 - Math.exp(-7 * dt));
       return 0;
     }
@@ -148,8 +150,16 @@ export class Car {
     if (I.throttle < 0.05 && this.speed < 2) this.rpm = lerp(this.rpm, 950, 1 - Math.exp(-6 * dt));
     this.shiftT -= dt;
     if (this.shiftT <= 0) {
+      // Cruise upshift: near the speed cap a car never reaches the 96.5 % redline upshift, so it would hold a low gear
+      // flat out at a scream (the street cars topped out in 4th at 82-96 % of the redline). There it takes the next
+      // gear once, when that keeps the engine above half the redline, so a car that topped out in 4th cruises in 5th
+      // at about four fifths of the revs. Once per climb, so it does not run on to an even taller gear; the 0.44
+      // downshift point stays below where it lands, so the two never hunt.
+      const next = this.gear < ratios.length ? this.rpm * ratios[this.gear] / ratios[this.gear - 1] : 0;
+      const cruising = I.throttle > 0.05 && this.speed > s.topSpeed * (this.nosActive ? 1.11 : 1) * 0.9 && next > s.redline * 0.5 && !this.cruised;
       if (this.rpm > s.redline * 0.965 && this.gear < ratios.length) { this.gear++; this.shiftT = 0.16; this.backfire = 1; }
-      else if (this.rpm < s.redline * 0.44 && this.gear > 1) { this.gear--; this.shiftT = 0.12; }
+      else if (cruising) { this.gear++; this.shiftT = 0.16; this.cruised = true; }
+      else if (this.rpm < s.redline * 0.44 && this.gear > 1) { this.gear--; this.shiftT = 0.12; this.cruised = false; }
     }
     let torque = this.torqueAt(this.rpm) * ratio * I.throttle * (this.shiftT > 0 ? 0 : 1) * 0.92;
     if (this.nosActive) torque *= 1.62;
