@@ -1,7 +1,7 @@
 import * as T from "three/webgpu";
 import {tuneBrakes,tuneSpec} from "./car-shop-catalog";
 import {Car} from "../drive/car";
-import {cars,heavy,type CarSpec} from "../drive/cars";
+import {cars,geared,heavy,type CarSpec} from "../drive/cars";
 import {dimensions,type TrafficPose} from "../world/traffic-fleet";
 import {bikeModels,proceduralModels} from "../gyms/driving/car-geometry";
 import type {CarLook} from "../gyms/driving/procedural-car";
@@ -17,11 +17,11 @@ const commuterDefault={topSpeed:40,torqueMul:0.5,redline:6000};
 // the 27 m/s cap, like a real road tractor, instead of the shared 6-speed.
 const truckGears=[3.35,2.92,2.54,2.21,1.93,1.68,1.46,1.27,1.11,0.96,0.84,0.73];
 const streetTune:Record<string,{topSpeed:number;torqueMul:number;redline:number}>={
-  hatch:   {topSpeed:36,torqueMul:0.42,redline:6200},   // econo · small, buzzy, slowest
-  sedan:   {topSpeed:42,torqueMul:0.5 ,redline:6000},   // street · ordinary commuter
+  hatch:   {topSpeed:36,torqueMul:0.42,redline:6500},   // econo · small, buzzy, slowest
+  sedan:   {topSpeed:44.4,torqueMul:0.5 ,redline:6000},   // street · ordinary commuter
   van:     {topSpeed:38,torqueMul:0.55,redline:5200},   // utility · torquey but slow
-  blindado:{topSpeed:33,torqueMul:0.6 ,redline:4800},   // armored pickup · heavy, slow
-  viatura: {topSpeed:52,torqueMul:0.65,redline:6800},   // police cruiser · quickest of the plain cars
+  blindado:{topSpeed:33,torqueMul:0.6 ,redline:5000},   // armored pickup · heavy, slow
+  viatura: {topSpeed:52,torqueMul:0.65,redline:6500},   // police cruiser · quickest of the plain cars
 };
 type City=Awaited<ReturnType<typeof createRaceCar>>;
 type Venue=ReturnType<typeof createRaceVenues>["parkedCars"][number];
@@ -51,20 +51,23 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const finalDrive=heavyRig?(redline*.92*2*Math.PI*d.radius)/(60*topSpeed*topRatio):undefined;
     const torque=finalDrive?scaled.torque*(3.55/finalDrive):tune?scaled.torque*tune.torqueMul:scaled.torque;
     const spec=raceSpec??{...scaled,id:skin.type,name:skin.type,length:d.length,width:d.width,
-      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive,torque,gears:bigRig?truckGears:undefined};
+      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive:finalDrive??scaled.finalDrive,torque,gears:bigRig?truckGears:undefined};
     if(isBike){
       // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds. A short final drive
       // (vs the 3.55 car default) spreads the ratios so it runs up through four gears to its top speed instead of
       // topping out in 2nd — its small wheel otherwise redlines 2nd right at the speed cap.
-      Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8,finalDrive:6.3});
+      Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8,finalDrive:6.3,redline:6500});
       // The Cavalaque is a code-modelled hyperbike, not a commuter: ~450 km/h flat out. That needs taller gearing than the
       // commuter's 6.3 (6th would otherwise redline near 320 km/h), big power, a slim frontal area to cut drag, and
       // much stronger brakes to haul it down. The generic city bike above stays a 126 km/h commuter on finalDrive 6.3.
       if(bikeModels.has(skin.type))Object.assign(spec,{torque:450,topSpeed:125,frontArea:0.6,finalDrive:4.3,brakeForce:mass*26});
       // The Sombra is a torquier muscle bike, not a hyperbike: more shove off the line, a lower ~300 km/h ceiling (shorter
       // gearing), a fatter frontal area for drag, and brakes that are strong but not hyper-grade.
-      if(skin.type==="sombra")Object.assign(spec,{torque:620,topSpeed:85,frontArea:0.75,finalDrive:5.2,brakeForce:mass*20});
+      if(skin.type==="sombra")Object.assign(spec,{torque:620,topSpeed:61.1,frontArea:0.75,finalDrive:5.2,brakeForce:mass*20});
     }
+    // Gear everything but the heavy rigs and the player's own car from its cap and redline (cars.ts `geared`), on the
+    // wheel it rolls on here: 6th cruises at 80 % of the redline at top speed instead of sitting on the limiter.
+    if(!heavyRig&&!raceSpec)Object.assign(spec,geared(spec,d.radius));
     // A garage engine stage scales this car's own copy of the spec (never the shared roster entry).
     if(look?.engine&&!raceSpec)tuneSpec(spec,look.engine);
     if(look?.brakes&&!raceSpec)tuneBrakes(spec,look.brakes);
