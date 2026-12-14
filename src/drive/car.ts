@@ -260,9 +260,11 @@ export class Car {
     let drive = this.driveline(dt);
     const vmax = s.topSpeed * (this.nosActive ? 1.11 : 1) * Math.max(0.3, 1 - 0.2 * flats);
     if (drive > 0) drive *= clamp((vmax - this.vLong) / 3, 0, 1);
-    // Launch wheelspin (the squeal and smoke it feeds into w.skid) belongs to 1st and 2nd. From 3rd up the drive force
-    // can still brush the grip limit, but a real car would have hooked up by then. Grip and traction are unaffected.
-    this.wheelSpin = this.gear > 2 ? 0 : clamp((Math.abs(drive) / Math.max(1, rearCap) - 0.9) / 0.6, 0, 1) * (I.throttle > 0.2 ? 1 : 0);
+    // Launch wheelspin (the squeal and smoke it feeds into w.skid) belongs to the low gears: 1st and 2nd, or 1st alone
+    // for a weak engine — a car capped under ~170 km/h (the hatches, sedans, vans, commuter bike and heavy rigs; a
+    // Stage 2 engine lifts the Barca past it). From there up a real car would have hooked up. Grip is unaffected.
+    const spinGears = s.topSpeed < 47 ? 1 : 2;
+    this.wheelSpin = this.gear > spinGears ? 0 : clamp((Math.abs(drive) / Math.max(1, rearCap) - 0.9) / 0.6, 0, 1) * (I.throttle > 0.2 ? 1 : 0);
     const betaNow = Math.atan2(this.vLat, Math.max(1, Math.abs(this.vLong)));
     const slideIntent = clamp(Math.max(Math.abs(betaNow) / 0.26, Math.abs(I.steer) / 0.6, hb), 0, 1);
     const ceiling = rearCap * lerp(0.98, 1.42, slideIntent);
