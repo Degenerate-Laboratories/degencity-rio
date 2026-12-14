@@ -3,8 +3,6 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-// @ts-expect-error a plain JS module shared with the edge worker
-import { devRooms } from "./scripts/dev-rooms.mjs";
 // @ts-expect-error the packager is also a standalone Node script
 import { prepareOpenGame } from "./tools/opengame-unpack.mjs";
 
@@ -82,7 +80,7 @@ export default defineConfig(({ mode, command }) => ({
   // Agent worktrees and their builds live under .claude/: their writes must not reload the open game tab.
   server: { watch: { ignored: ["**/.claude/**", "**/dist/**", "**/test-results/**", "**/artifacts/perf-logs/**"] } },
   build: { assetsInlineLimit: 0 },
-  plugins: [devRooms(), localPerformanceLog(), {
+  plugins: [localPerformanceLog(), {
     name: "rio-offline-world", apply: "build",
     async writeBundle(options) {
       const out = resolve(options.dir ?? "dist");

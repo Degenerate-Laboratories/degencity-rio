@@ -64,7 +64,7 @@ try {
   const maps=page.locator('#phone.up[data-page="maps"]');
   await maps.getByRole("button",{name:"Open full map",exact:true}).click();
   await page.locator('#map[open]').waitFor();
-  assert.deepEqual(await page.locator('#map-leads [data-path]').evaluateAll(nodes=>nodes.map(b=>b.dataset.path).sort()),['gang','paid','police']);
+  assert.deepEqual(await page.locator('#map-leads [data-path]').evaluateAll(nodes=>nodes.map(b=>b.dataset.path).sort()),['gang','money','police','rival']);
   const pins=page.locator('#places [data-lead]');
   assert.ok(await pins.count()>1);await pins.filter({hasText:'Ask the jeweller about the empty box'}).click();assert.ok(await page.evaluate(()=>__campaign.ctx.state.steps.trackedClue>0));
   await page.locator('#resume').click();

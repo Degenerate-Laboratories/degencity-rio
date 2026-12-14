@@ -226,7 +226,7 @@ export function portals(group:T.Group,list:{piece:Piece;start:boolean}[],materia
   const wall=new Faces(),bore=new Faces(),ceramic=new Faces(),CONCRETE=0x7d7a71,BAND=0x5f5c55,front=-APRON-.2;
   const quad=(dst:Faces,a:V,b:V,c:V,d:V,hex:number)=>{dst.tri(a,b,c,hex);dst.tri(a,c,d,hex);};
   for(const mouth of list){
-    const {piece:p,start}=mouth,rows=apron(mouth);
+    const rows=apron(mouth);
     const px=rows[0].x,pz=rows[0].z,nx=rows[0].nx,nz=rows[0].nz,ux=nz,uz=-nx;
     const floor=rows.at(-1)!.y,inner=rows[0].half,outer=inner+10;
     let high=Math.max(floor,rows[0].y)+BORE+3.2;

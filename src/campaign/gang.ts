@@ -20,8 +20,6 @@ import {casaFrame,casaGate,casaWalk,frameMark,gangActive,gangLead,nearCompound,p
 import type {CampaignContext,MissionAction,MissionRoute,Place} from "./types";
 
 export {gangLead};
-export const gangStepNames=["gang","gang:club","gang:drive","gang:boca","gang:vouch","gang:close",
-  "gang:bucket","gang:bucket","gang:bucket","gang:rat","gang:boat","gang:boat","gang:boat","gang:escape","gang:escape","gang:baile","gang:baile","gang:party","gang:batismo","gang:batismo","gang:hospital","gang:hospital","gang:convoy","gang:gate","gang:assault"];
 const n=(c:CampaignContext)=>c.state.steps.gang??0;
 /** How far up the stair line ahead of Léo Thaís and Bruna keep: far enough that a switchback does not fold them into his view. */
 const WALK_AHEAD=[5,7.5];

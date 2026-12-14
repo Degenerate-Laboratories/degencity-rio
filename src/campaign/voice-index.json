@@ -1,12 +1,4 @@
 {
- "Beto|Here. Tell Aunt Duda you found them under the crate?": [
-  "97a16a1df15d8380.ogg",
-  2.57
- ],
- "Collector|Twenty. Sealed. I played cavaquinho with her father. Every Sunday he tuned the thing a little sharp. Tell Duda I remember.": [
-  "a7e48b8b11309802.ogg",
-  8.01
- ],
  "Coronel Bastos|Column, this is Bastos. Guns free. Keep them off my tank until it opens that gate.": [
   "3f4a3a5f1fcdaf90.ogg",
   6.11
@@ -42,10 +34,6 @@
  "Coruja lookout|Alarme! Movement in the yard!": [
   "4ed261423d78c15d.ogg",
   2.25
- ],
- "Coruja lookout|Back down the road. The gate stays shut. Hands up if you're staying.": [
-  "bb5e49891476e02e.ogg",
-  3.91
  ],
  "Coruja lookout|Boys on the lane! Push him to the pool!": [
   "1ff185cc6e73ecf1.ogg",
@@ -110,30 +98,6 @@
  "Duda|Back door of the Farol. I have a box and an address for you.": [
   "ed18523827bc1155.ogg",
   3.41
- ],
- "Duda|Belfort Roxo. My old door man has a pay envelope. Tell him the short count was mine.": [
-  "edf93415ff76a437.ogg",
-  6.01
- ],
- "Duda|Joalheria Atlântica. Carry the small piece you kept. Leave the necklace out of it.": [
-  "860efec2ba433235.ogg",
-  5.81
- ],
- "Duda|Pull over. Nobody signs a receipt at forty an hour.": [
-  "f97366a57cc285df.ogg",
-  3.71
- ],
- "Duda|That siren's in your key, maestro. Lose the stars before you knock on Duvivier.": [
-  "045d5beb3078661b.ogg",
-  5.21
- ],
- "Duda|That's them! Sidearm in the drawer. Hold them off or grab your wheels. Bring the till home.": [
-  "2cf300c0e6d12519.ogg",
-  6.61
- ],
- "Duda|The armoured pickup stops on Atlântica at ten and at three. The payout is under police watch.": [
-  "88c550effdc643b8.ogg",
-  5.81
  ],
  "Ferraz|Bom dia. It’s Sunday, so you get me. Capitão Ferraz. Sit if you want, the chairs don’t bite.": [
   "5bae5c83d7e4d248.ogg",
@@ -343,10 +307,6 @@
   "36f1a57ec60fbf34.ogg",
   4.21
  ],
- "Léo|I need to get off the bike for this.": [
-  "0ac74b1cec27a9aa.ogg",
-  2.09
- ],
  "Léo|I need to get out and reach his door.": [
   "3b8dcd270ddc733d.ogg",
   2.25
@@ -382,10 +342,6 @@
  "Léo|I’m meeting the driver. The money stays with me until the gate.": [
   "2005e3eb467696e8.ogg",
   3.91
- ],
- "Léo|I’m taking my own way to Alto da Coruja.": [
-  "08a5a9fb06171ca8.ogg",
-  2.73
  ],
  "Léo|J.A. on the visor. Joalheria Atlântica on the box. He was carrying more than my charger, Nando.": [
   "94298bed5d3682b4.ogg",
@@ -447,10 +403,6 @@
   "4a5be4ee890ae2b4.ogg",
   4.11
  ],
- "Léo|One velvet box, a little lighter.": [
-  "fb686e3e671e0d62.ogg",
-  2.65
- ],
  "Léo|Pinho. Your parcel’s in the van. I did what you asked.": [
   "4e05ab44cbcdc94b.ogg",
   3.71
@@ -463,10 +415,6 @@
   "35cbec935e042362.ogg",
   1.93
  ],
- "Léo|She remembers the tuning too.": [
-  "39b0d84e9b4adea9.ogg",
-  1.85
- ],
  "Léo|She's been asking for those tubs back, you know.": [
   "d2211eca01def84b.ogg",
   2.97
@@ -475,16 +423,8 @@
   "a2c7d9ed780ebfd1.ogg",
   5.41
  ],
- "Léo|Ten. Beto! I can see the other two under your arm!": [
-  "757b7fc9e9d7d58d.ogg",
-  4.01
- ],
  "Léo|That was before the package. What is going on here?": [
   "1bf96112eaa56d3e.ogg",
-  3.31
- ],
- "Léo|That's my hand. All right. I'll make the calls.": [
-  "0b10a8a368b2eee8.ogg",
   3.31
  ],
  "Léo|That’s what I want you to ask him.": [
@@ -506,10 +446,6 @@
  "Léo|The safe opens from inside the office.": [
   "a35928d0fb5f75a8.ogg",
   2.81
- ],
- "Léo|The whole avenue heard that alarm.": [
-  "1a6b60d44b2a70e3.ogg",
-  2.49
  ],
  "Léo|The yard crew still holds the house. Get behind something.": [
   "24b5cc5c0c0f7cb3.ogg",
@@ -595,33 +531,13 @@
   "38a7f1b786a9a44d.ogg",
   4.11
  ],
- "Nando|Aurélio had to move. The vans have gone.": [
-  "46e3ae3abeb120c2.ogg",
-  3.11
- ],
  "Nando|Course he does. That's his helmet. I'm just borrowing it.": [
   "f6317dff75e32b17.ogg",
   3.61
  ],
- "Nando|Duda at Farol do Lido pays cash per run. We can do the sums together. Whichever door you pick, you still get to call me.": [
-  "87500a764cc448e2.ogg",
-  7.51
- ],
- "Nando|Duda pays on delivery. There's more work by the marina. Keep your own tally.": [
-  "1df9967c17e92d47.ogg",
-  5.11
- ],
- "Nando|Eat something, irmão. You can't find a hundred thousand reais on an empty stomach.": [
-  "fd26413ae0d29460.ogg",
-  4.81
- ],
  "Nando|Ferraz’s station or the ransom. Pick one in your phone.": [
   "963b233a97e5008d.ogg",
   3.81
- ],
- "Nando|Four jobs, vinte e cinco mil each. Twenty for the collector. The pickup comes at ten and three. See? Even their secrets keep office hours.": [
-  "b5030a0141397555.ogg",
-  9.41
  ],
  "Nando|Fuel gauge still lying to you?": [
   "00ce17f14453db8f.ogg",
@@ -699,10 +615,6 @@
   "80786fe607de8ddc.ogg",
   6.01
  ],
- "Nando|So. The police, the crew who hate Tomé, or we earn it ourselves. Your call.": [
-  "cbe2e49a1f455d43.ogg",
-  6.41
- ],
  "Nando|Tabajaras. The bar with the plastic chairs. He used to carry my avó's shopping up the hill.": [
   "80e75f6bf16d0a69.ogg",
   6.41
@@ -719,10 +631,6 @@
   "e640c4e2a97c1a73.ogg",
   4.31
  ],
- "Nando|The vans left Bete’s loading bay on Aires Saldanha at eight.": [
-  "ec3401b1d65a145e.ogg",
-  4.21
- ],
  "Nando|The whole bairro knows that radio. Last time it broke, people followed the score by listening to the neighbours shout.": [
   "0d3e724cddcc9210.ogg",
   7.01
@@ -730,14 +638,6 @@
  "Nando|Then forget Ferraz. I’ve still got Aurélio’s number.": [
   "5d4eeef6989b1540.ogg",
   3.41
- ],
- "Nando|Twenty-five minutes in the clinic. I'm keeping an eye on the time for you.": [
-  "63675537bd50a764.ogg",
-  4.11
- ],
- "Nando|Two stops a day. From ten until eleven, then three until four. Duda has paying runs while you wait.": [
-  "c1ea8061b69b7ac7.ogg",
-  7.61
  ],
  "Nando|You can still raise the ransom.": [
   "0271ff67d48d49f4.ogg",
@@ -831,10 +731,6 @@
   "6750f1cae28fe06c.ogg",
   0.97
  ],
- "Pinho|Three hours later and still a comedian. Out.": [
-  "9c0ac9b8389074cc.ogg",
-  2.57
- ],
  "Pinho|Walking out? We’ll find you before you find her.": [
   "547ef310fa45d196.ogg",
   2.89
@@ -853,14 +749,6 @@
  ],
  "Rider|Here. The bell does work. He just likes to make you wait.": [
   "643cddf1363c9329.ogg",
-  3.41
- ],
- "Rider|No fare. Boss covered it. Watch the sea till we turn uphill. Then it’s houses to the gate.": [
-  "b9d7d7eeb162937b.ogg",
-  4.71
- ],
- "Rider|Park that and get in. I’m paid for one fare.": [
-  "7880cbce56c9f816.ogg",
   3.41
  ],
  "Sabiá|Hear that whistle? Luz serves twice as fast at half time. Take it back on wheels or I’ll be soldering it again.": [
@@ -883,10 +771,6 @@
   "96a9a8727f7924c5.ogg",
   4.41
  ],
- "Seu Aurélio|Five of us. The east gate. You go for that dog first, ouviram?": [
-  "7340acf7bb2d14f3.ogg",
-  4.01
- ],
  "Seu Aurélio|He went to ask for a receipt. Luz has been setting one plate too many ever since.": [
   "4cb60be52e53b84f.ogg",
   4.81
@@ -907,10 +791,6 @@
   "a45516e4c19dcd64.ogg",
   4.51
  ],
- "Seu Aurélio|Park at the end, rapaz. From here we walk. That dog knows you by the sound of your shoes.": [
-  "3a3afde6a26b433e.ogg",
-  5.01
- ],
  "Seu Aurélio|Pull up a stool. The short one only wobbles when you owe me money.": [
   "6474207e13553213.ogg",
   3.71
@@ -918,10 +798,6 @@
  "Seu Aurélio|See the gap on that shelf? My brother kept his cup there. Tomé charged him rent on a kitchen we already owned.": [
   "2c84833314b446e5.ogg",
   6.61
- ],
- "Seu Aurélio|Six of us. The beco, on foot. I promised you'd be first through the gate.": [
-  "62e2799e798fc80c.ogg",
-  5.01
  ],
  "Seu Aurélio|That stash is your ransom money. Hand it over and I get a sixth seat. Are you sure?": [
   "2f9a03d30e48e364.ogg",
@@ -958,10 +834,6 @@
  "Seu Moacir|Número 7714. Ferraz paid in an owl envelope. The big fellow ordered the L pendant in September. I keep every slip.": [
   "5d35a5cf78238cd1.ogg",
   9.31
- ],
- "Seu Moacir|One piece. You walk with the cash, I keep the piece. Ask to sell again if we have a deal.": [
-  "a5a09d0ef23150a4.ogg",
-  4.81
  ],
  "Tank driver|Gate down. Tracks on tile.": [
   "a1a435e5837ad96e.ogg",

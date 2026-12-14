@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import {mkdirSync} from "node:fs";
 import {join} from "node:path";
 import {chromium} from "@playwright/test";
+import {applyInPlace} from "./qa-in-place.mjs";
 import gangTimeline from "../public/film/endings/gang-timeline.json" with {type:"json"};
 
 const args=process.argv.slice(2);
@@ -452,9 +453,9 @@ try{
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const code=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
     await code.fill("playtest");
-    await Promise.all([page.waitForEvent("domcontentloaded"),code.press("Enter")]);
-    await play();
-    await page.locator("#map-button").click();await page.locator("#game-tab").click();await page.locator("#load-game").click();
+    await applyInPlace(page,()=>code.press("Enter"));
+    await page.locator("#map-button").click();await page.locator("#saves-tab").click();await page.locator("#load-game").click();
+    await page.locator("details.test-starts summary").click();
     await page.getByRole("button",{name:"Neblina · inside the garage",exact:true}).click();
     await transferBeat(3);
     await page.context().setOffline(true);
@@ -547,13 +548,12 @@ try{
   await page.reload();await play();
   await page.waitForFunction(()=>{
     window.__campaign?.skipLine();
-    return !window.__campaign?.ctx.state.flags.copaBreakfast&&!!document.querySelector('#phone.up[data-page="maps"] [data-path="gang"]');
+    return window.__campaign?.ctx.state.flags.copaLeadChoice&&!!document.querySelector('.campaign-phone[open]');
   },undefined,{timeout:90000,polling:200});
   const pick=await page.evaluate(()=>window.__campaign.leadChoices().find(c=>c.label==="Find Neblina")?.note);
   assert.match(pick??"",/Pluma Dourada/);
-  await page.locator('#phone.up[data-page="maps"] [data-path="gang"]').click();
-  await page.keyboard.press("Escape");
-  await page.locator("#phone.up").waitFor({state:"hidden"});
+  await page.locator('.campaign-phone[open]').getByRole("button",{name:/Find Neblina/}).click();
+  await page.waitForFunction(()=>__campaign.ctx.state.track==="gang"&&!__campaign.busy);
   let s=await steps();assert.equal(s.track,"gang");assert.ok(s.flags.travelGang);
   console.log("lead picked ·",pick);
 
@@ -789,8 +789,8 @@ try{
   await page.keyboard.press("Slash");await page.keyboard.press("x");
   const qaCode=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
   await qaCode.fill("gamedev");
-  await Promise.all([page.waitForEvent("domcontentloaded"),qaCode.press("Enter")]);
-  await play();await overboard();await swimToBreakers();
+  await applyInPlace(page,()=>qaCode.press("Enter"));
+  await overboard();await swimToBreakers();
   await page.keyboard.press("c");
   await page.waitForFunction(()=>window.__controller.swim.underwater);
   await page.keyboard.press("Space");

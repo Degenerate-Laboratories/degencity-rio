@@ -5,7 +5,6 @@ import {region} from "../../world/regional";
 import {raceStarts} from "../../world/circuits";
 import type {ControllerState} from "../../world/controller";
 import type {Weather} from "../light";
-import {drawRegionMap} from "../map";
 import {racePrize} from "../street-races";
 import {reais} from "../money";
 import {people,answer,noteContact,afterCreditsCall,archivedThread,type Person} from "./contacts";

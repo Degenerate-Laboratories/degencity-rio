@@ -2,7 +2,7 @@
 // cameras are placed from it. Routes are waypoints: the road graph fills in the streets between, and a route ends
 // on the graph point nearest its last waypoint, so each kerb is beside one.
 // `node scripts/check-story-places.mjs` checks every place and route here against the city on the dev server.
-import { circuits, raceStarts } from "../../world/circuits";
+import { raceStarts } from "../../world/circuits";
 import { region } from "../../world/regional";
 import { createCityRace, raceGrid, type CityRace } from "../city-race";
 import type { ControllerState, Pose, SceneStage, Seat } from "../types";
@@ -37,7 +37,7 @@ const leme: Pose = { x: 1391.2, z: 5230.9, yaw: 1.488 };
 const lavradio = { x: -296.4, z: -283.5 };
 
 // The Volta da Lapa: its start venue, the Posto Onda forecourt beside the start line, and the two grid slots.
-const lap = circuits.find(c => c.id === "lapa")!, line = raceStarts.find(r => r.id === "lapa")!;
+const line = raceStarts.find(r => r.id === "lapa")!;
 /** A spot on the forecourt side of the start line: metres `across` from the centre of the road and `back` behind it. */
 const lotL = (across: number, back: number) => ({ x: line.x - line.fz * across - line.fx * back, z: line.z + line.fx * across - line.fz * back });
 // Faísca's gold Brasa parked on the forecourt, engine running, at the end of the row.
@@ -52,7 +52,7 @@ const gridPlayer = (): Pose => ({ x: grid().player.x, z: grid().player.z, yaw: g
 
 // Night holds from about 18:30 to 05:30. The sun is warmest at 17:30 and 06:30.
 // The sun sets at 18 and rises at 6 in src/client/light.ts; half an hour either side it is still full day.
-const NIGHT = 22, DUSK = 18, DAWN = 6;
+const NIGHT = 22, DAWN = 6;
 const crew: Record<string, Seat> = { "LÉO": "driver", NANDO: "front", BIA: "rearLeft", DANI: "rearRight" };
 const duo: Record<string, Seat> = { "LÉO": "driver", LIA: "front" };
 

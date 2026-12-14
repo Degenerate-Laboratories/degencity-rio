@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import dogUrl from "../client/assets/home/dog.glb?url";
 import { CastPerson } from "../client/cast-person";
-import { ridge, mark, makeRidgeSet, compoundGate,eastGate,terrace,kennel,annex,vault,gen,dinner } from "./coruja-set";
+import { ridge, mark, makeRidgeSet, compoundGate,eastGate,kennel,annex,vault,gen,dinner } from "./coruja-set";
 import { airDefender, makeGuard, clearGuards, isRivalAssault, rivalLeft, assaultTuning, type GuardPost } from "./coruja-crew";
 import {raidEntryClear,raidEye,raidMarker,raidOpening,raidPacing,revealRaidCast} from "./raid-combat";
 import { crewNav, type CrewNav } from "./crew-nav";

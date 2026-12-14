@@ -71,7 +71,7 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
       fabinho:figure(c,"local-flanelinha",fabinhoPath[0],toward(fabinhoPath[0],fabinhoPath[1]),406),
     };
     const cutting=()=>!table?.outcome;
-    seatOnChair(cast.neblina,bowedFor(cast.neblina,cutting));
+    seatOnChair(cast.neblina,bowedFor(cutting));
     seatOnChair(cast.thais);
     seatOnChair(cast.tiziu);
     for(const p of [cast.bruna,cast.biel,cast.fabinho])p.gesture="idle";

@@ -1,7 +1,5 @@
 import { receiveCombatMetrics } from "./combat-metrics.mjs";
 import { receiveCampaignMetrics } from "./campaign-metrics.mjs";
-import { roomName } from "./room-relay.mjs";
-export { Room } from "./room-relay.mjs";
 import { leaderboard } from "./leaderboard.mjs";
 export { Board } from "./leaderboard.mjs";
 
@@ -22,10 +20,6 @@ export default {
     if (url.pathname === "/api/gyms/combat/metrics") return receiveCombatMetrics(request, env, url.origin);
     if (url.pathname === "/api/campaign/metrics") return receiveCampaignMetrics(request, env, url.origin);
     if (url.pathname === "/api/leaderboard") return leaderboard(request, env);
-    if (url.pathname.startsWith("/api/room/")) {
-      const room = env.ROOMS.get(env.ROOMS.idFromName(roomName(url.pathname.slice("/api/room/".length))));
-      return room.fetch(request);
-    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
@@ -49,3 +43,8 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+// Preserve the existing Durable Object binding for rollback without running a relay.
+export class Room {
+  async fetch() { return new Response(null, { status: 410 }); }
+}

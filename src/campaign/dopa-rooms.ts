@@ -5,7 +5,7 @@ import { pbrSurface } from "../world/surfaces";
 
 import { bunkLinen, contactShadows, paintedFinish } from "./dopa-finishes";
 
-const steel = 0x5c696c, enamel = 0x516569, biscuit = 0xd3caba;
+const steel = 0x5c696c, biscuit = 0xd3caba;
 export const serviceWindow = {x:-2.1, y:1.84, z:1.23, width:3.45, height:1.48, depth:.055};
 export const cellGate = {closed:2.51, open:1.19, z:-.78, width:1.38};
 

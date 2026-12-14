@@ -37,7 +37,7 @@ for (const [legacy, destination] of [
 ]) {
   await check(legacy + "?source=old", 307, { destination: destination + "?source=old" });
 }
-for (const path of ["/missing-page", "/rio/missing-page", "/rio/play/assets/missing.js", "/DEVLOG.md"]) {
+for (const path of ["/api/room/rio", "/missing-page", "/rio/missing-page", "/rio/play/assets/missing.js", "/DEVLOG.md"]) {
   await check(path, 404);
 }
 for (const path of ["/", "/play/", "/rio/review/", "/cities/rio"]) {

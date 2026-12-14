@@ -2,7 +2,7 @@ import * as T from "three/webgpu";
 import type {HillsideDoor} from "./hillside-grade";
 import {doorDimensions} from "./hillside-buildings";
 import {createHillsideLanes} from "./hillside-lanes";
-import { District, hash, pedestrianRoads } from "./geography";
+import { District, pedestrianRoads } from "./geography";
 import { VenueKit } from "./venue-kit";
 import { inOpenPlaza } from "./street-detail-plaza";
 import { FacadePanels, shopSignAtlas, streetTexture } from "./street-detail-materials";

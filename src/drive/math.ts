@@ -23,7 +23,6 @@ export function rotate(q: Quat, v: V3): V3 {
 }
 export const yawQuat = (yaw: number): Quat => ({ x: 0, y: Math.sin(-yaw / 2), z: 0, w: Math.cos(-yaw / 2) });
 export const yawForward = (yaw: number): V3 => ({ x: Math.sin(yaw), y: 0, z: -Math.cos(yaw) });
-export const yawRight = (yaw: number): V3 => ({ x: Math.cos(yaw), y: 0, z: Math.sin(yaw) });
 export const yawOf = (forward: V3) => Math.atan2(forward.x, -forward.z);
 
 /** Deterministic generator, so a recorded input trace replays to the same result. */

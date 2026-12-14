@@ -270,21 +270,22 @@ async function run(){
   assert.ok(await page.evaluate(()=>window.__campaign.ctx.state.clues.includes("C8")));
   const choice=page.locator(".campaign-phone[open]").filter({has:page.getByRole("heading",{name:"Choose how to reach Tomé"})});
   await choice.waitFor();
-  assert.match(await choice.textContent(),/Duda’s jobs at the Farol cover what you still need/);
+  assert.match(await choice.textContent(),/Race prizes are marked on the map/);
   assert.deepEqual(await page.evaluate(()=>{
-    const {data}=JSON.parse(localStorage.getItem("rio-test-saves"))[0];
+    const {data}=JSON.parse(localStorage.getItem("rio-test-checkpoints"))[0];
     return [data.cash,data.campaign.track,data.campaign.steps.rival,data.campaign.flags.legitLedgerChosen];
   }),[5040,"rival",8,undefined],"Autosave follows the ledger scene and precedes the choice");
   await choice.getByRole("button",{name:"Pay Tomé the R$ 100,000",exact:true}).click();
-  await page.waitForFunction(()=>window.__campaign.ctx.state.track==="money"&&window.__campaign.objective()?.label.includes("Closing bell"));
+  await page.waitForFunction(()=>window.__campaign.ctx.state.track==="money");
   await clearDialogue();
+  assert.equal(await page.evaluate(()=>__campaign.objective()),undefined,"Independent earnings has no mandatory destination");
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),5040);
   assert.ok(await page.evaluate(()=>{
     const option=window.__campaign.phoneActions().find(a=>a.label==="Choose how to reach Tomé");
     if(!option)return false;
     option.pick();
     return true;
-  }),"The phone can reopen the choice after picking Duda’s work");
+  }),"The phone can reopen the choice while raising the ransom independently");
   await choice.getByRole("button",{name:"Take the vans and go in",exact:true}).click();
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.state.steps.rival),8);
   await code("gang2",5);await use();
@@ -294,7 +295,7 @@ async function run(){
   await clearDialogue();
   assert.ok(await page.evaluate(()=>{
     const m=window.__campaign;
-    m.leadChoices().find(item=>item.label==="Work for yourself").pick();
+    m.leadChoices().find(item=>item.track==="money").pick();
     m.ctx.earn(100000);
     return m.objective()?.label.includes("Call Tomé")&&!m.phoneActions().some(item=>item.label==="Choose how to reach Tomé");
   }),"An expired rescue still permits the ransom and keeps Aurélio’s raid closed");

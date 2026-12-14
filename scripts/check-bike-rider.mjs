@@ -1,5 +1,5 @@
 // node scripts/check-bike-rider.mjs http://127.0.0.1:4199 [screenshot-directory] [--gl]
-// Duda's counter and Léo's breakfast parking spot. No camera, pose or vehicle overrides.
+// Independent earnings and Léo's breakfast parking spot. No camera, pose or vehicle overrides.
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {join} from "node:path";
@@ -64,7 +64,7 @@ try{
   await page.addInitScript(low=>{
     localStorage.setItem("rio-quality",low?"low":"high");
     localStorage.setItem("rio-save",JSON.stringify({cash:151,campaign:{
-      opening:"routes",track:"money",flags:{nandoRang:true,posto6Block:true},clues:["C2"],steps:{},minutes:122,
+      opening:"routes",track:"money",flags:{nandoRang:true,posto6Block:true,"raceWon:atlantica":true},clues:["C2"],steps:{rideBeat:5},minutes:122,
       lastPlace:{name:"Farol do Lido",x:520.2,z:5526.9,yaw:1.17},
       bikePlace:{x:527.97,z:5523.58,yaw:-2},
     }}));
@@ -73,11 +73,8 @@ try{
   await page.locator('#view[data-ready="true"]').waitFor({timeout:120000});
   console.log("Renderer",await page.locator("#view").getAttribute("data-renderer"));
   await page.locator("#play").click();
-  await page.waitForFunction(()=>window.__campaign?.objective()?.label.includes("Closing bell"));
-  await press("f");
-  const menu=page.locator(".campaign-phone[open]");
-  if(await menu.count())await menu.getByRole("button",{name:/Closing bell/}).click();
-  await page.waitForFunction(()=>__campaign.objective()?.label.includes("Deliver the bells"));
+  await page.waitForFunction(()=>window.__campaign?.ctx.state.track==="money"&&window.__fleet?.bike);
+  assert.equal(await page.evaluate(()=>__campaign.objective()),undefined);
   await page.keyboard.down("w");
   await page.waitForFunction(()=>Math.hypot(__controller.state.x-__fleet.bike.x,__controller.state.z-__fleet.bike.z)<1.8);
   await page.keyboard.up("w");
@@ -89,10 +86,17 @@ try{
   assert.equal(await page.locator("#settings-people").inputValue(),"0");
   await press("Escape");await frames(8);await rider("no-crowd-budget");
 
-  // The hospital returns at the bike, with the delivery still active.
+  // Treatment leaves race progress intact and parks the bike outside the clinic.
   await page.evaluate(()=>__campaign.ctx.hurt(200));
   await page.waitForFunction(()=>__heat.health===0&&[...__castPeople].some(p=>p.kind==="player"&&p.ragdoll));
+  await page.locator("#clinic-note").waitFor();
+  await press("f");await page.locator("#clinic-note").waitFor({state:"detached"});
   await page.waitForFunction(()=>__heat.health===100&&__controller.state.mode==="foot");
+  // The hospital leaves Léo at the door and his bike across the pavement.
+  await page.keyboard.down("w");await page.keyboard.down("d");
+  try{
+    await page.waitForFunction(()=>Math.hypot(__controller.state.x-__fleet.bike.x,__controller.state.z-__fleet.bike.z)<1.8);
+  }finally{await page.keyboard.up("w");await page.keyboard.up("d");}
   await mount();await rider("after-hospital");
   const start=await page.evaluate(()=>({x:__controller.state.x,z:__controller.state.z}));
   await page.keyboard.down("w");
@@ -103,7 +107,7 @@ try{
   await frames(3);
   assert.equal(await page.evaluate(()=>[...__castPeople].some(p=>p.kind==="player"&&p.actor?.root.visible)),false);
   await mount();await rider("remounted");
-  assert.equal(await page.evaluate(()=>__campaign.ctx.state.steps.moneyJob),1);
+  assert.deepEqual(await page.evaluate(()=>[__campaign.ctx.state.track,__campaign.ctx.state.flags["raceWon:atlantica"]]),["money",true]);
   assert.deepEqual(errors,[]);
-  console.log("Farol do Lido rider passed · delivery, mount, pause, crowd budget, hospital, motion and remount");
+  console.log("Farol do Lido rider passed · race progress, mount, pause, crowd budget, hospital, motion and remount");
 }finally{await browser.close();}

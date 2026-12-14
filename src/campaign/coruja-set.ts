@@ -28,7 +28,6 @@ export const yardCover=[
   {x:-5.2,z:13.8,width:2.4,depth:.86,height:1.18},
   {x:10,z:15.3,width:2.4,depth:.86,height:1.18},
 ];
-export const owlFlag={x:ridge.x+31.1,y:deckY+parcelHeight(32,23)+14.6,z:ridge.z+25.1};
 
 export function makeRidgeSet() {
   const k=new VenueKit();

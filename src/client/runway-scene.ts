@@ -28,7 +28,7 @@ function pavement(r:Runway){
   }
   g.fillStyle="#ebe9de";
   for(let i=72;i<n-78;i+=30)g.fillRect(-.36,i,.72,16);
-  for(const [end,number] of [r.far,r.near].entries()){
+  for(const number of [r.far,r.near]){
     g.fillStyle="#e6e3d5";g.fillRect(-w/2+1,5,w-2,1.5);
     for(const sign of [-1,1]){
       g.fillRect(sign*(w/2-1)-.25,0,.5,n/2+.1);

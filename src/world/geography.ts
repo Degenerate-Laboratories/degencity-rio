@@ -6,7 +6,6 @@ import {HillsideGrade} from "./hillside-grade";
 import {beachElevation,isPromenadeFacility,seaFloor} from "./beach-ground";
 import {districtData as raw} from "./map-data";
 import clearance from "./data/district-clearance.json";
-import sourceURL from "./data/districts.json?url";
 
 export type DistrictId = "lapa" | "hillside" | "copa" | "marina" | "estate" | "airport";
 export type Point = [number, number];
@@ -19,7 +18,6 @@ interface Data {
   water: Point[][][]; greens: Point[][][]; sands: Point[][][]; skyline: number[];
   terrain: {size: number; values: number[]};
 }
-export const worldDataUrl = sourceURL;
 export const districtNames: Record<DistrictId, string> = {
   lapa: "Lapa", hillside: "Santa Marta", copa: "Copacabana",
   marina: "Marina da Glória", estate: "Santa Teresa", airport: "Santos Dumont",

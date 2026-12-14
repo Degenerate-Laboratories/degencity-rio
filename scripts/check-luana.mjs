@@ -25,13 +25,17 @@ const handset=page.locator("#phone.up");
 const maps=page.locator('#phone.up[data-page="maps"]');
 const pick=label=>phone.getByRole("button",{name:label,exact:typeof label==="string"}).click();
 const pickLead=async route=>{
+  if(await phone.getByRole("heading",{name:"Choose a lead"}).isVisible()){
+    const title=await page.evaluate(t=>__campaign.leadChoices().find(c=>c.track===t).label,route);
+    await phone.getByRole("button",{name:new RegExp("^"+title)}).click();
+    await page.waitForFunction(t=>__campaign.ctx.state.track===t,route);
+    return;
+  }
   if(!await maps.isVisible()){
     await page.keyboard.press("p");
     await handset.getByRole("button",{name:"Maps",exact:true}).click();
   }
-  const paid=route==="rival"||route==="money";
-  await maps.locator(`[data-path="${paid?"paid":route}"]`).click();
-  if(paid)await maps.locator(`[data-job="${route}"]`).click();
+  await maps.locator(`[data-path="${route}"]`).click();
   await page.waitForFunction(t=>__campaign.ctx.state.track===t,route);
   await page.keyboard.press("Escape");
   await handset.waitFor({state:"hidden"});
@@ -159,7 +163,7 @@ async function checkBeats(){
     if(file==="after-call")assert.equal(await page.locator(".campaign-call").isVisible(),false);
     await still(file);
   }
-  await page.waitForFunction(()=>{__campaign.skipLine(false);return !!document.querySelector('#phone.up[data-page="maps"]');});
+  await page.waitForFunction(()=>{__campaign.skipLine(false);return !!document.querySelector(".campaign-phone[open] button[aria-keyshortcuts]");});
   await checkPhotos();
 }
 // --photo goes straight to Maps and skips the earlier story and travel sequences.

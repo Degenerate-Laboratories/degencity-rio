@@ -1,5 +1,13 @@
 # Voice audit
 
+## 14 December 2026
+
+The campaign extractor finds 233 lines, with 227 matching takes. Six still play as captions. They cover Nando on race prizes, earning the money and the vans, Léo choosing to raise the money, and the Pilot and Pinho identifying the revised marker colours. Both languages have captions. Run `make check-voices` to list the gaps. It returns a failure while any cast recording is missing.
+
+Removed an unindexed file and 32 retired takes. The runtime looks up the exact speaker and caption. Some earlier takes remain as edit references. Check the ending review and original voice receipts before retiring those files.
+
+## Historical inventory
+
 Baseline at commit `cbd15e3` on 2026-12-03. Counts are distinct runtime lookup keys per voice bank. Ending cues count once per cut because each cut has its own audio mix. Two generated Duda captions count once per template. Farofa's call reaction is recorded dog foley (`src/campaign/call-foley.ts`). Wordless effects, UI notices and the dev-only Act I screenplay are outside the spoken-line total.
 
 | Playback surface | Lines | Recorded and indexed | Missing |

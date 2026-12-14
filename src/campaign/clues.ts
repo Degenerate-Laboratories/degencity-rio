@@ -1,7 +1,7 @@
 import {eastApproach} from "../world/coruja-site";
 import {compoundClueNote} from "./place-names";
 import {openingStop} from "./ride-stop";
-import { casa, casaProps } from "../client/casa";
+import { casa } from "../client/casa";
 import {photoNote,photoPlace} from "./pool-photo";
 import {photoAction} from "./compound";
 import { exhibit, exhibitStreet } from "./evidence-art";

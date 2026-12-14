@@ -247,11 +247,6 @@ export function bodyParts(d: CarDesign): { dark: PartBox[]; chrome: PartBox[]; p
   return { dark, chrome, plate, body };
 }
 
-/** Traffic dimensions (length, width, tyre radius, wheelbase, track, roof height, knock-loose mass) for a design. */
-export function trafficBody(d: CarDesign) {
-  return { length: d.length, width: d.width, radius: d.axles[0][1], axles: Math.abs(d.axles[1][0] - d.axles[0][0]), track: d.axles[0][3] * 2, height: d.cabin.roof + 0.03, mass: 460 };
-}
-
 /** Shape-preserving cubic through the station rows (ported from the skill's body-sections.mjs). */
 function stationCurve(rows: BodyRow[], column: number): (z: number) => number {
   const slopes = rows.slice(1).map((row, i) => (row[column] - rows[i][column]) / (row[0] - rows[i][0]));

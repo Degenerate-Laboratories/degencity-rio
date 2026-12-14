@@ -30,6 +30,16 @@ const site = 'https://degencity.ai'
 
 export const drops: Drop[] = [
   {
+    id: 'rebuilding-the-live-game', date: '2026-12-14', status: 'draft', order: 67, topic: 'Production',
+    title: 'Rebuilding the live game',
+    hook: 'Could a fresh checkout produce the exact game players had installed?',
+    stack: ['Vite', 'TypeScript', 'Playwright'],
+    how: ['We built the game in a clean directory and compared every file with the release. All 1,287 files and the offline worker matched. We then cleared out the old multiplayer relay and retired voice takes.'],
+    broke: ['The live game included local changes from several days of work. The new browser check compares the installed game with the release files, disconnects Chrome and checks that Léo can still move after a reload.'],
+    links: [{label: 'Play Rio', href: '/play/'}],
+    thread: [],
+  },
+  {
     id: 'the-hill-inside-tunel-velho', date: '2026-12-14', status: 'draft', order: 66, topic: 'World',
     title: 'The hill inside Túnel Velho',
     hook: 'All 9,210 clearance checks passed. Then we drove up to Túnel Velho in Chrome and saw a hillside across the road.',

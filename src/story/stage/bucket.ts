@@ -138,7 +138,7 @@ export function haircut(bruna: CastPerson, neblina: CastPerson, on: () => boolea
   return clippers;
 }
 /** Neblina's eyes on the table in front of him while the clippers go: his head is down for them. */
-export function bowedFor(neblina: CastPerson, on: () => boolean) {
+export function bowedFor(on: () => boolean) {
   const table = spot([2.4, .74, 1.4]), at = new T.Vector3(table.x, table.y, table.z);
   return { look: () => on() ? at : undefined, bow: () => on() ? .22 : 0 };
 }
@@ -214,7 +214,7 @@ function makeBucket(world: StoryWorld) {
   const bruna = put("passista-gold", M.bruna, -Math.PI / 2, true);
   const biel = put("gilvan-30", M.biel, toward(M.biel, M.neblina), true);
   const fabinho = put("local-flanelinha", M.fabinho, toward(M.fabinho, M.neblina));
-  seatOnChair(neblina, bowedFor(neblina, () => cutting));
+  seatOnChair(neblina, bowedFor(() => cutting));
   for (const p of [leo, thais, tiziu]) seatOnChair(p);
   for (const p of [bruna, biel, fabinho]) p.perform = performer(p);
   noWings(bruna);
@@ -359,4 +359,3 @@ export const bucketStage: Record<string, SceneStage> = {
     },
   },
 };
-export const bucketShots = { wide, onLeo: onPress, fallen };

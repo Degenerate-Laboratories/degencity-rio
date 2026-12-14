@@ -8,7 +8,7 @@
 // The car on the road is restyled by the same car-finish.ts restyle the preview uses, and its engine stage is applied
 // to the spawned car's simulation (city-fleet.ts). Prices are a quote only: nothing is taken from the wallet.
 import * as T from "three/webgpu";
-import { reflector, texture } from "three/tsl";
+import { reflector } from "three/tsl";
 import { cars, cityBikeTune, type CarSpec } from "../drive/cars";
 import { restyleMaterial } from "../gyms/driving/car-finish";
 import { designOf, type PartFlags } from "../gyms/driving/car-geometry";

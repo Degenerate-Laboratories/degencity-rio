@@ -7,8 +7,6 @@ import snapshot from "./assets/yacht-snapshot.jpg?url";
 
 export const photoShotSeconds=3.2;
 export const photoMount={x:-24.15,z:-26.337,top:suiteLevel+1.38};
-// The existing pickup shot uses this datum for its camera height.
-export {photoMount as photoTable};
 export const photoPlace={x:corujaSite.x+photoMount.x,z:corujaSite.z+photoMount.z+1.44,name:"Tomé’s bedroom"};
 export const photoNote="A framed photo from Tomé’s house. His arm is around Luana. The print is dated August, before the package ever reached Léo.";
 

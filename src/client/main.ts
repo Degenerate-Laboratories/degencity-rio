@@ -51,7 +51,7 @@ import {bootDone} from "../world/booted";
 import {drawQuestMap} from "./quest-map";
 import {installCheatsMenu} from "./cheats-menu";
 import {rewindEntries,resetQuestHistory} from "./quest-replay";
-import {installQAConsole,QA_SAVE,visitSave,qaActive,qaStart,travelAssist,replayEnabled,playtest,godMode,testStarts,startAt} from "./qa-console";
+import {installQAConsole,QA_SAVE,visitSave,qaActive,qaStart,travelAssist,playtest,godMode,testStarts,startAt} from "./qa-console";
 import {createCarShop} from "./car-shop";
 import {bikeModels} from "../gyms/driving/procedural-car";
 import {createNightGunfire} from "./night-gunfire";
@@ -582,9 +582,6 @@ function freeStreet(){
 function extras(){
   if(!freeStreet()||!sideQuests)return;
   return {...sideQuests.panel(),airfields:airfieldStops()};
-}
-function canFly(){
-  return freeStreet()&&!sideQuests?.active&&!deliveries?.current&&controller.state.mode==="foot"&&!controller.boat;
 }
 let weaponDrops:ReturnType<typeof createWeaponDrops>|undefined;
 let cashDrops:ReturnType<typeof createCashDrops>|undefined,mugging:ReturnType<typeof createMugging>|undefined,deliveries:ReturnType<typeof createDeliveries>|undefined;

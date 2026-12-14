@@ -1,6 +1,4 @@
 import { defineConfig } from "vite";
-// @ts-expect-error a plain JS module shared with the edge worker
-import { devRooms } from "./scripts/dev-rooms.mjs";
 
 const hiddenDocument = "\0review:private-document";
 
@@ -20,7 +18,7 @@ const slashPlugin = {
 export default defineConfig(({ mode }) => ({
   base: "./",
   publicDir: false,
-  plugins: [slashPlugin, devRooms(), ...(mode === "public" ? [{
+  plugins: [slashPlugin, ...(mode === "public" ? [{
     name: "public-review-documents",
     enforce: "pre",
     resolveId(source: string) {

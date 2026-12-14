@@ -145,7 +145,6 @@ export class Character {
   readonly destruction?: DestructibleBody;
   get castId() { return this.costume?.id; }
   readonly muzzle = new THREE.Object3D();
-  private readonly model: THREE.Object3D;
   private readonly costume?: ReturnType<typeof attachCostume>;
   private readonly mixer: THREE.AnimationMixer;
   private readonly base = new Map<string, THREE.AnimationAction>();
@@ -180,7 +179,7 @@ export class Character {
 
   constructor(private readonly kit: Kit, own = false, costume?: Awaited<ReturnType<typeof loadCostume>>,
     private readonly armory?: ReadonlyMap<WeaponId, THREE.Group>) {
-    const model = this.model = clone(kit.scene);
+    const model = clone(kit.scene);
     model.scale.setScalar(kit.scale);
     this.root.add(model);
     const find = (name: string) => model.getObjectByName(bone(name))!;

@@ -12,8 +12,9 @@ Run `make build-public`, then `make blog-preview` and open `http://127.0.0.1:418
 
 ```sh
 npm ci
-npm run check
+make check check-leaderboard
 npm run build:public
+node scripts/check-public-campaign.mjs --local
 wrangler dev --config wrangler.jsonc --ip 127.0.0.1
 ```
 
@@ -33,7 +34,9 @@ make deploy
 
 The Worker handles `degencity.ai/*`. Existing bookmarks under `/rio/` lead to their corresponding root paths and preserve query strings. Old game links at `/rio.html` and under `/cities/rio` lead to `/play/`. Cloudflare serves the published assets, including review exhibits, the devblog and milestone permalinks. Missing paths return HTTP 404 and unsupported methods on legacy paths return HTTP 405. [Cloudflare static asset routing](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
 
-After deployment, run `node scripts/check-hosting.mjs https://degencity.ai/` to check the direct apex response, public entries, legacy bookmarks and missing pages. In the browser, follow Play through the illustrated campaign loading screen, travel to another district, then reload offline after installation. Record the Worker version and public smoke-test results in the local devlog.
+After deployment, run `node scripts/check-hosting.mjs https://degencity.ai/` to check the direct apex response, public entries, legacy bookmarks and missing pages. Run `node scripts/check-public-campaign.mjs --base https://degencity.ai` from the same build directory. Chrome follows Play, selects Neblina, travels to the marina, checks the active worker revision and cached files against the local build, then reloads offline and checks keyboard control. The test uses an isolated profile and intercepts API writes. Record the Worker version and public smoke-test results in the local devlog.
+
+The single-player build has no public room route or local WebSocket relay. Keep the existing Room binding and migration history for rollback. The speedrun board still uses Board.
 
 ## OpenGame entry and load stages
 

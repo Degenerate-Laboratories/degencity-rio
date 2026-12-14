@@ -280,6 +280,12 @@ export async function createCastRenderer(scene:T.Scene){
           request(person,true,now);
           continue;
         }
+        // The chase camera needs the player's seated rig even with the crowd budget at zero.
+        if(person.kind==="player"&&person.motorcycleClip){
+          person.wantsRig=true;
+          request(person,false,now);
+          continue;
+        }
         const preferred=(person.forced||mission)&&d<=25**2;
         if(d>rangeSquared&&!preferred)continue;
         // Leave room for mission cast, then take the nearest people in each priority.

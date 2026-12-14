@@ -23,7 +23,7 @@ import { glazingTexture, facadeMaterial, facadeTexture, roadTexture, sidewalkTex
 
 type Vertex = [number,number,number];
 type Box = [number,number,number,number,number,number,number,number]; // centre, dimensions, yaw, tint
-const white=0xffffff, color=new THREE.Color();
+const color=new THREE.Color();
 
 class Batch {
   pos:number[]=[]; uv:number[]=[]; rgb:number[]=[];

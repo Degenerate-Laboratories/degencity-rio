@@ -27,7 +27,6 @@ const dancers: [string, Mark][] = [["bikini-copacabana", [-4.2, 0, -3.2]], ["bik
 const head = (m: Mark, seated = false): Mark => [m[0], seated ? 1.18 : 1.58, m[2]];
 const wide = glide([-4.6, 2.8, 4.5], [2, .9, 0], 50, .3, .1);
 const onNeblina = glide([1.45, 1.45, .55], head(marks.neblina, true), 30, .1, .12);
-const onLeo = glide([3, 1.4, 1], head(marks.leo), 32, -.12, .08);
 const onThais = glide([2.75, 1.45, 2.45], head(marks.thais), 34, .14, 0);
 // Bruna, Tiziu and Sorriso are filmed from Léo's side of the table, in front of them, with nobody in the line of sight.
 const onBruna = glide([2.2, 1.5, -.7], head(marks.brunaVouch), 32, .12, -.05);
@@ -53,7 +52,7 @@ function makeVouch(world: StoryWorld) {
   const thais = put("carol", marks.thais, 0, true);
   const leo = put("leo", marks.leo, toward(marks.leo, marks.neblina), true);
   const bruna = put("passista-gold", marks.bruna, Math.PI, true);
-  const tiziu = put("serginho", marks.tiziu, toward(marks.tiziu, marks.leo));
+  put("serginho", marks.tiziu, toward(marks.tiziu, marks.leo));
   const sorriso = put("faisca", marks.sorriso, toward(marks.sorriso, marks.leo));
   sorriso.root.visible = false;
   sorriso.preload = true;
@@ -112,4 +111,3 @@ export const vouchStage: Record<string, SceneStage> = {
     on: {},
   },
 };
-export const vouchShots = { wide, onLeo, rehearsal };

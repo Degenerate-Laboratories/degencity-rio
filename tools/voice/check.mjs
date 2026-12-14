@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { endingCutIds } from "../../src/campaign/ending-cuts.ts";
@@ -13,6 +13,13 @@ process.chdir(fileURLToPath(new URL("../../", import.meta.url)));
 const read = path => JSON.parse(readFileSync(path, "utf8"));
 const bank = "public/sound";
 const campaign = read("src/campaign/voice-index.json");
+const indexed = new Set(Object.values(campaign).map(([file]) => file));
+for (const file of readdirSync(`${bank}/campaign`)) {
+  if (file.endsWith(".ogg") && !indexed.has(file)) throw Error(`Unindexed campaign recording: ${file}`);
+}
+for (const file of indexed) {
+  if (!hasOgg(`${bank}/campaign`, file)) throw Error(`Missing campaign recording: ${file}`);
+}
 const story = read(`${bank}/story/manifest.json`);
 const street = read(`${bank}/lines/manifest.json`);
 const filmFolder = "public/film/endings";

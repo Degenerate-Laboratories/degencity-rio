@@ -15,7 +15,7 @@ import {mark} from "./coruja-set";
 import {dawn, deadline, freshCampaign, home} from "./save";
 import {aurelioBar, rivalArrival, rivalMusterMinutes, tunnel} from "./rival";
 import {rivalMap,seedRivalRecovery} from "./rival-climb";
-import {compoundGate, tableArrival, terrace, vault, kennel, annex} from "./coruja-set";
+import {compoundGate, tableArrival, terrace, kennel} from "./coruja-set";
 import {compoundGuardKeys} from "./compound";
 import {rivalTuning} from "./coruja-crew";
 import {fetchCorner} from "./fetch";
@@ -265,9 +265,9 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "money:last-run":route(lidoKerb,"money");cash=75040;break;
     case "buyback":case "legit:choice":route(compoundGate,"money");cash=100040;break;
     case "money:meeting":route(compoundGate,"money");cash=100040;campaign.flags.paymentMeeting=true;break;
-    case "money:departure":route(compoundGate,"money");campaign.flags.ransomPaid=true;campaign.steps.fetchPhase=1;break;
+    case "money:departure":route(compoundGate,"money");campaign.flags.ransomPaid=true;break;
     case "ending:fetch":
-      route(fetchCorner,"money");Object.assign(campaign.flags,{ransomPaid:true,gondolaChase:true,gondolaDone:true});campaign.steps.fetchPhase=2;break;
+      route(fetchCorner,"money");Object.assign(campaign.flags,{ransomPaid:true,gondolaChase:true,gondolaDone:true});break;
     case "ridge":route({...compoundGate,z:compoundGate.z+11});campaign.flags.corujasPinned=true;break;
     case "courier":route(openingKerb);campaign.minutes=deadline-10;break;
     case "ending:courier":route(openingKerb);campaign.minutes=deadline;break;

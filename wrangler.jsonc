@@ -21,7 +21,7 @@
   "assets": {
     "directory": "./dist-public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/index.html", "/play", "/play/", "/rio", "/rio/*", "/rio.html", "/cities", "/cities/*", "/api/gyms/combat/metrics", "/api/campaign/metrics", "/api/room/*", "/api/leaderboard"],
+    "run_worker_first": ["/", "/index.html", "/play", "/play/", "/rio", "/rio/*", "/rio.html", "/cities", "/cities/*", "/api/gyms/combat/metrics", "/api/campaign/metrics", "/api/leaderboard"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   }
