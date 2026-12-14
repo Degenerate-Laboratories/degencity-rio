@@ -30,17 +30,20 @@ const base = {
   corneringStiffness: 17, downforce: 1.35, driftDamp: 2.8, steerBalance: 0.83,
 };
 
-/** At its top speed in 6th (ratio 0.84 in car.ts) a car turns this share of its redline: a cruise, not a scream. 5th
- *  then lands near 97 %, so the redline upshift takes it into 6th just before the cap. */
+/** At its top speed in top gear a car turns this share of its redline: a cruise, not a scream. The gear below then
+ *  lands near 97 %, so the redline upshift takes it into top just before the cap. */
 export const CRUISE_REVS = 0.8;
+/** The shared box in car.ts without its 6th: hatches, vans and the Sombra top out in 5th. */
+export const FIVE_SPEED = [3.9, 2.28, 1.68, 1.29, 1.02] as const;
 /**
- * Gear a car from its top speed and redline (rather than one final drive for all): the final drive that puts 6th at
+ * Gear a car from its top speed and redline (rather than one final drive for all): the final drive that puts top gear at
  * CRUISE_REVS of the redline at top speed. Torque scales against the shared 3.55 (or the car's own final drive) so
  * the push at the wheels in every gear, and so the launch, stays what it was.
  */
 export function geared<S extends CarSpec>(spec: S, wheelR = spec.wheelR): S {
   const from = spec.finalDrive ?? 3.55;
-  const finalDrive = CRUISE_REVS * spec.redline * 2 * Math.PI * wheelR / (60 * 0.84 * spec.topSpeed);
+  const top = spec.gears ? spec.gears[spec.gears.length - 1] : 0.84;   // car.ts's shared 6th
+  const finalDrive = CRUISE_REVS * spec.redline * 2 * Math.PI * wheelR / (60 * top * spec.topSpeed);
   return { ...spec, finalDrive, torque: spec.torque * from / finalDrive };
 }
 
@@ -78,11 +81,11 @@ const roster: CarSpec[] = [
     colors: [0x2a66c4, 0x101318, 0xf2f4f8, 0xffb020, 0xd8121a, 0x3dff9e] },
   { ...base, id: "rua", name: "Rua", cls: "C · Compact", model: "rua",
     length: 4.15, width: 1.78, wheelR: 0.32, wheelTrack: 1.50, wheelbase: 2.468, mass: 1320, topSpeed: 37.5, torque: 820, brakeForce: 17500, weightFrontBias: 0.58,
-    gripFront: 1.22, gripRear: 1.3, steerLock: 0.58, driftAngle: 0.14, stability: 1.55, driftDamp: 2.7, redline: 6500, downforce: 1.0,
+    gripFront: 1.22, gripRear: 1.3, steerLock: 0.58, driftAngle: 0.14, stability: 1.55, driftDamp: 2.7, redline: 6500, gears: FIVE_SPEED, downforce: 1.0,
     colors: [0xd0d4d8, 0x1b2026, 0xb44532, 0x3a7d44, 0xf2c230, 0x355a7a] },
   { ...base, id: "ninho", name: "Ninho", cls: "C · Compact", model: "ninho",
     length: 3.69, width: 1.55, wheelR: 0.28, wheelTrack: 1.30, wheelbase: 2.36, mass: 860, topSpeed: 37.5, torque: 520, brakeForce: 14000, weightFrontBias: 0.6,
-    gripFront: 1.15, gripRear: 1.22, steerLock: 0.6, driftAngle: 0.15, stability: 1.45, driftDamp: 2.6, redline: 6500, downforce: 0.8,
+    gripFront: 1.15, gripRear: 1.22, steerLock: 0.6, driftAngle: 0.15, stability: 1.45, driftDamp: 2.6, redline: 6500, gears: FIVE_SPEED, downforce: 0.8,
     colors: [0xc0211e, 0xf0f0ec, 0x1b2026, 0x355a7a, 0xf2c230, 0x3a7d44] },
   { ...base, id: "garra", name: "Garra", cls: "A · Muscle", model: "garra",
     length: 4.78, width: 2.00, wheelR: 0.35, wheelTrack: 1.68, wheelbase: 2.843, mass: 1720, topSpeed: 75, torque: 1150, brakeForce: 21000, weightFrontBias: 0.53,
@@ -95,7 +98,7 @@ const roster: CarSpec[] = [
     colors: [0x1b2a3a, 0x101318, 0xf2f4f8, 0x7a1f1f, 0x355a7a, 0xc9b26b] },
   { ...base, id: "perua", name: "Perua", cls: "V · Van", model: "perua",
     length: 4.92, width: 1.93, wheelR: 0.34, wheelTrack: 1.64, wheelbase: 2.96, mass: 1850, topSpeed: 41.7, torque: 980, brakeForce: 18500, weightFrontBias: 0.56,
-    gripFront: 1.18, gripRear: 1.26, steerLock: 0.56, driftAngle: 0.145, stability: 1.5, driftDamp: 2.6, redline: 5200, downforce: 0.9,
+    gripFront: 1.18, gripRear: 1.26, steerLock: 0.56, driftAngle: 0.145, stability: 1.5, driftDamp: 2.6, redline: 5200, gears: FIVE_SPEED, downforce: 0.9,
     colors: [0xd0d4d8, 0x1b2026, 0x2f6f4e, 0x7a1f1f, 0x355a7a, 0xe0a33a] },
   // Code-modelled retro-JDM grand tourer (model → src/gyms/driving/cars/imperial.ts): a long-roofed fastback with a roof
   // basket and a full-width LED tail bar. Light, balanced and eager, tuned between the Copa and the Jaguar.
@@ -112,7 +115,7 @@ const roster: CarSpec[] = [
   // rather than a hyperbike — more torque, lower top speed, a stout wheelbase.
   { ...base, id: "sombra", name: "Sombra", cls: "M · Muscle bike", model: "sombra",
     length: 2.45, width: 0.6, wheelR: 0.4, wheelTrack: 0.0, wheelbase: 1.9, mass: 290, topSpeed: 80, torque: 560, brakeForce: 9500, weightFrontBias: 0.47,
-    gripFront: 1.25, gripRear: 1.35, steerLock: 0.6, driftAngle: 0.17, stability: 1.35, driftDamp: 2.4, redline: 6500, downforce: 0.5,
+    gripFront: 1.25, gripRear: 1.35, steerLock: 0.6, driftAngle: 0.17, stability: 1.35, driftDamp: 2.4, redline: 6500, gears: FIVE_SPEED, downforce: 0.5,
     colors: [0x4a3d33, 0x101318, 0x2b2f36, 0x6e5a3a, 0x5a1f1f, 0x8a8e96] },
 ];
 export const cars: CarSpec[] = roster.map(c => geared(c));

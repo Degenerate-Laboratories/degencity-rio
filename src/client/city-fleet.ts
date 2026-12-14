@@ -1,7 +1,7 @@
 import * as T from "three/webgpu";
 import {tuneBrakes,tuneSpec} from "./car-shop-catalog";
 import {Car} from "../drive/car";
-import {cars,geared,heavy,type CarSpec} from "../drive/cars";
+import {cars,FIVE_SPEED,geared,heavy,type CarSpec} from "../drive/cars";
 import {dimensions,type TrafficPose} from "../world/traffic-fleet";
 import {bikeModels,proceduralModels} from "../gyms/driving/car-geometry";
 import type {CarLook} from "../gyms/driving/procedural-car";
@@ -16,6 +16,8 @@ const commuterDefault={topSpeed:40,torqueMul:0.5,redline:6000};
 // A 12-speed gearbox for the big semis (cavalo, carreta): closely-spaced ratios so they climb through all twelve to
 // the 27 m/s cap, like a real road tractor, instead of the shared 6-speed.
 const truckGears=[3.35,2.92,2.54,2.21,1.93,1.68,1.46,1.27,1.11,0.96,0.84,0.73];
+/** City bodies that top out in 5th (the roster's hatches, vans and the Sombra carry FIVE_SPEED in cars.ts). */
+const fiveSpeed=new Set(["hatch","van","blindado"]);
 const streetTune:Record<string,{topSpeed:number;torqueMul:number;redline:number}>={
   hatch:   {topSpeed:36,torqueMul:0.42,redline:6500},   // econo · small, buzzy, slowest
   sedan:   {topSpeed:44.4,torqueMul:0.5 ,redline:6000},   // street · ordinary commuter
@@ -51,7 +53,7 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const finalDrive=heavyRig?(redline*.92*2*Math.PI*d.radius)/(60*topSpeed*topRatio):undefined;
     const torque=finalDrive?scaled.torque*(3.55/finalDrive):tune?scaled.torque*tune.torqueMul:scaled.torque;
     const spec=raceSpec??{...scaled,id:skin.type,name:skin.type,length:d.length,width:d.width,
-      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive:finalDrive??scaled.finalDrive,torque,gears:bigRig?truckGears:undefined};
+      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive:finalDrive??scaled.finalDrive,torque,gears:bigRig?truckGears:fiveSpeed.has(skin.type)?FIVE_SPEED:scaled.gears};
     if(isBike){
       // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds. A short final drive
       // (vs the 3.55 car default) spreads the ratios so it runs up through four gears to its top speed instead of
