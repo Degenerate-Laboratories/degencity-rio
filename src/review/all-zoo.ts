@@ -9,7 +9,10 @@ import { createWeaponArt } from "../gyms/combat/weapon-art";
 import { weaponChoices } from "../gyms/combat/weapons";
 import { createReviewRenderer } from "./renderer";
 
-const files = import.meta.glob<string>(["../**/*.glb", "../**/*.rioped"], { query: "?url", import: "default" });
+// Vite globs also find Git-ignored files. The driving references have no distribution licence.
+const files = import.meta.glob<string>([
+  "../**/*.glb", "../**/*.rioped", "!../gyms/driving/assets/ref/**",
+], { query: "?url", import: "default" });
 type Entry = { group: string; name: string; load: (signal: AbortSignal) => Promise<T.Object3D> };
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 

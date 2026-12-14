@@ -10,6 +10,17 @@ const maxAssetBytes = 25 * 1024 * 1024;
 const forbiddenSource = /\.(?:md|mdx|map|ts|tsx)$/i;
 const privateLogSignature = "This is the append-only record for the jam entry.";
 
+// Check source paths before Vite renames assets or inlines them into chunks.
+const excludeReferences = {
+  name: "exclude-local-driving-references",
+  enforce: "pre",
+  load(id) {
+    if (id.replaceAll("\\", "/").includes("/src/gyms/driving/assets/ref/")) {
+      this.error(`Local driving reference in public build: ${id}`);
+    }
+  },
+};
+
 async function validateAssets(directory, packageRoot) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
@@ -41,6 +52,7 @@ try {
   await build({
     root,
     configFile: join(root, "vite.review.config.ts"),
+    plugins: [excludeReferences],
     mode: "public",
     publicDir: false,
     build: { outDir: staging, emptyOutDir: true, sourcemap: false },
@@ -52,6 +64,7 @@ try {
   await build({
     root,
     configFile: join(root, "vite.config.ts"),
+    plugins: [excludeReferences],
     build: { outDir: join(staging, "play"), emptyOutDir: true, sourcemap: false },
   });
   for (const entry of ["index.html", "play/index.html", "devblog/index.html", "review/index.html", "gyms/combat/index.html", "gyms/combat/workshop/index.html", "gyms/driving/index.html"]) {

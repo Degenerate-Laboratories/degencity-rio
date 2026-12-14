@@ -31,13 +31,13 @@ const failures = [];
 // ---- Read the file the same way lanes.ts does.
 const file = readFileSync(join(ROOT, "src/world/data/lanes.bin"));
 const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
-const size = new DataView(buffer).getUint32(4, true), base = 8 + size;
+const size = new DataView(buffer).getUint32(4, true), dataOffset = 8 + size;
 const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, size)));
 const kinds = { f4: Float32Array, f8: Float64Array, u4: Uint32Array, i4: Int32Array, u2: Uint16Array, u1: Uint8Array, i1: Int8Array };
 const S = {};
 for (const [name, cols] of Object.entries(header.sections)) {
   S[name] = {};
-  for (const [col, [type, at, n]] of Object.entries(cols)) S[name][col] = new kinds[type](buffer, base + at, n);
+  for (const [col, [type, at, n]] of Object.entries(cols)) S[name][col] = new kinds[type](buffer, dataOffset + at, n);
 }
 const { links, lanes, connectors: C, intersections: I, approaches: A, signals: G } = S;
 const P = S.points.xz, nLanes = lanes.link.length, nConn = C.from.length;
