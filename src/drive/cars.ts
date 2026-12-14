@@ -33,7 +33,7 @@ const base = {
 /** At its top speed in top gear a car turns this share of its redline: a cruise, not a scream. The gear below then
  *  lands near 97 %, so the redline upshift takes it into top just before the cap. */
 export const CRUISE_REVS = 0.8;
-/** The shared box in car.ts without its 6th: hatches, vans and the Sombra top out in 5th. */
+/** The shared box in car.ts without its 6th: hatches, vans, the Garra and the Sombra top out in 5th. */
 export const FIVE_SPEED = [3.9, 2.28, 1.68, 1.29, 1.02] as const;
 /**
  * Gear a car from its top speed and redline (rather than one final drive for all): the final drive that puts top gear at
@@ -89,7 +89,7 @@ const roster: CarSpec[] = [
     colors: [0xc0211e, 0xf0f0ec, 0x1b2026, 0x355a7a, 0xf2c230, 0x3a7d44] },
   { ...base, id: "garra", name: "Garra", cls: "A · Muscle", model: "garra",
     length: 4.78, width: 2.00, wheelR: 0.35, wheelTrack: 1.68, wheelbase: 2.843, mass: 1720, topSpeed: 75, torque: 1150, brakeForce: 21000, weightFrontBias: 0.53,
-    gripFront: 1.3, gripRear: 1.46, steerLock: 0.54, driftAngle: 0.136, stability: 1.64, driftDamp: 2.8, redline: 6000, downforce: 1.3,
+    gripFront: 1.3, gripRear: 1.46, steerLock: 0.54, driftAngle: 0.136, stability: 1.64, driftDamp: 2.8, redline: 6000, gears: FIVE_SPEED, downforce: 1.3,
     colors: [0x8c1622, 0x101318, 0xffb020, 0xf2f4f8, 0x39e6ff, 0x2b2f36] },
   // Code-modelled three-box sedan and tall van (model → car-geometry.ts BARCA/PERUA), offered in the car shop.
   { ...base, id: "barca", name: "Barca", cls: "D · Sedan", model: "barca",

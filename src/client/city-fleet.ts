@@ -16,7 +16,7 @@ const commuterDefault={topSpeed:40,torqueMul:0.5,redline:6000};
 // A 12-speed gearbox for the big semis (cavalo, carreta): closely-spaced ratios so they climb through all twelve to
 // the 27 m/s cap, like a real road tractor, instead of the shared 6-speed.
 const truckGears=[3.35,2.92,2.54,2.21,1.93,1.68,1.46,1.27,1.11,0.96,0.84,0.73];
-/** City bodies that top out in 5th (the roster's hatches, vans and the Sombra carry FIVE_SPEED in cars.ts). */
+/** City bodies that top out in 5th (the roster's hatches, vans, the Garra and the Sombra carry FIVE_SPEED in cars.ts). */
 const fiveSpeed=new Set(["hatch","van","blindado"]);
 const streetTune:Record<string,{topSpeed:number;torqueMul:number;redline:number}>={
   hatch:   {topSpeed:36,torqueMul:0.42,redline:6500},   // econo · small, buzzy, slowest
