@@ -116,7 +116,7 @@ export class GymAudio {
   private master?: GainNode;
   private noise?: AudioBuffer;
   private engine?: {
-    osc: OscillatorNode[]; ratios: number[]; pulse: OscillatorNode; pulseGain: GainNode;
+    osc: OscillatorNode[]; ratios: number[]; oscGain: GainNode[]; weights: number[]; pulse: OscillatorNode; pulseGain: GainNode;
     filter: BiquadFilterNode; raspFilter: BiquadFilterNode; raspGain: GainNode; raspSrc: AudioBufferSourceNode;
     gain: GainNode; uneven: boolean; stop(): void;
   };
@@ -138,6 +138,13 @@ export class GymAudio {
   private prev = { gear: 1, throttle: 0, brake: 0, backfire: 0 };
   private revBeepT = 0;
   private lastNow = 0;
+  /** How hard the engine is still pulling (0 = holding speed, 1 = accelerating hard), eased; and what it is read from. */
+  private effort = 1;
+  private lastSpeed = 0;
+  private lastTick = 0;
+  /** The gear heard last frame, and until when the gear change's dip in the engine note lasts. */
+  private lastGear = 1;
+  private shiftDipUntil = 0;
   /** Last frame's `running`, to crank the starter when the driver actually gets in (0 → 1). */
   private prevRunning = 0;
   muted = false;
@@ -229,16 +236,16 @@ export class GymAudio {
     raspSrc.connect(raspFilter).connect(raspGain).connect(formant);
     raspSrc.start();
 
-    const osc: OscillatorNode[] = [], ratios: number[] = [];
+    const osc: OscillatorNode[] = [], ratios: number[] = [], oscGain: GainNode[] = [], weights: number[] = [];
     for (const [ratio, weight, type] of voice.harmonics) {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = type; g.gain.value = weight;
       o.connect(g).connect(driveGain);
       o.start();
-      osc.push(o); ratios.push(ratio);
+      osc.push(o); ratios.push(ratio); oscGain.push(g); weights.push(weight);
     }
     this.engine = {
-      osc, ratios, pulse, pulseGain, filter, raspFilter, raspGain, raspSrc, gain, uneven,
+      osc, ratios, oscGain, weights, pulse, pulseGain, filter, raspFilter, raspGain, raspSrc, gain, uneven,
       stop() {
         osc.forEach(o => o.stop());
         pulse.stop();
@@ -247,6 +254,7 @@ export class GymAudio {
       },
     };
     this.prev = { gear: car.gear ?? 1, throttle: 0, brake: 0, backfire: 0 };
+    this.lastGear = car.gear ?? 1; this.lastSpeed = car.speed; this.effort = 1; this.shiftDipUntil = 0;
   }
 
   update(car: Car) {
@@ -256,22 +264,39 @@ export class GymAudio {
     const voice = this.voice;
     this.level += ((this.duck ? 0.2 : 0.8) - this.level) * 0.1;   // eased over about a third of a second
     this.master!.gain.value = this.muted ? 0 : this.level;
-    const now = ctx.currentTime, load = car.input.throttle, revs = Math.max(0, Math.min(1.2, car.rpm / Math.max(1, car.spec.redline)));
+    const now = ctx.currentTime, throttle = car.input.throttle, revs = Math.max(0, Math.min(1.2, car.rpm / Math.max(1, car.spec.redline)));
     const e = this.engine, j = this.jitter;
-    e.gain.gain.setTargetAtTime((0.15 + load * 0.28 + (car.nosActive ? 0.1 : 0)) * this.running, now, 0.05);
+    // Effort: flat out but no longer gaining speed (at the speed cap, or where drag has won) the engine is holding, not
+    // pulling. Above 60 % of the redline the note then eases back, so a top-speed run is a cruise and not a held scream.
+    // Low revs are left alone: a launch with the wheels spinning gains little speed and must still roar.
+    const tick = Math.min(0.1, Math.max(0, now - this.lastTick)); this.lastTick = now;
+    const gaining = tick > 0 ? (car.speed - this.lastSpeed) / tick : 0; this.lastSpeed = car.speed;
+    this.effort += (Math.max(0, Math.min(1, gaining / 2.5)) - this.effort) * (1 - Math.exp(-3 * tick));
+    const high = Math.max(0, Math.min(1, (revs - 0.6) / 0.25));
+    const load = throttle * (1 - 0.45 * (1 - this.effort) * high);
+    // A gear change cuts the drive for a moment (car.ts holds the torque at zero while it shifts): the note dips with it.
+    const gear = (car as { gear?: number }).gear;
+    if (gear !== undefined && gear !== this.lastGear) { this.shiftDipUntil = now + 0.14; this.lastGear = gear; }
+    const shiftDip = now < this.shiftDipUntil ? 0.55 : 1;
+    e.gain.gain.setTargetAtTime((0.15 + load * 0.28 + (car.nosActive ? 0.1 : 0)) * shiftDip * this.running, now, shiftDip < 1 ? 0.02 : 0.05);
     const fundamental = Math.max(18, (car.rpm / 60) * voice.cyl);
     e.osc.forEach((o, i) => o.frequency.setTargetAtTime(fundamental * e.ratios[i], now, 0.035));
+    // The upper harmonics thin out toward the redline: a sawtooth at 5x or 6x the firing rate is where the shriek is.
+    // From half the redline up they fade by as much as three quarters; the fundamental and the sub stay, so it growls.
+    const top = Math.max(0, Math.min(1, (revs - 0.5) / 0.4));
+    e.oscGain.forEach((g, i) => g.gain.setTargetAtTime(e.weights[i] * (1 - 0.75 * top * Math.max(0, Math.min(1, (e.ratios[i] - 1) / 1.5))), now, 0.06));
     // Uneven firing runs the impulse-train pulse at the engine cycle rate (one 720° cycle = 2 revolutions).
     e.pulse.frequency.setTargetAtTime(e.uneven ? Math.max(5, car.rpm / 120) : Math.max(9, fundamental * 0.5), now, 0.04);
     e.pulseGain.gain.setTargetAtTime(voice.chug * j.chug * (0.65 + load * 0.5), now, 0.05);
-    const cut = (voice.cut[0] + (voice.cut[1] - voice.cut[0]) * Math.min(1, revs * 0.65 + load * 0.38)) * j.cut;
+    // The tone darkens again near the redline (up to a third off the opening), so a hard pull in 5th is body, not hiss.
+    const cut = (voice.cut[0] + (voice.cut[1] - voice.cut[0]) * Math.min(1, revs * 0.65 + load * 0.38) * (1 - 0.33 * top)) * j.cut;
     e.filter.frequency.setTargetAtTime(cut, now, 0.045);
     e.raspFilter.frequency.setTargetAtTime(voice.rasp[0] + (voice.rasp[1] - voice.rasp[0]) * revs, now, 0.05);
     e.raspGain.gain.setTargetAtTime(voice.rasp[2] * (0.18 + load * 0.82) * (0.4 + revs * 0.6) * this.running, now, 0.045);
 
     this.turbo!.osc.frequency.setTargetAtTime(1600 + revs * 4600, now, 0.12);
     const turboThreshold = voice.turbo >= 0.045 ? 0.22 : 0.38;   // heavily-boosted voices (diesel, onça) spool early
-    this.turbo!.gain.gain.setTargetAtTime(voice.turbo * load * Math.max(0, revs - turboThreshold) * this.running, now, load ? 0.22 : 0.04);
+    this.turbo!.gain.gain.setTargetAtTime(voice.turbo * throttle * Math.max(0, revs - turboThreshold) * this.running, now, throttle ? 0.22 : 0.04);
     this.wind!.gain.gain.setTargetAtTime(Math.min(0.35, (car.speed / 90) ** 2 * 0.4) * this.running, now, 0.1);
     this.wind!.filter.frequency.setTargetAtTime(300 + car.speed * 14, now, 0.1);
     const skid = Math.max(...car.wheels.map(w => w.contact ? w.skid : 0)), flat = car.flats && car.speed > 3 ? 0.18 : 0;
@@ -294,13 +319,13 @@ export class GymAudio {
         // backfire pop — car.backfire spikes on an upshift; crackle only for the aggressive petrol voices.
         if (car.backfire > 0.6 && prev.backfire <= 0.6 && (voice === VOICES.muscle || voice === VOICES.oncaturbo || voice === VOICES.exotic || voice === VOICES.hyper || voice === VOICES.sport)) this.backfire();
         // turbo blow-off when lifting off boost.
-        if (voice.turbo > 0 && prev.throttle > 0.55 && load < 0.15 && revs > 0.4) this.blowOff(0.8);
+        if (voice.turbo > 0 && prev.throttle > 0.55 && throttle < 0.15 && revs > 0.4) this.blowOff(0.8);
       }
       // P6: reverse beep for heavy diesel (bus/truck) rolling backward.
       if (voice === VOICES.diesel && car.vLong < -0.6) { this.revBeepT -= dt; if (this.revBeepT <= 0) { this.beep(1150, 0.16, 0.1); this.revBeepT = 0.65; } } else this.revBeepT = 0;
       // P2: air-brake chuff on releasing a hard brake at low speed (heavy only).
       if (voice === VOICES.diesel && prev.brake > 0.5 && brake < 0.2 && car.speed < 5) this.airBrake();
-      this.prev = { gear: car.gear, throttle: load, brake, backfire: car.backfire };
+      this.prev = { gear: car.gear, throttle, brake, backfire: car.backfire };
     }
     // P2: light disc squeal (all cars) — only as the pads bite coming down from speed.
     const squeal = Math.max(0, brake - 0.2) * Math.max(0, Math.min(1, (22 - car.speed) / 18)) * (car.speed > 2 ? 1 : 0);
