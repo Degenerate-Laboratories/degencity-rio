@@ -1,4 +1,5 @@
 // make check-betrayal PORT=4510 [ARGS=offline] against dev or the installed static build.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {copyFileSync,mkdirSync,writeFileSync} from "node:fs";
 import {chromium} from "@playwright/test";
@@ -99,7 +100,7 @@ try{
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:240000});
       await page.context().setOffline(true);await page.reload();await play();
     }
-    await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);await play();
+    await applyInPlace(page,()=>code("playtest"));
     await code("cop5");await page.waitForFunction(()=>window.__campaign?.objective()?.label.includes("helicopter"));
     const takes=new Set(),cameras=new Set(),bedroom=[],deadline=Date.now()+480000;
     let reachedYacht=false,lastStage,column,sceneSince=0,previousScene;

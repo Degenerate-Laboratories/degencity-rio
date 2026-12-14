@@ -1,14 +1,15 @@
 import {mark} from "./coruja-set";
+import {dopaSite,dopaPoint} from "../world/dopa-site";
 import {raidMusterStreet} from "./place-names";
 import type { CampaignState, Place } from "./types";
 
 export const enum Step { Report, Search, Cell, Deal, Truck, ListenOne, ListenTwo, Phone, Choice, ReportBack, Muster, Convoy, Assault, Flight, Party, Betrayal }
 
-export const policeStation: Place = { name: "DOPA · Posto 6", x: -739, z: 6412 };
-export const stationDesk: Place = { name: "Ferraz’s desk", x: -741, z: 6414.2 };
-export const interview: Place = { name: "DOPA · sala de depoimento", x: policeStation.x - 2.25, z: policeStation.z - 2.75 };
-export const cell: Place = { name: "Holding cell", x: -736.2, z: 6410 };
-export const stationExit: Place = { name: "DOPA · entrance", x: -739, z: 6418.4 };
+export const policeStation: Place = { name: "DOPA · Posto 6", ...dopaPoint(0,0) };
+export const stationDesk: Place = { name: "Ferraz’s desk", ...dopaPoint(-2,2.2), arrivalHeading:-dopaSite.yaw };
+export const interview: Place = { name: "DOPA · sala de depoimento", ...dopaPoint(-2.25,-2.75), arrivalHeading:-dopaSite.yaw };
+export const cell: Place = { name: "Holding cell", ...dopaPoint(2.8,-2), arrivalHeading:Math.PI-dopaSite.yaw };
+export const stationExit: Place = { name: "DOPA · entrance", ...dopaPoint(0,6.4), arrivalHeading:-dopaSite.yaw };
 // The raid column forms on Rua Gustavo Sampaio in Leme, at the foot of Babilônia: 1.26 km by road to the compound gate.
 export const muster: Place = { name: raidMusterStreet+" · the raid column", x: 633, z: 5404 };
 export const helicopterDoor: Place = {name:"DOPA helicopter · open side door",x:muster.x,z:muster.z+3.5};
@@ -49,3 +50,18 @@ export const firstPost = post("The coconut cart",101,3.5);
 export const secondPost = post("The kiosk delegates",230,3.5);
 export const rally = post("Marcha Maré Cheia stage",marchLength-7,4);
 export const supportVan = post("The organisers’ support van",marchLength-26,3.6);
+
+/** The event occupies a strip of the promenade, clear of Atlântica's lanes. */
+export const marchHalfWidth=5.4;
+const promenade=length.map(d=>marchPosition(d,1));
+export function marchCrossing(s:CampaignState|undefined,x:number,z:number,r:number){
+  const step=s?.steps.policeStep;
+  if(!s||s.opening!=="routes"||s.ending||s.flags.policeClosed||step===undefined||
+    step<Step.Truck||step>Step.ReportBack||z<6600||z>7070||x< -1040||x> -790)return false;
+  for(let i=1;i<promenade.length;i++){
+    const a=promenade[i-1],b=promenade[i],dx=b.x-a.x,dz=b.z-a.z;
+    const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)));
+    if((x-a.x-t*dx)**2+(z-a.z-t*dz)**2<(marchHalfWidth+r)**2)return true;
+  }
+  return false;
+}

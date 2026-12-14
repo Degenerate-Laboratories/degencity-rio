@@ -215,22 +215,36 @@ function boots(actor:Actor){
   }
 }
 
-/** Bruna's carnival back-piece off for the afternoon (G4): the feathers out behind her shoulders, on the costume
- *  she danced in last night. The rest of the costume stays. */
+// On passista-gold the wing tips are skinned partly to her head, partly to
+// the arms. For the close-up, trim the back-piece in the costume's bind pose
+// so no feathers stretch between joints when she reaches for his shoulder.
 export function noWings(p:CastPerson){
-  const before=p.perform;
-  let on:Actor|undefined;
-  p.perform=(actor,dt)=>{
-    before?.(actor,dt);
-    if(on===actor)return;
-    on=actor;
-    actor.onDispose(()=>{if(on===actor)on=undefined;});
-    // The wings are bound to the upper arms and the spine, well behind the back; arms in the T-pose lie at chest depth.
-    // Bound to an upper arm, anything more than the arm's own thickness behind it or above it is feathers.
-    collapse(actor,(bone,v,rest,forward)=>{
-      const chest=rest("upperChest")??rest("chest"),hips=rest("hips"),own=bone&&rest(bone);
-      if(!bone||!chest||!hips||!own||/Hand|head|neck/.test(bone))return;
-      if((/UpperArm/.test(bone)?(own.z-v.z)*forward>.055||v.y-own.y>.075:(chest.z-v.z)*forward>.15)&&v.y>hips.y+.1)return [own,bone];
+  const perform=p.perform;
+  let dressed:Actor|undefined;
+  p.perform=(a,dt)=>{
+    perform?.(a,dt);
+    if(dressed===a)return;
+    dressed=a;
+    a.root.traverse(node=>{
+      const mesh=node as T.SkinnedMesh;
+      if(!mesh.isSkinnedMesh)return;
+      const original=mesh.geometry,index=original.index,pos=original.attributes.position;
+      if(!index)return;
+      const wing=(i:number)=>{
+        const x=Math.abs(pos.getX(i)),y=pos.getY(i),z=pos.getZ(i);
+        if(y<1.02)return false;
+        if(y>1.48&&x<.11)return z<-.012; // Keep the back of her hair.
+        if(y>1.4)return z<.01;
+        return z<(x<.1?-.053:y>1.245?-.011:.01);
+      };
+      const kept:number[]=[];
+      for(let i=0;i<index.count;i+=3){
+        const x=index.getX(i),y=index.getX(i+1),z=index.getX(i+2);
+        if(!wing(x)&&!wing(y)&&!wing(z))kept.push(x,y,z);
+      }
+      if(kept.length===index.count)return;
+      const g=original.clone().setIndex(kept);mesh.geometry=g;
+      a.onDispose(()=>{mesh.geometry=original;g.dispose();});
     });
   };
 }

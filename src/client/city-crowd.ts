@@ -1,5 +1,7 @@
+import {noCivilianWalks} from "../world/base-zones";
 import * as T from "three/webgpu";
 import type {Ped} from "../drive/street";
+import {hasRaidBody} from "./raid-body";
 import {CastRagdoll} from "./cast-ragdoll";
 import {CastPerson,adultOnly,civilianId,people} from "./cast-person";
 import {swingKinds,type Street} from "../drive/street";
@@ -52,7 +54,7 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
           person.home.attach(person.root);Object.assign(person,{adopted:false,ped:undefined,home:undefined});
           continue;
         }
-        if(p.state==="gone"){if(person){person.dispose();slots.delete(p);}continue;}
+        if(p.state==="gone"){if(person){if(!hasRaidBody(person))person.dispose();slots.delete(p);}continue;}
         if(!person){
           const officer=p.spawn.look<0;
           let id=officer?(p.spawn.look===-2?"army-":"police-")+(1+index%2):p.state==="ride"?"rafa":shown[p.spawn.look%shown.length].id;
@@ -65,6 +67,7 @@ export function createCityCrowd(parent:T.Object3D,street:Street) {
           const actor=person;
           p.makeRagdoll=(world,velocity)=>{actor.ragdoll=new CastRagdoll(actor,p,world,velocity);};
         }
+        person.root.visible=p.spawn.look<0||p.state!=="walk"||!noCivilianWalks(p.x,p.z);
         p.jogging=jog && runners.has(p) && p.state==="walk";
         if(p.state==="walk" || p.state==="ride"){
           const pace=p.pace??p.spawn.speed*(p.panic>0?2.6:p.jogging?1.9:1),now=street.time;

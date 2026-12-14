@@ -6,7 +6,7 @@ function beamAt(t:number){
   let i=1;while(i<sheers.length-1 && t>sheers[i][0])i++;
   const [u,w]=sheers[i-1],[v,n]=sheers[i];return w+(n-w)*(t-u)/(v-u);
 }
-function shell(g:PropMesh,L:number,W:number,H:number,hull:number,x0=0) {
+export function shell(g:PropMesh,L:number,W:number,H:number,hull:number,x0=0) {
   // Sections progressively round into a deep V below the waterline; above it the
   // bow flares and the sheer rises toward the foredeck. Coordinates are in metres.
   const sections=26,rings=[[-.40,0],[-.27,.35],[-.14,.66],[.04,.88],[.48,.98],[.91,1],[1,.98]];
@@ -26,7 +26,7 @@ function shell(g:PropMesh,L:number,W:number,H:number,hull:number,x0=0) {
   for(let j=0;j<rings.length-1;j++)quad(point(0,j,1),point(0,j+1,1),point(0,j+1,-1),point(0,j,-1),hull);
 }
 
-function rail(g:PropMesh,L:number,W:number,h:number,shift=0) {
+export function rail(g:PropMesh,L:number,W:number,h:number,shift=0) {
   for(const s of [-1,1]){
     const spots:XYZ[]=[];
     for(const t of [.035,.20,.38,.56,.73,.86,.96]){

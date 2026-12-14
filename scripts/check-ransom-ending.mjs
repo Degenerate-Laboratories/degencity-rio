@@ -1,4 +1,5 @@
 // make check-ransom-ending PORT=4517 [OUT=test-results/ransom/after] [RENDERER=webgl2]
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
 import {chromium} from "@playwright/test";
@@ -51,7 +52,7 @@ try{
   await page.keyboard.press("Slash");await page.keyboard.press("x");
   const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
   await field.fill("pay3");
-  await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();
+  await applyInPlace(page,()=>field.press("Enter"));
   const useObjective=async (fragment,dz=1.7)=>{
     await page.waitForFunction(s=>window.__campaign?.objective()?.label.includes(s),fragment);
     const label=await page.evaluate(dz=>{

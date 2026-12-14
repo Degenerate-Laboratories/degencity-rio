@@ -1,3 +1,4 @@
+import {compoundGuide} from "../campaign/compound-guide";
 // E11 Street Work: the job runner. One job at a time: talk to the giver (F), buy what the job needs at its shop, do the
 // task, go back and get paid. A light column marks where to go next, chevrons on the road lead there and the radar
 // draws the same route. Givers stand at their spots; the little shops are kiosks on the pavement.
@@ -13,6 +14,7 @@ import type {WeaponId} from "../gyms/combat/weapons";
 
 type Player={mode:"foot"|"drive";x:number;z:number;speedKmh:number;heading:number};
 type Point=[number,number];
+type Target={head?:string;at:Spot;text:string;color:number;worldMarker?:boolean;footpath?:Point[];raceLeg?:Point[]};
 const COLOR={giver:0xffd23f,need:0xff9a3a,task:0xe5483b,back:0x4fe36a,cover:0x4aa8ff};
 const css=(c:number)=>"#"+c.toString(16).padStart(6,"0");
 const near=(a:Spot,b:Spot,r:number)=>Math.hypot(a.x-b.x,a.z-b.z)<r;
@@ -48,7 +50,7 @@ export function createJobs(scene:T.Scene,hooks:{
   look():string;
   /** The view, for the discreet waypoint pointer over the radar. */
   camera:T.PerspectiveCamera;
-  campaignTarget?():{at:Spot;text:string;color:number;worldMarker?:boolean}|null|undefined;
+  campaignTarget?():Target|null|undefined;
 }){
   const group=new T.Group();group.name="Street work";scene.add(group);
   // Progress lives in the soft account's save, which main.ts writes shortly after each change.
@@ -85,12 +87,14 @@ export function createJobs(scene:T.Scene,hooks:{
   const chevronMat=new T.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false,toneMapped:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4});
   const chevrons=new T.InstancedMesh(new T.ShapeGeometry(arrow).rotateX(Math.PI/2),chevronMat,CHEVRONS);
   chevrons.frustumCulled=false;chevrons.count=0;chevrons.renderOrder=3;group.add(chevrons);
+  const stepSize=new T.Vector3(.79,1,.81),slope=new T.Quaternion(),across=new T.Vector3(1,0,0);
   const m4=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),pos=new T.Vector3(),one=new T.Vector3(1.4,1,1.4);
   // The pointer: a discreet 3D arrow floating over the bottom-left radar, turned toward the next waypoint and drawn over everything.
   const over={transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false};
   const capMat=new T.MeshBasicMaterial(over),sideMat=new T.MeshBasicMaterial(over);
   const pointerShape=new T.Shape([[0,1.15],[.8,.2],[.32,.2],[.32,-.95],[-.32,-.95],[-.32,.2],[-.8,.2]].map(([x,y])=>new T.Vector2(x,y)));
   // Drawn pointing +y and pushed out along +z; laid flat it points -z, with its thickness upward.
+  const stairScale=new T.Vector3(.64,.64,.64);
   const pointer=new T.Mesh(new T.ExtrudeGeometry(pointerShape,{depth:.24,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,-.12,0),[capMat,sideMat]);
   pointer.name="Job pointer";pointer.frustumCulled=false;pointer.renderOrder=999;pointer.visible=false;group.add(pointer);
   // A dark rim under it, so it reads against a sunlit wall as well as the sky.
@@ -131,7 +135,7 @@ export function createJobs(scene:T.Scene,hooks:{
     pointer.visible=true;
   }
 
-  let route:Point[]=[],routeTo:Spot|undefined,routeAt=0,time=0,talking=0,wrongWay=0;
+  let route:Point[]=[],routeTo:Spot|undefined,routeMode:Player["mode"]|undefined,routeAt=0,time=0,talking=0,wrongWay=0;
   const say=(lines:Line[])=>{
     // Each line for 3 s, or until its recorded clip has been said, with its English under it, then clear.
     const id=++talking,line=(i:number)=>{
@@ -145,7 +149,7 @@ export function createJobs(scene:T.Scene,hooks:{
   const shopSpot=(id:string)=>stands.find(s=>s.shop.id===id)?.counter;
 
   /** Where to go now, its colour and the HUD's instruction. */
-  function target(s:Player):{at:Spot;color:number;text:string;worldMarker?:boolean}|undefined{
+  function target(s:Player):Target|undefined{
     const mission=hooks.campaignTarget?.();
     if(mission!==undefined)return mission??undefined;
     const j=job();
@@ -233,7 +237,7 @@ export function createJobs(scene:T.Scene,hooks:{
     /** The HUD's two lines, or nothing. */
     line(s:Player){
       const t=target(s),j=job();if(!t)return;
-      const head=hooks.campaignTarget?.()?"CAMPAIGN":j?`${giverOf(j).name.toUpperCase()} · ${j.title.toUpperCase()} ${jobs.filter(o=>o.giver===j.giver).indexOf(j)+1}/${jobs.filter(o=>o.giver===j.giver).length}`:"JOB";
+      const head=t.head??(hooks.campaignTarget?.()?"CAMPAIGN":j?`${giverOf(j).name.toUpperCase()} · ${j.title.toUpperCase()} ${jobs.filter(o=>o.giver===j.giver).indexOf(j)+1}/${jobs.filter(o=>o.giver===j.giver).length}`:"JOB");
       return {head,text:`${t.text} · ${Math.round(Math.hypot(t.at.x-s.x,t.at.z-s.z))} m`};
     },
     /** Joining a room drops the job in hand; what is done stays done. */
@@ -272,7 +276,9 @@ export function createJobs(scene:T.Scene,hooks:{
       column.visible=close>12;light.opacity=Math.min(.28,close/90);
       const pulse=1+.08*Math.sin(time*3.2);base.scale.set(pulse,1,pulse);
       // Where the player is on the route: the nearest piece of it, how far along, and how far off.
-      const driving=s.mode==="drive"&&s.speedKmh>5;
+      const driving=s.mode==="drive"&&s.speedKmh>5,walk=t.footpath;
+      const fixed=walk??t.raceLeg;
+      if(fixed){route=fixed;routeTo=undefined;}
       const where=()=>{
         let seg=-1,off=Infinity,along=0,corner=false;
         for(let k=0;k<route.length-1;k++){
@@ -283,6 +289,8 @@ export function createJobs(scene:T.Scene,hooks:{
         }
         return {seg,off,along,corner};
       };
+      const courtyard=s.mode==="foot"&&close<80?compoundGuide(s,t.at):undefined;
+      if(courtyard){route=courtyard;routeTo=undefined;}
       let at=where();
       // Driving against the route for a moment (a missed turn, a U-turn) counts as leaving it.
       if(driving&&at.seg>=0){
@@ -290,19 +298,25 @@ export function createJobs(scene:T.Scene,hooks:{
         const facing=(Math.sin(s.heading)*(bx-ax)-Math.cos(s.heading)*(bz-az))/len;
         wrongWay=facing<-.3?wrongWay+dt:0;
       }else wrongWay=0;
-      // Route again on a new target, or (twice a second at most) once the player is 18 m off it, 10 m on past a turn
-      // or going against it.
-      if(close<40)route=[];
-      else if(routeTo?.x!==t.at.x||routeTo.z!==t.at.z||(time-routeAt>.5&&(at.off>18||at.corner&&at.off>10||wrongWay>.8))){routeTo=t.at;routeAt=time;wrongWay=0;
+      // Boarding or leaving a vehicle changes which streets are available, even when parked
+      // alongside the walking route. Speed only affects the heading used for missed turns.
+      if(fixed&&!courtyard){if(close<2)route=[];}
+      else if(!courtyard&&(t.worldMarker===false||close<40)){route=[];routeTo=undefined;}
+      else if(!courtyard&&(routeMode!==s.mode||routeTo?.x!==t.at.x||routeTo.z!==t.at.z||(time-routeAt>.5&&(at.off>18||at.corner&&at.off>10||wrongWay>.8)))){
+        routeMode=s.mode;routeTo=t.at;routeAt=time;wrongWay=0;
         const way=region.guide(s,t.at,{heading:driving?s.heading:undefined,foot:s.mode==="foot"});
-        // ponytail: no street leads there (it never happened in G1's places): a straight line still points the way.
-        route=[[s.x,s.z],...way,[t.at.x,t.at.z]];at=where();}
+        // The radar connects a stranded driver to the road. The final walk only starts on foot.
+        route=[[s.x,s.z],...way];
+        if(s.mode==="foot")route.push([t.at.x,t.at.z]);
+        at=where();
+      }
       // The pointer aims 25 m on along the route from the player's spot on it (35 m driving), or at the target.
       let aim:Spot=t.at;
       if(route.length>=2&&at.seg>=0){
-        let need=at.along+(driving?35:25);
+        let need=at.along+(courtyard?2:driving?35:25);
         for(let k=at.seg;k<route.length-1;k++){
           const [ax,az]=route[k],[bx,bz]=route[k+1],len=Math.hypot(bx-ax,bz-az);
+          if(courtyard&&need>len&&need-len<1.45){aim={x:bx,z:bz};break;}
           if(need<=len){aim={x:ax+(bx-ax)*need/(len||1),z:az+(bz-az)*need/(len||1)};break;}
           need-=len;
         }
@@ -310,13 +324,21 @@ export function createJobs(scene:T.Scene,hooks:{
       if(showPointer)aimPointer(s,aim,t.color);else pointer.visible=false;
       if(route.length<2||at.seg<0)return;
       // Chevrons from the player's spot on the route, 6 m apart, pointing along it.
-      let i=at.seg,left=at.along+8,n=0;
-      for(;i<route.length-1&&n<CHEVRONS;i++){
+      const limit=walk?9:CHEVRONS;
+      let i=at.seg,left=at.along+(courtyard?1.35:walk?3:8),n=0;
+      // The initial join to the road can start on the beach or a pedestrian path.
+      if(s.mode==="drive"&&i===0&&!fixed){i=1;left=8;}
+      for(;i<route.length-1&&n<limit;i++){
         const [ax,az]=route[i],[bx,bz]=route[i+1],len=Math.hypot(bx-ax,bz-az);if(!len)continue;
         const yaw=Math.atan2(bx-ax,bz-az);
-        for(;left<len&&n<CHEVRONS;left+=6){
+        q.setFromAxisAngle(up,yaw);
+        if(courtyard||walk){
+          const rise=hooks.ground(bx,bz)-hooks.ground(ax,az);
+          q.multiply(slope.setFromAxisAngle(across,-Math.atan2(rise,len)));
+        }
+        for(;left<len&&n<limit;left+=courtyard?2.2:walk?3.4:6){
           const x=ax+(bx-ax)*left/len,z=az+(bz-az)*left/len;
-          m4.compose(pos.set(x,hooks.ground(x,z)+.08,z),q.setFromAxisAngle(up,yaw),one);chevrons.setMatrixAt(n++,m4);
+          m4.compose(pos.set(x,hooks.ground(x,z)+(courtyard?.19:walk?.31:.08),z),q,courtyard?stairScale:walk?stepSize:one);chevrons.setMatrixAt(n++,m4);
         }
         left-=len;
       }

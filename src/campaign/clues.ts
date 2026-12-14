@@ -17,7 +17,6 @@ export const crashSite = place("Voluntários · cracked visor",-1317.8,4306.7);
 export const jeweller = place("Joalheria Atlântica",-922,6800);
 // On the Siqueira Campos pavement at the foot of the Ladeira dos Tabajaras (it was in Lapa, 5.4 km from Aurélio’s bar).
 export const hardware = place("Ferragem Tabajaras",-812,5694.2);
-export const dudaStand = place("Farol do Lido · Duda",518.6,5525.7);
 const balcony = inHouse("Léo’s balcony landing",5.75,5.1);
 const dani = place("Dani · Rua Duvivier 64",125.1,5573.1);
 const tank = place("Dani’s roof tank",dani.x+3.1,dani.z+.3);
@@ -34,7 +33,6 @@ export const evidenceNotes:Record<string,string>={
  C7:"The cell tag connects Ferraz to the missing evidence. The copied payoff ledger gives the other half.",
  C8:"Aurélio’s ledger records F.’s regular payment and Sundays on the yacht.",
  C9:"The kennel light and generator can be seen from the east footway after dark.",
- C10:"Two owl eyes on Duda’s dispatch stamp. The man paying to move these parcels is Tomé.",
  C11:photoNote
 };
 export function inspectCrash(ctx:CampaignContext){

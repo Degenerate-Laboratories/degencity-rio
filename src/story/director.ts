@@ -1,3 +1,4 @@
+import {cancelMorningRiders,prepareMorningRiders} from "../campaign/ride-cut";
 // The director plays the compiled screenplay: it opens each scene where its staging says, plays the rows in order
 // and hands the player the controls in the scenes that are played. Each scene is an async function the frame loop
 // drives: its waits count scene time in `update`, so a paused game pauses the story.
@@ -11,7 +12,7 @@ import { createCameraRig } from "./shots";
 import { gangStage } from "./stage/gang";
 import { plumaWarning } from "./stage/pluma-song";
 import { act1Stage } from "./stage/act-1";
-import { cleanedClutter, finishArrival, prologueStage, restoreClutter } from "./stage/prologue";
+import { cleanedClutter, finishArrival, flyInStart, prologueStage, restoreClutter } from "./stage/prologue";
 import type { PrologueCheckpoint } from "./checkpoint";
 import { createStoryUi } from "./ui";
 import type { CarMount, ControllerState, CoursePoint, EventRow, LineRow, Ride, SceneContext, SceneScript, SceneStage, Seat, Shot, Story, StoryWorld } from "./types";
@@ -32,14 +33,15 @@ export function createStory(world: StoryWorld, options: {
    *  the campaign, which is already running. `flags` seeds the scene flags, as a line's `when` reads them. */
   through?: string; onDone?: () => void; flags?: Record<string, string>;
 } = {}): Story {
-  const ui = createStoryUi(), rig = createCameraRig(world.camera, world.ground);
+  const lifetime = new AbortController(), { signal } = lifetime;
+  const ui = createStoryUi(signal), rig = createCameraRig(world.camera, world.ground);
   prepareFaces();
   const flags: Record<string, string> = { ...options.flags };
   let resume = options.resume;
   if (resume?.homeArrival) flags.homeArrival = resume.homeArrival;
   let opening = resume?.opening ?? "phone";
   function checkpoint() {
-    if (!options.onCheckpoint || !scene || !scene.id.startsWith("0.")) return;
+    if (signal.aborted || !options.onCheckpoint || !scene || !scene.id.startsWith("0.")) return;
     const arrival = flags.homeArrival;
     const homeArrival = arrival === "tv-mess" || arrival === "tv-clean" ? arrival : undefined;
     const id = scene.id === "0.01" && homeArrival ? "0.02" : scene.id;
@@ -50,7 +52,7 @@ export function createStory(world: StoryWorld, options: {
   // Per-frame work the current scene's beats registered, such as a staged race's view.
   const updaters = new Set<(dt: number) => void>();
   let scene: SceneScript | undefined, stage: SceneStage = {}, row = -1;
-  let watched = false, skipping = false, quiet = true, disposed = false, weathered = false;
+  let watched = false, skipping = false, quiet = true, weathered = false;
   // Still on the black a scene opened behind: one skipped while it loaded never lifts it, so the next scene cannot
   // match-cut out of it.
   let dark = false;
@@ -62,6 +64,14 @@ export function createStory(world: StoryWorld, options: {
   let showingFilm = false;
   let waitingForCast = false, waitingForScenery = false;
   let endLine: (() => void) | undefined;
+  let stopSpeaking: (() => void) | undefined;
+  function clearLine() {
+    endLine = undefined;
+    stopSpeaking?.();
+    stopSpeaking = undefined;
+    world.say("");
+    ui.clearCaption();
+  }
 
   const wait = (seconds: number) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ left: seconds, done }));
   const until = (test: () => boolean, loading = false) => skipping ? Promise.resolve() : new Promise<void>(done => pending.add({ test, done, loading }));
@@ -93,7 +103,7 @@ export function createStory(world: StoryWorld, options: {
   // for good, as it does in a wait.
   async function real(promise: Promise<void>) {
     await promise;
-    if (disposed) await new Promise(() => {});
+    if (signal.aborted) await new Promise(() => {});
   }
 
   function cut(shot: Shot, hold = HOLD) {
@@ -108,7 +118,7 @@ export function createStory(world: StoryWorld, options: {
     mount = undefined;
     ui.hint();
     world.hud(true);
-    world.playerCar(true);
+    world.playerCar(!scene || !prologueStage[scene.id]);
     rig.release();
     world.controller.setActive(true);
   }
@@ -158,7 +168,11 @@ export function createStory(world: StoryWorld, options: {
       try {await Promise.race([real(world.settle()),wait(10)]);}
       finally {waitingForScenery = false;}
     }
-    if(next.id==="0.08")world.parkMotorcycle();
+    if (signal.aborted) return;
+    if(next.id==="0.08"){
+      world.parkMotorcycle();
+      prepareMorningRiders(world.scene);
+    }
     world.disarm();
 
     if (riding) {
@@ -170,14 +184,15 @@ export function createStory(world: StoryWorld, options: {
     } else if (watched) {
       world.controller.setActive(false);
       world.hud(false);
-      world.playerCar(true);
+      world.playerCar(!prologueStage[next.id]);
       const shot = matchCut ?? stage.shot;
       if (shot) cut(shot);
     }
     await castReady(stage.waitForPreparedCast);
-    if (skipping) return;
+    if (skipping || signal.aborted) return;
     if(!riding&&!watched){handOver();if(stage.inCar)world.controller.ride();}
-    if (!matchCut) { await real(ui.black(false)); dark = false; }
+    // Dawn starts on the title card. Reveal Dani when the card clears.
+    if (!matchCut && next.id !== "0.08") { await real(ui.black(false)); dark = false; }
     ui.hint(watched ? "Space · Skip" : "");
   }
 
@@ -189,7 +204,7 @@ export function createStory(world: StoryWorld, options: {
     const bought = won && Object.values(flags).some(value => value === "yes");
     if (line.take === "c" ? !bought : line.take && (line.take === "w") !== won) return;
     await castReady();
-    if(skipping)return;
+    if(skipping || signal.aborted)return;
     if (ride) {
       // A filtered voice has no face in the car, so it plays over the wide shot the scene opened on.
       const wide = stage.shot?.kind === "car" && stage.shot.mount === "C1" ? "C1" : "C7", seat = stage.seats?.[line.speaker];
@@ -203,13 +218,11 @@ export function createStory(world: StoryWorld, options: {
     const hold = spoken ? spoken + 0.35 : words ? Math.max(1.4, 0.55 + 0.32 * words) : 1.2;
     const shot = staged?.shot;
     if (shot) cut(shot.kind === "fixed" && shot.to && shot.over === undefined ? { ...shot, over: hold } : shot);
-    const stop = speak(line, staged, () => world.voiceTime());
+    stopSpeaking = speak(line, staged, () => world.voiceTime(), undefined, world.voiceJaw);
     void staged?.beat?.(ctx, line);
     await Promise.race([wait(hold), new Promise<void>(done => { endLine = done; })]);
-    endLine = undefined;
-    stop();
-    world.say("");
-    ui.clearCaption();
+    if (signal.aborted) return;
+    clearLine();
     await staged?.after?.(ctx);
     await wait(0.25);
   }
@@ -264,7 +277,7 @@ export function createStory(world: StoryWorld, options: {
 
   async function blackout(event: EventRow) {
     ui.hint();
-    await real(ui.black(true));
+    if (row !== 0) await real(ui.black(true));
     // "Title: DEGENCITY RIO. Card: 2026." is two lines of card.
     ui.card(event.note.split(/\.(?:\s+|$)/).flatMap(piece => /^\s*\w+:\s*(.+)/.exec(piece)?.[1] ?? []));
     await wait(3);
@@ -297,7 +310,7 @@ export function createStory(world: StoryWorld, options: {
       ui.hint("Space · Skip");
       try {
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          await real(ui.film("santa-marta-fly-in", event.note, true, {optional: true, title: "Santa Marta"}));
+          await real(ui.film("santa-marta-fly-in", event.note, true, {optional: true, title: "Santa Marta", start: flyInStart}));
         }
       } finally {
         showingFilm = false;
@@ -323,13 +336,14 @@ export function createStory(world: StoryWorld, options: {
 
   async function perform(next: SceneScript) {
     await open(next);
+    if (signal.aborted) return;
     // These two beats enter safely with the controller active and the phone down.
     const startRow = next.id === "0.01" && resume?.opening ? next.rows.findIndex(r => r.kind === "event" &&
       (resume!.opening === "tidy" ? r.family === "objective" : r.family === "phone" && r.arg === "ring")) : 0;
     resume = undefined;
-    const ctx: SceneContext = { world, scene: next, stage, ui, rig, ride, flags, wait, until, checkpoint, castReady,
+    const ctx: SceneContext = { signal, world, scene: next, stage, ui, rig, ride, flags, wait, until, checkpoint, castReady,
       eachFrame: fn => { updaters.add(fn); return () => updaters.delete(fn); }, cut: shot => cut(shot) };
-    for (row = Math.max(0, startRow); row < next.rows.length && !skipping; row++) {
+    for (row = Math.max(0, startRow); row < next.rows.length && !skipping && !signal.aborted; row++) {
       document.body.dataset.storyRow = String(row);
       const now = next.rows[row];
       if (next.id === "0.01" && now.kind === "event" && now.family === "objective") {
@@ -346,11 +360,13 @@ export function createStory(world: StoryWorld, options: {
     let next: SceneScript | undefined = (start && findScene(start)) || acts[0].scenes[0];
     for (; next; next = next.id === options.through ? undefined : nextScene(next.id)) {
       // A scene that fails is reported and the story carries on from the next one.
-      try { await perform(next); } catch (error) { console.error(`Story scene ${next.id} stopped.`, error); }
+      try { await perform(next); } catch (error) { if (!signal.aborted) console.error(`Story scene ${next.id} stopped.`, error); }
+      if (signal.aborted) return;
+      // A failed staging callback can bypass the end of say(). Invalidate the
+      // audio source and any in-flight decode before the next scene opens.
+      clearLine();
       ui.loading();
       pending.clear();
-      endLine = undefined;
-      ui.clearCaption();
       ui.objective();
       ui.hint();
     }
@@ -385,12 +401,13 @@ export function createStory(world: StoryWorld, options: {
     if(event.target instanceof HTMLButtonElement&&event.target.classList.contains("story-retry"))return;
     const skip = event.code === "KeyN";
     if (!skip && !((watched || showingFilm) && (event.code === "Space" || event.code === "Enter"))) return;
+    if (document.querySelector("dialog[open]") || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
     event.preventDefault();
     event.stopPropagation();
     if (event.repeat) return;
     if (skip) skipScene(); else if (showingFilm) ui.stopFilm(); else endLine?.();
   }
-  window.addEventListener("keydown", keydown, true);
+  window.addEventListener("keydown", keydown, { capture: true, signal });
 
   // For browser checks.
   const probe = globalThis as { __story?: unknown };
@@ -400,7 +417,7 @@ export function createStory(world: StoryWorld, options: {
 
   return {
     update(dt) {
-      if (disposed) return;
+      if (signal.aborted) return;
       if(waitingForCast){
         for(const waiting of pending)if(waiting.loading&&waiting.test!()){pending.delete(waiting);waiting.done();}
         return;
@@ -443,11 +460,22 @@ export function createStory(world: StoryWorld, options: {
     },
     get watching() { return !!scene && watched; },
     dispose() {
-      disposed = true;
-      window.removeEventListener("keydown", keydown, true);
+      if (signal.aborted) return;
+      lifetime.abort();
+      cancelMorningRiders(world.scene);
       pending.clear();
-      stage.leave?.();
       updaters.clear();
+      if (scene) {
+        clearLine();
+        stage.leave?.();
+        world.actions();
+        if (scene.id === "0.01") world.phone("down");
+        world.hud(true);
+        world.playerCar(true);
+        if (weathered) world.lighting.setWeather("auto");
+      }
+      scene = undefined;
+      quiet = showingFilm = false;
       ride?.dispose();
       ride = undefined;
       ui.dispose();

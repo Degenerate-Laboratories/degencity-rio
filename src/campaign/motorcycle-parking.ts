@@ -1,9 +1,37 @@
 import {beteSite,lidoKerb,sabiaSite,workplaceMark} from "../world/copa-workplaces";
-import {region} from "../world/regional";
+import {region,segmentProjection,type Segment} from "../world/regional";
+import {isSurfaceStreet} from "../world/street-plan";
 import {eastApproach,siteDistance} from "../world/coruja-site";
 import {barParking,nearBoteco} from "./rival-places";
 import {boreYaw,tunnel,tunnelMark} from "./rival-ambush";
 import type {Place} from "./types";
+
+/** Keep the starter car on a street outside the arrival shot. A foot
+ * destination may be on sand, inside a building or well off the road. */
+export function arrivalParking(at:Place,bike?:{x:number;z:number},heading=at.arrivalHeading){
+  const nearby=new Set<Segment>();
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+    for(const seg of region.segmentsAt(at.x+i*48,at.z+j*48))nearby.add(seg);
+  }
+  let best:{x:number;z:number;yaw:number}|undefined,score=Infinity;
+  for(const seg of nearby){
+    if(!isSurfaceStreet(seg.road)||seg.road.width<5.5||seg.length<6||seg.road.kind==="motorway")continue;
+    const {t}=segmentProjection(at.x,at.z,seg);
+    const dx=(seg.b[0]-seg.a[0])/seg.length,dz=(seg.b[1]-seg.a[1])/seg.length;
+    const side=((at.x-seg.a[0])*dz-(at.z-seg.a[1])*dx>=0?1:-1)*(seg.road.width/2-1.25);
+    for(const shift of [0,24,-24]){
+      const along=Math.max(3,Math.min(seg.length-3,t*seg.length+shift));
+      const x=seg.a[0]+along*dx+dz*side,z=seg.a[1]+along*dz-dx*side;
+      const d=Math.hypot(x-at.x,z-at.z);
+      const ahead=heading!==undefined&&(x-at.x)*Math.sin(heading)-(z-at.z)*Math.cos(heading)>d*.5;
+      const cost=Math.abs(d-26)+(ahead?20:0);
+      if(d<15||cost>=score||bike&&Math.hypot(x-bike.x,z-bike.z)<6)continue;
+      if(!region.canMove(x,z,1.1,true)||region.isOcean(x,z))continue;
+      best={x,z,yaw:Math.atan2(dx,-dz)};score=cost;
+    }
+  }
+  return best;
+}
 
 /** Park parallel to the kerb on the visitor's side. Leave room to dismount at a shop or a meeting. */
 export function kerbParking(at:Place){

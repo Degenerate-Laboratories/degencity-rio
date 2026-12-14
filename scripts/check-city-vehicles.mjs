@@ -45,8 +45,12 @@ try{
   const parked=await page.evaluate(()=>{
     const f=window.__fleet,v=window.__raceVenues.parkedCars.find(p=>p.node.visible);
     const x=v.x+Math.cos(v.yaw)*1.6,z=v.z+Math.sin(v.yaw)*1.6;
-    f.find(x,v.y,z)?.enter();return {hidden:!v.node.visible,selected:f.current.skin?.type};
-  });assert.deepEqual(parked,{hidden:true,selected:"sedan"});
+    const blocked=window.__raceVenues.blocks(v.x,v.z,.3);
+    f.find(x,v.y,z)?.enter();
+    const skin=f.current.skin;
+    return {hidden:!v.node.visible,matched:skin?.type===v.type&&skin.paint===v.paint,
+      tuned:f.current.car.look?.engine==="stage1",cleared:blocked&&!window.__raceVenues.blocks(v.x,v.z,.3)};
+  });assert.deepEqual(parked,{hidden:true,matched:true,tuned:true,cleared:true});
   await page.keyboard.press("m");await page.locator("#game-tab").click();await page.locator("#restart").click();
   assert.equal(await page.evaluate(()=>window.__fleet.current.skin),undefined);
   const result=await page.evaluate(async()=>{

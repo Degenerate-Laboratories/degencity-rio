@@ -5,7 +5,7 @@ import {CastPerson,people} from "../client/cast-person";
 import {performer} from "../story/performance";
 import {charterBerth} from "../world/marina-shore";
 import {VenueKit} from "../world/venue-kit";
-import {bower,reach} from "./gang-wounds";
+import {bower,noWings,reach} from "./gang-wounds";
 import {yachtShot} from "./police-world";
 import type {CampaignContext,ShotAsset} from "./types";
 
@@ -79,7 +79,7 @@ export function yachtParty(c:CampaignContext){
       face(a,dt);
     };
   }
-  couple(leo,bruna,-1);couple(bruna,leo,1);dressForDate(bruna);
+  couple(leo,bruna,-1);couple(bruna,leo,1);noWings(bruna);
 
   const status:ShotAsset=()=>cast.every(p=>p.actor?.root.visible)?"ready":cast.some(p=>p.failedLoads)?"failed":"loading";
   const from=new T.Vector3(),to=new T.Vector3(),ambientAt=new T.Vector3();
@@ -115,39 +115,6 @@ export function yachtParty(c:CampaignContext){
       for(const p of cast)p.dispose();
       string.dispose();bulbs.dispose();bounce.dispose();deck.removeFromParent();
     },
-  };
-}
-
-// On passista-gold the wing tips are skinned partly to her head, partly to
-// the arms. For the close-up, trim the back-piece in the costume's bind pose
-// so no feathers stretch between joints when she reaches for his shoulder.
-function dressForDate(p:CastPerson){
-  const perform=p.perform!;
-  let dressed:Actor|undefined;
-  p.perform=(a,dt)=>{
-    perform(a,dt);
-    if(dressed===a)return;
-    dressed=a;
-    a.root.traverse(node=>{
-      const mesh=node as T.SkinnedMesh;
-      if(!mesh.isSkinnedMesh)return;
-      const original=mesh.geometry,index=original.index,pos=original.attributes.position;
-      if(!index)return;
-      const wing=(i:number)=>{
-        const x=Math.abs(pos.getX(i)),y=pos.getY(i),z=pos.getZ(i);
-        if(y<1.02)return false;
-        if(y>1.4)return z<.01;
-        return z<(x<.1?-.053:y>1.245?-.011:.01);
-      };
-      const kept:number[]=[];
-      for(let i=0;i<index.count;i+=3){
-        const x=index.getX(i),y=index.getX(i+1),z=index.getX(i+2);
-        if(!wing(x)&&!wing(y)&&!wing(z))kept.push(x,y,z);
-      }
-      if(kept.length===index.count)return;
-      const g=original.clone().setIndex(kept);mesh.geometry=g;
-      a.onDispose(()=>{mesh.geometry=original;g.dispose();});
-    });
   };
 }
 

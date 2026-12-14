@@ -1,5 +1,5 @@
-// Run against the dev server. --timed tests the results handoff with a mock board.
-// --offline runs against the installed production preview.
+// Run against the dev server. --offline runs against the installed production preview.
+import {applyInPlace,loadManualSave} from "./qa-in-place.mjs";
 import {mkdir} from "node:fs/promises";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
@@ -76,8 +76,7 @@ try {
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
     await field.fill("ride3");
-    await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
-    await play();
+    await applyInPlace(page,()=>field.press("Enter"));
     // A dropped timeline can still return to results, without granting its unrevealed ending.
     await page.route("**/film/endings/timeline.json",r=>r.abort(),{times:1});
     await page.evaluate(()=>window.__campaign.ctx.finish("deadline"));
@@ -269,7 +268,7 @@ try {
     }),"fast-travel");
     await page.locator("#map-button").click();
     await page.locator("#saves-tab").click();await page.locator("#load-game").click();
-    await checkTransfer(()=>page.getByRole("dialog",{name:"Load game"}).locator("button").first().click(),"checkpoint");
+    await loadManualSave(page);
     await page.locator("#map-button").click();
     await page.locator("#game-tab").click();
     const wipe=page.locator("#new-game");
@@ -278,7 +277,7 @@ try {
     await current.waitFor();
     const kept=await page.evaluate(()=>JSON.parse(localStorage.getItem("rio-save")));
     assert.equal(kept.campaign,undefined);assert.deepEqual(kept.seenEndings,["ransom"]);
-    console.log("Fast travel and checkpoint galleries cleared when the destination loaded. New Game kept the seen ending.");
+    console.log("Fast travel cleared the gallery. Manual load stayed on the same canvas with no cover. New Game kept the seen ending.");
     // Play the last camera of the world-staged police preview through the real results menu.
     await open("?ending=police&shot=police-last");
     await play();
@@ -298,17 +297,21 @@ try {
     await credits.waitFor();
     await page.waitForTimeout(1800);await still("end-credits");
     assert.ok(await credits.getByRole("heading",{name:"The police",exact:true}).isVisible());
-    await credits.getByText("Ao povo brasileiro").waitFor();
-    await page.waitForTimeout(1000);await still("dedication");
+    const reel=credits.locator(".credits-reel");
     await credits.getByRole("button",{name:"Pause credits"}).click();
-    assert.equal(await credits.evaluate(d=>d.querySelector(".credits-letter").getAnimations()[0].playState),"paused");
+    assert.equal(await reel.evaluate(d=>d.getAnimations()[0].playState),"paused");
     await credits.getByRole("button",{name:"Resume credits"}).click();
-    await credits.locator(".credits-roll").waitFor();
     for(const name of ["BitHighlander","rferrari"])assert.ok((await credits.locator(".credits-roll").textContent()).includes(name));
-    await page.waitForTimeout(20000);await still("roll");
+    for(const [selector,name] of [[".credits-roll section:nth-child(2)","roll"],[".credits-letter","dedication"],[".credits-end","fim"]]){
+      await reel.evaluate((node,selector)=>{
+        const a=node.getAnimations()[0],target=node.querySelector(selector);
+        const centre=target.getBoundingClientRect().top-node.getBoundingClientRect().top+target.offsetHeight/2;
+        a.currentTime=a.effect.getTiming().duration*(centre-node.parentElement.clientHeight/2)/node.offsetHeight;
+      },selector);
+      await page.waitForTimeout(700);await still(name);
+    }
     assert.equal(await credits.locator("[data-cue] p:last-child").textContent(),"“Do outro lado da grade”");
-    await credits.locator(".credits-end").waitFor();
-    await page.waitForTimeout(1200);await still("fim");
+    await reel.evaluate(node=>node.getAnimations()[0].finish());
     const slides=page.getByRole("dialog",{name:"Story artwork"});
     await slides.waitFor();
     const shown=slides.locator("figure.current");

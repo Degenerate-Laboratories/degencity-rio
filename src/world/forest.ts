@@ -78,7 +78,7 @@ export function createForest(scene:T.Scene,renderer:T.WebGPURenderer,reach=REACH
     // The trunk model tapers to a point at its foot, so it stands 0.45 m into its pit (street-deck.ts draws the pit).
     extras.set("city streets",(streetTrees as number[][]).flatMap(([east,south],i)=>{
       const x=east/10,z=south/10,r=mix(i,20),scale=.56+r*.22;
-      if(region.grade.hood(x,z)||region.grade.mouth(x,z,10))return [];
+      if(region.grade.hood(x,z)||region.grade.mouth(x,z,10,true))return [];
       return [{id:"street:"+i,species:"canopy" as const,x,y:region.terrainHeight(x,z)+walkLevel-.45,z,yaw:mix(i,21)*Math.PI*2,scale,height:12.5*scale,crownRadius:5.6*scale*.8}];
     }));
     ready=true;home="";changes++;

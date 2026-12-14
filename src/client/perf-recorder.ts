@@ -6,7 +6,7 @@ const round=(ms:number)=>Math.round(ms*100)/100;
 
 export function createPerfRecorder(
   scene:()=>FrameScene,
-  snapshot:()=>PerformanceDetails & {position:{x:number;y:number;z:number}|null},
+  snapshot:()=>PerformanceDetails & {position:{x:number;y:number;z:number}|null;mode:string;speedKmh:number;visibility:DocumentVisibilityState},
   start: string,
 ){
   const sessionId=crypto.randomUUID?.()??[...crypto.getRandomValues(new Uint32Array(4))]
@@ -72,7 +72,8 @@ export function createPerfRecorder(
         const reason=previousUpdate>=ms/2?"Previous frame spent most of the interval in update/AI":
           previousSubmit>=ms/2?"Previous frame spent most of the interval submitting render work":
           waits.keys().next().value??"Frame stalled outside the measured CPU sections";
-        event("slow-frame",reason,{ms:round(ms),previousUpdateMs:round(previousUpdate),previousSubmitMs:round(previousSubmit)});
+        event("slow-frame",reason,{...snapshot(),ms:round(ms),previousUpdateMs:round(previousUpdate),previousSubmitMs:round(previousSubmit),
+          unaccountedMs:round(Math.max(0,ms-previousUpdate-previousSubmit))});
       }
     },
     checkpoint(reason:string,startTag?:string){

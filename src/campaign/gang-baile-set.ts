@@ -7,7 +7,7 @@
 import * as T from "three/webgpu";
 import {CastPerson,sitLift} from "../client/cast-person";
 import type {Pose} from "../client/cast-person";
-import {VenueKit,random,type VenueBatches} from "../world/venue-kit";
+import {VenueKit,borrowVenueLights,random,type VenueBatches} from "../world/venue-kit";
 import {solid,type GangSet} from "./gang-compound";
 import {frameMark,gangCompound,quadraFrame} from "./gang-places";
 import type {CampaignContext} from "./types";
@@ -61,9 +61,18 @@ function bunting(k:VenueKit,hw:number,down:boolean){
       const t=i/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t,sag=Math.sin(t*Math.PI)*.9;
       const y=fallen?.03+rnd()*.05:6.1-sag;
       if(fallen)k.part("blade","paint",colours[i%colours.length],x+rnd()*.3,y,z+rnd()*.3,.3,.03,.36,0,rnd()*3,0);
-      else k.part("blade","paint",colours[i%colours.length],x,y-.22,z,.3,.38,.02,0,Math.atan2(bx-ax,bz-az)+Math.PI/2,Math.PI);
+      else {
+        k.part("blade","paint",colours[i%colours.length],x,y-.22,z,.3,.38,.02,0,Math.atan2(bx-ax,bz-az)+Math.PI/2,Math.PI);
+        if(!down&&i%4===2)k.part("ball","light",0xffe9c5,x,y,z,.13,.17,.13);
+      }
     }
-    if(!fallen)k.beam(0x222222,[ax,6.1,az],[bx,6.1,bz],.008);
+    if(!fallen){
+      let last:[number,number,number]=[ax,6.1,az];
+      for(let j=1;j<=8;j++){
+        const t=j/8,next:[number,number,number]=[ax+(bx-ax)*t,6.1-Math.sin(t*Math.PI)*.9,az+(bz-az)*t];
+        k.beam(0x222222,last,next,.008);last=next;
+      }
+    }
   }
 }
 
@@ -75,6 +84,7 @@ export type Baile=GangSet&{
   projector?:T.Mesh;
   /** Floodlight lenses on the uphill poles. */
   floods:T.Mesh[];
+  pulse(dt:number):void;
 };
 type Spot=readonly [string,number,number,number,Pose,number?];
 
@@ -126,6 +136,29 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn",batches:VenueBa
     const lens=new T.Mesh(new T.BoxGeometry(1.22,.38,.05),new T.MeshStandardMaterial({color:0xfff6d8,emissive:0xfff2c8,emissiveIntensity:night?1.2:2.4}));
     lens.position.set(fx,10.2,hd-1.95);set.group.add(lens);floods.push(lens);
   }
+  // Warm string lights cross the dance floor. The speaker wall casts cyan, the
+  // projection throws pink back at the dancers. At dawn only the floods stay on.
+  const at=(x:number,y:number,z:number)=>({...frameMark(quadraFrame,x,z,""),y:base+y});
+  const wash=borrowVenueLights(c.scene,night?[
+    [at(1,5,-2),0xffe0bd,25,15],
+    [at(-7,3.8,2.5),0x42caff,32,13],
+    [at(8,4,1.5),0xff4b9b,35,14],
+  ]:[
+    [at(-8,9.5,5.8),0xffe3b5,44,24],
+    [at(8,9.5,5.8),0xffe3b5,44,24],
+    [at(1,5,-2),0xffe9da,14,12],
+  ]);
+  // Cross-fade the two coloured washes every four beats of the 150 BPM track.
+  // Leave the overhead key steady so faces never disappear into a strobe.
+  let phase=0;
+  const pulse=(dt:number)=>{
+    if(!night)return;
+    phase+=dt*Math.PI*150/60/4;
+    const mix=Math.sin(phase)*5;
+    const [,blue,pink]=wash.lamps;
+    if(blue)blue.intensity=29+mix;
+    if(pink)pink.intensity=30-mix;
+  };
   const person=(id:string,x:number,z:number,yaw:number,pose:Pose,y=0,seed=0)=>{
     const p=new CastPerson(id,"campaign",c.scene,seed),at=frameMark(quadraFrame,x,z,"");
     p.root.position.set(at.x,base+y+(pose==="seat"?sitLift:0),at.z);p.root.rotation.y=quadraFrame.yaw+yaw;p.pose=pose;
@@ -166,6 +199,6 @@ export function buildBaile(c:CampaignContext,mode:"night"|"dawn",batches:VenueBa
   const [bruna,tiziu,neblina,thais,biel,neide,kaua]=crew.map(([id,x,z,yaw,pose,y],i)=>{const p=person(id,x,z,yaw,pose,y??0,700+i);p.forced=i<5;return p;});
   const colliders:(()=>void)[]=[];
   solid(c,quadraFrame,base,colliders,9.5,.44,-3.9,1.1,.88,.45);
-  return {...set,colliders,cast:[...crowd,bruna,tiziu,neblina,thais,biel,neide,kaua],mode,crowd,projector,floods,
+  return {...set,release:wash.release,pulse,colliders,cast:[...crowd,bruna,tiziu,neblina,thais,biel,neide,kaua],mode,crowd,projector,floods,
     named:{bruna,tiziu,neblina,thais,biel,neide,kaua}};
 }

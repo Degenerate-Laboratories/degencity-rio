@@ -33,7 +33,7 @@ export function unlockedStages(save: GallerySave): StoryStage[] {
     const leads: Record<Track, boolean> = {
       police: !!(f.travelPolice || f.policeClosed || steps.policeStep),
       rival: !!(f.travelRival || f.rivalClosed || steps.rival),
-      money: !!(f.travelMoney || steps.moneyJob || steps.runsDone || f.paymentMeeting),
+      money: !!(f.travelMoney || f.paymentMeeting),
       gang: !!(f.travelGang || f.gangClosed || steps.gang),
     };
     for (const lead of Object.keys(leads) as Track[]) {

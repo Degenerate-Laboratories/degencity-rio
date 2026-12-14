@@ -173,6 +173,10 @@ try{
   }
   for(const x of [37.45,39.45,40.85])wicketWalk(`South approach at ${x} m to the open wicket`,[[x,11.25],[x,6.05],[33,6.05]]);
   wicketWalk("Rua Dom Hélder Câmara to the open wicket",[[40,-2.8],[40,6.05],[33,6.05]]);
+  const {convoyWalk,frontWalk,summitWalk,stairWalk}=await server.ssrLoadModule("/src/campaign/rival-climb.ts");
+  for(const [name,path] of Object.entries({convoyWalk,frontWalk,summitWalk,stairWalk})){
+    wicketWalk(name+" arrows follow clear ground",path.map(([x,z])=>[x-ridge.x,z-ridge.z]));
+  }
   const grid=walkGrid({x:ridge.x+16,z:ridge.z-3},53,49,ground,blocked);
   for(const _ of grid.build()){}
   for(const [i,{start,entry}] of gangWicketPositions.entries()){

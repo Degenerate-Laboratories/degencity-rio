@@ -18,7 +18,7 @@ globalThis.fetch=async (input,options)=>{
 
 try{
   const {CastPerson,castDetail,createCastRenderer}=await vite.ssrLoadModule("/src/client/cast-person.ts");
-  const {armRaidBody,carryRaidBody,clearRaidBodies,hasRaidBody,hitRaidBody,nudgeRaidBody,poseRaidBody,raidBodyLife,raidBodyLimit,stepRaidBodies}=
+  const {armRaidBody,carryRaidBody,clearRaidBodies,hasRaidBody,hitRaidBody,nudgeRaidBody,poseRaidBody,raidBodyLife,raidBodyLimit,raidBystander,stepRaidBodies}=
     await vite.ssrLoadModule("/src/client/raid-body.ts");
   const {makeGuard}=await vite.ssrLoadModule("/src/campaign/coruja-crew.ts");
   const {raidLauncher}=await vite.ssrLoadModule("/src/campaign/raid-art.ts");
@@ -91,6 +91,33 @@ try{
   clearRaidBodies(scene,scope);
   assert.equal(rider.root.parent,null,"column retry removes its old bodies");
   assert.equal(launcher.root.parent,null,"column retry removes its dropped launcher");
+
+  // A street extra keeps its last pose when the camera changes. Hand the
+  // actor to the raid until expiry, even when the street wakes up again.
+  const {createCityCrowd}=await vite.ssrLoadModule("/src/client/city-crowd.ts");
+  const walker={state:"walk",x:0,y:0,z:-15,heading:0,panic:0,spawn:{speed:1,look:0}};
+  const crowd=createCityCrowd(rendererScene,{peds:[walker],time:0});
+  crowd.update(dt,0,0,false);
+  const extra=crowd.person(walker);
+  extra.visible=true;
+  assert.equal(raidBystander(extra,true),false,"an undrawn civilian cannot absorb a contact");
+  extra.raidDetail=true;
+  extra.raidSide="ally";
+  assert.equal(raidBystander(extra,true),false,"allies stay protected");
+  extra.raidSide=undefined;
+  assert.equal(raidBystander(extra,true),true);
+  armRaidBody(extra,{scene:rendererScene,ground,scope});
+  assert.equal(hitRaidBody(extra,1,0,150,"mounted"),true);
+  assert.equal(hitRaidBody(extra,1,0,150,"mounted"),false,"a second hit cannot count another casualty");
+  crowd.update(dt,0,0,false);
+  assert.equal(crowd.person(walker),undefined,"a fallen pedestrian leaves the street simulation");
+  assert.equal(walker.state,"gone");
+  for(let i=0;i<90;i++)renderer.update(dt,camera,true);
+  assert.ok(extra.visible&&extra.health===0&&extra.fall===1&&Math.abs(extra.worldMatrix.elements[5])<.05,
+    "a civilian stays down with street physics paused");
+  clearRaidBodies(rendererScene,scope);
+  assert.equal(extra.root.parent,null,"retry clears the fallen pedestrian");
+  crowd.dispose();
 
   let probes=0;
   for(const track of ["gang","police"]){

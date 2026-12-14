@@ -1,3 +1,4 @@
+import {mixGain,onMix} from "../client/audio-mix";
 import {entryGallerySave} from "../client/story-gallery";
 import {playEndingCredits} from "./ending-credits";
 import {seenEndings, type GallerySave} from "./story-stages";
@@ -59,15 +60,16 @@ export function playEndingFilm(id: EndingCutId, options: { title:string; onDone:
   const leave = el<HTMLButtonElement>('[data-control="leave"]');
   const audio = new Audio(), score = new Audio();
   let scoreAt=Infinity,scoreUntil=Infinity,repriseAt=Infinity,scoreFailed=false,scoreStarting=false;
-  const musicSlider=document.querySelector<HTMLInputElement>("#settings-music");
-  const musicLevel=Math.min(1,Math.max(0,(musicSlider?.valueAsNumber??45)/100));
+  const filmLevel=Math.min(1, Math.max(0, options.volume ?? 1));
   score.preload="auto";
   score.onerror=()=>{scoreFailed=true;};
   audio.preload = "auto";
-  audio.volume = Math.min(1, Math.max(0, options.volume ?? 1));
   video.preload = "auto";
-  video.volume = audio.volume;
-  video.muted=audio.volume===0||!id.startsWith("rival-");
+  video.muted=filmLevel===0||!id.startsWith("rival-");
+  const releaseMix=onMix(()=>{
+    audio.volume=filmLevel*mixGain("dialogue");
+    video.volume=filmLevel*mixGain(); // A single baked soundtrack on these inserts.
+  });
 
   const abort = new AbortController();
   const rejectedClips = new Set<string>();
@@ -139,7 +141,7 @@ export function playEndingFilm(id: EndingCutId, options: { title:string; onDone:
   function dispose() {
     if (closed) return;
     closed = true;
-    abort.abort();
+    releaseMix();abort.abort();
     cancelAnimationFrame(frame); clearTimeout(controlsTimer);
     window.removeEventListener("keydown", keys, true);
     document.removeEventListener("visibilitychange", visibility);
@@ -151,14 +153,14 @@ export function playEndingFilm(id: EndingCutId, options: { title:string; onDone:
     overlay.remove();
     if (previous?.isConnected) previous.focus();
   }
-  let stopCredits:(()=>void)|undefined;
+  let stopCredits:(()=>void)|undefined,lastStep=-Infinity;
   function done() {
     if(closed)return;
     dispose();options.onFilmEnd?.(played);
     const save=options.gallerySave?.()??entryGallerySave();
     // Standalone previews have no campaign writer. Keep their watched art in this showing only.
     const gallery=played?{...save,seenEndings:[...seenEndings(save),id]}:save;
-    stopCredits=playEndingCredits(id,gallery,options.volume??1,options.onDone,options.title,cut?.music?.id);
+    stopCredits=playEndingCredits(id,gallery,{...options,scoreId:cut?.music?.id,lastStep});
   }
   function showStatus(message: string) { setUiText(status,message); status.hidden = !message; }
   function time() { return silent ? elapsed + (running && !held ? (performance.now() - started) / 1000 : 0) : audio.currentTime; }
@@ -202,7 +204,7 @@ export function playEndingFilm(id: EndingCutId, options: { title:string; onDone:
       if(line.start>t+.26)break;
       if(line.end>t-.85)room=Math.min(room,Math.max(0,(line.start-t)/.26,(t-line.end)/.85));
     }
-    score.volume=audio.volume*musicLevel*(.24+.48*room)*Math.max(0,fade);
+    score.volume=filmLevel*mixGain("music")*(.24+.48*room)*Math.max(0,fade);
     if(score.readyState && !score.seeking && Math.abs(score.currentTime-offset)>.35) score.currentTime=offset;
     if(!scoreStarting && score.paused){
       scoreStarting=true;
@@ -363,7 +365,7 @@ export function playEndingFilm(id: EndingCutId, options: { title:string; onDone:
     else if (e.code === "Space") {
       e.preventDefault(); e.stopImmediatePropagation();
       if(e.repeat)return;
-      if (running) skipAhead(); else void start();
+      if (running) { lastStep=performance.now(); skipAhead(); } else void start();
     }
   }
   listen.onclick=()=>{listenOnly=true;captions=true;cc.setAttribute("aria-pressed","true");paint();};

@@ -4,6 +4,7 @@ Run with Python, Shapely >=2.1 and NumPy; no network inputs.
 import json
 import math
 import struct
+import sys
 from array import array
 from collections import defaultdict
 from pathlib import Path
@@ -359,6 +360,37 @@ def read_deck(path):
     return cell, scale, tiles
 
 
+def district_clearance(districts, offsets, roads):
+    """Trim generic shells that obstruct a vehicle centred on a public way.
+    Keep the principal building and its original row for roof and frontage lookups.
+    Only unchanged facade edges can retain their surveyed bays.
+    """
+    index = sg.STRtree([LineString(r["points"]) for r in roads])
+    edits = {}
+    for zone, district in districts.items():
+        dx, dz = offsets[zone]
+        for b in district["buildings"]:
+            rings = [[(x+dx, z+dz) for x, z in r] for r in b["rings"]]
+            outline = Polygon(rings[0], rings[1:])
+            near = sorted(index.query(outline, predicate="dwithin", distance=1.15))
+            if not near:
+                continue
+            # Allow room for a car to steer and for the corners of its body on bends.
+            lanes = sg.union_all([index.geometries[i].buffer(1.7, quad_segs=2) for i in near])
+            clipped = sg.make_valid(outline).difference(lanes)
+            keep = max(parts(clipped, "Polygon"), key=lambda p: p.area)
+            assert keep.area >= outline.area*.5, f"Review {zone} footprint {b['id']} on the road"
+            keep = sg.orient_polygons(keep, exterior_cw=not outline.exterior.is_ccw)
+            new = [[[round(x-dx, 3), round(z-dz, 3)] for x, z in r.coords[:-1]]
+                   for r in [keep.exterior, *keep.interiors]]
+            old = b["rings"][0]
+            edges = [next((i for i, a in enumerate(old) if a == p and old[(i+1) % len(old)] == q), -1)
+                     for p, q in zip(new[0], new[0][1:] + new[0][:1])]
+            edits[f"{zone}/{b['id']}"] = {"rings": new, "edges": edges}
+    (DATA / "district-clearance.json").write_text(json.dumps(edits, separators=(",", ":"))+"\n")
+    print(f"{len(edits)} district footprints set back from traffic")
+
+
 def main():
     region = load("regional.json")
     districts = load("districts.json")
@@ -366,6 +398,9 @@ def main():
     east = 111320*math.cos(math.radians(lat))
     offsets = {k: ((v["origin"][0]-lon)*east, (lat-v["origin"][1])*110760) for k,v in districts.items()}
     roads, raised = streets(region, districts, offsets)
+    district_clearance(districts, offsets, roads)
+    if "--clearance-only" in sys.argv:
+        return
     asphalt, walks, fronts = outlines(roads)
     whites, yellows, crossings = road_markings(roads, load("traffic-controls.json"))
     cell = region["cellSize"]

@@ -159,6 +159,13 @@ export class HillsideGrade {
       return d.treads.find(t=>t.to>station)?.y??d.laneY;
     }
   }
+  /** Surveyed land can be reshaped for streets. Retain built treads, doorstep
+   * heights and the short access flights that meet them. */
+  surveyed(x:number,z:number) {
+    if(this.yardHeight(x,z,false)!==undefined)return 0;
+    const p=this.project(x,z);
+    return p?smooth((p.distance-p.section.half-.2)/2.35):1;
+  }
   height(x:number,z:number,walking:boolean) {
     const yard=this.yardHeight(x,z,walking);if(yard!==undefined)return yard;
     const natural=this.raw(x,z),p=this.project(x,z);

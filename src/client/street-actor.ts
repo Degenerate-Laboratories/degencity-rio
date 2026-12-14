@@ -59,6 +59,40 @@ async function warmStreetSkin(path:string,signal:AbortSignal){
   }
 }
 
+// Both Bruna skins put Head 12 cm behind the neck. Use the existing headfront
+// marker at the base of her skull as the pivot. Keep every child and the skin
+// in place at rest, so the same captured turns work in dance and dialogue.
+function fitBruna(vrm:VRM){
+  const head=vrm.humanoid.getRawBoneNode("head"),pivot=head?.children.find(n=>n.name==="headfront");
+  if(!head||!pivot)return;
+  const offset=pivot.position.clone();
+  head.position.add(offset.clone().applyQuaternion(head.quaternion));
+  for(const child of head.children)child.position.sub(offset);
+  vrm.lookAt?.offsetFromHeadBone.sub(offset);
+  const shift=new T.Matrix4().makeTranslation(offset.negate()),updated=new Set<T.Matrix4>();
+  vrm.scene.traverse(node=>{
+    const mesh=node as T.SkinnedMesh;
+    if(!mesh.isSkinnedMesh)return;
+    const {skeleton,geometry}=mesh,slot=skeleton.bones.indexOf(head as T.Bone);
+    if(slot<0)return;
+    const inverse=skeleton.boneInverses[slot];
+    if(!updated.has(inverse)){inverse.premultiply(shift);updated.add(inverse);}
+    // Her teeth follow Head alone, but the skin over them also follows the
+    // shoulders. Fade those weights out below the jaw, keeping her lip shapes.
+    const {position,skinIndex,skinWeight}=geometry.attributes;
+    for(let i=0;i<position.count;i++){
+      const y=position.getY(i);
+      if(y<1.37||Math.abs(position.getX(i))>.11||position.getZ(i)<(y>1.48?-.012:.01))continue;
+      const blend=T.MathUtils.smoothstep(y,1.37,1.42);
+      for(let j=0;j<4;j++){
+        if(skinIndex.getComponent(i,j)!==slot||!skinWeight.getComponent(i,j))continue;
+        for(let k=0;k<4;k++)skinWeight.setComponent(i,k,T.MathUtils.lerp(skinWeight.getComponent(i,k),k===j?1:0,blend));
+        break;
+      }
+    }
+  });
+}
+
 async function parseSkin(id:string,path:string,signal:AbortSignal) {
   const {loadCastMember}=await import("./cast");
   const url=new URL(path,document.baseURI);
@@ -72,6 +106,7 @@ async function parseSkin(id:string,path:string,signal:AbortSignal) {
   }
   const extra=await crowdClips(path,asset.vrm,id).catch(error=>{console.warn("Crowd clips unavailable",error);return undefined;});
   if(signal.aborted){asset.dispose();signal.throwIfAborted();}
+  if(id==="passista-gold")fitBruna(asset.vrm);
   mitten(asset.vrm);
   const clips=[...asset.animations];
   const loadClip=(name:string)=>{

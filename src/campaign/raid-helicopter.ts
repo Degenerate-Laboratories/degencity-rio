@@ -128,7 +128,7 @@ export function raidHelicopter(ctx: CampaignContext, pickup?: T.Object3D) {
     for(const e of brass)if(e.life>0){
       e.life-=dt;e.v.y-=dt*9;e.mesh.position.addScaledVector(e.v,dt);e.mesh.rotation.z+=dt*18;e.mesh.visible=e.life>0;
     }
-    if(kick)to.y+=Math.sin(time*95)*kick*.7;
+    if(kick)to.y+=Math.sin(time*32)*kick*.25;
     meter.value=heat;
     const line=c.state.flags.airYardClear?"Yard clear · landing":!fighting?"Observe the column":hot?"Overheated · cooling":held&&spin<.82?"Spinning up":held?"Firing":(pickup||c.state.flags.airRaid)?"Mouse aim · hold to fire":"Protect the tank · hold to fire";
     status.data=line+"  "; panel.dataset.state=hot?"hot":fighting?"live":"observe";

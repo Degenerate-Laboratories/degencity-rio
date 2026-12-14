@@ -1,6 +1,7 @@
 """Street shouts: short yelled lines and wordless screams for the crowd, recorded on ElevenLabs and bundled.
 
     make shout-voices
+    python3 tools/voice/shouts.py --decks   # G5 only
 
 The lines below are spoken by stock ElevenLabs voices (nobody in the cast) in Portuguese; the screams come from the
 sound-effects API. Masters and the record of every request stay in artifacts/private-authoring/voices/shout-takes/.
@@ -17,6 +18,7 @@ import hashlib
 import json
 import re
 import subprocess
+import sys
 import unicodedata
 import urllib.request
 import uuid
@@ -54,6 +56,20 @@ SCREAMS = {"morro": {
     "hit": [("cry-man", 1.4, "a man's short cry of pain outdoors, close, dry, no music")],
 }}
 DIRECTION = "[shouting, panicked] "
+
+# G5 is a separate recording session. It never re-renders the street cast.
+if "--decks" in sys.argv:
+    DIRECTION = "[shouting excitedly] "
+    SPOKEN = {"deck": {
+        "cheer": [("laura", "Vai, vai, acelera!"), ("jessica", "Isso! Vai nessa!"), ("matilda", "Vai que é tua, garoto!")],
+        "heckle": [("alice", "Sai daí, porra!"), ("will", "Ô polícia, vai se foder!"), ("sarah", "Deixa o cara em paz, caralho!")],
+    }}
+    SCREAMS = {"deck": {"party": [
+        ("whoop", 2.1, "Small group of young adult women and two men cheering a passing speedboat in the open air, excited high whoops, two whistles and claps, close and natural, no words, no music, no engine"),
+        ("impact", 1.6, "Single heavy fiberglass speedboat hull crunch with a metal rail clanging, then a short loud splash of seawater, outdoors, no voices, no music"),
+        ("plunge", 1.6, "Close dive into the ocean, a sharp splash immediately muffled underwater by a fizzing mass of rising air bubbles and a deep blue ocean hush, no voices, no music"),
+    ]}}
+
 
 
 def plain(text):
@@ -128,6 +144,8 @@ def main():
                     master.write_bytes(post("/sound-generation", ask, raw=True))
                 keep(name, {"kind": "effect", "group": group, "shout": kind, "request": ask, "tool": "ElevenLabs sound-generation API"}, master, group, kind)
                 print("ok ", name)
+    if "--decks" in sys.argv:  # Only the chase loads these clips.
+        return
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(sum(len(f) for kinds in manifest.values() for f in kinds.values()), "clips in the manifest; refused:", refused or "none")
 

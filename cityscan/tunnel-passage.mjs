@@ -14,7 +14,7 @@ export default async function checkPassages({region,load,root,fs}) {
   const deck=readStreetPlan(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
   const terrain=(x,z,from)=>region.groundHeight(x,z,from);
   const ground={...deck,roadLevel,walkLevel,height:(x,z)=>region.terrainHeight(x,z),
-    hidden:(x,z)=>mouthSide(x,z)===1,strips:structureStrips};
+    mouthSide,strips:structureStrips};
   const roads=region.roads.filter(r=>r.tunnel&&["Túnel Velho","Túnel do Pasmado","Túnel Novo"].includes(r.name));
   assert.equal(roads.length,5);
   for(const road of roads){
@@ -22,7 +22,11 @@ export default async function checkPassages({region,load,root,fs}) {
     for(const [i,p] of pieces.entries()){
       const put=d=>{
         const x=p.ax+p.ux*d,z=p.az+p.uz*d;
-        positions.push({x,z,y:terrain(x,z,p.ha+.55),half:p.half});
+        // Continue up the exit ramp from the previous station. Reusing
+        // the tunnel floor for all 18 m of runoff sampled the lower fork
+        // at Velho, even while all four tyres were on the climbing deck.
+        const from=d>p.len?positions.at(-1).y:p.ha+.55;
+        positions.push({x,z,y:terrain(x,z,from),half:p.half});
       };
       if(i===0)for(const d of [-18,-12,-8,-4])put(d);
       const samples=Math.ceil(p.len/2);

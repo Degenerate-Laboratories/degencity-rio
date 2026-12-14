@@ -1,3 +1,4 @@
+import {mixGain,onMix} from "./audio-mix";
 import * as T from "three/webgpu";
 import {SoundScape} from "../../vendor/coast/audio/SoundScape.js";
 import type {BoatPose} from "../world/boat-motion";
@@ -7,6 +8,9 @@ import {booted} from "../world/booted";
  * birds and gulls. The mixer opens its own audio context on the Play gesture. */
 export function createSoundscape() {
   const sound=new SoundScape({baseUrl:new URL("./sound/coast/",document.baseURI).href,host:{}});
+  // WaterPro squares the input. Keep its authored trim while scaling the output linearly.
+  const trim=sound.volume;
+  onMix(()=>sound.setMasterVolume(trim*Math.sqrt(mixGain("ambience"))));
   // The shore recordings are 1.7 MB. Until the first frame is up the mixer is told they are still on their way.
   const mixer=sound as unknown as {_want(name:string):unknown},want=mixer._want.bind(sound);let fetching=false;
   mixer._want=name=>fetching?want(name):undefined;

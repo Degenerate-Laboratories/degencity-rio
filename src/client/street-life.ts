@@ -1,9 +1,11 @@
+import {noCivilianWalks} from "../world/base-zones";
 // Street life the race car can wreck, in the real city. As ground streams in round the car, each cell's
 // streets are filled from the city's own data: its mapped street lamps and traffic lights, and along every
 // sidewalk a deterministic scatter of bins, vendor carts, fruit stands, café tables, benches, cones and
 // walkers. They live in the car's physics world through the same street module as the driving gym: fixed and
 // cheap until the car is about to touch them, then loose bodies carrying its momentum.
 import * as T from "three/webgpu";
+import { convoyFalls } from "./raid-body";
 import { createCityCrowd } from "./city-crowd";
 import type { CityDrive } from "../drive/city";
 import { propKinds, type PedSpawn, type PropKind, type PropSpawn } from "../drive/street";
@@ -28,7 +30,7 @@ const chance = (x: number, z: number, salt: number) => { const v = Math.sin(x * 
  * Height of somewhere to stand things: the street deck's paving where there is some, else open ground that is
  * neither carriageway nor sea, such as the beachfront promenade and plazas the districts draw themselves.
  */
-const walkHeight = (x: number, z: number) => region.streetHeight(x, z, "walk")
+const walkHeight = (x: number, z: number) => region.grade.mouth(x,z,1,true) || region.grade.bore(x,z,1)!==undefined ? undefined : region.streetHeight(x, z, "walk")
   ?? (region.streetHeight(x, z, "road") === undefined && !region.isOcean(x, z) && region.canMove(x, z, 0.45) ? region.groundHeight(x, z) : undefined);
 
 interface Kerb { x: number; z: number; ux: number; uz: number; half: number; kind: string }
@@ -101,7 +103,8 @@ function spawnsFor(cell: string) {
     const busy = busyness(x, z, k.kind);
     if (chance(x, z, 2) < Math.min(0.45, 0.26 * busy)) {
       const [bx, bz] = at(16, 0.3), y = walkHeight(x, z);
-      if (y !== undefined && walkHeight(bx, bz) !== undefined && region.canMove(bx, bz, 0.4))
+      if (y !== undefined && walkHeight(bx, bz) !== undefined && region.canMove(bx, bz, 0.4)
+        && !noCivilianWalks(x,z) && !noCivilianWalks(bx,bz) && !noCivilianWalks((x+bx)/2,(z+bz)/2))
         peds.push({ ax: x, az: z, bx, bz, y, speed: (1.1 + chance(x, z, 3) * 0.6) * crowdPace(busy), look: Math.floor(chance(x, z, 4) * 1000), cell });
     }
   }
@@ -125,7 +128,8 @@ const capacity: Partial<Record<PropKind, number>> = { lamp: 700, signal: 240, bi
 export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: StreetHooks = {}) {
   const street = drive.sim.street, group = new T.Group(), fx = new Effects();
   const crowd = createCityCrowd(group,street);
-  street.onThreat = (x, z, radius) => crowd.adopt(x, z, radius);
+  // Never hand a moving city extra to the parked street simulation.
+  street.onThreat = (x, z, radius) => { if (!convoyFalls.has(scene)) crowd.adopt(x, z, radius); };
   let focus: {x:number;z:number;jog:boolean} | undefined;
   group.name = "Breakable street life";
   scene.add(group, fx.group);
@@ -200,7 +204,7 @@ export function createStreetLife(scene: T.Object3D, drive: CityDrive, hooks: Str
       street.threat("blast", at.x, at.z, 75, 11);
       const away = (x: number, z: number, speed: number, lift: number) => { const d = Math.hypot(x - at.x, z - at.z) || 1; return { x: (x - at.x) / d * speed, y: lift, z: (z - at.z) / d * speed }; };
       street.props.forEach((prop, i) => { if (!prop.gone && !prop.broken && Math.hypot(prop.x - at.x, prop.z - at.z) < radius * 0.8) street.knockProp(i, away(prop.x, prop.z, 8, 6)); });
-      street.peds.forEach((ped, i) => { if (ped.state === "walk" && Math.hypot(ped.x - at.x, ped.z - at.z) < radius * 0.8) street.knockPed(i, away(ped.x, ped.z, 7, 5)); });
+      if (!convoyFalls.has(scene)) street.peds.forEach((ped, i) => { if (ped.state === "walk" && Math.hypot(ped.x - at.x, ped.z - at.z) < radius * 0.8) street.knockPed(i, away(ped.x, ped.z, 7, 5)); });
       drive.sim.world.bodies.forEach(body => {
         const t = body.translation(), d = Math.hypot(t.x - at.x, t.y - at.y, t.z - at.z);
         if (!body.isDynamic() || d > radius) return;

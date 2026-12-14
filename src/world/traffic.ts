@@ -7,6 +7,7 @@ import type { Road } from "./geography";
 import type { Region } from "./regional";
 import { loadLanes, regionLaneHeight, type LaneGraph, type LaneHeight } from "./traffic/lanes";
 import { createControl, live, GREEN, AMBER, RED, type Control, type Light } from "./traffic/control";
+import { createRaceStartClosure } from "./traffic/race-start";
 import stopSigns from "./data/stop-signs.json";
 import * as IDM from "./traffic/idm";
 import * as MOBIL from "./traffic/mobil";
@@ -110,6 +111,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
   const playerVehicles:TrafficPose[]=[],remoteVehicles:TrafficPose[]=[];
   const art=createTrafficArt(cap+64);
   const cars:Driver[]=[];
+  const grid=createRaceStartClosure(cars);
   let state=1, nextId=0, time=0, nextCheck=0, turns=0, retired=0;
   let originX=Infinity, originZ=Infinity;
   // Where the camera is and the way it looks, refreshed each update.
@@ -342,6 +344,8 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
         ahead(carX,carZ,.77+.84*Math.abs(Math.cos(rel))+1.96*Math.abs(Math.sin(rel)),1.97,0,"player");
       }
     }
+    const startGap=grid.gap(car);
+    if(startGap<35)follow(startGap,0,"race");
     // Speed caps: the corner ahead, a responder pulling up short of its target, a creep past a stall.
     const end=lane.length-car.distance;
     let limit=Infinity;
@@ -412,6 +416,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
     car.flash=car.chase?1+Math.floor(time*5+car.id)%2:0;
     const previous=car.speed,oldYaw=car.yaw;
     car.speed=Math.max(0,car.speed+Math.max(-hardest,accel)*dt);
+    if(why==="race")car.speed=Math.min(car.speed,Math.max(0,grid.gap(car)-.25)/dt);
     if(car.speed<.4)car.waited+=dt;
     car.braking=previous>car.speed+.025 || car.speed<.4;
     let distance=car.distance+car.speed*dt;
@@ -444,7 +449,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
   }
 
   reset(observer,parked);
-  return {group:art.group,reset,
+  return {group:art.group,reset,reserveStart:grid.sync,
     update(dt:number,view:Observer,walkers:readonly Pedestrian[]=[],eye?:Eye) {
       if(!Number.isFinite(dt)||dt<=0)return;
       const elapsed=Math.min(.12,dt);time+=elapsed;speedKmh=view.speedKmh??0;
@@ -482,6 +487,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
         if(cars.length<cap)populate(view,moved>220);
         nextCheck=time+1.25;originX=view.x;originZ=view.z;
       }
+      grid.clear();
       art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles],{x:eyeX,z:eyeZ});stats();
     },
     /** The cars within reach of a point that are still driving their lanes. */
@@ -544,6 +550,7 @@ function createClassicTraffic(geography:{roads:readonly Road[]},surface:DrivingS
     events:[] as TrafficEvent[],
     blocks(x:number,z:number,radius:number) {
       for(const c of cars){
+        if(c.done)continue;
         const dx=x-c.x,dz=z-c.z;
         if(dx*dx+dz*dz>(dimensions[c.type].length*.5+.7+radius)**2)continue;
         if(Math.abs(surface.groundHeight(x,z)-c.y)>2.65)continue;
@@ -654,6 +661,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
   const playerVehicles:TrafficPose[]=[],remoteVehicles:TrafficPose[]=[];
   const art=createTrafficArt(cap+64);
   const cars:Rider[]=[];
+  const grid=createRaceStartClosure(cars);
   let state=1,nextId=0,time=0,nextCheck=0,turns=0,retired=0,leftMap=0;
   let originX=Infinity,originZ=Infinity,eyeX=observer.x,eyeZ=observer.z,lookX=0,lookZ=0,speedKmh=0,clearAheadOn=false;
   let graph:LaneGraph|undefined,control:Control|undefined,height:LaneHeight|undefined,zones:Zones|undefined;
@@ -840,7 +848,8 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
         const a=blended(car,car.distance),b=blended(car,car.distance+1);
         car.x=a.x;car.z=a.z;car.yaw=Math.atan2(b.x-a.x,-(b.z-a.z));
       } else {
-        const p=graph!.lanePoint(car.lane,Math.min(car.distance,len));
+        const road=long(car.type)?roadOf(car.lane):undefined,s=Math.min(car.distance,len);
+        const p=road?graph!.longVehiclePose(car.lane,s,dimensions[car.type],road.width):graph!.lanePoint(car.lane,s);
         car.x=p.x;car.z=p.z;car.yaw=Math.atan2(p.dx,-p.dz);
       }
     } else {
@@ -1341,6 +1350,8 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
         if(along*along+across*across<reachOut*reachOut){follow(at-half,0,o.why);break;}
       }
     }
+    const startGap=grid.gap(car);
+    if(startGap<35)follow(startGap,0,"race");
     // Speed caps: the connector's bend ahead, a responder through a red or pulling up short of its target.
     let limit=Infinity;
     const end=len-car.distance;
@@ -1403,6 +1414,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     const previous=car.speed,oldYaw=car.yaw;
     car.accel=Math.max(-IDM.hardest,accel);
     car.speed=Math.max(0,car.speed+car.accel*dt);
+    if(why==="race")car.speed=Math.min(car.speed,Math.max(0,grid.gap(car)-.25)/dt);
     if(car.speed<.4)car.waited+=dt;
     car.braking=previous>car.speed+.025||car.speed<.4;
     let distance=car.distance+car.speed*dt;
@@ -1460,7 +1472,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     if(pending){const [view,parking]=pending;pending=undefined;reset(view,parking);}
   }).catch(error=>console.error("traffic: lanes.bin did not load",error));
 
-  const api={group:art.group,reset,
+  const api={group:art.group,reset,reserveStart:grid.sync,
     update(dt:number,view:Observer,walkers:readonly Pedestrian[]=[],eye?:Eye){
       if(!Number.isFinite(dt)||dt<=0)return;
       const elapsed=Math.min(.12,dt);time+=elapsed;live.clock+=elapsed;speedKmh=view.speedKmh??0;
@@ -1520,6 +1532,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
         if(cars.length<cap)populate(view,moved>220);
         nextCheck=time+1.25;originX=view.x;originZ=view.z;
       }
+      grid.clear();
       art.update([...cars.filter(c=>!c.done),...playerVehicles,...remoteVehicles],{x:eyeX,z:eyeZ});stats();
     },
     /** The cars within reach of a point that are still driving their lanes. */
@@ -1593,6 +1606,7 @@ function createLaneTraffic(geography:Geography,surface:DrivingSurface,observer:W
     events:[] as TrafficEvent[],
     blocks(x:number,z:number,radius:number){
       for(const c of cars){
+        if(c.done)continue;
         const dx=x-c.x,dz=z-c.z;
         if(dx*dx+dz*dz>(dimensions[c.type].length*.5+.7+radius)**2)continue;
         if(Math.abs(surface.groundHeight(x,z)-c.y)>2.65)continue;

@@ -1,13 +1,19 @@
+import {buildingBatch} from "./building-damage";
 import {velhoWallMaterial} from "./velho-lining";
+import {overlapsBase} from "./base-zones";
 import {replacesStationBuilding} from "./bondinho";
+import {isPromenadeFacility} from "./beach-ground";
 import {overlapsCorujaLot,poolLanding,siteDistance} from "./coruja-site";
 import {stationPathId} from "./praia-vermelha";
 import {inBabilonia} from "./babilonia";
 import {createHillsideLanes} from "./hillside-lanes";
+import {createDopaBlock} from "./dopa-block";
+import {dopaSite} from "./dopa-site";
 import {VenueKit} from "./venue-kit";
 import {createBoulevard} from "./boulevard-islands";
 import {loadStreetDeck,drawStreetTile} from "./street-deck";
 import {isSurfaceStreet} from "./street-plan";
+import {frontageBatches} from "./frontage-damage";
 import {buildingShell, frontagePlan, type FrontageStreet} from "./building-frontages";
 import streetTrees from "./data/street-trees.json";
 import streetLights from "./data/street-lights.json";
@@ -21,9 +27,9 @@ import { region, type Segment } from "./regional";
 import { getDistrict, hash, insideShape, opened, pedestrianRoads, type DistrictId, type Point } from "./geography";
 import { dissolving, glazingTexture, facadeMaterial,roadTexture,sidewalkTexture } from "./city-materials";
 import {loadSkyline} from "./regional-skyline";
-import {groundCell,mouthSide} from "./ground";
-import {BORE,type Piece} from "./road-grade";
-import {roadSegments,portalsIn,apron,APRON,stripHeight} from "./road-strips";
+import {groundCell,mouthSide,overlapsTunnelApproach} from "./ground";
+import {VAULT_HEIGHT as BORE,BORE_SHOULDER,type Piece} from "./road-grade";
+import {roadSegments,portalsIn,apron,APRON,boreHalf,stripHeight,stripSteps,deckFraction} from "./road-strips";
 import arcos from "./data/arcos.json";
 import {regionalData as raw} from "./map-data";
 import surveyedColors from "./data/babilonia-roof-colors.json";
@@ -138,22 +144,23 @@ function velhoLights(dst:Faces,a:V,b:V,halfA:number,halfB:number,nx:number,nz:nu
     }
   }
 }
-function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
+export function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
   const asphalt=new Faces(),stone=new Faces(),paint=new Faces(),wall=new Faces(),bore=new Faces(),ceramic=new Faces();
   for(const s of segments){
     if(region.babiloniaWays.has(s.road.id)||s.road.id===stationPathId)continue;
     const a=s.a,b=s.b,dx=b[0]-a[0],dz=b[1]-a[1],L=s.length,nx=-dz/L,nz=dx/L;
     const walking=pedestrianRoads.has(s.road.kind),width=s.road.width/2,graded=region.grade.has(s.road),surface=isSurfaceStreet(s.road);
-    const steps=Math.ceil(L/6);
+    const steps=stripSteps(s);
     for(let i=0;i<steps;i++){
       const t=i/steps,u=(i+1)/steps,mid=s.along+L*(t+u)/2;
       const kind=graded?region.grade.piece(s.road,mid).kind:0,bored=kind===1;
       // A tunnel mapped on top of a longer one is not drawn: it rides in that bore.
-      if(kind===3 || surface && !bored)continue;
+      if(kind===3 || surface && !kind)continue;
       // A footpath drawn on the ground would climb the hood over a tunnel mouth and stand across the bore.
       if(walking && (mouthSide(a[0]+dx*t,a[1]+dz*t)||mouthSide(a[0]+dx*u,a[1]+dz*u)))continue;
       const at=(f:number,w:number,lift:number):V=>{
-        const x=a[0]+dx*f+nx*w,z=a[1]+dz*f+nz*w;
+        const along=kind===2?deckFraction(s,f,w):f;
+        const x=a[0]+dx*along+nx*w,z=a[1]+dz*along+nz*w;
         return [x,stripHeight(s,f,x,z,kind)+lift,z];
       };
       const strip=(dst:Faces,w1:number,w2:number,y:number,c:number)=>{
@@ -164,8 +171,8 @@ function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
       if(bored){
         // The bore widens where it also holds a tunnel mapped on top of it. Each piece of lining reaches a little
         // past its ends, so the walls close on the outside of a bend.
-        const f0=i?t:-.8/L,f1=i<steps-1?u:1+.8/L,inner=width+.75;
-        const s0=inner+region.grade.wide(s.road,s.along+L*f0),s1=inner+region.grade.wide(s.road,s.along+L*f1);
+        const f0=i?t:-.8/L,f1=i<steps-1?u:1+.8/L,inner=width+BORE_SHOULDER;
+        const s0=boreHalf(s,f0),s1=boreHalf(s,f1);
         // A band of the bore between two fractions of its half-width, at a height above the floor.
         const span=(k1:number,k2:number,y:number,c:number)=>{
           const p=at(f0,s0*k1,y),q=at(f1,s1*k1,y),r=at(f1,s1*k2,y),v=at(f0,s0*k2,y);
@@ -175,6 +182,9 @@ function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
         if(dash)strip(bore,-.07,.07,.12,0xd9c98f);
         for(const k of [-1,1]){
           const p=at(f0,s0*k,.1),q=at(f1,s1*k,.1),up=(v:V,h:number):V=>[v[0],v[1]+h,v[2]];
+          // At a junction between two galleries and one shared chamber the
+          // tapered lining can run diagonally through the other carriageway.
+          if(s0!==s1&&[p,q].some(([x,y,z])=>Math.abs((region.grade.bore(x,z,.5,s.road)??Infinity)-y)<1))continue;
           if(s.road.name==="Túnel Velho"){velhoPanel(ceramic,p,q,BORE);continue;}
           bore.tri(p,q,up(q,1.5),TILE);bore.tri(p,up(q,1.5),up(p,1.5),TILE);
           bore.tri(up(p,1.5),up(q,1.5),up(q,BORE),VAULT);bore.tri(up(p,1.5),up(q,BORE),up(p,BORE),VAULT);
@@ -189,9 +199,18 @@ function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
       for(const [w1,w2] of [[-width,0],[0,width]])strip(walking?stone:asphalt,w1,w2,walking?.16:.1,walking?0xc1b9a4:0xcdd0cb);
       if(!walking && s.road.kind!=="service"){
         for(const side of [-1,1]){
-          strip(stone,width*side,(width+1.35)*side,.16,0xcec5b2);
           const p=at(t,(width+1.35)*side,.16),q=at(u,(width+1.35)*side,.16);
-          wall.tri(p,q,[q[0],q[1]-2.7,q[2]],0x968e7e);wall.tri(p,[q[0],q[1]-2.7,q[2]],[p[0],p[1]-2.7,p[2]],0x968e7e);
+          // A tunnel's open approaches already meet the paved apron.
+          // Do not draw another kerb inside a shared or merging lane.
+          if(!kind&&s.road.tunnel&&(region.grade.mouth(p[0],p[2],2,true)||region.grade.mouth(q[0],q[2],2,true)))continue;
+          // No projecting sidewalk along the inside of a rising fork.
+          if(kind===2&&region.grade.piece(s.road,mid).loweredApproach&&
+            (region.grade.mouth(p[0],p[2],0,true)||region.grade.mouth(q[0],q[2],0,true)))continue;
+          strip(stone,width*side,(width+1.35)*side,.16,0xcec5b2);
+          // A retaining wall across the open lane beneath a deck would
+          // screen the tunnel exit. Give a suspended slab a shallow edge.
+          const drop=kind===2?.32:2.7;
+          wall.tri(p,q,[q[0],q[1]-drop,q[2]],0x968e7e);wall.tri(p,[q[0],q[1]-drop,q[2]],[p[0],p[1]-drop,p[2]],0x968e7e);
         }
         if(dash)strip(paint,-.07,.07,.15,0xe4ce8e);
       }
@@ -203,7 +222,7 @@ function fillRoads(group:T.Group,segments:Segment[],mats:T.Material[]){
 }
 /** A tunnel mouth: the lining carried out over the last metres of approach, a concrete face with two piers and a
  * lintel, and a slab back into the hillside. Everything left open in the ground at the mouth lies behind the face. */
-function portals(group:T.Group,list:{piece:Piece;start:boolean}[],material:T.Material,lining:T.Material,tiles:T.Material){
+export function portals(group:T.Group,list:{piece:Piece;start:boolean}[],material:T.Material,lining:T.Material,tiles:T.Material){
   const wall=new Faces(),bore=new Faces(),ceramic=new Faces(),CONCRETE=0x7d7a71,BAND=0x5f5c55,front=-APRON-.2;
   const quad=(dst:Faces,a:V,b:V,c:V,d:V,hex:number)=>{dst.tri(a,b,c,hex);dst.tri(a,c,d,hex);};
   for(const mouth of list){
@@ -279,11 +298,18 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
   const solids:Point[][][]=[],walls=mats.map(()=>new Faces()),roof=new Faces();
   const display=new Faces(),glass=new Faces(),sign=new Faces(),sheet=new Faces();
   const surfaces={walls,masonry:roof,display,glass,sign};
-  const grade=(x:number,z:number)=>region.terrainHeight(x,z);
+  const damage=buildingBatch(key,[...walls,sheet,roof,display,sign,glass].map(f=>f.xyz));
+  const grade=(x:number,z:number)=>{
+    const y=region.terrainHeight(x,z),hood=region.grade.hood(x,z);
+    // A foundation extends 65 cm below grade. Keep its bottom above the
+    // lining where a street-level lot stands directly over the gallery.
+    return hood&&hood.tight>.5?Math.max(y,hood.floor+BORE+1):y;
+  };
   for(const [index,[id,sourceHeight,...packed]] of rows.entries()){
+    if(damage.gone(index))continue;
     const rings=packed.map(row=>{const p:Point[]=[];for(let k=0;k+1<row.length;k+=2)p.push([ox+row[k]/2,oz+row[k+1]/2]);return p;});
     const outline=rings[0];if(!outline || outline.length<3)continue;
-    if(overlapsCorujaLot(outline)||replacesStationBuilding(outline))continue;
+    if(overlapsCorujaLot(outline)||replacesStationBuilding(outline)||isPromenadeFacility(outline)||overlapsTunnelApproach(outline)||overlapsBase(outline))continue;
     // A race start forecourt is an open lot: nothing stands on it.
     if(region.pads.some(p=>!p.level&&outline.some(q=>Math.hypot(q[0]-p.x,q[1]-p.z)<p.r+3))||opened.has(String(id)))continue;
     solids.push(rings);
@@ -322,13 +348,20 @@ function buildings(group:T.Group,key:string,rows:BuildingRow[],mats:T.Material[]
         roof.tri([x,top+1.12,z],cap,[a[0],top+1.05,a[1]],0x516373);
       }
     }
+    damage.record(index,rings);
   }
   region.setSolids(key,solids);
   // Shop floors draw first: at street level they hide the walls behind them before those are shaded.
   const shops=[display.mesh(group,shopMats[0],"Recessed street windows"),sign.mesh(group,shopMats[1],"Street shop fascias"),glass.mesh(group,shopMats[2],"Glazing")];
   for(const m of shops)if(m)m.renderOrder=-1;
-  return [...walls.map((wall,i)=>wall.mesh(group,mats[i],"Mapped regional façades",true)),
-    sheet.mesh(group,sheetMat,"Corrugated hillside roofs",true),roof.mesh(group,roofMat,"Regional roofscape and frontage masonry",true),...shops].filter(m=>m!==null);
+  const meshes=[...walls.map((wall,i)=>wall.mesh(group,mats[i],"Mapped regional façades",true)),
+    sheet.mesh(group,sheetMat,"Corrugated hillside roofs",true),roof.mesh(group,roofMat,"Regional roofscape and frontage masonry",true),...shops];
+  damage.bind(meshes);
+  // The scripted façade cuts skip the corrugated roofs. Keep the shared
+  // demolition buffer indices intact even for empty material batches.
+  const facades=meshes.filter((_,i)=>i!==walls.length).filter(m=>m!==null);
+  for(const lot of solids)frontageBatches.set(lot,facades);
+  return meshes.filter(m=>m!==null);
 }
 function clearGeometry(group:T.Group) {
   group.traverse(n=>{
@@ -439,6 +472,7 @@ export async function createRegionalCity(showSkyline=true){
   historicPaving(group,stone);const skyline=loadSkyline(group,land,showSkyline),woodland=loadWoodland(group),landmarks=createRegionalLandmarks(group);
   const boulevard=createBoulevard(group,(x,z)=>region.terrainHeight(x,z));
   let hillside:ReturnType<VenueKit["finish"]>|undefined;
+  let posto:ReturnType<typeof createDopaBlock>|undefined;
   function stream(){
     cut=true;sorted=false;
     for(const [k,tile] of tiles){
@@ -495,9 +529,18 @@ export async function createRegionalCity(showSkyline=true){
       }
     }
     // A jump (a story cut, a respawn) lands where nothing was streamed: the 3×3 round the player stands on at once.
-    work(Infinity,j=>(j.kind===0||j.kind===2&&ring(j.key)===0)&&ring(j.key)<=1);
+    work(Infinity,j=>(j.kind===0||j.kind===2&&(ring(j.key)===0||!!portalsIn(j.key)))&&ring(j.key)<=1);
+    // Retire the coarse hillside when the replacement under the player
+    // arrives. Waiting for the outer ring hides a portal for seconds.
+    if(cut)open();
   }
   function update(x:number,z:number){
+    const nearPosto=Math.abs(x-dopaSite.x)<900&&Math.abs(z-dopaSite.z)<900;
+    if(nearPosto&&!posto){
+      posto=createDopaBlock(region.terrainHeight(dopaSite.x,dopaSite.z));
+      group.add(posto.group);
+    }
+    if(posto)posto.group.visible=nearPosto;
     const nearby=Math.abs(x-1212)<760&&Math.abs(z-5000)<680;
     if(nearby&&!hillside){
       const kit=new VenueKit();
@@ -510,7 +553,7 @@ export async function createRegionalCity(showSkyline=true){
     if(key!==last){last=key;woodland.focus(x,z);boulevard.focus(x,z);stream();}
     work(performance.now()+3);
   }
-  function dispose(){hillside?.group.removeFromParent();hillside?.dispose();dead=true;jobs=[];boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
+  function dispose(){posto?.dispose();hillside?.group.removeFromParent();hillside?.dispose();dead=true;jobs=[];boulevard.dispose();skyline.dispose();woodland.dispose();landmarks.dispose();loads.forEach(r=>r.abort());loads.clear();tiles.forEach((_,k)=>{region.setSolids(k,null);region.setStreetHeights(k,null);});
     clearGeometry(group);tiles.clear();grounds.clear();fades.clear();twins.forEach(m=>m.dispose());for(const m of all){(m as T.MeshStandardNodeMaterial).map?.dispose();m.dispose();}}
   /** Boot waits for the cells within `reach` of the player's cell (1: the 3×3 round it), built in full: every street
    * deck and road of the five by five, and the ground and buildings in reach. The rest streams in after the first frame

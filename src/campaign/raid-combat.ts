@@ -39,10 +39,11 @@ const palette={ally:0x54f291,enemy:0xff4d58};
 const markerMaterials={
   ally:new MeshBasicMaterial({color:palette.ally,toneMapped:false}),
   enemy:new MeshBasicMaterial({color:palette.enemy,toneMapped:false}),
+  objective:new MeshBasicMaterial({color:0xffcd38,toneMapped:false}),
 };
-function raidMarker(parent:Object3D,side:"ally"|"enemy",height:number){
+export function raidMarker(parent:Object3D,side:keyof typeof markerMaterials,height:number){
   const marker=new Mesh(shape,markerMaterials[side]);
-  marker.name=side==="ally"?"raid-ally-marker":"raid-marker";
+  marker.name=side==="ally"?"raid-ally-marker":side==="objective"?"raid-objective-marker":"raid-marker";
   marker.position.y=height;marker.visible=side==="ally";
   const border=new Mesh(shape,borderInk);
   border.scale.setScalar(1.24);border.position.y=.015;
@@ -63,9 +64,9 @@ export function raidVehicleDots(scene:Object3D,emit:(x:number,z:number)=>void){
     }else if(!ancestor)vehicles.delete(vehicle);
   }
 }
-export function markRaidVehicle(vehicle:Object3D,height:number){
+export function markRaidVehicle(vehicle:Object3D,height:number,scale=1.45){
   vehicles.add(vehicle);
-  raidMarker(vehicle,"ally",height).scale.setScalar(1.45);
+  if(scale>0)raidMarker(vehicle,"ally",height).scale.setScalar(scale);
 }
 export function raidFighter(p:CastPerson,side:"ally"|"enemy",head=2.45){
   p.raidDetail=true;

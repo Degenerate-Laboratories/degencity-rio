@@ -85,6 +85,8 @@ export type Seat = "driver" | "front" | "rearLeft" | "rearRight";
 
 /** What a beat can reach while it runs. */
 export interface SceneContext {
+  /** Aborted when the whole story is discarded, including a live chapter change. */
+  readonly signal: AbortSignal;
   readonly world: StoryWorld;
   readonly scene: SceneScript;
   readonly stage: SceneStage;
@@ -189,7 +191,7 @@ export interface StoryUi {
   card(lines?: string[]): void;
   /** A cutscene slot over the scene: public/film/cutscenes/<id>.mp4, else stills/<id>.webp, else `note` as text.
    *  Resolves after playback, fallback, or skip. */
-  film(id: string, note: string, muted: boolean, options?: {optional?: boolean; title?: string}): Promise<void>;
+  film(id: string, note: string, muted: boolean, options?: {optional?: boolean; title?: string; start?: number}): Promise<void>;
   stopFilm(): void;
   muteFilm(muted: boolean): void;
   /** A small key hint, e.g. "Space · Skip". */
@@ -265,6 +267,7 @@ export interface StoryWorld {
   soundEnabled(): boolean;
   /** Seconds into the recording now being heard, or undefined when none is: the clock a speaker's mouth keeps. */
   voiceTime(): number | undefined;
+  voiceJaw?(seconds: number | undefined): number;
   /** Léo's phone in first person: out of sight, held up to read, or at his ear; `screen` is what it shows. */
   phone(hold: "down" | "look" | "ear", screen?: "ring" | "call"): void;
   /** Things to do on the Tab wheel in place of the weapons, each with its icon (`id`) and what picking it does. None gives the weapons back. */

@@ -946,11 +946,11 @@
         {
           "id": "rival-black-hill",
           "start": 0.0,
-          "action": "The hill, that night.",
+          "action": "The hill, that evening.",
           "cards": [
             {
               "at": 0,
-              "text": "ALTO DA CORUJA · THAT NIGHT",
+              "text": "ALTO DA CORUJA · THAT EVENING",
               "length": 8.616
             }
           ],

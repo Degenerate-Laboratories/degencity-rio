@@ -1,4 +1,5 @@
 // make check-police-ending PORT=4510
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir, writeFile} from "node:fs/promises";
 import {chromium} from "@playwright/test";
@@ -61,7 +62,7 @@ try {
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
     await field.fill(value);await field.press("Enter");
   };
-  await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);await play();
+  await applyInPlace(page,()=>code("playtest"));
   await page.waitForFunction(()=>window.__campaign);
   await page.screenshot({path:out+"/player.jpg"});
   await code("end1");

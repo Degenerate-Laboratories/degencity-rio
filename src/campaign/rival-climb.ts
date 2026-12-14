@@ -38,8 +38,20 @@ const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(x,b));
 const turn=(x:number)=>Math.atan2(Math.sin(x),Math.cos(x));
 const jitter=(i:number)=>{const n=Math.sin(i*127.1+311.7)*43758.5453;return n-Math.floor(n);};
 export const rivalFoot={x:1036,z:5171,name:"Morro da Babilônia · foot of the road"};
-const lane=[[-30,42],[-24,42],[-18,42.5],[-12,39.5],[-6,39.5],[0,36],[6,32],[12,31.5],[18,31],
-  [24,31],[30,29],[36,29],[37,24],[37,18],[39.5,12],[43,6],[43,0],[40,-3]];
+// From the trucks, skirt the outside wall. Neblina takes the lower ramp.
+// Aurélio's last climb checkpoint is at the top of the stairs above it.
+const wall=[[-30,42],[-24,42],[-18,42.5],[-12,39.5],[-6,39.5],[0,36],[6,32],[12,31.5],[18,31],[24,31],[30,29]];
+const ramp=[[37,24],[37,18],[39.5,12]];
+// Preserve the existing encounter distances and saved guide indices. Give
+// pedestrians an extra metre around the masonry corner and the stair rail.
+const lane=[...wall,[36,29],...ramp,[43,6],[43,0],[40,-3]];
+const walkLane=[...wall,[37,29],...ramp];
+const worldLane=(points:number[][])=>points.map(([x,z]):[number,number]=>[corujaSite.x+x,corujaSite.z+z]);
+const lower=[[-29,40],...walkLane.slice(1),[39.5,6],[38,6]];
+export const convoyWalk=worldLane([[-37.65,35.84],[-33,39],...lower]);
+export const frontWalk=worldLane([[-30,30.2],[-30,36],...lower]);
+export const summitWalk=worldLane([...walkLane,[42.5,10.4],[43,6],[43,0],[40,-2.8]]);
+export const stairWalk=worldLane([[40,-2.8],[40,6],[38,6]]);
 
 // A blended cross-road axis keeps a walker continuous through a vertex, even at an offset.
 export function roadLine(points:Spot[]){
@@ -590,8 +602,8 @@ export function rivalClimb(c:CampaignContext){
   }
   function objective():MissionAction{
     const mark=steps.rivalClimbStop??0,m=guides[steps.rivalClimbGuide??0]??path.length,p=path.at(m);
-    return {at:{...p,arrivalHeading:Math.PI-p.yaw,name:marks[mark+1].name},label:
-      ["Fight up the road · halfway","Fight up the road · reach the top","Follow the lane to the east stair"][mark],radius:t.reachMark,use:progress};
+    return {at:{...p,arrivalHeading:Math.PI-p.yaw,name:marks[mark+1].name},footpath:mark===2?summitWalk:undefined,label:
+      ["Fight up the road · halfway","Fight up the road · reach the top","Follow the gold arrows around the wall to the east stair"][mark],radius:t.reachMark,use:progress};
   }
   function assist(){
     if(!active()||queued())return false;

@@ -15,6 +15,7 @@ const context = await browser.newContext({viewport:{width:1100,height:700}});
 const errors = [];
 async function open() {
   const page = await context.newPage();
+  await page.routeWebSocket("**/*",()=>{});
   page.setDefaultTimeout(120000);
   page.on("pageerror", error => { errors.push(error.message); console.error("Page error", error.message); });
   page.on("console", event => { if(event.type()==="error") console.error(event.text()); });

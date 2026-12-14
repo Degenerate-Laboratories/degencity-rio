@@ -3,11 +3,12 @@ import {mkdir} from "node:fs/promises";
 import {join} from "node:path";
 import {chromium} from "@playwright/test";
 
-const [base="http://127.0.0.1:4519",out="luana-review.local/stills"]=process.argv.slice(2);
+const [base="http://127.0.0.1:4519",out="luana-review.local/stills"]=process.argv.slice(2).filter(a=>!a.startsWith("--"));
+const photoOnly=process.argv.includes("--photo");
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
 const errors=[];
-const page=await browser.newPage({viewport:{width:1280,height:720}});
+const page=await browser.newPage({viewport:{width:1280,height:720},locale:"en-US"});
 page.setDefaultTimeout(90000);
 page.on("pageerror",e=>errors.push(e.message));
 await page.routeWebSocket(/ws:.*[?]token=/,()=>{});
@@ -26,8 +27,7 @@ const pick=label=>phone.getByRole("button",{name:label,exact:typeof label==="str
 const pickLead=async route=>{
   if(!await maps.isVisible()){
     await page.keyboard.press("p");
-    await handset.getByRole("button",{name:/^Nando/}).click();
-    await handset.getByRole("button",{name:"Open Maps",exact:true}).click();
+    await handset.getByRole("button",{name:"Maps",exact:true}).click();
   }
   const paid=route==="rival"||route==="money";
   await maps.locator(`[data-path="${paid?"paid":route}"]`).click();
@@ -38,6 +38,8 @@ const pickLead=async route=>{
 };
 const atObjective=()=>page.evaluate(()=>{const c=__campaign;c.ctx.travel(c.objective().at,0);});
 async function use(){
+  // F is ignored while a checkpoint's cast is loading, even with a live prompt.
+  await page.waitForFunction(()=>!__campaign.busy&&!document.querySelector("#shot-loading:not([hidden]),#arrival-loading:not([hidden])"));
   const label=await page.evaluate(()=>__campaign.objective().label);
   await page.keyboard.press("f");
   if(await phone.isVisible())await pick(label);
@@ -65,6 +67,40 @@ async function checkpoint(id){
 }
 const photoPrompt="Inspect the framed photo on the wall";
 const baile="People on the morro say Luana was at Tomé's baile in August. I'm sorry, irmão.";
+const photoLines=[
+  "LÉO · August.",
+  "LÉO · Nando, there's a photo of Luana here. She's in Tomé's arms. Did you know?",
+  "NANDO · "+baile,
+  "LÉO · I thought she was scared of him. God, Nando... They were together before that package ever came.",
+];
+const replies=()=>page.evaluate(text=>(__campaign.ctx.state.phone?.threads?.Nando??[]).filter(m=>m.text===text),baile);
+async function noSpoiler(){
+  const state=await page.evaluate(()=>__campaign.ctx.state);
+  assert.equal(state.messages?.["mission:baile"],undefined);
+  assert.equal(state.notes?.["Nando · Luana in August"],undefined);
+  assert.ok(!state.flags["phonePending:mission:baile"]);
+  assert.deepEqual(await replies(),[]);
+}
+async function inspectPhoto(route){
+  await noSpoiler();
+  // Preserve the original action to retry it after the objective changes.
+  const inspection=await page.evaluateHandle(()=>__campaign.objective());
+  await use();
+  for(const [i,text] of photoLines.entries()){
+    await page.locator("#subtitles").filter({hasText:text}).waitFor({timeout:18000});
+    assert.ok(await page.evaluate(()=>__campaign.inCall));
+    if(i===0||i===2){await page.waitForTimeout(300);await still((i===0?"photo-":"nando-")+route);}
+    if(route!=="money")await page.evaluate(()=>__campaign.skipLine(false));
+  }
+  await page.waitForFunction(()=>!__campaign.inCall&&!__campaign.ctx.scenePending&&!document.querySelector("#hud[data-cinematic]"),null,{timeout:18000});
+  const thread=await replies();
+  assert.equal(thread.length,1);assert.equal(thread[0].kind,"voice");
+  await inspection.evaluate(action=>action.use(__campaign.ctx));await inspection.dispose();
+  assert.equal(await page.evaluate(()=>__campaign.inCall||__campaign.ctx.scenePending),false);
+  assert.deepEqual(await replies(),thread);
+  assert.ok(await page.evaluate(()=>__campaign.ctx.state.notes.C11.includes("August")));
+  assert.equal(await page.evaluate(()=>__campaign.ctx.state.clues.filter(id=>id==="C11").length),1);
+}
 // Walk from the bell through the open gate and up the west stair with normal movement.
 async function walk(key,axis,target,sign){
   await page.keyboard.down(key);
@@ -94,7 +130,7 @@ async function offlineVisit(){
   if(Math.abs(at.x-1055.25)>.5)await walk(at.x>1055.25?"d":"a","x",at.x,Math.sign(at.x-1055.25));
   if(at.z<4978.9)await walk("w","z",at.z+.55,-1);
   await page.waitForFunction(()=>__campaign.prompt()?.includes("framed photo"));
-  await still("offline-approach");await use();await subtitle("LÉO · August.");await page.waitForTimeout(550);await still("offline-photo");
+  await still("offline-approach");await inspectPhoto("offline");
   assert.equal(await page.evaluate(()=>navigator.onLine),false);
   await page.reload();await play();
   await page.waitForFunction(()=>globalThis.__campaign?.objective()?.label.includes("Pay Tomé")&&__campaign.ctx.state.notes.C11.includes("August"));
@@ -124,19 +160,25 @@ async function checkBeats(){
     await still(file);
   }
   await page.waitForFunction(()=>{__campaign.skipLine(false);return !!document.querySelector('#phone.up[data-page="maps"]');});
-  for(const route of ["rival","police","money"]){
-    if(route!=="rival")await checkpoint("leads");
+  await checkPhotos();
+}
+// --photo goes straight to Maps and skips the earlier story and travel sequences.
+async function checkPhotos(){
+  for(const route of ["rival","police","gang","money"]){
+    if(photoOnly||route!=="rival")await checkpoint("leads");
     await pickLead(route);
-    await subtitle(baile);await still("message-"+route);
-    assert.equal(await page.evaluate(()=>__campaign.ctx.state.notes["Nando · Luana in August"]),baile);
+    await page.waitForFunction(()=>{__campaign.skipLine(false);return !__campaign.ctx.scenePending&&!__campaign.ctx.state.flags.leadIntroPending;});
+    await noSpoiler();
   }
-  // A second lead choice must leave the already delivered message read.
-  await page.waitForFunction(()=>{__campaign.skipLine(false);return !__campaign.ctx.state.messages?.["mission:baile"];});
-  await pickLead("police");
-  assert.equal(await page.evaluate(()=>__campaign.ctx.state.messages?.["mission:baile"]),undefined);
+  await pickLead("police");await noSpoiler();
+  console.log("No August message on any initial lead or a second choice.");
 
   for(const [route,id,next] of [["rival","rival:yard","Face Tomé"],["police","police:yard","Face Tomé"],["money","money:meeting","Pay Tomé"]]){
-    if(route==="money"){
+    if(photoOnly){
+      await checkpoint(route==="police"?"police:suite":id);
+      if(route==="rival")await page.evaluate(()=>{__campaign.ctx.state.steps.rivalCorujas=0;});
+      if(route==="money"){await atObjective();await use();}
+    }else if(route==="money"){
       await page.keyboard.press("Slash");await page.keyboard.press("x");
       const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
       await field.fill("pay3");await field.press("Enter");
@@ -169,29 +211,30 @@ async function checkBeats(){
     assert.ok(camera.lift>4,"C11 approach is on the bedroom floor");
     await page.waitForFunction(()=>__campaign.prompt()?.includes("framed photo"));
     await page.waitForTimeout(550);await still("approach-"+route);
-    await use();await page.locator("#subtitles").filter({hasText:"LÉO · August."}).waitFor();
-    await page.waitForTimeout(550);await still("photo-"+route);
-    assert.ok(await page.evaluate(()=>__campaign.ctx.state.notes.C11.includes("August")));
-    assert.ok(await page.evaluate(()=>__campaign.ctx.state.clues.filter(id=>id==="C11").length===1));
+    await inspectPhoto(route);
     await page.waitForFunction(n=>__campaign.objective()?.label.includes(n),next);
     await page.waitForFunction(()=>!document.querySelector("#hud[data-cinematic]"));
     await page.waitForFunction(()=>__scene.getObjectByName("Luana and Tomé · August").visible,null,{timeout:2000});
     if(route==="money"){
-      await page.keyboard.press("p");await handset.getByRole("button",{name:/^Field notes/}).click();
+      await page.keyboard.press("p");await handset.getByRole("button",{name:/^Nando/}).click();
+      await handset.getByRole("log").getByText(baile,{exact:true}).waitFor();await still("nando-thread");
+      await handset.getByRole("button",{name:"Back",exact:true}).click();
+      await handset.getByRole("button",{name:/^Field notes/}).click();
       await handset.getByText("C11",{exact:true}).waitFor();
-      await handset.getByText(/On Maré Branca in August/).waitFor();
+      await handset.getByText(/The print is dated August/).waitFor();
       await still("photo-notes");await page.keyboard.press("Escape");
       await page.reload();await play();await page.waitForFunction(()=>globalThis.__campaign?.ctx.state.flags.poolPhotoTaken);
+      assert.equal((await replies()).length,1);
       const cash=await page.evaluate(()=>__campaign.ctx.cash());
       await atObjective();await use();await page.waitForFunction(()=>__campaign.ctx.state.ending==="ransom");
       assert.equal(await page.evaluate(()=>__campaign.ctx.cash()),cash-100000);
     }
     console.log(route,"C11 at",camera.x,camera.z,"→",next);
   }
-  assert.deepEqual(errors,[]);console.log("Passed four beats, three first leads, three compound routes, Notes, reload and payment.");
+  assert.deepEqual(errors,[]);console.log("Passed lead privacy, three photo calls, repeat inspection, Messages, reload and payment.");
 }
 try{
-  if(process.argv.includes("--offline"))await offlineVisit();else await checkBeats();
+  if(process.argv.includes("--offline"))await offlineVisit();else if(photoOnly)await checkPhotos();else await checkBeats();
 }catch(e){
   console.error(await page.evaluate(()=>({url:location.href,scene:document.body.dataset.storyScene,row:document.body.dataset.storyRow,
     objective:globalThis.__campaign?.objective()?.label,prompt:globalThis.__campaign?.prompt(),caption:document.querySelector("#subtitles")?.textContent,

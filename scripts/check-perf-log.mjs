@@ -77,6 +77,10 @@ try{
   assert.ok(rows.some(row=>row.event==="checkpoint-load"));
   assert.ok(rows.some(row=>row.event==="loading-wait-begin"));
   assert.ok(rows.some(row=>row.event==="loading-wait-end"&&row.durationMs>=0));
+  for(const entry of rows.filter(r=>r.type==="sample"||r.event==="slow-frame")){
+    assert.ok(entry.mode&&Number.isFinite(entry.speedKmh)&&entry.visibility);
+    if(entry.event==="slow-frame")assert.ok(entry.unaccountedMs>=0&&entry.unaccountedMs<=entry.ms);
+  }
   for(const sample of samples){
     assert.equal(sample.start,"link:gang:gate");
     assert.equal(sample.step,"gang:23");

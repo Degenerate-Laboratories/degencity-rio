@@ -10,7 +10,7 @@ export function marchaDrums(){
   }
   return {stop,update(dt:number,distance:number,audible:boolean){
     if(!audible||distance>70){stop();return;}
-    const output=cityOutput(),ctx=output.context;
+    const output=cityOutput("music"),ctx=output.context;
     if(!master){master=ctx.createGain();master.connect(output);}
     const now=ctx.currentTime;
     master.gain.setTargetAtTime(.48/(1+(distance/13)**2),now,.05);

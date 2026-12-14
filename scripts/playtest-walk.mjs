@@ -1,6 +1,7 @@
 // Plays the game from the balcony to an ending with the playtest code: Space for every step, a still per step.
 //   node scripts/playtest-walk.mjs <base url> <police|rival-kill|rival-spare|money|deadline> <out dir> [--watch]
 // --watch lets cutscene lines play at their own length; without it Space skips each line after a still.
+import {applyInPlace} from "./qa-in-place.mjs";
 import {mkdirSync,writeFileSync} from "node:fs";
 import {chromium} from "@playwright/test";
 
@@ -27,8 +28,7 @@ try{
   await page.keyboard.press("Slash");await page.keyboard.press("x");
   const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
   await field.fill("playtest");
-  await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
-  await play();
+  await applyInPlace(page,()=>field.press("Enter"));
   if(route==="deadline")say("deadline · the clock is moved once the leads are open");
   const probe=()=>page.evaluate(()=>{
     const c=window.__campaign,s=c?.ctx.state;

@@ -1,6 +1,7 @@
+import {buildingBatch} from "./building-damage";
 import {isSurfaceStreet} from "./street-plan";
 import * as THREE from "three/webgpu";
-import { createStreetDetails, type StreetFrontage } from "./street-detail";
+import { createStreetDetails, hillsideFittings, type StreetFrontage } from "./street-detail";
 import { shopSignAtlas, streetTexture } from "./street-detail-materials";
 import {buildingShell, frontagePlan} from "./building-frontages";
 import { inOpenPlaza } from "./street-detail-plaza";
@@ -8,6 +9,7 @@ import { addPlazaVisitors } from "./street-detail-visitors";
 import { createStreetTrees, type StreetTree } from "./street-detail-botany";
 import {hillsideBuilding} from "./hillside-buildings";
 import {pbrSurface} from "./surfaces";
+import {airlineStand} from "./venue-airport";
 import {createMarinaQuay} from "./marina-quay";
 import hillsideMesh from "./data/santa-marta-ground.json";
 import waterfront from "./data/waterfront.json";
@@ -223,6 +225,10 @@ function roadSurface(d:District,road:Road,sidewalk:Batch,paving:Batch,waves:Batc
 function greenery(d:District,trees:StreetTree[]) {
   const makeTree=(x:number,z:number,seed:number,palm:boolean,height?:number)=>{
     if(!d.canMove(x,z,.24)||d.isReserved(x,z)||d.isWater(x,z) || (d.id==="lapa" && inOpenPlaza(x,z,6)))return;
+    if(d.id==="airport"){
+      const {apron}=airlineStand;
+      if(Math.abs(x-airlineStand.x-apron.x)<apron.w/2+3&&Math.abs(z-airlineStand.z-apron.z)<apron.d/2+3)return;
+    }
     const h=height??(palm?6.4+seed%4:5.2+seed%4);
     trees.push({x,y:d.groundHeight(x,z),z,seed,height:h,palm});
   };
@@ -273,7 +279,7 @@ function backdrop(d:District,group:THREE.Group) {
 }
 
 /** `handTrees` receives the street trees for a shared botanical renderer; without it the district draws its own. */
-export function createCity(district:District, standalone=true, handTrees?:(trees:StreetTree[])=>void, hillsideForest=true):THREE.Group {
+export function createCity(district:District, standalone=true, handTrees?:(trees:StreetTree[])=>void, hillsideForest=true,offset?:{x:number;y:number;z:number}):THREE.Group {
   const group=new THREE.Group();group.name=district.name;
   const ground=new Batch(),water=new Batch(),paving=new Batch(),sidewalk=new Batch(),waves=new Batch(),paint=new Batch();
   const walls=Array.from({length:district.hillside?8:4},()=>new Batch()),roofs=new Batch(),leaves=new Batch();
@@ -281,29 +287,44 @@ export function createCity(district:District, standalone=true, handTrees?:(trees
   const quay=new Batch();
   terrain(district,ground,water,quay,group);
   for(const road of district.roads)roadSurface(district,road,sidewalk,paving,waves,paint,props,!standalone);
+  const iron=new Batch(),bases=new Batch(),display=new Batch(),glass=new Batch(),sign=new Batch();
+  const damage=buildingBatch("@"+district.id,[...walls,roofs,iron,bases,display,sign,glass].map(b=>b.pos),offset);
+  const extras:(THREE.Mesh|undefined)[]=[];
+  let onRetire:((index:number)=>void)|undefined;
   if(district.hillside){
-    const iron=new Batch(),bases=new Batch();
-    for(const [i,b] of district.map.buildings.entries())hillsideBuilding(district,b,walls,roofs,iron,bases,fronts,hillsideRoofs[i]);
+    const byRow=new Map<number,StreetFrontage>();
+    for(const [i,b] of district.map.buildings.entries()){
+      if(damage.gone(i))continue;
+      hillsideBuilding(district,b,walls,roofs,iron,bases,fronts,hillsideRoofs[i]);
+      byRow.set(i,fronts.at(-1)!);
+      damage.record(i,b.rings);
+    }
+    let fittings=hillsideFittings(fronts);group.add(fittings.group);
+    onRetire=index=>{
+      byRow.delete(index);fittings.dispose();
+      fittings=hillsideFittings([...byRow.values()]);group.add(fittings.group);
+    };
     if(!handTrees&&hillsideForest)forest(district,group,hillsideTrees);
     const sheet=pbrSurface("worn_corrugated_iron",0xe4e2d4,.68);
     sheet.vertexColors=true;sheet.side=THREE.DoubleSide;sheet.metalness=.44;
     const sheetRoof=iron.addTo(group,sheet,"Folded zinc roofs");if(sheetRoof)sheetRoof.castShadow=true;
     const stone=pbrSurface("plaster_stone_wall_02",0xeee7d8,.64);stone.vertexColors=true;stone.side=THREE.DoubleSide;
-    bases.addTo(group,stone,"Terraced masonry foundations");
+    extras.push(sheetRoof,bases.addTo(group,stone,"Terraced masonry foundations"));
   }else {
-    const display=new Batch(),glass=new Batch(),sign=new Batch();
     const surfaces={walls,masonry:roofs,display,glass,sign};
     const grade=(x:number,z:number)=>district.groundHeight(x,z);
     for(const [index,building] of district.map.buildings.entries()){
-      if(opened.has(building.id))continue;
-      const id=Number(building.id.split("/")[1]),plan=frontagePlan("@"+district.id,index,id);
+      if(opened.has(building.id)||damage.gone(index))continue;
+      const id=Number(building.id.split("/")[1]),plan=frontagePlan("@"+district.id,index,id,building.edges);
       const seed=hash(building.id);
       const roof=buildingShell(surfaces,building.rings,district.id,seed,building.height,plan,grade,true,building.type);
       fillPolygon(roofs,building.rings,()=>roof,district.id==="copa"?copaRoofs[index]:[0xa69d8d,0xb8aa98,0x969790][seed%3]);
+      damage.record(index,building.rings);
     }
-    if(display.pos.length)display.addTo(group,standard({map:streetTexture("storefront"),roughness:.68}),"Recessed display windows");
-    if(sign.pos.length)sign.addTo(group,standard({map:shopSignAtlas()}),"Shop fascias");
-    if(glass.pos.length)glass.addTo(group,standard({map:glazingTexture(),roughness:.29,metalness:.24}),"Glazed balconies and window bands");
+    extras.push(undefined,undefined);
+    extras.push(display.pos.length?display.addTo(group,standard({map:streetTexture("storefront"),roughness:.68}),"Recessed display windows"):undefined);
+    extras.push(sign.pos.length?sign.addTo(group,standard({map:shopSignAtlas()}),"Shop fascias"):undefined);
+    extras.push(glass.pos.length?glass.addTo(group,standard({map:glazingTexture(),roughness:.29,metalness:.24}),"Glazed balconies and window bands"):undefined);
   }
   greenery(district,trees);
   ground.addTo(group,standard({map:streetTexture("concrete")}),"Terrain and shoreline");
@@ -318,14 +339,17 @@ export function createCity(district:District, standalone=true, handTrees?:(trees
   paving.addTo(group,overlay({map:roadTexture()},2),"Road carriageways");
   waves.addTo(group,overlay({map:waveTexture()},3),"Calçadão mosaic");
   paint.addTo(group,overlay({},4),"Street markings");
+  const facades:THREE.Mesh[]=[];
   for(const [i,wall] of walls.entries()) {
     if(!wall.pos.length)continue;
-    const mesh=wall.addTo(group,i<4?facadeMaterial(i):standard({map:facadeTexture(i)}),"Mapped façades "+(i+1));if(mesh)mesh.castShadow=true;
+    const mesh=wall.addTo(group,i<4?facadeMaterial(i):standard({map:facadeTexture(i)}),"Mapped façades "+(i+1));if(mesh){mesh.castShadow=true;facades[i]=mesh;}
   }
-  group.add(createStreetDetails(district,fronts));
+  group.add(createStreetDetails(district));
   if(district.id==="lapa")addPlazaVisitors(group,district);
   // Roof colours come from the aerial photo, so the roof carries no texture that would shift them.
   const roof=roofs.addTo(group,standard(),"Mapped roofs");if(roof)roof.castShadow=true;
+  facades.length=walls.length;
+  damage.bind([...facades,roof,...extras],onRetire);
   leaves.addTo(group,standard(),"Palm crowns");
   instanced(group,props,new THREE.BoxGeometry(1,1,1),"Doors, awnings, balconies and street furniture");
   if(handTrees)handTrees(trees);else createStreetTrees(group,trees);

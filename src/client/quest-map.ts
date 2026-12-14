@@ -16,7 +16,7 @@ export function drawQuestMap(panel:HTMLElement,state:CampaignState|undefined,cas
   const currentName=questGroups.flatMap(group=>group.rows).find(([id])=>id===current)?.[1];
   line("h3",objective??currentName??"Quest progression");
   if(playtest)line("p","Playtest · Space answers the phone, cuts to the next line, then does the marked step. V marks it working, Z marks it broken and opens its note.");
-  else if(travelAssist)line("p","Exit your vehicle, then press Space to skip travel to the marked objective.");
+  else if(travelAssist)line("p","Skip to the current route marker with Space on foot or Enter while driving.");
   if(qaActive){
     const bar=document.createElement("p");bar.className="verify-bar";panel.append(bar);
     const total=line("b","",bar);
@@ -38,11 +38,7 @@ export function drawQuestMap(panel:HTMLElement,state:CampaignState|undefined,cas
   if(state?.flags.policeWarned)choices["police:choice"]="Warned Ícaro";
   if(state?.flags.policeFramed)choices["police:choice"]="Planted the parcel";
   if(state?.flags.rivalAssault)choices["rival:vans"]=state.flags.rivalSix?"Six allies":"Five allies";
-  if(state?.flags.goldSold)choices["money:gold"]="Sold the gold";
   if(state?.flags.ridgeWarned)choices.ridge="Received Tomé’s warning";
-  if(state?.flags.collectorPaid)choices["money:envelope"]="Paid";
-  if(state?.flags.vanPaid)choices["money:pickup"]="Collected the payroll";
-  if(state?.steps.runsDone)choices["money:delivery"]=state.steps.runsDone+" deliveries completed";
   for(const {name,rows} of questGroups){
     const section=document.createElement("details");
     section.open=rows.some(([id])=>id===current||id===note);

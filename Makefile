@@ -376,9 +376,8 @@ check-city-armory:
 	node scripts/check-city-armory.mjs $(BASE) $(if $(filter command line,$(origin OUT)),$(OUT)) $(ARGS)
 
 .PHONY: check-campaign-money
-check-campaign-money: OUT = artifacts/duda/after
 check-campaign-money:
-	node scripts/check-campaign-money.mjs "$(BASE)" "$(OUT)" $(RENDERER)
+	node scripts/check-campaign-money.mjs "$(BASE)"
 
 .PHONY: check-finale
 check-finale: OUT = test-results/finale
@@ -417,6 +416,12 @@ check-dopa-search:
 .PHONY: check-rival-cast
 check-rival-cast:
 	node scripts/check-rival-cast.mjs "$(BASE)/" "$(or $(OUT),artifacts/rival-cast-check)" $(ARGS)
+
+.PHONY: check-airframes check-airfields
+check-airframes:
+	node scripts/check-airframes.mjs
+check-airfields:
+	node scripts/check-airfields.mjs "$(BASE)" $(ARGS)
 
 .PHONY: check-airframe
 check-airframe: OUT = test-results/airframe
@@ -506,6 +511,10 @@ check-gang-places:
 	node scripts/check-gang-places.mjs
 check-gang-drive:
 	RIO_VIA="-1014,7032;-564,6281;-1018,5700;-780,5698;-879,5559;-932,5525;-1004,5494" RIO_REPORT=artifacts/gang-check/drive.json node scripts/check-drive-city.mjs 45
+.PHONY: check-gang-convoy
+check-gang-convoy:
+	node scripts/check-gang-convoy-feedback.mjs $(BASE) $(ARGS)
+	node scripts/check-gang-convoy-audio.mjs $(BASE) $(ARGS)
 check-campaign-gang:
 	node scripts/check-campaign-gang.mjs $(BASE) $(ARGS)
 check-campaign-gang-route:
@@ -521,12 +530,12 @@ check-quest-jumps:
 check-codes:
 	node scripts/code-check.mjs $(BASE)
 
-.PHONY: check-phone check-phone-maps check-campaign-phone check-campaign-ride check-opening-drivers playtest-walk
+.PHONY: check-phone check-phone-maps check-side-quests check-postgame-phone check-nando check-sound-mix check-campaign-phone check-campaign-ride check-opening-drivers playtest-walk
 check-phone: OUT = artifacts/phone
 check-phone:
 	node scripts/check-phone.mjs "$(BASE)" "$(OUT)"
 
-check-phone-maps check-campaign-phone check-campaign-ride check-opening-drivers:
+check-phone-maps check-side-quests check-postgame-phone check-nando check-sound-mix check-campaign-phone check-campaign-ride check-opening-drivers:
 	node scripts/$@.mjs "$(BASE)"
 
 playtest-walk: OUT = test-results/playtest-walk

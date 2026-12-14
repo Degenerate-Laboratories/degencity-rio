@@ -41,7 +41,7 @@ export const casaProps:{mess:T.Object3D[];bag?:T.Object3D;bagChain?:T.Group;bagC
   loadDog():Promise<boolean>;
   ball?:T.Object3D;
   /** The television: the football, or Léo's game. */
-  tv(game:boolean):void}={mess:[],setDoor(){},shower(){},pet(){},async loadDog(){return false;},tv(){}};
+  tv(time?:number,lane?:number):void}={mess:[],setDoor(){},shower(){},pet(){},async loadDog(){return false;},tv(){}};
 
 const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 function loadModel(url:string,root:T.Group,ready?:(scene:T.Object3D,clips:T.AnimationClip[])=>void){
@@ -93,8 +93,6 @@ function coastPrint(sunset:boolean){
   })});
 }
 
-// The television's game, drawn while it is on.
-let gaming=false,race=(_t:number)=>{};
 // The dog and the kites, which move.
 let dog:{root:T.Group;mixer:T.AnimationMixer;idle:T.AnimationAction;play:T.AnimationAction;next:number}|undefined;
 const kites:{mesh:T.Mesh;x:number;y:number;z:number;phase:number}[]=[];
@@ -281,17 +279,39 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
       c.fillStyle="#10202a";c.fillRect(8,6,74,16);c.fillStyle="#fff";c.font="700 11px sans-serif";c.fillText("MAR 1 × 0 SER",12,18);
     };
     const telly=picture(256,144,football),match=lit(telly),tube=telly.image as HTMLCanvasElement,pen=tube.getContext("2d")!;
-    // Léo's game: a night road, his yellow car weaving through the traffic coming down it.
-    race=t=>{
-      const w=tube.width,h=tube.height,lane=(i:number)=>w/2+(i-1)*44;
-      pen.fillStyle="#141a2a";pen.fillRect(0,0,w,h);pen.fillStyle="#2b2f3a";pen.fillRect(w/2-70,0,140,h);
-      pen.fillStyle="#d8d2b0";for(const x of [-23,21])for(let y=(t*150)%36-36;y<h;y+=36)pen.fillRect(w/2+x,y,3,18);
-      for(let i=0;i<5;i++){const y=((t*(70+i*9)+i*61)%(h+60))-40;pen.fillStyle=["#c0392b","#3d7fd0","#e7e7e7","#3fa55a","#b05ad0"][i];pen.fillRect(lane(i*7%3)-9,y,18,30);}
-      pen.fillStyle="#f2c230";pen.fillRect(lane(1)+Math.sin(t*1.7)*44-9,h-42,18,30);
-      pen.fillStyle="#fff";pen.font="700 11px sans-serif";pen.fillText("RIO TURBO   "+String(Math.floor(t*37)).padStart(5,"0"),8,14);
-      telly.needsUpdate=true;
+    // Rio Turbo runs on scene time. Each gap in traffic gives Léo a chance to change lanes.
+    const car=(x:number,y:number,paint:string)=>{
+      pen.fillStyle="#10121e";pen.fillRect(x-10,y+2,20,26);
+      pen.fillStyle=paint;pen.fillRect(x-8,y,16,28);pen.fillRect(x-9,y+3,18,22);
+      pen.fillStyle="#19283f";pen.fillRect(x-7,y+7,14,5);pen.fillRect(x-6,y+19,12,4);
+      pen.fillStyle="#fffbce";for(const dx of [-7,3])pen.fillRect(x+dx,y,4,2);
+      pen.fillStyle="#ff4039";for(const dx of [-7,3])pen.fillRect(x+dx,y+25,4,2);
     };
-    casaProps.tv=on=>{gaming=on;if(!on){football(pen,tube.width,tube.height);telly.needsUpdate=true;}};
+    let lastLane=0;
+    casaProps.tv=(t,lane=lastLane)=>{
+      telly.needsUpdate=true;
+      const w=tube.width,h=tube.height;
+      if(t===undefined){football(pen,w,h);return;}
+      lastLane=lane;
+      pen.fillStyle="#141a2a";pen.fillRect(0,0,w,h);pen.fillStyle="#323647";pen.fillRect(w/2-70,0,140,h);
+      for(const side of [-1,1]){
+        pen.fillStyle="#fff5cf";
+        for(let y=(t*150)%36-36;y<h;y+=36)pen.fillRect(w/2+side*22-1,y,2,18);
+        for(let y=(t*150)%24-24;y<h;y+=24){
+          pen.fillStyle="#fa5047";pen.fillRect(w/2+side*68-2,y,4,12);
+          pen.fillStyle="#fff";pen.fillRect(w/2+side*68-2,y+12,4,12);
+        }
+      }
+      const y=Math.round(109*t)-36;
+      car(w/2,y,"#ec5150");
+      car(w/2-44,y-135,"#62acf4");car(w/2+44,y-135,"#a96cd7");
+      const bump=lane===0?Math.abs(y-(h-42))<28:Math.abs(y-135-(h-42))<28;
+      car(w/2+lane*44,h-42,bump?"#fff":"#ffca20");
+      pen.fillStyle="#ffca20";pen.font="italic 900 13px sans-serif";
+      pen.fillText("RIO",8,20);pen.fillText("TURBO",4,34);
+      pen.fillStyle=bump?"#ff6655":"#fff";pen.font="700 12px monospace";
+      pen.fillText(bump?"!!":String(Math.floor(t*37)).padStart(5,"0"),208,20);
+    };
     {const kit=turned(k,-4.2,4.06,Math.PI);tvRack(kit,-4.2,4.06,(x,y,z,w,h)=>hang(match,x,y,4.06-(z-4.06),w,h,Math.PI));}
     put(.5,.02,.22,fan);low({x:.02,z:.22,w:.4,d:.4});
     // The club's flag over the sofa (a crest of nobody's), a calendar from the corner shop, two photographs.
@@ -433,7 +453,6 @@ export const casa:Room={name:"Casa do Léo",bare:true,x:-1580.06,z:3400.59,yaw:1
       const t=clock*.5+kite.phase;
       kite.mesh.position.set(kite.x+Math.sin(t)*3.2,kite.y+Math.sin(t*1.7)*1.4,kite.z+Math.cos(t*.8)*2);kite.mesh.rotation.set(0,Math.sin(t*.6)*.5,Math.sin(t)*.35);
     }
-    if(gaming)race(clock);
     if(!dog)return;
     dog.mixer.update(dt);
     if(casaProps.petYaw!==undefined){dog.root.rotation.y=casaProps.petYaw;return;}

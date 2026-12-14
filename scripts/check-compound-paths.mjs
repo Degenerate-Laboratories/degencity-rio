@@ -110,8 +110,9 @@ try{
   await escort.close();
 
   const bedroom=await open("police:boss"),frames=[];
+  // The approach starts the first shot on its own. Pressing Space while
+  // waiting for the stage to appear can skip the very line being checked.
   for(const [name,seconds] of [["arrival",.3],["tome",.3],["leo",.3],["luana",.3],["release",1.65],["tome",.3],["cuffs",1.65],["custody",.85]]){
-    await waitWithSpace(bedroom,()=>window.__scene.getObjectByName("Bedroom confrontation")&&document.querySelector("#shot-loading").hidden);
     await bedroom.waitForFunction(({name,seconds})=>{
       const shot=__scene.getObjectByName("Bedroom confrontation")?.userData;
       return shot?.shot===name&&shot.elapsed>=seconds&&document.querySelector("#shot-loading").hidden;

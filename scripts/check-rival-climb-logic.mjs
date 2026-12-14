@@ -122,7 +122,7 @@ assert.equal(logic.raidEntryClear({...clear,streetBlocked:(_x,z)=>z>=9&&z<=13},e
 assert.equal(logic.raidEntryClear(clear,eye,feet,()=>true),true,"compound collision can supply cover");
 assert.equal(logic.climbTuning.residents,5);
 assert.equal(logic.climbTuning.openingAim,1);
-assert.equal(logic.assaultTuning({track:"gang"}).openingAim,1);
+assert.equal(logic.assaultTuning({track:"gang"}).openingAim,2);
 assert.equal(logic.assaultTuning({track:"rival"}).alive,12);
 console.log("raid entry logic ok · 25 m, view and cover checks · opening shooter caps");
 
@@ -166,7 +166,7 @@ function yardSim(track){
     assert.ok(test(),`${track} stalled at ${fight.left} left, ${fight.live.size} active, ${fight.waves} waves`);
   }
   assert.equal(fight.left,track==="gang"?12:70);
-  for(let i=0;i<8*60-1;i++)tick();
+  for(let i=0;i<logic.assaultTuning(state).grace*60-1;i++)tick();
   assert.equal(shots,0,"opening approach has no incoming shots");
   until(()=>fight.live.size===(track==="gang"?6:posts.length));
   let expected=fight.left,restored=false;
@@ -196,7 +196,9 @@ function yardSim(track){
   if(track==="gang"){
     assert.equal(waves,2);
     assert.equal(peak,6);
-    assert.equal(logic.compoundObjective(ctx),undefined,"the bedroom handoff opens after the last defender");
+    assert.match(logic.compoundObjective(ctx)?.label,/framed photo/,"the last defender opens the photo discovery");
+    ctx.state.flags.poolPhotoTaken=true;
+    assert.equal(logic.compoundObjective(ctx),undefined,"the photograph opens the bedroom handoff");
   }else assert.ok(peak<=12);
   fight.dispose();
   console.log(`${track} yard ledger ok · ${deployed.size} unique defenders · peak ${peak} · ${n} simulation frames · ${nav.stats.sightRays} sight rays`);

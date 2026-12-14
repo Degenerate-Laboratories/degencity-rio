@@ -6,7 +6,7 @@ import {dimensions} from "../world/traffic-fleet";
 import type {TrafficCar} from "../world/traffic";
 import type {CityDrive} from "../drive/city";
 import {people,type CastPerson} from "./cast-person";
-import {clearRaidBodies,hasRaidBody,hitRaidBody,nudgeRaidBody} from "./raid-body";
+import {armRaidBody,clearRaidBodies,convoyFalls,hasRaidBody,hitRaidBody,nudgeRaidBody,raidBystander} from "./raid-body";
 import {boxer} from "../drive/street";
 import {loadModel} from "../gyms/combat/assets";
 import {DestructibleBody,injuryRoles} from "../gyms/combat/destruction";
@@ -130,8 +130,6 @@ export class CityInjury {
   }
 }
 
-/** People the door gun can hit by mistake during the raid. */
-const raidBystander=new Set(["street","promenade","resident","district"]);
 export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x:number,z:number,from:number)=>number,solid:(x:number,z:number,r:number)=>boolean, nearCars:(x:number,z:number,r:number)=>(TrafficCar & {velocity?:V3})[]){
   const [organs]=await Promise.all([loadModel("davi-organs"),loadInterior("davi")]);
   const collision=(ax:number,ay:number,az:number,bx:number,by:number,bz:number,out:SolidHit)=>{
@@ -151,6 +149,15 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
   // Those a fist laid out: each falls with its clip, and the body takes over for the last of the drop (begun on the
   // ground, its limbs would sink into it and kick it over).
   const falling=new Map<CastPerson,number>();
+  function recover(person:CastPerson){
+    // The hospital can return just the player while the street keeps running.
+    // Release the physics body before the next frame follows its hip transform.
+    falling.delete(person);
+    person.injury?.dispose();person.injury=undefined;
+    person.releasePed?.();person.ragdoll=undefined;
+    person.health=100;person.fall=person.flinch=person.guard=0;
+    person.react=undefined;person.forced=false;
+  }
   let clock=0,keys=0;
   function knock(person:CastPerson,velocity:V3){
     if(person.ragdoll && person.ped?.state!=="down")return;
@@ -213,7 +220,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     return alive && !person.health;
   }
   return {
-    fx,hit,
+    fx,hit,recover,
     hitPed(ped:import("../drive/street").Ped,at:V3,dir:V3,amount:number,blade=false,blow?:Blow){
       const person=[...people].find(p=>p.ped===ped);
       if(person)hit(person,at,dir,amount,blade,blow);
@@ -235,9 +242,13 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     },
     trace(o:V3,d:V3,reach:number,mounted=false){
       ray.origin.copy(o);ray.direction.copy(d);
+      const convoy=mounted&&convoyFalls.has(scene);
       let best=reach,person:CastPerson|undefined,role=1;
       for(const candidate of people){
-        if(mounted && (candidate.kind!=="coruja" || candidate.health<=0&&!hasRaidBody(candidate)))continue;
+        if(mounted){
+          if(candidate.health<=0&&!hasRaidBody(candidate))continue;
+          if(candidate.kind!=="coruja"&&!raidBystander(candidate,convoy))continue;
+        }
         if(candidate.raidSide==="ally"||candidate.kind==="finale"||candidate.id==="tome"||!candidate.visible || candidate.kind==="player" || candidate.kind==="remote")continue;
         const m=candidate.worldMatrix;
         center.set(0,candidate.pose==="seat"?1.2:.9,0).applyMatrix4(m);
@@ -271,14 +282,18 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     },
     // Arcade impact radius keeps distant yard figures hittable from a moving seat.
     // A bystander is only hit by a round that lands on him. Returns how many were.
-    raidImpact(at:V3,dir:V3){
+    raidImpact(at:V3,dir:V3,direct?:CastPerson){
+      const convoy=convoyFalls.get(scene);
       let bystanders=0;
       for(const person of people){
         if(person.health<=0){nudgeRaidBody(person,at,dir);continue;}
         if(person.kind!=="coruja"){
-          if(!raidBystander.has(person.kind) || !person.visible || (person.ped?.spawn.look??0)<0)continue;
+          if(!raidBystander(person,!!convoy))continue;
           center.copy(person.position);center.y+=.9;
-          if(center.distanceToSquared(at)<1.25**2){hit(person,center,dir,150);bystanders++;}
+          if(person===direct||center.distanceToSquared(at)<1.25**2){
+            if(convoy)armRaidBody(person,convoy);
+            if(hit(person,person===direct?at:center,dir,150,false,undefined,"mounted"))bystanders++;
+          }
           continue;
         }
         if(person.id==="tome" || !person.visible)continue;
@@ -315,7 +330,10 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
       for(const car of vehicles){
         const fx=Math.sin(car.yaw),fz=-Math.cos(car.yaw),reach=Math.min(5,car.speed*dt);
         for(const p of people){
-          if(p.kind==="finale"||p.id==="tome"||!p.visible || (p.ragdoll && p.ped?.state!=="down") || p.kind==="player" || p.kind==="remote" || p.kind==="passenger" || p.kind==="story passenger")continue;
+          // A settled body has no remaining colliders. Rebuilding its whole rig inside
+          // a passing car can wedge the chassis and repeat the original impact.
+          if(p.protectedFromTraffic || p.ragdoll || p.ped?.state==="down" || p.health<=0)continue;
+          if(p.kind==="finale"||p.id==="tome"||!p.visible || p.kind==="player" || p.kind==="remote" || p.kind==="passenger" || p.kind==="story passenger")continue;
           const dx=p.position.x-car.x,dz=p.position.z-car.z,dy=p.position.y-car.y;
           if(p.kind==="rider" && p.root.userData.vehicle===car.source)continue;
           if(dy>car.height || dy< -1.65 || Math.abs(dx*fz-dz*fx)>car.width*.5+.22)continue;
@@ -345,7 +363,7 @@ export async function createCityInjuries(scene:T.Scene,drive:CityDrive,ground:(x
     clear(){
       clearRaidBodies(scene);
       falling.clear();
-      for(const p of people){p.injury?.dispose();p.injury=undefined;p.releasePed?.();p.ragdoll=undefined;p.forced=false;p.health=100;p.fall=0;}
+      for(const p of people)recover(p);
       fx.clear();
     },
     stats(){return [...people].filter(p=>p.injury?.body).map(p=>({id:p.id,kind:p.kind,...p.injury!.body!.stats()}));}

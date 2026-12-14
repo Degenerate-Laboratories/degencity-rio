@@ -40,7 +40,6 @@ function behind(c:CampaignContext,x:number,z:number){
 export function ridgeWarning(){
   const frontage=exhibitStreet([{
     at:{x:638.07,z:5411.98,name:hospital.name},yaw:1.76,
-    show:c=>!!c.state.flags.ridgeWarned,
     build(){
       const sign=exhibit();
       sign.box(0x31464c,0,.923,0,.081,1.846,.091);

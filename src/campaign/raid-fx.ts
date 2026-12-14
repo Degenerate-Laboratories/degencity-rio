@@ -19,7 +19,7 @@ function blob(c:CanvasRenderingContext2D,x:number,y:number,r:number,core:string,
 // A fixed scatter keeps the painted textures the same on every run.
 const scatter=(i:number)=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v);};
 
-export function raidEffects(scene:T.Scene){
+export function raidEffects(scene:T.Scene,water=false){
   const group=new T.Group();group.name="Raid explosions";scene.add(group);
   const fireMap=canvasTexture(64,(c,s)=>blob(c,s/2,s/2,s/2,"rgba(255,255,255,1)","rgba(255,255,255,.42)"));
   const smokeMap=canvasTexture(128,(c,s)=>{
@@ -116,7 +116,7 @@ export function raidEffects(scene:T.Scene){
       cloud({x:at.x,y:ground+.5,z:at.z},Math.cos(a)*8*size,.6,Math.sin(a)*8*size,1.6*size,5*size,rand(1.2,2),rand(.32,.44));
     }
     for(let i=0;i<Math.round(16*size);i++)shard(at,rand(5,15)*size,rand(.25,.6),i%3?0x191614:0x4a4038,i%4===0);
-    scorch({x:at.x,y:ground,z:at.z},7.5*size);
+    if(!water)scorch({x:at.x,y:ground,z:at.z},7.5*size);
   }
   /** A hole blown in a wall that faces along `normal` (flat on xz), with rubble and dust falling out of it. */
   function breach(at:V3,normal:{x:number;z:number},size=3.2){
@@ -193,6 +193,7 @@ export function raidEffects(scene:T.Scene){
       chipCount=i+1;
       d.v.y-=22*dt;d.p.addScaledVector(d.v,dt);
       const floor=groundAt(d.p.x,d.p.z)+.08;
+      if(water&&d.p.y<floor){d.life=0;debris.setMatrixAt(i,hide);continue;}
       if(d.p.y<floor){d.p.y=floor;d.v.y*=-.32;d.v.x*=.55;d.v.z*=.55;d.spin.multiplyScalar(.4);if(Math.abs(d.v.y)<1.2){d.v.set(0,0,0);d.spin.set(0,0,0);d.burning=false;}}
       d.turn.x+=d.spin.x*dt;d.turn.y+=d.spin.y*dt;d.turn.z+=d.spin.z*dt;
       if(d.burning&&Math.random()<dt*26)flame(d.p,0,.8,0,.75,.2,.42,1,.5,1);
@@ -204,5 +205,5 @@ export function raidEffects(scene:T.Scene){
   }
   return {explode,breach,burn,trail,muzzle,scorch,update,
     get active(){return !!(burning.length||fire.count||smoke.count||debris.count);},
-    dispose(){group.removeFromParent();for(const o of [quad,flat,chip,fireMat,smokeMat,debrisMat,scorchMat,holeMat,fireMap,smokeMap,scorchMap,holeMap])o.dispose();}};
+    dispose(){group.removeFromParent();for(const batch of [scorches,holes,debris,smoke,fire])batch.dispose();for(const o of [quad,flat,chip,fireMat,smokeMat,debrisMat,scorchMat,holeMat,fireMap,smokeMap,scorchMap,holeMap])o.dispose();}};
 }

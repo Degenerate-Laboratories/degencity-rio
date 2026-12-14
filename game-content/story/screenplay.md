@@ -52,14 +52,14 @@ The game opens as a boyfriend simulator and stops being one. Léo, 37, and Luana
 A front room and kitchen open to a balcony over the favela and the bay; behind them a bedroom, a wash corner and a bathroom. Two couches that do not match, a gas range, a clay water filter, the dog's bed by the balcony door. The mess of a man alone for a weekend. Tidying is his to do or leave: the scene goes on when he waits for her at the balcony rail.
 
 - EVENT `shot:arrive` · Blue hour over Santa Marta, the first windows lit. The camera comes in over the roofs of the favela, the wires and the kites, to a pink house at the top of the hill and Léo at its balcony rail. Title: Santa Marta.
-- EVENT `phone:ring` · Léo is at the balcony rail, looking at the city. His phone buzzes in his pocket. Through his own eyes: his hand brings it up, LUANA on the screen. F answers, and the phone goes to his ear.
+- EVENT `phone:ring` · Léo lifts his phone at the balcony rail. LUANA on the screen. He answers after one ring, or sooner with F.
 - `0.01.01` LUANA (PHONE): Amor, I'm leaving the pool. Twenty minutes. Is the house clean?
 - `0.01.02` LÉO: Define clean.
 - `0.01.03` LUANA (PHONE): Léo.
 - `0.01.04` LÉO: It's clean. It's very clean. Take the long way home.
 - `0.01.05` LUANA (PHONE): I can hear the pizza box from here, gato. Twenty minutes.
 - EVENT `phone:hang` · He looks at the screen a second longer, then puts the phone away. The controls are his.
-- EVENT `objective` · **Tidy up, play a video game, or wait for Luana on the balcony.** Léo can take a quick shower before she arrives. F at the TV or the action wheel cuts directly to Luana at the door.
+- EVENT `objective` · **Wait for Luana on the balcony.** Léo can tidy up, pet Farofa or take a quick shower before she arrives. F at the TV or the action wheel starts Rio Turbo. Léo can steer with A and D or put the game down with F. Three seconds in, cut straight from the race to Luana in the doorway.
 - `0.01.06` LÉO (to himself, at the rail): Thirty-seven years old, watching the lane like the dog does. Nobody tell her.
 
 ### 0.02 · Home
@@ -68,7 +68,9 @@ A front room and kitchen open to a balcony over the favela and the bay; behind t
 Luana home with her handbag, hair still wet from the pool. Farofa gets to her first. Léo comes in off the balcony and they meet at its door, the city behind them. Whatever he did or did not pick up is still where it was.
 
 - EVENT `cast:home` · Luana by the balcony door, her handbag on her shoulder; Léo in from the rail.
-- `0.02.13` LUANA (seeing the mess from the doorway, if he chose the video game): Léo. You told me it was clean. Put the controller down and look at this mess.
+- `0.02.14` LÉO (if he chose the video game, startled): Wait. How’d you get here so fast?
+- `0.02.15` LUANA (if he chose the video game, deadpan): I heard the controller.
+- `0.02.13` LUANA (if he played before finishing the cleanup): Léo. You told me it was clean. Put the controller down and look at this mess.
 - `0.02.01` LUANA (to the dog): Farofa! Oi, meu amor! Did he feed you, or did you two just watch football?
 - `0.02.02` LÉO: He ate before I did. He ate some of mine.
 - `0.02.03` LUANA (arms round his neck): Hmm. You smell like detergent. Did you clean for me, or did you fall in it?
@@ -152,15 +154,15 @@ Léo and Dani stand with their hands on their heads, the lieutenant by the stove
 - `0.07.12` LUANA: Léo!
 - `0.07.13` LÉO: Lu, look at me. Look at me. Tomorrow night. I'm coming.
 - EVENT `film:p04` · Luana cries out and twists toward Léo. Two men pull her through the front door. Farofa has already been taken outside. The doorway empties.
-- `0.07.14` TOMÉ (O.S.): Tomorrow night. Not a minute later. Call the police and you never see either of them again.
+- `0.07.14` TOMÉ (turning back from the landing): Tomorrow night. Not a minute later. Call the police and you never see either of them again.
 
 The intended exterior continuation shows Luana on a motorbike and Farofa in a crate on the second bike, tail lights heading down the alleys. That shot is still to be made.
 
 ### 0.08 · Tomorrow
-**PLAY · EXT. THE LANE BELOW THE HOUSE, SANTA MARTA · DAWN**
+**PLAY · INT. THE HOUSE · DAWN**
 
 - EVENT `cut:black` · Title: DEGENCITY RIO. Card: A hundred thousand reais by tomorrow night.
-- EVENT `cast:lane` · Dani on the lane beside him, arms wrapped round herself.
+- EVENT `cast:lane` · Dani in the open front door, arms wrapped round herself.
 - `0.08.01` DANI: I'm sorry. I'm so sorry, Léo.
 - `0.08.02` LÉO: Go home, Dani. Lock your door.
 - `0.08.03` LÉO (to himself): Forty reais and a phone. Okay. Okay. I'm coming, Lu.

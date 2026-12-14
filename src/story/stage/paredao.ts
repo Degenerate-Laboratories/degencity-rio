@@ -2,6 +2,8 @@
 // at the boca after dark. The campaign's gang route builds the laje, its paredão and the boca (campaign/gang-wings.ts,
 // gang-compound.ts); these stages put the cast on them. Marks are metres in each set's frame (gang-places.ts).
 import * as T from "three/webgpu";
+import { borrowVenueLights } from "../../world/venue-kit";
+import { cityOutput, unlockAudio } from "../../client/audio-context";
 import { CastPerson } from "../../client/cast-person";
 import { hasFaceRig } from "../../client/street-actor";
 import { exhibit } from "../../campaign/evidence-art";
@@ -24,7 +26,7 @@ const marks = { biel: [5.05, 0, 1.8] as Mark, leo: [1.6, 0, -1.2] as Mark, liftA
 const head = (m: Mark): Mark => [m[0], 1.62, m[2]];
 // Wide over the roof to the paredão and the wasp, Copacabana's roofs and the sea to the right, the sun behind the camera.
 const wide = glide([-6.2, 2.4, -4.4], [5.4, 2.2, 1.2], 52, .5, .25);
-const onBiel = glide([2.4, 1.55, 1.1], head(marks.biel), 30, .12, .1);
+const onBiel = glide([2.55, 1.5, .65], [marks.biel[0], 1.37, marks.biel[2]], 26, .12, .1);
 const onLeo = glide([4.1, 1.5, .4], head(marks.leo), 34, -.1, .1);
 const onRig = glide([.2, 1.2, 3.6], [5.6, 2.6, -.4], 44, .2, 0);
 // Cut beneath the awning, with a rim and waterline in the same frame.
@@ -32,6 +34,15 @@ const casaPool = () => ({ ...frameMark(casaFrame, -1.2, 2, ""), y: gangCompound.
 const toPool = () => shot(spot(casaFrame, () => gangCompound.casa.y + casaRoof, [1.6, 1.9, .75]), casaPool(), 46);
 
 function makeParedao(world: StoryWorld) {
+  // Warm the short mix during the cabinet lift. Its sub drop hits the pool cut at +0.9 s.
+  const load = new AbortController();
+  let check: AudioBuffer | undefined, source: AudioBufferSourceNode | undefined;
+  if (world.soundEnabled()) {
+    const audio = unlockAudio();
+    void fetch(new URL("./sound/club/paredao.ogg", document.baseURI), { signal: load.signal })
+      .then(r => r.arrayBuffer()).then(bytes => audio.decodeAudioData(bytes))
+      .then(buffer => { if (!load.signal.aborted) check = buffer; }).catch(() => {});
+  }
   const group = new T.Group();
   group.name = "Party laje · story cast";
   world.scene.add(group);
@@ -75,6 +86,14 @@ function makeParedao(world: StoryWorld) {
     async bass(ctx: SceneContext) {
       // One hit on the paredão: the camera on the rig jolts, then up the hill the pool shivers on the long lens.
       let t = 0;
+      if (check && world.soundEnabled()) {
+        const audio = unlockAudio(), gain = audio.createGain();
+        gain.gain.value = .7;
+        source = audio.createBufferSource();
+        source.buffer = check;
+        source.connect(gain).connect(cityOutput("music"));
+        source.start();
+      }
       ctx.cut({ ...onRig, over: .9 });
       await ctx.wait(.9);
       const pool = toPool();
@@ -92,6 +111,8 @@ function makeParedao(world: StoryWorld) {
       jitter();
     },
     stop() {
+      load.abort();
+      source?.stop();
       for (const p of cast) p.dispose();
       cabinet.geometry.dispose(); (cabinet.material as T.Material).dispose();
       group.removeFromParent();
@@ -142,6 +163,7 @@ function makeBoca(world: StoryWorld) {
   };
 }
 
+let lights: ReturnType<typeof borrowVenueLights> | undefined;
 let paredao: ReturnType<typeof makeParedao> | undefined, boca: ReturnType<typeof makeBoca> | undefined;
 const lines: Record<string, LineStage> = {
   "5.20.01": { shot: onBiel, toward: "Léo" },
@@ -152,16 +174,33 @@ const lines: Record<string, LineStage> = {
 export const paredaoStage: Record<string, SceneStage> = {
   "5.20": {
     at: { x: partyEdge.x, z: partyEdge.z, yaw: 0 }, car: { x: quadraKerb.x, z: quadraKerb.z, yaw: quadraKerb.yaw }, hour: 17.15,
-    enter(world) { paredao ??= makeParedao(world); },
-    leave() { paredao?.stop(); paredao = undefined; },
+    enter(world) {
+      paredao ??= makeParedao(world);
+      // Warm bounce off the open slab, with the blue and pink truss lamps behind Biel.
+      lights = borrowVenueLights(world.scene, [
+        [onRoof([2.9, 2.55, .85]), 0xffdbad, 12, 6],
+        [onRoof([4.95, 3.6, 3.2]), 0x58caff, 8, 5],
+        [onRoof([4.4, 3.7, -2.8]), 0xff5484, 6, 5],
+      ]);
+    },
+    leave() { lights?.release(); lights = undefined; paredao?.stop(); paredao = undefined; },
     shot: wide,
     lines,
     on: { paredao: async ctx => { await paredao?.paredao(ctx); }, bass: async ctx => { await paredao?.bass(ctx); } },
   },
   "5.21": {
     at: { x: -818, z: 5652, yaw: 0 }, car: { x: quadraKerb.x, z: quadraKerb.z, yaw: quadraKerb.yaw }, hour: 22,
-    enter(world) { boca ??= makeBoca(world); },
-    leave() { boca?.stop(); boca = undefined; },
+    enter(world) {
+      boca ??= makeBoca(world);
+      // Follow the pool of streetlight up to the quebra-mola and the vendor's canopy.
+      const street = (x: number, z: number, h: number) => ({ x, y: world.ground(x, z) + h, z });
+      lights = borrowVenueLights(world.scene, [
+        [street(-800, 5658, 5), 0xffbd7b, 26, 12],
+        [street(-804, 5647, 5), 0xffdda9, 34, 14],
+        [street(-798, 5650, 3), 0x65c6ff, 17, 9],
+      ]);
+    },
+    leave() { lights?.release(); lights = undefined; boca?.stop(); boca = undefined; },
     on: { mc: async ctx => { await boca?.mc(ctx); } },
   },
 };

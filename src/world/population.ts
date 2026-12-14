@@ -1,3 +1,4 @@
+import {noCivilianWalks} from "./base-zones";
 import {Group} from "three";
 import {CastPerson,civilianId} from "../client/cast-person";
 import type { DrivingSurface } from "./driving";
@@ -77,7 +78,7 @@ function partyRoutes(anchors: Anchor[], surface: DrivingSurface) {
   return result;
 }
 
-export function createPopulation(district:District,surface:DrivingSurface,anchors:Anchor[]) {
+export function createPopulation(district:District,surface:DrivingSurface,anchors:Anchor[],origin:{x:number;z:number}) {
   const group=new Group();
   group.name="District residents";
   const routes=[...stairRoutes(anchors,surface),...partyRoutes(anchors,surface),...plazaRoutes(district),...streetRoutes(district,surface)];
@@ -105,6 +106,7 @@ export function createPopulation(district:District,surface:DrivingSurface,anchor
         x:route.x+route.dx*distance, z:route.z+route.dz*distance, yaw:route.yaw,
       };
       const {x,z} = at;
+      root.visible=!noCivilianWalks(x+origin.x,z+origin.z);
       const yaw = at.yaw + (returning ? Math.PI : 0);
       const turning = moving || route.social ? 0 : Math.min(1,(leg-legTime)/1.7);
       root.rotation.y = route.social ? route.yaw : yaw + turning*Math.PI;

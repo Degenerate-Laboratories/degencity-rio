@@ -4,85 +4,7 @@ import { VenueKit } from "../world/venue-kit";
 import { custody, interviewRoom, serviceGlass, stationSurfaces } from "./dopa-rooms";
 
 const ivory = 0xe2d8c5, navy = 0x223e50, teal = 0x537c7d, brass = 0xbd965b;
-const metal = 0x576468, stone = 0xc2b7a1, glass = 0x54747b;
-
-// Original sunrise and wave mark for the fictional post, painted on enamel.
-function fascia(k: VenueKit) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1536;
-  canvas.height = 224;
-  const g = canvas.getContext("2d")!;
-  g.fillStyle = "#213d4d";
-  g.fillRect(0, 0, 1536, 224);
-  g.fillStyle = "#dbb468";
-  g.beginPath();
-  g.arc(123, 107, 47, Math.PI, 2 * Math.PI);
-  g.fill();
-  g.strokeStyle = "#ffefd4";
-  g.lineWidth = 8;
-  for (const y of [127, 147]) {
-    g.beginPath();
-    g.moveTo(58, y);
-    g.bezierCurveTo(109, y - 31, 132, y + 25, 188, y - 7);
-    g.stroke();
-  }
-  g.fillStyle = "#fff0d7";
-  g.font = "bold 131px sans-serif";
-  g.fillText("DOPA", 236, 134);
-  g.font = "bold 33px sans-serif";
-  g.fillText("POLÍCIA MILITAR", 245, 182);
-  g.fillStyle = "#d7b77e";
-  g.fillRect(1063, 46, 3, 132);
-  g.font = "bold 53px sans-serif";
-  g.fillText("POSTO 6", 1111, 112);
-  g.font = "30px sans-serif";
-  g.fillText("COPACABANA", 1114, 166);
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  k.custom(new T.PlaneGeometry(8.4, 1.225), new T.MeshStandardMaterial({map, roughness: .65}), 0, 3.77, 5.19);
-}
-
-function facade(k: VenueKit) {
-  // The upper floor is an architectural shell. Recessed windows behind the
-  // projecting fins give it depth when seen from the approach at an angle.
-  k.box(ivory, 0, 4.64, -.38, 10.8, 2.08, 8.68);
-  k.box(navy, 0, 4.87, 4.00, 10.16, 1.32, .09, "paint");
-  for (let i = 0; i < 12; i++) {
-    const x = (i - 5.5) * .83;
-    k.box(i % 3 === 1 ? 0x617f83 : glass, x, 4.87, 4.06, .75, 1.12, .045, "glass");
-    const blind = [.18, .44, .29, .76][i % 4];
-    k.box(0xaaa897, x, 5.43 - blind / 2, 4.091, .73, blind, .012);
-    k.box(metal, x, 5.43 - blind, 4.104, .74, .032, .024, "metal");
-    k.part("box", "mineral", stone, x - .39, 4.90, 4.24, .11, 1.46, .56, 0, -.27);
-  }
-  k.box(ivory, 0, 5.72, -.27, 11.36, .19, 9.32);
-  k.box(stone, 0, 3.64, 0, 11.48, .23, 10.04);
-  for (const x of [-3.5, 3.5]) {
-    k.box(teal, x, .56, 4.81, 3.87, .98, .06, "paint");
-    for(const y of [1.18,2.52])k.box(metal,x,y,4.84,3.02,.065,.13,"metal");
-    for(const dx of [-1.48,-.49,.49,1.48])k.box(metal,x+dx,1.85,4.84,.055,1.36,.13,"metal");
-    k.custom(new T.PlaneGeometry(2.95,1.32),new T.MeshPhysicalMaterial({
-      color:0x86b7b5,transparent:true,opacity:.23,roughness:.18,side:T.DoubleSide,depthWrite:false
-    }),x,1.85,4.87);
-    for (const dx of [-.97, 0, .97]) {
-      for (const y of [1.61, 1.91, 2.21])
-        k.part("box", "metal", metal, x + dx, y, 5.00, .92, .055, .20, -.26);
-    }
-    k.box(stone, x, 1.12, 4.94, 3.20, .11, .33);
-  }
-  k.box(stone, 0, -.16, 5.22, 3.84, .52, .96);
-  k.floor(0, 5.22, 3.84, .96, .10);
-  for (const x of [-1.55, 1.55])
-    k.box(metal, x, 1.43, 4.80, .065, 2.8, .09, "metal");
-  k.box(navy, 0, 3.77, 5.02, 8.55, 1.32, .32, "paint");
-  fascia(k);
-  k.box(stone, 0, 2.99, 5.38, 5.32, .17, 1.55);
-  k.box(brass, 0, 3.02, 6.16, 5.32, .055, .04, "metal");
-  for (const x of [-1.38, 1.38]) {
-    k.box(0xffe6b7, x, 2.89, 5.64, .74, .035, .12, "light");
-    k.beam(metal, [x, 3.25, 5.20], [x, 3.08, 5.93], .022);
-  }
-}
+const metal = 0x576468, stone = 0xc2b7a1;
 
 function reception(k: VenueKit) {
   // Two-tone washable dado, with a contrasting top course along the lobby.
@@ -129,30 +51,23 @@ function reception(k: VenueKit) {
   }
 }
 
-export function dopaStationKit() {
+export function dopaStationKit(taskLight = new T.PointLight()) {
   const k = new VenueKit();
   k.group.name = "DOPA · Posto 6";
   k.box(stone, 0, .02, 0, 11, .12, 9.7);
   k.floor(0, 0, 11, 9.7, .08);
   stationSurfaces(k);
   k.wall(ivory, 0, 1.80, -4.7, 11, 3.6, .18);
-  for (const side of [-1, 1]) {
+  for (const side of [-1, 1])
     k.wall(ivory, side * 5.4, 1.80, 0, .18, 3.6, 9.6);
-    const bay=side*3.5;
-    k.wall(ivory,bay,.59,4.7,3.9,1.18,.18);
-    k.box(ivory,bay,3.06,4.7,3.9,1.08,.18);
-    for(const edge of [-1.72,1.72])k.box(ivory,bay+edge,1.85,4.7,.46,1.36,.18);
-  }
-  // Lintel closes the gap between the open doorway and the canopy.
-  k.box(ivory, 0, 3.21, 4.7, 3.1, .78, .18);
-  facade(k);
+  k.floor(0, 5.22, 3.84, .96, .10);
   reception(k);
 
   serviceGlass(k);
   interviewRoom(k);
   custody(k);
-  const taskLight = new T.PointLight(0xffeac9, 11, 4.8, 2);
+  taskLight.color.setHex(0xffeac9); taskLight.intensity = 11; taskLight.distance = 4.8; taskLight.decay = 2;
   taskLight.position.set(-3.77, 2.44, -2.94);
-  k.group.add(taskLight);
+  if(!taskLight.parent)k.group.add(taskLight);
   return k;
 }

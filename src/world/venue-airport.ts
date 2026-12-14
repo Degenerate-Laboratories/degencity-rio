@@ -1,5 +1,8 @@
 import type { VenueKit } from "./venue-kit";
 
+// Local to the terminal. The boarding stairs and the clear roll-out share this apron.
+export const airlineStand={x:81.3,z:7.9,apron:{x:0,z:-19,w:40,d:76}};
+
 export function buildAirport(k: VenueKit) {
   const concrete=0xcec5b1, aluminum=0xa0aba7;
   k.box(0xc2b9a6,0,-.015,-6.4,69,.27,12.8);

@@ -1,6 +1,5 @@
 // Stable mission IDs are shared by the map, the test save history and checkpoint starts.
 import type {CampaignState,Ending} from "./types";
-import {dispatches,runNumber} from "./duda-dispatch";
 import {deadline} from "./save";
 import {leadPlaces} from "./clues";
 import {Step} from "./police";
@@ -9,7 +8,6 @@ import {rivalLeft} from "./coruja-crew";
 
 export const policeStages=["police","police:search","police:cell","police:deal","march","police:listen1","police:listen2","police:phone","police:choice","police:report","police:convoy","police:follow","police:raid"];
 export const rivalStages=["rival","rival:envelope","rival:radio","rival:return","rival:tickets","rival:suv","rival:rescue","rival:ledger","rival:vans","assault","rival:decision"];
-export const moneyStages=["dispatch","money:delivery","money:collector","money:envelope","money:pickup","money:gold"];
 /** The gang lead, by state.steps.gang (campaign/gang.ts). The club scene (1) shows as the club; 6–9 are G4, the bucket
  *  (campaign/gang-bucket.ts); 10–14 are G5 (campaign/gang-boat.ts); 15–20 are G6 (campaign/gang-baile.ts). */
 export const gangStages=["gang","gang","gang:drive","gang:climb","gang:vouch","gang:close",
@@ -25,7 +23,7 @@ export const questGroups:{name:string;rows:Row[]}[]=[
   ]},
   {name:"At dawn",rows:[
     ["dawn","Meet Nando","Léo drives or Nando takes the bars."],["crash","Inspect the cracked visor"],
-    ["leads","Choose a lead","Open Maps to switch between the police, paid work and Neblina. Paid work includes Aurélio and Duda."],
+    ["leads","Choose a lead","Choose the police, Aurélio, independent earnings or Neblina. Open Maps to switch leads."],
     ["ridge","Scout Alto da Coruja","Approach the gate on Rua Mário de Carvalho. Watch for Corujas behind you."],["courier","Last ten minutes","Beat the Day 2 deadline or reach the deadline ending."],
   ]},
   {name:"Evidence",rows:leadPlaces.map(([number,label])=>["clue:"+number,label])},
@@ -49,14 +47,10 @@ export const questGroups:{name:string;rows:Row[]}[]=[
     ["assault","Open the east gate"],["rival:kennel","Free Farofa"],["rival:yard","Clear the courtyard"],["rival:boss","Face Tomé on the terrace"],
 ["rival:decision","Luana steps between you","Let Tomé live and take the hill, or fire and take the chair."],
   ]},
-  {name:"Duda · Independent",rows:[
-    ...dispatches.flatMap((job,i):Row[]=>[
-      [i?"dispatch:"+(i+1):"dispatch","Duda · "+job.name],
-      [i?"delivery:"+(i+1):"money:delivery",["Beat the closing bell","Catch Beto and complete the order","Lose the stars before the drop","Bring the till home"][i]],
-    ]),
-    ["money:collector","Meet the collector"],["money:envelope","Return the collector’s envelope"],["money:pickup","Armoured pickup"],
-    ["money:gold","Appraise the gold","Confirm a sale or keep the evidence."],["buyback","Call Tomé with R$ 100,000"],
-    ["money:meeting","Arrange the handoff","Ride to the gate to pay or cancel the meeting."],
+  {name:"Independent",rows:[
+    ["money","Earn your own money","Raise R$ 100,000 however you like. Race prizes are marked on the map."],
+    ["buyback","Call Tomé with R$ 100,000"],
+    ["money:meeting","Meet Tomé at the gate"],
   ]},
   {name:"Neblina · Os Marimbondos",rows:[
     ["gang","Find Neblina at Pluma Dourada","The club sit-down on Rua Djalma Ulrich. Neblina lends Léo a pistol and a car."],
@@ -121,9 +115,7 @@ export function questStage(s:CampaignState|undefined,cash:number,scene="0.01"):s
     if(s.flags.paymentMeeting&&s.flags.paymentVisit&&!s.flags.poolPhotoTaken)return "clue:11";
     if(s.flags.paymentMeeting||s.flags.ransomPaid)return "money:meeting";
     if(cash>=100000)return "buyback";
-    const job=s.steps.moneyJob??0,parcel=runNumber(s)%dispatches.length+1;
-    if(parcel>1&&(job===0||job===1))return (job===1?"delivery:":"dispatch:")+parcel;
-    return moneyStages[job]??"dispatch";
+    return "money";
   }
   if(s.track==="gang")return s.steps.gang===2&&(s.steps.gangCheckpoint??0)>=2?"gang:boca":gangStages[s.steps.gang??0]??"gang:close";
   return s.minutes>=deadline-10?"courier":"leads";

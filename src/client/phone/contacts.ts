@@ -1,10 +1,9 @@
-import {openingKerb,leadPlaces,dudaStand} from "../../campaign/clues";
+import {openingKerb,leadPlaces} from "../../campaign/clues";
 import {dawn} from "../../campaign/save";
 import {Step} from "../../campaign/police";
 import {stationExit,muster,policePad} from "../../campaign/police-places";
 import {aurelioBar,tunnel} from "../../campaign/rival";
 import {vans,kitchen,radio,printer} from "../../world/copa-workplaces";
-import {blueCrate,runNumber} from "../../campaign/duda-dispatch";
 import {compoundGate} from "../../campaign/coruja-set";
 import type {CampaignState,Place} from "../../campaign/types";
 
@@ -25,7 +24,7 @@ export const people:Person[]=[
     where:"I’m near the bend on Oswaldo Seabra. You know the one that eats mirrors.",
     next:"One thing at a time, irmão. {objective} sounds like the next move.",
     help:"Send me where you're headed. I know which streets look wide on a map and aren't.",
-    money:"Duda pays on delivery. With that fuel gauge I'd count the change before you leave.",
+    money:"Check the races on your map. A first win pays the posted prize.",
     luana:"I’m here, irmão. Tell me what you find and we’ll work out the next move.",
     farofa:"He can hear a bag of pão de queijo from the next building. Keep listening.",
     tome:"Let’s work with what we’ve got. Keep the names and places straight.",
@@ -101,20 +100,7 @@ export const people:Person[]=[
     farofa:"I’d know those tags on the stairs with my eyes closed.",
     other:["I’ll put my glasses on and read that in a minute.","You can tell me over the counter. Speak up over the press."],
   }},
-  {name:"Duda",role:"Farol do Lido · dispatch",color:"#ffd67e",known:s=>s.track==="money"||!!s.flags.travelMoney||runNumber(s)>0,place:()=>dudaStand,replies:{
-    where:"Back door at the Farol. Bring wheels, patrão.",
-    next:"{objective}. Check the address before you pull away.",
-    help:"Come to the Farol. I can put a job in your hands.",
-    money:"Twenty-five a clean drop. Four gets you a hundred. Keep your own count.",
-    tome:"My jobs pay on delivery. Who you call after is up to you.",
-    other:["Are you on the clock or are we chatting, patrão?","I’ll be at the Farol when you’ve got an answer."],
-  }},
-  {name:"Beto",role:"Lido · runner",color:"#86c5fc",known:s=>runNumber(s)>1||runNumber(s)===1&&s.steps.moneyJob===1,place:()=>blueCrate,replies:{
-    where:"Try the blue crate on Fernando Mendes.",
-    next:"Ask Aunt Duda. She knows all the addresses.",
-    money:"Aunt Duda has the envelope. I just carry things.",
-    other:["I’m on my feet, fala rápido.","I’ll look by the crate when I get back."],
-  }},
+
 ];
 
 export function noteContact(title:string){
@@ -129,13 +115,27 @@ const intents:[Intent,RegExp][]=[
   ["luana",/\bluana\b/i],["farofa",/\b(farofa|dog|cachorro)\b/i],["tome",/\btome\b/i],
   ["hello",/^(hi|hey|hello|oi|ola|fala)\b/i],
 ];
+// The story call queue stops with the clock. These are ordinary phone replies after the credits.
+export function afterCreditsCall(name:string):[string,string]{
+  return name==="Nando"
+    ? ["Irmão, sempre tem um bico em Copa. Dá uma olhada no Mapas.","Irmão, there’s always work in Copa. Take a look at Maps."]
+    : ["Oi, Léo. Acabei de passar um café. Guardei uma xícara pra você.","Oi, Léo. I just made coffee. I saved you a cup."];
+}
+export function archivedThread(s:CampaignState,name:string){
+  return s.ending==="rival-kill"&&(name==="Tomé"||name===(s.track==="gang"?"Neblina":"Seu Aurélio"));
+}
 export function answer(p:Person,s:CampaignState,input:string,objective:string){
   const words=input.normalize("NFD").replace(/\p{M}/gu,"");
   const intent=intents.find(([,test])=>test.test(words))?.[0];
   const pick=Array.from(words).reduce((sum,c)=>sum+c.charCodeAt(0),0)%p.replies.other.length;
+  if(s.ending){
+    if(p.name==="Nando"&&(intent==="next"||intent==="money"||intent==="help"))return afterCreditsCall(p.name)[1];
+    if(p.name==="Dani"&&intent==="hello")return afterCreditsCall(p.name)[1];
+    if(p.name==="Tomé")return "I got your message.";
+    if(intent!=="where"&&intent!=="hello")return p.replies.other[pick];
+  }
   let reply=(intent&&p.replies[intent])||p.replies.other[pick];
   if(intent==="money"&&p.name==="Nando"&&s.opening!=="routes")reply="Keep a little fuel money handy. The needle on that bike is an optimist.";
-  if(intent==="next"&&p.name==="Duda"&&s.track!=="money")reply="My board’s at the Farol, patrão. Come check the next address.";
   if(intent==="money"&&p.name==="Tomé"){
     if(s.flags.paymentMeeting)reply="Bring it to the bell. The arrangement’s already made.";
     else if(s.minutes+372>=1440)reply="One hundred thousand. Tonight at ten. Call when you have it.";

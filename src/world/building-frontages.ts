@@ -7,9 +7,15 @@ import {roadLevel,walkLevel} from "./street-plan";
 // against roads, adjacent lots, the lot's own concavities, and interior courts.
 // Zero bays identify a shared party wall, which must remain blind.
 const plans = frontageData as Record<string, number[][]>;
-export function frontagePlan(cell: string, index: number, way: number) {
+export function frontagePlan(cell: string, index: number, way: number, edges?:number[]) {
   const row = plans[cell]?.[index];
-  return row?.[0] === way ? row : undefined;
+  if(row?.[0]!==way)return undefined;
+  if(!edges)return row;
+  const trimmed=row.slice(0,2);
+  edges.forEach((old,edge)=>{
+    for(let i=2;i<row.length;i+=3)if(row[i]===old)trimmed.push(edge,row[i+1],row[i+2]);
+  });
+  return trimmed;
 }
 
 type Vertex = [number,number,number];

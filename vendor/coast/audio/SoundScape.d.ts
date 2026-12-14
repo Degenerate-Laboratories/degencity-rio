@@ -5,6 +5,8 @@ export class SoundScape {
   readonly _failed:boolean;
   resume():Promise<boolean>;
   setMuted(muted:boolean):void;
+  readonly volume:number;
+  setMasterVolume(volume:number):void;
   update(dt:number,state:{
     listener:{position:{x:number;y:number;z:number};forward:{x:number;y:number;z:number};up:{x:number;y:number;z:number}};
     underwater?:number; depthBelowSurface?:number; coastDistance?:number; distanceToShore?:number;

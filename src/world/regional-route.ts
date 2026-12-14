@@ -103,13 +103,6 @@ function onPiece(a:Point,b:Point,x:number,z:number){
   const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
   const px=a[0]+dx*t,pz=a[1]+dz*t;return {t,point:[px,pz] as Point,off:Math.hypot(px-x,pz-z)};
 }
-/**
- * The way to guide a player, not a race line. It starts on the street piece the player is on, in the direction they
- * face when a heading is given (a missed turn is followed on to the next junction, not answered with a U-turn), and
- * ends on the street piece nearest the target. On foot one-way streets do not count. A driver the one-way streets
- * leave no way for is guided along the walking graph instead. Returns the points from the player's piece to the
- * target's piece, or nothing.
- */
 // The six pieces nearest a target, in one pass, kept for the last target asked of each list (re-routes reuse it).
 const endCache=new WeakMap<Edge[],{x:number;z:number;ends:{k:number;at:ReturnType<typeof onPiece>}[]}>();
 function nearestPieces(list:Edge[],nodes:Node[],to:P){
@@ -124,6 +117,8 @@ function nearestPieces(list:Edge[],nodes:Node[],to:P){
   }
   endCache.set(list,{x:to.x,z:to.z,ends});return ends;
 }
+/** Guide from the nearest street in the direction of travel to a reachable street by the target.
+ * Only foot routes can use paths or ignore one-way signs. Off-road vehicles rejoin the nearest road. */
 export function findGuideRoute(region:Region,from:P,to:P,{heading,foot=false}:{heading?:number;foot?:boolean}={}):Point[]{
   const nodes=graphs.get(region)??build(region),all=edges.get(nodes)!;
   const go=(walking:boolean):Point[]=>{
@@ -134,7 +129,8 @@ export function findGuideRoute(region:Region,from:P,to:P,{heading,foot=false}:{h
     const fx=heading===undefined?0:Math.sin(heading),fz=heading===undefined?0:-Math.cos(heading);
     let start=-1,startAt:ReturnType<typeof onPiece>|undefined,score=Infinity;
     list.forEach((e,k)=>{
-      const a=nodes[e[0]].point,b=nodes[e[1]].point,at=onPiece(a,b,from.x,from.z);if(at.off>60)return;
+      const a=nodes[e[0]].point,b=nodes[e[1]].point,at=onPiece(a,b,from.x,from.z);
+      if(at.off>=score||walking&&at.off>60)return;
       const along=heading===undefined?0:((b[0]-a[0])*fx+(b[1]-a[1])*fz)/(e[2]||1);
       const cost=at.off+(heading===undefined?0:along<-.2?12:along<.2?4:0);
       if(cost<score){score=cost;start=k;startAt=at;}
@@ -168,7 +164,5 @@ export function findGuideRoute(region:Region,from:P,to:P,{heading,foot=false}:{h
     // Driving, and no street reaches the target: drive to the nearest spot one does; the caller's last leg is the walk.
     return !walking&&near>=0?[startAt!.point,...trail(near)]:[];
   };
-  if(foot)return go(true);
-  // A driver the car graph cannot place on a street at all (a footpath, a plaza) is guided along the walking graph.
-  const road=go(false);return road.length?road:go(true);
+  return go(foot);
 }

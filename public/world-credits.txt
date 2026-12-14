@@ -249,6 +249,14 @@ Generated 4 December 2026 with ElevenLabs Music v2.5 from original composition p
 Licence: ElevenLabs Music Terms, 9 October 2026, sections 4.1 and 4.7 and Exhibit A. Creator permits online and offline commercial synchronization in qualifying indie games. https://elevenlabs.io/music-terms
 Game files include raid-flight.ogg, raid-relief.ogg, last-hour.ogg and copa-day.ogg in public/music/.
 
+Treme a laje · the Tabajaras soundcheck and baile
+Created in collaboration with ElevenLabs. Original Brazilian phonk instrumental for DegenCity Rio, generated with ElevenLabs Music v2.5 on 12 December 2026 from text alone. The soundcheck edit adds a synthesized sub-bass drop and the muffled cut to the pool.
+Game files: public/music/baile.ogg and public/sound/club/paredao.ogg. Creator plan, indie-game use under https://elevenlabs.io/music-terms
+
+Posto 5 and the Tabajaras court
+The surfacing cue, crowd, reactions and impact effects were generated from original text with ElevenLabs Sound Effects on 12 December 2026. The court recordings also accompany Kauã’s in-game phone footage. https://elevenlabs.io/terms-of-use
+Files include public/sound/voice/deck-party-rise.ogg, public/sound/voice/quadra-court-*.ogg and the mix in public/film/cutscenes/gang-batismo.mp4.
+
 DegenCity Rio ending scores and location sound
 Created in collaboration with ElevenLabs. Original instrumentals composed with ElevenLabs Music v2.5 on 12 December 2026 using the project’s Creator plan. All seven were made from original text without reference recordings. The two Sunday sequences also use the original “Pluma Dourada” chorus credited in sound/club/CREDITS.txt. https://elevenlabs.io/music-terms
 “A chave na porta” · public/music/ending-deadline.ogg
@@ -293,3 +301,11 @@ Luana’s vigil and the arrival at Casa do Neblina use original game-camera refe
 Story gallery (art/story/*.webp)
 Original DegenCity Rio artwork. Stills of the fictional cast and locations captured in-game in Chrome, then painted with Qwen-Image-Edit-2509 on the owner's Beast renderer, 4 December 2026. Some edits used the LightX2V Lightning adapter. The owner authorized capture, generation and inclusion in the game.
 The door (art/story/prologue-door.webp) was repainted with OpenAI ImageGen on 4 December 2026 from the original card, the game's p04 doorway frame and the compound-pool and ending-police-kiss portraits of Luana.
+
+Flight, street races and the Copacabana night score · 13 December 2026
+“Acima da baía” (music/flight-bay.ogg), “Sinal verde” (music/street-grid.ogg) and “Luzes no asfalto” (music/copa-night.ogg).
+Original instrumental music created in collaboration with ElevenLabs Music v2.5, Creator plan, using text direction without reference audio. Edited into stereo Opus loops for this game under the ElevenLabs Music Terms for qualifying indie games. https://elevenlabs.io/music-terms
+The Arara airframes, paint schemes, airport extensions, island and impact textures are original procedural game art. The runways and apron layouts are fictional. The ground materials reuse the credited local surfaces.
+
+Rio travel photography and footage © 2026 BitHighlander. Used by permission.
+Live vocal in the closing tribute · Instagram @eusounicolec

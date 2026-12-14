@@ -54,5 +54,7 @@ try{
   const vf="crop=405:720:437:0,eq=brightness=.05:gamma=1.45:saturation=.9,boxblur=3:1:enable='between(t,8.3,8.7)+between(t,9.5,9.7)',pad=1280:720:437:0:black,fps=30,format=yuv420p";
   const r=spawnSync("ffmpeg",["-v","warning","-y","-f","concat","-safe","0","-i",join(dir,"list.txt"),"-vf",vf,"-t","10","-an","-c:v","libx264","-preset","slow","-crf","19","-movflags","+faststart",out],{stdio:"inherit"});
   if(r.status)throw Error("ffmpeg "+r.status);
+  const mix=spawnSync(process.execPath,["tools/gang-film/batismo-mix.mjs",out],{stdio:"inherit"});
+  if(mix.status)throw Error("batismo mix failed");
   console.log("wrote",out);
 }finally{await browser.close();}

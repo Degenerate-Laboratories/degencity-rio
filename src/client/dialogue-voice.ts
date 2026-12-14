@@ -12,10 +12,12 @@ export function createDialogueVoice(muted: () => boolean) {
   // The apartment only uses act 0. Keep the city jobs and later story voices
   // off the connection until the player leaves home. Other starts load both.
   let releaseCity:(()=>void)|undefined;
-  async function load(folder: string, city?: Promise<void>) {
+  async function load(folder: string, city?: Promise<void>, priority?:string) {
     const base = new URL(`./sound/${folder}/`, document.baseURI);
     const manifest: Record<string, [string, number]> = await fetch(new URL("manifest.json", base)).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    await Promise.all(Object.entries(manifest).map(async ([caption, [file, seconds]]) => {
+    const entries=Object.entries(manifest);
+    if(priority)entries.sort(([a],[b])=>Number(b.startsWith(priority))-Number(a.startsWith(priority)));
+    await Promise.all(entries.map(async ([caption, [file, seconds]]) => {
       if(city && !caption.startsWith("0."))await city;
       const bytes=await fetch(new URL(file, base)).then(r => r.ok ? r.arrayBuffer() : undefined).catch(() => undefined);
       if(bytes)clips.set(caption, {bytes, seconds});
@@ -23,14 +25,15 @@ export function createDialogueVoice(muted: () => boolean) {
   }
   return {
     /** After the Play gesture: unlock and fetch the clips. */
-    start(home=false) {
+    start(home=false, priority?:string) {
       if (output) return;
       const ctx = unlockAudio();
-      output = ctx.createGain(); output.gain.value = 0.6; output.connect(cityOutput());
+      output = ctx.createGain(); output.gain.value = 0.6; output.connect(cityOutput("dialogue"));
       const city=home?new Promise<void>(resolve=>{releaseCity=resolve;}):undefined;
-      void booted.then(()=>load("story",city));
+      void booted.then(()=>load("story",city,priority));
       void (city??booted).then(()=>load("lines"));
     },
+    ready(caption:string){return muted()||clips.has(caption);},
     enterCity() {
       releaseCity?.();
       releaseCity=undefined;
@@ -56,6 +59,16 @@ export function createDialogueVoice(muted: () => boolean) {
       const ctx = output?.context as AudioContext | undefined;
       if (ctx?.state !== "running") return undefined;
       return started === undefined ? decoding ? 0 : undefined : ctx.currentTime - started - (ctx.outputLatency || 0);
+    },
+    /** Jaw motion for a recorded line without an authored facial performance. */
+    jaw(seconds: number | undefined) {
+      const buffer=current?.buffer;
+      if(!buffer || seconds===undefined || seconds<0 || seconds>=buffer.duration)return 0;
+      const samples=buffer.getChannelData(0),center=Math.floor(seconds*buffer.sampleRate);
+      const half=Math.round(buffer.sampleRate*.02),lo=Math.max(0,center-half),hi=Math.min(samples.length,center+half);
+      let power=0;
+      for(let i=lo;i<hi;i++)power+=samples[i]*samples[i];
+      return Math.max(0,Math.min(.8,(Math.sqrt(power/(hi-lo))-.009)*4));
     },
   };
 }

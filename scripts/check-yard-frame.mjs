@@ -5,7 +5,7 @@ import {loadavg} from "node:os";
 import {chromium} from "@playwright/test";
 
 const base=process.argv.slice(2).find(arg=>!arg.startsWith("--"))??"http://127.0.0.1:5173";
-const url=new URL("?yard-profile",base);
+const url=new URL("?yard-profile&campaign=1",base);
 if(process.argv.includes("--webgl2"))url.searchParams.set("renderer","webgl2");
 const browser=await chromium.launch({channel:"chrome",headless:true,
   args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu"]});

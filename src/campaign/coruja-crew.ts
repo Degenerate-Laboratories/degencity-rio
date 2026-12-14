@@ -15,7 +15,7 @@ export const rivalTuning={
   range:32,perchRange:70,
   groupMin:2,groupMax:4,groupGap:4,
 };
-const gangTuning={...rivalTuning,crew:12,alive:6,aim:2,openingAim:1,windup:1.15,shot:3.1,damage:6,accuracy:.60};
+const gangTuning={...rivalTuning,crew:12,alive:6,grace:3,aim:3,openingAim:2,windup:.85,shot:2.35,damage:5,accuracy:.56};
 export const assaultTuning=(s:CampaignState)=>s.track==="gang"?gangTuning:rivalTuning;
 export const isRivalAssault=(s:CampaignState)=>warRoute(s)&&!!s.flags.rivalAssault;
 export const rivalLeft=(s:CampaignState)=>Math.min(
@@ -108,6 +108,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
       p.pose="aim";p.gesture="rifleAim";windup+=dt;
       if(wait<=0&&windup>=tuning.windup){
         wait=tuning.shot+Math.abs(post.x%1)*.3;recoil=.3;windup=0;shots++;
+        if(ctx.state.track==="gang")guard.aimToken=0;
         const accuracy=ctx.state.flags.rivalSix?tuning.accuracyWithSix:tuning.accuracy;
         if(!allyTarget){
           to.x=ctx.player.x;to.y=ctx.ground(to.x,ctx.player.z)+(ctx.raidTargetHeight?.()??1.25);to.z=ctx.player.z;
@@ -265,7 +266,7 @@ export function makeGuard(ctx:CampaignContext,post:GuardPost,nav?:CrewNav,rival=
   }
   const guard={p,post,update,aimToken:0,openingAccuracy:1,bankedShots:0,decoys:[] as CastPerson[],recover:undefined as (()=>Spot|undefined)|undefined,
     get shots(){return shots;},get hits(){return hits;},get stalls(){return stalls;},get stalled(){return stalled;},
-    get canFire(){return canFire;},get threatening(){return threatening;},get relocations(){return relocations;},dispose(){nav?.forget(p);standing.delete(guard);p.dispose();}};
+    get canFire(){return canFire&&(ctx.state.track!=="gang"||wait<=tuning.windup&&stagger<=0);},get threatening(){return threatening;},get relocations(){return relocations;},dispose(){nav?.forget(p);standing.delete(guard);p.dispose();}};
   standing.add(guard);
   return guard;
 }

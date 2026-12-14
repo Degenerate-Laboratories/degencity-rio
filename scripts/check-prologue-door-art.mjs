@@ -1,4 +1,5 @@
 // make check-prologue-door-art PORT=4522 with the dev server running.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -25,8 +26,7 @@ try {
   await page.keyboard.press("x");
   const field = page.getByRole("dialog", { name: "QA console" }).getByLabel("Test code");
   await field.fill("intro6");
-  await Promise.all([page.waitForEvent("domcontentloaded"), field.press("Enter")]);
-  await play();
+  await applyInPlace(page,()=>field.press("Enter"));
   await page.evaluate(() => {
     window.playedInserts = {};
     document.addEventListener("ended", event => {

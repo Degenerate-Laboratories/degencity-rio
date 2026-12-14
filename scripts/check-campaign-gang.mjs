@@ -20,7 +20,7 @@ import gangTimeline from "../public/film/endings/gang-timeline.json" with {type:
 const args=process.argv.slice(2);
 const [address="http://127.0.0.1:4440",out=args.includes("--kill")?"artifacts/gang-check/kill":"artifacts/gang-check"]=args.filter(arg=>!arg.startsWith("--"));
 const startUrl=new URL(address);
-if(args.includes("--gl")||args.includes("--g5-offline"))startUrl.searchParams.set("renderer","webgl2");
+if(args.includes("--gl")||args.includes("--g5-offline")){startUrl.searchParams.set("renderer","webgl2");startUrl.searchParams.set("campaign","1");}
 const base=startUrl.href;
 mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
@@ -29,6 +29,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   page.setDefaultTimeout(120000);
   page.on("pageerror",e=>{errors.push(e.message);console.error("pageerror",e.message);});
+  if(args.includes("--gl"))await page.addInitScript(()=>localStorage.setItem("rio-quality","low"));
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();await page.waitForFunction(()=>!!window.__campaign);};
   const shot=name=>page.screenshot({path:join(out,name+".jpg"),type:"jpeg",quality:84});
   const steps=()=>page.evaluate(()=>({...window.__campaign.ctx.state.steps,flags:window.__campaign.ctx.state.flags,track:window.__campaign.ctx.state.track}));
@@ -66,6 +67,9 @@ try{
     await shot("g5-overboard");
   }
   async function shootRat(){
+    const marked=()=>page.evaluate(()=>!!window.__scene.getObjectByName("Rio campaign · faisca")?.getObjectByName("raid-marker")?.visible);
+    assert(await marked(),"Sorriso has the red arrow");
+    await shot("g5-sorriso");
     const result=await page.evaluate(()=>{
       const {rat}=window.__campaign.gangInspect().boat;
       const gun=window.__gun,ammo=gun.ammo;
@@ -77,6 +81,7 @@ try{
     });
     assert(result.used>0&&result.swim.swimming&&!result.swim.underwater,"sidearm rounds leave the surface");
     await boatPhase(12);
+    assert.equal(await marked(),false,"swimming back clears the target");
   }
   async function swimToBreakers(){
     await page.keyboard.down("w");
@@ -125,6 +130,8 @@ try{
     const began=Date.now();
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),3);
     assert.equal((await boatView()).launches,2);
+    assert.equal((await boatView()).flotilla.parties,14);
+    assert.match(await page.locator("#view").getAttribute("data-ocean"),/^Coastal (swells|FFT)$/);
     // Boarding changes the step before the new crew is ready to accept input.
     // Wait for the player's action prompt and the cast hold to clear.
     await page.waitForFunction(()=>document.querySelector("#shot-loading").hidden &&
@@ -134,6 +141,11 @@ try{
     await shot("g5-escape-start");
     for(const [i,at] of route.seaCourse.entries()){
       await driveTo(at,i===2?10:at.radius-4,{until:{gang:14}});
+      if(i===0||i===3){
+        const fleet=(await boatView()).flotilla;
+        console.log("Forte gate",i+1,fleet);
+        assert.ok(fleet.crashes&&fleet.calls,"Patrol collision and guest reactions");
+      }
       if(i===1)await shot("g5-patrol-pass");
     }
     await boatPhase(14);
@@ -331,7 +343,7 @@ try{
     assert.ok(crew.length>=2&&crew.every(p=>p.side==="ally"&&!p.damageable),"green-marked gang allies are protected");
     await page.waitForFunction(()=>{
       const t=window.__rivalFight?.fight;
-      return t?.live.size>0&&t.aimLimit===1;
+      return t?.live.size>0&&t.aimLimit===2;
     },null,{timeout:30000});
     assert.equal(await page.locator(".raid-factions").innerText(),"Marimbondos · green / Corujas · red");
     assert.equal(await page.locator(".rival-fight").innerText(),"Corujas left: 12");
@@ -393,11 +405,12 @@ try{
     await page.waitForFunction(()=>{
       const c=window.__campaign,{fight}=window.__rivalFight;
       return fight.left===0&&fight.live.size===0&&fight.waves===2&&c.ctx.state.flags.tomeKey&&
-        c.objective()?.label.includes("bedroom");
+        c.objective()?.label.includes("framed photo");
     });
     await page.waitForTimeout(4500);
     assert.equal(await page.locator(".rival-fight").innerText(),"Corujas left: 0");
     assert.deepEqual(await page.evaluate(()=>[window.__rivalFight.fight.live.size,window.__rivalFight.fight.waves]),[0,2]);
+    await advance("Inspect the framed photo");
     await advance("Face Tomé");
     if(outcome==="kill"){
       await waitForChoice("Raise the gun");
@@ -462,6 +475,32 @@ try{
     assert.equal(await page.evaluate(()=>window.__campaign.ctx.stars()),0);
     assert.deepEqual(errors,[]);
     console.log("G5 installed game check ok · WebGL 2, offline garage reload, local recordings and G6");
+  }else if(args.includes("--g5-surf")){
+    await openBoatCheckpoint("gang:boat");
+    await overboard();
+    const insert=async id=>{
+      const video=page.locator("video.surf-insert");
+      await video.waitFor({state:"attached",timeout:2200});
+      await page.waitForFunction(()=>document.querySelector("video.surf-insert")?.currentTime>.14,undefined,{timeout:2000});
+      assert.match(await video.getAttribute("src"),new RegExp("g5-"+id));
+      await shot("g5-"+id);
+      await video.waitFor({state:"detached",timeout:2500});
+    };
+    await insert("dive");
+    await swimToBreakers();
+    await page.keyboard.press("c");
+    await page.waitForFunction(()=>window.__controller.swim.underwater&&window.__controller.swim.breath<11);
+    await shot("g5-underwater");
+    await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.signal>0);
+    await page.keyboard.down("Space");
+    try{await page.waitForFunction(()=>!window.__controller.swim.underwater);}
+    finally{await page.keyboard.up("Space");}
+    await shootRat();
+    await swimToBoat();
+    await insert("rise");
+    await checkGetaway();
+    assert.deepEqual(errors,[]);
+    console.log("G5 dive, rise, swim, chase and handoff passed");
   }else if(args.includes("--g5")){
     await openBoatCheckpoint("gang:escape");
     await page.waitForFunction(()=>window.__controller.boat&&window.__campaign.ctx.stars()===3);
@@ -626,7 +665,7 @@ try{
   const underwaterAmmo=await page.evaluate(()=>window.__gun.ammo);
   await trigger();
   assert.equal(await page.evaluate(()=>window.__gun.ammo),underwaterAmmo,"mouse input cannot fire underwater");
-  assert.equal(await page.locator("#view").evaluate(view=>view.dataset.ocean),"CDLOD swell","default water");
+  assert.match(await page.locator("#view").evaluate(view=>view.dataset.ocean),/^Coastal (swells|FFT)$/,"mission water");
   assert.equal(await page.evaluate(()=>window.__light.fallbackUnderwaterActive),true,"default water has underwater haze");
   await shot("g5-underwater");
   await page.waitForFunction(()=>window.__campaign.gangInspect().boat?.signal>0);

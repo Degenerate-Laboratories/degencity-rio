@@ -36,6 +36,10 @@ For each exported character, record the author, texture sources and permissions 
 
 The combat court and workshop use the completed `cast-v01` Davi Vale and Lia Nascimento handoff. Davi wears linen and Lia wears garage workwear. The new art-matched T-pose sheets have no generated replacement meshes yet. They remain concept work. Court and workshop cuts include the baked garments. The court maps the original 52-role rigs to its existing locomotion; the workshop measures each body for its physical chain and interior art. The court also mounts the handoff's fitted organ geometry. [Runtime assets and provenance](../src/gyms/combat/assets/README.md).
 
+## Motorcycle rider and recovery
+
+Léo’s body preloads within five metres of the parked bike and stays in the detailed cast while riding, including at the lowest crowd setting. Hospital recovery releases his previous physics body before the rider pose takes over. Other people in the street keep their state. Run `node scripts/check-bike-rider.mjs http://127.0.0.1:4199` against Vite. Add `--gl` for the WebGL 2 pass.
+
 ## November 25 street cast
 
 The v03 street roster contains 43 clothed adult characters, graded 16 polished and 27 acceptable. City pedestrians, district residents, plaza visitors, motorcycle riders, responders and all 26 spectators at the active race venue use this cast. Ten nearby sidewalk walkers jog. Up to 24 nearby healthy actors use their textured skinned model. Distant people and actors waiting for their detailed skin use posed, instanced meshes baked from that same character and its albedo. Injured actors retain their detailed skin until cleanup. First-person arms use Léo’s mesh and clothing on the existing hand controls. Story rides seat the named adults, including the previously approved Lia from the gym handoff.

@@ -1,4 +1,8 @@
+import {skylineLots} from "./building-damage";
+import {overlapsBase} from "./base-zones";
 import {replacesStationBuilding} from "./bondinho";
+import {isPromenadeFacility} from "./beach-ground";
+import {overlapsTunnelApproach} from "./ground";
 import {overlapsCorujaLot} from "./coruja-site";
 import {inBabiloniaSurvey} from "./babilonia-relief";
 import {decodeRelief} from "./regional-landscape";
@@ -19,19 +23,21 @@ function positionMesh(xyz:number[],rgb:number[],material:T.Material,name:string,
 }
 function decodeCity(bytes:ArrayBuffer,material:T.Material){
   const view=new DataView(bytes),array=new Uint8Array(bytes),decoder=new TextDecoder();
-  if(decoder.decode(array.subarray(0,4))!=="RIO1")throw new Error("Unknown Rio skyline format");
+  if(decoder.decode(array.subarray(0,4))!=="RIO2")throw new Error("Unknown Rio skyline format");
   const groups=new Map<string,T.Mesh>(),n=view.getUint16(4,true),color=new T.Color();
   const colors=[0xd4cbb8,0xd4c5b2,0xe2d9c3,0xcc9f87,0xaab9af,0xc7cbca,0xb8ad9f];
   let cursor=6;
   for(let tile=0;tile<n;tile++){
     const keyLength=view.getUint8(cursor),length=view.getUint32(cursor+1,true);cursor+=5;
     const key=decoder.decode(array.subarray(cursor,cursor+keyLength));cursor+=keyLength;
+    const ranges=new Map<number,[number,number]>();
     const end=cursor+length,xyz:number[]=[],rgb:number[]=[],uv:number[]=[];
     while(cursor<end){
       const y=view.getInt16(cursor,true),top=view.getInt16(cursor+2,true),style=view.getUint8(cursor+4),size=view.getUint8(cursor+5);
-      cursor+=6;const ring:Point[]=[];
+      const index=view.getUint16(cursor+6,true),start=xyz.length;
+      cursor+=8;const ring:Point[]=[];
       for(let i=0;i<size;i++){ring.push([view.getInt16(cursor,true),view.getInt16(cursor+2,true)]);cursor+=4;}
-      if(overlapsCorujaLot(ring)||replacesStationBuilding(ring))continue;
+      if(overlapsCorujaLot(ring)||replacesStationBuilding(ring)||isPromenadeFacility(ring)||overlapsTunnelApproach(ring)||overlapsBase(ring))continue;
       // The massing was baked on the surveyed ground. Stand it on the ground the near city now uses.
       let drop=0;
       if(inBabiloniaSurvey(...ring[0])){
@@ -54,8 +60,10 @@ function decodeCity(bytes:ArrayBuffer,material:T.Material){
       for(const [i,j,k] of T.ShapeUtils.triangulateShape(ring.map(p=>new T.Vector2(...p)),[])){
         vert(ring[k],top-drop,1.01,.015,.018);vert(ring[j],top-drop,1.01,.015,.018);vert(ring[i],top-drop,1.01,.015,.018);
       }
+      ranges.set(index,[start,xyz.length]);
     }
-    groups.set(key,positionMesh(xyz,rgb,material,"Distant massing "+key,uv));
+    const mesh=positionMesh(xyz,rgb,material,"Distant massing "+key,uv);
+    groups.set(key,mesh);skylineLots(key,mesh,ranges);
   }
   return groups;
 }

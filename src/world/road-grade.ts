@@ -3,8 +3,14 @@ import {bakedGrade,gradeFingerprint} from "./road-grade-bake";
 
 /** Flat ground kept beside the asphalt, and the widest band over which a cut or fill returns to the natural slope. */
 export const SHOULDER=6,BLEND=24;
-/** Clear height of a bored tunnel, and the natural cover a tunnel needs before it is bored rather than cut open. */
+/** Minimum clearance used by the grade bake and natural cover needed to close a cut. */
 export const BORE=5.7,COVER=7;
+/** The roof fits below the 6.7 m hood. Keep the same paved shoulder on the
+ * car mesh, visible lining, apron and terrain cut. */
+export const VAULT_HEIGHT=6.2,BORE_SHOULDER=1.8,APRON=9;
+/** Overlap at the end of a deck panel. Enough to close the outside of the
+ * Real Grandeza bend, including the 1.35 m sidewalk beyond its traffic lanes. */
+export const DECK_LAP=1.1;
 // How far a road averages the ground it crosses, by class. A racing line needs a longer view than a service lane.
 const REACH:Record<string,number>={motorway:50,trunk:50,primary:40,secondary:32,tertiary:26,service:14};
 // The steepest a road of each class may climb. Where the surveyed ground is steeper, the road is cut into it.
@@ -26,6 +32,9 @@ export interface Piece {
   /** The portal this open stretch leads into: a point and the direction into the bore. Its cut stops there. */
   gate?:{x:number;z:number;ux:number;uz:number};
   loweredApproach?:boolean;
+  /** Only the first 40 m of an access street can share the gallery's
+   * excavation. Its grade correction can continue farther uphill. */
+  sharedApproach?:boolean;
 }
 interface Profile {at:Float64Array;h:Float64Array;pieces:Piece[]}
 
@@ -86,9 +95,10 @@ export class RoadGrade {
     }
     // The solve below depends only on the map data, so the build bakes its result (src/world/data/road-grade.b64,
     // `make bake-road-grade`). A bake made from other data is ignored and the solve runs here as before.
-    // The fingerprint covers the per-edge arrays the class tables produce, not the tables themselves: the solve
-    // reads ek, rise and er, so hashing those catches every table edit, every default, and a swap between classes.
-    const print=gradeFingerprint(X,Z,raw,held,ea.length,ek,rise,er);
+    // Unlayered service ramps often share a cut with a driveway. Keep
+    // explicitly stacked roads and full tunnel bores out of this constraint.
+    const widths=plans.map(({road:r})=>r.bridge||r.layer||(r.tunnel&&r.kind!=="service")?0:r.width);
+    const print=gradeFingerprint(X,Z,raw,held,ea.length,ek,rise,er,es,widths);
     const {h,level}=bakedGrade(print,n,ea.length)??(()=>{
     // Roads keep to the low ground: no point stands higher than its neighbours allow at the steepest grade.
     const low=Float64Array.from(raw);
@@ -147,17 +157,31 @@ export class RoadGrade {
       const a=ea[e],b=eb[e],ci=Math.floor((X[a]+X[b])/2/CELL),cj=Math.floor((Z[a]+Z[b])/2/CELL);
       for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)for(const f of cells.get((i+4096)*8192+j+4096)??[]){
         const c=ea[f],d=eb[f];
-        if(f<=e || way[f]===way[e] || a===c || a===d || b===c || b===d || (es[e]&&es[f]&&es[e]!==es[f]))continue;
+        if(f<=e || a===c || a===d || b===c || b===d || (es[e]&&es[f]&&es[e]!==es[f]))continue;
         const rx=X[b]-X[a],rz=Z[b]-Z[a],sx=X[d]-X[c],sz=Z[d]-Z[c],det=rx*sz-rz*sx;
         const t=Math.abs(det)<1e-9?-1:((X[c]-X[a])*sz-(Z[c]-Z[a])*sx)/det,u=Math.abs(det)<1e-9?-1:((X[c]-X[a])*rz-(Z[c]-Z[a])*rx)/det;
         const crossing=t>=0&&t<=1&&u>=0&&u<=1,built=es[e]||es[f];
-        if(crossing){
+        if(crossing && way[f]!==way[e]){
           const apart=Math.abs(h[a]+(h[b]-h[a])*t-h[c]-(h[d]-h[c])*u);
           if(built && apart>=(built===1?BORE+1.3:4.5))continue;
           ea.push(t<.5?a:b);eb.push(u<.5?c:d);ek.push(600);
           // Two tunnels, or two bridges, that meet become one structure. Anything else meets on the ground.
           if(!(es[e]&&es[f])){level[e]=level[f]=1;tied.add(ea.at(-1)!);tied.add(eb.at(-1)!);}
-        }else if(es[e]===1 && es[f]===1){
+        }else if(widths[way[e]] && widths[way[f]] && !(es[e]&&es[f])){
+          // Two carriageways can share asphalt for an entire bend without
+          // their centrelines crossing. Settle overlapping edges together
+          // before cutting the ground, or they bank sharply into one another.
+          const reach=(widths[way[e]]+widths[way[f]])/2+1;
+          const join=(k:number,p:number,q:number)=>{
+            const dx=X[q]-X[p],dz=Z[q]-Z[p];
+            const v=clamp(((X[k]-X[p])*dx+(Z[k]-Z[p])*dz)/(dx*dx+dz*dz));
+            const distance=Math.hypot(X[k]-X[p]-dx*v,Z[k]-Z[p]-dz*v);
+            if(distance>=reach || Math.abs(h[k]-h[p]-(h[q]-h[p])*v)<.8)return;
+            const weight=800*smooth((reach-distance)/1.5);
+            ea.push(k,k);eb.push(p,q);ek.push(weight*(1-v),weight*v);
+          };
+          join(a,c,d);join(b,c,d);join(c,a,b);join(d,a,b);
+        }else if(es[e]===1 && es[f]===1 && way[e]!==way[f]){
           // Two bores mapped closer than their linings allow are one bore. Each vertex of one is held to the floor
           // of the other beside it, so every road that joins either of them meets one level.
           const reach=(plans[way[e]].road.width+plans[way[f]].road.width)/2+1.5;
@@ -282,7 +306,7 @@ export class RoadGrade {
         for(const q of joined.get(k)!){
           if(q.road.tunnel||q.road.bridge)continue;
           ramp.push({key:k,y});
-          for(const p of this.of(q.road))if(Math.hypot(p.ax+p.ux*p.len*.5-x,p.az+p.uz*p.len*.5-z)<40)p.loweredApproach=true;
+          for(const p of this.of(q.road))if(Math.hypot(p.ax+p.ux*p.len*.5-x,p.az+p.uz*p.len*.5-z)<40)p.loweredApproach=p.sharedApproach=true;
         }
       }
     }
@@ -307,6 +331,12 @@ export class RoadGrade {
     for(const [road,{pieces}] of this.profiles){
       if(!road.tunnel)continue;
       const bored=pieces.map((q,i)=>q.kind===1?i:-1).filter(i=>i>=0);if(!bored.length)continue;
+      // Service ramps sometimes trace an ordinary driveway that is also
+      // mapped at ground level. With no headroom, they share an open cut.
+      if(road.kind==="service"&&!pieces.some(crossed)&&pieces.some(shallow)){
+        for(const p of pieces)if(p.kind===1)p.kind=0;
+        continue;
+      }
       let first=bored[0],last=bored.at(-1)!;
       for(let i=first;i<=last;i++)if(!pieces[i].kind && !flat.has(pieces[i]))pieces[i].kind=1;
       while(first<=last && pieces[first].kind===1 && !carries(pieces[first],ends(pieces[first])[0]) && shallow(pieces[first]))pieces[first++].kind=0;
@@ -336,11 +366,25 @@ export class RoadGrade {
     // Velho's two mapped galleries share a middle section. At the southern fork the
     // deeper carriageway continues under Rua Henrique Oswald while its neighbour climbs
     // into Praça Vereador Rocha Leão. Both need daylight at that fork and the north join.
-    for(const [road,{pieces}] of this.profiles)if(road.id==="way/14520437/0"){
+    for(const [road,{pieces,h}] of this.profiles)if(road.id==="way/14520437/0"){
       const first=pieces.findIndex(p=>wide.has(p)),last=pieces.findLastIndex(p=>wide.has(p));
       if(first>=0)for(let i=0;i<pieces.length;i++){
         const p=pieces[i];
-        if(p.kind===1&&(i>last||i<first&&p.az<5330))p.kind=0;
+        if(p.kind===1&&(i>last||i<=first&&p.az<5336)){
+          // A provisional portal on the open approach would draw its roof
+          // across the road above and add a second floor to the exit.
+          p.kind=0;p.portalA=p.portalB=false;
+        }
+      }
+      // The split starts at the end of the combined lining. Dip the lower
+      // carriageway under the returning branch, then ease back to its old
+      // profile before the next mouth. The upper road climbs at 11%.
+      for(let i=0;i<first;i++){
+        const p=pieces[i];
+        const dz=p.az-5329;
+        h[i]-=3.55*Math.max(0,1-Math.abs(dz)/(dz<0?26.8:51));
+        p.ha=h[i];
+        if(i)pieces[i-1].hb=h[i];
       }
     }
     for(const [lane,host] of sharedHost)if(host.kind!==1)lane.kind=0;
@@ -362,6 +406,53 @@ export class RoadGrade {
         for(let j=Math.floor((Math.min(p.az,bz)-pad)/CELL);j<=Math.floor((Math.max(p.az,bz)+pad)/CELL);j++){
           const k=(i+4096)*8192+j+4096;let list=this.cells.get(k);if(!list)this.cells.set(k,list=[]);list.push(p);
         }
+    }
+    // A tunnel cut can outlast the mapped bridge above it. Keep the bank
+    // in the terrain index, and carry the upper road across on its own grade.
+    // Inspect only the neighbourhood of a cut, never the whole road grid.
+    for(const p of this.pieces){
+      if(p.kind||p.road.kind==="service"||!(p.road.tunnel||p.sharedApproach))continue;
+      const mx=p.ax+p.ux*p.len/2,mz=p.az+p.uz*p.len/2;
+      for(const q of this.near(mx,mz)??[]){
+        if(q.kind||q.road.tunnel||q.road.layer||q.road.bridge||flat.has(q))continue;
+        for(const f of [0,.5,1]){
+          const x=q.ax+q.ux*q.len*f,z=q.az+q.uz*q.len*f,h=q.ha+(q.hb-q.ha)*f;
+          const along=clamp((x-p.ax)*p.ux+(z-p.az)*p.uz,0,p.len);
+          const clearance=h-p.ha-(p.hb-p.ha)*along/p.len;
+          if(clearance<1.5)continue;
+          const beside=Math.hypot(x-p.ax-p.ux*along,z-p.az-p.uz*along);
+          if(beside>p.half+SHOULDER&&!joined.get(key(x,z))?.some(r=>r.road.bridge))continue;
+          // Retain a crossing deck to its bank, even where a corner of
+          // the abutment still lies over the lower carriageway.
+          if(h-this.apply(x,z,natural(x,z))>(clearance>4.5?.8:1.5)){q.kind=2;break;}
+        }
+      }
+    }
+    // A split ramp carries on above a bore until the road clears its hood.
+    for(const p of this.pieces)if(!p.kind&&p.loweredApproach&&!p.road.tunnel&&!p.road.layer){
+      const hood=this.hood(p.ax,p.az);
+      if(hood&&p.ha>hood.floor+BORE)p.kind=2;
+      // Start the split at the last level join, before its outer edge
+      // climbs out of the common cut and becomes a bank across the fork.
+      for(const k of ends(p))if(joined.get(k)?.some(q=>q.kind===2&&q.road===p.road)){
+        const x=p.ax+p.ux*p.len,z=p.az+p.uz*p.len;
+        if(p.ha-this.apply(p.ax,p.az,natural(p.ax,p.az))>.6||p.hb-this.apply(x,z,natural(x,z))>.6)p.kind=2;
+      }
+    }
+    // Converting a road into a deck preserves the route above a cut but
+    // does not guarantee headroom below it. At Novo both carriageways
+    // cross under the same low street. Lift its interior joints, keeping
+    // the abutments and the climbing forks parallel to the cut in place.
+    for(const {pieces,h} of this.profiles.values())for(let i=1;i<pieces.length;i++){
+      const q=pieces[i],prev=pieces[i-1];
+      if(q.kind!==2||prev.kind!==2||q.road.bridge||q.loweredApproach)continue;
+      for(const p of this.near(q.ax,q.az)??[]){
+        if(p.kind||!(p.road.tunnel||p.gate)||Math.abs(p.ux*q.ux+p.uz*q.uz)>.6)continue;
+        const dx=q.ax-p.ax,dz=q.az-p.az,t=clamp(dx*p.ux+dz*p.uz,0,p.len);
+        if(Math.hypot(dx-p.ux*t,dz-p.uz*t)>p.half+7)continue;
+        const y=p.ha+(p.hb-p.ha)*t/p.len;
+        if(q.ha>y+1.5&&q.ha<y+4.6)prev.hb=q.ha=h[i]=y+4.6;
+      }
     }
   }
   has(road:Road){return this.profiles.has(road);}
@@ -385,7 +476,7 @@ export class RoadGrade {
     const list=this.near(x,z);if(!list)return raw;
     let sum=0,total=0,amount=0,cut=Infinity;
     for(const p of list){
-      if(p.kind)continue;
+      if(p.kind===1)continue;
       const t=clamp(((x-p.ax)*p.ux+(z-p.az)*p.uz)/p.len),d=Math.hypot(x-p.ax-p.ux*t*p.len,z-p.az-p.uz*t*p.len);
       const e=d-p.half-SHOULDER;if(e>=BLEND)continue;
       const target=p.ha+(p.hb-p.ha)*t;
@@ -397,8 +488,15 @@ export class RoadGrade {
       if(a<=0)continue;
       // Leave a shoulder wide enough for the 4 m terrain triangles. A corner sampled on
       // an adjacent hillside otherwise puts a sloping face through the open lane.
-      if(!ends&&(p.road.tunnel||p.loweredApproach||p.gate)&&d<p.half+SHOULDER)
-        cut=Math.min(cut,target+Math.max(0,d-p.half-3)**2);
+      // The second carriageway of a shared gallery has its own access road
+      // but no portal of its own. It needs the same cut under an overpass.
+      if(!ends&&p.road.kind!=="service"&&(p.road.tunnel||p.gate||p.sharedApproach&&!p.kind)&&d<p.half+SHOULDER){
+        // Ease into the adjoining lane beyond the asphalt. A perfectly
+        // flat shelf here pulls parallel streets down to the tunnel grade.
+        const offset=Math.max(0,d-p.half),shelf=p.road.tunnel&&!p.gate?2.5:3;
+        const bank=offset*(p.road.tunnel?.12:.11)+Math.max(0,offset-shelf)**2;
+        cut=Math.min(cut,target+bank);
+      }
       if(!ends && a>this.through)this.through=a;
       // Nearer centre lines count for more, and the middle of a carriageway answers to its own road alone,
       // so asphalt stays level across its width and two roads at different heights meet in a smooth bank.
@@ -414,13 +512,13 @@ export class RoadGrade {
     return p.wideA+(p.wideB-p.wideA)*t;
   }
   /** Floor height of a bored tunnel whose lining, widened by a margin, passes under this point. */
-  bore(x:number,z:number,margin=0){
+  bore(x:number,z:number,margin=0,except?:Road){
     for(const p of this.near(x,z)??[]){
-      if(p.kind!==1)continue;
+      if(p.kind!==1||p.road===except)continue;
       const s=(x-p.ax)*p.ux+(z-p.az)*p.uz;
       if(s<(p.portalA?0:-3) || s>p.len+(p.portalB?0:3))continue;
       const t=clamp(s/p.len);
-      if(Math.abs((x-p.ax)*p.uz-(z-p.az)*p.ux)<=p.half+p.wideA+(p.wideB-p.wideA)*t+.75+margin)return p.ha+(p.hb-p.ha)*t;
+      if(Math.abs((x-p.ax)*p.uz-(z-p.az)*p.ux)<=p.half+p.wideA+(p.wideB-p.wideA)*t+BORE_SHOULDER+margin)return p.ha+(p.hb-p.ha)*t;
     }
     return undefined;
   }
@@ -433,20 +531,25 @@ export class RoadGrade {
       if(p.kind!==1)continue;
       const s=(x-p.ax)*p.ux+(z-p.az)*p.uz;
       if(s<(p.portalA?0:-3) || s>p.len+(p.portalB?0:3))continue;
-      const t=clamp(s/p.len),beside=Math.abs((x-p.ax)*p.uz-(z-p.az)*p.ux)-(p.half+p.wideA+(p.wideB-p.wideA)*t+2.25);
+      const t=clamp(s/p.len),beside=Math.abs((x-p.ax)*p.uz-(z-p.az)*p.ux)-(p.half+p.wideA+(p.wideB-p.wideA)*t+BORE_SHOULDER+1.5);
       if(beside>=6)continue;
       const cover=1-smooth(beside/6);
       if(!best||cover>best.cover)best={floor:p.ha+(p.hb-p.ha)*t,cover,tight:1-smooth((beside+1.85)/3)};
     }
     return best;
   }
-  /** Is this point on the approach within a few metres of a tunnel mouth, in line with the bore? */
-  mouth(x:number,z:number,margin=0){
+  /** The apron in front of a portal. When placing sidewalk details also
+   * reserve open tunnel cuts and shared approach lanes under the bridge. */
+  mouth(x:number,z:number,margin=0,includeCuts=false){
     for(const p of this.near(x,z)??[]){
+      if(includeCuts&&!p.kind&&(p.road.tunnel||p.sharedApproach||p.gate)&&p.road.kind!=="service"){
+        const d=clamp((x-p.ax)*p.ux+(z-p.az)*p.uz,0,p.len);
+        if((x-p.ax-p.ux*d)**2+(z-p.az-p.uz*d)**2<(p.half+1)**2)return true;
+      }
       if(p.kind!==1 || !(p.portalA||p.portalB))continue;
       const s=(x-p.ax)*p.ux+(z-p.az)*p.uz,beside=Math.abs((x-p.ax)*p.uz-(z-p.az)*p.ux);
-      if(p.portalA && s<0 && s>-7 && beside<=p.half+p.wideA+.75+margin)return true;
-      if(p.portalB && s>p.len && s<p.len+7 && beside<=p.half+p.wideB+.75+margin)return true;
+      if(p.portalA && s<0 && s>=-APRON && beside<=p.half+p.wideA+BORE_SHOULDER+margin)return true;
+      if(p.portalB && s>p.len && s<=p.len+APRON && beside<=p.half+p.wideB+BORE_SHOULDER+margin)return true;
     }
     return false;
   }

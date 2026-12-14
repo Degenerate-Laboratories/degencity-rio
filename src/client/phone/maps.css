@@ -50,3 +50,53 @@
   #phone .ph-lead-text{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
   #phone .ph-lead-text span{font-size:12px}
 }
+
+/* During the seated shot the real handset stays inert until Léo gets it back. */
+#hud[data-cinematic]>#phone[data-guide]{
+  visibility:visible;transform:translateY(0);transition-delay:0s;pointer-events:none;
+}
+#phone[data-guide] :is(.ph-header button,.ph-close,.ph-expand){visibility:hidden}
+#phone[data-guide] .ph-header h2{text-align:center}
+#phone[data-guide] .ph-lead[data-highlight]{
+  --pin:var(--gold);color:var(--gold);border-color:var(--gold);background:#463715;
+  box-shadow:inset 3px 0 var(--gold),0 0 12px #ffc21a28;
+}
+#phone[data-guide] .ph-guidance{justify-content:center;text-align:center}
+#phone:is([data-guide=route],[data-guide=radar],[data-guide=switch]) .ph-atlas{
+  outline:2px solid var(--gold);outline-offset:1px;
+}
+#hud[data-cinematic]:has(>#phone[data-guide=radar]) #radar{
+  visibility:visible;border:2px solid var(--gold);box-shadow:0 0 0 4px #141512cc,0 0 24px #ffcf5988;
+}
+#hud:has(>#phone[data-guide])>#subtitles:not(:empty){
+  --right:calc(clamp(330px,26vw,406px) + 4vw);
+  --left:min(17vw,190px);
+  left:calc((100% + var(--left) - var(--right)) / 2);
+  max-width:calc(100% - var(--right) - var(--left));bottom:7%;
+}
+@media(prefers-reduced-motion:no-preference){
+  #phone[data-guide] [data-highlight] .ph-pin{animation:lead-tap .44s ease-out}
+  @keyframes lead-tap{0%{transform:scale(.82)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+}
+@media(max-width:850px){
+  #hud[data-cinematic]>#phone[data-guide]{right:10px;width:min(310px,43vw)}
+  #hud:has(>#phone[data-guide])>#subtitles:not(:empty){--left:12px;--right:min(335px,47vw);bottom:12px}
+  #hud[data-cinematic]:has(>#phone[data-guide=radar]) #radar{position:fixed;left:12px;top:14px;width:110px}
+}
+@media(max-width:600px) and (orientation:portrait){
+  #hud[data-cinematic]>#phone[data-guide]{width:min(320px,92vw);right:50%;transform:translateX(50%);height:min(46dvh,390px);bottom:8px}
+  #phone[data-guide] :is(.ph-status,.ph-home,.ph-lead-help,.ph-guidance){display:none}
+  #phone[data-guide] .ph-header{padding:6px}
+  #phone[data-guide] .ph-content{padding:5px 12px}
+  #phone[data-guide] .ph-leads{gap:4px}
+  #phone[data-guide] button.ph-lead{padding:5px 8px}
+  #phone[data-guide] :is(.ph-lead-text span){display:none}
+  #hud:has(>#phone[data-guide])>#subtitles:not(:empty){--right:12px;bottom:calc(min(46dvh,390px) + 20px)}
+}
+
+.ph-side{display:grid;gap:7px;padding-block:8px;border-top:1px solid #ffffff30}
+.ph-side .ph-pin{--pin:#39f2db}
+.ph-side>strong{margin-top:10px}
+.ph-side .ph-lead small{font-size:12px;font-weight:700;color:#9ae7dc}
+.ph-side .ph-lead[aria-pressed=true] small{color:var(--gold)}
+.ph-side .ph-lead-text{min-width:0;overflow-wrap:anywhere}

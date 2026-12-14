@@ -36,6 +36,18 @@ type Fall={
 };
 const fields=new WeakMap<Scene,Fall[]>();
 const sites=new WeakMap<CastPerson,FallSite>();
+// The pickup camera pauses street physics. Walkers from the city and the
+// scripted roadside cast need the same fall, retry scope and disposal budget.
+export const convoyFalls=new WeakMap<Object3D,FallSite>();
+const bystanders=new Set(["street","promenade","resident","district"]);
+const extras=new Set(["plaza","spectator","sunbather"]);
+export function raidBystander(p:CastPerson,convoy:boolean){
+  if(!p.visible||p.hideBody||!p.damageable||p.raidSide==="ally"||(p.ped?.spawn.look??0)<0)return false;
+  // The pickup is a cinematic camera. Its renderer culls ambient extras
+  // without rigs, except those in the two batches that draw during a shot.
+  if(convoy&&!p.actor?.root.visible&&!p.raidDetail&&!p.crowdLod)return false;
+  return bystanders.has(p.kind)||convoy&&extras.has(p.kind);
+}
 const bodies=new WeakMap<CastPerson,Fall>();
 const motion=new WeakMap<CastPerson,Direction>();
 let hitKey=0;
@@ -103,6 +115,12 @@ export function startRaidBody(person:CastPerson,dx?:number,dz?:number,source:Sou
   person.gesture=undefined;
   person.flinch=0;
   person.raidFallback=true;
+  person.raidDetail=true;
+  if(person.ped?.state==="walk"){
+    // Release its street slot on the first tick after the camera hands back.
+    person.ped.state="gone";person.ped.makeRagdoll=undefined;
+    person.ped=undefined;
+  }
   if(person.raidMarker)person.raidMarker.visible=false;
   // The baked knockout falls backwards along local -Z.
   root.rotation.set(0,heading+Math.PI,0,"YXZ");

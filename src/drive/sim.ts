@@ -94,6 +94,18 @@ export class DriveSim {
     return car;
   }
 
+  /** Remove the last temporary entrant without shifting gunner or collision indices. */
+  removeLastOpponent(car: Car) {
+    if (this.cars.length < 2 || this.cars.at(-1) !== car) return;
+    const rival = this.rivals.findIndex(entry => entry.car === car);
+    if (rival !== -1) this.rivals.splice(rival, 1);
+    this.byCollider.delete(car.collider.handle);
+    this.world.removeRigidBody(car.body);
+    this.cars.pop();
+    this.gunners.pop();
+    this.rivalShot.pop();
+  }
+
   selectPlayerCar(next:Car){
     const old=this.cars[0];
     if(old===next)return;
@@ -120,10 +132,9 @@ export class DriveSim {
     const player = race?.entrants.find(e => e.player);
     for (const rival of this.rivals) {
       const entrant = race?.entrants.find(e => e.car === rival.car);
-      // The gap is in metres: progress counts gates, the course knows how long a gate is. A city sim holds rivals
-      // without a course of its own (the race course lives with the rival), so the light rubber band defaults off.
-      const gateLength = this.course?.length ?? 0;
-      const gap = racing && player && entrant && gateLength ? (entrant.progress - player.progress) * (gateLength / race!.gates.length) : 0;
+      // City races carry their course on the driver. Match the pace of the
+      // pack on straights, without moving cars or bypassing gates.
+      const gap = racing && player && entrant ? (entrant.progress - player.progress) * rival.course.length / race!.gates.length : 0;
       rival.update(dt, obstacles, gap, racing);
       // A rival's passenger takes a shot when someone is close and the mood is right.
       const index = this.cars.indexOf(rival.car);

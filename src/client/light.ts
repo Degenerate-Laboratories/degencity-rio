@@ -66,6 +66,7 @@ export async function lightWorld(scene:T.Scene) {
   const rainGeometry=new T.BufferGeometry();rainGeometry.setAttribute("position",new T.BufferAttribute(streak,3));
   const rainMaterial=new T.LineBasicMaterial({color:0xb9c6d2,transparent:true,opacity:0,depthWrite:false});
   const rain=new T.LineSegments(rainGeometry,rainMaterial);rain.frustumCulled=false;rain.visible=false;rain.layers.enableAll();
+  rain.name="City rain";
   scene.add(rain);
 
   const query=new URLSearchParams(location.search);
@@ -82,9 +83,8 @@ export async function lightWorld(scene:T.Scene) {
   const forward=new T.Vector3();
   let lastX=Infinity,lastZ=Infinity,lastTime=-Infinity;
 
-  function apply() {
+  function apply(cloud=clock.cloud,wet=clock.wet) {
     const altitude=Math.sin((clock.hour-6)/12*Math.PI),day=smooth(-.12,.25,altitude),warm=day*(1-smooth(.05,.4,altitude));
-    const cloud=clock.cloud,wet=clock.wet;
     clock.night=1-day;
     // Rooms light up as the sun nears the horizon, a little before the street goes dark.
     cityNight.value=1-smooth(-.05,.3,altitude);cityWet.value=wet;
@@ -114,7 +114,10 @@ export async function lightWorld(scene:T.Scene) {
     /** A weather to hold, or "auto" to let it change by itself. */
     setWeather(weather:Weather|"auto"){clock.auto=weather==="auto";if(weather!=="auto")clock.weather=weather;},
     /** Advance the clock and weather by a frame and move the rain round the camera. */
-    tick(dt:number,camera:T.Camera) {
+    tick(dt:number,camera:T.Camera,clearSky=false) {
+      // A film may need a dry first frame. Hold the city forecast, including any
+      // transition already in progress, and render clear sky only for that shot.
+      if(clearSky){rain.visible=false;apply(0,0);return;}
       clock.hour=(clock.hour+dt/hourSeconds)%24;
       if(clock.auto&&(nextChange-=dt)<=0){
         nextChange=300+Math.random()*240;const r=Math.random();

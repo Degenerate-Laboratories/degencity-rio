@@ -1,4 +1,5 @@
 // make check-rival-endings [BASE=http://127.0.0.1:4520] ARGS="offline resume" (also run with "offline fallback" and "spare late-spare").
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
@@ -149,7 +150,7 @@ async function run(id){
     await page.reload();await play();
     assert.equal(await reachable(),false,"Reload reconnected Chrome");
   }
-  await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);await play();
+  await applyInPlace(page,()=>code("playtest"));
   await page.waitForFunction(()=>window.__campaign);
   await code("end2");
   await page.waitForFunction(()=>window.__campaign.ctx.state.track==="rival");

@@ -3,6 +3,7 @@ const paths:Record<string,string>={
   messages:'<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.4-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 11.5h.01m3 0h.01m3 0h.01"/>',
   contacts:'<circle cx="12" cy="8" r="3"/><path d="M6 19v-1a6 6 0 0 1 12 0v1M3.5 5.5v13m17-13v13"/>',
   rota:'<path d="m5 19 13-5-7-2-2-7-4 14Z"/><path d="m14.5 5.5 3-2m1 6h3m-7 10.5 2 1.5"/>',
+  races:'<path d="M4 21V3h16v12H4"/><path stroke="none" fill="currentColor" d="M4 3h4v4H4zm8 0h4v4h-4zM8 7h4v4H8zm8 0h4v4h-4zM4 11h4v4H4zm8 0h4v4h-4z"/>',
   map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2Zm6-2v14m6-12v14"/>',
   sound:'<path d="M4 9h4l5-4v14l-5-4H4Zm12-1a6 6 0 0 1 0 8m2-10a9 9 0 0 1 0 12"/>',
   mute:'<path d="M4 9h4l5-4v14l-5-4H4Zm12 0 5 6m0-6-5 6"/>',

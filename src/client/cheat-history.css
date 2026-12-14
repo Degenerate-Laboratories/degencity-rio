@@ -1,0 +1,9 @@
+#saved-cheat-modes:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:0 0 .8rem}
+#saved-cheat-modes span{flex:1 1 16rem;color:var(--gold);font-size:.9rem}
+#saved-cheat-modes button{font-size:.86rem}
+#cheat-history{margin-bottom:1rem}
+#cheat-history .qa-used{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));gap:.5rem;max-height:9.4rem;overflow:auto;scrollbar-color:var(--muted) var(--panel-2);padding:4px;margin:.4rem -4px 0}
+#cheat-history li{gap:0}
+#cheat-history .qa-run{display:flex;align-items:center;gap:.6rem;flex:1;min-width:0;text-align:left;font-size:.9rem;overflow-wrap:anywhere;padding:.4rem .6rem}
+#cheat-history .qa-del{display:grid;place-content:center;width:2.6rem;color:var(--muted);padding:0}
+#cheat-history .qa-del:hover,#cheat-history .qa-del:focus-visible{color:var(--pink);border-color:currentColor}

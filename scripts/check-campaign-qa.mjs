@@ -1,4 +1,5 @@
 // Uses the ignored local QA credentials without writing them to logs.
+import {applyInPlace} from "./qa-in-place.mjs";
 import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
@@ -12,7 +13,6 @@ try{
   await page.addInitScript(()=>{
     if(!localStorage.getItem("rio-save"))localStorage.setItem("rio-save",JSON.stringify({cash:731,campaign:{opening:"routes",flags:{nandoRang:true}}}));
   });
-  const ready=()=>page.waitForFunction(()=>document.querySelector("canvas")?.dataset.ready==="true");
   const consoleDialog=page.getByRole("dialog",{name:"QA console"});
   async function open(){
     await page.locator('dialog[aria-label="QA console"]').waitFor({state:"attached"});
@@ -21,8 +21,7 @@ try{
   async function run(name){
     await open();
     await consoleDialog.getByLabel("Test code").fill(codes["RIO_"+name]);
-    await Promise.all([page.waitForEvent("domcontentloaded"),consoleDialog.getByRole("button",{name:"Run code"}).click()]);
-    await ready();await page.locator("#play").click();
+    await applyInPlace(page,()=>consoleDialog.getByRole("button",{name:"Run code"}).click());
   }
   await page.goto(process.argv[2]??"http://127.0.0.1:4202/");
   await open();await consoleDialog.getByLabel("Test code").fill("invalid");await consoleDialog.getByRole("button",{name:"Run code"}).click();

@@ -1,4 +1,5 @@
 // make check-rival-scenes PORT=4507. QA codes enter each chapter in an isolated tab save.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdirSync} from "node:fs";
 import {join} from "node:path";
@@ -20,10 +21,8 @@ async function run(){
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
     await field.fill(name);
-    if(name==="gang1"){await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();}
-    else await field.press("Enter");
+    await applyInPlace(page,()=>field.press("Enter"));
     await page.waitForFunction(n=>window.__campaign?.ctx.state.steps.rival===n,step);
-    await field.waitFor({state:"hidden"});
     await page.locator("#view").focus();
     console.log(name,"step",step);
   }
@@ -102,7 +101,8 @@ async function run(){
   if(process.argv.includes("--offline-errands")){
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller,undefined,{timeout:180000});
     await code("gang1",0);
-    await page.keyboard.press("m");await page.locator("#game-tab").click();await page.locator("#load-game").click();
+    await page.keyboard.press("m");await page.locator("#saves-tab").click();await page.locator("#load-game").click();
+    await page.locator("details.test-starts summary").click();
     await page.getByRole("button",{name:"Rival · Bete’s print shop on Aires Saldanha",exact:true}).click();
     await page.waitForFunction(()=>window.__campaign.ctx.state.steps.rival===4);
     await arrive(0,0,-1.3354);await see("bete");

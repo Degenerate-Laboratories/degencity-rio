@@ -1,4 +1,5 @@
 // Capture the playable references for the five revised gallery paintings.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -24,17 +25,12 @@ try {
     await page.screenshot({ path: join(out, id + ".jpg"), quality: 92 });
     console.log(id);
   };
-  async function checkpoint(code, reload = false) {
+  async function checkpoint(code) {
     await page.keyboard.press("Slash");
     await page.keyboard.press("x");
     const field = page.getByRole("dialog", { name: "QA console" }).getByLabel("Test code");
     await field.fill(code);
-    if (reload) {
-      await Promise.all([page.waitForEvent("domcontentloaded"), field.press("Enter")]);
-      await play();
-    } else {
-      await field.press("Enter");
-    }
+    await applyInPlace(page, () => field.press("Enter"));
   }
   async function interact(fragment, dz = 1) {
     await page.waitForFunction(text => window.__campaign?.objective()?.label.includes(text), fragment);
@@ -71,7 +67,7 @@ try {
 
   await page.goto(base);
   await play();
-  await checkpoint("ride1", true);
+  await checkpoint("ride1");
   await page.waitForFunction(() => window.__controller?.state.canEnter);
   await still("dawn-motorcycle-player");
   await page.keyboard.press("e");

@@ -64,7 +64,7 @@ export interface VenueHooks {
   /** 0 by day, 1 at night. */
   night():number;
   /** Gerente Duda's line when asked for work, which starts a delivery when he has one. */
-  job():[pt:string,en:string];
+  job?():[pt:string,en:string];
 }
 type Player={mode:"foot"|"drive";x:number;z:number;heading:number;speedKmh:number};
 
@@ -155,8 +155,9 @@ export function createVenues(hooks:VenueHooks){
       }};
     }
     if(near(spots.gun,1.6))return {label:"F  ·  Armaria",use:()=>openShop(true)};
-    if((rooms.who("duda")?.health??0)>0&&near(spots.duda,1.4))return {label:"F  ·  Ask for work",use(){
-      const [pt,en]=hooks.job(),said=hooks.caption("Gerente Duda: "+pt,en)||0;setTimeout(()=>hooks.caption(""),Math.max(4000,said+400));
+    const job=hooks.job;
+    if(job&&(rooms.who("duda")?.health??0)>0&&near(spots.duda,1.4))return {label:"F  ·  Ask for work",use(){
+      const [pt,en]=job(),said=hooks.caption("Gerente Duda: "+pt,en)||0;setTimeout(()=>hooks.caption(""),Math.max(4000,said+400));
     }};
     // Wanted at a bar counter: lie low in the back (free), out of sight and at two stars or fewer, which speeds the clock.
     // Hotter than that, the counter serves as usual.

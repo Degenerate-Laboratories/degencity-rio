@@ -18,13 +18,17 @@ export class GymAudio {
   private readonly noise: AudioBuffer;
   private readonly opponentVoices = new Float64Array(4);
 
-  constructor() {
+  private readonly releaseMix?: () => void;
+  constructor(bindVolume?: (node: GainNode) => () => void) {
     const { ctx } = this, compressor = ctx.createDynamicsCompressor(), wet = ctx.createGain();
     Object.assign(compressor.threshold, { value: -14 }); compressor.knee.value = 10; compressor.ratio.value = 4;
     compressor.attack.value = 0.003; compressor.release.value = 0.15;
     this.muffle.type = "lowpass"; this.muffle.frequency.value = 20000;
     this.master.gain.value = 0.8;
-    this.master.connect(this.muffle).connect(compressor).connect(ctx.destination);
+    this.master.connect(this.muffle).connect(compressor);
+    const level = ctx.createGain();
+    this.releaseMix = bindVolume?.(level);
+    compressor.connect(level).connect(ctx.destination);
     // A short open-court tail: decaying noise with the highs rolling off first.
     const seconds = 1.5, tail = ctx.createBuffer(2, ctx.sampleRate * seconds, ctx.sampleRate);
     for (let channel = 0; channel < 2; channel++) {
@@ -180,5 +184,5 @@ export class GymAudio {
     source.start(now, 0, 0.2);
   }
 
-  dispose() { void this.ctx.close(); }
+  dispose() { this.releaseMix?.(); void this.ctx.close(); }
 }

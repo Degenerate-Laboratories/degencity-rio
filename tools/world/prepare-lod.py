@@ -25,7 +25,7 @@ def add(key,index,ident,height,ring):
     simple=poly.simplify(1.6 if poly.area>200 else .9,preserve_topology=True)
     points=[(round(a),round(b)) for a,b in list(simple.exterior.coords)[:-1]]
     if len(set(points))<3:return
-    groups[key].append((x,z,round(y+dim),dim,poly.area,points,ident))
+    groups[key].append((x,z,round(y+dim),dim,poly.area,points,ident,index))
 for full in sorted((out/"blocks").glob("*.json")):
     if full.stem not in region["buildingCells"]:continue
     a,b=map(int,full.stem.split("_"));ox,oz=a*size,b*size
@@ -46,11 +46,11 @@ for key,items in groups.items():
         else:small[(int(x//20),int(z//20))].append(row)
     for rows in small.values():retained.extend(sorted(rows,key=lambda r:r[3]*r[4],reverse=True)[:2])
     payload=bytearray()
-    for x,z,top,dim,area,points,fid in retained:
+    for x,z,top,dim,area,points,fid,index in retained:
         if len(points)>255:continue
-        payload.extend(struct.pack("<hhBB",round(top-dim-2),round(top),fid%7,len(points)))
+        payload.extend(struct.pack("<hhBBH",round(top-dim-2),round(top),fid%7,len(points),index))
         for a,b in points:payload.extend(struct.pack("<hh",a,b))
         count+=1
     key=key.encode("ascii");encoded.append(struct.pack("<BI",len(key),len(payload))+key+payload)
-(out/"regional-skyline.bin").write_bytes(b"RIO1"+struct.pack("<H",len(encoded))+b"".join(encoded))
+(out/"regional-skyline.bin").write_bytes(b"RIO2"+struct.pack("<H",len(encoded))+b"".join(encoded))
 print(f"{count:,} skyline volumes in {len(encoded)} separately culled batches")

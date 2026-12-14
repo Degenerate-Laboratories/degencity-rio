@@ -97,7 +97,14 @@ export function buildParty(c:CampaignContext,batches:VenueBatches):GangSet{
     k.layer=row===2&&col===-2?lastCabinet:dressing;
     const y=.45+row*.82,z=col*.9;
     k.box(0x111113,px,y,z,.85,.8,.86,"paint");
-    if(row<2){k.part("column","metal",0x2b2c30,px-.44,y,z,.62,.04,.62,0,0,Math.PI/2);k.part("ball","paint",0x1b1b1d,px-.45,y,z,.22,.22,.08);}
+    if(row<2){
+      // Steel bezel, surround and dust cap catch the cross-light behind Biel.
+      k.part("column","metal",0x858893,px-.436,y,z,.71,.03,.71,0,0,Math.PI/2);
+      k.part("column","paint",0x121317,px-.45,y,z,.67,.035,.67,0,0,Math.PI/2);
+      k.part("column","metal",0x464854,px-.47,y,z,.57,.016,.57,0,0,Math.PI/2);
+      k.part("ball","paint",0x1b1b1d,px-.467,y,z,.14,.22,.22);
+      for(const dz of [-.38,.38])k.box(0x626472,px-.428,y-.357,z+dz,.025,.08,.08,"metal");
+    }
     else for(const dz of [-.2,.2]){k.box(0x202124,px-.42,y,z+dz,.1,.34,.3,"metal");k.box(0x3a3b3f,px-.47,y,z+dz,.02,.24,.2,"metal");}
   }
   k.layer=dressing;

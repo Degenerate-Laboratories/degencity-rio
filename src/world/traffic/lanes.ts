@@ -117,6 +117,23 @@ export class LaneGraph {
     const dx = (p[hi * 2] - p[lo * 2]) / span, dz = (p[hi * 2 + 1] - p[lo * 2 + 1]) / span;
     return { x: p[lo * 2] + (p[hi * 2] - p[lo * 2]) * t, z: p[lo * 2 + 1] + (p[hi * 2 + 1] - p[lo * 2 + 1]) * t, dx, dz };
   }
+  /** A long body aligned with one short segment swings its overhangs across
+   * the kerb at the next vertex. Fit the chord between its ends instead. */
+  longVehiclePose(lane:number,s:number,body:{length:number;width:number},roadWidth:number) {
+    const p=this.lanePoint(lane,s),span=Math.min(body.length/2,s,this.lanes.length[lane]-s);
+    if(span<.05)return p; // taper back to the lane tangent at the junction
+    const a=this.lanePoint(lane,s-span),b=this.lanePoint(lane,s+span);
+    const length=Math.hypot(b.x-a.x,b.z-a.z);
+    if(length<span)return p;
+    const dx=(b.x-a.x)/length,dz=(b.z-a.z)/length;
+    // Split the lateral error between the middle and both ends. Keep a kerb
+    // margin where the road allows, and cap the correction on very tight bends.
+    const bend=((a.z+b.z)*.5-p.z)*dx-((a.x+b.x)*.5-p.x)*dz;
+    const offset=this.lanes.offset[lane],room=Math.max(Math.abs(offset),(roadWidth-body.width)*.5-.3);
+    const left=-room-offset+Math.max(0,bend),right=room-offset+Math.min(0,bend);
+    const shift=Math.max(-.8,Math.min(.8,Math.max(left,Math.min(right,bend/2))));
+    return {x:p.x-dz*shift,z:p.z+dx*shift,dx,dz};
+  }
   /** Position on a connector at s metres. A connector is a chain of cubic Beziers, one more than the roads it crosses
    * inside a merged box; s is spread over the segments by their chords, close to arc length on these short curves. */
   connectorPoint(c: number, s: number) {

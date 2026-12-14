@@ -11,7 +11,7 @@ const leadGroups={police:3,rival:4,money:5,gang:6};
 const evidenceCount=Object.keys(evidenceNotes).length;
 type Action={label:string;pick():void};
 type Rota={
-  state:CampaignState; cash:number; from:Pick<Place,"x"|"z">; objective?:{label:string;at:Place}; waypoint?:Place; deadlineActive:boolean;
+  state:CampaignState; endingTitle?:string; cash:number; from:Pick<Place,"x"|"z">; objective?:{label:string;at:Place}; waypoint?:Place; deadlineActive:boolean;
   clues:{id:number;label:string;at:Place}[]; endings:Ending[]; actions:Action[];
   navigate(at:Place,name?:string):void; clear():void; track(id?:number):void; openMap():void;
 };
@@ -25,8 +25,8 @@ export function buildRota(scroll:HTMLElement,h:Rota){
   const {state:s,cash,objective,waypoint}=h,stage=questStage(s,cash);
   const hero=element("div","ph-rota-hero");
   const objectiveCard=element("div","ph-objective"),row=element("div","ph-objective-row");
-  row.append(element("small","","CURRENT OBJECTIVE"),element("span","ph-objective-distance"));
-  objectiveCard.append(row,element("strong","",objective?.label??"Check your messages for the next move"));
+  row.append(element("small","",s.ending?"Completed campaign":"CURRENT OBJECTIVE"),element("span","ph-objective-distance"));
+  objectiveCard.append(row,element("strong","",h.endingTitle??objective?.label??(s.track==="money"?"Earn your own money":"Check your messages for the next move")));
   const nav=element("div","ph-actions");
   if(objective&&(s.track||s.opening!=="routes"||s.flags.corujasPinned||s.steps.trackedClue))nav.append(button("Navigate",()=>h.navigate(objective.at),"ph-primary","pin"));
   nav.append(button("Open Maps",h.openMap,"ph-soft","map"));
@@ -49,35 +49,7 @@ export function buildRota(scroll:HTMLElement,h:Rota){
     for(const a of h.actions)actions.append(button(a.label,a.pick,"ph-soft"));
     scroll.append(actions);
   }
-  const group=questGroups[s.track?leadGroups[s.track]:1],timeline=element("ol","ph-timeline");
-  scroll.append(element("h3","ph-section",group.name));
-  const at=group.rows.findIndex(([id])=>id===stage);
-  const routeStage=at>=0?stage:questStage({...s,steps:{...s.steps,trackedClue:0},flags:{...s.flags,corujasPinned:false}},cash);
-  const routeIndex=group.rows.findIndex(([id])=>id===routeStage);
-  const currentGroup=questGroups.find(g=>g.rows.some(([id])=>id===stage));
-  if(at<0&&currentGroup){
-    const title=currentGroup.rows.find(([id])=>id===stage)![1],current=element("li","",title);
-    current.dataset.status="current";current.setAttribute("aria-current","step");timeline.append(current);
-  }
-  const moneyDone:Record<string,boolean|undefined>={
-    dispatch:!!s.steps.runsDone||s.steps.moneyJob===1,"money:delivery":(s.steps.runsDone??0)>0,
-    "money:collector":s.flags.collectorEnvelope,"money:envelope":s.flags.collectorPaid,"money:pickup":s.flags.vanPaid,
-    "money:gold":s.flags.goldSold||s.flags.goldGiven,buyback:s.flags.paymentMeeting||s.flags.ransomPaid,
-  };
-  for(let i=2;i<=4;i++){
-    moneyDone["dispatch:"+i]=(s.steps.runsDone??0)>=i||(s.steps.runsDone??0)===i-1&&s.steps.moneyJob===1;
-    moneyDone["delivery:"+i]=(s.steps.runsDone??0)>=i;
-  }
-  for(const [i,[id,title]] of group.rows.entries()){
-    const choice=s.decisions?.[id],done=!!choice||(s.track==="money"?!!moneyDone[id]:routeIndex>=0&&i<routeIndex);
-    const label=id==="rival:decision"&&id!==stage&&!done?"Make the final choice":title;
-    const item=element("li","",label);
-    item.dataset.status=id===stage?"current":done?"done":"upcoming";
-    if(id===stage)item.setAttribute("aria-current","step");
-    if(choice)item.append(element("small","",choice));
-    timeline.append(item);
-  }
-  scroll.append(timeline);
+  if(!s.ending)drawTimeline(scroll,s,stage,cash);
   const found=s.clues.filter(id=>Object.hasOwn(evidenceNotes,id));
   scroll.append(element("h3","ph-section","Evidence · "+new Set(found).size+"/"+evidenceCount));
   const evidence=element("div","ph-evidence");
@@ -96,4 +68,27 @@ export function buildRota(scroll:HTMLElement,h:Rota){
     for(const ending of h.endings)endings.append(element("li","",endingNames[ending]));
     scroll.append(endings);
   }
+}
+
+function drawTimeline(scroll:HTMLElement,s:CampaignState,stage:string,cash:number){
+  const group=questGroups[s.track?leadGroups[s.track]:1],timeline=element("ol","ph-timeline");
+  scroll.append(element("h3","ph-section",group.name));
+  const at=group.rows.findIndex(([id])=>id===stage);
+  const routeStage=at>=0?stage:questStage({...s,steps:{...s.steps,trackedClue:0},flags:{...s.flags,corujasPinned:false}},cash);
+  const routeIndex=group.rows.findIndex(([id])=>id===routeStage);
+  const currentGroup=questGroups.find(g=>g.rows.some(([id])=>id===stage));
+  if(at<0&&currentGroup){
+    const title=currentGroup.rows.find(([id])=>id===stage)![1],current=element("li","",title);
+    current.dataset.status="current";current.setAttribute("aria-current","step");timeline.append(current);
+  }
+  for(const [i,[id,title]] of group.rows.entries()){
+    const choice=s.decisions?.[id],done=!!choice||(routeIndex>=0&&i<routeIndex);
+    const label=id==="rival:decision"&&id!==stage&&!done?"Make the final choice":title;
+    const item=element("li","",label);
+    item.dataset.status=id===stage?"current":done?"done":"upcoming";
+    if(id===stage)item.setAttribute("aria-current","step");
+    if(choice)item.append(element("small","",choice));
+    timeline.append(item);
+  }
+  scroll.append(timeline);
 }

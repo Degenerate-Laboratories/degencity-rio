@@ -14,6 +14,7 @@ const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=m
 
 async function play(start, outcome) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  await page.routeWebSocket(/^ws:\/\/(?:localhost|127\.0\.0\.1):/, () => {});
   const errors = [];
   page.on("pageerror", error => errors.push(String(error)));
   page.on("console", message => { if (message.type() === "error" && !/favicon|404/.test(message.text())) errors.push(message.text()); });
@@ -74,6 +75,16 @@ try {
       assert.ok(audible, "p04 has a decoded, enabled audio track");
       await page.waitForFunction(() => document.querySelector(".story-caption")?.textContent.includes("Not a minute later"));
       assert.equal(await page.locator(".story-film video").count(), 0, "the warning follows the struggle");
+      assert.equal(await page.locator(".story-caption .who small").count(), 0, "Tomé speaks on camera");
+      await page.waitForFunction(() => {
+        const cast = [...__castPeople].filter(p => p.kind === "story" && p.root.visible);
+        const tome = cast.find(p => p.id === "tome");
+        const head = tome?.actor?.bone("head");
+        const point = head?.getWorldPosition(head.position.clone()).project(__camera);
+        return tome?.actor?.root.visible && point && Math.abs(point.x)<.6 && Math.abs(point.y)<.8 && point.z>0 && point.z<1 &&
+          !cast.some(p => p.id === "luana" || p.id.startsWith("coruja-"));
+      }, null, { timeout: 5000 });
+      if (capture) await page.screenshot({ path: `${capture}/story-0.07-deadline.png` });
     }
     // A ride: the camera has to move with the car and cut between mounts.
     if (["1.01", "1.07", "1.09", "1.13"].includes(a.scene)) {

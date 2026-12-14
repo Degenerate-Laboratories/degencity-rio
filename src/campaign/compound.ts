@@ -1,7 +1,7 @@
 import {photoNote,photoPlace} from "./pool-photo";
 import {tieFarofa} from "./kennel-tether";
 import {swimmerSpots,waterline} from "./courtyard-water";
-import {parcelHeight,poolLanding,rearLanding} from "../world/coruja-site";
+import {eastWicket,eastStair,kennelLanding,parcelHeight,poolLanding,rearLanding} from "../world/coruja-site";
 import {suiteMarks,suiteLevel} from "./coruja-house";
 import * as T from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -10,12 +10,12 @@ import dogUrl from "../client/assets/home/dog.glb?url";
 import { CastPerson } from "../client/cast-person";
 import { ridge, mark, makeRidgeSet, compoundGate,eastGate,terrace,kennel,annex,vault,gen,dinner } from "./coruja-set";
 import { airDefender, makeGuard, clearGuards, isRivalAssault, rivalLeft, assaultTuning, type GuardPost } from "./coruja-crew";
-import {raidEntryClear,raidEye,raidOpening,raidPacing,revealRaidCast} from "./raid-combat";
+import {raidEntryClear,raidEye,raidMarker,raidOpening,raidPacing,revealRaidCast} from "./raid-combat";
 import { crewNav, type CrewNav } from "./crew-nav";
 import { landing, poolDoor } from "./raid-checkpoint";
 import { rivalAssault } from "./rival-assault";
 import { compoundResidents } from "./compound-residents";
-import { climbTuning,saveRivalRecovery } from "./rival-climb";
+import { climbTuning,convoyWalk,frontWalk,stairWalk,saveRivalRecovery } from "./rival-climb";
 import type {CampaignContext,MissionAction,MissionRoute,Place,Point3,ShotAsset} from "./types";
 
 export { compoundGate,eastGate,terrace,dinner } from "./coruja-set";
@@ -67,8 +67,15 @@ export const photoAction=act(photoPlace,"Inspect the framed photo on the wall",c
   ctx.state.flags.poolPhotoTaken=true;
   (ctx.state.notes??={}).C11=photoNote;
   ctx.clue("C11",photoNote);
-  ctx.say("Léo","August.");
-  ctx.say("Léo","That was before the package. What is going on here?");
+  // Only now does Léo have a reason to ask Nando about the date on the print.
+  const askNando=()=>{
+    ctx.say("Léo","August.");
+    ctx.say("Léo","Nando, there's a photo of Luana here. She's in Tomé's arms. Did you know?");
+    ctx.say("Nando","People on the morro say Luana was at Tomé's baile in August. I'm sorry, irmão.");
+    ctx.say("Léo","I thought she was scared of him. God, Nando... They were together before that package ever came.");
+  };
+  if(ctx.makeCall)ctx.makeCall("Nando",askNando);else askNando();
+  ctx.holdShot?.(.75);
   ctx.cue?.(done=>{ctx.endShot?.();done();});
   ctx.save();
 },1.85);
@@ -108,12 +115,19 @@ export function compoundObjective(ctx:CampaignContext):MissionAction|undefined {
   if(f.gondolaChase||f.gondolaDone)return;
   const rival=isRivalAssault(ctx.state),police=f.policeAssault&&ctx.state.track==="police";
   if(!rival&&!police)return;
-  if(rival&&!f.ridgeEast)return openEast;
+  if(rival&&!f.ridgeEast){
+    if(dist(ctx.player,eastGate)<=4)return openEast;
+    const upper=ctx.player.x>ridge.x+32&&ctx.player.z<eastGate.z;
+    const front=dist(ctx.player,compoundGate)<7;
+    const cue=front?"Front gate locked · back to the road":upper?"Down the steps":ctx.player.x>ridge.x+35?
+      "Up the ramp and left":ctx.player.x>ridge.x+25?"Left around the corner":"Follow gold arrows around the wall";
+    return {...openEast,label:cue+" · Unhook the east wicket",footpath:upper?stairWalk:front?frontWalk:convoyWalk};
+  }
   if(police&&!f.ridgeFront)return openFront;
   if(rival&&!f.farofaFree)return ctx.state.track==="gang"?gangFreeDog:freeDog;
   if(rival?rivalLeft(ctx.state)>0:!yardSecured(ctx.state.steps))return act(fightMark,"Drive Os Corujas out of the yard",c=>c.say("Léo","The yard crew still holds the house. Get behind something."),8);
-  if(ctx.state.track==="gang")return;
   if(!f.poolPhotoTaken)return photoAction;
+  if(ctx.state.track==="gang")return;
   if(rival&&!f.luanaFree)return freeGirl;
   if(rival&&!f.ridgeSafe){
     const elapsed=ctx.state.steps.safeSeconds;
@@ -163,8 +177,13 @@ export function createCompound(){
   }
   let distant=true,nav:CrewNav|undefined,fight:ReturnType<typeof rivalAssault>|undefined;
   let residents:ReturnType<typeof compoundResidents>|undefined;
+  let wicketArrow:T.Mesh|undefined;
+  const arrowHeight=kennelLanding+2.45;
   function build(ctx:CampaignContext){
     set=showRidge(ctx.scene);
+    wicketArrow=raidMarker(set.group,"objective",arrowHeight);
+    wicketArrow.position.x=eastWicket.x+.7;
+    wicketArrow.position.z=eastStair.landingZ;
   }
   const inSuite=(ctx:CampaignContext)=>!alarm&&!ctx.state.ending&&
     !["ridgeCaptured","policeAssault","rivalAssault","luanaMoved","luanaFree","tomeKey","ransomPaid","gondolaChase","gondolaDone"].some(key=>ctx.state.flags[key]);
@@ -266,6 +285,12 @@ export function createCompound(){
       if(!set)return;
       set.photo.update(false,dt);
       set.group.visible=near<730;
+      if(wicketArrow){
+        wicketArrow.visible=!f.ridgeEast&&!ctx.state.ending&&isRivalAssault(ctx.state)&&dist(ctx.player,eastGate)<28;
+        // The stair starts a storey above the gate. Keep the tip in view from the
+        // top, then lower it to the lintel as Léo descends.
+        if(wicketArrow.visible)wicketArrow.position.y=arrowHeight+T.MathUtils.clamp((eastGate.z-ctx.player.z-2)*.47,0,3.2);
+      }
       if(near>150){set.lightYard(0,0,false);if(!distant)clearPeople();distant=true;alarm=false;waves=0;return;}
       const rival=isRivalAssault(ctx.state);
       if(fight&&fight.state!==ctx.state){clearFight();alarm=false;}
@@ -426,6 +451,7 @@ export function createCompound(){
       }
     },
     dispose(){clearPeople();untieFarofa?.();untieFarofa=undefined;mixer?.stopAllAction();mixer=undefined;dog=undefined;dogTried=false;
+      wicketArrow?.removeFromParent();wicketArrow=undefined;
       if(activeSet===set)activeSet=undefined;
       set?.group.removeFromParent();set?.dispose();set=undefined;distant=true;
     },

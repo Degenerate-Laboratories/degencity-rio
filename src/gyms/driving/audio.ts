@@ -18,7 +18,7 @@ export interface EngineVoice {
   rasp: readonly [min: number, max: number, level: number];
   /** Firing-rate chop depth (0–0.65) for mechanical chug / diesel clatter / V8 lope. */
   chug: number;
-  /** Turbo whine level (0 disables turbo whine). */
+  /** Turbo air noise level (0 disables the turbo). */
   turbo: number;
   /** Optional uneven firing impulse phases (0..1) across one 4-stroke cycle; gives a cross-plane V8 its lope/burble. */
   fireOrder?: readonly number[];
@@ -31,38 +31,38 @@ export interface EngineVoice {
 const UNEVEN_FIRING = true;
 
 export const VOICES: Record<string, EngineVoice> = {
-  // High-revving V10: still pitched well above the muscle V8, but with real body — a sub-heavy harmonic
-  // stack, a lower 1 kHz formant and a darker top end tame the old high-rpm "fly" shriek.
-  hyper: { cyl: 3.2, harmonics: [[0.5, 0.5, "sawtooth"], [1, 0.55, "sawtooth"], [1.5, 0.3, "sawtooth"], [2, 0.2, "triangle"], [3, 0.08, "triangle"]],
-    drive: 2.5, formant: [1000, 1.6, 5], cut: [420, 2400, 1.4], rasp: [500, 1700, 0.16], chug: 0.1, turbo: 0.02,
+  // High-revving V10: a strong half-order under the bright exhaust as it runs through the gears.
+  hyper: { cyl: 3.2, harmonics: [[0.5, 0.65, "triangle"], [1, 0.48, "sawtooth"], [1.5, 0.26, "sawtooth"], [2, 0.1, "triangle"]],
+    drive: 2.0, formant: [460, 1.2, 3], cut: [390, 1350, 0.4], rasp: [360, 1100, 0.19], chug: 0.15, turbo: 0.02,
     fireOrder: [0, 0.2, 0.4, 0.6, 0.8], horn: { a: 500, b: 680, type: "sawtooth", level: 0.15 } },   // V10: five even firings per bank-cycle — a smooth wail
-  // Exotic flat-plane V8: tight midrange bite and turbo whistle.
+  // Exotic flat-plane V8: tight midrange bite with a little turbo rush.
   exotic: { cyl: 2.9, harmonics: [[0.5, 0.45, "sawtooth"], [1, 0.52, "sawtooth"], [1.5, 0.3, "sawtooth"], [2, 0.16, "triangle"]],
-    drive: 3.0, formant: [640, 1.8, 5], cut: [320, 1850, 1.6], rasp: [400, 1300, 0.18], chug: 0.16, turbo: 0.025,
+    drive: 2.4, formant: [470, 1.3, 3], cut: [320, 1220, 0.4], rasp: [400, 1100, 0.18], chug: 0.16, turbo: 0.025,
     fireOrder: [0, 0.25, 0.5, 0.75], horn: { a: 470, b: 630, type: "sawtooth", level: 0.16 } },   // flat-plane V8: four even firings per bank — the tight scream
   // Classic cross-plane V8 muscle: heavy 0.5x sub + uneven 0.75x lope, chesty 165 Hz exhaust boom, zero turbo.
   muscle: { cyl: 1.95, harmonics: [[0.5, 0.85, "sawtooth"], [0.75, 0.38, "triangle"], [1, 0.5, "sawtooth"], [1.5, 0.26, "square"]],
     drive: 4.2, formant: [165, 2.4, 9], cut: [150, 1150, 2.5], rasp: [180, 680, 0.3], chug: 0.38, turbo: 0,
     fireOrder: [0, 0.125, 0.375, 0.625], horn: { a: 330, b: 440, type: "square", level: 0.2 } },
-  // Onça: the muscle V8, but blown — the bus's prominent turbo whistle spooling early over the cross-plane lope.
+  // Onça: early turbo spool over the cross-plane lope.
   oncaturbo: { cyl: 1.95, harmonics: [[0.5, 0.85, "sawtooth"], [0.75, 0.38, "triangle"], [1, 0.5, "sawtooth"], [1.5, 0.26, "square"]],
     drive: 4.2, formant: [165, 2.4, 9], cut: [150, 1150, 2.5], rasp: [180, 680, 0.3], chug: 0.38, turbo: 0.055,
     fireOrder: [0, 0.125, 0.375, 0.625], horn: { a: 330, b: 440, type: "square", level: 0.2 } },
   // Sport 6-cylinder: smooth, balanced midrange growl.
   sport: { cyl: 2.7, harmonics: [[0.5, 0.4, "triangle"], [1, 0.55, "sawtooth"], [1.5, 0.28, "triangle"], [2, 0.2, "sawtooth"]],
-    drive: 2.2, formant: [480, 1.6, 5], cut: [260, 1750, 1.4], rasp: [340, 1200, 0.18], chug: 0.15, turbo: 0.015,
+    drive: 2.2, formant: [480, 1.6, 5], cut: [260, 1220, 0.5], rasp: [340, 1200, 0.18], chug: 0.15, turbo: 0.015,
     fireOrder: [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333], horn: { a: 450, b: 600, type: "square", level: 0.15 } },   // inline-6: six even firings — balanced growl
   // Ordinary 4-cylinder street car: soft, quiet, muffled commuter tone.
-  street: { cyl: 2.2, harmonics: [[0.5, 0.15, "triangle"], [1, 0.4, "triangle"], [2, 0.32, "sawtooth"], [3, 0.26, "sawtooth"], [4, 0.2, "sawtooth"], [5, 0.16, "sawtooth"], [6, 0.11, "sawtooth"]],
-    drive: 2.4, formant: [360, 1.5, 6], cut: [300, 1900, 1.2], rasp: [300, 1100, 0.18], chug: 0.14, turbo: 0,
+  street: { cyl: 2.2, harmonics: [[0.5, 0.28, "triangle"], [1, 0.4, "triangle"], [2, 0.32, "sawtooth"], [3, 0.22, "triangle"], [4, 0.12, "sawtooth"]],
+    drive: 2.4, formant: [360, 1.5, 6], cut: [300, 1170, 0.5], rasp: [300, 1100, 0.18], chug: 0.14, turbo: 0,
     fireOrder: [0, 0.25, 0.5, 0.75], horn: { a: 392, b: 494, type: "square", level: 0.15 } },   // inline-4: four even firings — soft commuter
-  // Heavy diesel truck/bus: low rumbling sub + strong mechanical clatter + prominent turbo whistle.
+  // Heavy diesel truck/bus: low rumbling sub + strong mechanical clatter + early turbo spool.
   diesel: { cyl: 1.4, harmonics: [[0.5, 0.8, "sawtooth"], [1, 0.45, "square"], [1.5, 0.28, "sawtooth"]],
     drive: 4.5, formant: [115, 2.2, 8], cut: [130, 880, 1.8], rasp: [950, 1450, 0.42], chug: 0.48, turbo: 0.05,
     fireOrder: [0, 0.1667, 0.3333, 0.5, 0.6667, 0.8333], horn: { a: 150, b: 196, type: "sawtooth", level: 0.24 } },   // inline-6 diesel: even, but sharp impulses + high chug = clatter; deep air-horn
-  // Motorcycle: zero sub-bass, sharp square/saw buzz with nasal 950 Hz exhaust resonance.
-  bike: { cyl: 2.1, harmonics: [[1, 0.55, "square"], [1.5, 0.34, "sawtooth"], [2, 0.3, "square"], [3, 0.18, "sawtooth"]],
-    drive: 3.1, formant: [950, 2.8, 9], cut: [460, 2700, 2.4], rasp: [650, 2100, 0.22], chug: 0.26, turbo: 0,
+  // Bike: carry the revs on the exhaust pulse and a rounded low harmonic. Square waves
+  // previously stacked their third partial right on top of a strong 950 Hz resonance.
+  bike: { cyl: 2.1, harmonics: [[0.5, 0.48, "triangle"], [1, 0.54, "sawtooth"], [1.5, 0.3, "triangle"], [2, 0.13, "sawtooth"]],
+    drive: 2.1, formant: [365, 1.1, 3], cut: [340, 1200, 0.5], rasp: [320, 1020, 0.25], chug: 0.31, turbo: 0,
     fireOrder: [0, 0.25, 0.5, 0.75], horn: { a: 1500, b: 1880, type: "square", level: 0.08 } },   // sportbike inline-4: four even firings — sharp buzz; thin beep
   // Small economy hatch: light, buzzy, revvy little 3/4-cylinder — higher and thinner than the sedan.
   econo: { cyl: 2.0, harmonics: [[1, 0.5, "triangle"], [1.5, 0.3, "sawtooth"], [2, 0.22, "square"]],
@@ -120,7 +120,7 @@ export class GymAudio {
     filter: BiquadFilterNode; raspFilter: BiquadFilterNode; raspGain: GainNode; raspSrc: AudioBufferSourceNode;
     gain: GainNode; uneven: boolean; stop(): void;
   };
-  private turbo?: { osc: OscillatorNode; gain: GainNode };
+  private turbo?: { filter: BiquadFilterNode; gain: GainNode };
   private wind?: { gain: GainNode; filter: BiquadFilterNode };
   private scrub?: { gain: GainNode; filter: BiquadFilterNode };
   private brakeSqueal?: { gain: GainNode; filter: BiquadFilterNode };
@@ -174,11 +174,8 @@ export class GymAudio {
       source.start();
       return { gain, filter };
     };
-    // The turbo's whine: a thin sine that climbs with revs under load.
-    const whine = ctx.createOscillator(), whineGain = ctx.createGain();
-    whine.type = "sine"; whineGain.gain.value = 0;
-    whine.connect(whineGain).connect(master); whine.start();
-    this.turbo = { osc: whine, gain: whineGain };
+    // Air rushing through the turbo. The old pure sine sat at 6.2 kHz at redline.
+    this.turbo = loop(600, "bandpass", 1.2);
     this.wind = loop(500, "lowpass", 0.4);
     this.scrub = loop(1500, "bandpass", 2.2);
     this.brakeSqueal = loop(3200, "bandpass", 6);   // high disc squeal as the pads bite at low speed
@@ -256,9 +253,11 @@ export class GymAudio {
     const voice = this.voice;
     this.level += ((this.duck ? 0.2 : 0.8) - this.level) * 0.1;   // eased over about a third of a second
     this.master!.gain.value = this.muted ? 0 : this.level;
-    const now = ctx.currentTime, load = car.input.throttle, revs = Math.max(0, Math.min(1.2, car.rpm / Math.max(1, car.spec.redline)));
+    const now = ctx.currentTime, load = Math.max(0, Math.min(1, car.input.throttle)), revs = Math.max(0, Math.min(1.2, car.rpm / Math.max(1, car.spec.redline)));
     const e = this.engine, j = this.jitter;
-    e.gain.gain.setTargetAtTime((0.15 + load * 0.28 + (car.nosActive ? 0.1 : 0)) * this.running, now, 0.05);
+    // Leave headroom for tyre noise, the street and dialogue before the shared limiter.
+    const engineLevel = .065 + load * .075 + (car.nosActive ? .02 : 0);
+    e.gain.gain.setTargetAtTime(engineLevel * this.running, now, .085);
     const fundamental = Math.max(18, (car.rpm / 60) * voice.cyl);
     e.osc.forEach((o, i) => o.frequency.setTargetAtTime(fundamental * e.ratios[i], now, 0.035));
     // Uneven firing runs the impulse-train pulse at the engine cycle rate (one 720° cycle = 2 revolutions).
@@ -269,14 +268,17 @@ export class GymAudio {
     e.raspFilter.frequency.setTargetAtTime(voice.rasp[0] + (voice.rasp[1] - voice.rasp[0]) * revs, now, 0.05);
     e.raspGain.gain.setTargetAtTime(voice.rasp[2] * (0.18 + load * 0.82) * (0.4 + revs * 0.6) * this.running, now, 0.045);
 
-    this.turbo!.osc.frequency.setTargetAtTime(1600 + revs * 4600, now, 0.12);
+    this.turbo!.filter.frequency.setTargetAtTime(600 + revs * 850, now, 0.12);
     const turboThreshold = voice.turbo >= 0.045 ? 0.22 : 0.38;   // heavily-boosted voices (diesel, onça) spool early
-    this.turbo!.gain.gain.setTargetAtTime(voice.turbo * load * Math.max(0, revs - turboThreshold) * this.running, now, load ? 0.22 : 0.04);
+    this.turbo!.gain.gain.setTargetAtTime(.55 * voice.turbo * load * Math.max(0, revs - turboThreshold) * this.running, now, load ? 0.22 : 0.04);
     this.wind!.gain.gain.setTargetAtTime(Math.min(0.35, (car.speed / 90) ** 2 * 0.4) * this.running, now, 0.1);
     this.wind!.filter.frequency.setTargetAtTime(300 + car.speed * 14, now, 0.1);
     const skid = Math.max(...car.wheels.map(w => w.contact ? w.skid : 0)), flat = car.flats && car.speed > 3 ? 0.18 : 0;
-    this.scrub!.gain.gain.setTargetAtTime(Math.min(0.4, skid * 0.34 + flat) * this.running, now, 0.05);
-    this.scrub!.filter.frequency.setTargetAtTime(flat ? 420 : 1100 + skid * 900, now, 0.05);
+    // Traction control can report full rear-wheel spin through first gear on an ordinary
+    // straight launch. Keep the brighter squeal for a slide or a locked brake.
+    const spinOnly = car.wheelSpin > 0 && skid <= car.wheelSpin * 0.8 && Math.abs(car.beta) < 0.1 && !car.input.handbrake && !car.input.brake;
+    this.scrub!.gain.gain.setTargetAtTime(Math.min(0.4, skid * (spinOnly ? 0.13 : 0.34) + flat) * this.running, now, 0.05);
+    this.scrub!.filter.frequency.setTargetAtTime(flat ? 420 : spinOnly ? 680 + skid * 350 : 1100 + skid * 900, now, 0.05);
 
     // Real driving car only: the cinematic stand-in has no brake/gear/pos, so its event sounds stay silent.
     const real = (car.input as { brake?: number }).brake !== undefined;
@@ -331,7 +333,7 @@ export class GymAudio {
   clatter(near = 1) { this.burst(0.3, 2400, 0.22 * near, "bandpass"); }
   shot(near = 1) { this.burst(0.16, 1800, 0.55 * near, "lowpass", 0.4); this.burst(0.3, 160, 0.5 * near); }
   pop(near = 1) { this.burst(0.5, 900, 0.7 * near, "bandpass", 0.25); }
-  backfire() { this.burst(0.12, 700, 0.3); }
+  backfire() { this.burst(0.12, 700, 0.13); }
   /** Lifting off boost: the valve dumps with a hiss and a flutter. */
   blowOff(near = 1) {
     const ctx = this.ctx;
@@ -342,7 +344,7 @@ export class GymAudio {
     filter.frequency.setValueAtTime(5200, now);
     filter.frequency.exponentialRampToValueAtTime(1500, now + 0.42);
     gain.gain.setValueAtTime(0, now);
-    for (let i = 0; i < 5; i++) { gain.gain.linearRampToValueAtTime(0.32 * near * (1 - i * 0.16), now + 0.012 + i * 0.07); gain.gain.linearRampToValueAtTime(0.05 * near, now + 0.05 + i * 0.07); }
+    for (let i = 0; i < 5; i++) { gain.gain.linearRampToValueAtTime(0.16 * near * (1 - i * 0.16), now + 0.012 + i * 0.07); gain.gain.linearRampToValueAtTime(0.05 * near, now + 0.05 + i * 0.07); }
     gain.gain.linearRampToValueAtTime(0, now + 0.46);
     source.connect(filter).connect(gain).connect(this.master!);
     source.start(now, Math.random()); source.stop(now + 0.5);

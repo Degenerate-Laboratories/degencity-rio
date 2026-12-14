@@ -1,4 +1,5 @@
 // make check-finale PORT=4510 OUT=test-results/finale
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
 import {chromium} from "@playwright/test";
@@ -26,8 +27,8 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
   const enterGame=async()=>{
     await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();
   };
-  const play=async()=>{
-    await enterGame();
+  const play=async(enter=true)=>{
+    if(enter)await enterGame();
     await page.waitForFunction(()=>window.__campaign);
     await page.evaluate(()=>{
       window.finaleLines=[];window.finaleClips=[];window.finaleShots=[];window.finalePlayed=[];
@@ -53,23 +54,24 @@ async function run(start,{ending="police",reload=false,brokenClip=false}={}){
         .observe(watch,{subtree:true,characterData:true,childList:true});
     });
   };
-  if(start.startsWith("rival:")){
+  const replay=start.startsWith("rival:");
+  if(replay){
     // The static game exposes both rival checkpoints through quest replay.
     await page.goto(base,{waitUntil:"commit"});await enterGame();
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const field=page.getByRole("textbox",{name:"Test code"});
     await field.fill("playtest");
-    await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
-    await enterGame();await page.waitForFunction(()=>window.__campaign);
+    await applyInPlace(page,()=>field.press("Enter"));
+    await page.waitForFunction(()=>window.__campaign);
     await page.keyboard.press("m");await page.getByRole("tab",{name:"Quest progression"}).click();
     const section=page.locator("#quests-panel details").filter({has:page.locator("summary",{hasText:"Aurélio"})});
     if(!await section.evaluate(el=>el.open))await section.locator("summary").click();
     const title=start==="rival:boss"?/^Replay Face Tomé/: "Replay Luana steps between you";
-    await Promise.all([page.waitForEvent("domcontentloaded"),section.getByRole("button",{name:title}).click()]);
+    await applyInPlace(page,()=>section.getByRole("button",{name:title}).click());
   }else{
     await page.goto(base+"/?review="+encodeURIComponent(start),{waitUntil:"commit"});await page.waitForURL(u=>!u.search.includes("review="));
   }
-  await play();
+  await play(!replay);
   const seen=new Set(),resumed=[],stages=[],lines=[],clips=[],opened=[];
   const bedroom=[];
   let died=false,checkedDamage=false,last="";

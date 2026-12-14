@@ -23,7 +23,7 @@ try{
   browser=await chromium.launch({channel:"chrome",headless:true,args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
   for(const {cut,gang,key} of cuts){
     if(requested.size&&!requested.has(key))continue;
-    const page=await browser.newPage({viewport:{width:1366,height:768},locale:pt?"pt-BR":"en-US",serviceWorkers:"block"});
+    const page=await browser.newPage({viewport:{width:1366,height:768},locale:pt?"pt-BR":"en-US",reducedMotion:"no-preference",serviceWorkers:"block"});
     const errors=[],observed=[];
     let checking="startup";
     try{
@@ -53,6 +53,12 @@ try{
       await page.goto(url.href,{waitUntil:"domcontentloaded"});
       if(!gang)await page.waitForURL(u=>!u.searchParams.has("review"));
       await page.locator('#view[data-ready="true"]').waitFor({timeout:120000});
+      // The happy cuts must work even if the campaign entered the bedroom in a storm.
+      const spare=cut.id==="rival-spare";
+      if(spare)await page.evaluate(()=>{
+        window.__light.setWeather("rain");
+        Object.assign(window.__light.clock,{wet:1,cloud:1});
+      });
       await page.locator("#play").click();
       const film=page.locator(`.ending-film[data-ending="${cut.id}"]`);
       const play=film.locator('[data-control="play"]');
@@ -79,6 +85,7 @@ try{
           frame();
         });
         await page.locator(".ending-credits").waitFor({timeout:Math.round((cut.duration+100)*1000)});
+        checking="credits";
         const naturalReport=await page.evaluate(()=>window.__rehearsalObserved);
         observed.push(...naturalReport.filter(x=>x.scene));
         assert.deepEqual([...new Set(observed.map(x=>x.scene))],cut.scenes.map(s=>s.id),key+" playback order");
@@ -115,6 +122,16 @@ try{
           assert.equal(shot.scene,s.id);
           if(line?.who==="Narrator"&&!s.clip)assert.equal(shot.caption,pt?(line.pt??shot.caption):line.text,key+" "+s.id);
           if(gang)assert.equal(shot.definition,"gang");
+          if(spare&&!s.black){
+            const sky=await page.evaluate(()=>{
+              const {hour,wet,weather}=window.__light.clock;
+              return {hour,wet,weather,rain:window.__scene.getObjectByName("City rain").visible};
+            });
+            assert.ok(sky.hour>=16&&sky.hour<18,key+" evening light at "+s.id);
+            assert.equal(sky.rain,false,key+" rain visible at "+s.id);
+            assert.equal(sky.weather,"rain");
+            assert.equal(sky.wet,1);
+          }
           if(s.id==="gang-yacht-party"||s.id==="gang-bruna-date"){
             await page.waitForFunction(src=>window.__rehearsalScore?.currentSrc.endsWith(src)&&!window.__rehearsalScore.paused,cut.music.src,{timeout:5000});
             const dancers=await page.evaluate(()=>({
@@ -141,13 +158,32 @@ try{
       }
       const credits=page.locator(".ending-credits");
       await credits.waitFor({timeout:30000});
+      if(spare)assert.ok(await page.evaluate(()=>{
+        // Credits suspend world rendering. Sample the first ordinary frame.
+        window.__light.tick(0,window.__camera);
+        return window.__scene.getObjectByName("City rain").visible;
+      }),key+" forecast restored after the film");
       assert.ok(await credits.locator(".credits-title h2").innerText());
       assert.equal(await credits.locator(".credits-letter h2").textContent(),"Ao povo brasileiro");
-      assert.match(await credits.locator(".credits-letter p").first().textContent(),pt?/Minhas viagens pelo Brasil/:/My travels in Brazil/);
+      assert.match(await credits.locator(".credits-letter p").first().textContent(),pt?/lugar à mesa/:/room at your table/);
       const song=JSON.parse(await readFile("public/music/tracks.json","utf8")).find(t=>t.id===cut.music.id);
-      await credits.locator("[data-cue] p:last-child").filter({hasText:song.title}).waitFor({state:"attached"});
+      const cue=credits.locator("[data-cue] p:last-child").filter({hasText:song.title});
+      await cue.waitFor({state:"attached"});
       if(gang)assert.ok((await credits.locator("[data-cast]").textContent()).includes("Tiziu"));
-      await page.keyboard.press("Space");
+      const roll=credits.locator(".credits-roll");
+      assert.equal(await roll.locator("section").count(),5);
+      for(const name of ["BitHighlander","rferrari","Instituto Pereira Passos"])
+        assert.ok((await roll.textContent()).includes(name));
+      assert.equal(await credits.locator(".credits-tribute section").count(),4);
+      await credits.locator(".credits-reel").evaluate(el=>el.getAnimations()[0].finish());
+      await credits.locator(".story-gallery figure.current").waitFor();
+      await page.keyboard.press("Escape");
+      const watch=page.getByRole("button",{name:pt?"Ver créditos finais":"Watch credits",exact:true});
+      await watch.click();
+      await cue.waitFor({state:"attached"});
+      assert.equal(await page.locator(".ending-film").count(),0);
+      await credits.locator("[data-skip]").click();
+      await watch.waitFor();
       await page.locator(".ending-film").waitFor({state:"hidden"});
       if(gang)await page.getByRole("button",{name:pt?"Voltar ao jogo":"Back to game",exact:true}).waitFor();
       assert.deepEqual(errors,[],key+" browser errors");

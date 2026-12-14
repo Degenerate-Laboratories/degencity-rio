@@ -43,4 +43,22 @@ try{
     }
   }
   console.log(boulevardBeds.length+" raised medians, "+checks+" samples of curb, planting and lane clearance passed");
+
+  // The promenade has authored concessions. Its mapped lots must not grow apartment
+  // shells in streamed blocks, the distant skyline, or the central Copa district.
+  const {isPromenadeFacility,promenadeLevel}=await server.ssrLoadModule("/src/world/beach-ground.ts");
+  const lot=(x,z)=>[[x-2,z-2],[x+2,z-2],[x+2,z+2],[x-2,z+2]];
+  for(const [x,z] of [[-549.9,6293.5],[-603.6,6352.1],[1253.3,5267.9]]){
+    assert.ok(isPromenadeFacility(lot(x,z)));
+    assert.ok(isPromenadeFacility(lot(Math.round(x),Math.round(z))));
+  }
+  assert.ok(!isPromenadeFacility(lot(-564,6281)),"Inland frontage removed");
+  for(const [x,z] of [[-781.6,6599.9],[-867.2,6740.9]]){
+    assert.ok(region.canMove(x,z,.34),"Phantom district building collision");
+    assert.equal(region.flightFloor(x,z),-Infinity,"Phantom district roof");
+  }
+  const x=-555.9,z=6289;
+  assert.equal(region.groundHeight(x,z),region.terrainHeight(x,z)+promenadeLevel);
+  assert.ok(promenadeLevel>sample(x,z),"Ordinary sidewalk covers the mosaic");
+  console.log("Copa and Leme promenade lots, roofs, collision and paving passed");
 } finally {await server.close();}

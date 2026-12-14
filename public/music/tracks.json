@@ -142,5 +142,53 @@
     ],
     "length": 63.34275,
     "licenceNote": "ElevenLabs Music • Creator • 2026-12-05 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "baile",
+    "title": "Treme a laje",
+    "file": "baile.ogg",
+    "mood": "Brazilian phonk, baile funk carioca",
+    "loopPoints": [
+      0,
+      76.8
+    ],
+    "length": 76.8,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-12 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "flight-bay",
+    "title": "Acima da baía",
+    "file": "flight-bay.ogg",
+    "mood": "lift, speed, open sky",
+    "loopPoints": [
+      0,
+      66.66308333333333
+    ],
+    "length": 66.66308333333333,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-13 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "street-grid",
+    "title": "Sinal verde",
+    "file": "street-grid.ogg",
+    "mood": "fast, syncopated, buoyant",
+    "loopPoints": [
+      0,
+      66.66858333333333
+    ],
+    "length": 66.66858333333333,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-13 • commercial indie-game use under https://elevenlabs.io/music-terms"
+  },
+  {
+    "id": "copa-night",
+    "title": "Luzes no asfalto",
+    "file": "copa-night.ogg",
+    "mood": "warm, nocturnal, restless",
+    "loopPoints": [
+      0,
+      70.00083333333333
+    ],
+    "length": 70.00083333333333,
+    "licenceNote": "ElevenLabs Music • Creator • 2026-12-13 • commercial indie-game use under https://elevenlabs.io/music-terms"
   }
 ]

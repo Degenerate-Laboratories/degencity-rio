@@ -111,11 +111,6 @@
 }
 #entry .entry-actions > button:not(#play):hover, #entry .entry-actions > button:not(#play):focus-visible { border-color: var(--gold); color: var(--gold); }
 #entry .entry-actions > button[hidden] { display: none; }
-.entry-graphics { display: grid; gap: .5rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--line); }
-.entry-graphics label { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: .6rem; font-size: .9rem; }
-.entry-graphics select { width: 100%; min-height: 44px; }
-.entry-title .entry-graphics p { margin: 0; font-size: .8rem; }
-#entry[data-launching] .entry-graphics { display: none; }
 
 #load { color: #e8dece; font-size: .86rem; line-height: 1.4; }
 #load:empty, .entry-progress { display: none; }

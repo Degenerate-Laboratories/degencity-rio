@@ -5,7 +5,7 @@ import {createServer} from "vite";
 
 const server=await createServer({server:{middlewareMode:true},appType:"custom",logLevel:"error"});
 try {
-  const {readStreetPlan,StreetHeights,roadLevel,isSurfaceStreet}=await server.ssrLoadModule("/src/world/street-plan.ts");
+  const {readStreetPlan,StreetHeights,roadLevel,walkLevel,isSurfaceStreet,streetTileSurface}=await server.ssrLoadModule("/src/world/street-plan.ts");
   const {region}=await server.ssrLoadModule("/src/world/regional.ts");
   const {getDistrict,insideShape}=await server.ssrLoadModule("/src/world/geography.ts");
   const binary=await readFile("src/world/data/street-deck.bin");
@@ -131,4 +131,54 @@ try {
   }
   assert(routeSamples>500 && junctions>500 && marks>1000 && curbs>1000);
   console.log(`${tiles.size} street tiles, ${seamSamples} supported seam samples (${lotEdges} surveyed wall endpoints), ${junctions} clear junction centers, ${routeSamples} Lapa–Marina samples, ${triangles} upward triangles, ${curbs} curb edges, ${marks} paint triangles; ${uncoveredPaint} unsupported paint samples`);
+
+  // After Aurélio's rescue, the route from Túnel Velho to the ledger doubles
+  // back across the exit. Exercise both stacked levels with the live tile heights.
+  const {structureStrips}=await server.ssrLoadModule("/src/world/road-strips.ts");
+  const {mouthSide,overlapsVelhoLane}=await server.ssrLoadModule("/src/world/ground.ts");
+  const {DriveSim}=await server.ssrLoadModule("/src/drive/sim.ts");
+  const {tileGround}=await server.ssrLoadModule("/src/drive/tiles.ts");
+  const key=Math.floor(-1219/cell)+"_"+Math.floor(5109/cell),tile=tiles.get(key);
+  assert.ok(region.grade.pieces.every(p=>p.kind===1||!(p.portalA||p.portalB)),"Tunnel portal on an open road");
+  assert.ok(overlapsVelhoLane([[-1228,5155],[-1234,5162],[-1231,5164]]));
+  assert.ok(!overlapsVelhoLane([[-1232,5138],[-1234,5141],[-1230,5143]]),"Building over the bore lost");
+  const height=(x,z)=>region.terrainHeight(x,z);
+  region.setStreetHeights(key,streetTileSurface(tile,scale,cell,height,mouthSide).surface);
+  const ground=tileGround(tile,scale,cell,height,roadLevel,walkLevel,mouthSide);
+  const deck=structureStrips(key),sim=await DriveSim.create();
+  sim.addGround(ground.vertices,ground.indices);
+  sim.addGround(Float32Array.from(deck.positions),Uint32Array.from(deck.indices));
+  sim.world.step();
+  function cross(points,level,sidewalk=false){
+    let y=level;
+    for(let i=1;i<points.length;i++){
+      const [ax,az]=points[i-1],[bx,bz]=points[i],n=Math.ceil(Math.hypot(bx-ax,bz-az)*4);
+      for(let j=0;j<=n;j++){
+        const x=ax+(bx-ax)*j/n,z=az+(bz-az)*j/n;
+        const step=region.groundHeight(x,z,y);
+        assert.ok(Math.abs(step-y)<.4,`Footing drops on the ledger route at ${x},${z}`);
+        if(!sidewalk)assert.ok(Math.abs(sim.groundAt(x,z,y+1)-step)<.35,`Missing tyre support at ${x},${z}`);
+        y=step;
+      }
+    }
+    return y;
+  }
+  const bridge=[[-1197.9,5107.8],[-1205.3,5109.7],[-1210.4,5110.4],[-1227.3,5105.9],[-1235.6,5103.7]];
+  const east=region.groundHeight(...bridge[0]),west=region.groundHeight(...bridge.at(-1));
+  const lower=cross([[-1220.5,5128.3],[-1209.8,5097.1]],8);
+  assert.ok(lower<9&&east>lower+4&&west>lower+4,"Bridge clearance over the lower lane");
+  for(const offset of [-4.2,-2,0,2,4.2]){
+    assert.ok(Math.abs(cross(bridge.map(([x,z])=>[x,z+offset]),east,Math.abs(offset)>3)-west)<.4);
+  }
+  assert.ok(Math.abs(cross([...bridge].reverse(),west)-east)<.4);
+  // Start beside the SUV and keep the same level reference through the exit,
+  // overpass and both hairpins. A reset between crossings can mask a wrong turn onto a lower deck.
+  const {tunnel}=await server.ssrLoadModule("/src/campaign/rival-ambush.ts");
+  const {ledgerDesk}=await server.ssrLoadModule("/src/campaign/rival-places.ts");
+  const climb=region.guide(tunnel,ledgerDesk);
+  assert.ok(climb.length>1&&Math.hypot(climb[0][0]-tunnel.x,climb[0][1]-tunnel.z)<10,"Guide misses the SUV");
+  const [endX,endZ]=climb.at(-1);
+  assert.ok(Math.hypot(endX-ledgerDesk.x,endZ-ledgerDesk.z)<25,"Guide misses the yard");
+  assert.ok(cross(climb,8)>57,"Guide does not reach the upper terrace");
+  console.log("Túnel Velho, Rua Real Grandeza and Ladeira dos Tabajaras support feet and wheels");
 } finally {await server.close();}

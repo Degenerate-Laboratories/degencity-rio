@@ -3,6 +3,7 @@ html,body,#game{width:100%;height:100%;margin:0;overflow:hidden}
 body{background:var(--ink);color:var(--paper);font-family:var(--body)}
 [hidden]{display:none!important}
 #view{display:block;width:100%;height:100%;outline:none}
+.surf-insert{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
 :where(button,summary){font:inherit;cursor:pointer}
 :where(button:not(#entry button,#phone button),input:not([type=checkbox],[type=range]),select,textarea){background:var(--panel-2);color:var(--paper);border:1px solid var(--line);border-radius:0;font:inherit;padding:.55rem .8rem}
 :where(button:not(#entry button,#phone button)){font-weight:650}
@@ -33,10 +34,24 @@ dialog::backdrop{background:#090807b3}
 #map :is(#slot-status,#offline):empty{display:none}
 #map :is(#save-status,#good-boy-entry,#slot-status){color:var(--gold)}
 .sheet-body{display:grid;grid-template-columns:minmax(12rem,.72fr) minmax(0,1.65fr);gap:clamp(.75rem,2vw,1.6rem);align-items:start}
+#streets-panel{flex:1;container-type:size}
 #places{display:grid;gap:.35rem}
+.map-sidebar{max-height:100cqh;overflow:auto;scrollbar-color:var(--muted) var(--panel-2)}
 #places button{text-align:left;font-size:.9rem;padding:.48rem .65rem}
 #places [aria-pressed=true]{color:var(--gold);border-left:3px solid var(--gold)}
-#street-plan{width:min(100%,max(22rem,calc((100dvh - 16.5rem)*1.407)));height:auto;display:block;border:1px solid var(--line)}
+#landmarks{padding-top:.35rem;border-top:1px solid var(--line)}
+#landmarks summary{padding:.4rem 0;color:var(--gold);font-weight:650}
+#landmark-list{display:grid;gap:.35rem}
+#landmark-list .landmark-row{display:flex;gap:.35rem;align-items:stretch}
+#landmark-list .landmark-row [data-id]{flex:1;min-width:0}
+#landmark-list .landmark-row [data-travel]{color:var(--gold);font-size:.75rem;padding:.3rem .45rem}
+#landmark-list .landmark-row [data-travel]:disabled{color:var(--muted)}
+#street-tools{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin-bottom:.35rem}
+#street-tools button{min-width:2.5rem;padding:.35rem .55rem}
+#street-help{color:var(--muted);font-size:.8rem}
+#street-plan{width:min(100%,max(14rem,calc((100cqh - 9rem)*1.407)));height:auto;display:block;outline:1px solid var(--line);touch-action:none;cursor:grab}
+#street-plan:focus-visible{outline:2px solid var(--gold)}
+#street-plan.dragging{cursor:grabbing}
 .detail h3{margin:.7rem 0 .2rem}
 .detail p{font-size:.9rem}
 #arrive{min-width:7em}
@@ -121,6 +136,7 @@ dialog::backdrop{background:#090807b3}
 #aim{position:absolute;top:50%;left:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fffc;box-shadow:0 0 0 1px #0008;pointer-events:none}
 #down{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:1rem;padding:1rem;font:400 clamp(3rem,9vw,6.5rem)/1 var(--display);letter-spacing:.055em;color:var(--pink);background:#090807cf;text-shadow:4px 4px var(--ink);text-align:center}
 #down b{font-weight:400}
+#clinic-note{position:fixed;bottom:7%;left:50%;transform:translateX(-50%);background:var(--panel);border-bottom:3px solid var(--gold);color:var(--paper);font:600 clamp(.9rem,1.4vw,1.15rem)/1.4 var(--body);padding:.45rem .85rem;width:max-content;max-width:90vw;text-align:center;pointer-events:none}
 #down small{font:600 clamp(.95rem,2vw,1.2rem)/1.4 var(--body);letter-spacing:0;color:var(--paper)}
 
 .status{position:absolute;top:72px;right:24px;display:flex;flex-direction:column;align-items:flex-end;max-width:min(44vw,26rem);gap:5px;text-align:right}
@@ -205,6 +221,12 @@ dialog::backdrop{background:#090807b3}
 #graphics label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .5rem}
 #graphics label:has([type=checkbox]){display:flex;align-items:flex-start;gap:.4rem}
 #graphics input[type=range]{grid-column:1/-1;width:100%;margin:0}
+#graphics .sound-mix{display:grid;gap:.25rem;min-width:0;margin:0;padding:.35rem .65rem .55rem;border:1px solid var(--line);border-radius:.5rem}
+#graphics .sound-mix legend{padding:0 .35rem;font-family:var(--display);color:var(--gold)}
+#graphics .sound-mix label{grid-template-columns:minmax(6.7rem,1fr) minmax(0,1.4fr) 2.6rem;align-items:center}
+#graphics .sound-mix input[type=range]{grid-column:2;grid-row:1;min-width:0;height:1.5rem;accent-color:var(--gold)}
+#graphics .sound-mix input:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#graphics .sound-mix output{grid-column:3;grid-row:1;text-align:right;font-variant-numeric:tabular-nums}
 #graphics .off,#graphics p{color:var(--muted)}
 #graphics output,#graphics p:not(.note){font:400 .85rem var(--display);color:var(--gold)}
 #graphics p{margin:0;font-size:.78rem}
@@ -249,7 +271,9 @@ body[data-story-scene="0.01"] #achievement-banner{left:auto;right:1.25rem;transf
   #map{width:calc(100% - 24px);height:calc(100dvh - 32px);box-shadow:4px 4px var(--pink)}
   #map-tabs button{flex:1 1 29%;padding:.5rem .3rem}
   .sheet-body{grid-template-columns:1fr}
-  #places{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:2}
+  .map-sidebar{grid-row:2;max-height:none;overflow:visible}
+  #landmark-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #landmark-list:has([data-travel]:not([hidden])){grid-template-columns:1fr}
   #street-plan{width:100%}
   #controls-panel dl div{grid-template-columns:1fr}
   .hud-feed{top:12px;left:10px}
@@ -381,3 +405,27 @@ body[data-story-scene="0.01"] #achievement-banner{left:auto;right:1.25rem;transf
   #carshop .gs-hint{display:none}
 }
 .game-language { display: flex; align-items: center; gap: .5rem; }
+
+#jet-job{position:fixed;inset:0;pointer-events:none;z-index:54;color:var(--paper);--jet:var(--gold)}
+#jet-job[data-state=red]{--jet:#ff635e;box-shadow:inset 0 0 6vw #e41e2540}
+#jet-job[data-state=green]{--jet:#77ffe2}
+.jet-status{position:absolute;top:3vh;left:50%;transform:translateX(-50%);background:#12100df0;border-bottom:3px solid var(--jet);padding:.6rem 1rem;width:min(94vw,26rem);display:grid;gap:.28rem;text-align:center;font:600 .94rem/1.32 var(--body);font-variant-numeric:tabular-nums}
+.jet-status div{display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+.jet-status strong{color:var(--jet);font:400 1.26rem var(--display)}
+.jet-status b{font-size:.8rem}
+.jet-status small{color:var(--jet);font-size:.86rem}
+.jet-status progress{width:100%;height:.42rem;accent-color:var(--jet);border:none}
+.jet-status progress::-webkit-progress-bar{background:#55514b}
+.jet-status progress::-webkit-progress-value{background:var(--jet)}
+.jet-alarm{margin-top:.12rem;display:grid;gap:.2rem;font-size:.8rem;color:var(--gold);background:#353228;padding:.28rem .5rem}
+.jet-alarm output{color:var(--paper);font-weight:800}
+.jet-alarm em{font-style:normal;font-weight:800}
+.jet-alarm em[data-empty=true]{color:#ff9b84}
+.jet-alarm[data-phase=locking]{background:#5b2817}
+.jet-alarm[data-phase=incoming]{background:#a01c16;color:white}
+.jet-alarm[data-phase=incoming] output{font-size:1rem}
+.jet-alarm[data-phase=safe]{background:#184938}
+.jet-alarm progress{height:.52rem}
+#jet-job i{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:28px;height:28px;border:3px solid var(--jet);box-shadow:0 0 0 1px #211b16,inset 0 0 0 1px #211b16}
+#aircraft-hud{width:max-content;max-width:96vw}
+#aircraft-hud .heli-foot{color:var(--paper);background:#12100de6;font-size:.84rem}

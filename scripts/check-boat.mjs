@@ -3,7 +3,7 @@ import {createServer} from "vite";
 import {Scene} from "three/webgpu";
 
 const documentBefore=globalThis.document;
-const context={fillRect(){},fillText(){},createRadialGradient:()=>({addColorStop(){}})};
+const context={beginPath(){},moveTo(){},lineTo(){},stroke(){},ellipse(){},fill(){},fillRect(){},fillText(){},createRadialGradient:()=>({addColorStop(){}})};
 globalThis.document={
   createElement:()=>({getContext:()=>context}),
   createElementNS:()=>new EventTarget(),
@@ -39,6 +39,15 @@ try{
   assert(exposed<.5,`surface approach should leave time to dive, filled ${exposed}`);
   assert(surfaceExposure(0,43,30)>0,"lingering on the surface at the breakers can expose Léo");
 
+  // Captured WebGPU approach to the port yacht after landing at a slight angle.
+  const graze={...poseAt({x:-725.638,z:7665.797},seaCourse[4]),yaw:-4.39087,speed:26};
+  const obstacle=places.flotilla[9];
+  let fender=0;
+  for(let frame=0;frame<180;frame++){
+    fender=Math.max(fender,stepBoat(graze,{throttle:1,steer:0},dt,coast,0,speedboatTop,[obstacle]));
+    assert(hullClearance(graze,obstacle)>.15,"Fender keeps hulls apart");
+  }
+  assert(fender>0&&graze.x> -709,"Throttle clears a glancing collision");
   const pilot=poseAt(offshore,seaCourse[0]);
   const open={water:()=>true,sand:()=>false,ground:()=>-5};
   for(let i=0;i<240;i++)stepBoat(pilot,{throttle:1,steer:0},dt,open,.15,speedboatTop);
@@ -65,14 +74,14 @@ try{
     let elapsed=0,hull=100,nextVolley=patrolGrace,closest=Infinity,maskTime=0;
     const boat=poseAt(start,points[0]);
     const patrols=pursuit?patrolSpawns.map(at=>poseAt(at,start,"launch")):[];
-    const obstacles=pursuit?[...patrols,...fishingBoats]:moored;
+    const obstacles=pursuit?[...patrols,...fishingBoats,...places.flotilla]:moored;
     function advance(input,leg){
       stepBoat(boat,input,dt,ocean,0,topSpeed,obstacles);
       elapsed+=dt;
-      const masked=leg>=4&&pointMasks(signalSide,boat,allowWater);
+      const masked=leg>=places.roundingLeg&&pointMasks(signalSide,boat,allowWater);
       for(const [i,patrol] of patrols.entries()){
-        const drive=patrolInput(patrol,boat,i,leg>=4,allowWater);
-        stepBoat(patrol,drive.input,dt,ocean,0,drive.speed,[boat,patrols[1-i],...fishingBoats]);
+        const drive=patrolInput(patrol,boat,i,leg>=places.roundingLeg,allowWater);
+        stepBoat(patrol,drive.input,dt,ocean,0,drive.speed,[boat,patrols[1-i],...fishingBoats,...places.flotilla]);
         closest=Math.min(closest,hullClearance(patrol,boat));
         const damage=patrolVolleyDamage(gap(patrol,boat));
         if(!masked&&damage&&elapsed>nextVolley){
@@ -95,8 +104,14 @@ try{
     }
     return {elapsed,hull};
   }
+  for(const boat of places.flotilla){
+    for(const side of [-3.6,3.6])for(const ahead of [-10,0,10]){
+      const {x,z}=motion.boatPoint(boat,side,ahead);
+      assert(allowWater(x,z),"Anchorage crosses land");
+    }
+  }
   for(const at of [...patrolSpawns,...fishingBoats,...seaCourse])assert(allowWater(at.x,at.z),`afloat: ${at.name??JSON.stringify(at)}`);
-  assert(!pointMasks(signalSide,seaCourse[3],allowWater),"approach stays in view");
+  assert(!pointMasks(signalSide,seaCourse[places.roundingLeg-1],allowWater),"approach stays in view");
   assert(pointMasks(signalSide,seaCourse.at(-1),allowWater),"Forte occludes the west side");
   const ride=runCourse(departure,approach,21);
   const escape=runCourse(offshore,seaCourse,speedboatTop,{pursuit:true});
@@ -144,6 +159,23 @@ try{
     ridingBike:()=>onBike,boatObstacles:()=>harbour.obstacles,shot(){},
     story(from,through,done){story={from,through,done};},
   };
+  const swim=createGangBoat();
+  state.steps.gang=G5.surf;
+  swim.update(ctx,dt);
+  const marked=()=>scene.getObjectByName("Rio campaign · faisca")?.getObjectByName("raid-marker");
+  assert(!marked(),"waiting in the surf does not reveal the target");
+  ctx.swim={underwater:true};
+  for(let i=0;i<240;i++)swim.update(ctx,dt);
+  assert(marked()?.visible&&marked().position.y>2,"Sorriso gets the arrow on the signal");
+  ctx.swim.underwater=false;
+  for(let i=0;i<400;i++)swim.update(ctx,dt);
+  assert(marked()?.visible&&swim.objective(ctx).at.x<sand.x,"the marker follows Sorriso off the towel");
+  swim.restart(ctx);
+  assert(!marked(),"retry clears the old marker");
+  for(let i=0;i<570;i++)swim.update(ctx,dt);
+  assert(swim.inspect().boat.bolting&&marked()?.visible,"spotted branch also shows the arrow");
+  swim.dispose();delete ctx.swim;
+  state.steps.gang=G5.escape;
   let mission=createGangBoat();
   mission.update(ctx,dt);
   assert.equal(stars,3);
@@ -163,6 +195,15 @@ try{
     assert(gap(player,at)<=radius||state.steps.gang===G5.transfer,`mission reached ${at.name}`);
   }
   for(const at of seaCourse)driveMission(at,at===places.ramp?10:at.radius-.5);
+  const intercepts=mission.inspect().boat.blockade;
+  console.log("Forte crossings",intercepts,"hull",mission.inspect().boat.hull);
+  assert.equal(intercepts.waves,5);
+  assert.ok(intercepts.dodged+intercepts.impacts<=intercepts.waves,"Each crossing counts once");
+  assert.ok(intercepts.wrecks>=1);
+  const fleet=mission.inspect().boat.flotilla;
+  assert.equal(fleet.parties,14);
+  assert(fleet.crashes>0&&fleet.crashes<=2,"A disabled launch stays out of the chase");
+  assert(fleet.passes>0&&fleet.cheering>0&&fleet.jeering>0,"Reward near passes and hear both crowd reactions");
   assert(mission.inspect().boat.jumped,"the floating ramp launches the speedboat");
   for(let i=0;state.steps.gang===G5.escape&&i<240;i++)mission.update(ctx,dt);
   assert.equal(state.steps.gangEscape,TRANSFER.harbour);

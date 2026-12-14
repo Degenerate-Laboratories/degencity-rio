@@ -89,6 +89,22 @@
 #phone .ph-app-icon.messages{background:#a7e5aa;color:#143322}
 #phone .ph-app-icon.contacts{background:#f2e2cd;color:#392a24}
 #phone .ph-app-icon.map{background:#8dcfc6;color:#12363c}
+#phone .ph-app-icon.races{background:#42e3ff;color:#0e2630}
+#phone .ph-races{background:#42e3ff20;color:#42e3ff}
+#phone[data-page="messages"] .ph-header{gap:6px}
+#phone[data-page="messages"] h2{font-size:clamp(1.3rem,1.65vw,1.85rem)}
+#phone .ph-race-intro{margin:2px 0 12px;color:var(--muted);font-size:.83rem}
+#phone .ph-race{
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;width:100%;margin:0 0 8px;
+  padding:11px 10px;text-align:left;background:var(--ph-raised);border:1px solid #ffffff16;border-radius:10px;
+}
+#phone .ph-race[aria-pressed="true"]{background:#ff729019;border-color:var(--pink)}
+#phone .ph-race strong{font-size:.98rem}
+#phone .ph-race b{justify-self:end;font-size:.89rem;color:var(--green)}
+#phone .ph-race small{color:var(--ph-faint);font-size:.76rem;font-variant-numeric:tabular-nums}
+#phone .ph-race-action{display:flex;align-items:center;gap:4px;justify-self:end;color:#42e3ff;font-size:.78rem;font-weight:700}
+#phone .ph-race-action svg{width:15px;height:15px}
+#phone .ph-race[aria-pressed="true"] .ph-race-action{color:#ff9aad}
 #phone .ph-app-icon.sound,#phone .ph-app-icon.mute{background:#ff849b;color:#331a24}
 #phone .ph-app-icon.weather{background:#a0c9e7;color:#1c365a}
 #phone .ph-app-icon.cheats{background:#221f1c;color:#f4c95d}

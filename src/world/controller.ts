@@ -69,19 +69,38 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   // On-foot jump (matches the combat gym's foot sim: gravity 20, jump 6.2). footLift is metres of hop above the ground
   // the walker is otherwise pinned to; liftVel is its vertical speed; jumpBuffer eases the press-timing by a few frames.
   let footLift = 0, liftVel = 0, jumpBuffer = 0;
+  let previousX = foot.x, previousZ = foot.z, previousLift = 0;
+  function rememberFoot() {
+    previousX = foot.x; previousZ = foot.z; previousLift = footLift;
+  }
   const JUMP_V = 6.2, JUMP_G = 20;
   let pitch = 0.035;
-  let eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
-  // Where roads are stacked, the car and the walker stay on the level they are already on.
+  // Select stacked surfaces from the last physical contact. The camera lags
+  // behind stairs and changes height when crouching, jumping or swimming.
+  let footY = surface.groundHeight(foot.x, foot.z);
+  let eyeY = footY + 1.65;
   let carLevel = surface.groundHeight(car.x, car.z);
   const road: DrivingSurface = { groundHeight: (x, z) => surface.groundHeight(x, z, carLevel), canMove: (x, z, r, d) => surface.canMove(x, z, r, d) };
   let breath=12, swimming=false, underwater=false;
   let boatAzimuth=0,boatElevation=.29;
   let boat:{pose:BoatPose;drive(input:BoatInput,dt:number):void}|undefined;
   const waterHeight=()=>surface.waterLevel?.()??0;
-  let swimEye = surface.groundHeight(foot.x,foot.z)<-swimDepth?waterHeight()+.16:eyeY; // where a swimmer's eyes are heading: up with buoyancy, down when diving
-  const footLevel = () => eyeY - 1.65;
+  let swimEye = footY < -swimDepth ? waterHeight() + .16 : eyeY;
+  function land(y: number) {
+    footY = y;
+    eyeY = y + 1.65;
+    swimEye = y < -swimDepth ? waterHeight() + .16 : eyeY;
+    footVY = footLift = liftVel = jumpBuffer = 0;
+    rememberFoot();
+  }
   let cameraYaw = foot.yaw;
+  let orbit = 0, orbitPitch = 0, orbitHold = 0;
+  function captureMouse() {
+    if (document.pointerLockElement || document.hidden) return;
+    canvas.focus?.({ preventScroll: true });
+    try { canvas.requestPointerLock?.()?.catch?.(() => {}); }
+    catch { /* Drag look remains available in embedded browsers. */ }
+  }
   let active = true, driving = false, crouched = false, frontView = false, cruise = false, cruiseTarget = 0;
   // Sat in a chair (a mission's table): the feet stay put and the eyes at seated height; looking and the gun still work.
   let seated: { y: number } | undefined;
@@ -93,14 +112,18 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     mode: "foot", x: foot.x, z: foot.z, heading: foot.yaw, carX: car.x, carZ: car.z, carHeading: car.yaw, speedKmh: 0, canEnter: false, canExit: false, cruise: false,
   };
 
-  function canStand(x: number, z: number) {
+  function canStand(x: number, z: number, level = footY) {
     // Round the ends of the parked car's foot collision with a capsule.
     const fx = Math.sin(car.yaw), fz = -Math.cos(car.yaw);
     const dx = x - car.x, dz = z - car.z;
     const half=(raceCar?.footprint?.width ?? 1.7)/2, stem=Math.max(.35,(raceCar?.footprint?.length ?? 3.86)/2-half);
     const along = Math.max(-stem, Math.min(stem, dx * fx + dz * fz));
-    return (dx - fx * along) ** 2 + (dz - fz * along) ** 2 > (half + personRadius) ** 2 &&
-      surface.canMove(x, z, personRadius, false);
+    if ((dx - fx * along) ** 2 + (dz - fz * along) ** 2 <= (half + personRadius) ** 2) {
+      // A vehicle parked overhead or below a footbridge occupies another level.
+      const dy = surface.groundHeight(x, z, level) - carLevel;
+      if (dy >= -2 && dy <= (raceCar?.footprint?.height ?? 1.55) + .35) return false;
+    }
+    return surface.canMove(x, z, personRadius, false);
   }
 
   function doorPosition(side: number, offset: number) {
@@ -111,7 +134,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
 
   function canEnterCar() {
     if (Math.hypot(foot.x - car.x, foot.z - car.z) > Math.max(3.9,(raceCar?.footprint?.length ?? 0)*.5+2)) return false;
-    if (Math.abs(surface.groundHeight(foot.x, foot.z, footLevel()) - road.groundHeight(car.x, car.z)) > 0.85) return false;
+    if (Math.abs(footY - road.groundHeight(car.x, car.z)) > 0.85) return false;
     for (const side of [-1, 1]) {
       const door = doorPosition(side, 0.2);
       if (Math.hypot(foot.x - door.x, foot.z - door.z) > 2.9) continue;
@@ -133,7 +156,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     for (const offset of [0.2, -0.55]) {
       for (const side of [-1, 1]) {
         const p = doorPosition(side, offset);
-        if (canStand(p.x, p.z) && Math.abs(surface.groundHeight(p.x, p.z, y) - y) < 0.75) return p;
+        if (canStand(p.x, p.z, y) && Math.abs(surface.groundHeight(p.x, p.z, y) - y) < 0.75) return p;
       }
     }
     return undefined;
@@ -146,10 +169,10 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       if (!spot) return;
       foot = { ...spot, yaw: car.yaw };
       car = { ...parkedCar(car), distance: car.distance };
-      eyeY = surface.groundHeight(foot.x, foot.z, carLevel) + 1.65;
+      land(surface.groundHeight(foot.x, foot.z, carLevel));
       pitch = 0;
     } else {
-      const candidate=fleet?.find(foot.x,surface.groundHeight(foot.x,foot.z,footLevel()),foot.z), own=canEnterCar();
+      const candidate=fleet?.find(foot.x,footY,foot.z), own=canEnterCar();
       const d=doorPosition(foot.x*Math.cos(car.yaw)+foot.z*Math.sin(car.yaw)>=car.x*Math.cos(car.yaw)+car.z*Math.sin(car.yaw)?1:-1,.2);
       if(candidate && (!own || candidate.distance<Math.hypot(foot.x-d.x,foot.z-d.z)))candidate.enter();
       else if(!own)return;
@@ -157,6 +180,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       frontView = bigRig();
     }
     driving = !driving;
+    orbit = orbitPitch = orbitHold = 0;
     crouched = false;
     footVX = footVZ = accumulator = 0;
     keys.clear();
@@ -164,11 +188,17 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   }
 
   function keydown(event: KeyboardEvent) {
-    if (!active || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+    const briefHold=!active&&performance.now()<helmHoldUntil&&helmKeys.has(event.code);
+    if ((!active&&!briefHold) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
         typingTarget(event.target) || !keysUsed.has(event.code)) return;
     event.preventDefault();
     keys.add(event.code);
-    if (!event.repeat && event.code === "KeyE" && !seated) interact();
+    if (!event.repeat && event.code === "KeyE" && !seated) {
+      const wasDriving = driving;
+      interact();
+      // The key gesture can also reacquire a lock lost to a preceding menu.
+      if (wasDriving !== driving) captureMouse();
+    }
     if (!event.repeat && event.code === "KeyC" && !driving && !boat) crouched = !crouched;
     if(!event.repeat&&event.code==="Space"&&!driving&&!boat){
       if(swimming)crouched=false;
@@ -192,15 +222,24 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     } else keys.clear();
     helmHoldUntil = 0;
     drag = null;
+    orbit = orbitPitch = orbitHold = 0;
     accumulator = 0;
     footVX = footVZ = 0;
     footLift = liftVel = jumpBuffer = 0;
+    rememberFoot();
   }
   window.addEventListener("blur", () => neutralize(), options);
   document.addEventListener("visibilitychange", () => { if (document.hidden) neutralize(); }, options);
 
   function look(dx: number, dy: number) {
-    if (!active || driving) return;
+    if (!active) return;
+    if (driving) {
+      if (frontView || !(dx || dy)) return;
+      orbit = Math.max(-Math.PI, Math.min(Math.PI, orbit + dx * .003));
+      orbitPitch = Math.max(-.22, Math.min(.65, orbitPitch + dy * .0025));
+      orbitHold = .85;
+      return;
+    }
     if(boat){
       boatAzimuth+=dx*.004;
       boatElevation=Math.max(-.95,Math.min(.95,boatElevation+dy*.004));
@@ -210,14 +249,13 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     pitch = Math.max(-1.32, Math.min(1.32, pitch - dy * 0.00225 / magnification));
   }
   canvas.addEventListener("pointerdown", event => {
-    if (!active || event.button !== 0 || driving || document.pointerLockElement === canvas) return;
+    if (!active || event.button !== 0 || document.pointerLockElement === canvas) return;
     canvas.focus({ preventScroll: true });
     drag = event.pointerId;
     dragX = event.clientX;
     dragY = event.clientY;
     canvas.setPointerCapture?.(event.pointerId);
-    try { canvas.requestPointerLock?.()?.catch?.(() => {}); }
-    catch { /* Drag look remains available in embedded browsers. */ }
+    captureMouse();
   }, options);
   document.addEventListener("mousemove", event => {
     if (document.pointerLockElement === canvas) look(event.movementX, event.movementY);
@@ -235,13 +273,13 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
   function walk(forward: number, strafe: number) {
     const s = Math.sin(foot.yaw), c = Math.cos(foot.yaw);
     const length = Math.max(1, Math.hypot(forward, strafe));
-    const sea = -surface.groundHeight(foot.x, foot.z, footLevel()); // metres of sea over the ground here; sea level is 0
+    const sea = -footY;
     const speed = (crouched ? 1.55 : magnification === 1 && (keys.has("ShiftLeft") || keys.has("ShiftRight")) ? 6.35 : 3.85) * (sea > swimDepth ? .5 : sea > .3 ? .7 : 1);
     const response = 1 - Math.exp(-step * (forward || strafe ? 13 : 24));
     if (sea > swimDepth) {
       // Swim in three dimensions: forward follows the view down (past a glance at the surface), Space rises, C dives.
       // Buoyancy lifts Léo when he releases the dive.
-      const top = (surface.waterLevel?.() ?? 0) + .16, under = swimEye < top - .4;
+      const top = waterHeight() + .16, under = swimEye < top - .4;
       const climb = keys.has("Space") ? 1 : -Number(crouched) + (under || pitch < -.35 ? forward * Math.sin(pitch) * 1.4 : 0);
       footVY += ((climb ? Math.max(-1, Math.min(1, climb)) * 1.8 : .6) - footVY) * (1 - Math.exp(-step * 4));
       swimEye = Math.min(top, Math.max(.5 - sea, swimEye + footVY * step));
@@ -249,15 +287,33 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     footVX += ((s * forward + c * strafe) * speed / length - footVX) * response;
     footVZ += ((-c * forward + s * strafe) * speed / length - footVZ) * response;
     if (Math.abs(footVX) + Math.abs(footVZ) < 0.002) return;
-    const x = foot.x + footVX * step, z = foot.z + footVZ * step;
-    const ground = surface.groundHeight(foot.x, foot.z, footLevel());
+    const dx = footVX * step, dz = footVZ * step;
     function legal(tx: number, tz: number) {
-      return canStand(tx, tz) && Math.abs(surface.groundHeight(tx, tz, ground) - ground) < 0.56;
+      return canStand(tx, tz) && Math.abs(surface.groundHeight(tx, tz, footY) - footY) < 0.56;
     }
-    if (legal(x, z)) { foot.x = x; foot.z = z; }
-    else if (legal(x, foot.z)) { foot.x = x; footVZ = 0; }
-    else if (legal(foot.x, z)) { foot.z = z; footVX = 0; }
-    else { footVZ = footVX = 0; }
+    if (legal(foot.x + dx, foot.z + dz)) { foot.x += dx; foot.z += dz; return; }
+
+    // Resolve contacts in the direction of travel. Sliding only along world X
+    // or Z traps a walker with both axes pointed into a diagonal facade.
+    const right = legal(foot.x - dz, foot.z + dx), left = legal(foot.x + dz, foot.z - dx);
+    if (left === right) {
+      // A corner blocks both directions. Head-on, approach the edge without
+      // picking an arbitrary side.
+      if (left && legal(foot.x + dx / 2, foot.z + dz / 2)) { foot.x += dx / 2; foot.z += dz / 2; }
+      else footVX = footVZ = 0;
+      return;
+    }
+    // Find the closest clear tangent and retain only the velocity along it.
+    // Every candidate has the same body radius and step limit as a free walk.
+    let blocked = 0, clear = Math.PI / 2, slideX = 0, slideZ = 0;
+    for (let i = 0; i < 5; i++) {
+      const angle = (blocked + clear) / 2, u = Math.cos(angle), v = (right ? 1 : -1) * Math.sin(angle);
+      const sx = (dx * u - dz * v) * u, sz = (dz * u + dx * v) * u;
+      if (legal(foot.x + sx, foot.z + sz)) { slideX = sx; slideZ = sz; clear = angle; }
+      else blocked = angle;
+    }
+    foot.x += slideX; foot.z += slideZ;
+    footVX = slideX / step; footVZ = slideZ / step;
   }
 
   function advance(driver?: Parameters<RaceCar["drive"]>[0]) {
@@ -286,13 +342,15 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       if (raceCar) raceCar.drive(driver ?? { throttle, brake, steer, handbrake: +keys.has("Space"), nos: +(keys.has("ShiftLeft") || keys.has("ShiftRight")) });
       else stepCar(car, {forward: throttle > 0.01, reverse: brake > 0.01, steer, handbrake: keys.has("Space")}, road, step);
     } else {
+      rememberFoot();
       cruise = false;
       foot.yaw += (rightArrow - leftArrow) * step * 1.85 / magnification;
       // Jump: only off solid ground (over deep water Space is the swim-rise in walk). Buffer the press, launch when
       // grounded and standing, then integrate the hop against gravity and settle back onto the ground.
       jumpBuffer = Math.max(0, jumpBuffer - step);
       if (seated) { footVX = footVZ = 0; jumpBuffer = 0; return; }
-      if (-surface.groundHeight(foot.x, foot.z, footLevel()) <= swimDepth) {
+      footY = surface.groundHeight(foot.x, foot.z, footY);
+      if (-footY <= swimDepth) {
         const grounded = footLift <= 0 && liftVel <= 0;
         if (grounded && jumpBuffer > 0 && !crouched) { liftVel = JUMP_V; jumpBuffer = 0; footLift = 1e-4; }
         if (footLift > 0 || liftVel > 0) { liftVel -= JUMP_G * step; footLift = Math.max(0, footLift + liftVel * step); if (footLift === 0) liftVel = 0; }
@@ -322,7 +380,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     state.carHeading = car.yaw;
     state.speedKmh = boat ? Math.abs(boat.pose.speed)*3.6 : driving ? Math.hypot(car.vx, car.vz) * 3.6 : 0;
     state.cruise = cruise;
-    state.canEnter = !boat && !driving && (canEnterCar() || !!fleet?.find(foot.x,surface.groundHeight(foot.x,foot.z,footLevel()),foot.z));
+    if (!boat && !driving && !seated) footY = surface.groundHeight(foot.x, foot.z, footY);
+    state.canEnter = !boat && !driving && !seated && (canEnterCar() || !!fleet?.find(foot.x,footY,foot.z));
     state.canExit = driving && !!exitPosition();
     const blend = dt === 0 ? 1 : 1 - Math.exp(-dt * 10);
     if(boat){
@@ -345,7 +404,12 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       } else {
         const yawDelta = Math.atan2(Math.sin(car.yaw - cameraYaw), Math.cos(car.yaw - cameraYaw));
         cameraYaw += yawDelta * blend;
-        const fx = Math.sin(cameraYaw), fz = -Math.cos(cameraYaw);
+        orbitHold = Math.max(0, orbitHold - dt);
+        if (!orbitHold) {
+          const decay = Math.exp(-dt * 5);
+          orbit *= decay; orbitPitch *= decay;
+        }
+        const fx = Math.sin(cameraYaw + orbit), fz = -Math.cos(cameraYaw + orbit);
         const clearance = 3.0 + Math.min(2.0, Math.abs(car.forwardSpeed) * 0.075) + Math.max(0, roof - 1.5) * 0.8;
         const distance = halfLen + clearance;
         // Sweep towards the desired boom so a tight street shortens the chase view.
@@ -356,7 +420,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
           boom = reach;
         }
         const camY = Math.max(1.85 + boom * 0.225, roof + 1.1 + (boom / Math.max(1, distance)) * 0.55);
-        cameraGoal.set(car.x - fx * boom, baseY + camY, car.z - fz * boom);
+        cameraGoal.set(car.x - fx * boom, baseY + camY + orbitPitch * boom, car.z - fz * boom);
         cameraGoal.y = Math.max(cameraGoal.y, surface.groundHeight(cameraGoal.x, cameraGoal.z, cameraGoal.y) + 0.38);
         camera.position.copy(cameraGoal);
         const ahead = Math.max(2.5, halfLen * 0.75);
@@ -364,14 +428,17 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
         camera.lookAt(cameraTarget);
       }
     } else {
-      const ground = surface.groundHeight(foot.x, foot.z, footLevel());
       // Past chest depth the body floats and swims (see walk); the surface it floats up to is the live swell.
-      const targetEye = seated ? seated.y + 1.18 : ground < -swimDepth ? swimEye : ground + (crouched ? 1.12 : 1.65);
+      const targetEye = seated ? seated.y + 1.18 : footY < -swimDepth ? swimEye : footY + (crouched ? 1.12 : 1.65);
       eyeY += (targetEye - eyeY) * blend;
-      camera.position.set(foot.x, eyeY + footLift, foot.z);   // the hop rides crisply on top of the smoothed ground-follow
+      // The collision steps run at 90 Hz. Render between the last two accepted
+      // positions so other refresh rates don't alternate short and long strides.
+      const t = accumulator / step;
+      camera.position.set(previousX + (foot.x - previousX) * t,
+        eyeY + previousLift + (footLift - previousLift) * t, previousZ + (foot.z - previousZ) * t);
       camera.rotation.set(pitch, -foot.yaw, 0, "YXZ");
     }
-    swimming=!boat&&!driving&&!seated&&surface.groundHeight(foot.x,foot.z,footLevel())<-swimDepth;
+    swimming=!boat&&!driving&&!seated&&footY<-swimDepth;
     underwater=swimming&&camera.position.y<waterHeight()-.22;
     breath=underwater?Math.max(0,breath-dt):Math.min(12,breath+dt*8);
     const targetFov = driving ? baseFov + Math.min(8, Math.abs(car.forwardSpeed) * 0.26) : footFov;
@@ -398,7 +465,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     helm(next:typeof boat){
       boat=next;boatAzimuth=0;boatElevation=.29;driving=crouched=false;keys.clear();accumulator=0;sync(0);
     },
-    get footHeight(){return footLevel();},
+    get footHeight(){return footY;},
     get crouched(){return crouched;},
     magnify(value: number) {
       if (value === magnification) return;
@@ -422,8 +489,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       sync(elapsed);
     },
     carryPassenger(at:{x:number;y:number;z:number},yaw:number){
-      foot.x=at.x;foot.z=at.z;foot.yaw=cameraYaw=yaw;eyeY=at.y+1.65;
-      footVX=footVZ=footVY=0;footLift=liftVel=jumpBuffer=0;sync(0);
+      foot.x=at.x;foot.z=at.z;foot.yaw=cameraYaw=yaw;land(at.y);
+      footVX=footVZ=0;sync(0);
     },
     /** Sits Léo down at `at` (`y` is the floor under the chair), or stands him up with no argument. */
     seat(at?: WorldPose & { y: number }) {
@@ -432,7 +499,8 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
         driving = crouched = false;
         foot = { x: at.x, z: at.z, yaw: at.yaw };
         cameraYaw = at.yaw; pitch = 0;
-        footVX = footVZ = footVY = 0; footLift = liftVel = jumpBuffer = 0;
+        footVX = footVZ = 0;
+        land(at.y);
         eyeY = at.y + 1.18;
       }
       sync(0);
@@ -443,8 +511,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
       driving = crouched = false;
       seated = undefined;boat=undefined;breath=12;
       foot = { ...nextSpawn };
-      eyeY = surface.groundHeight(foot.x, foot.z) + 1.65;
-      swimEye=surface.groundHeight(foot.x,foot.z)<-swimDepth?waterHeight()+.16:eyeY;
+      land(surface.groundHeight(foot.x, foot.z));
       carLevel = surface.groundHeight(nextCar.x, nextCar.z);
       pitch = 0.035;
       cameraYaw = foot.yaw;
@@ -465,7 +532,7 @@ export function createWorldController(scene: Object3D, camera: PerspectiveCamera
     setActive(next: boolean, holdHelm = false) {
       // Only a brief cast swap at the wheel may carry movement through.
       // Any regular pause (menu, cutscene), blur or hidden tab clears it.
-      const keep = holdHelm && !!boat && (next ? performance.now() < helmHoldUntil : active);
+      const keep = holdHelm && (!!boat || driving) && (next ? performance.now() < helmHoldUntil : active);
       neutralize(keep);
       if (keep && !next) helmHoldUntil = performance.now() + 650;
       active = next;

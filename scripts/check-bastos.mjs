@@ -1,4 +1,5 @@
 // node scripts/check-bastos.mjs http://127.0.0.1:4506/ <capture-directory>
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir,writeFile} from "node:fs/promises";
 import {join} from "node:path";
@@ -26,7 +27,7 @@ try{
   await page.keyboard.press("Slash");await page.keyboard.press("x");
   const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
   await field.fill("cop2");
-  await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();
+  await applyInPlace(page,()=>field.press("Enter"));
   await page.waitForFunction(()=>window.__campaign?.objective()?.label.startsWith("Read the evidence"));
   await page.evaluate(()=>{
     const c=window.__campaign,o=c.objective();

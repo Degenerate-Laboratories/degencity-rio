@@ -24,9 +24,9 @@ const sections=[
     ["gang4","rival:vans","Meet the crew vans before the assault."],
     ["gang5","assault","Unhook the east gate and enter the compound."],
   ]],
-  ["Independent route · Fetch", "Drive for Duda, collect the ransom, or go straight to the handoff.", [
-    ["pay1","dispatch","Collect Duda’s first parcel."],
-    ["pay2","money:last-run","Start the fourth dispatch with R$75,040 already in hand."],
+  ["Independent route · Fetch", "Earn freely, call Tomé or jump to the handoff.", [
+    ["pay1","dispatch","Start independent free roam."],
+    ["pay2","money:last-run","Start independent free roam with R$75,040."],
     ["pay3","buyback","Call Tomé from the phone with the full ransom available."],
     ["pay4","money:meeting","Meet Tomé at the gate and confirm payment."],
     ["pay5","money:departure","Watch the gate handoff and Luana’s answer after payment."],
@@ -34,11 +34,15 @@ const sections=[
   ["Opening ride and ridge", "Use these to test who drives, inspect the clue or choose a lead.", [
     ["ride1","dawn","Meet Nando at Léo’s motorcycle and choose the driver."],
     ["ride2","crash","Inspect the visor and box at the first bend."],
-    ["ride3","leads","Choose one of the three leads at the bend."],
+    ["ride3","leads","Choose one of the four leads at the bend."],
     ["hill1","ridge","Approach Alto da Coruja before committing to a route."],
     ["clock1","courier","Play the last ten game minutes before the deadline."],
   ]],
   ["Apartment and prologue", "The number is the scene number.", [
+    ["skip1","breakfast","Start the morning ride to Farol do Lido."],
+    ["skip2","lunch","Meet Nando at the table in Copacabana."],
+    ["skip3","breakfast:choice","Choose a lead at Farol do Lido after the meal with Nando."],
+    ["skip4","finale","Jump to your current route’s finale."],
     ["intro1","0.01","Sunday · balcony call and apartment cleanup."],
     ["intro2","0.02","Home · Luana arrives."],
     ["intro3","0.03","Don’t Touch My Stuff · the shower and the bag."],

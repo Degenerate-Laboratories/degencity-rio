@@ -63,11 +63,14 @@ export const dimensions:Record<BodyType,Body>={
 };
 /** Roof height in metres above the road for any traffic or race vehicle id. */
 export const vehicleHeight=(id:string)=>dimensions[id as BodyType]?.height??(id==="trovao"?1.16:1.3);
+// The four city shells have opaque, unbroken glazing and no visible cabin.
+// Skip the seated skin there, including the frame switching from a bike pose.
+const opaqueCabins=new Set(["sedan","hatch","van","bus"]);
 /** Driver seat offset relative to `car.pos` (0.5 m above road) for the `"sit"` clip so heads stay below the roof. */
 export function driverSeat(id:string){
-  if(id==="bike"||bikeModels.has(id))return {x:0,y:-.18,z:.1};
+  if(id==="bike"||bikeModels.has(id))return {x:0,y:-.18,z:.1,enclosed:false};
   const roof=vehicleHeight(id);
-  return {x:id==="formula"?0:-.32,y:Math.min(roof-.14,1.32)-1.72,z:.1};
+  return {x:id==="formula"?0:-.32,y:Math.min(roof-.14,1.32)-1.72,z:.1,enclosed:opaqueCabins.has(dimensions[id as BodyType]?.model??id)};
 }
 /** Bodies that come from tools/cars rather than the city's own traffic models. A code-modelled body is neither. */
 export const prepared=(type:BodyType)=>type in wild&&!dimensions[type].model&&!proceduralModels.has(type);

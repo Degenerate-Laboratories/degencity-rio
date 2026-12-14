@@ -25,7 +25,9 @@ export function landscapeMaterial(){
   const grain=dot(texture(surfaceColor("terrazzo_tiles"),at.mul(1/7)).rgb,vec3(1/3)).mul(4.2);
   const grass=texture(surfaceColor("leafy_grass"),at.mul(1/9)).rgb.mul(vec3(.3,.58,.24)).mul(light.mul(.8).add(.7));
   const paved=vec3(.3,.29,.27).mul(grain).mul(light.mul(.5).add(.8));
-  const sand=texture(surfaceColor("coast_sand_01"),at.mul(1/6)).rgb.mul(2.1);
+  // Keep dry grains aligned at the join between this ground and the surveyed beach mesh.
+  const sand=texture(surfaceColor("coast_sand_01"),at.mul(.12)).rgb
+    .mul(vec3(2.15,1.92,1.62)).add(vec3(.145,.116,.076));
   const rock=vec3(.21,.19,.17).mul(grain),boulders=vec3(.34,.335,.32).mul(grain);
   const cover=attribute("cover","vec2"),steep=smoothstep(.4,.62,float(1).sub(normalWorld.y));
   const ground=mix(mix(mix(mix(paved,grass,planted.mul(cover.x.min(0).add(1))),sand,cover.x.max(0)),boulders,cover.y),rock,steep);

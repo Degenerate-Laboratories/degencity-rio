@@ -5,6 +5,26 @@ type Finish = "mineral" | "paint" | "metal" | "glass" | "light" | "leaf";
 type Primitive = "box" | "column" | "ball" | "blade" | "rounded";
 type Rect = { x: number; z: number; w: number; d: number };
 export type Point = [number, number, number];
+// The last lamp of the city's fixed indoor pool can serve a streamed room between venues.
+export const venueTaskLamp = "Indoor venues · task lamp";
+export const venueLamps = ["Indoor venues · key", "Indoor venues · fill", venueTaskLamp] as const;
+
+/** Reuse the fixed indoor lights for remote sets without reparenting or reordering
+ * them. Adding a light would rebuild every lit pipeline in the city. */
+export function borrowVenueLights(scene:T.Object3D, cues:readonly [at:{x:number;y:number;z:number}, color:number, power:number, range:number][]){
+  const lamps=cues.map(([at,color,power,range],i)=>{
+    const lamp=scene.getObjectByName(venueLamps[i]) as T.PointLight|undefined;
+    if(!lamp?.parent||lamp.userData.borrowed)return;
+    lamp.userData.borrowed=true;
+    lamp.parent.worldToLocal(lamp.position.set(at.x,at.y,at.z));
+    lamp.color.setHex(color);lamp.intensity=power;lamp.distance=range;
+    return lamp;
+  });
+  return {
+    lamps,
+    release(){for(const l of lamps)if(l){l.intensity=0;l.userData.borrowed=false;}},
+  };
+}
 export type VenueAnchor = { id: string; x: number; y: number; z: number };
 export type VenuePlacement = { x: number; y: number; z: number; yaw: number };
 type Part = { matrix: T.Matrix4; color: number };

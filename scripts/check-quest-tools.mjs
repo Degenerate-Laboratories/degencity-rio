@@ -1,4 +1,5 @@
 // Use real console, map and gameplay controls against a local static build.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
@@ -34,17 +35,16 @@ try{
   await page.goto(process.argv[2]??"http://127.0.0.1:4396/");
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();await page.waitForFunction(()=>!!window.__campaign);};
   const press=key=>page.keyboard.press(key);
-  async function reload(action){await Promise.all([page.waitForEvent("domcontentloaded"),action()]);await play();}
   async function code(value){
     await press("Slash");await press("x");
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
-    await field.fill(value);await reload(()=>field.press("Enter"));
+    await field.fill(value);await applyInPlace(page,()=>field.press("Enter"));
   }
   async function map(){await press("m");await page.getByRole("tab",{name:"Quest progression"}).click();}
   async function replay(title,group){
     const section=page.locator("#quests-panel details").filter({has:page.getByText(group,{exact:false}).and(page.locator("summary"))});
     if(!await section.evaluate(el=>el.open))await section.locator("summary").click();
-    await reload(()=>section.getByRole("button",{name:"Replay "+title,exact:true}).click());
+    await applyInPlace(page,()=>section.getByRole("button",{name:"Replay "+title,exact:true}).click());
   }
   async function interact(label){
     await press("f");
@@ -55,18 +55,12 @@ try{
   assert.equal(await page.locator("#quests-panel details").count()>=6,true);
   assert.equal(await page.locator("#quests-panel button").count(),0);
   await press("m");await code("ultra fast travel");
-  const position=()=>page.evaluate(()=>{const {x,z}=__campaign.ctx.player;return [x,z];});
-  const from=await position();await press("Space");
-  await page.waitForFunction(()=>{const {player}=__campaign.ctx;const {at}=__campaign.objective();return Math.hypot(player.x-at.x,player.z-at.z)<4;});
-  assert.ok(Math.hypot(...(await position()).map((v,i)=>v-from[i]))>100);
-  await interact("Collect Duda’s parcel · R$ 25,000");
-  await page.waitForFunction(()=>__campaign.ctx.state.steps.moneyJob===1);
-  await press("Space");await interact(await page.evaluate(()=>__campaign.objective().label));
-  await page.waitForFunction(()=>__campaign.ctx.state.steps.runsDone===1&&__campaign.ctx.cash()===25634);
-  console.log("Space reached pickup and delivery. The job paid exactly once.");
-  await code("replaygod");
-  await map();await replay("Deliver the parcel","Duda");
-  assert.deepEqual(await page.evaluate(()=>[__campaign.ctx.cash(),__campaign.ctx.state.steps.moneyJob,__campaign.ctx.state.steps.runsDone??0]),[634,1,0]);
+  assert.equal(await page.evaluate(()=>__campaign.objective()?.label),undefined);
+  await press("m");
+  assert.ok(await page.locator('#landmark-list [data-travel="race-atlantica"]').isVisible());
+  await press("m");await code("replaygod");
+  await map();await replay("Earn your own money","Independent");
+  assert.deepEqual(await page.evaluate(()=>[__campaign.ctx.cash(),__campaign.objective()?.label??null]),[634,null]);
   await map();await replay("Ferraz’s parcel","Ferraz");
   await interact("Warn Ícaro about the parcel");
   await page.waitForFunction(()=>__campaign.ctx.state.flags.policeWarned);
@@ -83,7 +77,7 @@ try{
   if(process.argv.includes("--offline")){
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
     await context.setOffline(true);
-    console.log("Disconnected after installation. Subsequent reloads use the service worker.");
+    console.log("Disconnected after installation. Replays continue in this tab.");
   }
   await replay("Luana steps between you","Aurélio");
   await interact("Decide whether Tomé lives");
@@ -104,8 +98,7 @@ try{
   await map();
   const prologue=page.locator("#quests-panel details").filter({has:page.locator("summary",{hasText:"Santa Marta"})});
   await prologue.locator("summary").click();
-  await Promise.all([page.waitForEvent("domcontentloaded"),prologue.getByRole("button",{name:"Replay The bag",exact:true}).click()]);
-  await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();
+  await applyInPlace(page,()=>prologue.getByRole("button",{name:"Replay The bag",exact:true}).click());
   await page.waitForFunction(()=>window.__story?.scene==="0.03");
   await map();assert.equal(await page.locator("#quests-panel [aria-current=step] button").innerText(),"The bag");
   await press("m");

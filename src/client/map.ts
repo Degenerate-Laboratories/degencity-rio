@@ -1,8 +1,11 @@
-import {babilonia} from "../world/babilonia";
-import { getDistrict, type District, type Point } from "../world/geography";
+import { getDistrict, opened, type District, type Point } from "../world/geography";
 import { beachView } from "../world/coastal-sites";
 import type { ControllerState } from "../world/controller";
 import {uiText} from "./ui-text";
+import {galeao,referenceLandmarks} from "./map-landmarks";
+import {runways,links,exits} from "../world/runways";
+import {privateRunway} from "./private-airstrip";
+import {mapPointer,type MapView} from "./map-viewport";
 
 const charts = new WeakMap<District,HTMLCanvasElement>();
 
@@ -29,7 +32,7 @@ function chart(district: District) {
   for (const rings of district.map.greens) area(rings,"#36553a");
   for (const rings of district.map.sands) area(rings,"#bcb087");
   for (const rings of district.map.water) area(rings,"#224b57");
-  for (const building of district.map.buildings) area(building.rings,"#526457");
+  for (const building of district.map.buildings) if(!opened.has(building.id))area(building.rings,"#526457");
   ctx.lineCap="round"; ctx.lineJoin="round";
   for (const road of district.roads) {
     ctx.beginPath();
@@ -72,10 +75,27 @@ function regionalChart() {
   polygon([region.boundary],"#3d5348");
   for(const p of region.green)polygon(p,"#536d50");
   for(const p of region.water)polygon(p,"#245160");
+  // The island is authored separately from the surveyed coastline.
+  const {x,z,halfWidth,halfLength}=privateRunway;
+  ctx.beginPath();ctx.ellipse(x,z,104,halfLength+66,0,0,Math.PI*2);
+  ctx.fillStyle="#536d50";ctx.fill();ctx.strokeStyle="#bcb087";ctx.lineWidth=12;ctx.stroke();
+  ctx.fillStyle="#e1d5ae";ctx.fillRect(x-halfWidth,z-halfLength,2*halfWidth,2*halfLength);
   for(const road of region.roads) {
     ctx.beginPath();road.points.forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));
     ctx.strokeStyle=road.width>=9?"#e1d5ae":road.width>=4?"#a1ac94":"#738875";
     ctx.lineWidth=Math.max(3,road.width*.88);ctx.stroke();
+  }
+  for(const r of runways){
+    ctx.save();ctx.translate(r.x,r.z);ctx.rotate(r.heading);
+    ctx.fillStyle="#708368";ctx.fillRect(Math.sign(r.taxi)*14-61,-r.length-14,122,r.length+28);
+    ctx.fillStyle="#e1d5ae";ctx.fillRect(-r.width/2,-r.length,r.width,r.length);
+    ctx.fillRect(r.taxi-9,-r.length+56,18,r.length-112);
+    for(const t of exits(r))ctx.fillRect(Math.min(0,r.taxi),-t-8,Math.abs(r.taxi),16);
+    ctx.restore();
+  }
+  ctx.lineWidth=14;ctx.strokeStyle="#aca997";
+  for(const l of links){
+    ctx.beginPath();ctx.moveTo(l.x,l.z);ctx.lineTo(l.endX,l.endZ);ctx.stroke();
   }
   // Race circuits, each in its own colour.
   circuits.forEach((c,i)=>{
@@ -88,26 +108,124 @@ function regionalChart() {
   return atlas;
 }
 
-const labelShift:Record<string,Point>={lapa:[-30,-2],arches:[-30,-18],marina:[28,5],airport:[20,-8],hillside:[-26,5],estate:[-33,6],copa:[-24,-12],beach:[26,4],
-  "race-tuneis":[-24,8],"race-reboucas":[-24,14],"race-aterro":[26,4],"race-atlantica":[28,-2],"race-lapa":[24,-2],
-  "gun-shop":[-30,20],"paint-shop":[24,-20],farol:[22,-6],venus:[-26,6],orion:[32,20]};
-const mapPins:{x:number;y:number}[]=[];
+export type MapLocation={
+  id:string;
+  name:string;
+  description:string;
+  at:{x:number;z:number};
+  stop?:MapStop;
+  dot?:string;
+};
+export const mapLocations:MapLocation[]=[
+  ...referenceLandmarks,
+  ...landmarks.map(place=>({...place,at:stopPose(place.id),stop:place.id,dot:raceAt(place.id)?"#42e3ff":venueAt(place.id)?.dot})),
+];
+
+type LabelBox={left:number;right:number;top:number;bottom:number};
+const overlaps=(a:LabelBox,b:LabelBox)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+const labelOffsets:Point[]=[[11,-9],[-11,-9],[11,13],[-11,13],[11,-25],[-11,-25],[11,30],[-11,30],[11,-43],[-11,-43]];
+type Pin={x:number;z:number;color:string;size?:number};
+type Hit={place:MapLocation;x:number;y:number;r:number;label?:LabelBox};
+const mapPins:{x:number;y:number;index:number}[]=[];
+const hits:Hit[]=[];
+
 export function hitMapPin(canvas:HTMLCanvasElement,event:MouseEvent){
-  const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)*canvas.width/rect.width,y=(event.clientY-rect.top)*canvas.height/rect.height;
-  let best=16,index=-1;mapPins.forEach((pin,i)=>{const d=Math.hypot(pin.x-x,pin.y-y);if(d<best){best=d;index=i;}});return index;
+  const {x,y}=mapPointer(canvas,event);
+  let best=9,index=-1;
+  for(const pin of mapPins){
+    const distance=Math.hypot(pin.x-x,pin.y-y);
+    if(distance<best){best=distance;index=pin.index;}
+  }
+  return index;
 }
-const hits:{id:MapStop;x:number;y:number;r?:number}[]=[];
-export function hitStop(canvas:HTMLCanvasElement,event:MouseEvent) {
-  const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*canvas.width/rect.width,py=(event.clientY-rect.top)*canvas.height/rect.height;
-  // A venue pin is a ring, hit on the ring: a place's dot inside it wins in the middle.
-  const d=(m:typeof hits[number])=>Math.abs(Math.hypot(px-m.x,py-m.y)-(m.r??0));
-  return hits.filter(m=>Math.hypot(px-m.x,py-m.y)<20).sort((a,b)=>d(a)-d(b))[0]?.id;
+
+export function hitLandmark(canvas:HTMLCanvasElement,event:MouseEvent) {
+  const {x,y}=mapPointer(canvas,event);
+  const label=hits.find(({label})=>label&&x>=label.left&&x<=label.right&&y>=label.top&&y<=label.bottom);
+  if(label)return label.place;
+  let best=11,place:MapLocation|undefined;
+  for(const hit of hits){
+    const distance=Math.abs(Math.hypot(x-hit.x,y-hit.y)-hit.r);
+    if(distance<best){best=distance;place=hit.place;}
+  }
+  return place;
 }
+
+/** Both the crop and the off-map landmark share the same north-up metre grid. */
+function drawLocator(ctx:CanvasRenderingContext2D,box:LabelBox,selected:boolean) {
+  const {left,right,top,bottom}=box;
+  const scale=(bottom-top-42)/(bounds.maxZ-galeao.at.z);
+  const x=left+16,y=top+23;
+  const cityX=x+(bounds.minX-galeao.at.x)*scale,cityY=y+(bounds.minZ-galeao.at.z)*scale;
+  const accent=selected?"#ffcd77":"#bde8dc";
+  ctx.save();
+  ctx.fillStyle="#102321";ctx.fillRect(left,top,right-left,bottom-top);
+  ctx.strokeStyle=selected?accent:"#51726a";ctx.lineWidth=1;
+  ctx.strokeRect(left+.5,top+.5,right-left-1,bottom-top-1);
+  ctx.drawImage(regionalChart(),cityX,cityY,areaWidth*scale,areaHeight*scale);
+  ctx.beginPath();
+  for(const [wx,wz] of region.boundary)ctx.lineTo(x+(wx-galeao.at.x)*scale,y+(wz-galeao.at.z)*scale);
+  ctx.closePath();ctx.strokeStyle="#94af9b";ctx.stroke();
+  ctx.fillStyle=accent;
+  ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();
+  ctx.font="bold 15px system-ui";ctx.fillText("Galeão · BAGL",x+13,y+4);
+  ctx.font="600 13px system-ui";ctx.fillStyle="#e4e6d4";
+  ctx.fillText(uiText("Landmark only"),x+13,y+22,right-x-20);
+  ctx.fillText(uiText("Play area"),cityX+areaWidth*scale+8,cityY+areaHeight*scale/2+4,right-cityX-areaWidth*scale-14);
+  ctx.restore();
+  hits.push({place:galeao,x,y,r:0,label:box});
+}
+
+function drawLandmarks(ctx:CanvasRenderingContext2D,px:(x:number)=>number,pz:(z:number)=>number,selected:string|undefined,measure:number,fullMap:boolean){
+  const {width,height}=ctx.canvas;
+  hits.length=0;
+  const labels:LabelBox[]=[
+    {left:0,right:24,top:0,bottom:24},
+    {left:0,right:12+Math.max(measure,35),top:height-34,bottom:height},
+  ];
+  const locator={left:width-198,right:width-12,top:12,bottom:158};
+  if(fullMap)labels.push(locator);
+  const places=[...mapLocations].sort((a,b)=>Number(b.id===selected)-Number(a.id===selected));
+  for(const place of places){
+    const x=px(place.at.x),y=pz(place.at.z);
+    if(x>=4&&x<=width-4&&y>=4&&y<=height-4)hits.push({place,x,y,r:place.dot?6:0});
+  }
+  const dots=hits.map(({x,y})=>({left:x-5,right:x+5,top:y-5,bottom:y+5}));
+  ctx.font="600 14px system-ui";ctx.textBaseline="middle";
+  for(const hit of hits){
+    const {place,x,y}=hit,isSelected=place.id===selected;
+    const color=isSelected?"#ffcd77":place.stop?"#f3edd3":"#bde8dc";
+    const name=uiText(place.name),textWidth=ctx.measureText(name).width;
+    for(const [dx,dy] of labelOffsets){
+      const left=dx>0?x+dx:x+dx-textWidth,top=y+dy-8;
+      const box={left:left-2,right:left+textWidth+2,top,bottom:top+16};
+      if(box.left<2||box.right>width-2||top<0||box.bottom>height||labels.some(b=>overlaps(b,box))||(!isSelected&&dots.some(b=>overlaps(b,box))))continue;
+      labels.push(box);hit.label=box;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+dx,y+dy);
+      ctx.strokeStyle=place.dot??color;ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle=color;ctx.textAlign="left";ctx.strokeStyle="#192f2c";ctx.lineWidth=4;
+      ctx.strokeText(name,left,y+dy);ctx.fillText(name,left,y+dy);
+      break;
+    }
+  }
+  // Draw rings before solid dots so two venues sharing a point are still visible.
+  for(const {place,x,y,r} of [...hits].sort((a,b)=>b.r-a.r)){
+    const isSelected=place.id===selected;
+    const color=isSelected?"#ffcd77":place.stop?"#f3edd3":"#bde8dc";
+    ctx.beginPath();ctx.arc(x,y,r?(isSelected?7.5:r):isSelected?5:3,0,Math.PI*2);
+    if(place.dot){
+      ctx.strokeStyle="#0b1513";ctx.lineWidth=4.5;ctx.stroke();
+      ctx.strokeStyle=isSelected?color:place.dot;ctx.lineWidth=2.5;ctx.stroke();
+    }else{ctx.fillStyle=color;ctx.fill();}
+  }
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  if(fullMap)drawLocator(ctx,locator,selected===galeao.id);
+}
+
 /** `blips` mark responders and the helicopter on the radar, in their own colours. */
-export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:MapStop,route:Point[] = [],blips:{x:number;z:number;color:string;size?:number}[]=[],routeColor="#ffbd61",overview=!!selected) {
+export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,selected?:string,route:Point[] = [],blips:Pin[]=[],routeColor="#ffbd61",overview?:MapView) {
   const ctx=canvas.getContext("2d")!,w=canvas.width,h=canvas.height;
-  const scale=overview?Math.min((w-46)/areaWidth,(h-30)/areaHeight):1.24;
-  const x=overview?(bounds.maxX+bounds.minX)/2:state.x,z=overview?(bounds.maxZ+bounds.minZ)/2:state.z;
+  const {x,z,scale}=overview??{x:state.x,z:state.z,scale:1.24};
   const px=(wx:number)=>w/2+(wx-x)*scale,pz=(wz:number)=>h/2+(wz-z)*scale;
   ctx.fillStyle="#192f2c";ctx.fillRect(0,0,w,h);
   ctx.drawImage(regionalChart(),px(bounds.minX),pz(bounds.minZ),areaWidth*scale,areaHeight*scale);
@@ -127,43 +245,26 @@ export function drawRegionMap(canvas:HTMLCanvasElement,state:ControllerState,sel
     if(route.length){ctx.beginPath();route.forEach(([a,b],i)=>i?ctx.lineTo(px(a),pz(b)):ctx.moveTo(px(a),pz(b)));ctx.lineWidth=4;ctx.lineJoin="round";ctx.lineCap="round";ctx.strokeStyle=routeColor;ctx.stroke();}
   }else{
     ctx.beginPath();route.forEach(([a,b],i)=>i?ctx.lineTo(px(a),pz(b)):ctx.moveTo(px(a),pz(b)));
-    ctx.lineWidth=3;ctx.lineJoin="round";ctx.strokeStyle="#ffbd61";ctx.stroke();
-    hits.length=0;ctx.font="600 15px system-ui";ctx.lineWidth=3;
-    // Venues first, so a place's dot stays visible inside a venue ring.
-    for(const place of [...landmarks].sort((a,b)=>+!!venueAt(b.id)-+!!venueAt(a.id))) {
-      const p=stopPose(place.id),sx=px(p.x),sz=pz(p.z),[dx,dz]=labelShift[place.id]??[22,-10];
-      const color=place.id===selected?"#ffcd77":"#f3edd3",dot=venueAt(place.id)?.dot;
-      ctx.beginPath();ctx.moveTo(sx,sz);ctx.lineTo(sx+dx,sz+dz);ctx.strokeStyle=dot??color;ctx.lineWidth=1;ctx.stroke();
-      // A venue: a hollow ring in its radar dot's colour, edged dark.
-      ctx.beginPath();ctx.arc(sx,sz,dot?(place.id===selected?7.5:6):place.id===selected?5:3,0,Math.PI*2);
-      if(dot){ctx.strokeStyle="#0b1513";ctx.lineWidth=4.5;ctx.stroke();ctx.strokeStyle=place.id===selected?color:dot;ctx.lineWidth=2.5;ctx.stroke();}
-      else{ctx.fillStyle=color;ctx.fill();}
-      ctx.fillStyle=color;
-      ctx.textAlign=dx<0?"right":"left";ctx.textBaseline="middle";ctx.strokeStyle="#192f2c";ctx.lineWidth=4;
-      const tx=sx+dx+(dx<0?-3:3),tz=sz+dz;
-      const name=uiText(place.name);
-      ctx.strokeText(name,tx,tz);ctx.fillText(name,tx,tz);
-      hits.push({id:place.id,x:sx,y:sz,r:dot?6:0},{id:place.id,x:tx+(dx<0?-1:1)*ctx.measureText(name).width/2,y:tz});
-    }
-    ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    const label="Morro da Babilônia",tx=px(babilonia.x)+8,tz=pz(babilonia.z)-18;
-    ctx.font="600 13px system-ui";ctx.strokeStyle="#192f2c";ctx.lineWidth=4;ctx.fillStyle="#f3edd3";
-    ctx.strokeText(label,tx,tz);ctx.fillText(label,tx,tz);
+    ctx.lineWidth=3;ctx.lineJoin="round";ctx.strokeStyle=routeColor;ctx.stroke();
   }
+  const metres=[1000,500,200,100,50].find(distance=>distance*scale<=105)??50;
+  if(overview)drawLandmarks(ctx,px,pz,selected,metres*scale,overview.zoom===1);
   if(state.mode!=="drive"){
     ctx.strokeStyle="#8de8ed";ctx.lineWidth=2;ctx.strokeRect(px(state.carX)-3.5,pz(state.carZ)-2.5,7,5);
   }
   if(overview)mapPins.length=0;
-  for(const b of blips){
+  for(const [index,b] of blips.entries()){
+    const sx=px(b.x),sz=pz(b.z);
+    if(overview&&(sx<0||sz<0||sx>w||sz>h))continue;
     // Off the edge of the radar a blip sits on the rim, pointing the way.
-    const bx=Math.max(5,Math.min(w-5,px(b.x))),bz=Math.max(5,Math.min(h-5,pz(b.z)));
-    if(overview)mapPins.push({x:bx,y:bz});
+    const bx=Math.max(5,Math.min(w-5,sx)),bz=Math.max(5,Math.min(h-5,sz));
+    if(overview)mapPins.push({x:bx,y:bz,index});
     ctx.beginPath();ctx.arc(bx,bz,b.size??4,0,Math.PI*2);ctx.fillStyle=b.color;ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle="#0b1513";ctx.stroke();
   }
   ctx.save();ctx.translate(px(state.x),pz(state.z));ctx.rotate(state.heading);
   ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(0,4);ctx.lineTo(-5,6);ctx.closePath();ctx.fillStyle="#ffca73";ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle="#152d29";ctx.stroke();ctx.restore();
   ctx.fillStyle="#e4e6d4";ctx.font="bold 13px system-ui";ctx.fillText("N",9,18);
-  if(overview){const measure=1000*scale;ctx.fillRect(12,h-14,measure,2);ctx.fillText("1 km",12,h-21);}
+  if(overview){ctx.fillRect(12,h-14,metres*scale,2);ctx.fillText(metres===1000?"1 km":metres+" m",12,h-21);}
 }
 
 // A north-up crop of the same streets as the radar. Keep its pins independent of
@@ -181,7 +282,7 @@ export function drawPhoneMap(canvas:HTMLCanvasElement,from:ChartPoint,leads:(Cha
   ctx.drawImage(regionalChart(),px(bounds.minX),pz(bounds.minZ),areaWidth*scale,areaHeight*scale);
   ctx.fillStyle="#07181935";ctx.fillRect(0,0,w,h);
   const gold="#ffce54",ink="#152121",target=waypoint??leads[active];
-  if(target){
+  if(target&&route.length){
     ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(px(from.x),pz(from.z));
     for(const [a,b] of route)ctx.lineTo(px(a),pz(b));
     ctx.lineTo(px(target.x),pz(target.z));

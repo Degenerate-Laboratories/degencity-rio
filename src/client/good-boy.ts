@@ -143,10 +143,12 @@ async function sync() {
   } catch { retry(); }
   finally { sending.delete(key); refresh(); }
 }
+let watching=false;
 export function watchGoodBoy(qa = false) {
   testing = qa;
   refresh();
-  if (qa) return;
+  if (qa || watching) return;
+  watching=true;
   void og.init().then(() => og.player.onChange(() => { void sync(); }));
   window.addEventListener("online", sync);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void sync(); });

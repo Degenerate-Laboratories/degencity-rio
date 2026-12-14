@@ -1,5 +1,6 @@
 // make check-dopa-search PORT=4525 [OUT=test-results/dopa-search]
 // Plays the DOPA station scenes (counter, interview room and plant clip, cell) at their own pace, with a still per line.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {dirname} from "node:path";
@@ -15,7 +16,7 @@ try{
   await page.goto(base);await play();
   await page.keyboard.press("Slash");await page.keyboard.press("x");
   const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
-  await field.fill("cop1");await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);await play();
+  await field.fill("cop1");await applyInPlace(page,()=>field.press("Enter"));
   await page.waitForFunction(()=>window.__campaign?.objective());
   await page.evaluate(()=>document.addEventListener("ended",event=>{
     const video=event.target;

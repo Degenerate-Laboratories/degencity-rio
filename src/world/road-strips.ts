@@ -1,12 +1,11 @@
 import {region,segmentProjection,type Segment} from "./regional";
 import {pedestrianRoads,type Point} from "./geography";
 import {isSurfaceStreet,roadLevel} from "./street-plan";
-import type {Piece} from "./road-grade";
+import {APRON,BORE_SHOULDER,DECK_LAP,type Piece} from "./road-grade";
+export {APRON};
 
 // Roads the street deck does not carry: bridges, tunnels, stacked roads and footways, cut into pieces by map cell.
 const roadCells=new Map<string,Segment[]>(),driveCells=new Map<string,Segment[]>(),portalCells=new Map<string,{piece:Piece;start:boolean}[]>();
-/** A bore's lining and floor reach this far out from its mouth, over the stretch of street left open in front of it. */
-export const APRON=9;
 function indexRoads(){
   if(roadCells.size)return;
   // An authored district draws the roads wholly inside it. They are still part of the surface a car drives on.
@@ -15,14 +14,14 @@ function indexRoads(){
     for(const cells of drawn?[roadCells,driveCells]:[driveCells]){let list=cells.get(key);if(!list)cells.set(key,list=[]);list.push(seg);}
   };
   for(const road of region.roads){
-    if(isSurfaceStreet(road)||road.tunnel&&region.grade.has(road)){
-      // A street deck cannot pass under another street. Where one is carried into a bore, it is drawn as a tunnel.
+    if(region.grade.has(road)){
+      // A street tile cannot represent two levels. Add strips through bores and over bridge approaches.
       // A tunnel's open approach meets the lining on an exact grade boundary.
       let along=0;
       for(const p of region.grade.of(road)){
-        if(road.tunnel||p.kind===1){
+        if(!isSurfaceStreet(road)||p.kind===1||p.kind===2){
           const a:Point=[p.ax,p.az],b:Point=[p.ax+p.ux*p.len,p.az+p.uz*p.len];
-          const district=road.tunnel&&region.districtAt(...a);
+          const district=!isSurfaceStreet(road)&&region.districtAt(...a);
           add({a,b,road,along,length:p.len},!district||district!==region.districtAt(...b));
         }
         along+=p.len;
@@ -52,15 +51,44 @@ function indexRoads(){
 export function roadSegments(key:string){indexRoads();return roadCells.get(key);}
 /** The tunnel mouths in one map cell. */
 export function portalsIn(key:string){indexRoads();return portalCells.get(key);}
+/** Short service ramps often bend across a steep cut. Sample them more
+ * closely on both the visible road and the collider. */
+export function stripSteps(s:Segment){
+  return Math.ceil(s.length/(s.road.kind==="service"?1.5:6));
+}
+/** Half-width at a lining joint. A merged tube can taper across a panel. */
+export function boreHalf(s:Segment,f:number){
+  return s.road.width/2+BORE_SHOULDER+region.grade.wide(s.road,s.along+s.length*f);
+}
 /** A panel retains the level it starts on at the joint between a bore and open ground. */
 export function stripHeight(s:Segment,f:number,x:number,z:number,kind:Piece["kind"]){
+  if(s.road.bridge&&region.grade.has(s.road)){
+    // Keep the approach on the terrain through its overlap with a deck.
+    // At the abutment a level outer corner can protrude across a climbing
+    // side street. Let that cross-section follow the bank where they meet.
+    if(!kind)return region.terrainHeight(x,z);
+    if(kind===2&&(f===0||f===1)){
+      const along=s.along+s.length*f;
+      if(!region.grade.piece(s.road,along+(f===0?-.1:.1)).kind){
+        const bank=region.terrainHeight(x,z),deck=region.grade.height(s.road,along);
+        if(Math.abs(bank-deck)<1)return bank;
+      }
+    }
+  }
   if(kind)return region.grade.height(s.road,s.along+s.length*f);
+  if(s.road.tunnel&&s.road.kind==="service")return region.terrainHeight(x,z);
   return region.roadHeight(s,f,x,z);
+}
+/** A short lap at each kerb closes the outside of a turn. Taper it to the
+ * centre so a wheel crossing the join does not meet a flat overhang. */
+export function deckFraction(s:Segment,f:number,side:number){
+  const reach=DECK_LAP*Math.abs(side)/(s.road.width/2+1.35)/s.length;
+  return f===0?-reach:f===1?1+reach:f;
 }
 /** Cross-sections of the floor in front of a tunnel mouth, from the mouth outward: centre point, across direction
  * and half-width. The floor follows the approach road's ground, so it meets the street deck without a step. */
 export function apron({piece:p,start}:{piece:Piece;start:boolean}){
-  const px=p.ax+(start?0:p.ux*p.len),pz=p.az+(start?0:p.uz*p.len),ux=start?p.ux:-p.ux,uz=start?p.uz:-p.uz,half=p.half+(start?p.wideA:p.wideB)+.75;
+  const px=p.ax+(start?0:p.ux*p.len),pz=p.az+(start?0:p.uz*p.len),ux=start?p.ux:-p.ux,uz=start?p.uz:-p.uz,half=p.half+(start?p.wideA:p.wideB)+BORE_SHOULDER;
   return [0,-3,-6,-APRON].map(back=>{
     const x=px+ux*back,z=pz+uz*back;
     // The floor runs straight out from the bore, but takes its height from the road that leads into it, at the
@@ -95,21 +123,24 @@ export function structureStrips(key:string){
   }
   for(const s of driveCells.get(key)??[]){
     if(pedestrianRoads.has(s.road.kind) || !region.grade.has(s.road))continue;
-    const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L=s.length,nx=-dz/L,nz=dx/L,steps=Math.ceil(L/6);
+    const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],L=s.length,nx=-dz/L,nz=dx/L,steps=stripSteps(s);
     for(let i=0;i<steps;i++){
       const t=i/steps,u=(i+1)/steps,kind=region.grade.piece(s.road,s.along+L*(t+u)/2).kind,bored=kind===1;
       // A tunnel mapped on top of a longer one rides on that bore's floor.
-      if(kind===3 || isSurfaceStreet(s.road) && !bored)continue;
+      if(kind===3 || isSurfaceStreet(s.road) && !kind)continue;
       // A road on the ground is sampled at its centre line too, so a wide strip follows the ground across its width.
-      const w=s.road.width/2+(bored?.75+region.grade.wide(s.road,s.along+L*(t+u)/2):0);
+      const w=s.road.width/2;
       // Each strip reaches a little past its segment, so no wedge opens on the outside of a bend.
-      const f0=i?t:-.6/L,f1=i<steps-1?u:1+.6/L;
+      const lap=kind===2?0:bored?.8:.6;
+      const f0=i?t:-lap/L,f1=i<steps-1?u:1+lap/L;
       // The middle station sits a little off the centre line, so a ray cast straight down the centre line of the
       // road meets the inside of a triangle and not the edge two of them share.
-      for(const [w1,w2] of [[-w,.3],[.3,w]]){
+      const a=bored?boreHalf(s,f0):w,b=bored?boreHalf(s,f1):w;
+      for(const corners of [[[f0,-a],[f1,-b],[f1,.3],[f0,.3]],[[f0,.3],[f1,.3],[f1,b],[f0,a]]]){
         const first=positions.length/3;
-        for(const [f,side] of [[f0,w1],[f1,w1],[f1,w2],[f0,w2]]){
-          const x=s.a[0]+dx*f+nx*side,z=s.a[1]+dz*f+nz*side;
+        for(const [f,side] of corners){
+          const along=kind===2?deckFraction(s,f,side):f;
+          const x=s.a[0]+dx*along+nx*side,z=s.a[1]+dz*along+nz*side;
           positions.push(x,stripHeight(s,f,x,z,kind)+.1,z);
         }
         indices.push(first,first+2,first+1,first,first+3,first+2);

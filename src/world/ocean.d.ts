@@ -12,7 +12,7 @@ export function createOcean(renderer:WebGPURenderer,scene:Scene,region:Region,na
   swimmerHeight(x:number,z:number):number;
   /** Nearest shore from the camera: distance, unit direction toward it and whether the camera is over water. */
   readonly coast:{distance:number;x:number;z:number;afloat:boolean};
-  update(dt:number,camera:PerspectiveCamera):string;
+  update(dt:number,camera:PerspectiveCamera,boatMission?:boolean):string;
   /** Build the scene's pipelines for the passes that draw it. */
   compile():Promise<unknown>;
   /** Draw the frame. On WebGPU this runs the scene passes and post chain; otherwise a plain render. */

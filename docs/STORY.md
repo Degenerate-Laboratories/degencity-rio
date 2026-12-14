@@ -6,7 +6,7 @@ The screenplay is the program. `make story` compiles [the screenplay](../game-co
 
 The prologue plays in the house the [Santa Marta home brief](CAMPAIGN-HOME-HANDOFF.md) asked for: an opening shot over the favela, a first-person phone call, optional tidying, the dog Farofa. Os Corujas take Luana and the dog (owner's decision, 2026-12-01).
 
-**Voices.** The prologue's lines are recordings keyed by line id (`public/sound/story/`, `make story-voices`); the director holds each line for its recording. The owner picks every voice by ear from an options page (`tools/voice/story_audition.py`). Lines are English with a Rio accent and some Portuguese words.
+**Voices.** Recorded prologue lines are keyed by line id (`public/sound/story/`, `make story-voices`); the director holds each line for its recording. The owner picks every voice by ear from an options page (`tools/voice/story_audition.py`). Lines are English with a Rio accent and some Portuguese words.
 
 **Films.** `EVENT film:<id>` plays `public/film/cutscenes/<id>.mp4` and, when the clip ends, hands back to the live scene. Films are for action only: p02 (the door kicked in) and p04 (the drag-off). The prologue plays these inserts in the story player. At Posto 6 the campaign uses `ctx.clip` (`src/campaign/clip.ts`) between the `room-search` and `room-caught` cameras for Pinho’s search and the reveal of the taped packet. A clip starts from a frame rendered in the game with the real room and cast models and is animated with the video model, so it must match the live scene on both sides of it: costume, who stands where, the camera. Each film holds its row through the last frame. Space skips it. A missing or stalled movie gives the still or written action four seconds. The drag-off retains its original soundtrack. Tomé’s off-screen deadline starts after the struggle.
 
@@ -28,7 +28,7 @@ Over black, George narrates what Nando did with Léo’s key. He returns after t
 
 After the call, **F** at the balcony waits for Luana. The player can also hold **Tab** and choose **Wait for Luana** immediately. **Tidy up** points to the nearest remaining item and **F** picks it up. **Pet Farofa** frames both of them at floor level. Léo looks down, scratches Farofa behind the ears and meets his raised paw. The dog follows the kneeling actor even when the player opens the wheel from across the apartment. Good Boy appears with their greeting.
 
-Play opens the prologue for a new player. Returning in the same browser resumes the phone call, the apartment objective or the current scene. Each item Léo picks up stays tidied. Press F at the TV or choose **Play video game** from Tab to cut straight to Luana. The apartment prepares her full speaking rig before either action becomes available. If clutter remains, she catches him with the controller and calls him on it. Press F beside Farofa or choose **Pet Farofa** from Tab to earn **Good Boy**. The achievement banner and map show its status. Players can also earn it by throwing his ball in the Fetch ending. OpenGame receives the unlock when its achievement service is available. After scene 0.08, Dani leaves Léo beside his motorcycle on Rua Oswaldo Seabra and the save continues into the city. E mounts or dismounts, F inspects and talks, Tab opens the action wheel, P opens the phone and M opens the route map. Development links support `?freeroam` and `?story=<scene>`, including the retired Act I screenplay.
+Play opens the prologue for a new player. The opening film begins at the five-second mark. Luana’s call connects after one ring. Press F at the balcony to wait for her without opening the phone or the action wheel. Returning in the same browser resumes the phone call, the apartment objective or the current scene. Each item Léo picks up stays tidied. Press F at the TV or choose **Play video game** from Tab. Two short notes start Rio Turbo. A and D steer the yellow car. F puts the controller down and returns to cleanup. After 3.4 seconds the game cuts straight to Luana and the race freezes on the TV behind Léo. Both TV paths play the controller joke (0.02.14 and 0.02.15, recorded in English with English and Brazilian Portuguese captions). She also calls out any remaining mess. Waiting on the balcony bypasses the joke. The checkpoint remembers the choice and the clutter. Press F beside Farofa or choose **Pet Farofa** from Tab to earn **Good Boy**. Pressing F or using Tab during the petting shot cannot queue another visit. The achievement banner and map show its status. Players can also earn it by throwing his ball in the Fetch ending. OpenGame receives the unlock when its achievement service is available. At dawn the title fades to show Dani in the open doorway. The objective card holds for two seconds. The ride loads both characters during this conversation. After scene 0.08, Léo and Nando ride to breakfast. Space advances one line at a time. F or Enter follows the highlighted lead, initially Posto 6. A saved ride from earlier versions can still resume at the motorcycle. E mounts or dismounts, F inspects and talks, Tab opens the action wheel, P opens the phone and M opens the route map. Development links support `?freeroam` and `?story=<scene>`, including the retired Act I screenplay.
 
 | Link | What it plays |
 | --- | --- |
@@ -39,7 +39,9 @@ Play opens the prologue for a new player. Returning in the same browser resumes 
 | `/?story=1.07` | From any scene |
 | `/?story=1.11&outcome=lose` | The losing takes after the race |
 
-Space or Enter ends a line early in a watched scene. N skips to the next scene. For free roam on a development server, use `?freeroam`.
+Tomé stays in view for his last line after the drag-off. Leaving a scene stops its dialogue, including a recording still loading. The starter car stays hidden through the opening ride and breakfast. Nando takes his seat once the ride ends.
+
+During campaign dialogue, F advances the current spoken line. A new interaction requires a fresh press. Space or Enter ends a line early in a watched scene. N skips to the next scene. For free roam on a development server, use `?freeroam`.
 
 ## Cast loading
 
@@ -83,7 +85,7 @@ The staging check in `scripts/check-story-places.mjs` builds every route, measur
 ## What is a stand-in
 
 - The cabin is empty and unlit, so a speaker's seat cuts to an outside camera. `CABIN` in `src/story/director.ts` switches to the inside mounts once the cast is seated.
-- Outside the prologue, lines are timed captions. The prologue is voiced and its on-screen speakers' faces move; Act 1's do not yet.
+- Outside the prologue, lines are timed captions. The prologue is voiced. Its on-screen speakers use facial animation curves where available. For the two TV lines the jaw follows a 40 ms window of the decoded speech, resetting at the end of the line or on skip.
 - The player's car is the physics race car, not the green hatchback, and rides use a separate hatchback.
 - The race is timed, not run.
 

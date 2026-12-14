@@ -1,3 +1,4 @@
+import {noCivilianWalks} from "./base-zones";
 import {siteDistance} from "./coruja-site";
 import * as T from "three/webgpu";
 import {CastPerson,civilianId} from "../client/cast-person";
@@ -100,7 +101,7 @@ export function createPublicWalkers() {
       // counts, exactly as before.
       const near=Array.from(candidates,person=>{
         const p=position(person,time);
-        if(siteDistance(p.x,p.z)<.7)return {person,key:Infinity,ok:false};
+        if(noCivilianWalks(p.x,p.z)||siteDistance(p.x,p.z)<.7)return {person,key:Infinity,ok:false};
         const dx=p.x-x,dz=p.z-z,dist=Math.hypot(dx,dz),reach=reachOf(dx,dz,dist);
         const forwardNear=bias>0&&(!!lookX||!!lookZ)&&dist>1e-3&&(dx*lookX+dz*lookZ)/dist>walkCone&&dist<reach*walkHideFrac;
         return {person,key:dist,ok:dist<reach&&(live.has(person)||!forwardNear)};
@@ -118,7 +119,7 @@ export function createPublicWalkers() {
     for(const [p,actor] of live){
       if(actor.health<=0||actor.adopted)continue;
       const at=position(p,time);
-      actor.root.visible=siteDistance(at.x,at.z)>=.7;if(!actor.root.visible)continue;
+      actor.root.visible=!noCivilianWalks(at.x,at.z)&&siteDistance(at.x,at.z)>=.7;if(!actor.root.visible)continue;
       const ground=p.beach?region.terrainHeight(at.x,at.z)+.202:
         inBabilonia(at.x,at.z)?region.groundHeight(at.x,at.z):region.streetHeight(at.x,at.z)??region.terrainHeight(at.x,at.z)+.14;
       actor.root.position.set(at.x,ground,at.z);

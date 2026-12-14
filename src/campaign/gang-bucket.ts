@@ -14,7 +14,7 @@
 import * as T from "three/webgpu";
 import {CastPerson} from "../client/cast-person";
 import {createWeaponArt} from "../gyms/combat/weapon-art";
-import {bowedFor,bucketHandoff,bucketMarks as M,bucketOnTable,clippersProp,fabinhoFalls,haircut,hands,holdInHand,seatOnChair,toward,type Hands} from "../story/stage/bucket";
+import {bowedFor,bucketHandoff,bucketMarks as M,bucketOnTable,fabinhoFalls,haircut,hands,seatOnChair,toward,type Hands} from "../story/stage/bucket";
 import {casaRoofY} from "./gang-compound";
 import {dressFabinho,dressWound,noWings,wounds} from "./gang-wounds";
 import {backRoute,casaFrame,casaGate,frameMark,gangActive} from "./gang-places";
@@ -75,12 +75,11 @@ export function createGangBucket(play:(c:CampaignContext,from:string,through:str
     seatOnChair(cast.thais);
     seatOnChair(cast.tiziu);
     for(const p of [cast.bruna,cast.biel,cast.fabinho])p.gesture="idle";
-    noWings(cast.bruna);haircut(cast.bruna,cast.neblina,cutting);
+    noWings(cast.bruna);const clippers=haircut(cast.bruna,cast.neblina,cutting);
     dressWound(cast.neblina,"sling",()=>wounds.sling);
     dressFabinho(cast.fabinho);
     // Léo's rounds wound him but never throw him: he goes down when the window says so (fabinhoDown).
     cast.fabinho.health=1000;
-    const clippers=clippersProp();holdInHand(cast.bruna,clippers);
     const pistol=()=>{const g=createWeaponArt("sidearm");g.visible=false;c.scene.add(g);return g;};
     const gun=pistol(),tiziuGun=pistol(),bielGun=pistol();
     const handsOf:Record<Who,Hands>={fabinho:{},tiziu:{},biel:{},neblina:{}};

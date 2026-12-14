@@ -2,13 +2,16 @@ import * as T from "three/webgpu";
 import type {VRM,VRMHumanBoneName} from "@pixiv/three-vrm";
 
 type Point=[number,number,number];
-type Seat={hip:Point;lean:number;wrist:Point;ankle:Point;leftWrist?:Point};
+type Seat={hip:Point;lean:number;bank?:number;wrist:Point;ankle:Point;leftWrist?:Point};
 
+const pillion:Seat={hip:[0,.945,-.641],lean:.18,wrist:[.168,1.08,-.248],ankle:[.238,.485,-.23]};
 const seats={
   // Metres in the rendered motorcycle's ground frame (+Z forward). The saddle is at .85,
   // the commuter grips at ±.285, 1.11, .38 and the two pairs of pegs at y=.41.
   motorcycle:{hip:[0,.942,-.215],lean:.56,wrist:[.285,1.138,.295],ankle:[.209,.483,.154]},
-  pillion:{hip:[0,.945,-.641],lean:.18,wrist:[.168,1.08,-.248],ankle:[.238,.485,-.23]},
+  pillion,
+  // Watch the road past the driver's shoulder. Keep hips, wrists and feet on their contacts.
+  pillionLean:{...pillion,lean:.29,bank:.36},
   braba:{hip:[0,.63,-.25],lean:.78,wrist:[.25,.76,.52],ankle:[.205,.28,-.07]},
   hospital:{hip:[0,.671,0],lean:.102,wrist:[.085,1.027,.26],leftWrist:[.142,.75,.33],ankle:[.151,0,.34]},
   chair:{hip:[0,.535,0],lean:.12,wrist:[.19,.662,.30],ankle:[.15,0,.46]},
@@ -136,10 +139,11 @@ export function seatedClip(vrm:VRM,name:SeatedClip){
   const seat:Seat=seats[name];
   hips.position.copy(hips.parent!.worldToLocal(root.localToWorld(v(...seat.hip))));
   hips.updateWorldMatrix(false,true);
-  rotate(spine,rot(spine).premultiply(new T.Quaternion().setFromAxisAngle(xAxis,seat.lean)));
+  const bank=seat.bank??0;
+  rotate(spine,rot(spine).premultiply(new T.Quaternion().setFromEuler(new T.Euler(seat.lean,0,bank,"ZXY"))));
   // Counter some of the riding lean at the neck so sight stays on the road.
   const neck=node("neck");
-  if(neck)rotate(neck,rot(neck).premultiply(new T.Quaternion().setFromAxisAngle(xAxis,-seat.lean*.45)));
+  if(neck)rotate(neck,rot(neck).premultiply(new T.Quaternion().setFromEuler(new T.Euler(-seat.lean*.45,0,-bank*.73,"ZXY"))));
 
   limbs.forEach(({leg,arm,foot,shoe,ankleHeight,hand,handFrame},i)=>{
     const s=i===0?1:-1,[ax,ay,az]=seat.ankle,[wx,wy,wz]=i===0&&seat.leftWrist?seat.leftWrist:seat.wrist;

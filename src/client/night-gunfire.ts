@@ -2,6 +2,7 @@
 // automatic burst. It plays the sidearm's world report through its own audio engine — muffled (a low treble
 // ceiling), quiet and heavy on reverb, with a fainter echo bouncing back off the buildings a moment later, so it
 // reads as blocks away. Procedural, night-only, and silent during missions, cutscenes and on the map.
+import { bindMix } from "./audio-mix";
 import { GymAudio } from "../gyms/combat/audio";
 
 export function createNightGunfire() {
@@ -22,7 +23,7 @@ export function createNightGunfire() {
 
   function start() {
     if (audio) return;
-    audio = new GymAudio();
+    audio = new GymAudio(node => bindMix(node, "ambience"));
     audio.volume = 0.32;   // lower than the player's own 0.8: these reports are streets away
     audio.dull = 0.7;      // roll the treble off (~6 kHz ceiling) so the crack reads as muffled distance
     audio.resume();

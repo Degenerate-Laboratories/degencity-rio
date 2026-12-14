@@ -208,7 +208,7 @@ export function sing(person: CastPerson, sample: () => { channels: string[]; val
  * plays a talking clip. A line's mood stays on its speaker's face until another line changes it. A voice on a phone or
  * off screen moves nobody.
  */
-export function speak(line: LineRow, staged: LineStage | undefined, clock: () => number | undefined, live?: CastPerson) {
+export function speak(line: LineRow, staged: LineStage | undefined, clock: () => number | undefined, live?: CastPerson, jaw?: (seconds: number | undefined) => number) {
   prepareFaces();
   const id = castId(line.speaker);
   const person = line.channel ? undefined : live ?? onStage(id);
@@ -220,9 +220,24 @@ export function speak(line: LineRow, staged: LineStage | undefined, clock: () =>
   addressee = staged?.toward ? [...people].find(p => p.kind === "story" && p.root.visible && p.id === castId(staged.toward!)) : previous;
 
   let own = 0, on: Actor | undefined, bound: ReturnType<typeof bindFace> | undefined, samples: Float32Array | undefined;
+  let fallback: Actor | undefined;
+  const resetJaw=()=>{
+    fallback?.vrm?.expressionManager?.setValue("aa",0);
+    fallback=undefined;
+  };
   mouth = (actor, dt) => {
     const face = actor.vrm?.expressionManager, at = curves?.lines[line.id];
-    if (!face || !curves || !at || at[0] + at[1] * curves.channels.length > curves.bytes.length) return;
+    if (!face)return;
+    if (!curves || !at || at[0] + at[1] * curves.channels.length > curves.bytes.length) {
+      if(jaw){
+        if(fallback!==actor)resetJaw();
+        fallback=actor;
+        face.setValue("aa",jaw(clock()));
+      }
+      own+=dt;
+      return;
+    }
+    if(fallback)resetJaw();
     if (on !== actor) {
       on = actor;
       samples = new Float32Array(curves.channels.length);
@@ -238,6 +253,7 @@ export function speak(line: LineRow, staged: LineStage | undefined, clock: () =>
   if (gesture) person.gesture = gesture;
   const said = mouth;
   return () => {
+    resetJaw();
     bound?.reset();
     if (mouth === said) mouth = undefined;
     // Only the gesture this line set is taken back: one a beat gave meanwhile stays.

@@ -2,6 +2,7 @@
 import type { Scene } from "three/webgpu";
 import type { WeaponId } from "../gyms/combat/weapons";
 import type {WorldStage,EndingCutId as Ending} from "./ending-film";
+import type {MixConvoy} from "../client/traffic-sound";
 import type {Shout} from "../content/city-dialogue";
 export type {EndingCutId as Ending} from "./ending-film";
 export type Place = { x: number; z: number; name: string; arrivalHeading?: number };
@@ -41,19 +42,19 @@ export type PhoneSave = {order:number;threads:Record<string,PhoneText[]>;sources
 export interface CampaignContext {
   state: CampaignState;
   readonly filmHour?:number;
-  player: { x:number; z:number; mode:"foot"|"drive"; heading:number; speedKmh:number };
+  player: { x:number; z:number; mode:"foot"|"drive"; heading:number; speedKmh:number; canExit?:boolean };
   scene: Scene;
   readonly swim?:{swimming:boolean;underwater:boolean;breath:number};
-  swell?():number;
+  swell?(x?:number,z?:number):number;
   helm?(boat?:{pose:import("../world/boat-motion").BoatPose;drive(input:import("../world/boat-motion").BoatInput,dt:number):void}):void;
-  marinePursuit?(active:boolean,screened?:boolean):void;
+  marinePursuit?(active:boolean,screened?:boolean,stray?:()=>Point3|undefined):void;
   boatObstacles?():readonly import("../world/boat-motion").BoatFootprint[];
   ridingBike?():boolean;
   surfMeters?(spotted?:number,hull?:number):void;
   ground(x:number,z:number):number;
   raidInView?(feet:Point3):boolean;
   raidTargetHeight?():number;
-  staticBox?(centre:{x:number;y:number;z:number},size:{x:number;y:number;z:number}): (()=>void)|undefined;
+  staticBox?(centre:{x:number;y:number;z:number},size:{x:number;y:number;z:number},yaw?:number): (()=>void)|undefined;
   cash():number;
   earn(amount:number):void;
   spend(amount:number):boolean;
@@ -90,7 +91,8 @@ export interface CampaignContext {
   health?():number;
   /** A blow lands on Léo: the view jolts and he grunts (the street brawler's hit, city-gun.ts struck). */
   struck?():void;
-  shout?(at:Point3,kind:Shout):void;
+  shout?(at:Point3,kind:Shout,reach?:number):void;
+  convoyAudio?:MixConvoy;
   /** A round or a blast into a figure: 200 damage unless `amount` is given. */
   blastPerson?(person:import("../client/cast-person").CastPerson,at:Point3,dir:Point3,amount?:number):void;
   /** Wipes the blood and debris rounds have left (a retry in place). */
@@ -101,6 +103,8 @@ export interface CampaignContext {
   raidTargets?:{eye:Point3;van:Point3;hit():void;officerHit?():Point3|undefined};
   /** One round from the door gun: where it landed and how many bystanders it hit. */
   mountedRound?(eye:Point3,direction:Point3,muzzle:Point3):(Point3&{bystanders:number})|undefined;
+  raidOpening?(x:number,y:number,z:number):boolean;
+  raidScenery?(origin:Point3,direction:Point3,limit:number):number|undefined;
   /** An explosion's sound and the street's reaction to it. `physical` also throws nearby street furniture and walkers. */
   blastFx?(at:Point3,physical:boolean):void;
   checkpointLoaded?(reason:string):void;
@@ -115,6 +119,7 @@ export interface CampaignContext {
   /** Plays screenplay scenes `from` through `through` mid-campaign (the story bridge, main.ts), then calls done. */
   story?(from:string,through:string,done:()=>void,flags?:Record<string,string>):void;
   /** Says one screenplay line by id: its recorded clip and its subtitle. Returns its seconds, 0 when unknown. */
+  voiceReady?(id:string):boolean;
   sayLine?(id:string,person?:import("../client/cast-person").CastPerson,channel?:"RADIO"|"MARIMBONDOS"):number;
   queueStoryLine?(id:string,person:()=>import("../client/cast-person").CastPerson|undefined):void;
   /** The car Léo is in, or undefined on foot. */
@@ -130,8 +135,12 @@ export interface MissionAction {
   at: Place;
   label: string;
   radius?: number;
+  /** In range but another physical action must happen before F is available. */
+  prerequisite?:string;
   holdSeconds?:number;
   worldMarker?:boolean;
+  /** An authored walk where the road network would lead through a wall. */
+  footpath?:[number,number][];
   use(ctx:CampaignContext):void;
 }
 export interface MissionRoute {

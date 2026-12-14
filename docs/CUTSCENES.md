@@ -2,6 +2,10 @@
 
 Use this guide when staging a [story scene](STORY.md#add-a-scene) or recutting a campaign ending. The [endings bible](ENDINGS.md) gives the story beats and last images. The [Méliès technique index](#méliès-technique-index) gives 424 camera, lighting, editing and look ideas with a Rio application for each.
 
+## Credits playback
+
+After each film, use the [same closing roll](ENDINGS.md#after-every-ending). The live set and the other travel clips loop while visible. The singer’s Instagram credit follows her clip. The clip follows the Music and Master levels. Run `node scripts/check-tribute.mjs http://127.0.0.1:4199/` against Vite for the scrolling and reduced-motion versions, media playback, pause, fallback and replay.
+
 ## Stage the beat before picking the shot
 
 1. Write what the player needs to see, hear or infer by the end of the beat. Separate the speaker, the person receiving the news and the detail that changes its meaning. Give the actor time to finish the look or gesture before cutting.

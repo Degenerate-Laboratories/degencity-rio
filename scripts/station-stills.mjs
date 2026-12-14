@@ -1,5 +1,6 @@
 // node scripts/station-stills.mjs <dev server url> <out prefix> [setup ...]
 // A still of each DOPA station camera setup (src/campaign/police-world.ts marks), for framing and for the clip's first frame.
+import {applyInPlace} from "./qa-in-place.mjs";
 import {chromium} from "@playwright/test";
 const [base,out,...only]=process.argv.slice(2);
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
@@ -11,8 +12,7 @@ try{
   await page.keyboard.press("Slash");await page.keyboard.press("x");
   const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
   await field.fill("cop1");
-  await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
-  await play();
+  await applyInPlace(page,()=>field.press("Enter"));
   await page.waitForFunction(()=>window.__campaign&&window.__stationShot);
   const names=only.length?only:await page.evaluate(()=>Object.keys(window.__stationMarks));
   for(const name of names){

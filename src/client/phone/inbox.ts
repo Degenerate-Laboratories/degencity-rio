@@ -1,4 +1,5 @@
 import type {CampaignState,PhoneSave,PhoneText,Place} from "../../campaign/types";
+import {dopaPoint} from "../../world/dopa-site";
 
 const threadLimit=40;
 const own=(record:object,key:string)=>Object.hasOwn(record,key);
@@ -18,6 +19,12 @@ export function phoneTime(hour:number){
 export function collectStory(s:CampaignState,contactForNote:(title:string)=>string|undefined){
   const save=phoneSave(s);
   let changed=false;
+  if(!s.flags.poolPhotoTaken&&(save.sources["Nando · Luana in August"]||save.sources["mission:baile"]||save.sources["Missed call · Nando · Luana in August"])){
+    const old=new Set(["mission:baile","Nando · Luana in August","Missed call · Nando · Luana in August"]);
+    if(save.threads.Nando)save.threads.Nando=save.threads.Nando.filter(m=>!m.source||!old.has(m.source));
+    for(const key of old)delete save.sources[key];
+    changed=true;
+  }
   function collect(who:string,source:string,title:string,text:string,kind:PhoneText["kind"]){
     if(own(save.sources,source)&&save.sources[source]===text)return;
     save.sources[source]=text;changed=true;
@@ -53,6 +60,9 @@ export function readPhone(raw:unknown):PhoneSave|undefined{
   }
   for(const [id,value] of entries(data.sources).slice(0,500))if(typeof value==="string")phone.sources[id]=value;
   const at=data.waypoint;
-  if(at&&Number.isFinite(at.x)&&Number.isFinite(at.z)&&typeof at.name==="string")phone.waypoint={x:at.x,z:at.z,name:at.name.slice(0,120)};
+  if(at&&Number.isFinite(at.x)&&Number.isFinite(at.z)&&typeof at.name==="string"){
+    const {x,z}=at.x===-739&&at.z===6418.4?dopaPoint(0,6.4):at;
+    phone.waypoint={x,z,name:at.name.slice(0,120)};
+  }
   return phone;
 }

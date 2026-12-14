@@ -3,15 +3,24 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import {createServer} from "vite";
+import * as T from "three/webgpu";
 
 const read=async file=>JSON.parse(await readFile("src/world/data/"+file,"utf8"));
-const [districts,region,plans]=await Promise.all([read("districts.json"),read("regional.json"),read("frontage-plans.json")]);
+const [districts,region,clearance]=await Promise.all([read("districts.json"),read("regional.json"),read("district-clearance.json")]);
 const [lon,lat]=districts.lapa.origin,east=111320*Math.cos(lat*Math.PI/180);
 const lots=[];
 for(const [id,d] of Object.entries(districts)){
   const ox=(d.origin[0]-lon)*east,oz=(lat-d.origin[1])*110760;
   for(const [index,b] of d.buildings.entries()){
-    lots.push({cell:"@"+id,index,id:Number(b.id.split("/")[1]),tag:b.height,rings:b.rings.map(r=>r.map(([x,z])=>[ox+x,oz+z]))});
+    const trim=clearance[id+"/"+b.id];
+    if(trim){
+      assert.equal(trim.edges.length,trim.rings[0].length);
+      for(const [edge,old] of trim.edges.entries())if(old>=0){
+        for(const k of [0,1])assert.deepEqual(trim.rings[0][(edge+k)%trim.edges.length],b.rings[0][(old+k)%b.rings[0].length],"Stale facade span "+b.id);
+      }
+    }
+    lots.push({cell:"@"+id,index,id:Number(b.id.split("/")[1]),tag:b.height,edges:trim?.edges,
+      rings:(trim?.rings??b.rings).map(r=>r.map(([x,z])=>[ox+x,oz+z]))});
   }
 }
 for(const cell of region.buildingCells){
@@ -40,8 +49,8 @@ try{
   const {insideShape}=await server.ssrLoadModule("/src/world/geography.ts");
   const {buildingShell,frontagePlan,roofTerrace}=await server.ssrLoadModule("/src/world/building-frontages.ts");
   let bays=0,party=0;
-  for(const {cell,index,id,tag,rings} of lots){
-    const row=plans[cell]?.[index];
+  for(const {cell,index,id,tag,rings,edges} of lots){
+    const row=frontagePlan(cell,index,id,edges);
     assert.equal(row?.[0],id,"Stale frontage data for "+cell+" "+id);
     assert.ok(row[1]>0);
     if(tag>0)assert.ok(Math.abs(tag-row[1]/10)<=.051);
@@ -90,6 +99,36 @@ try{
   assert.equal(partyOnly.display.points.length,0);
   assert.ok(partyOnly.masonry.points.every(p=>p[2]===0),"Party wall has projecting hardware");
   assert.equal(partyOnly.masonry.points.length,6);
+  // G8 removes real geometry from batches shared by neighbouring façades.
+  // Two breaches can cross the same triangle in one playthrough.
+  const {frontageBatches,createFrontageDamage}=await server.ssrLoadModule("/src/world/frontage-damage.ts");
+  const surface=output(),lot=[[[0,0],[28,0],[28,6],[0,6]]];
+  buildingShell({...partyOnly,masonry:surface},lot,"lapa",5,9,[10,90,0,0,0],()=>0,true);
+  const wall=new T.BufferGeometry(),xyz=surface.points.flat();
+  wall.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+  wall.setAttribute("color",new T.Float32BufferAttribute(xyz.map(()=>.6),3));
+  wall.setAttribute("uv",new T.Float32BufferAttribute(surface.points.flatMap(([x,y])=>[x/5,y/3]),2));
+  const original=wall.attributes.position.array.slice();
+  const mesh=new T.Mesh(wall,new T.MeshBasicMaterial({side:T.DoubleSide}));
+  frontageBatches.set(lot,[mesh]);
+  const damage=createFrontageDamage();
+  const wallAt=(x,y)=>new T.Raycaster(new T.Vector3(x,y,-2),new T.Vector3(0,0,1)).intersectObject(mesh,true)[0];
+  assert.ok(wallAt(8,2)&&wallAt(18,2));
+  assert.ok(damage.open(lot,new T.Vector3(8,0,0),0,-1,2,5.12)>0);
+  assert.equal(wallAt(8,2),undefined);
+  assert.equal(wallAt(8,4.8),undefined);
+  assert.ok(wallAt(9.8,4.8)&&wallAt(8,6),"the upper corners and the floor above remain");
+  assert.ok(damage.open(lot,new T.Vector3(18,0,0),0,-1,2,3.54)>0);
+  assert.equal(wallAt(18,2),undefined);
+  assert.equal(wallAt(8,2),undefined,"second cut did not seal the first one");
+  assert.ok(wallAt(18,4.8),"the smaller cut leaves the upstairs window");
+  assert.ok(wallAt(13,2).uv.distanceTo(new T.Vector2(13/5,2/3))<1e-5,"continuous UVs on the shared wall");
+  assert.equal(mesh.children.length,1,"at most one patch draw per material batch");
+  damage.dispose();
+  assert.equal(mesh.children.length,0);
+  assert.deepEqual(wall.attributes.position.array,original,"retry restores original mapped geometry");
+  assert.ok(wallAt(8,2)&&wallAt(18,2));
+  wall.dispose();mesh.material.dispose();
   const courtyard=[[[0,0],[30,0],[30,22],[0,22]],[[7,4],[23,4],[23,18],[7,18]]];
   const terrace=roofTerrace(courtyard);
   if(terrace)for(const corner of terrace)assert.ok(insideShape(...corner,courtyard));

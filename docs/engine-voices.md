@@ -8,6 +8,29 @@ preset to its configuration, its firing character, and the `fireOrder` a Rio voi
 `fireOrder` = impulse phases (0..1) across one 720° four-stroke cycle. N phases ⇒ N firings/cycle,
 which auto-scales the firing rate. Even spacing = smooth/scream; uneven = lope/burble.
 
+## Acceleration levels · December 13
+
+The engine bus leaves room for dialogue, traffic and impact sounds. The throttle gain rises more gently and the bike uses less distortion and less emphasis around 950 Hz. Boost, turbo and backfire peaks are lower.
+
+The first pass used a three-second sweep to 9,178 rpm on every preset. The loudest measured peak fell from +0.59 to −9.12 dBFS. The bike fell from −1.04 to −12.02 dBFS. These figures cover the isolated driving synth.
+
+### Full throttle · second pass
+
+No one has listened to these new takes yet. The measurements below use the driving synth in Chrome before the shared city limiter.
+
+The bike's square wave put a strong third harmonic near its 950 Hz exhaust boost at redline. A lower resonance and a rounded half-order now carry the pitch. Trovão also gets a stronger low harmonic. The other bright petrol voices use lower filter ceilings. On turbo engines the spool uses filtered air noise in place of the sine that climbed to 6.2 kHz.
+
+Run `node scripts/check-engine-levels.mjs http://127.0.0.1:4199/ /private/tmp/rio-engines` against the development server. Omit the output folder for meters only. Each 48 kHz take uses a representative vehicle's redline, 0.4 seconds of idle, a two-second climb and 1.6 seconds of sustained throttle. The test compares a settled 8,192-sample window with the total energy in that window. The sample peak and RMS checks cover the entire climb and hold.
+
+| Preset | Share at 800–2,000 Hz before | Share after | Peak after |
+| --- | ---: | ---: | ---: |
+| Bike at 9,000 rpm | 51.5% | 9.9% | −12.40 dBFS |
+| Trovão at 8,600 rpm | 54.7% | 16.8% | −12.79 dBFS |
+
+All ten presets passed the level and spectral checks. The loudest peak was −8.59 dBFS on the diesel. The strongest single frequency bin between 2 and 8 kHz stayed at least 33 dB below total energy across the ten tests.
+
+On the Atlântica start line the commuter bike also reported full rear wheel spin under straight acceleration through first gear. That was feeding the same bright tyre scrub as a slide. Straight acceleration now uses a lower, quieter scrub. A 6.57-second Chrome capture from the shared city limiter with W held reached fourth gear and peaked at −8.9 dBFS on the recorded channel.
+
 ## engine-sim presets (28 `.mr` files)
 
 | engine-sim preset | Configuration | Firing character | `fireOrder` | Rio voice |
@@ -84,7 +107,7 @@ move the sliders, then "Copy voice JSON" to paste the tuned numbers back into a 
 | harmonics `0.5×`/`1×` weight | raise the sub-harmonic — chestier, heavier | thin it out; lean on `2×`/`3×` saws |
 | `formant` Hz | 150–400 — an exhaust boom in the body | 1.2–2 kHz — a harsh intake bite |
 | `cut` redline Hz | lower the ceiling — darker, muffled top end | higher — lets the upper partials through |
-| `turbo` | lower/zero — drop the whine | higher — adds the small, shrill whistle |
+| `turbo` | lower/zero — less air noise | higher — more audible spool |
 
 Also: `fireOrder` uneven spacing = lope/burble (character, not pitch); `drive` = waveshaper grit.
 

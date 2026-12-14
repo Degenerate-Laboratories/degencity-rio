@@ -6,9 +6,11 @@ import {bedroomEntry,bedroomStair,landing,RaidStage} from "./raid-checkpoint";
 import {logDecision} from "./save";
 import type { CampaignContext, MissionAction, MissionRoute, Place } from "./types";
 import { compoundObjective, photoAction, yardSecured } from "./compound";
-import { cell, interview, firstPost, marchLength, marchStart, policeStation, rally, secondPost, stationDesk, stationExit, supportVan, Step } from "./police-places";
+import { cell, interview, firstPost, marchStart, marchPosition, rally, secondPost, stationDesk, stationExit, supportVan, Step } from "./police-places";
+import {dopaLocal} from "../world/dopa-site";
 import { createPoliceWorld } from "./police-world";
 import { raidMusterNote } from "./place-names";
+import {kerbParking} from "./motorcycle-parking";
 
 export const policeMusterMinutes = 24*60 + 17*60 - (6*60+12);
 export {Step} from "./police-places";
@@ -109,9 +111,27 @@ export function createPoliceRoute(): MissionRoute {
     (ctx.state.notes??={})["Raid muster"]=raidMusterNote;
     logDecision(ctx.state,"police:report","Convoy invitation");advance(ctx,Step.Muster);
   }
+  // Only the foot route points at the marchers. Keep this true when Léo
+  // returns to a vehicle partway through the assignment or reloads a save.
+  let parking:{stage:Step;block:number;at:Place}|undefined;
+  function parkForMarch(ctx:CampaignContext,stage:Step):MissionAction {
+    // Re-route only when the procession reaches the next stretch of street.
+    const block=stage===Step.Phone?Math.round((ctx.state.steps.policeMarchDistance??36)/20):0;
+    if(!parking||parking.stage!==stage||parking.block!==block){
+      const stop=stage===Step.Truck?marchStart:stage===Step.ListenOne?firstPost:
+        stage===Step.ListenTwo?secondPost:stage===Step.Phone?{...marchPosition(block*20),name:"Ícaro"}:stage===Step.Choice?supportVan:rally;
+      const bay=kerbParking(stop);
+      parking={stage,block,at:{name:"Atlântica · March parking",x:bay?.x??stop.x-18,z:bay?.z??stop.z-9}};
+    }
+    const prerequisite=ctx.player.speedKmh>3.9?"Stop at the curb · Join the march on foot":
+      ctx.player.canExit===false?"Pull into a clear spot to get out":"E · Join the march on foot";
+    return {at:parking.at,label:"Park on Atlântica · Join the march on foot",radius:32,prerequisite,use(){}};
+  }
   function objective(ctx:CampaignContext):MissionAction|undefined {
     if(ctx.state.opening!=="routes"||ctx.state.track!=="police"||ctx.state.flags.policeClosed||ctx.state.ending)return;
-    switch(step(ctx)) {
+    const stage=step(ctx);
+    if(stage>=Step.Truck&&stage<=Step.ReportBack&&ctx.player.mode==="drive")return parkForMarch(ctx,stage);
+    switch(stage) {
       case Step.Report: return action(stationDesk,ctx.state.flags.goldSold?"Show Ferraz the jeweller’s evidence":"Show Ferraz the gold at Posto 6",c=>{
         logDecision(c.state,"police","Brought evidence to Ferraz");if(!c.state.flags.goldSold)c.state.flags.goldGiven=true;
         cut(c,"desk-wide");
@@ -159,7 +179,7 @@ export function createPoliceRoute(): MissionRoute {
         c.say("Léo","Capitão. You watched me walk in with nothing but that box.");
         c.say("Ferraz","I watched you walk in. Pinho, put him in the cell. Let him think about what he carries.");
         c.clip?.("","Three hours later");
-        release(c,()=>c.travel(cell,0));
+        release(c,()=>c.travel(cell,cell.arrivalHeading));
         advance(c,Step.Cell);
       },1.0);
       case Step.Cell:return action(cell,"Read the evidence hook beside the bars",c=>{
@@ -190,10 +210,10 @@ export function createPoliceRoute(): MissionRoute {
         logDecision(c.state,"police:deal","Accepted the recorder");
         cut(c,"cell-leo");
         c.say("Léo","Give me the shirt. You can have it back when I’m done. I want my family.");
-        release(c,()=>{c.state.flags.policeDetained=false;c.travel(stationExit,0);});
+        release(c,()=>{c.state.flags.policeDetained=false;c.travel(stationExit,stationExit.arrivalHeading);});
         advance(c,Step.Truck);
       });
-      case Step.Truck:return action(marchStart,"Meet the Marcha Maré Cheia at Posto 4",c=>{
+      case Step.Truck:return action(marchStart,"Blend into the march at Posto 4 on foot",c=>{
         c.say("Teo","They make us renew a licence for the kiosk my mãe built with her own two hands. Today we all renew together. Bora!");
         c.say("Pinho","First stop, coconut cart. Keep the recorder running.");
         advance(c,Step.ListenOne);
@@ -210,6 +230,7 @@ export function createPoliceRoute(): MissionRoute {
       },6),holdSeconds:2};
       case Step.Phone:{
         const leader=world.organiser(ctx);
+        const ahead=(ctx.player.x-leader.x)*Math.sin(leader.yaw)+(ctx.player.z-leader.z)*Math.cos(leader.yaw);
         return {...action(leader,"Copy the folder from Ícaro’s phone",c=>{
           const lead=world.organiser(c);
           const dx=c.player.x-lead.x,dz=c.player.z-lead.z;
@@ -221,7 +242,7 @@ export function createPoliceRoute(): MissionRoute {
           c.say("Léo","I've got it. Half the entries say F. A boat at the marina. Ferraz wants his own accounts back.");
           c.say("Pinho","Blue van by the stage. Pick a side, Léo.");
           logDecision(c.state,"police:phone","Copied the folder");advance(c,Step.Choice,3);
-        },3.2),holdSeconds:1.5};
+        },3.2),prerequisite:ahead>.45?"Walk behind Ícaro to copy the folder":undefined,holdSeconds:1.5};
       }
       case Step.Choice:return action(supportVan,"Leave Ferraz’s parcel in the support van",c=>{
         logDecision(c.state,"police:choice","Planted the parcel");c.state.flags.policeFramed=true;
@@ -250,7 +271,7 @@ export function createPoliceRoute(): MissionRoute {
   }
   function alternatives(ctx:CampaignContext):MissionAction[]{
     const main=objective(ctx);
-    if(!main)return [];
+    if(!main||ctx.player.mode==="drive"&&step(ctx)>=Step.Truck&&step(ctx)<=Step.ReportBack)return [];
     switch(step(ctx)){
       case Step.Search:return [action(stationExit,"Walk out before the search",c=>{
         logDecision(c.state,"police:search","Walked out");c.wanted?.(3);c.say("Pinho","Walking out? We’ll find you before you find her.");
@@ -278,7 +299,8 @@ export function createPoliceRoute(): MissionRoute {
     ctx.wanted?.(3);ctx.say("Pinho","We still have your statement, Léo!");closeFile(ctx);
   }
   function fired(ctx:CampaignContext,from:{x:number;y:number;z:number}){
-    if(Math.abs(from.x-policeStation.x)<=5.6&&Math.abs(from.z-policeStation.z)<=5
+    const p=dopaLocal(from.x,from.z);
+    if(Math.abs(p.x)<=5.6&&Math.abs(p.z)<=5
       && Math.abs(from.y-ctx.ground(from.x,from.z))<4)stationViolence(ctx);
   }
   function update(ctx:CampaignContext,dt:number){

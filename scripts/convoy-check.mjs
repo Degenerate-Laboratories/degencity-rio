@@ -1,5 +1,6 @@
 // node scripts/convoy-check.mjs <dev URL> <still prefix> [--fast] [--fallback]
 // --fast accelerates only the drive. The yard and every relief wave take real mouse fire.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
 const [base="http://127.0.0.1:4505/",out="/tmp/rio-heli"]=process.argv.slice(2).filter(a=>!a.startsWith("--"));
@@ -27,7 +28,7 @@ try{
   const line=()=>page.locator("#subtitles").innerText();
   await page.goto(base);await play();
   console.log("Chrome",browser.version(),await page.locator("#view").getAttribute("data-renderer"));
-  await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);await play();
+  await applyInPlace(page,()=>code("playtest"));
   await code("cop2");
   await page.waitForFunction(()=>window.__campaign?.objective()?.label.includes("evidence hook"));
   await page.keyboard.press("f");await page.keyboard.press("f");

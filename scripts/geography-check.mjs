@@ -1,5 +1,6 @@
 // Run against make dev. Captures the live captions, HUD and convoy cameras at 1280 × 720.
 // node scripts/geography-check.mjs [url] [still directory]
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {resolve} from "node:path";
@@ -41,8 +42,7 @@ try{
 
   await page.goto(base);
   await play();
-  await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);
-  await play();
+  await applyInPlace(page,()=>code("playtest"));
   await page.waitForFunction(()=>window.__campaign?.ctx.state.opening==="bike");
   await expect(page.locator("#street")).toHaveText("Rua Oswaldo Seabra");
   await still("dawn");
@@ -132,12 +132,10 @@ try{
   await still("quest");
   await page.getByRole("button",{name:"Resume",exact:true}).click();
 
-  const reloaded=page.waitForEvent("domcontentloaded",{timeout:5000}).then(()=>true,()=>false);
-  await page.evaluate(async()=>{
+  await applyInPlace(page,()=>page.evaluate(async()=>{
     const {startAt}=await import("/src/client/qa-console.ts");
     startAt("visit:bondinho");
-  });
-  if(await reloaded)await play();
+  }));
   await expect(page.locator("#place")).toHaveText("Morro da Urca");
   await expect(page.locator("#job")).toContainText("Ride to Pão de Açúcar");
   await page.keyboard.press("f");

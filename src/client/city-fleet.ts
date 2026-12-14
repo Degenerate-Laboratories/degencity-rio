@@ -41,7 +41,7 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const scaled=heavy(base,mass/base.mass),heavyRig=d.mass>3000;
     // An ordinary street body (no tuned race spec of its own, not a heavy rig, not a bike) is a slow commuter — not the
     // hyper car that the cars[0] fallback would otherwise lend it. Each street class has its own slow tune.
-    const tune=worn?streetTune.sedan:!perf&&!heavyRig&&!isBike?streetTune[skin.type]??commuterDefault:undefined;
+    const tune=worn?streetTune.sedan:!perf&&!heavyRig&&!isBike&&!look?.engine?streetTune[skin.type]??commuterDefault:undefined;
     const topSpeed=heavyRig?27:tune?tune.topSpeed:base.topSpeed;
     // Heavy trucks and buses cap at 27 m/s (~97 km/h); match redline and final drive so they shift through all 6 gears.
     const redline=heavyRig?4200:tune?tune.redline:scaled.redline;
@@ -113,10 +113,11 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
       });
     }
     for(const v of venues.parkedCars)if(!taken.has(v)){
-      const d=dimensions.sedan;
+      const d=dimensions[v.type];
       offer(v,d.width,d.length,()=>{
         taken.add(v);v.node.visible=false;
-        take({x:v.x,y:v.y,z:v.z,yaw:v.yaw,paint:v.paint,type:"sedan",taxi:false,pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0},0);
+        take({x:v.x,y:v.y,z:v.z,yaw:v.yaw,paint:v.paint,type:v.type,taxi:false,pitch:0,roll:0,steer:0,wheelAngle:0,braking:false,signal:0,badge:0},
+          0,undefined,false,{paint:v.paint,engine:"stage1",brakes:"sport"});
       });
     }
     return result;

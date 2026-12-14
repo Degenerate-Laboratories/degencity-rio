@@ -38,7 +38,7 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
     person.root.rotation.y=-Math.PI/2;
     // These are the crew waiting at the wicket before the player opens it.
     raidFighter(person,"ally");person.raidFallback=true;holdCarbine(person);
-    return {person,entry,fireAt:i*.6,path:[] as Spot[],routeAt:0,inside:false,target:undefined as Guard|undefined,sightAt:i*.07};
+    return {person,entry,fireAt:i*.6,recoilUntil:0,path:[] as Spot[],routeAt:0,inside:false,target:undefined as Guard|undefined,sightAt:i*.07};
   });
   const decoys=allies.map(a=>a.person);
   let opening:ReturnType<typeof raidOpening>|undefined;
@@ -234,9 +234,10 @@ export function rivalAssault(ctx:CampaignContext,nav:CrewNav,posts:GuardPost[]){
       const target=ally.target;
       if(target&&live.has(target)&&target.p.health>0){
         const there=target.p.root.position;
-        p.root.rotation.y=Math.atan2(there.x-here.x,there.z-here.z);p.pose="aim";p.gesture="rifleAim";
+        p.root.rotation.y=Math.atan2(there.x-here.x,there.z-here.z);
+        p.pose=clock<ally.recoilUntil?"fire":"aim";p.gesture=clock<ally.recoilUntil?"rifleFire":"rifleAim";
         if(clock>=ally.fireAt&&nav.sees(muzzle,{x:there.x,y:there.y+1.25,z:there.z})){
-          ally.fireAt=clock+1.9;
+          ally.fireAt=clock+1.9;ally.recoilUntil=clock+.24;
           const impact={x:there.x,y:there.y+1,z:there.z};
           ctx.incoming?.(muzzle,impact);
           if(hitRaidBody(target.p,impact.x-muzzle.x,impact.z-muzzle.z,24)===undefined)target.p.health=Math.max(0,target.p.health-24);

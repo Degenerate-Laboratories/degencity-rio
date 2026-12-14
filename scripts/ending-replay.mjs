@@ -1,5 +1,6 @@
 // node scripts/ending-replay.mjs <base url> <still prefix>
 // Replays the police ending from the checklist (fresh campaign, nothing built), then from the results menu, then restarts at dawn.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
 const [base,out]=process.argv.slice(2);
@@ -15,8 +16,7 @@ try{
   const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
   // A fresh campaign at the first bend: no route chosen, the compound and station not built. The checklist's ending rows start here.
   await field.fill("ride3");
-  await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
-  await play();
+  await applyInPlace(page,()=>field.press("Enter"));
   await page.waitForFunction(()=>window.__campaign);await page.waitForTimeout(2500);
   await page.keyboard.press("Escape");
   await page.evaluate(()=>{document.querySelector("dialog[open]")?.close();window.__campaign.ctx.finish("police");});

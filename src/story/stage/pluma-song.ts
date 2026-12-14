@@ -30,7 +30,7 @@ async function get(file: string, signal: AbortSignal) {
 }
 
 export function plumaSong() {
-  const abort = new AbortController(), out = cityOutput(), audio = out.context as AudioContext;
+  const abort = new AbortController(), out = cityOutput("music"), audio = out.context as AudioContext;
   const filter = audio.createBiquadFilter(), gain = audio.createGain(), pan = audio.createStereoPanner();
   const vocalLow = audio.createBiquadFilter(), vocalHigh = audio.createBiquadFilter(), analyser = audio.createAnalyser();
   vocalLow.type = "lowpass";

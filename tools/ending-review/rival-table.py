@@ -35,7 +35,7 @@ N = "Narrator"
 # The leads and gaps follow the timed beats in src/campaign/rival-epilogue.ts (walks, the hand-over, Farofa, the mirror).
 CUTS = {
     "rival-spare": ("The Long Table", {"id": "ending-rival-spare", "src": "music/ending-rival-spare.ogg", "scene": "rival-black-hill", "at": 0}, [
-        ("rival-black-hill", "The hill, that night.", [(N, "He went up that hill for a dog.", "measured")], 1.2, 1.6, {"black": True, "card": "ALTO DA CORUJA · THAT NIGHT"}),
+        ("rival-black-hill", "The hill, that evening.", [(N, "He went up that hill for a dog.", "measured")], 1.2, 1.6, {"black": True, "card": "ALTO DA CORUJA · THAT EVENING"}),
         ("rival-spare-yard", "The Corujas lower their guns. Léo takes the big chair and Farofa jumps up beside him.", [
             ("Tomé", "Guns down. You heard the boss.", "calling out across a yard, flat, beaten"),
             ("Seu Aurélio", "Two hills, one table. Sit, rapaz.", "")], 2.2, 4.2, {}),

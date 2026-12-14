@@ -79,7 +79,7 @@ export function createBeachPeople(){
     s.towel?.removeFromParent();live.delete(key);
   }
   return {group,
-    update(dt:number,x:number,z:number,water:number,heightAt:(x:number,z:number)=>number=()=>water){
+    update(dt:number,x:number,z:number,water:number,heightAt:(x:number,z:number)=>number=()=>water,boat?:{x:number;z:number}){
       if((wait-=dt)<=0){
         wait=.5;
         const ci=Math.floor(x/cell),cj=Math.floor(z/cell),n=Math.ceil(reach/cell);
@@ -97,6 +97,12 @@ export function createBeachPeople(){
       for(const s of live.values())if(s.person.health>0 && !s.person.adopted){
         const wet=s.kind==="swim"||s.kind==="tread";
         place(s,wet?heightAt(s.x,s.z):water,dt);
+        if(wet&&boat&&(s.x-boat.x)**2+(s.z-boat.z)**2<=7**2){
+          // Keep the whole person clear of the 9.5 m hull and the outboards. Leave
+          // their cell empty until it streams out, even when Léo leaves the helm.
+          const key=Math.floor(s.originX/cell)+","+Math.floor(s.originZ/cell);
+          drop(key);empty.add(key);
+        }
       }
     },
     stats(){return [...live.values()].map(s=>({kind:s.kind,id:s.person.id,x:s.x,z:s.z,adopted:s.person.adopted,actor:!!s.person.actor}));},

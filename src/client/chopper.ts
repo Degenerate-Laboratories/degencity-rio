@@ -49,8 +49,10 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
     }
     return true;
   }
-  function spawn(at: V3) {
-    const a = Math.random() * Math.PI * 2;
+  function spawn(at: V3, coastal:boolean) {
+    // Sweep into view from the Forte on the southbound run. On the streets
+    // the approach still varies from one pursuit to the next.
+    const a = coastal ? 1.3 : Math.random() * Math.PI * 2;
     Object.assign(pos, { x: at.x + Math.cos(a) * 260, y: world.ground(at.x, at.z) + altitude + 40, z: at.z + Math.sin(a) * 260 });
     Object.assign(vel, { x: 0, y: 0, z: 0 });
     Object.assign(lastSeen,at);
@@ -64,9 +66,9 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
     /** True when its crew could see the player during the last update. */
     get spotted() { return seen; },
     /** `at` is the player's chest; `night` 0–1 lights the searchlight. */
-    update(dt: number, at: V3, stars: number, speed: number, inCar: boolean, night: number, marine?:{screened:boolean}) {
+    update(dt: number, at: V3, stars: number, speed: number, inCar: boolean, night: number, marine?:{screened:boolean;stray?:()=>V3|undefined}) {
       seen = false;
-      if (phase === "gone") { if (stars >= 3 && (wait -= dt) <= 0) spawn(at); else return; }
+      if (phase === "gone") { if (stars >= 3 && (wait -= dt) <= 0) spawn(at,!!marine); else return; }
       if (phase === "hunting" && stars < 3) phase = "leaving";
       const ground = world.ground(pos.x, pos.z, pos.y);
       if (phase === "falling") {
@@ -87,7 +89,7 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
           const height=marine?Math.max(0,target.y):world.ground(target.x,target.z,target.y);
           goal = { x: target.x + Math.cos(angle) * orbit, y: height + altitude, z: target.z + Math.sin(angle) * orbit };
         }
-        const dx = goal.x - pos.x, dy = goal.y - pos.y, dz = goal.z - pos.z, d = Math.hypot(dx, dy, dz) || 1, top = Math.min(32, d * 0.8);
+        const dx = goal.x - pos.x, dy = goal.y - pos.y, dz = goal.z - pos.z, d = Math.hypot(dx, dy, dz) || 1, top = Math.min(marine?54:32, d * 0.8);
         const k = Math.min(1, dt * 0.9);
         vel.x += (dx / d * top - vel.x) * k; vel.y += (dy / d * top - vel.y) * k; vel.z += (dz / d * top - vel.z) * k;
         pos.x += vel.x * dt; pos.y = Math.max(pos.y + vel.y * dt, ground + 22); pos.z += vel.z * dt;
@@ -122,7 +124,7 @@ export function createChopper(scene: T.Scene, world: ChopperWorld) {
         rounds--; roundWait = 1 / 18;
         const muzzle = { x: pos.x + Math.cos(yaw) * 1.3, y: pos.y - 0.5, z: pos.z + Math.sin(yaw) * 1.3 };
         const hit = Math.random() < (inCar ? 0.1 : 0.14) * (speed > 12 ? 0.5 : 1) * Math.max(0.35, 1 - far / 160);
-        world.shot(muzzle, hit ? at : { x: at.x + (Math.random() - 0.5) * 6, y: world.ground(at.x, at.z, at.y), z: at.z + (Math.random() - 0.5) * 6 });
+        world.shot(muzzle, hit ? at : marine?.stray?.() ?? { x: at.x + (Math.random() - 0.5) * 6, y: world.ground(at.x, at.z, at.y), z: at.z + (Math.random() - 0.5) * 6 });
         if (hit) world.hurt(marine ? 1.4 : inCar ? 3 : 5);
       }
     },

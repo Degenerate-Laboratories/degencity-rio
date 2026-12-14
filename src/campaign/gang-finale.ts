@@ -23,9 +23,10 @@ export function createGangFinale(){
   }
   return {
     entry(at:MissionAction["at"]):MissionAction{
-      return {at,label:"Take Alto da Coruja with the Marimbondos",radius:18,use(c){
+      return {at,label:"Take Alto da Coruja · go around the wall to the side gate",radius:18,use(c){
         if(c.player.mode!=="foot"||Math.hypot(c.player.x-at.x,c.player.z-at.z)>18)return;
         prepareGangFinale(c.state);
+        c.notice("Front gate locked · follow the gold arrows around the wall");
         const here={x:c.player.x,z:c.player.z,yaw:c.player.heading,name:"Alto da Coruja · convoy arrival"};
         c.state.lastPlace=here;
         saveRivalRecovery(c.state,c.armory?.kit()??[],c.cash(),here,true);

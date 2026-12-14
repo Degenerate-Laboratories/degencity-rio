@@ -1,4 +1,5 @@
 // make check-coruja-transit PORT=4502 [OUT=artifacts/coruja-map/check]
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "@playwright/test";
@@ -24,7 +25,7 @@ try{
   }
   await page.routeWebSocket(/ws:\/\/127\.0\.0\.1.*[?]token=/,()=>{});
   await page.goto(base);await play();
-  await Promise.all([page.waitForEvent("domcontentloaded"),code("hill1")]);await play();
+  await applyInPlace(page,()=>code("hill1"));
   await page.waitForFunction(()=>window.__campaign?.objective());
   await code("godmode");
   for(const driving of process.env.ARRIVALS_ONLY?[]:[true,false]){
@@ -181,7 +182,8 @@ try{
   for(const [name,at] of [["hill1",[1048,5037.2]],["police:yard",[1103,4984]],["cop6",bell],["gang5",east],["pay4",bell],["pay5",bell],["end1",[1077,4982]]]){
     if(name==="police:yard"){
       await page.locator("#map-button").click();
-      await page.locator("#game-tab").click();await page.locator("#load-game").click();
+      await page.locator("#saves-tab").click();await page.locator("#load-game").click();
+      await page.locator("details.test-starts summary").click();
       await page.getByRole("button",{name:"Police · helipad landing"}).click();
     }else await code(name);
     if(name==="cop6"){

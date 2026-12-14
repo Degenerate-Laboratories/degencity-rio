@@ -24,7 +24,7 @@ const glide = (from: Mark, to: Mark, fov: number, dx = .15, dz = .08) => ({ ...s
 export const bucketMarks = {
   leo: [1.6, 0, 1.4] as Mark, neblina: [3.2, 0, 1.4] as Mark, thais: [2.4, 0, .5] as Mark, tiziu: [2.4, 0, 2.3] as Mark,
   // Bruna behind Neblina's chair with the clippers; Fabinho at the table's corner by Léo and Thaís, where the can reaches.
-  bruna: [3.72, 0, 1.25] as Mark, biel: [.3, 0, -2.2] as Mark, bielUp: [.6, 0, -.6] as Mark, fabinho: [1.4, 0, .25] as Mark,
+  bruna: [3.61, 0, 1.36] as Mark, biel: [.3, 0, -2.2] as Mark, bielUp: [.6, 0, -.6] as Mark, fabinho: [1.4, 0, .25] as Mark,
   // Behind and to the side of Neblina's chair, where Fabinho stops. He goes down there, falling toward the north.
   behind: [4.4, 0, 2.6] as Mark,
   // The table after: Tiziu up at the body's feet, Neblina up for the phone, Neblina at Léo's shoulder (the bullet).
@@ -40,7 +40,8 @@ const M = bucketMarks;
 // Look back along the pool edge so the canopy clears the group and the table.
 const wide = glide([.75, 2.35, 4.7], [2.15, 1, 1.18], 40, .25, .1);
 const onNeblina = glide([1.5, 1.42, .6], head(M.neblina, true), 30, .1, .12);
-const onBruna = glide([2.2, 1.42, .5], [3.6, 1.28, 1.25], 34, .1, .05);
+const onBruna = glide([2.57, 1.44, .34], [3.39, 1.29, 1.46], 34, .06, .05);
+const onBrunaUp = glide([3, 1.51, 1.21], [4.17, 1.41, 1.14], 31, .02, .08);
 const onThais = glide([3.4, 1.42, 2.25], head(M.thais, true), 32, .12, 0);
 // Tiziu and Fabinho have no face rig: Tiziu over Thaís's shoulder, wide enough that the mouth does not lead; Fabinho
 // over his own shoulder or side on.
@@ -81,9 +82,9 @@ export function holdInHand(p: CastPerson, prop: T.Object3D, at: [number, number,
   };
 }
 /** Hair clippers: a pale body and a dark cutting head, nothing that reads as a gun in her hand. */
-export function clippersProp() {
+function clippersProp() {
   const m = new T.Mesh(new T.CylinderGeometry(.021, .025, .15, 10), new T.MeshStandardMaterial({ color: 0xd8d4cc, roughness: .5 }));
-  const blade = new T.Mesh(new T.BoxGeometry(.052, .018, .014), new T.MeshStandardMaterial({ color: 0x9aa0a6, roughness: .3, metalness: .7 }));
+  const blade = new T.Mesh(new T.BoxGeometry(.052, .021, .026), new T.MeshStandardMaterial({ color: 0x41454a, roughness: .4, metalness: .4 }));
   blade.position.y = .083; m.add(blade);
   m.name = "clippers"; return m;
 }
@@ -102,18 +103,39 @@ function frame(actor: Actor) {
  */
 export function haircut(bruna: CastPerson, neblina: CastPerson, on: () => boolean = () => true) {
   const before = bruna.perform, lean = bower(), crown = new T.Vector3(), left = new T.Vector3();
+  const clippers = clippersProp(), blade = new T.Vector3(), grip = new T.Vector3(), wrist = new T.Quaternion();
   let t = 0;
   bruna.perform = (actor, dt) => {
     before?.(actor, dt);
     t += dt;
     const theirs = neblina.actor?.bone("head");
-    if (!on() || !theirs || !neblina.actor) return;
-    lean(actor, .3);
+    const hand = actor.bone("rightHand");
+    clippers.visible = on() && !!theirs && !!hand;
+    if (!clippers.visible || !theirs || !neblina.actor || !hand) return;
+    lean(actor, .37);
     theirs.getWorldPosition(crown);
     frame(neblina.actor); left.copy(side);
-    reach(actor, "right", v.copy(crown).addScaledVector(T.Object3D.DEFAULT_UP, .13 + .02 * Math.sin(t * 9)).addScaledVector(left, .07 * Math.sin(t * 2.3)));
-    reach(actor, "left", v.copy(crown).addScaledVector(T.Object3D.DEFAULT_UP, .04).addScaledVector(left, -.11));
+    // Keep the blade at the back of his head. The hand holds the handle
+    // below it, instead of trying to reach all the way through the crown.
+    blade.copy(crown).addScaledVector(ahead, -.01).addScaledVector(left, -.035 + .03 * Math.sin(t * 2.3));
+    blade.y += .09 + .032 * Math.sin(t * 6);
+    grip.copy(blade).addScaledVector(ahead, .135); grip.y -= .055;
+    reach(actor, "right", grip);
+    reach(actor, "left", v.copy(crown).addScaledVector(ahead, .025).addScaledVector(left, .09));
+    actor.fist(true);
+    if (clippers.parent !== hand) hand.add(clippers);
+    const along = blade.sub(hand.getWorldPosition(grip)).normalize().applyQuaternion(hand.getWorldQuaternion(wrist).invert());
+    // Roll the wrist so the curled knuckles follow the handle through the stroke.
+    const finger = actor.bone("rightMiddleProximal");
+    if (finger?.parent === hand) {
+      const palm = v.copy(finger.position).normalize();
+      hand.quaternion.multiply(wrist.setFromUnitVectors(palm, along));
+      along.copy(palm);
+    }
+    clippers.position.copy(along).multiplyScalar(.067);
+    clippers.quaternion.setFromUnitVectors(T.Object3D.DEFAULT_UP, along);
   };
+  return clippers;
 }
 /** Neblina's eyes on the table in front of him while the clippers go: his head is down for them. */
 export function bowedFor(neblina: CastPerson, on: () => boolean) {
@@ -196,13 +218,12 @@ function makeBucket(world: StoryWorld) {
   for (const p of [leo, thais, tiziu]) seatOnChair(p);
   for (const p of [bruna, biel, fabinho]) p.perform = performer(p);
   noWings(bruna);
-  haircut(bruna, neblina, () => cutting);
+  props.push(haircut(bruna, neblina, () => cutting));
   const neblinaHands: Hands = {};
   hands(neblina, neblinaHands);
   dressWound(leo, "shoulder", () => wounds.shoulder);
   dressWound(neblina, "sling", () => wounds.sling);
   dressFabinho(fabinho);
-  const clippers = clippersProp(); holdInHand(bruna, clippers); props.push(clippers);
   const pistol = createWeaponArt("sidearm"); pistol.visible = false; holdInHand(tiziu, pistol); props.push(pistol);
   // The bucket by Biel's feet, then on the table; the paredão cabinets under a tarp by the house stair.
   const bucket = new T.Mesh(new T.CylinderGeometry(.16, .13, .26, 16, 1, true), new T.MeshStandardMaterial({ color: 0x2a6fb4, roughness: .6, side: T.DoubleSide }));
@@ -266,6 +287,7 @@ function makeBucket(world: StoryWorld) {
         // Behind the insert Neblina gets up for the phone, whatever the outcome left him doing.
         neblinaHands.mode = wounds.sling ? "clutch" : undefined; neblina.pose = "idle";
         place(neblina, M.neblinaUp, -Math.PI / 2);
+        place(bruna, [4.17, 0, 1.03], -1.02);
         phone.visible = true; phone.position.set(f.x, f.y, f.z);
         phone.rotation.y = Math.atan2(phoneShot.x - f.x, phoneShot.z - f.z);
         ctx.cut({ ...phoneShot, over: 2.2 }); return;
@@ -307,7 +329,7 @@ const after: [number, ReturnType<typeof glide>, string?, LineStage["when"]?][] =
   [13, onSling, "Léo", is("miss")], [14, onThais, "Neblina", is("miss")], [15, onSling, "Léo", is("miss")],
 ];
 const close: [number, ReturnType<typeof glide>, string?][] = [
-  [1, phoneShot], [2, onTiziuUp, "Neblina"], [3, onThais, "Neblina"], [4, onBruna, "Neblina"], [5, onNeblinaUp, "Bruna"], [6, onTiziuUp, "Neblina"], [7, onNeblinaUp, "Léo"],
+  [1, phoneShot], [2, onTiziuUp, "Neblina"], [3, onThais, "Neblina"], [4, onBrunaUp, "Neblina"], [5, onNeblinaUp, "Bruna"], [6, onTiziuUp, "Neblina"], [7, onNeblinaUp, "Léo"],
 ];
 const lines: Record<string, LineStage> = {
   ...Object.fromEntries(setUp.map(([n, shot, to]) => [id("5.04", n), { shot, toward: to, beat: ctx => bucket?.beat(n, ctx) } satisfies LineStage])),

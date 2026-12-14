@@ -21,4 +21,10 @@ dist-preview/
 /src/gyms/driving/assets/ref/
 .opengame/
 /RIO-CHEATS.md
-.opengame/
+# Local edit sessions, unmixed audio and transient playtest helpers.
+/review/endings/
+/review/farofa/
+/review/ransom-call/
+/sound-library/
+/x-end.jpg
+/scripts/.tmp-*.mjs

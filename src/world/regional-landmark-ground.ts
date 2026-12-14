@@ -9,7 +9,7 @@ function distance(x:number,z:number,a:XY,b:XY){
 }
 // The measured bases of the lower piers share a 10.5 m datum. Grade pedestrian
 // paving to that level and blend smoothly into neighbouring public streets.
-export function plazaGround(x:number,z:number,absoluteHeight:number){
+export function plazaGround(x:number,z:number,absoluteHeight:number,blend=26){
   if(x< -188||x>151||z< -498||z> -57)return absoluteHeight;
   let nearest=distance(x,z,land.centerline[0],land.centerline[1])-4;
   for(const s of squares){
@@ -22,6 +22,6 @@ export function plazaGround(x:number,z:number,absoluteHeight:number){
     }
     if(inside)return 10.5;
   }
-  const t=Math.max(0,Math.min(1,nearest/26)),mix=t*t*(3-2*t);
+  const t=Math.max(0,Math.min(1,nearest/blend)),mix=t*t*(3-2*t);
   return 10.5*(1-mix)+absoluteHeight*mix;
 }

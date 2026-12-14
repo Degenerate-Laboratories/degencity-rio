@@ -1,6 +1,7 @@
 """Story voices: design each speaker's voice on ElevenLabs once, speak every screenplay line with it, bundle the clips.
 
     make story-voices
+    python3 tools/voice/story.py --line 0.02.14 --line 0.02.15
 
 The private cast sheet (artifacts/private-authoring/voices/story.json) holds the acts to voice and each speaker's voice
 description and seed and, once the voice is made, its id. Masters and the record of every request stay beside it in story-takes/. The game
@@ -11,6 +12,7 @@ The key is ELEVENLABS_API_KEY or ELEVEN_LABS_API_KEY, from the environment or th
 as a header and never printed.
 """
 
+import argparse
 import base64
 import datetime
 import hashlib
@@ -51,17 +53,26 @@ def post(path, body, raw=False):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--line", action="append", help="Record only this line with its existing voice and keep the other bundled takes.")
+    selected = set(parser.parse_args().line or [])
     sheet = json.loads(SHEET.read_text(encoding="utf-8"))
     TAKES.mkdir(exist_ok=True)
     PUBLIC.mkdir(parents=True, exist_ok=True)
-    lines = [row for act in sheet["acts"] for scene in json.loads((ROOT / f"src/story/acts/act-{act}.json").read_text(encoding="utf-8"))["scenes"]
-             for row in scene["rows"] if row.get("kind") == "line" and row["text"].strip()]
+    acts = {line.split(".")[0] for line in selected}
+    lines = [row for act in sheet["acts"] if not selected or str(act) in acts
+             for scene in json.loads((ROOT / f"src/story/acts/act-{act}.json").read_text(encoding="utf-8"))["scenes"]
+             for row in scene["rows"] if row.get("kind") == "line" and row["text"].strip() and (not selected or row["id"] in selected)]
     prefixes = tuple(os.environ.get("STORY_LINE_PREFIXES", "").split())
     if prefixes:
         lines = [row for row in lines if row["id"].startswith(prefixes)]
+    if selected:
+        missing = selected - {row["id"] for row in lines if sheet["cast"].get(row["speaker"], {}).get("voice_id")}
+        if missing:
+            sys.exit("No line or assigned voice for " + ", ".join(sorted(missing)))
     for who, voice in sheet["cast"].items():
         # A speaker whose voice is still being chosen (story_audition.py) stays silent.
-        if prefixes or voice.get("voice_id") or voice.get("pending"):
+        if selected or prefixes or voice.get("voice_id") or voice.get("pending"):
             continue
         # The voice is designed speaking its own lines.
         text = " ".join(row["text"] for row in lines if row["speaker"] == who)
@@ -76,15 +87,15 @@ def main():
         print("voice", who, voice["name"])
     record_path = TAKES / "record.json"
     record = json.loads(record_path.read_text(encoding="utf-8")) if record_path.exists() else {}
-    manifest_path = PUBLIC / "manifest.json"
-    manifest = json.loads(manifest_path.read_text()) if prefixes and manifest_path.exists() else {}
+    index = PUBLIC / "manifest.json"
+    manifest = json.loads(index.read_text(encoding="utf-8")) if (selected or prefixes) and index.exists() else {}
     spent = 0
     for row in lines:
         voice = sheet["cast"].get(row["speaker"])
         if not voice and row["speaker"] == "NANDO":
             # Nando was cast in the campaign before the screenplay gained his breakfast lines.
-            selected = json.loads((VOICES / "campaign-audition/selected.json").read_text())["Nando"]
-            voice = {"name": "Nando", "voice_id": selected["voice_id"]}
+            nando = json.loads((VOICES / "campaign-audition/selected.json").read_text())["Nando"]
+            voice = {"name": "Nando", "voice_id": nando["voice_id"]}
         if not voice or voice.get("pending") or not voice.get("voice_id"):
             print("no voice for", row["speaker"], row["id"])
             continue
@@ -112,11 +123,12 @@ def main():
             record_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         seconds = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)], check=True, capture_output=True, text=True).stdout)
         manifest[row["id"]] = [out.name, round(seconds, 2), row["speaker"], row["text"]]
-    for stale in (() if prefixes else PUBLIC.glob("*.ogg")):
-        if stale.stem not in manifest:
-            stale.unlink()
-    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"{len(manifest)} total lines bundled, {spent} characters spoken this run, {sum(v[1] for v in manifest.values()):.0f} s")
+    if not (selected or prefixes):
+        for stale in PUBLIC.glob("*.ogg"):
+            if stale.stem not in manifest:
+                stale.unlink()
+    index.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(manifest)} lines bundled, {spent} characters spoken this run, {sum(v[1] for v in manifest.values()):.0f} s")
 
 
 if __name__ == "__main__":

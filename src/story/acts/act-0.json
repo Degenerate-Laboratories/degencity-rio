@@ -18,7 +18,7 @@
           "kind": "event",
           "family": "phone",
           "arg": "ring",
-          "note": "Léo is at the balcony rail, looking at the city. His phone buzzes in his pocket. Through his own eyes: his hand brings it up, LUANA on the screen. F answers, and the phone goes to his ear."
+          "note": "Léo lifts his phone at the balcony rail. LUANA on the screen. He answers after one ring, or sooner with F."
         },
         {
           "kind": "line",
@@ -62,8 +62,8 @@
         {
           "kind": "event",
           "family": "objective",
-          "note": "Tidy up, play a video game, or wait for Luana on the balcony. Léo can take a quick shower before she arrives. F at the TV or the action wheel cuts directly to Luana at the door.",
-          "strong": "Tidy up, play a video game, or wait for Luana on the balcony."
+          "note": "Wait for Luana on the balcony. Léo can tidy up, pet Farofa or take a quick shower before she arrives. F at the TV or the action wheel starts Rio Turbo. Léo can steer with A and D or put the game down with F. Three seconds in, cut straight from the race to Luana in the doorway.",
+          "strong": "Wait for Luana on the balcony."
         },
         {
           "kind": "line",
@@ -88,9 +88,23 @@
         },
         {
           "kind": "line",
+          "id": "0.02.14",
+          "speaker": "LÉO",
+          "note": "if he chose the video game, startled",
+          "text": "Wait. How’d you get here so fast?"
+        },
+        {
+          "kind": "line",
+          "id": "0.02.15",
+          "speaker": "LUANA",
+          "note": "if he chose the video game, deadpan",
+          "text": "I heard the controller."
+        },
+        {
+          "kind": "line",
           "id": "0.02.13",
           "speaker": "LUANA",
-          "note": "seeing the mess from the doorway, if he chose the video game",
+          "note": "if he played before finishing the cleanup",
           "text": "Léo. You told me it was clean. Put the controller down and look at this mess."
         },
         {
@@ -505,7 +519,7 @@
           "kind": "line",
           "id": "0.07.14",
           "speaker": "TOMÉ",
-          "channel": "O.S.",
+          "note": "turning back from the landing",
           "text": "Tomorrow night. Not a minute later. Call the police and you never see either of them again."
         }
       ]
@@ -514,7 +528,7 @@
       "id": "0.08",
       "title": "Tomorrow",
       "mode": "PLAY",
-      "slug": "EXT. THE LANE BELOW THE HOUSE, SANTA MARTA · DAWN",
+      "slug": "INT. THE HOUSE · DAWN",
       "rows": [
         {
           "kind": "event",
@@ -526,7 +540,7 @@
           "kind": "event",
           "family": "cast",
           "arg": "lane",
-          "note": "Dani on the lane beside him, arms wrapped round herself."
+          "note": "Dani in the open front door, arms wrapped round herself."
         },
         {
           "kind": "line",

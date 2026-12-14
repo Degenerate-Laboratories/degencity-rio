@@ -1,5 +1,6 @@
 // node scripts/code-check.mjs <url>
-// Inside a test session, campaign codes and modes apply without a page load; the gang drops guns.
+// Codes and modes apply in place from the first jump. The gang drops guns.
+import {applyInPlace} from "./qa-in-place.mjs";
 import {chromium} from "@playwright/test";
 const [base="http://127.0.0.1:4410/"]=process.argv.slice(2);
 const browser=await chromium.launch({channel:"chrome",args:["--use-angle=metal","--enable-gpu","--ignore-gpu-blocklist","--enable-unsafe-webgpu","--mute-audio"]});
@@ -15,7 +16,7 @@ try{
     await field.fill(c);await field.press("Enter");
   };
   await page.goto(base);await play();
-  await Promise.all([page.waitForEvent("domcontentloaded"),code("cop1")]);await play();
+  await applyInPlace(page,()=>code("cop1"));
   await page.waitForFunction(()=>window.__campaign?.objective()?.label);
   const first=await page.evaluate(()=>window.__campaign.objective().label);
   const before=loads,t0=Date.now();

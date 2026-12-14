@@ -1,4 +1,5 @@
 // Start make dev PORT=4504, then make check-city-armory PORT=4504 OUT=artifacts/armory/after.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -222,10 +223,9 @@ try {
     await page.goto(url.href,{waitUntil:"domcontentloaded"});
     await play();
     await page.locator("#map-button").click();
-    await page.locator("#game-tab").click();await page.locator("#load-game").click();
-    await Promise.all([page.waitForEvent("domcontentloaded"),
-      page.getByRole("button",{name:"Police · courtyard on foot"}).click()]);
-    await play();
+    await page.locator("#saves-tab").click();await page.locator("#load-game").click();
+    await page.locator("details.test-starts summary").click();
+    await applyInPlace(page,()=>page.getByRole("button",{name:"Police · helipad landing"}).click());
     await page.waitForFunction(()=>window.__campaign?.ctx.state.flags.policeAssault && !window.__campaign.ctx.state.flags.convoyRiding && window.__guards?.size>5);
     await page.evaluate(()=>{
       const ctx=window.__campaign.ctx;

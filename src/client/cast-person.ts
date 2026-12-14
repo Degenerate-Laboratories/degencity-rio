@@ -89,6 +89,8 @@ export class CastPerson {
   pose:Pose="idle";
   speed=1;
   health=100;
+  /** Scripted walkers in a pedestrian-only event stay outside the vehicle hit sweep. */
+  protectedFromTraffic=false;
   /** Seconds left of a flinch from a hit it survived, played as `react` (a fist's reaction or a block) when set. */
   flinch=0;
   react?:Act;
@@ -121,11 +123,13 @@ export class CastPerson {
   face=false;
   /** A scene can dress its speaker in another rig while keeping their dialogue identity. */
   skin?:string;
+  /** A mission actor can enter the water in the outfit already on their live rig. */
+  keepOutfitInWater=false;
   waterTime=0;
   waterSurface?:number;
   get renderSkin(){
     const skin=this.skin??this.id;
-    return !isWaterPose(this.pose)||swimwear.has(skin)?skin:swimwearId(this.variant,true);
+    return this.keepOutfitInWater||!isWaterPose(this.pose)||swimwear.has(skin)?skin:swimwearId(this.variant,true);
   }
   swimAt(pose:WaterPose,x:number,z:number,yaw:number,water:number,time:number,depth=0){
     this.pose=pose;this.waterTime=time;this.waterSurface=depth>.18?undefined:water;
@@ -381,7 +385,8 @@ export async function createCastRenderer(scene:T.Scene){
           if(!wet&&!raidBody)person.perform?.(actor,poseDt);
           actor.place(person.health>0 && !person.ragdoll);
         } else if(wet&&!person.hideBody&&view.intersectsSphere(body.set(person.position,2.2))){
-          batches.add(skin,pose,swimCycle(pose,person.waterTime),person.worldMatrix);
+          // Only beach outfits have baked low-detail water frames.
+          batches.add(swimwear.has(skin)?skin:swimwearId(person.variant,true),pose,swimCycle(pose,person.waterTime),person.worldMatrix);
         } else if((!cinematic||person.raidDetail||person.crowdLod) && !person.hideBody && person.inView){
           const clip=pose==="seat"||pose==="sit"?"seat":pose==="jog"||pose==="walk"?pose:"idle";
           if(pose==="dance"){person.worldMatrix.decompose(p,q,s);p.y+=.04*Math.abs(Math.sin(phase*2));person.worldMatrix.compose(p,q,s);}

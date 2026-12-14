@@ -16,7 +16,7 @@ try {
   const { cars, heavy } = await server.ssrLoadModule("/src/drive/cars.ts");
   const packed = fs.readFileSync("src/world/data/street-deck.bin");
   const { tiles, scale, cell } = readStreetPlan(packed.buffer.slice(packed.byteOffset, packed.byteOffset + packed.byteLength));
-  const ground = { tiles, scale, cell, height: (x, z) => region.terrainHeight(x, z), roadLevel, walkLevel, hidden: (x, z) => mouthSide(x, z) === 1, strips: structureStrips };
+  const ground = { tiles, scale, cell, height: (x, z) => region.terrainHeight(x, z), roadLevel, walkLevel, mouthSide, strips: structureStrips };
 
   const start = raceStarts.find(s => s.id === "atlantica"), { points, closed } = circuitCourse("atlantica"), course = new Course(points, closed);
   const drive = await CityDrive.create(cars[0], ground, { x: start.x, y: start.y, z: start.z, yaw: start.yaw });

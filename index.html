@@ -56,12 +56,6 @@
       <button id="play" type="button" disabled>Play Campaign</button>
       <button id="startup-new" type="button" hidden>New game</button>
       <button id="startup-saves" type="button" disabled>Load game</button>
-      <button data-completion-board hidden type="button">Leaderboard</button>
-      <div class="entry-graphics">
-        <label>Graphics <select data-graphics-preset><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-        <label>Renderer <select data-renderer-choice><option value="auto">Auto</option><option value="webgpu">WebGPU</option><option value="webgl2">WebGL 2</option></select></label>
-        <p id="graphics-recommendation"></p>
-      </div>
       <div class="entry-progress">
         <progress id="load-progress" aria-label="Loading Rio" max="100" value="0"></progress>
         <output id="load-percent" aria-hidden="true">0%</output>
@@ -119,9 +113,22 @@
   <div id="streets-panel" role="tabpanel" aria-labelledby="streets-tab" class="sheet-body">
     <div class="map-sidebar">
       <div id="map-leads"></div>
-      <nav id="places" aria-label="Travel to district"></nav>
+    <nav id="places" aria-label="Map destinations">
+      <details id="landmarks" open><summary>Landmarks</summary><div id="landmark-list"></div></details>
+    </nav>
     </div>
-    <div class="detail"><canvas id="street-plan" width="760" height="540" aria-label="Map of the complete Rio play area"></canvas><h3 id="district-name"></h3><p id="district-copy"></p><button id="map-to-phone" hidden>View on phone</button><button id="arrive" class="primary-action">Travel here</button></div>
+    <div class="detail">
+      <div id="street-tools" role="group" aria-label="Map view controls">
+        <button id="street-out" type="button" aria-label="Zoom out">−</button>
+        <button id="street-in" type="button" aria-label="Zoom in">+</button>
+        <button id="street-fit" type="button">Full map</button>
+        <span id="street-help">Drag to pan · Scroll to zoom · Arrow keys to pan</span>
+      </div>
+      <canvas id="street-plan" width="760" height="540" tabindex="0" aria-label="Map of the complete Rio play area" aria-describedby="street-help"></canvas>
+      <div aria-live="polite"><h3 id="district-name"></h3><p id="district-copy"></p></div>
+      <button id="map-to-phone" hidden>View on phone</button>
+      <button id="arrive" class="primary-action">Travel here</button>
+    </div>
   </div>
   <div id="quests-panel" role="tabpanel" aria-labelledby="quests-tab" hidden></div>
   <div id="cheats-panel" role="tabpanel" aria-labelledby="cheats-tab" hidden>
@@ -154,10 +161,10 @@
     </div></section>
   </div>
   <div id="saves-panel" role="tabpanel" aria-labelledby="saves-tab" hidden>
+    <p id="save-summary"></p>
     <div class="game-actions">
       <button id="save-game" class="primary-action" title="Keep a copy of this game to load later.">Save game</button>
       <button id="load-game">Load game</button>
-      <button data-completion-board hidden type="button">Leaderboard</button>
     </div><p id="slot-status" role="status"></p>
   </div>
   <div id="controls-panel" role="tabpanel" aria-labelledby="controls-tab" hidden>

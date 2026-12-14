@@ -4,6 +4,7 @@
 // butt, Kauã's phone clip, two lines over black and the hospital at Leme by the knockout rule.
 // Steps (state.steps.gang): 15 the paredão is going up · 16 its scene is playing · 17 the baile · 18 the batismo ·
 // 19 knocked out · 20 awake at Hospital do Leme (G7 takes over). 6–14 are kept for G4 and G5.
+import {courtAudio} from "../client/court-audio";
 import {CastPerson} from "../client/cast-person";
 import type {VenueBatches} from "../world/venue-kit";
 import {swingKinds} from "../drive/street";
@@ -26,7 +27,7 @@ const n=(c:CampaignContext)=>c.state.steps.gang??0;
 const insideGate=frameMark(quadraFrame,4,-5.5,"Quadra · the baile");
 
 type Fighter={p:CastPerson;slot:number;from:number;next:number;hitAt:number;end:number;struck:boolean};
-type Fight={t:number;phase:"intro"|"count"|"turn"|"out";count:number;fighters:Fighter[];extra:CastPerson[];said:Set<string>;queue:{at:number;run:()=>void}[];swing:number;restarts:number};
+type Fight={audio:ReturnType<typeof courtAudio>;t:number;phase:"intro"|"count"|"turn"|"out";count:number;fighters:Fighter[];extra:CastPerson[];said:Set<string>;queue:{at:number;run:()=>void}[];swing:number;restarts:number};
 
 export function createGangBaile(play:(c:CampaignContext,from:string,through:string,done:()=>void)=>void,batches:VenueBatches,partyReady:()=>boolean){
   let set:Baile|undefined,fight:Fight|undefined,hud:HTMLElement|undefined,cover:HTMLElement|undefined;
@@ -89,7 +90,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     });
     const fighters=[biel,...extra,tiziu].map((p,i)=>({p,slot:i,from:i===3?6:0,next:1+i*.7,hitAt:0,end:0,struck:true}));
     for(const {p} of fighters)p.sceneCast=true;
-    fight={t:0,phase:"intro",count:0,fighters,extra,said:new Set(),queue:[],swing:0,restarts:0};
+    fight={audio:courtAudio(c.player),t:0,phase:"intro",count:0,fighters,extra,said:new Set(),queue:[],swing:0,restarts:0};
     const f=fight;
     const chain=(ids:string[],then:()=>void,at=f.t+.4)=>{
       if(!ids.length){f.queue.push({at,run:then});return;}
@@ -106,6 +107,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     const f=fight!;f.t+=dt;
     for(const q of f.queue.splice(0))if(q.at<=f.t)q.run();else f.queue.push(q);
     const me={x:c.player.x,z:c.player.z};
+    if(f.phase!=="out")f.audio?.update(f.phase==="count");
     if(f.phase==="count"){
       f.count+=dt;
       showHud(`BATISMO  0:${String(Math.min(COUNT,Math.floor(f.count))).padStart(2,"0")} / 0:${COUNT}`);
@@ -138,18 +140,19 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
       else if(p.pose!=="punch")p.pose="fight";
       p.root.rotation.y=Math.atan2(me.x-pos.x,me.z-pos.z);
       if(p.pose==="punch"){
-        if(!fi.struck&&f.t>=fi.hitAt){fi.struck=true;if(toMe<1.7)hit(c);}
+        if(!fi.struck&&f.t>=fi.hitAt){fi.struck=true;if(toMe<1.7){f.audio?.hit(pos);hit(c);}}
         if(f.t>=fi.end)p.pose="fight";
       }else if(toMe<1.8&&f.t>=fi.next&&swinging<2){
         const k=Math.floor(Math.random()*swingKinds.length),kind=swingKinds[k];
         p.swing={clip:kind.clip,key:++f.swing};p.pose="punch";swinging++;
+        f.audio?.swing(pos,kind.hits[0]);
         fi.hitAt=f.t+kind.hits[0];fi.end=f.t+kind.end;fi.struck=false;fi.next=f.t+kind.end+.5+Math.random()*1.3;
       }
     }
   }
   function gunButt(c:CampaignContext){
     const f=fight;if(!f||f.phase==="out")return;
-    f.phase="out";c.struck?.();c.hurt?.(Math.max(0,(c.health?.()??100)-1));
+    f.phase="out";f.audio?.out();c.struck?.();c.hurt?.(Math.max(0,(c.health?.()??100)-1));
     c.state.steps.gang=G6.out;c.save();
     black(true);
     c.clip?.("gang-batismo.mp4","Kauã's phone: the last floodlight against a grey dawn, Bruna shouting from the wall, Neblina's watch going in and out of focus.");
@@ -179,6 +182,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
   }
   function endFight(){
     if(!fight)return;
+    fight.audio?.dispose();
     for(const {p} of fight.fighters)p.sceneCast=false;
     for(const p of fight.extra)p.dispose();
     fight=undefined;showHud();
@@ -209,6 +213,7 @@ export function createGangBaile(play:(c:CampaignContext,from:string,through:stri
     },
     update(c:CampaignContext,dt:number,canBuild:boolean){
       dressing(c,canBuild);
+      set?.pulse(dt);
       const step=n(c);
       const atClinic=c.state.track==="gang"&&(step===G6.hospital||step===G6.hospital+1)&&gap(c.player,clinicExit)<90;
       if(atClinic&&!sign&&canBuild)sign=clinicSign(c);

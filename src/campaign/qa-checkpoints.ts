@@ -2,15 +2,13 @@ import {G9,prepareGangFinale} from "./gang-finale";
 import {G8,convoyArrival,convoyKerb} from "./gang-convoy";
 import {clinicExit} from "./gang-clinic";
 import {G5,gangBaileArrival} from "./gang-boat";
-import {departure,garageInside,harbourStart,marinaFoot,offshore,TRANSFER} from "./gang-boat-places";
+import {departure,garageInside,harbourStart,marinaBike,marinaFoot,offshore,TRANSFER} from "./gang-boat-places";
 import {bedroomEntry,bedroomMeet,landing,poolDoor,RaidStage} from "./raid-checkpoint";
 import {beteSite,copaErrandNote,kitchen,lidoKerb,lidoSite,printer,radio,sabiaSite,vans,workplaceMark} from "../world/copa-workplaces";
-import {rivalParking} from "./motorcycle-parking";
+import {kerbParking,rivalParking} from "./motorcycle-parking";
 import {barHeading,barMark} from "./rival-places";
 import {endingNames} from "./quest-outline";
 import type {Ending} from "./types";
-import {till} from "./money-route";
-import {closingTime,collector,dispatches,originalDrops,vanStop} from "./duda-dispatch";
 import {photoNote} from "./pool-photo";
 import {suiteMarks} from "./coruja-house";
 import {mark} from "./coruja-set";
@@ -23,12 +21,13 @@ import {rivalTuning} from "./coruja-crew";
 import {fetchCorner} from "./fetch";
 import {policeMusterMinutes, Step as PoliceStep} from "./police";
 import type {Place,Track} from "./types";
-import {dudaStand, openingKerb, jeweller, leadPlaces} from "./clues";
-import {cell, firstPost, secondPost, rally, interview, marchStart, helicopterDoor, stationExit, supportVan} from "./police-places";
+import {openingKerb, leadPlaces} from "./clues";
+import {cell, firstPost, secondPost, rally, interview, marchLength, marchPosition, marchStart, helicopterDoor, stationExit, supportVan} from "./police-places";
 import {weapons, type WeaponId} from "../gyms/combat/weapons";
 
 import {atBreakfast} from "./copa-opening";
-import {ransomNote} from "./opening-ride";
+import {finishBreakfast,ransomNote} from "./opening-ride";
+import {dopaPoint,dopaSite} from "../world/dopa-site";
 import {compoundLocationNote} from "./place-names";
 import {casaGate,plumaDoor,quadraCentre,quadraGate,quadraKerb} from "./gang-places";
 import {CLOCK,G6} from "./gang-baile";
@@ -41,14 +40,24 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
   function route(place:Place,track?:Track){
     campaign.opening="routes";campaign.track=track;campaign.flags.nandoRang=true;
     campaign.clues=["C2"];at={...place,yaw:0};
-    if(place===dudaStand){
-      at={...place,x:place.x+1.2,z:place.z+2.4,yaw:-.45};
-      campaign.bikePlace={x:516,z:5532.3,yaw:-2.0};
-    }else if(place!==fetchCorner)campaign.bikePlace={x:place.x-1.5,z:place.z+1.6,yaw:0};
+    if(place!==fetchCorner)campaign.bikePlace={x:place.x-1.5,z:place.z+1.6,yaw:0};
   }
   function police(place:Place,step:PoliceStep){
     route(place,"police");campaign.steps.policeStep=step;
+    if(step<=PoliceStep.Deal){
+      at.yaw=place.arrivalHeading??0;
+      campaign.bikePlace={...dopaPoint(4,10),yaw:-dopaSite.yaw};
+    }
     if(step>=PoliceStep.Truck)campaign.clues.push("C7");
+    if(step>=PoliceStep.Truck&&step<=PoliceStep.ReportBack){
+      campaign.bikePlace=kerbParking(place);
+      if(step>=PoliceStep.Choice)campaign.steps.policeMarchDistance=marchLength-18;
+      if(step===PoliceStep.Phone){
+        campaign.steps.policeMarchDistance=236;
+        const p=marchPosition(234.4,-.95);
+        at={...place,x:p.x,z:p.z,yaw:Math.PI-p.yaw};
+      }
+    }
     if(step>=PoliceStep.Muster){
       // The copied folder lets Léo warn Ícaro and still qualify for the convoy.
       campaign.steps.policeTrust=5;campaign.flags.policeWarned=true;
@@ -118,9 +127,10 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "visit:bondinho":
       policeAfterTerrace(terrace,PoliceStep.Assault);campaign.flags.cableVisit=true;campaign.minutes=218;break;
     case "dawn":at={...home};break;
-    case "breakfast":case "lunch":
+    case "breakfast":case "breakfast:choice":case "lunch":
       atBreakfast(campaign);
       at={...campaign.lastPlace!,yaw:campaign.lastPlace!.yaw!};
+      if(id==="breakfast:choice")finishBreakfast(campaign);
       if(id==="lunch"){
         // Skip the ride but keep what Léo learned on the way to Nando's table.
         Object.assign(campaign.flags,{copaTableOnly:true,lunchCall:true,heardDogRide:true});
@@ -137,7 +147,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "police:deal":police(cell,PoliceStep.Deal);campaign.flags.policeDetained=true;campaign.clues.push("C7");break;
     case "police:listen1":police(firstPost,PoliceStep.ListenOne);break;
     case "police:listen2":police(secondPost,PoliceStep.ListenTwo);campaign.steps.policeTrust=1;break;
-    case "police:phone":police(rally,PoliceStep.Phone);campaign.steps.policeTrust=2;break;
+    case "police:phone":police(secondPost,PoliceStep.Phone);campaign.steps.policeTrust=2;break;
     case "police:report":police(rally,PoliceStep.ReportBack);campaign.steps.policeTrust=5;campaign.flags.policeWarned=true;break;
     case "police:follow":police({...helicopterDoor,z:helicopterDoor.z+3},PoliceStep.Convoy);break;
     case "police:cell":police(cell,PoliceStep.Cell);campaign.flags.policeDetained=true;break;
@@ -209,6 +219,8 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       const ride=id==="gang:boat",chase=id==="gang:escape",garage=id==="gang:garage";
       const place=ride?departure:chase?offshore:garage?garageInside:id==="gang:motorcycle"?marinaFoot:harbourStart;
       route(place,"gang");arm();
+      // The usual offset from a checkpoint would leave the motorcycle floating by the boat.
+      campaign.bikePlace=ride||chase?quadraKerb:garage?{...garageInside,z:garageInside.z-1.4}:marinaBike;
       campaign.steps.gang=ride?G5.ride:chase?G5.escape:G5.transfer;
       if(!ride&&!chase)campaign.steps.gangEscape=garage?TRANSFER.garage:id==="gang:motorcycle"?TRANSFER.quay:TRANSFER.harbour;
       campaign.flags.gangBoca=true;campaign.minutes=555;
@@ -248,13 +260,9 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
       campaign.steps.gang=G9.assault;
       campaign.flags.gangConvoy=true;
       break;
-    case "dispatch":route(dudaStand,"money");break;
-    case "money:delivery":route(dispatches[0].start,"money");Object.assign(campaign.steps,{moneyJob:1,parcelPhase:1,bellCloses:closingTime});campaign.clues.push("C10");break;
-    case "money:collector":route(collector,"money");campaign.steps.moneyJob=2;break;
-    case "money:envelope":route(till,"money");campaign.steps.moneyJob=3;campaign.flags.collectorEnvelope=true;break;
-    case "money:pickup":route(vanStop,"money");campaign.steps.moneyJob=4;campaign.minutes=228;break;
-    case "money:gold":route(jeweller,"money");campaign.steps.moneyJob=5;break;
-    case "money:last-run":route(dudaStand,"money");cash=75040;campaign.steps.runsDone=3;campaign.clues.push("C10");break;
+    case "money":case "dispatch":case "money:delivery":case "money:collector":case "money:envelope":case "money:pickup":case "money:gold":
+      route(lidoKerb,"money");break;
+    case "money:last-run":route(lidoKerb,"money");cash=75040;break;
     case "buyback":case "legit:choice":route(compoundGate,"money");cash=100040;break;
     case "money:meeting":route(compoundGate,"money");cash=100040;campaign.flags.paymentMeeting=true;break;
     case "money:departure":route(compoundGate,"money");campaign.flags.ransomPaid=true;campaign.steps.fetchPhase=1;break;
@@ -264,14 +272,7 @@ export function qaCheckpoint(id:string,previous?:Record<string,unknown>){
     case "courier":route(openingKerb);campaign.minutes=deadline-10;break;
     case "ending:courier":route(openingKerb);campaign.minutes=deadline;break;
     default:{
-      const parcel=/^(dispatch|delivery):([2-6])$/.exec(id);
-      if(parcel){
-        const index=Number(parcel[2])-1,loaded=parcel[1]==="delivery";
-        route(loaded?(dispatches[index]?.start??originalDrops[index]):dudaStand,"money");
-        if(loaded&&index<dispatches.length)campaign.steps.parcelPhase=1;
-        campaign.steps.runsDone=index;campaign.steps.moneyJob=loaded?1:0;campaign.clues.push("C10");
-        cash=40+25000*Math.min(index,3);break;
-      }
+      if(/^(dispatch|delivery):[2-6]$/.test(id)){route(lidoKerb,"money");break;}
       const clue=leadPlaces.find(([n])=>id==="clue:"+n);
       if(clue){
         const [n,,place]=clue;route(place);campaign.steps.trackedClue=n;

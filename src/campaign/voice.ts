@@ -52,7 +52,7 @@ export function playCampaignVoice(who:string,text:string,sound:boolean) {
   line=text?{who,curve,duration:take?.[1]??text.split(/\s+/).length*.35,time:()=>(performance.now()-captionAt)/1000}:undefined;
   if(!take&&who!=="Farofa")return 0;
   muted=!sound;
-  const out=cityOutput(),ctx=out.context as AudioContext;
+  const out=cityOutput(who==="Farofa"?"effects":"dialogue"),ctx=out.context as AudioContext;
   function start(buffer:AudioBuffer){
     if(seq!==sequence)return;
     const src=ctx.createBufferSource(),gain=ctx.createGain();gain.gain.value=muted?0:1;volume=gain;

@@ -3,15 +3,17 @@ import {sabiaSite,beteSite} from "./copa-workplaces";
 import {berthPoint, berthLocal, charterBerth, marinaLandHeight, marinaQuayBlocks} from "./marina-shore";
 import {plazaGround} from "./regional-landmark-ground";
 import {HillsideGrade} from "./hillside-grade";
-import {beachElevation,seaFloor} from "./beach-ground";
+import {beachElevation,isPromenadeFacility,seaFloor} from "./beach-ground";
 import {districtData as raw} from "./map-data";
+import clearance from "./data/district-clearance.json";
 import sourceURL from "./data/districts.json?url";
 
 export type DistrictId = "lapa" | "hillside" | "copa" | "marina" | "estate" | "airport";
 export type Point = [number, number];
+export const collapsedFootprints=new WeakSet<Point[][]>();
 export type Pose = { x: number; z: number; yaw: number };
 export interface Road { id: string; name: string; kind: string; width: number; points: Point[]; oneway?: 1|-1; lanes?: number; layer?: number; bridge?: boolean; tunnel?: boolean }
-export interface Building { id: string; rings: Point[][]; height: number; type: string }
+export interface Building { id: string; rings: Point[][]; height: number; type: string; edges?:number[] }
 interface Data {
   origin: Point; extent: number; roads: Road[]; buildings: Building[];
   water: Point[][][]; greens: Point[][][]; sands: Point[][][]; skyline: number[];
@@ -23,7 +25,7 @@ export const districtNames: Record<DistrictId, string> = {
   marina: "Marina da Glória", estate: "Santa Teresa", airport: "Santos Dumont",
 };
 const data = raw as unknown as Record<DistrictId, Data>;
-/** Mapped buildings an indoor venue stands in place of (client/interiors.ts): neither drawn nor solid, in a district
+/** Mapped buildings an authored venue stands in place of: neither drawn nor solid, in a district
  * (way ids) or the regional city (row ids). */
 // The mapped house at the top of Santa Marta whose place Léo and Luana's room takes (interiors.ts `casa`).
 // The Tabajaras survey houses the gang compound's wings stand in place of (campaign/gang-compound.ts): the party laje's
@@ -33,6 +35,11 @@ export const gangOpened = ["-971167","-973385","-964159","-2134005","-982658","-
   // The back route (S1) through the houses: its new beco and the stair landings.
   "-984148","-2133485","-971166","-984135","-985774","-991073","-988469"];
 export const opened = new Set(["way/1047144243/0","1046905675","way/1019888803/0","94053123",sabiaSite.way,beteSite.way,marinaGarage.id,...gangOpened]);
+const copaX=(data.copa.origin[0]-data.lapa.origin[0])*111320*Math.cos(data.lapa.origin[1]*Math.PI/180);
+const copaZ=(data.lapa.origin[1]-data.copa.origin[1])*110760;
+for(const building of data.copa.buildings){
+  if(isPromenadeFacility(building.rings[0],copaX,copaZ))opened.add(building.id);
+}
 /** Aurélio's crew yard: a level, drivable terrace cut at road height into the slope west of the top hairpin of the
  * Ladeira dos Tabajaras (campaign/rival-places.ts). A forecourt pad (regional.ts) levels it and keeps houses off. */
 export const tabajarasYard={x:-1309.5,z:5160,r:12,y:58.1};
@@ -130,7 +137,13 @@ export class District {
   cut?: (x:number, z:number, ground:number) => number;
 
   constructor(readonly id: DistrictId) {
-    this.map = data[id];
+    // Use one outline for rendering, ground collision and rooftop queries.
+    // Preserve row order so all the original per-building bakes still line up.
+    const trims=clearance as unknown as Record<string,{rings:Point[][];edges:number[]}>;
+    this.map = {...data[id],buildings:data[id].buildings.map(b=>{
+      const trim=trims[id+"/"+b.id];
+      return trim?{...b,...trim}:b;
+    })};
     this.name = districtNames[id];
     this.roads = this.map.roads;
     this.datum = this.sample(0,0);
@@ -193,36 +206,42 @@ export class District {
    * land: 1 where it is, 0 where the district shaped the ground and its roads keep to it. Lapa's is the survey
    * everywhere but the stair approach, easing over 20 m around it. */
   surveyed(x:number,z:number) {
+    // Only the venue and its apron are levelled by hand. Beyond that the
+    // survey includes the slope across the hillside, even on the asphalt.
+    if (this.id === "estate" || this.id === "airport") return fade((Math.hypot(x,z)-48)/16);
+    if (this.hillside) return this.hillside.surveyed(x,z);
     if (this.id !== "lapa") return 0;
     const t=x*stairDir.x+z*stairDir.z-4.7, side=Math.abs(x*stairDir.z-z*stairDir.x);
     return fade(Math.max(side-19,-22-t,t-67)/20);
   }
 
   terrainHeight(x:number,z:number) {
-    return this.hillside?this.hillside.height(x,z,false):this.groundHeight(x,z);
+    if(!this.hillside)return this.groundHeight(x,z);
+    const h=this.hillside.height(x,z,false);
+    return this.cut?this.cut(x,z,h):h;
   }
 
   /** World height of the sea floor where a person may wade and swim off Copacabana beach. */
   private swimFloor(x:number,z:number) {
     if(this.id!=="copa" || !this.isWater(x,z))return undefined;
-    const origin=raw.lapa.origin;
-    return seaFloor(x+(this.map.origin[0]-origin[0])*111320*Math.cos(origin[1]*Math.PI/180),z+(origin[1]-this.map.origin[1])*110760);
+    return seaFloor(x+copaX,z+copaZ);
   }
 
   /** Pass graded=false for the ground before any road was cut into it. */
   groundHeight(x:number,z:number,graded=true) {
-    if(this.hillside)return this.hillside.height(x,z,true);
-    const relief=this.localRelief(x,z), ground=graded && this.cut ? this.cut(x,z,relief) : relief;
+    let relief=this.hillside?this.hillside.height(x,z,true):this.localRelief(x,z);
+    // The solve already uses the plaza's falloff. Applying it a second time
+    // to the finished road pulls the climbing streets down toward the piers.
+    if(this.id==="lapa")relief=plazaGround(x,z,relief+this.datum)-this.datum;
+    const ground=graded && this.cut ? this.cut(x,z,relief) : relief;
     if(this.id==="copa"){
       const floor=this.swimFloor(x,z);
       if(floor!==undefined)return floor-2.6;
-      const origin=raw.lapa.origin;
-      const ox=(this.map.origin[0]-origin[0])*111320*Math.cos(origin[1]*Math.PI/180);
-      const oz=(origin[1]-this.map.origin[1])*110760;
-      return beachElevation(x+ox,z+oz,ground+2.6)-2.6;
+      return beachElevation(x+copaX,z+copaZ,ground+2.6)-2.6;
     }
-    if(this.id!=="lapa")return ground;
-    return plazaGround(x,z,ground+this.datum)-this.datum;
+    // Keep the surveyed pier footings and plaza level on the final mesh.
+    if(this.id==="lapa"&&graded)return plazaGround(x,z,ground+this.datum,8)-this.datum;
+    return ground;
   }
 
   isReserved(x:number,z:number) {
@@ -249,7 +268,7 @@ export class District {
   }
 
   roofAt(x:number,z:number){
-    for(const b of this.buildings.at(x,z))if(insideShape(x,z,b.rings))return this.groundHeight(x,z)+(b.height||7);
+    for(const b of this.buildings.at(x,z))if(!collapsedFootprints.has(b.rings)&&insideShape(x,z,b.rings))return this.groundHeight(x,z)+(b.height||7);
   }
   roadName(x:number,z:number) {
     const closest=this.nearestRoad(x,z);
@@ -262,6 +281,7 @@ export class District {
     const venueApron=this.venue && this.id!=="lapa" && this.id!=="marina" && Math.abs(x)<50 && z>=-60 && z<=14;
     if (!venueApron && this.isWater(x,z)) return !driving && this.swimFloor(x,z)!==undefined;
     for (const b of this.buildings.at(x,z)) {
+      if(collapsedFootprints.has(b.rings))continue;
       if (insideShape(x,z,b.rings)) return false;
       for (const ring of b.rings) for (let i=0;i<ring.length;i++) {
         if (distanceSquared(x,z,ring[i],ring[(i+1)%ring.length])<radius*radius) return false;

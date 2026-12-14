@@ -1,6 +1,7 @@
 // node scripts/skip-check.mjs <dev server url> [still prefix]
 // Playtest Space must cut every voice and event short: the opening fly-in and Luana's call (0.01),
 // Tomé's warning (a campaign cutscene) and the police ending film.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
 const [base="http://127.0.0.1:4410/",out="/tmp/rio-skip"]=process.argv.slice(2);
@@ -14,10 +15,7 @@ try{
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
     await field.fill(text);
-    // Inside the test session a code applies in place; only entering it (playtest) loads the page again.
-    // (from the prologue a campaign code still loads the page).
-    const loaded=page.waitForEvent("domcontentloaded",{timeout:4000}).then(()=>true,()=>false);
-    await field.press("Enter");if(await loaded)await play();
+    await applyInPlace(page,()=>field.press("Enter"));
   };
   const caption=()=>page.evaluate(()=>(document.querySelector(".story-caption")?.textContent||document.getElementById("subtitles")?.textContent||"").trim());
   await page.goto(base);await play();

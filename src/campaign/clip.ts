@@ -1,3 +1,4 @@
+import {mixGain,onMix} from "../client/audio-mix";
 import {subtitleText} from "../client/subtitles";
 import {setUiText} from "../client/ui-text";
 // An action insert in the campaign: a generated clip on black, or a short card. Space, Enter or Escape skips it.
@@ -12,12 +13,13 @@ export function playClip(src:string,text:string,options:{muted:boolean;captions?
   const video=document.createElement("video"),card=document.createElement("p"),caption=document.createElement("div");
   caption.className="campaign-clip-caption";caption.hidden=true;
   video.playsInline=true;video.muted=options.muted;card.hidden=true;
+  const releaseMix=onMix(()=>{video.volume=mixGain(options.captions?.length?"dialogue":"effects");});
   dialog.append(video,card,caption);document.body.append(dialog);
   if(document.pointerLockElement)document.exitPointerLock();
   dialog.showModal();dialog.tabIndex=-1;dialog.focus();
   let closed=false,timer=0,showingCard=false;
   function done(){
-    if(closed)return;closed=true;
+    if(closed)return;closed=true;releaseMix();
     window.clearTimeout(timer);
     // Fade back through black to the game rather than a hard cut.
     video.pause();caption.hidden=true;dialog.classList.add("out");

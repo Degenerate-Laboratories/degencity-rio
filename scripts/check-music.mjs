@@ -1,12 +1,13 @@
 // Dev server: make check-music. Installed production preview on port 4518: make check-music ARGS=--offline.
 // The fixture exists only inside the browser check. The default checks the shipped masters.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {chromium} from "@playwright/test";
 
 const [base="http://127.0.0.1:4518"]=process.argv.slice(2);
 const fixture=process.argv.includes("--fixture");
-const ids=["raid-flight","raid-relief","rival-climb","rival-yard","ending-deadline","ending-police","ending-ransom","ending-rival-kill","ending-rival-spare","ending-gang-kill","ending-gang-spare","last-hour","copa-day","end-credits"];
+const ids=["flight-bay","street-grid","copa-night","raid-flight","raid-relief","rival-climb","rival-yard","ending-deadline","ending-police","ending-ransom","ending-rival-kill","ending-rival-spare","ending-gang-kill","ending-gang-spare","last-hour","copa-day","end-credits","baile"];
 const out="test-results/music";
 await mkdir(out,{recursive:true});
 function tone(){
@@ -142,11 +143,14 @@ try{
     console.log("PASS music masters, seven picture lengths, stereo decode and loop points");
   }else if(process.argv.includes("--offline")){
     // Run against the built game. Wait for the complete static edition to install.
-    await page.goto(new URL("?renderer=webgl2",base).href);
+    // --webgpu checks the High preset through Auto, including the offline reload.
+    const gpu=process.argv.includes("--webgpu"),expected=gpu?"WebGPU":"WebGL 2";
+    if(gpu)await page.addInitScript(()=>localStorage.setItem("rio-quality","high"));
+    await page.goto(gpu?base:new URL("?renderer=webgl2",base).href);
     await play();
+    assert.equal(await page.locator("#view").getAttribute("data-renderer"),expected);
     await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-    await Promise.all([page.waitForEvent("domcontentloaded"),code("pay1")]);
-    await play();
+    await applyInPlace(page,()=>code("pay1"));
     await cue("copa-day");
     await page.context().setOffline(true);
     const resumed=await page.reload();
@@ -166,14 +170,14 @@ try{
       return tracks.length;
     });
     assert.equal(assets,ids.length);
-    assert.equal(await page.locator("#view").getAttribute("data-renderer"),"WebGL 2");
+    assert.equal(await page.locator("#view").getAttribute("data-renderer"),expected);
     assert.deepEqual(errors,[]);
     await page.screenshot({path:out+"/after-offline.jpg"});
-    console.log("Music check passed · installed game · WebGL 2 · offline reload, daytime playback and "+assets+" cached media ranges");
+    console.log("Music check passed · installed game · "+expected+" · offline reload, daytime playback and "+assets+" cached media ranges");
   }else{
     if(!process.argv.includes("--city-only")){
       await page.goto(base);await play();
-      await Promise.all([page.waitForEvent("domcontentloaded"),code("playtest")]);await play();
+      await applyInPlace(page,()=>code("playtest"));
       await code("cop5");await page.waitForFunction(()=>window.__campaign?.objective()?.label.includes("helicopter"));
       await page.keyboard.press("f");await cue("raid-flight");
       await page.waitForFunction(()=>window.scoreRead().some(d=>d.gain>0 && d.gain<.12) && document.querySelector("#subtitles").textContent);
@@ -206,7 +210,7 @@ try{
     await review("courier");await cue("last-hour");
     let interrupted=false;
     await page.route("**/music/"+files.get("copa-day"),route=>{interrupted=true;return route.abort();},{times:1});
-    await review("dispatch");
+    await review("money");
     console.log("Daytime checkpoint",await page.locator("#place").innerText());
     await cue("copa-day");
     assert.ok(interrupted,"exercised recovery after a failed media request");
@@ -214,7 +218,10 @@ try{
     const volume=await page.evaluate(()=>Number(JSON.parse(localStorage.getItem("rio-graphics")||"{}").music??45)/100);
     await page.waitForFunction(({dayFile,volume})=>window.scoreRead().some(d=>d.file===dayFile && d.gain>volume*.95),{dayFile,volume});
     await page.keyboard.press("p");
-    await page.getByRole("button",{name:"Call Dani"}).click();
+    const phone=page.locator("#phone.up");
+    await phone.getByRole("button",{name:"Contacts",exact:true}).click();
+    await phone.locator(".ph-row").filter({has:page.getByText("Dani",{exact:true})}).click();
+    await phone.getByRole("button",{name:"Call",exact:true}).click();
     await page.waitForFunction(({dayFile,volume})=>document.querySelector('.campaign-call[data-phase="connected"]') &&
       window.scoreRead().some(d=>d.file===dayFile && d.rms>.00001 && Math.abs(d.gain-volume*.24)<.01),{dayFile,volume});
     console.log("Connected phone call",await page.evaluate(()=>window.scoreRead()));

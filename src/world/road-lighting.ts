@@ -23,7 +23,7 @@ export function createRoadLighting(){
   for(const [east,south,angle] of placements){
     const x=east/10,z=south/10,key=bin(x,z);
     // No lamp stands on the ground closed over a tunnel or in front of its mouth.
-    if(region.grade.hood(x,z)||region.grade.mouth(x,z,10))continue;
+    if(region.grade.hood(x,z)||region.grade.mouth(x,z,10,true))continue;
     let list=bins.get(key);
     if(!list)bins.set(key,list=[]);
     list.push({x,z,yaw:angle/1000});

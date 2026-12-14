@@ -73,12 +73,18 @@ const lead = () => page.evaluate(() => {
     f = Math.max(0, Math.min(1, ((s.x - x0) * dx + (s.z - z0) * dz) / l2)); return Math.min(m, Math.hypot(x0 + dx * f - s.x, z0 + dz * f - s.z)); }, Infinity);
   return { first: +(((bx - ax) * fx + (bz - az) * fz) / len).toFixed(2), start: Math.round(Math.hypot(ax - s.x, az - s.z)), off: +off.toFixed(1), mode: s.mode, kmh: Math.round(s.speedKmh) };
 });
-async function roll([ix, iz], ms) {
+async function roll([ix, iz], ms, junction) {
   // Straight on along the car's own heading, turning held still, so the car never slews sideways (a slewed body
   // would read as another heading). The car is placed facing [ix, iz].
   const push = setInterval(() => page.evaluate(() => { const b = globalThis.__fleet.current.car.body, v = b.linvel(), h = globalThis.__controller.state.heading;
     b.setAngvel({ x: 0, y: 0, z: 0 }, true); b.setLinvel({ x: Math.sin(h) * 12, y: v.y, z: -Math.cos(h) * 12 }, true); }).catch(() => {}), 150);
-  await page.waitForTimeout(ms); clearInterval(push);
+  try {
+    if (!junction) await page.waitForTimeout(ms);
+    else await page.waitForFunction(([x,z,dx,dz])=>{
+      const s=globalThis.__controller.state;
+      return (s.x-x)*dx+(s.z-z)*dz>=20;
+    }, [...junction,ix,iz], {timeout:ms});
+  } finally { clearInterval(push); }
 }
 async function enter() {
   await page.keyboard.press("KeyE");
@@ -154,8 +160,8 @@ if (!turn && process.env.NAV_DEBUG) console.log(JSON.stringify(await page.evalua
 fail(!!turn, `a junction on the route where it turns and a drivable street goes on straight (${JSON.stringify(turn)})`);
 if (turn) {
   await enter();
-  // Roll straight on at 12 m/s for 3.5 s: through the junction and 20 m or more past it.
-  await roll(turn.dir, 3500);
+  // Read the new route at the same distance on slow and fast renderers.
+  await roll(turn.dir, 12000, turn.at);
   l = await lead();
   const past = await page.evaluate(([jx, jz]) => { const s = globalThis.__controller.state; return Math.round(Math.hypot(s.x - jx, s.z - jz)); }, turn.at);
   if (process.env.NAV_DEBUG) console.log(JSON.stringify(await page.evaluate(() => { const s = globalThis.__controller.state, r = globalThis.__region, n = r.nearbyRoad(s.x, s.z, true);

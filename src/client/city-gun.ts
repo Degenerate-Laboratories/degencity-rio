@@ -4,6 +4,7 @@ import type { CityDrive } from "../drive/city";
 import { loadModel } from "../gyms/combat/assets";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import armsUrl from "./assets/leo-arms.glb?url";
+import { bindMix } from "./audio-mix";
 import { GymAudio } from "../gyms/combat/audio";
 import type { Surface } from "../gyms/combat/court";
 import { Effects } from "../gyms/combat/fx";
@@ -74,7 +75,7 @@ export const arms: Arm[] = [
 ];
 
 export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera, canvas: HTMLCanvasElement, world: GunWorld) {
-  const audio = new GymAudio(), [sidearm, armory, player] = await Promise.all([
+  const audio = new GymAudio(node => bindMix(node, "effects")), [sidearm, armory, player] = await Promise.all([
     loadModel("p226"), loadCourtArmory(), new GLTFLoader().loadAsync(armsUrl), audio.load(),
   ]);
   const hands = sidearm.scene.getObjectByName("FPArms") as T.SkinnedMesh;
@@ -91,6 +92,22 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
   // The head: a small kick when a fist lands, a snap when a walker's lands on the player.
   const jolt = [0, 1, 2].map(() => new Spring(160, .55, 2));
   fx.mountFlash(0, view.muzzleNode, 0.44);
+  // The city has no second first-person rig. Share that existing shadowless
+  // light between visible impacts instead of changing the scene's light count.
+  const pulse=lights[1],reduceFlash=matchMedia("(prefers-reduced-motion: reduce)");
+  let pulseTime=0,pulsePeak=0,pulseScore=0,pulseSpan=0;
+  function lightImpact(at:V3,large=false){
+    if(reduceFlash.matches)return;
+    const dx=at.x-camera.position.x,dy=at.y-camera.position.y,dz=at.z-camera.position.z;
+    const d2=dx*dx+dy*dy+dz*dz;
+    if(d2<2||d2>95*95)return;
+    const score=(large?6:1)/(16+d2);
+    if(score<pulseScore)return;
+    pulseScore=score;pulseTime=pulseSpan=large?.31:.105;
+    pulsePeak=large?53:9;
+    pulse.position.set(at.x,at.y+(large?.75:0),at.z);
+    pulse.intensity=pulsePeak;
+  }
   const street = world.drive.sim.street, physics = world.drive.sim.world, near = camera.near;
   // The player starts with nothing and buys weapons: the slots owned, the rounds in each magazine and the spare rounds.
   const owned = new Set([0]), rounds = arms.map(() => 0), reserve = arms.map(() => 0);
@@ -193,9 +210,12 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       best=castHit.distance;surface="body";normal={x:-d.x,y:-d.y,z:-d.z};
       const point=at(best);
       act=()=>{
+        // The mounted impact pass accounts for residents once, including direct
+        // contact that would otherwise have continued to the scenery behind them.
+        if(mounted&&castHit.person.kind!=="coruja")return;
         const b:Blow|undefined=melee?{...blow,zone:castHit.role===2?"head":"body",strike:thrown.name}:undefined;
         // A person hurt is 8 the first time and 14 in all once killed; an officer hurt is 15 (heat counts one down).
-        const person=castHit.person,cop=(person.ped?.spawn.look??0)<0,first=!hurtOnce.has(person)||person.health>=100;
+        const person=castHit.person,cop=person.kind==="officer"||(person.ped?.spawn.look??0)<0,first=!hurtOnce.has(person)||person.health>=100;
         if(!melee)hurtOnce.add(person);
         const health=person.health,killed=world.injuries.hit(person,point,d,damage*(melee?Math.min(castHit.scale,fist.head):castHit.scale),blade,b,mounted?"mounted":undefined);
         if(person.health<health)world.castHit?.(person,point,killed);
@@ -236,7 +256,8 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     }
     const exit = wall && wallExit !== undefined && wallEntry === best && surface === "plaster" &&
       wall.exit < 1 && wallExit - best <= .45 ? wallExit : undefined;
-    return { point: at(best), normal, surface, act, struck: best < reach, metres: best, exit };
+    return { point: at(best), normal, surface, act, struck: best < reach, metres: best, exit,
+      direct:mounted&&castHit?.distance===best?castHit.person:undefined };
   }
 
   /** One round along the view, or straight at `target` for a scripted check. */
@@ -356,6 +377,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     },
     /** A restart in place: the same weapons and rounds, with nothing half done. */
     reset() { loseInput();boltLeft=0;reload=cooldown=aim=0;landing=-1;fists.cancel(); },
+    blastLight(at:V3){lightImpact(at,true);},
     filmFlash(at:V3,liveAudio:boolean){
       fx.worldFlash(at);
       if(liveAudio){
@@ -367,22 +389,28 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
     incoming(from: V3, to: V3) {
       audio.volume = world.muted() ? 0 : 0.8;
       if(audio.audible)audio.opponentShot(from);
-      fx.worldFlash(from);
+      fx.worldFlash(from);lightImpact(from);
       fx.tracer(from, to, true);
       if (Math.hypot(to.x - o.x, to.y - o.y, to.z - o.z) > 1.5) fx.impact(to, { x: 0, y: 1, z: 0 }, "concrete");
     },
     /** One round now, along the view or at a point. Returns what it struck, for scripted checks. */
     shoot: fire,
-    mountedRound(eye:V3,dir:V3,port:V3){
+    mountedRound(eye:V3,dir:V3,port:V3,scenery?:(origin:V3,direction:V3,limit:number)=>number|undefined){
       o.copy(eye);d.copy(dir);muzzle.copy(port);
       const w=weapons.minigun,shot=trace(w.reach,w.damage,false,false,true,true);
-      fx.tracer(muzzle,shot.point,true);
+      const distance=scenery?.(o,d,shot.metres);
       audio.volume=world.muted()?0:.72;
       audio.playerShot(w.tone);
+      if(distance!==undefined){
+        const point={x:o.x+d.x*distance,y:o.y+d.y*distance,z:o.z+d.z*distance};
+        fx.tracer(muzzle,point,true);
+        return {...point,bystanders:0};
+      }
+      fx.tracer(muzzle,shot.point,true);
       if(!shot.struck)return;
       shot.act?.();
       fx.impact(shot.point,shot.normal,shot.surface,3);
-      return {x:shot.point.x,y:shot.point.y,z:shot.point.z,bystanders:world.injuries.raidImpact(shot.point,d)};
+      return {x:shot.point.x,y:shot.point.y,z:shot.point.z,bystanders:world.injuries.raidImpact(shot.point,d,shot.direct)};
     },
     /** One strike now, landing at once, as `shoot`. */
     punch(target?: V3) { throwStrike(); return punch(target); },
@@ -447,6 +475,11 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       // The view rocks a little with the boxer's chest.
       if (armed) { camera.rotateY(yaw); camera.rotateX(pitch); camera.rotateZ(roll - fists.sway * .04); }
       lookX = lookY = 0;
+      if(pulseTime>0){
+        pulseTime=Math.max(0,pulseTime-dt);
+        pulse.intensity=pulsePeak*(pulseTime/pulseSpan)**2;
+        pulseScore=pulseTime?pulseScore*Math.exp(-dt*16):0;
+      }
       fx.update(dt, { debris: [] } as never, 1);
       audio.listen(camera.getWorldPosition(o), camera.getWorldDirection(d), up.set(0, 1, 0).applyQuaternion(camera.quaternion));
     },
@@ -455,7 +488,7 @@ export async function createCityGun(scene: T.Scene, camera: T.PerspectiveCamera,
       window.removeEventListener("keydown", key); canvas.removeEventListener("contextmenu", menu);
       canvas.removeEventListener("wheel",zoom); window.removeEventListener("keyup",keyUp);
       window.removeEventListener("blur",loseInput); document.removeEventListener("pointerlockchange",lockChanged);
-      lowerScope(); view.root.removeFromParent();
+      lowerScope(); audio.dispose(); view.root.removeFromParent();
     },
   };
 }

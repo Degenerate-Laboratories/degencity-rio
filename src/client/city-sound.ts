@@ -4,6 +4,9 @@
 // browser's speech synthesis. Until a line is recorded, that shout is silent.
 // ponytail: synthesised sirens. Swap in recorded loops once some are licensed.
 import { cityOutput, unlockAudio } from "./audio-context";
+import { raceMeetAudio } from "./race-meet-audio";
+import type { Race } from "../drive/race";
+import type { RaceStart } from "../world/circuits";
 import type { Shout, ShoutGroup } from "../content/city-dialogue";
 
 type Spot = { x: number; z: number };
@@ -14,14 +17,29 @@ const sirenVoice: Record<string, [number, number, number, OscillatorType]> = {
 
 export function createCitySound() {
   let ctx: AudioContext | undefined, master: GainNode | undefined, noise: AudioBuffer | undefined;
+  let music: GainNode, voices: GainNode, level = 0.7;
+  function bus(channel: "effects" | "music" | "dialogue") {
+    const output = cityOutput(channel), node = output.context.createGain();
+    node.gain.value = level;
+    node.connect(output);
+    return node;
+  }
+  // Keep pause and resume fades above the individual loops and below the user's mix.
+  function setLevel(value: number) {
+    if (!ctx || !master || value === level) return;
+    level = value;
+    for (const bus of [master, music, voices]) bus.gain.setTargetAtTime(value, ctx.currentTime, 0.05);
+  }
   let listener = { x: 0, z: 0, yaw: 0 }, lastShout = 0, lastMorroShout = 0;
   const sirens: { osc: OscillatorNode; lfo: OscillatorNode; depth: GainNode; gain: GainNode; pan: StereoPannerNode; type: string }[] = [];
   let rotor: { gain: GainNode; pan: StereoPannerNode } | undefined;
   // The takeover party's soundsystem: a kick-and-bass loop scheduled a beat ahead and placed like the sirens are.
-  let party: { at: Spot; gain: GainNode; pan: StereoPannerNode; next: number; step: number } | undefined;
+  let party: { gain: GainNode; pan: StereoPannerNode; next: number; step: number } | undefined;
+  let meet: ReturnType<typeof raceMeetAudio> | undefined;
   const STEP_TIME = 60 / 96 / 4;
   // Recorded shouts by group and kind, decoded once the manifest has loaded: {"street":{"gun":["street-gun-1.ogg"]}}.
   const recorded: Partial<Record<ShoutGroup, Partial<Record<Shout, AudioBuffer[]>>>> = {};
+  const previousTake=new WeakMap<AudioBuffer[],number>();
   async function loadVoices(c: AudioContext) {
     const base = new URL("./sound/voice/", document.baseURI);
     type Manifest = Record<string, Record<string, string[]>>;
@@ -54,7 +72,7 @@ export function createCitySound() {
     /** On the Play gesture, as browsers require. */
     start() {
       if (ctx) return;
-      ctx = unlockAudio(); master = ctx.createGain(); master.gain.value = 0.7; master.connect(cityOutput());
+      ctx = unlockAudio(); master = bus("effects"); music = bus("music"); voices = bus("dialogue");
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -75,13 +93,12 @@ export function createCitySound() {
       rotor = { gain, pan };
       void loadVoices(ctx);
     },
-    /** Silence every city sound at once — sirens, party, rotor and any one-shots all route through the master.
-     *  For a pause: the next listen() on an unpaused frame restores the level. */
-    hush() { if (master && ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.05); },
+    /** The next listen() on an unpaused frame restores the level. */
+    hush() { setLevel(0); meet?.silence(); },
     /** Each frame: where the camera is and which way it faces. */
     listen(x: number, z: number, yaw: number) {
       listener = { x, z, yaw };
-      if (master && ctx) master.gain.setTargetAtTime(this.muted ? 0 : 0.7, ctx.currentTime, 0.05);
+      setLevel(this.muted ? 0 : 0.7);
     },
     /** Each frame: the responders on a call. The nearest four that carry a siren sound it. */
     sirens(units: readonly (Spot & { type: string })[]) {
@@ -107,24 +124,32 @@ export function createCitySound() {
       rotor.gain.gain.setTargetAtTime(0.55 * Math.sqrt(level), ctx.currentTime, 0.2);
       rotor.pan.pan.setTargetAtTime(side, ctx.currentTime, 0.2);
     },
-    /** Each frame: the soundsystem at the takeover party, or nothing. The loop is four kick drums, off-beat hats
-     *  and a two-note bass, scheduled one step ahead, so placement follows the listener like everything else. */
-    party(at?: Spot) {
+    /** The race meet uses the score deck. Only the club runs a separate drum machine. */
+    party(at?: Spot, venue?: RaceStart, race?: Race, talking = false) {
       if (!ctx || !master) return;
       const now = ctx.currentTime;
-      if (!party) {
-        const gain = ctx.createGain(), pan = ctx.createStereoPanner(), bass = ctx.createGain();
-        bass.gain.value = 0.8; bass.connect(gain); gain.connect(pan).connect(master);
-        party = { at: { x: 0, z: 0 }, gain, pan, next: now, step: 0 };
+      if (venue && !this.muted) {
+        meet ??= raceMeetAudio(ctx);
+        const { level, side } = place(venue.pad, 120);
+        meet.update(venue, race, Math.sqrt(level), side, talking);
+      } else meet?.silence();
+      if (!at || venue || this.muted) {
+        if (party) party.gain.gain.setTargetAtTime(0, now, 0.15);
+        return;
       }
-      if (!at) { party.gain.gain.setTargetAtTime(0, now, 0.3); return; }
-      party.at = at;
+      if (!party) {
+        const gain = ctx.createGain(), pan = ctx.createStereoPanner();
+        gain.gain.value = 0; gain.connect(pan).connect(music);
+        party = { gain, pan, next: now, step: 0 };
+      }
       const { level, side } = place(at, 120);
-      party.gain.gain.setTargetAtTime(this.muted ? 0 : 0.42 * level, now, 0.2);
+      party.gain.gain.setTargetAtTime(0.42 * level, now, 0.2);
       party.pan.pan.setTargetAtTime(side, now, 0.2);
-      // Schedule every 16th up to a quarter second ahead, whatever the frame rate did.
+      // Discard elapsed beats after a pause, long frame or return to the club.
+      // Otherwise minutes of missed notes all start on the very next frame.
+      party.next = Math.max(party.next, now);
       while (party.next < now + 0.25) {
-        const when = Math.max(party.next, now + 0.02), step = party.step % 16, t = party.next;
+        const when = Math.max(party.next, now + 0.02), step = party.step % 16;
         party.next += STEP_TIME; party.step++;
         if (level < 0.02) continue;
         if (step % 4 === 0) {
@@ -194,17 +219,21 @@ export function createCitySound() {
       bell(1580, 0.12, 0.11, 0.38);  // the brighter "-ching" shimmer
     },
     /** Someone shouts. The morro can layer voices, about three starts a second. */
-    shout(at: Spot, kind: Shout, group: ShoutGroup = kind === "cop" ? "police" : "street") {
+    shout(at: Spot, kind: Shout, group: ShoutGroup = kind === "cop" ? "police" : "street", reach=45) {
       if (this.muted || !ctx || !master) return;
       const clips = recorded[group]?.[kind]?.length ? recorded[group]![kind]! : group==="morro"?[]:recorded.street?.[kind] ?? [];
-      const { level, side } = place(at, 45), now = performance.now();
+      const { level, side } = place(at, reach), now = performance.now();
       const morro=group==="morro";
       if (!clips.length || level < 0.05 || now - (morro?lastMorroShout:lastShout) < (morro?330:1100)) return;
       if(morro)lastMorroShout=now;else lastShout=now;
       const source = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
-      source.buffer = clips[Math.floor(Math.random() * clips.length)]; source.playbackRate.value = 0.95 + Math.random() * 0.1;
+      const last=previousTake.get(clips);
+      let take=Math.floor(Math.random()*(clips.length-(clips.length>1&&last!==undefined?1:0)));
+      if(clips.length>1&&last!==undefined&&take>=last)take++;
+      previousTake.set(clips,take);
+      source.buffer = clips[take]; source.playbackRate.value = 0.95 + Math.random() * 0.1;
       gain.gain.value = Math.min(1, 0.35 + level); pan.pan.value = side;
-      source.connect(gain).connect(pan).connect(master); source.start();
+      source.connect(gain).connect(pan).connect(voices); source.start();
     },
   };
 }

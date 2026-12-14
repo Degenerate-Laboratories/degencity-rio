@@ -27,29 +27,27 @@ disagrees with this page, the scene changes. Luana's backstory and exact lines a
 
 ## The two rival endings are one table (owner, 2026-12-05)
 
-The owner's direction: sparing Tomé and killing him must be clear opposites. Both films are told at the same place, the
-long table on the pool terrace at Alto da Coruja with Tomé's big chair at its head, under the same three time cards
-(THAT NIGHT, SIX MONTHS LATER, THE FOLLOWING SUMMER). If Tomé lives the table gains a chair every time we come back
-to it. If he dies it loses one. Farofa moves closer to Léo in one film and further away in the other. Nobody goes home
-to Santa Marta in either: the old spare ending (the ride home, the balcony, Luana at Tomé's party) is retired.
+Both versions of the rival story return to the long table on the pool terrace at Alto da Coruja. The first card reads THAT EVENING when Tomé lives and THAT NIGHT when he dies. The film then jumps ahead six months and again to the following summer. Each visit adds a chair when Léo spares Tomé and takes one away when he kills him. Farofa moves closer to Léo in one film and further away in the other.
 
 **In the bedroom (playable, shared).** After Luana says she opened the door, the choice is *Let Tomé live* or *Raise
 the gun*. Raising it brings "I'm going to kill you, Tomé", Luana's "NO! Look at me. I'm right here." and the last
 choice: *Let Tomé live* or *Shove Luana and fire*.
 
+Both versions of *Let Tomé live* keep a clear sky over the hill, yacht and terrace. Warm sunlight gives way to the table lamps at dusk. The city weather and ambient sound resume when the film ends. Replays use the same lighting.
+
 ### Rival · spare: "The long table"
 
 | Scene | Where and when | What plays |
 |---|---|---|
-| `rival-spare-order` | The bedroom, that night | Léo lowers the gun. **Léo** (low, to Tomé): "You live, Tomé. The hill is mine. From tonight you collect for me." **Tomé**: "You'd leave me breathing?" **Léo**: "Dead men don't pay." **Luana**: "Léo. Amor, listen to me." **Léo** (shouting): "You opened the door! Fora! Off my hill, tonight!" **Luana** (quiet): "And where do I go?" **Léo**: "Anywhere I'm not paying for." She walks out past Valmir. Farofa stays against Léo's leg. |
-| `rival-black-hill` | Black | **Narrator** recounts how Léo spared Tomé, sent Luana away and agreed to share the hill with Aurélio. Card ALTO DA CORUJA · THAT NIGHT |
+| `rival-spare-order` | The bedroom, that evening | Léo lowers the gun. **Léo** (low, to Tomé): "You live, Tomé. The hill is mine. From tonight you collect for me." **Tomé**: "You'd leave me breathing?" **Léo**: "Dead men don't pay." **Luana**: "Léo. Amor, listen to me." **Léo** (shouting): "You opened the door! Fora! Off my hill, tonight!" **Luana** (quiet): "And where do I go?" **Léo**: "Anywhere I'm not paying for." She walks out past Valmir. Farofa stays against Léo's leg. |
+| `rival-black-hill` | Black | **Narrator** recounts how Léo spared Tomé, sent Luana away and agreed to share the hill with Aurélio. Card ALTO DA CORUJA · THAT EVENING |
 | `rival-spare-yard` | The pool terrace | The Corujas lower their guns. **Tomé** (to his crew): "Guns down. You heard the boss." **Seu Aurélio**: "Two hills, one table. Sit, rapaz." Léo sits in the big chair. Farofa jumps up on the chair beside him. Five at the table: Léo, Farofa, Aurélio, Valmir, and Tomé standing. |
 | `rival-black-months` | Black | SIX MONTHS LATER. **Narrator** explains that Tomé delivers the collections to Léo, who gives Aurélio’s crew half. |
 | `rival-spare-party` | The pool, late afternoon | Léo holds the head of the pool party with women around him and the crews of both hills in the water. Tomé walks up with an envelope. **Tomé**: "Boss. Leme, Chapéu and the kiosks. It's all there." **Léo**: "Half goes to Seu Aurélio's boys. Then get a drink, Tomé." **Tomé**: "Sim, chefe." |
 | `rival-black-summer` | Black | THE FOLLOWING SUMMER. **Narrator** explains that Léo kept his bargain and kept a place for his friends. |
 | `rival-spare-table` | The table, evening | Seven at the table now. Nando arrives with a bag over his shoulder. **Nando**: "Irmão! You own a hill and I still ride the bus?" **Léo**: "Sit down, Nando. That chair's had your name on it all year." Farofa has the chair at Léo's right. |
 | `rival-black-years` | Black | Card: YEARS LATER |
-| `rival-spare-feast` | The table, night, lamps on | Every chair is taken and two more have been pulled up: Aurélio, Valmir, Nando, Dani, Tomé pouring at the far end, the women from the pool, men from both crews. **Seu Aurélio** (glass up): "To the roof that doesn't leak!" **Léo**: "To the table. May it never get smaller." Laughter. Farofa is asleep with his head on Léo's knee. Hold. |
+| `rival-spare-feast` | The table, dusk, lamps on | Every chair is taken and two more have been pulled up: Aurélio, Valmir, Nando, Dani, Tomé pouring at the far end, the women from the pool, men from both crews. **Seu Aurélio** (glass up): "To the roof that doesn't leak!" **Léo**: "To the table. May it never get smaller." Laughter. Farofa is asleep with his head on Léo's knee. Hold. |
 | `rival-black-fate` | Black | **Narrator**: "A hill can be taken with a gun. It is kept with a table." Cards: LÉO · boss of two hills, never eats alone. LUANA · left that night with the chain. |
 | `gang-yacht-party` | Maré Branca, Sunday afternoon | The score fades into the Pluma Dourada samba. **Narrator** “On Sundays, Léo took his friends out on the bay. Bruna brought the women from the club.” The camera approaches the eight dancers from the stern. |
 | `gang-bruna-date` | On the same deck | **Narrator** “Léo started dating Bruna, the lead singer at Pluma Dourada. For once, they got to dance to her song together.” Stay with the couple for the last bars of her song. |
@@ -116,10 +114,12 @@ The seven scores and their final dialogue and effects mixes were approved on 12 
 
 ## After every ending
 
-1. The results title opens the credits above a pair of waves inspired by the Copacabana pavement. Hold for 4.8 seconds.
-2. Give **Ao povo brasileiro** 13.5 seconds on its own. The creator’s note connects the travels that inspired the game to the extra chair at Léo’s table. Keep the salutation and sign-off in Portuguese in both languages.
-3. Roll the characters, production, voices, music, picture, location recordings and city credits over “Morning pavement.” Credit BitHighlander and Degen Labs for story, direction and game design, and rferrari for driving, collisions and vehicle audio. Read the song title from the music catalogue using the current cut’s cue. Reduced motion replaces the 42-second roll with five still pages. Pause stops the credits and silences the music.
-4. Hold **Fim** and the Degen Labs mark for 5.5 seconds, then dissolve the score into “The last light on the bay” for the story artwork.
+1. Scroll from the results title and Copacabana waves through the characters, production, voices, music, picture, location recordings and city credits. Credit BitHighlander and Degen Labs for story, direction and game design, and rferrari for driving, collisions and vehicle audio. Read the song title from the music catalogue for the current cut.
+2. The tribute begins near the end of the same scroll. **A música do Rio** opens with the live set, the singer’s Instagram handle @eusounicolec under the video, the market and carnival. **Do mar à baía** brings in the coast and boat trip. **Obrigado, Rio** gathers the group photos. **Ao povo brasileiro** thanks everyone for a place at the table, over the developer and food photos with the gamedev credit @bithighlander. Each movie loops for as long as it is on screen. The ten photos and seven clips are independent of the story gallery.
+3. “Morning pavement” gives way to the live recording only while it plays. Silent clips, missing videos and unavailable audio must leave the score and credits running. Scroll **Fim** and the Degen Labs mark past the viewer. The flask bubbles and releases colored smoke while visible. Pausing the roll freezes the animation. Reduced motion uses the still mark. Then play “The last light on the bay” for the story artwork.
+4. Allow at least 4 minutes 15 seconds for the roll. Reduced motion presents eleven stationary sections for 21 seconds each. Pause and backgrounding suspend film clips and silence the music. Skip releases all media immediately.
+
+All seven cuts use this sequence. **Skip ending** goes to the credits. A quick second Space after stepping past the film’s last line leaves the roll playing. The **Skip credits** button and Escape work immediately. The results menu also offers **Watch credits** (**Ver créditos finais**) to replay just the dedication, roll and artwork from a completed save. The route determines the supporting cast and theme even when the timeline is still loading or unavailable. Replaying the credits alone does not change the result, unlock unseen art or start the film again.
 
 ## Story artwork and the loading screen
 
@@ -127,7 +127,7 @@ One growing gallery (`public/art/story/manifest.json`) of original painted illus
 open-world crime saga's loading screens (no real game's logos, fonts or artwork). Each piece unlocks at a story stage.
 Entry, credits and travel waits longer than 1.2 seconds can show unlocked art. During a film the next location loads under the preceding black title or video. A camera cut keeps the last complete picture through brief waits, without fetching artwork. Ending art appears only after that ending has been seen. Watched endings belong to the local soft account and survive New Game, a restart
 at dawn and loading an older slot. The apartment paintings unlock at “Tomorrow,” after the night at home. Dawn opens when the player takes the motorcycle. Other stages follow the current campaign. Returning to an already watched ending
-opens its results screen; Replay ending also replays its credits.
+opens its results screen until the player chooses **Back to Rio**. After that, **P → Rota → Ending and credits** reopens the results. **Replay ending** also replays its credits.
 
 The gallery plays each unlocked illustration in story order, with the current
 ending’s illustrations last, accompanied by “The last light on the bay.” Space, Escape or the skip button returns to

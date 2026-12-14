@@ -17,7 +17,7 @@ Crews, people and marks stay fictional. The other crew is the sympathetic side, 
 Brazilian street gang, not a radio shop.
 
 ## Order of work
-1. **Opening** (in progress): wake, ride film to Copacabana, breakfast at Farol do Lido, choose a lead.
+1. **Opening.** Wake, ride to Copacabana, have breakfast at Farol do Lido and follow the highlighted lead with F or Enter. The apartment activities, phone and alternate leads remain optional.
 2. **Casa de show**: samba show club in Copacabana (CAMPAIGN-GAMEPLAN, "Copacabana opening and casa de show"). The
    rival lead starts there with a sit-down cutscene and the new boss.
 3. **Tabajaras**: the crew's base and its first missions on the Ladeira. Base and bar moved (2026-12-09); missions still to come. Work from

@@ -1,3 +1,4 @@
+import {mixGain,onMix} from "../client/audio-mix";
 import type { Mesh, Object3D } from "three";
 
 export interface CaptionCue { start: number; end: number; text: string }
@@ -108,6 +109,7 @@ export async function playLine(chapter: DialogueChapter, id: string, options: Pl
   const face=bindFace(line.channels,options);
   const audio=new Audio(new URL(line.audio,chapter.base).href);
   audio.preload="auto";
+  const releaseMix=onMix(()=>{audio.volume=mixGain("dialogue");});
   const samples=new Float32Array(line.channels.length);
   let raf=0, stopped=false, oldCaption="";
   type Outcome = "ended" | "stopped" | "error";
@@ -125,7 +127,7 @@ export async function playLine(chapter: DialogueChapter, id: string, options: Pl
   const failed=()=>finish("error");
   function finish(reason:Outcome) {
     if(stopped) return;
-    stopped=true; cancelAnimationFrame(raf);
+    stopped=true; releaseMix(); cancelAnimationFrame(raf);
     audio.removeEventListener("ended",ended); audio.removeEventListener("error",failed); audio.removeEventListener("seeked",pose);
     options.signal?.removeEventListener("abort",stop);
     audio.pause(); audio.removeAttribute("src"); audio.load();

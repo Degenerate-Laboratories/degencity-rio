@@ -5,9 +5,15 @@ import type {CampaignState} from "./types";
 import type {ControllerState} from "../world/controller";
 import type {Region} from "../world/regional";
 import {openingStop} from "./ride-stop";
+import {G5} from "./gang-boat";
+import {TRANSFER} from "./gang-boat-places";
+import {gangActive} from "./gang-places";
+import {dressWound,wounds} from "./gang-wounds";
+import type {BoatPose} from "../world/boat-motion";
+import {aboard,boatChairs} from "../world/peixe-speedboat";
 
-export function openingPassenger(scene:T.Scene,region:Region){
-  let nando:CastPerson|undefined;
+export function campaignPassenger(scene:T.Scene,region:Region){
+  let rider:CastPerson|undefined;
   let stopRequested=false;
   const street=region.roads.find(r=>r.id==="way/74036540/0");
   // Travel the mapped eastbound lane; the last mark is where the bike pulls in by the visor.
@@ -41,28 +47,42 @@ export function openingPassenger(scene:T.Scene,region:Region){
       brake:speed>.7?Math.min(1,Math.max(0,(speed-target)*.55)):0,
       steer:Math.max(-1,Math.min(1,turn*2.7)),handbrake:0,nos:0}};
   }
-  function clear(){nando?.dispose();nando=undefined;stopRequested=false;}
+  function clear(){rider?.dispose();rider=undefined;stopRequested=false;}
   return {clear,follow,askToStop(){stopRequested=true;},resetStop(){stopRequested=false;},
-    update(state:CampaignState,bike:TrafficPose|undefined,aboard:boolean,ground:(x:number,z:number)=>number){
+    update(state:CampaignState,bike:TrafficPose|undefined,mounted:boolean,ground:(x:number,z:number)=>number,boat?:BoatPose){
     if(state.ending||!bike){clear();return;}
-    const atClue=state.opening==="briefing" || state.opening==="routes";
+    const beat=state.steps.gangEscape??TRANSFER.harbour;
+    const marina=state.steps.gang===G5.transfer&&gangActive(state)&&!state.flags.gangPaused&&beat!==TRANSFER.garage;
+    const atClue=!marina&&(state.opening==="briefing"||state.opening==="routes");
     if(atClue&&Math.hypot(bike.x-openingStop.x,bike.z-openingStop.z)>25){clear();return;}
-    nando??=new CastPerson("nando","passenger",scene,11);
-    const sin=Math.sin(bike.yaw),cos=Math.cos(bike.yaw);
-    nando.forced=aboard&&!atClue;
-    if(atClue){
-      const x=openingStop.x+.7,z=openingStop.z+.6;
-      nando.pose="idle";nando.root.position.set(x,ground(x,z),z);
-      nando.root.rotation.set(0,Math.atan2(bike.x-x,bike.z-z),0);
-    }else if(aboard){
-      nando.pose="seat";
-      nando.motorcycleClip=state.flags.nandoDrives?"motorcycle":"pillion";
-      nando.root.position.set(bike.x,bike.y+.026,bike.z);
-      nando.root.rotation.set(bike.pitch,Math.PI-bike.yaw,bike.roll,"YXZ");
+    if(marina&&beat===TRANSFER.harbour&&!boat){clear();return;}
+    const id=marina?"davi-19":"nando";
+    if(rider?.id!==id){
+      clear();
+      rider=new CastPerson(id,"passenger",scene,marina?665:11);
+      if(marina){
+        rider.face=true;rider.damageable=false;
+        dressWound(rider,"sling",()=>wounds.sling);
+      }
+    }
+    // The same Neblina rig stays with Léo across the berth, dismounts and remounts.
+    rider.forced=marina||mounted&&!atClue;
+    rider.motorcycleClip=undefined;rider.chair=undefined;
+    if(marina&&beat===TRANSFER.harbour&&boat){
+      rider.pose="seat";rider.chair=boatChairs.guest;
+      aboard(rider.root,boat,"guest");
+    }else if(mounted&&!atClue){
+      rider.pose="seat";
+      rider.motorcycleClip=marina?"pillionLean":state.flags.nandoDrives?"motorcycle":"pillion";
+      rider.root.position.set(bike.x,bike.y+.026,bike.z);
+      rider.root.rotation.set(bike.pitch,Math.PI-bike.yaw,bike.roll,"YXZ");
     }else{
-      const x=bike.x-cos*1.08,z=bike.z-sin*1.08;
-      nando.pose="idle";nando.root.position.set(x,ground(x,z),z);
-      nando.root.rotation.set(0,Math.atan2(bike.x-x,bike.z-z),0);
+      // Leave the usual dismount side free for Léo at the marina.
+      const side=marina ? .95 : -1.08;
+      const x=atClue?openingStop.x+.7:bike.x+Math.cos(bike.yaw)*side;
+      const z=atClue?openingStop.z+.6:bike.z+Math.sin(bike.yaw)*side;
+      rider.pose="idle";rider.root.position.set(x,ground(x,z),z);
+      rider.root.rotation.set(0,Math.atan2(bike.x-x,bike.z-z),0);
     }
   }};
 }

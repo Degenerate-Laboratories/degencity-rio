@@ -3,6 +3,7 @@ import {CastPerson} from "../../client/cast-person";
 import {hasFaceRig} from "../../client/street-actor";
 import {convoyFleet,convoyKerb,kerbMark,parkConvoy} from "../../campaign/gang-convoy";
 import {dressClinicBrow} from "../../campaign/gang-clinic";
+import {crewVest} from "../../campaign/crew-vest";
 import {convoyCrew} from "../../campaign/gang-convoy-kit";
 import {exhibit} from "../../campaign/evidence-art";
 import {dressWound,wounds} from "../../campaign/gang-wounds";
@@ -37,12 +38,10 @@ function build(world:StoryWorld){
     ctx.fillText("PATROA",w/2,h*.69);
   });
   label.rotation.y=Math.PI;fleet.roots[1].add(label);
-  const vest=props.box(0x343b31,0,0,0,.34,.077,.39);
-  vest.position.set(.34,.99,-2.02);fleet.roots[1].add(vest);
-  for(const x of [-.1,0,.1]){
-    const pouch=props.box(0x505549,0,0,0,.079,.024,.13);
-    pouch.position.set(x,.05,.04);vest.add(pouch);
-  }
+  const vest=crewVest();
+  vest.rotation.set(-Math.PI/2,Math.PI,0,"YXZ");
+  vest.scale.z=.34;
+  vest.position.set(.23,.998,-1.90);fleet.roots[1].add(vest);
   const phone=props.box(0x242823,0,0,0,.18,.29,.022);
   const screen=props.panel(0,0,.012,.164,.263,(ctx,w,h)=>{
     ctx.fillStyle="#d9e5db";ctx.fillRect(0,0,w,h);
@@ -82,7 +81,7 @@ const lines:Record<string,LineStage>=Object.fromEntries(Object.entries(frames).m
   if(id==="08")line.when=f=>f.gangAlly==="1";
   if(id==="09")line.after=async ctx=>{
     if(!set)return;
-    ctx.cut(set.shot(-1.62,1.76,-3.46,-2.81,1.14,-1.52,37));
+    ctx.cut(set.shot(-2.78,1.96,-1.99,-2.92,1.02,-1.54,35));
     await ctx.wait(1.2);
   };
   return ["5.30."+id,line];

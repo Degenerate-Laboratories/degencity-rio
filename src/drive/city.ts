@@ -13,7 +13,7 @@ export interface CityGround {
   tiles: ReadonlyMap<string, TileFaces>; scale: number; cell: number;
   height(x: number, z: number): number; roadLevel: number; walkLevel: number;
   /** The renderer's test for a street vertex it does not draw (the hood over a tunnel mouth). */
-  hidden?(x: number, z: number, y: number): unknown;
+  mouthSide?(x: number, z: number): number;
   /** Bridge, tunnel and stacked-road surfaces in a cell, as world positions and triangle indices. */
   strips?(key: string): { positions: ArrayLike<number>; indices: ArrayLike<number> } | undefined;
 }
@@ -26,6 +26,8 @@ export class CityDrive {
   onCell?: (key: string, live: boolean) => void;
   /** Everything the sim reported during the last update, across all of its steps. */
   events: DriveEvent[] = [];
+  /** Sweep the vehicle across breakable scenery before correcting wall contacts. */
+  beforeWallCheck?: (car:Car,elapsed:number)=>void;
   /**
    * Called before each fixed step of an update with its index and the number of steps this update takes, so the
    * game can move what it drives (traffic bodies) in time with the sim and act on contacts before they happen.
@@ -97,6 +99,11 @@ export class CityDrive {
       const px=Math.floor(this.walkerFocus.x/cell), pz=Math.floor(this.walkerFocus.z/cell);
       if (px!==cx || pz!==cz) centres.push([px,pz]);
     }
+    if(this.sim.race?.state==="running")for(const {car} of this.sim.rivals){
+      if(!car.body.isEnabled())continue;
+      const px=Math.floor((car.pos.x+car.vel.x*1.5)/cell),pz=Math.floor((car.pos.z+car.vel.z*1.5)/cell);
+      if(!centres.some(([x,z])=>x===px&&z===pz))centres.push([px,pz]);
+    }
     for (const [col,row] of centres) for (let i=col-1;i<=col+1;i++) for(let j=row-1;j<=row+1;j++) {
       const key=i+"_"+j;
       if(this.cells.has(key) || requested.has(key))continue;
@@ -118,7 +125,7 @@ export class CityDrive {
   private build(key: string) {
     const g = this.ground, started = performance.now(), colliders: Collider[] = [], tile = g.tiles.get(key), strips = g.strips?.(key);
     if (tile) {
-      const mesh = tileGround(tile, g.scale, g.cell, g.height, g.roadLevel, g.walkLevel, g.hidden);
+      const mesh = tileGround(tile, g.scale, g.cell, g.height, g.roadLevel, g.walkLevel, g.mouthSide);
       if (mesh.indices.length) colliders.push(this.sim.addGround(mesh.vertices, mesh.indices));
     }
     if (strips?.indices.length) colliders.push(this.sim.addGround(Float32Array.from(strips.positions), Uint32Array.from(strips.indices)));
@@ -157,7 +164,10 @@ export class CityDrive {
     const count = Math.min(14, Math.floor(this.pending / STEP));
     for (; steps < count; steps++) { this.beforeStep?.(steps, count); this.sim.step(); this.events.push(...this.sim.events); this.pending -= STEP; }
     if (steps === 14) this.pending = 0;
-    if (steps) this.forgive(dt, blocked, terrain);
+    if (steps) {
+      this.beforeWallCheck?.(car,steps*STEP);
+      this.forgive(dt, blocked, terrain);
+    }
     return { steps, alpha: this.pending / STEP };
   }
 

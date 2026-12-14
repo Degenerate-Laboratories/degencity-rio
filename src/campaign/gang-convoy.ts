@@ -18,7 +18,7 @@ import {logDecision} from "./save";
 import type {CampaignContext,CampaignState,MissionAction} from "./types";
 
 export const G8={kerb:21,convoy:22,gate:23} as const;
-export const gangMission=(s:CampaignState)=>s.track==="gang"&&!!s.flags.gangConvoy;
+export const gangMission=(s:CampaignState)=>!s.ending&&s.track==="gang"&&!!s.flags.gangConvoy;
 export const convoyKerb={x:626,z:5409.1,name:"Hospital do Leme · the crew",yaw:-1.17};
 export function kerbMark(x:number,z:number){
   const {yaw}=convoyKerb;
@@ -88,7 +88,7 @@ export function createGangConvoy(play:Play){
   let fleet:ReturnType<typeof convoyFleet>|undefined,gun:ReturnType<typeof raidHelicopter>|undefined;
   let run:ReturnType<typeof raidRun>|undefined,path:ReturnType<typeof convoyRoute>;
   let wake:ReturnType<typeof clinicWake>|undefined,wakeLeft=0;
-  let distance=0,ready=false,radioLeft=0,staticDue=false,down=false,grace=0,lossView=false;
+  let distance=0,ready=false,radioLeft=0,radioWait=0,staticDue=false,down=false,grace=0,lossView=false;
   let parked:ReturnType<typeof convoyCrew>|undefined,smoke:ReturnType<typeof raidEffects>|undefined;
   let trafficOwner:CampaignContext|undefined;
   const holdTraffic=(c:CampaignContext)=>{
@@ -118,6 +118,10 @@ export function createGangConvoy(play:Play){
       radioLeft=.42;return;
     }
     if(!queued.length)return;
+    // Direct starts can reach the pickup before the story bank loads. Hold
+    // the caption with its recording, with a fallback for a missing file.
+    if(c.voiceReady?.(queued[0])===false&&(radioWait+=dt)<3)return;
+    radioWait=0;
     const id=queued.shift()!;
     radioLeft=(c.sayLine?.(id,undefined,"MARIMBONDOS")??0)+.32;
     if(id!=="5.31.12"){
@@ -175,9 +179,11 @@ export function createGangConvoy(play:Play){
         bike.visible=true;revealRaidCast(rider,gun!.eye,bike.position);
         bike.userData.arrival=flankTime;flankNext=flankTime+raidPacing.arrivalGap;
       }
-      const engaged=arrival>0&&flankTime-arrival>=raidPacing.grace;
+      const engaged=arrival>0&&flankTime-arrival>=1.8;
+      rider.gesture=flankTime<(bike.userData.recoilUntil??0)?"rifleFire":"rifleAim";
       rider.raidMarker!.visible=engaged;
       if(engaged && rider.flinch<=0 && Math.floor(flankTime/3.5+i*.5)!==Math.floor((flankTime-dt)/3.5+i*.5)){
+        bike.userData.recoilUntil=flankTime+.28;
         c.incoming?.(rider.root.getWorldPosition(new Vector3()).add(new Vector3(0,.8,0)),gun!.eye);
         c.hurt?.(2);gun!.hit();
       }
@@ -190,7 +196,7 @@ export function createGangConvoy(play:Play){
     if(gun||wake)(c??trafficOwner)?.endShot?.();
     trafficOwner?.hideTraffic?.(false);trafficOwner=undefined;
     parked=undefined;smoke=undefined;lossView=false;
-    run=undefined;gun=undefined;fleet=undefined;wake=undefined;queued.length=0;heard.clear();radioLeft=0;
+    run=undefined;gun=undefined;fleet=undefined;wake=undefined;queued.length=0;heard.clear();radioLeft=radioWait=0;
   }
   function park(c:CampaignContext,atGate=false){
     if(parked)return;
@@ -227,10 +233,17 @@ export function createGangConvoy(play:Play){
     c.travel({...at,name:"Bonde · Biel's pickup"},at.yaw);c.clearHeat?.();c.recoverAtClinic?.();c.clearWounds?.();
     c.armory?.equip?.(0);holdTraffic(c);
     fleet=convoyFleet(c.scene);position(c);
-    fleet.roots.forEach((vehicle,i)=>markRaidVehicle(vehicle,i<3?3.1:2));
+    // The formation keeps its spacing. Size each cone once for the seat camera,
+    // including the bikes alongside. The player's pickup only needs its radar dot.
+    fleet.roots[1].localToWorld(focus.set(0,2.42,-1.65));
+    fleet.roots.forEach((vehicle,i)=>{
+      const range=Math.hypot(vehicle.position.x-focus.x,vehicle.position.z-focus.z);
+      markRaidVehicle(vehicle,i<3?3.1:2,i===1?0:range*.055);
+    });
     gun=raidHelicopter(c,fleet.roots[1]);
     run=raidRun(c,path,()=>fleet?.roots??[],()=>gun?.hit(),{
       residents:false,foot:path.foot,halfway:path.halfway,ally:s.flags.gangAlly,roof:(x,z)=>region.flightFloor(x,z),
+      radioBusy:()=>radioLeft>0||queued.length>0,
       bark:event=>queue(event==="launch"?"03":event==="hit"?"04":"05"),
     });
     gun.impact=run.impact;
@@ -340,6 +353,7 @@ export function createGangConvoy(play:Play){
         return;
       }
       grace=Math.max(0,grace-dt);
+      const previousDistance=distance;
       distance=Math.min(battle.advanceLimit,path!.gate,distance+battle.speed(distance)*dt);
       position(c);
       const pickup=fleet!.roots[1].position,yaw=fleet!.roots[1].rotation.y;
@@ -347,8 +361,9 @@ export function createGangConvoy(play:Play){
       gun!.update(c,dt,pickup,focus,true);
       battle.update(grace>0?0:dt,distance,gun!.eye,dt);
       if(down)return;
-      if(!battle.failing&&grace===0&&battle.firingRifles===0)flankers(c,dt);
+      if(!battle.failing&&grace===0)flankers(c,dt);
       if(down)return;
+      c.convoyAudio?.(fleet!.roots,flankCast,dt>0?(distance-previousDistance)/dt:0);
       if(distance>=path!.foot-40)queue("02");
       if(distance>=path!.foot)queue("06");
       if(distance>=path!.halfway-30)queue("07","08");

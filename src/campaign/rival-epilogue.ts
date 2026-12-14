@@ -29,6 +29,12 @@ const guests=["bikini-ipanema","bikini-barra","bikini-leme"];
 const black=new Set(["rival-black-hill","rival-black-months","rival-black-summer","rival-black-years","rival-black-fate","rival-black-chair","rival-black-luana","rival-black-table","gang-black-tabajaras"]);
 const bedroomScenes=new Set(["rival-pool-fall","gang-tome-last","gang-luana-grief"]);
 const yachtScenes=new Set(["gang-yacht-party","gang-bruna-date"]);
+// Warm light on each return to the long table, with the lamps coming up at dusk.
+// The gang route also visits the counter and calls Nando in the daylight.
+const spareHours:Record<string,number>={
+  "rival-spare-yard":17.65,"rival-spare-party":16.8,"rival-spare-table":17.2,"rival-spare-feast":17.52,
+  "gang-counter":16.55,"gang-farofa":16.55,"rival-takeover":17.2,"gang-yacht-party":16.8,"gang-bruna-date":17.1,
+};
 const tabajarasScenes=new Set(["gang-visit","gang-shots","gang-neblina-last"]);
 const firstRoof=[rooftopReports[0]],secondRoof=[rooftopReports[1]],standardReport=[4];
 const gangDinnerChairs=[0,2,3,4,5,7,8,9];
@@ -381,8 +387,8 @@ export function rivalEpilogue(c:CampaignContext,_openBar?:()=>void,_bar?:Place){
     if(fill)fill.intensity=0;
     if(secondLamp)secondLamp.intensity=0;
     tableGroup.visible=!!seats;
-    hour=id==="rival-spare-party"?16.8:id==="rival-spare-table"?18.5:22;
-    if(yachtScenes.has(id)){hour=16.2;party??=yachtParty(c);return;}
+    hour=c.state.ending==="rival-spare"?spareHours[id]??17.2:22;
+    if(yachtScenes.has(id)){party??=yachtParty(c);return;}
     if(id==="gang-farofa"){
       // The next cut goes straight to the call, with no time card. Keep Léo
       // from the counter and load Nando out of sight while Farofa runs out.

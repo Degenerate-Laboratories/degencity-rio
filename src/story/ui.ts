@@ -1,3 +1,4 @@
+import {mixGain,onMix} from "../client/audio-mix";
 // The story's screen layer: captions, the objective, mission titles, choices, cards and the fade to black. Plain
 // DOM on <body>, outside the game's #hud, so it still shows while the HUD is hidden for a watched scene.
 import "./story.css";
@@ -6,7 +7,7 @@ import {onLocaleChange,gameLocale} from "../client/locale";
 import {subtitleChannel,subtitleText} from "../client/subtitles";
 import {localizeMarkup,setUiText,uiText} from "../client/ui-text";
 
-export function createStoryUi(): StoryUi {
+export function createStoryUi(signal?: AbortSignal): StoryUi {
   const add = <K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, name = "", text = "", localize = true) => {
     const el = document.createElement(tag);
     el.className = name;
@@ -53,6 +54,7 @@ export function createStoryUi(): StoryUi {
       const key = (event: KeyboardEvent) => {
         if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
         if (event.code !== "Digit1" && event.code !== "Numpad1" && event.code !== "Digit2" && event.code !== "Numpad2") return;
+        if (document.querySelector("dialog[open]") || event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
         event.preventDefault(); event.stopPropagation();
         finish(event.code.endsWith("1") ? "yes" : "no");
       };
@@ -66,7 +68,7 @@ export function createStoryUi(): StoryUi {
       answers[0].onclick = () => finish("yes");
       answers[1].onclick = () => finish("no");
       choice.classList.add("open");
-      window.addEventListener("keydown", key, true);
+      window.addEventListener("keydown", key, { capture: true, signal });
     });
   }
 
@@ -114,7 +116,8 @@ export function createStoryUi(): StoryUi {
       // The browser starts a transition a frame or two late, so the timer ends it: the screen is at its final
       // value when this resolves. A new fade ends the one before it the same way.
       return new Promise(done => {
-        const end = () => { clearTimeout(timer); black.style.transition = "none"; done(); };
+        // A discarded scene must never resume its beat after a fade.
+        const end = () => { clearTimeout(timer); black.style.transition = "none"; if (!signal?.aborted) done(); };
         const timer = setTimeout(end, seconds * 1000);
         endFade = end;
         if (seconds <= 0) end();
@@ -130,11 +133,13 @@ export function createStoryUi(): StoryUi {
       activeVideo = video;
       video.playsInline = true;
       video.muted = muted;
+      const releaseMix = onMix(() => { video.volume = mixGain(); });
       return new Promise<void>(done => {
         let timer: ReturnType<typeof setTimeout>;
         let titled = false;
         const finish = () => {
           clearTimeout(timer);
+          releaseMix();
           stopFilm = undefined;
           activeVideo = undefined;
           video.onended = video.onerror = video.ontimeupdate = null;
@@ -175,12 +180,13 @@ export function createStoryUi(): StoryUi {
         video.onerror = fallback;
         video.ontimeupdate = () => {
           watchdog();
-          if (!titled && options?.title && video.currentTime >= 1.2) {
+          if (!titled && options?.title && video.currentTime >= (options.start ?? 0) + 1.2) {
             titled = true;
             add(title, "span", "", options.title);
           }
         };
         video.src = at(`cutscenes/${id}.mp4`);
+        if (options?.start) video.currentTime = options.start;
         watchdog();
         void video.play().catch(fallback);
       });
@@ -189,6 +195,6 @@ export function createStoryUi(): StoryUi {
     muteFilm(muted) { if (activeVideo && activeVideo.muted !== muted) activeVideo.muted = muted; },
     hint(text = "") { setUiText(hint,text); },
     choose(prompt) { return ask(prompt, true); },
-    dispose() { stopLocalizing();clearTimeout(revealStatus);stopFilm?.();layer.remove(); },
+    dispose() { stopLocalizing();clearTimeout(revealStatus);stopFilm?.();endFade();layer.remove(); },
   };
 }

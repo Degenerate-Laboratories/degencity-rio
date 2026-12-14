@@ -45,5 +45,5 @@ export function atBreakfast(s:CampaignState){
 
 /** The table talk. Tomé's call and the visor play on the way over (ride-cut.ts). */
 export function breakfast(say:(id:string,nando:boolean)=>void){
-  for(let i=1;i<=8;i++)say(`5.32.0${i}`,i!==3);
+  for(const i of [1,2,3,4,5,7])say(`5.32.0${i}`,i!==3);
 }

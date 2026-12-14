@@ -1,4 +1,5 @@
 // Boot through Play, exercise an old campaign save, then use the public QA console to reach two campaign stages.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir} from "node:fs/promises";
 import {join} from "node:path";
@@ -82,7 +83,7 @@ try{
   await button("Cancel waypoint").click();assert.equal(await pin.isVisible(),false);
   await page.keyboard.press("Escape");
 
-  await Promise.all([page.waitForEvent("domcontentloaded"),code("ride3")]);await play();
+  await applyInPlace(page,()=>code("ride3"));
   await dial();await button("Contacts").click();
   await nando().waitFor();
   const early=await phone.locator(".ph-row").count();

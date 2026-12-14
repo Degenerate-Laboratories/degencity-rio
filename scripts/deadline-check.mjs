@@ -1,5 +1,6 @@
 // Set DEADLINE_PORT to match make dev PORT (default 4516). --missing-clips exercises the failed fetches.
 // After make build, --offline serves dist on the same port (stop the dev server first).
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {mkdir, writeFile} from "node:fs/promises";
 import {chromium} from "@playwright/test";
@@ -73,18 +74,16 @@ try {
     await page.context().setOffline(true);
   }
   await page.goto(base+(offline?"?ending=deadline":""),{waitUntil:"commit"});
+  await page.locator("#view[data-ready=true]").waitFor();
+  if(offline)assert.equal(await page.evaluate(()=>navigator.onLine),false,"Chrome must be disconnected");
+  await page.locator("#play").click();
   if(!offline){
-    await page.locator("#view[data-ready=true]").waitFor();
-    await page.locator("#play").click();
     await page.keyboard.press("Slash");
     await page.keyboard.press("x");
     const field=page.getByRole("dialog",{name:"QA console"}).getByLabel("Test code");
     await field.fill("clock1");
-    await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
+    await applyInPlace(page,()=>field.press("Enter"));
   }
-  await page.locator("#view[data-ready=true]").waitFor();
-  if(offline)assert.equal(await page.evaluate(()=>navigator.onLine),false,"Chrome must be disconnected");
-  await page.locator("#play").click();
   await page.waitForFunction(()=>window.__campaign);
   const clues=await page.evaluate(()=>[...window.__campaign.ctx.state.clues]);
   await page.screenshot({path:output+"/player.jpg"});

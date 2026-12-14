@@ -1,4 +1,5 @@
 // Open Cheats as an ordinary player and run a campaign jump through the menu.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
 
@@ -7,6 +8,7 @@ try{
   const page=await browser.newPage({viewport:{width:1280,height:720}}),errors=[];
   page.setDefaultTimeout(90000);
   page.on("pageerror",e=>errors.push(e.message));
+  await page.routeWebSocket("**/*",()=>{});
   await page.addInitScript(()=>{
     if(!localStorage.getItem("rio-save"))localStorage.setItem("rio-save",JSON.stringify({cash:731,campaign:{opening:"routes",flags:{nandoRang:true}}}));
   });
@@ -35,14 +37,12 @@ try{
   await page.locator("#cheat-status").getByText("Code not recognized.").waitFor();
   const jump=page.locator('#cheats-panel button[data-code="cop1"]');
   assert.ok(await jump.count(),"The Cheats catalogue includes the station checkpoint");
-  await Promise.all([page.waitForEvent("domcontentloaded"),jump.click()]);
-  await play();
+  await applyInPlace(page,()=>jump.click());
   await page.waitForFunction(()=>window.__campaign?.ctx.state.track==="police"&&
     window.__campaign.objective()?.label==="Show Ferraz the gold at Posto 6");
   await openCheats();
   assert.match(await page.locator("#cheat-modes").innerText(),/Test save\s*On/i);
-  await Promise.all([page.waitForEvent("domcontentloaded"),page.locator("#leave-cheats").click()]);
-  await play();
+  await applyInPlace(page,()=>page.locator("#leave-cheats").click());
   assert.equal(await page.evaluate(()=>window.__campaign.ctx.cash()),731);
   assert.equal(await page.evaluate(()=>sessionStorage.getItem("rio-qa-on")),null);
   assert.deepEqual(errors,[]);

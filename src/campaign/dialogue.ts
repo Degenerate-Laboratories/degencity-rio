@@ -9,6 +9,6 @@ export const incoming = [
     ["Ask to meet","Dani","Rua Duvivier, number sixty-four. Come yourself. Please."]]},
   {who:"Nando",ring:"Fuel gauge still lying to you?",replies:[
     ["Blame the mechanic","Nando","I am the mechanic! That bike has one speed: late for work."],
-    ["Ask about the money","Nando","Duda pays on delivery. There's more work by the marina. Keep your own tally."]]},
+    ["Ask about the money","Nando","Race prizes are on the map. There’s more work by the marina."]]},
 ] as const;
 export type Ring = typeof incoming[number];

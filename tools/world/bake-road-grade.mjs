@@ -13,8 +13,8 @@ try{
   const s=RoadGrade.solved;if(!s)throw new Error("No road grade was solved");
   const bytes=encodeGrade(s.print,s.h,s.level);
   if(check){
-    const had=Buffer.from(readFileSync(out,"utf8").trim(),"base64"),view=new DataView(had.buffer,had.byteOffset,had.byteLength);
-    if(had.length<12||view.getUint32(0,true)!==s.print||had.length!==bytes.length){console.error("road-grade.b64 is stale: run make bake-road-grade");process.exitCode=1;}
+    const had=Buffer.from(readFileSync(out,"utf8").trim(),"base64");
+    if(!had.equals(bytes)){console.error("road-grade.b64 is stale: run make bake-road-grade");process.exitCode=1;}
     else console.log("road-grade.b64 matches the map data");
   }else{writeFileSync(out,Buffer.from(bytes).toString("base64")+"\n");console.log(`road-grade.b64: ${s.h.length} heights, ${s.level.length} edges, ${bytes.length} bytes`);}
 }finally{await server.close();}

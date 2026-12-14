@@ -50,8 +50,8 @@ function hillsideDoor(k:VenueKit,windows:FacadePanels,signs:FacadePanels,d:Hills
     k.beam(0x898777,[x-rx*w*.62+nx*.06,y+.19,z-rz*w*.62+nz*.06],[x-rx*w*.62+nx*.06,endY,z-rz*w*.62+nz*.06],.029);
   }
 }
-function streetFronts(k:VenueKit,d:District,fronts:StreetFrontage[]) {
-  if(!d.hillside)return;
+export function hillsideFittings(fronts:StreetFrontage[]) {
+  const k=new VenueKit();
   const windows=new FacadePanels(),signs=new FacadePanels();
   for(const {seed,roof,centerX,centerZ,door} of fronts){
     if(Number.isFinite(roof) && seed%3===0) {
@@ -70,6 +70,7 @@ function streetFronts(k:VenueKit,d:District,fronts:StreetFrontage[]) {
   }
   if(windows.xyz.length) k.custom(windows.geometry(),new T.MeshStandardMaterial({map:streetTexture("storefront"),roughness:.81}));
   if(signs.xyz.length) k.custom(signs.geometry(),new T.MeshStandardMaterial({map:shopSignAtlas(),roughness:.82}));
+  return k.finish({x:0,y:0,z:0,yaw:0});
 }
 
 function streetSigns(k:VenueKit,d:District) {
@@ -152,9 +153,9 @@ function plazaEdge(kit:VenueKit,d:District) {
   }
 }
 
-export function createStreetDetails(d:District, fronts:StreetFrontage[]) {
+export function createStreetDetails(d:District) {
   const kit=new VenueKit();
-  streetFronts(kit,d,fronts);streetSigns(kit,d);
+  streetSigns(kit,d);
   if(d.id==="hillside")createHillsideLanes(kit,d);
   if(d.id==="lapa")plazaEdge(kit,d);
   const group=kit.finish({x:0,y:0,z:0,yaw:0}).group;

@@ -116,7 +116,7 @@ export function walkGrid(origin:Spot,w:number,h:number,ground:(x:number,z:number
 
 export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:Blocked){
   let grid:ReturnType<typeof walkGrid>|undefined,pending:ReturnType<typeof walkGrid>,build:Generator|undefined;
-  let gates=-1,budget=0,version=0;
+  let gates=-1,budget=0,version=0,probes=0;
   const claims=new Map<object,Spot>();
   const sight=new Map<number,boolean>();
   let observed:Point|undefined;
@@ -132,7 +132,9 @@ export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:B
         if(i%32===31&&performance.now()>until)break;
       }
     }
-    budget=4;
+    // Movement and live visibility checks run independently of route planning.
+    // Never run an entire squad's searches on the frame a gate changes.
+    budget=2;probes=32;
   }
   function sees(a:Point,b:Point){
     sightRays++;
@@ -159,17 +161,22 @@ export function crewNav(origin:Spot,ground:(x:number,z:number)=>number,blocked:B
     return true;
   }
   function hunt(who:object,at:Spot,to:Point,range:number,home:Spot|undefined,avoid?:Spot){
-    if(!observed||gap(observed,to)>.5||Math.abs(observed.y-to.y)>.35){observed=to;sight.clear();}
+    if(!grid||!budget||!probes)return null;
+    // Guards reuse their target vectors. Snapshot the sampled point, otherwise
+    // moving the target also moves the cache key and reuses obsolete sight lines.
+    if(!observed||gap(observed,to)>.5||Math.abs(observed.y-to.y)>.35){observed={...to};sight.clear();}
     const path=route(at,(g,a)=>{
-      let best=-1,score=Infinity;
+      let best=-1,score=Infinity,visited=0;
       const allowed=(i:number)=>g.part[i]===g.part[a];
       for(const {i,r} of g.around(at,24)){
-        if(r>score+2)break;
+        // The old search could cast thousands of long rays from adjacent cells.
+        // If the local search finds no view, walk toward the target on the grid.
+        if(r>score+2||++visited>256||!probes)break;
         if(!allowed(i))continue;
         const p=g.spot(i),d=gap(p,at)-(g.cover[i]?1.5:0);
         if(d>=score||gap(p,to)>range||gap(p,to)<2||home&&gap(p,home)>14||avoid&&gap(p,avoid)<1.5||!free(who,p))continue;
         let clear=sight.get(i);
-        if(clear===undefined){clear=sees({...p,y:ground(p.x,p.z)+1.37},to);sight.set(i,clear);}
+        if(clear===undefined){probes--;clear=sees({...p,y:ground(p.x,p.z)+1.37},to);sight.set(i,clear);}
         if(clear){best=i;score=d;}
       }
       if(best>=0)return best;

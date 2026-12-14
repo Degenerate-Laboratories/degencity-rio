@@ -88,7 +88,7 @@ export function readStreetPlan(buffer:ArrayBuffer) {
 }
 
 /** Mouth side 1 is covered by the hill. Side 2 has its own tunnel sidewalks. */
-export function hiddenStreetFace(sides:Uint8Array,ids:Indices,i:number,walk:boolean) {
+export function hiddenStreetFace(sides:Uint8Array,ids:ArrayLike<number>,i:number,walk:boolean) {
   const a=sides[ids[i]],b=sides[ids[i+1]],c=sides[ids[i+2]];
   return walk ? Boolean(a||b||c) : a===1||b===1||c===1;
 }

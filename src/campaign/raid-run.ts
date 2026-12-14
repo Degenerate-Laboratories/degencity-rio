@@ -4,11 +4,12 @@ import {setUiText} from "../client/ui-text";
 // Residents are in the same lanes. Léo loses the run if the tank burns or if he hits too many residents.
 // All numbers here are game tuning for the fictional raid.
 import * as T from "three/webgpu";
-import {CastPerson,civilianId} from "../client/cast-person";
-import {armRaidBody,clearRaidBodies,hasRaidBody,hitRaidBody,startRaidBody} from "../client/raid-body";
+import {CastPerson,civilianId,people} from "../client/cast-person";
+import {armRaidBody,clearRaidBodies,convoyFalls,hasRaidBody,hitRaidBody,raidBystander,startRaidBody} from "../client/raid-body";
 import {exhibit} from "./evidence-art";
 import {holdCarbine} from "./gang-convoy-kit";
 import {raidEntryClear,raidFighter,raidOpening,raidPacing,revealRaidCast} from "./raid-combat";
+import {createRaidFronts} from "./raid-fronts";
 import {raidEffects} from "./raid-fx";
 import {barricade,burntCar,raidLauncher,raidRocket,raidTankWreck,wallBreach} from "./raid-art";
 import type {CampaignContext,Point3} from "./types";
@@ -36,16 +37,23 @@ const carPaint=[0xb8433a,0x3f6a8f,0xd8d2c4,0x2f3b34,0xd9a441,0x6d6f73,0x8a2f52];
 const charred=new T.MeshStandardMaterial({color:0x17140f,roughness:1});
 
 type Model={root:T.Group;dispose():void};
-type Gang={p:CastPerson;roof:boolean;marker:T.Mesh;rpg:boolean;wait:number;aiming:number;dead:boolean;spot:Spot;out:number;moving:boolean};
+type Gang={p:CastPerson;roof:boolean;marker:T.Mesh;rpg:boolean;wait:number;flash:number;aiming:number;dead:boolean;spot:Spot;out:number;moving:boolean};
 type Resident={p:CastPerson;home:Spot;along:Spot;walk:number;turn:number;scared:number;down:boolean};
 type Car={art:ReturnType<typeof exhibit>;kind:"hatch"|"sedan"|"van";wreck?:Model;at:T.Vector3;health:number;blown:boolean;lift:number;vy:number;roll:number;spin:number;fuse:number};
-type Site={roadblock?:boolean;m:number;index:number;gang:Gang[];residents:Resident[];cars:Car[];cover?:Model;built:boolean;shelled:number;seen:boolean;look:number};
+type Site={roadblock?:boolean;challenged?:boolean;warned?:boolean;m:number;index:number;gang:Gang[];residents:Resident[];cars:Car[];cover?:Model;built:boolean;shelled:number;seen:boolean;look:number};
 type Rocket={mesh:T.Group;model:Model;p:T.Vector3;v:T.Vector3;target:number;miss?:T.Vector3;smoke:number;life:number};
 
-export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[],shake:()=>void,options?:{residents:false;foot:number;halfway:number;ally?:boolean; roof?(x:number,z:number):number; bark?(event:"launch"|"hit"|"low"):void}){
+export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[],shake:()=>void,options?:{residents:false;foot:number;halfway:number;ally?:boolean; roof?(x:number,z:number):number; radioBusy?():boolean; bark?(event:"launch"|"hit"|"low"):void}){
   const fx=raidEffects(ctx.scene),t=options?{...runTuning,foot:options.foot,halfway:options.halfway,firstContact:110,streetGap:75,morroGap:36}:runTuning,steps=ctx.state.steps,flags=ctx.state.flags;
   const sites:Site[]=[],rockets:Rocket[]=[],wrecked=new Set<number>(),escortHealth=new Map<number,number>();
+  const fronts=options?createRaidFronts(ctx,path,at=>{
+    blast(at,1.32,true,ctx.ground(at.x,at.z));
+    fx.burn(at,7,.76);
+  }):undefined;
+  if(fronts){ctx.raidScenery=fronts.trace;ctx.raidOpening=fronts.opening;}
   const bodyScope=Symbol("column");
+  const bystanderSite={scene:ctx.scene,ground:ctx.ground,blocked:ctx.streetBlocked,scope:bodyScope};
+  if(options)convoyFalls.set(ctx.scene,bystanderSite);
   function armBody(p:CastPerson,edge?:Spot,weapon?:Model){
     armRaidBody(p,{scene:ctx.scene,ground:ctx.ground,blocked:ctx.streetBlocked,roof:edge?options?.roof:undefined,edge,weapon,scope:bodyScope});
   }
@@ -112,7 +120,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
       if(rpg){tube=raidLauncher();p.raidArt!.add(tube.root);}
       else holdCarbine(p);
       armBody(p,roofEdge,tube);
-      site.gang.push({p,roof:roof!==undefined,marker,rpg,wait:raidPacing.grace+i*.48,aiming:0,dead:false,spot:at,out:site.roadblock?0:i*.45,moving:roof===undefined&&!site.roadblock});
+      site.gang.push({p,roof:roof!==undefined,marker,rpg,wait:options&&!rpg?1.05+i*.36:raidPacing.grace+i*.48,flash:0,aiming:0,dead:false,spot:at,out:site.roadblock?0:i*.45,moving:roof===undefined&&!site.roadblock});
     }
     if(!site.roadblock&&morro&&site.index%2===0){
       const side=rnd()<.5?1:-1,at=beside(site.m+2,side,4.2);
@@ -148,7 +156,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
     for(const g of site.gang)if(!keepBodies||!hasRaidBody(g.p))g.p.dispose();
     for(const c of site.cars)if(c.wreck){c.wreck.root.removeFromParent();c.wreck.dispose();}
     if(site.cover){site.cover.root.removeFromParent();site.cover.dispose();site.cover=undefined;}
-    for(const r of site.residents)r.p.dispose();
+    for(const r of site.residents)if(!keepBodies||!hasRaidBody(r.p))r.p.dispose();
     for(const c of site.cars)c.art.dispose();
     site.gang.length=site.residents.length=site.cars.length=0;
   }
@@ -176,7 +184,16 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
     vehicle.traverse(o=>{const mesh=o as T.Mesh;if(mesh.isMesh&&mesh.name!=="raid-marker"&&mesh.name!=="raid-ally-marker")mesh.material=charred;});
   }
   function resident(count:number,at:Point3){
-    if(!count||failed||options?.residents===false)return;
+    if(!count||failed)return;
+    if(options?.residents===false){
+      if(clock>=nextWitness){
+        ctx.shout?.(at,"body",85);
+        nextWitness=clock+5;
+        nextShout=clock+2;
+      }
+      if(!flags.raidResidentLine){flags.raidResidentLine=true;ctx.notice("Resident hit · watch the crowd");}
+      return;
+    }
     hurt+=count;steps.raidResidents=hurt;
     for(const s of sites)for(const r of s.residents)if(Math.hypot(r.home.x-at.x,r.home.z-at.z)<40)r.scared=Math.max(r.scared,9);
     ctx.notice(hurt>=t.residents?"Too many residents hit":"Resident hit · "+hurt+" of "+t.residents);
@@ -188,6 +205,17 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
   function blast(at:Point3,size:number,mine:boolean,ground=ctx.ground(at.x,at.z)){
     fx.explode(at,size,ground);ctx.blastFx?.(at,size>1.2);
     const reach=4.2*size;
+    if(options){
+      let caught=0;
+      for(const p of people){
+        if(p.health<=0||!raidBystander(p,true))continue;
+        const dx=p.position.x-at.x,dz=p.position.z-at.z;
+        if(Math.hypot(dx,p.position.y+.9-at.y,dz)>=reach*.8)continue;
+        armRaidBody(p,bystanderSite);
+        if(hitRaidBody(p,dx,dz,p.health,"blast"))caught++;
+      }
+      if(mine)resident(caught,at);
+    }
     for(const s of sites){
       if(!s.built)continue;
       for(const g of s.gang){
@@ -200,7 +228,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
       for(const r of s.residents){
         const d=Math.hypot(r.p.root.position.x-at.x,r.p.root.position.z-at.z);
         if(d<40)r.scared=Math.max(r.scared,10);
-        if(mine&&!r.down&&r.p.root.visible&&d<reach*.8){r.p.health=0;caught++;}
+        if(!options&&mine&&!r.down&&r.p.health>0&&r.p.root.visible&&d<reach*.8){r.p.health=0;caught++;}
       }
       resident(caught,at);
       for(const c of s.cars)if(!c.blown&&c.at.distanceTo(at as T.Vector3)<reach+1.5)c.fuse=c.fuse||.28+Math.random()*.3;
@@ -298,6 +326,33 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
   let live=0,launchers=0,clock=0,nextArrival=0,rifles=0;
   let opening:ReturnType<typeof raidOpening>|undefined;
   /** `m` is how far the tank's nose has come; `eye` is the door gun. `dt` is 0 while a scene holds the column. */
+  // Each corner gets a call from the crew and an answer from the street.
+  // Leave space for the radio, and never loop voices at the final stop.
+  let nextShout=2,nextWitness=0;
+  function voices(site:Site,eye:Point3,m:number){
+    if(clock<nextShout||options?.radioBusy?.())return;
+    const near=(p:CastPerson,reach:number)=>p.root.visible&&p.health>0&&p.root.position.distanceToSquared(eye)<reach*reach;
+    if(!site.challenged){
+      const caller=site.gang.find(g=>!g.dead&&near(g.p,53));
+      if(!caller)return;
+      ctx.shout?.(caller.p.root.position,caller.rpg&&site.index%3===0?"launcher":"taunt",86);
+      site.challenged=true;
+      nextShout=clock+2.15;
+      return;
+    }
+    if(site.warned)return;
+    const witness=site.residents.find(r=>!r.down&&near(r.p,41));
+    if(witness){
+      ctx.shout?.(witness.p.root.position,witness.p.pose==="cower"?"cower":"run",70);
+    }else{
+      // A voice behind a shutter if the pavement is empty.
+      const shop=fronts?.nearestShop(m);
+      if(shop)ctx.shout?.(shop,site.index%2?"hide":"gun",78);
+      else return;
+    }
+    site.warned=true;
+    nextShout=clock+2.4;
+  }
   function update(dt:number,m:number,eye:Point3,frame:number){
     fx.update(frame,ctx.ground);
     if(failed){since+=frame;return;}
@@ -307,6 +362,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
     }
     if(m>=t.halfway+12&&(steps.raidRunFrom??0)<t.halfway&&armour()>0){steps.raidRunFrom=t.halfway;ctx.save();}
     clock+=dt;
+    fronts?.update(m,dt);
     const fighting=m<path.gate-10;
     live=launchers=rifles=0;
     if(dt&&m>=t.firstContact-(options?12:35)&&m<path.gate-45)opening??=raidOpening(options?"Marimbondos":"Police",options?20:7);
@@ -359,10 +415,17 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
           if(far>step){at.x+=gx/far*step;at.z+=gz/far*step;at.y=ctx.ground(at.x,at.z);p.root.rotation.y=Math.atan2(gx,gz);p.pose="runGun";p.gesture=undefined;continue;}
           g.moving=false;
         }
+        // In the pickup run, let the next visible performer take a turn while
+        // the previous one recovers. Keep the reaction across several poses.
+        if(options&&!g.rpg){
+          g.wait-=dt;
+          if(g.flash>0){g.flash-=dt;p.pose="fire";p.gesture="rifleFire";continue;}
+          if(g.wait>.62){p.pose="cover";p.gesture=undefined;continue;}
+        }
         const permitted=g.rpg?(g.aiming>0||!rockets.length&&!sites.some(s=>s.gang.some(other=>other!==g&&other.aiming>0&&!other.dead))):
           rifles++<(clock<raidPacing.opening?t.openingRifles:t.rifles);
         if(!permitted){p.pose="cover";p.gesture=undefined;continue;}
-        g.wait-=dt;
+        if(!options||g.rpg)g.wait-=dt;
         if(g.rpg){
           target(0,aim);p.root.rotation.y=Math.atan2(aim.x-at.x,aim.z-at.z);
           if(g.aiming>0){
@@ -376,7 +439,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
           p.root.rotation.y=Math.atan2(eye.x-at.x,eye.z-at.z);
           p.pose="aim";p.gesture="rifleAim";
           if(g.wait<=0){
-            g.wait=pick(2.4,3.8);p.pose="fire";p.gesture="rifleFire";
+            g.wait=options?pick(1.7,2.6):pick(2.4,3.8);g.flash=.26;p.pose="fire";p.gesture="rifleFire";
             const high=Math.random()<.32,near=Math.random()<.28;
             if(high)to.set(eye.x+(near?0:pick(-3,3)),eye.y+(near?0:pick(-2,2)),eye.z+(near?0:pick(-3,3)));
             else target(1+Math.floor(Math.random()*3),to);
@@ -411,6 +474,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
         }
         p.pose="idle";
       }
+      if(options&&dt&&engaged&&!site.warned)voices(site,eye,m);
       for(const c of site.cars){
         if(c.fuse>0&&!c.blown&&(c.fuse-=frame)<=0)blow(c,false);
         if(!c.blown||c.lift<0)continue;
@@ -457,6 +521,7 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
   /** A round from the door gun landed at `at`. */
   function impact(at:Point3&{bystanders:number}){
     resident(at.bystanders,at);
+    fronts?.impact(at);
     for(const s of sites)for(const c of s.cars){
       if(c.blown||Math.hypot(c.at.x-at.x,c.at.z-at.z)>2.7||Math.abs(at.y-c.at.y-.8)>2.6)continue;
       if(--c.health<=0)blow(c,true);
@@ -477,8 +542,12 @@ export function raidRun(ctx:CampaignContext,path:RaidPath,column:()=>T.Object3D[
     get rocketDamage(){return t.rocket;},
     get firingRifles(){return Math.min(rifles,clock<raidPacing.opening?t.openingRifles:t.rifles);},
     get kills(){return kills;},
+    get fronts(){return fronts?.stats();},
     get sites(){return sites;},
     dispose(keepBodies=false){
+      if(fronts&&ctx.raidScenery===fronts.trace){delete ctx.raidScenery;delete ctx.raidOpening;}
+      if(convoyFalls.get(ctx.scene)===bystanderSite)convoyFalls.delete(ctx.scene);
+      fronts?.dispose();
       for(const s of sites)clear(s,keepBodies);
       if(!keepBodies)clearRaidBodies(ctx.scene,bodyScope);
       for(const r of rockets){r.mesh.removeFromParent();r.model.dispose();}

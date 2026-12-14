@@ -1,4 +1,8 @@
 import raw from "./data/waterfront.json";
+import {walkLevel} from "./street-plan";
+
+// The calçadão and cycle path cover the city's generic sidewalk, including its crossing aprons.
+export const promenadeLevel=walkLevel+.035;
 
 type Point = [number, number];
 type Segment = { x: number; z: number; dx: number; dz: number; length: number };
@@ -34,6 +38,25 @@ class LineIndex {
 }
 const shoreline = new LineIndex(raw.shore,240);
 const promenade = new LineIndex(raw.walks.map(w=>w.points),210);
+const inBeachBounds=(x:number,z:number)=>x>=-1230&&x<=1660&&z>=5050&&z<=7990;
+
+/** The two mapped walks run from Leme to the fort. Use their direction to find
+ * the strip between the paving and the beach, including gaps in the sand polygon. */
+export function onPromenadeBeach(x:number,z:number) {
+  if(!inBeachBounds(x,z))return false;
+  const {segment:s,distance}=promenade.at(x,z);
+  return !!s&&distance<=18&&(x-s.x)*s.dz>(z-s.z)*s.dx;
+}
+
+/** Concessions and lifeguard facilities use their own models and collisions in
+ * waterfront.ts. Test the outline because the distant skyline has no OSM ids. */
+export function isPromenadeFacility(ring:Point[],ox=0,oz=0) {
+  if(!ring.length||!inBeachBounds(ring[0][0]+ox,ring[0][1]+oz))return false;
+  let x=0,z=0;
+  for(const [a,b] of ring){x+=a;z+=b;}
+  return onPromenadeBeach(x/ring.length+ox,z/ring.length+oz);
+}
+
 const polygons = raw.beach as Point[][][];
 const rowEdges = new Map<number,[Point,Point][]>();
 for (const rings of polygons) for (const ring of rings) for (let i=0;i<ring.length;i++) {
@@ -62,13 +85,13 @@ export function sandElevation(shore:number) {
 /** Sea floor off the Atlantic beach, out to 300 m, where a person may wade and swim. Undefined elsewhere.
  * The slope matches the nearshore shelf the ocean draws. The caller checks the point is water. */
 export function seaFloor(x:number,z:number) {
-  if (z<5050 || z>7990 || x < -1230 || x>1660) return undefined;
+  if (!inBeachBounds(x,z)) return undefined;
   const shore=shoreline.at(x,z).distance;
   return Number.isFinite(shore) && shore<300 ? -shore*.065-.06 : undefined;
 }
 
 export function beachElevation(x:number,z:number,fallback:number) {
-  if (z<5050 || z>7990 || x < -1230 || x>1660) return fallback;
+  if (!inBeachBounds(x,z)) return fallback;
   const path=promenade.at(x,z);
   if (!path.segment || path.distance>195) return fallback;
   const sand=isBeach(x,z);

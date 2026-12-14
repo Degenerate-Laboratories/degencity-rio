@@ -1,6 +1,7 @@
 import * as T from "three/webgpu";
 import {streetTexture} from "./street-detail-materials";
 import {region} from "./regional";
+import {promenadeLevel} from "./beach-ground";
 import data from "./data/waterfront.json";
 
 type Point=[number,number];
@@ -47,15 +48,18 @@ class Pavement {
 export function createPromenade() {
   const wave=new Pavement(),bike=new Pavement(),edge=new Pavement(),divider=new Pavement();
   for(const path of data.walks){
-    const line=path.points as Point[];wave.ribbon(line,-4,4,4.5,.205);
-    edge.ribbon(line,3.92,4.16,2,.218);
+    const line=path.points as Point[];wave.ribbon(line,-4,4,4.5,promenadeLevel);
+    edge.ribbon(line,3.92,4.16,2,promenadeLevel+.013);
   }
   for(const path of data.cycleways) {
     const line=path.points as Point[];
-    bike.ribbon(line,-1.4,1.4,3,.209);
-    divider.ribbon(line,-.038,.038,2,.221);
+    bike.ribbon(line,-1.4,1.4,3,promenadeLevel+.004);
+    divider.ribbon(line,-.038,.038,2,promenadeLevel+.016);
   }
-  const waveMaterial=new T.MeshStandardMaterial({map:streetTexture("shore"),roughness:.77,side:T.DoubleSide});
+  // The stone bands undulate along the beach, roughly three bands across the walk.
+  const mosaic=streetTexture("shore");
+  mosaic.rotation=Math.PI/2;mosaic.repeat.y=1.7;mosaic.offset.y=.5;mosaic.wrapS=T.MirroredRepeatWrapping;
+  const waveMaterial=new T.MeshStandardMaterial({map:mosaic,roughness:.77,side:T.DoubleSide});
   const bikeMaterial=new T.MeshStandardMaterial({map:streetTexture("asphalt"),color:0xbc715c,roughness:.9,side:T.DoubleSide});
   const stone=new T.MeshStandardMaterial({color:0xbfbbaa,roughness:.9,side:T.DoubleSide});
   const yellow=new T.MeshStandardMaterial({color:0xdcc37c,roughness:.81,side:T.DoubleSide});

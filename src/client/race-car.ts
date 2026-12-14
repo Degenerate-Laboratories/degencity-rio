@@ -1,6 +1,6 @@
 // The driving gym's race car inside the game: the same simulation on the city's own streets, drawn with the
 // gym's car view and handed to the world controller in place of the hatchback.
-import type { Material, Mesh, Object3D } from "three/webgpu";
+import { SpotLight, Quaternion, type Material, type Mesh, type Object3D } from "three/webgpu";
 import { cars, heavy } from "../drive/cars";
 import { CityDrive } from "../drive/city";
 import { GymAudio } from "../gyms/driving/audio";
@@ -16,7 +16,7 @@ import { createStreetLife, type StreetHooks } from "./street-life";
 import { roadLevel, walkLevel } from "../world/street-plan";
 import { vehicleHeight } from "../world/traffic-fleet";
 
-export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, hooks: StreetHooks = {}): Promise<RaceCar & { city: CityDrive; life: ReturnType<typeof createStreetLife>; view: CarView; audio: GymAudio; setDetailedCars(entries: { car: Car; look?: CarLook }[]): void }> {
+export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, hooks: StreetHooks & { pedestrianZone?:(x:number,z:number,r:number)=>boolean } = {}): Promise<RaceCar & { city: CityDrive; life: ReturnType<typeof createStreetLife>; view: CarView; audio: GymAudio; headlights(on:boolean,night:number):void; setDetailedCars(entries: { car: Car; look?: CarLook }[]): void }> {
   // The player's car carries two and a half times its weight, so traffic and street furniture give way to it.
   const spec = heavy(cars.find(c => c.id === id) ?? cars[0], 2.5);
   // The same street deck the city drew from (fetched once). Each ground cell costs about 60 ms to build.
@@ -25,12 +25,28 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
   const drive = await CityDrive.create(spec, {
     tiles: deck.tiles, scale: deck.scale, cell: deck.cell, roadLevel, walkLevel,
     height: (x, z) => region.terrainHeight(x, z),
-    hidden: (x, z) => mouthSide(x, z) === 1,
+    mouthSide,
     strips: structureStrips,
   }, { x: at.x, y: region.groundHeight(at.x, at.z), z: at.z, yaw: at.yaw });
   performance.mark("boot:car-drive");
   const starterView = new CarView(drive.car, await loadCarKit(spec), spec.colors[0], true, 0x39e6ff,"nando"), car = drive.car;
   scene.add(starterView.group);
+  // The lamp lenses live on each body. One soft, unshadowed pool follows
+  // the active chassis, even when it is drawn by the instanced traffic fleet.
+  // Keep the light registered at zero by day to avoid WebGPU shader rebuilds.
+  const beam = new SpotLight(0xfff0d5, 0, 45, .43, .72, .65), attitude = new Quaternion();
+  beam.name = "Player headlights";
+  scene.add(beam, beam.target);
+  function headlights(on:boolean,night:number) {
+    const c = drive.car, bike = c.spec.width < 1;
+    beam.intensity = on ? night * (bike ? 60 : 80) : 0;
+    if (!beam.intensity) return;
+    const front = c.spec.length * .5, lamp = bike ? .93 : Math.min(1.12,vehicleHeight(c.spec.id)*.47);
+    attitude.copy(c.body.rotation());
+    beam.angle = bike ? .36 : .43;
+    beam.position.set(0,lamp-.5,-front).applyQuaternion(attitude).add(c.pos);
+    beam.target.position.set(0,-.48,-front-14).applyQuaternion(attitude).add(c.pos);
+  }
   // Detailed views of every owned bespoke (procedural) car, kept while parked and after the player switches cars.
   // The fleet lists them each frame through setDetailedCars; the starter car keeps its own always-present view.
   // Only bespoke bodies named in the car list qualify; street bodies (hatch/sedan/van) and bikes keep the traffic
@@ -83,10 +99,25 @@ export async function createRaceCar(scene: Object3D, id: string, at: WorldPose, 
   const audio = new GymAudio();
   Object.assign(globalThis, { __raceCar: drive, __streetLife: life });
   return {
-    city: drive, life, get view() { return live(); }, audio, setDetailedCars,
+    city: drive, life, get view() { return live(); }, audio, headlights, setDetailedCars,
     place(pose, y) { drive.place({ x: pose.x, y, z: pose.z, yaw: pose.yaw }, true, (x, z, from) => region.groundHeight(x, z, from)); live().snap(); },
     drive(input) { Object.assign(drive.car.input, input); },
     update(dt, blocked, ground) {
+      // The normal wall response turns the vehicle along the wall. At a
+      // pedestrian closure, brake before the posts instead. Test the leading
+      // end through the next physics frame and leave reverse available.
+      const zone=hooks.pedestrianZone,c=drive.car,{x,z}=c.pos;
+      if(zone?.(x,z,18)){
+        const sign=Math.abs(c.vLong)>.75?Math.sign(c.vLong):c.input.brake>0?-1:1;
+        const reach=sign*(c.spec.length*.5+.35);
+        const nx=x+c.forward.x*reach,nz=z+c.forward.z*reach;
+        const margin=c.spec.width*.5+.4;
+        if(zone(nx+c.vel.x*.12,nz+c.vel.z*.12,margin)&&!zone(x,z,0)){
+          drive.held();
+          c.body.setLinvel({x:0,y:c.vel.y,z:0},true);
+          Object.assign(c.input,{throttle:0,brake:0,handbrake:1,nos:0});
+        }
+      }
       drive.update(dt, blocked, ground);
       life.update(dt);
       audio.update(drive.car);

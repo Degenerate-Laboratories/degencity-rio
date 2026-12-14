@@ -45,7 +45,7 @@ OpenGame tests for a visible frame within 30 seconds. Its separate performance t
 
 OpenGame ranks successful campaign endings by seconds on the in-game clock from dawn. The board keeps each player's fastest time. Completed saves stay on the device, and the game queues the score and Campaign Complete achievement for an OpenGame player. Test sessions and the deadline ending are excluded from ranking. OpenGame scores are client-reported.
 
-The title and Game options offer Low, Medium and High graphics presets. The startup recommendation uses reported logical CPU count and coarse memory when available. The graphics panel shows those reported values with frame timing and render size. The hosted performance reports continue to measure actual frame timing by scene and renderer.
+The first-launch dialog offers Low, Medium and High graphics presets. Game options keep the preset and renderer controls. The title and Saves screens omit the leaderboard button while the results flow still handles submissions. The startup recommendation uses reported logical CPU count and coarse memory when available. The graphics panel shows those reported values with frame timing and render size. The hosted performance reports continue to measure actual frame timing by scene and renderer.
 
 ## Roll back a deployment
 

@@ -2,6 +2,7 @@
 // Starts the police raid at the compound gate and watches the gunmen for 20 s:
 // they must change position, duck and run, stay near their posts, and the man on the tower must hold his perch.
 // The alarm must bring hunters from outside, and a gunman put down must leave a gun on the ground.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {chromium} from "@playwright/test";
 const [base="http://127.0.0.1:4410/",out="/tmp/rio-combat"]=process.argv.slice(2);
@@ -12,9 +13,9 @@ try{
   page.on("pageerror",e=>{errors.push(e.message);console.log("PAGE ERROR",e.message);});
   const play=async()=>{await page.locator('#view[data-ready="true"]').waitFor();await page.locator("#play").click();};
   await page.goto(base);await play();
-  await page.locator("#map-button").click();await page.locator("#game-tab").click();await page.locator("#load-game").click();
-  await Promise.all([page.waitForEvent("domcontentloaded"),page.getByRole("button",{name:"Rival · the east gate"}).click()]);
-  await play();
+  await page.locator("#map-button").click();await page.locator("#saves-tab").click();await page.locator("#load-game").click();
+  await page.locator("details.test-starts summary").click();
+  await applyInPlace(page,()=>page.getByRole("button",{name:"Rival · the east gate"}).click());
   await page.waitForFunction(()=>window.__campaign&&window.__guards?.size>5);
   await page.evaluate(()=>{
     const c=window.__campaign.ctx,bell=[...window.__guards].find(g=>g.post.key==="ridge-bell").post;

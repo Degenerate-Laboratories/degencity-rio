@@ -5,6 +5,7 @@
 .campaign-phone button{display:block;width:100%;text-align:left;margin:.4rem 0;padding:.6rem .75rem;overflow-wrap:anywhere}
 .campaign-phone button small{display:block;color:var(--muted);font:400 .85rem/1.45 var(--body);margin-top:.2rem}
 .campaign-phone button:focus-visible{outline-offset:2px}
+.campaign-phone button[aria-keyshortcuts]:focus{border-color:var(--gold);box-shadow:inset 4px 0 var(--gold);color:var(--gold)}
 .campaign-phone>button:last-child{margin-top:.9rem}
 .campaign-phone .save-slot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4rem}
 .campaign-phone input{width:100%;margin-bottom:.4rem}
@@ -12,6 +13,7 @@
 .campaign-phone form [role=status]:empty{display:none}
 
 #hud[data-cinematic]>:not(#subtitles){visibility:hidden}
+#hud[data-cinematic]>#hint[data-morning]{visibility:visible}
 #batismo-black{position:absolute;inset:0;background:#000;z-index:10;pointer-events:none}
 #hud:has(#batismo-black)>:not(#batismo-black,#subtitles){visibility:hidden}
 #hud:has(#batismo-black)>#subtitles{z-index:11}

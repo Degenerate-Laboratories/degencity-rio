@@ -3,8 +3,7 @@
 //        RIO_CIRCUITS=atlantica,tuneis picks circuits (default: all); RIO_REPORT=<file.json> saves every event.
 //
 // The ground is what the game draws, as Rapier meshes: each street tile's road and sidewalk triangles
-// (src/drive/tiles.ts, minus the faces the renderer hides on the hood over a tunnel mouth, where mouthSide
-// is 1) plus the bridge, tunnel and
+// (src/drive/tiles.ts uses the renderer's road and sidewalk masks) plus the bridge, tunnel and
 // stacked-road strips for the same cell. There are no
 // buildings, traffic or props, so this judges only the surface.
 //
@@ -37,7 +36,7 @@ try {
   const ground = key => {
     if (!meshes.has(key)) {
       const list = [], tile = tiles.get(key), strips = structureStrips(key);
-      if (tile) { const mesh = tileGround(tile, scale, cell, height, roadLevel, walkLevel, (x, z) => mouthSide(x, z) === 1); if (mesh.indices.length) list.push(mesh); }
+      if (tile) { const mesh = tileGround(tile, scale, cell, height, roadLevel, walkLevel, mouthSide); if (mesh.indices.length) list.push(mesh); }
       if (strips?.indices.length) list.push({ vertices: new Float32Array(strips.positions), indices: new Uint32Array(strips.indices) });
       meshes.set(key, list);
     }

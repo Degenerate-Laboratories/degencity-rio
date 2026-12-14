@@ -1,7 +1,7 @@
 import "../../vendor/coast/core/TSLPatches.js";
 import "../../vendor/coast/core/Compatibility.js";
 import * as T from "three/webgpu";
-import { Fn, float, vec2, vec3, vec4, dot, mix, sin, cos, pow, exp, abs, max, min, smoothstep, clamp, normalize, reflect, texture, equirectUV, positionWorld, cameraPosition, uniform, frontFacing, select } from "three/tsl";
+import { Fn, If, float, vec2, vec3, vec4, dot, mix, sin, cos, pow, exp, abs, max, min, smoothstep, clamp, normalize, reflect, refract, fwidth, texture, equirectUV, positionWorld, cameraPosition, uniform, frontFacing, select } from "three/tsl";
 import { CDLOD } from "../../vendor/coast/core/CDLOD.js";
 import { G } from "../../vendor/coast/core/Globals.js";
 import { Caustics } from "../../vendor/coast/ocean/Caustics.js";
@@ -124,7 +124,11 @@ class RioShore extends ShoreWaves {
 }
 
 const wavetrains=[[[.71,-.70],.18,1.09,.12,0],[[.91,-.41],.41,1.6,.07,1.8],[[.34,-.94],1.1,2.4,.038,.8],[[.86,.5],2.14,3.8,.022,2.2],[[.93,-.36],4.1,5.1,.011,1]];
-function coastalFallback(grid,env,lace,skyRadiance,diving=false) {
+// The boat route uses the same mesh and compiled materials on every graphics preset.
+// Offshore swells are stronger than the chop inside the sheltered marina. Keep the
+// amplitude in sync with the eye/boat sample below, including through the handoff.
+const openSwell=1.4,harbourSwell=.65;
+function coastalFallback(grid,env,lace,skyRadiance,mission,diving=false) {
   const mat=new T.MeshBasicNodeMaterial({side:diving?T.DoubleSide:T.FrontSide});
   const wave=(p,d,k,w,phase)=>dot(p,vec2(...d)).mul(k).sub(G.time.mul(w)).add(phase);
 
@@ -132,22 +136,62 @@ function coastalFallback(grid,env,lace,skyRadiance,diving=false) {
     const {worldXZ:p}=grid.vertexNodes();
     const height=float(0).toVar();
     for(const [d,k,w,amp,ph] of wavetrains)height.addAssign(sin(wave(p,d,k,w,ph)).mul(amp));
-    return vec3(p.x,height.mul(smoothstep(0,12,env.distance(p))),p.y);
+    const swell=mix(1,mix(harbourSwell,openSwell,smoothstep(3700,5200,p.y)),mission);
+    return vec3(p.x,height.mul(swell).mul(smoothstep(0,12,env.distance(p))),p.y);
   })();
   mat.maskNode=env.distance(positionWorld.xz).greaterThan(-.55);
   const froth=texture(lace);
   mat.colorNode=Fn(()=>{
     const p=positionWorld.xz,d=env.distance(p).toVar(),slope=vec2(0).toVar();
     for(const [dir,k,w,amp,phase] of wavetrains)slope.addAssign(vec2(...dir).mul(cos(wave(p,dir,k,w,phase))).mul(k*amp));
-    const n=normalize(vec3(slope.x.negate(),1,slope.y.negate())),v=normalize(cameraPosition.sub(positionWorld));
-    const r=reflect(v.negate(),n),f=pow(float(1).sub(clamp(dot(n,v),0,1)),4).mul(.91).add(.04);
-    const diffuse=mix(vec3(.085,.41,.37),vec3(.012,.12,.17),smoothstep(0,54,d));
-    const shine=pow(max(dot(r,G.sunDir),0),170);
+    const v=normalize(cameraPosition.sub(positionWorld)),atSea=smoothstep(3700,5200,p.y);
+    const laceSample=froth.sample(p.mul(.24).add(G.time.mul(.009))).toVar();
     const face=sin(d.mul(.78).add(G.time.mul(1.42)).add(sin(p.x.mul(.17)).mul(.6)));
-    const cells=froth.sample(p.mul(.24).add(G.time.mul(.009))).r;
-    const surf=smoothstep(.12,.86,face.add(cells).sub(.48)).mul(exp(abs(d.sub(5)).mul(-.125)));
-    const surface=mix(mix(diffuse,skyRadiance(r),f).add(vec3(2.1,1.65,1.1).mul(shine)),vec3(.84,.91,.86),surf);
-    return diving?select(frontFacing,surface,mix(vec3(.025,.13,.16),vec3(.35,.6,.57),surf.mul(.6).add(.28))):surface;
+    const surf=smoothstep(.12,.86,face.add(laceSample.r).sub(.48)).mul(exp(abs(d.sub(5)).mul(-.125))).toVar();
+    const diffuse=mix(vec3(.085,.41,.37),vec3(.012,.12,.17),smoothstep(0,54,d)).toVar();
+    const sun=vec3(2.1,1.65,1.1).toVar(),foam=vec3(.84,.91,.86).toVar();
+    If(mission.greaterThan(0),()=>{
+      // Crosswind ripples use the foam's mip-filtered mottling, at two different
+      // speeds and scales. One extra sample, no simulation or new scene passes.
+      const drift=p.mul(vec2(.41,.82)).add(vec2(.045,-.095).mul(G.time));
+      const gust=froth.sample(drift).b.sub(.5),ripple=laceSample.b.sub(.5);
+      const close=float(1).sub(smoothstep(22,110,cameraPosition.sub(positionWorld).length()));
+      const swell=mix(harbourSwell,openSwell,atSea);
+      // The projected footprint stretches near the horizon. Suppress unresolved
+      // slope changes before they can flicker in the mirror reflection.
+      const footprint=fwidth(p).length();
+      slope.mulAssign(swell.mul(mix(1,.18,smoothstep(.24,2.6,footprint))));
+      slope.addAssign(vec2(gust.add(ripple),gust.sub(ripple)).mul(.21).mul(swell).mul(close));
+      // Waves bunch and slow as depth falls on the same 6.5% shelf used by the
+      // FFT coast. Lace breaks up the leading edge rather than painting stripes.
+      const travel=max(0,d).add(2).sqrt().sub(Math.SQRT2).mul(2/Math.sqrt(9.81*.065));
+      const breakFace=sin(travel.mul(1.8).add(G.time.mul(1.8)).add(sin(dot(p,surfAxis).mul(.43)).mul(.62)));
+      const shore=smoothstep(.2,.95,breakFace).mul(exp(abs(d.sub(5)).mul(-.088)));
+      const crest=smoothstep(.14,.31,positionWorld.y).mul(close).mul(.57);
+      const white=smoothstep(.04,.54,shore.add(crest).sub(laceSample.r.mul(.55)).add(ripple.mul(.35)));
+      surf.assign(white.mul(atSea).add(shore.mul(.16)).min(1));
+      // Tie foam, glints and the translucent tops of crests to the scene's day clock.
+      const day=G.horizonColor.g.mul(1.2).add(.11);
+      sun.assign(G.sunColor);
+      foam.mulAssign(day);
+      diffuse.assign(mix(vec3(.055,.47,.4),vec3(.007,.082,.143),smoothstep(0,62,d))
+        .add(vec3(.024,.138,.082).mul(smoothstep(.01,.31,positionWorld.y))).mul(day));
+    });
+    const n=normalize(vec3(slope.x.negate(),1,slope.y.negate()));
+    const r=reflect(v.negate(),n),f=pow(float(1).sub(clamp(dot(n,v),0,1)),4).mul(.91).add(.04);
+    const shine=pow(max(dot(r,G.sunDir),0),170);
+    const surface=mix(mix(diffuse,skyRadiance(r),f).add(sun.mul(shine)),foam,surf);
+    if(!diving)return surface;
+    const underside=mix(vec3(.025,.13,.16),vec3(.35,.6,.57),surf.mul(.6).add(.28)).toVar();
+    If(mission.greaterThan(0),()=>{
+      // The sunlit window narrows at the critical angle when looking up from below.
+      const window=smoothstep(.66,.76,dot(n,v.negate())).mul(float(1).sub(surf.mul(.76)));
+      const air=normalize(refract(v.negate(),n.negate(),1.333).add(vec3(0,.0001,0)));
+      const transmitted=skyRadiance(air).mul(vec3(.46,.96,.98));
+      const scattered=vec3(.018,.145,.165).mul(G.horizonColor.g.add(.16)).mul(laceSample.b.add(.57));
+      underside.assign(scattered.add(transmitted.mul(window)).add(foam.mul(surf.mul(.14))));
+    });
+    return select(frontFacing,surface,underside);
   })();
   return mat;
 }
@@ -166,8 +210,9 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
   // The day clock dims the reflected sky with the scene's own sky (src/client/light.ts).
   const skyLevel=uniform(.89);
   const skyRadiance=direction=>min(skyTex.sample(equirectUV(direction)).level(0).rgb,vec3(8)).mul(skyLevel);
-  const fallback=coastalFallback(grid,env,lace,skyRadiance);
-  const diveFallback=native?null:coastalFallback(grid,env,lace,skyRadiance,true);
+  const mission=uniform(0);
+  const fallback=coastalFallback(grid,env,lace,skyRadiance,mission);
+  const diveFallback=native?null:coastalFallback(grid,env,lace,skyRadiance,mission,true);
   const mesh=new T.Mesh(grid.geometry,fallback);
   mesh.name="Guanabara Bay and the Atlantic";mesh.frustumCulled=false;mesh.renderOrder=5;scene.add(mesh);
   G.sunDir.value.copy(lighting.sunDirection);G.sunColor.value.setRGB(2.1,1.75,1.35);
@@ -223,13 +268,19 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
           if(Number.isFinite(height))return height;
         }
       }
-      const d=Math.min(1,coastDistance(x,z)/12),fade=d*d*(3-2*d);
+      let distance=coastDistance(x,z);
+      if(mission.value){
+        const port=region.offset("marina"),lx=x-port.x,lz=z-port.z;
+        if(Math.max(Math.abs(lx),Math.abs(lz))<marinaShore.extent)distance=marinaBankDistance(lx,lz);
+      }
+      const d=Math.min(1,distance/12),fade=d*d*(3-2*d);
       let height=0;
       for(const [[dx,dz],k,w,amp,phase] of wavetrains)height+=Math.sin((x*dx+z*dz)*k-elapsed*w+phase)*amp;
-      return height*fade;
+      return height*fade*(mission.value?T.MathUtils.lerp(harbourSwell,openSwell,T.MathUtils.smoothstep(z,3700,5200)):1);
     },
-    get stats(){return {waterHeight,breakerStations:breakers?.activeStations.value??0,query:query?{valid:query.cpuValid,version:query.version,camera:Array.from(query.cpu.slice(0,4))}:null,underwater:G.cameraUnderwater.value};},
-    update(dt,camera){
+    get stats(){return {missionWater:!!mission.value,waterHeight,breakerStations:breakers?.activeStations.value??0,query:query?{valid:query.cpuValid,version:query.version,camera:Array.from(query.cpu.slice(0,4))}:null,underwater:G.cameraUnderwater.value};},
+    update(dt,camera,boatMission=false){
+      mission.value=Number(boatMission&&!native);
       elapsed+=dt;G.time.value=elapsed;G.dt.value=dt;
       const {x,z}=camera.position;
       if(Math.hypot(x-lastX,z-lastZ)>24) {
@@ -264,21 +315,24 @@ export async function createOcean(renderer,scene,region,native,lighting,beach,ca
         G.cameraWaterHeight.value=waterHeight;G.cameraUnderwater.value=near && camera.position.y<waterHeight-LENS_REACH?1:0;
         underwater.enabled.value=near?1:0;snow.update(camera,near && camera.position.y<waterHeight+.15);
       }else{
+        waterHeight=mission.value?this.swimmerHeight(x,z):0;
         const dived=camera.position.y<waterHeight-.22&&region.isOcean(x,z);
         mesh.material=dived?diveFallback:fallback;
         G.cameraUnderwater.value=dived?1:0;
         lighting.fallbackUnderwater(dived);
       }
       swimmerCount=0;
-      return native&&near?"Coastal FFT":"CDLOD swell";
+      return native&&near?"Coastal FFT":mission.value?"Coastal swells":"CDLOD swell";
     },
     /** Build the scene's pipelines for the passes that will draw it. Materials with their own motion-vector
      * output only compile against a target that has one. */
     async compile(){
       if(!post){
         if(diveFallback){
+          // Only the water mesh changes when diving. Use the city's lighting and
+          // cache key without compiling every building and actor a second time.
           mesh.material=diveFallback;
-          try{await renderer.compileAsync(scene,camera);}finally{mesh.material=fallback;}
+          try{await renderer.compileAsync(mesh,camera,scene);}finally{mesh.material=fallback;}
         }
         return renderer.compileAsync(scene,camera);
       }

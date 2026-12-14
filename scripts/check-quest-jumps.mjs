@@ -1,4 +1,5 @@
 // Use the ordinary console for each playable ending and restore the same regular save.
+import {applyInPlace} from "./qa-in-place.mjs";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {chromium} from "@playwright/test";
@@ -19,9 +20,7 @@ try{
     await page.keyboard.press("Slash");await page.keyboard.press("x");
     const field=dialog.getByLabel("Test code");
     await field.fill(codes["RIO_"+key].toUpperCase().replace(/(\d+)$/," $1"));
-    await Promise.all([page.waitForEvent("domcontentloaded"),field.press("Enter")]);
-    await page.waitForFunction(()=>document.querySelector("#view")?.dataset.ready==="true");
-    await page.locator("#play").click();
+    await applyInPlace(page,()=>field.press("Enter"));
   }
   async function interact(expected){
     await page.waitForFunction(text=>!document.querySelector("#hud[data-cinematic]")&&__campaign.objective()?.label===text,expected);

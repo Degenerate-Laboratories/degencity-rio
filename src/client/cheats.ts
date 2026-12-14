@@ -17,10 +17,10 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
     {code:"gang4",label:"Meet the crew vans"},
     {code:"gang5",label:"Unhook the east gate"},
   ]},
-  {name:"Independent route",about:"Drive for Duda, collect the ransom or go straight to the handoff.",items:[
-    {code:"pay1",label:"Collect Duda’s first parcel"},
-    {code:"pay2",label:"Start the fourth dispatch with R$75,040"},
-    {code:"pay3",label:"Choose how to reach Tomé with the full ransom"},
+  {name:"Independent route",about:"Earn freely, call Tomé or jump to the handoff.",items:[
+    {code:"pay1",label:"Start independent free roam"},
+    {code:"pay2",label:"Start independent free roam with R$75,040"},
+    {code:"pay3",label:"Call Tomé with the full ransom"},
     {code:"pay4",label:"Meet Tomé at the gate"},
     {code:"pay5",label:"See the handoff after paying Tomé"},
   ]},
@@ -34,7 +34,8 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
   {name:"Apartment and prologue",about:"Jump to any of the eight opening scenes.",items:[
     {code:"skip1",label:"Skip to breakfast in Copacabana"},
     {code:"skip2",label:"Meet Nando at the table in Copacabana"},
-    {code:"skip3",label:"Skip to your route’s finale"},
+    {code:"skip3",label:"Choose a lead at Farol do Lido"},
+    {code:"skip4",label:"Skip to your route’s finale"},
     {code:"intro1",label:"Sunday · Answer the balcony call"},
     {code:"intro2",label:"Home · Luana arrives"},
     {code:"intro3",label:"Play Don’t Touch My Stuff"},
@@ -54,7 +55,7 @@ export const cheatGroups:{name:string;about?:string;items:Cheat[]}[]=[
   ]},
   {name:"Tools",about:"Change the pace, try a helicopter or return to your regular game.",items:[
     {code:"playtest",label:"Start at dawn with Space to advance"},
-    {code:"gamedev",label:"Skip any trip: Space jumps to the objective (Enter while driving)"},
+    {code:"gamedev",label:"Skip to your pin or current objective with Space on foot or Enter while driving"},
     {code:"toolazytodrive",label:"Same as gamedev: skip any trip"},
     {code:"carshop",label:"Open the car shop and spawn a car"},
     {code:"saidafrente",label:"Clear the road ahead — traffic gets out of your way (toggle)"},

@@ -3,7 +3,7 @@
 // its own collision, floor height, roof and door, so the player, walkers, officers and the helicopter all treat it
 // as a building. Fictional places only; real sites only set where and how big.
 import * as T from "three/webgpu";
-import {VenueKit} from "../world/venue-kit";
+import {VenueKit,venueLamps} from "../world/venue-kit";
 import {buildingShell} from "../world/building-frontages";
 import {facadeMaterial} from "../world/city-materials";
 import {Faces} from "../world/regional-city";
@@ -694,7 +694,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
   const group=new T.Group();group.name="Indoor venues";
   // A fixed pool of shadowless lights, always in the scene and moved to the nearest room: the light count never
   // changes, so no material recompiles. Unlit rooms keep them at zero.
-  const pool=[0,1,2].map(()=>{const l=new T.PointLight(0xffffff,0,8,1.3);group.add(l);return l;});
+  const pool=venueLamps.map(name=>{const l=new T.PointLight(0xffffff,0,8,1.3);l.name=name;group.add(l);return l;});
   const roof=new T.MeshStandardNodeMaterial({vertexColors:true,side:T.DoubleSide,roughness:.88});
   const placed=rooms.map(room=>{
     const k=new VenueKit(),lows:Rect[]=[],walls:Rect[]=[],rings:Record<string,T.Mesh>={},wall=k.wall.bind(k);
@@ -860,6 +860,7 @@ export function createInteriors(hooks:{ground(x:number,z:number):number;night():
       // The lights come up from 120 m to full at 90, as the furnishings come in.
       const back=best?.room.back,behind=!!back&&best!.local(view.x,view.z)[1]<back[0],fade=Math.min(1,(120-bestD)/30);
       pool.forEach((l,i)=>{
+        if(l.userData.borrowed)return; // On loan to a streamed room.
         const at=(behind&&back[1][i])||best?.room.lights[i];l.intensity=at?at[4]*fade:0;
         if(at&&best){best.fit.group.localToWorld(l.position.set(at[0],at[1],at[2]));l.color.setHex(at[3]);l.distance=at[5];}
       });

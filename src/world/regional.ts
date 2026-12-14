@@ -1,18 +1,19 @@
 import {corujaSite,eastStair,eastWicket,kennelLanding,siteDistance,parcelHeight} from "./coruja-site";
+import {dopaSite,dopaRoof,inDopaBlock} from "./dopa-site";
 import {HillsideGrade,pathSurface} from "./hillside-grade";
 import {inBabilonia,babiloniaRoadWidths} from "./babilonia";
 import {babiloniaGround} from "./babilonia-relief";
 import {blocksBoulevardBed} from "./boulevard-plan";
 import {isSurfaceStreet,roadLevel,type StreetHeights} from "./street-plan";
-import {RoadGrade,BORE} from "./road-grade";
+import {RoadGrade,BORE,BORE_SHOULDER,DECK_LAP} from "./road-grade";
 import {mountainHeight} from "./regional-landscape-height";
 import {plazaGround} from "./regional-landmark-ground";
-import {beachElevation,seaFloor} from "./beach-ground";
+import {beachElevation,promenadeLevel,seaFloor} from "./beach-ground";
 import {regionalData as data} from "./map-data";
 import bairros from "./data/bairros.json";
 import sandy from "./data/shore-sand.json";
 import waterfront from "./data/waterfront.json";
-import {districtNames, gangCompound, getDistrict, insideShape, pedestrianRoads, tabajarasYard, type DistrictId, type Point, type Pose, type Road} from "./geography";
+import {collapsedFootprints,districtNames, gangCompound, getDistrict, insideShape, pedestrianRoads, tabajarasYard, type DistrictId, type Point, type Pose, type Road} from "./geography";
 import {findDriveRoute,findGuideRoute} from "./regional-route";
 
 type Location = {x:number;z:number};
@@ -20,10 +21,10 @@ export type RegionOffset = Location & {y:number};
 export interface Segment {a:Point;b:Point;road:Road; along:number;length:number}
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t);};
-// The Copacabana and Leme promenade and its cycle path are drawn as ribbons 20 cm over the terrain (prom-mesh.ts).
+// The Copacabana and Leme promenade and its cycle path are drawn as ribbons over the terrain (prom-mesh.ts).
 // Each stretch is filed under the 16 m squares it reaches, so `groundHeight` can tell whether a point is on one and
 // people, cars and fallen bodies stand on the paving, not under it.
-const promenadeLevel=.205, promenadeCell=16, promenadeIndex=new Map<number,number[][]>();
+const promenadeCell=16, promenadeIndex=new Map<number,number[][]>();
 for(const [paths,half] of [[waterfront.walks,4.16],[waterfront.cycleways,1.4]] as const)for(const {points} of paths)for(let i=1;i<points.length;i++){
   const [ax,az]=points[i-1],[bx,bz]=points[i],f=(v:number)=>Math.floor(v/promenadeCell);
   for(let cx=f(Math.min(ax,bx)-half);cx<=f(Math.max(ax,bx)+half);cx++)for(let cz=f(Math.min(az,bz)-half);cz<=f(Math.max(az,bz)+half);cz++){
@@ -78,10 +79,11 @@ const src=data as unknown as {
 const ids=Object.keys(districtNames) as DistrictId[],FADE=10;
 const origin=getDistrict("lapa").map.origin;
 const east=111320*Math.cos(origin[1]*Math.PI/180),north=110760;
+export const projectRegion=([lon,lat]:Point)=>({x:(lon-origin[0])*east,z:(origin[1]-lat)*north});
 const offsets=new Map<DistrictId,RegionOffset>();
 for(const id of ids){
   const zone=getDistrict(id);
-  offsets.set(id,{x:(zone.map.origin[0]-origin[0])*east,z:(origin[1]-zone.map.origin[1])*north,
+  offsets.set(id,{...projectRegion(zone.map.origin),
     y:id==="marina"?.05:id==="airport"?2.5:id==="copa"?2.6:zone.datum});
 }
 
@@ -160,6 +162,7 @@ export class Region {
   };
   private lookup=new Map<string,Segment[]>();
   private heights=new Map<Road,{start:number;end:number;length:number}>();
+  private cutJoins=new Map<Road,{start:number;end:number;length:number}>();
   private streetHeights=new Map<string,StreetHeights>();
   private solidTiles=new Map<string,Point[][][]>();
   /** Level, drivable forecourts beside the road, such as the race start venues; a `level` pad only levels the ground,
@@ -173,6 +176,13 @@ export class Region {
   constructor(){
     // Recent high-detail extracts contribute brand-new streets absent from the regional snapshot.
     const ways=new Map(this.roads.map(r=>[r.id.split("/")[1],r]));
+    // At the Velho fork the surveyed centrelines are 4.5 m apart for a
+    // 7.2 m road beside a 4.1 m ramp. Ease the lower lane west until the
+    // climbing ramp has enough clearance to cross above it. Both portals
+    // and every connection to a street remain in their original positions.
+    const fork=ways.get("14520437");
+    const bend=fork?.points.findIndex(([x,z])=>x===-1283.9&&z===5312.7)??-1;
+    if(fork&&bend>=0)fork.points.splice(bend,1,[-1286.8,5312.7],[-1281.9,5302.2],[-1278.4,5295.2]);
     for(const id of ids){
       const off=this.offset(id);
       for(const r of getDistrict(id).roads) {
@@ -197,11 +207,11 @@ export class Region {
       if((r.bridge||r.tunnel) && pedestrianRoads.has(r.kind)){
         const a=r.points[0],b=r.points.at(-1)!;
         this.heights.set(r,{start:this.baseHeight(...a),end:this.baseHeight(...b),length:along});
-      }
+      }else if(r.tunnel&&r.kind!=="service")this.cutJoins.set(r,{start:0,end:0,length:along});
     }
     this.grade=new RoadGrade(this.roads.filter(r=>!pedestrianRoads.has(r.kind)),(x,z)=>this.terrainHeight(x,z,false),(x,z)=>this.authored(x,z));
     const lanes=this.roads.filter(r=>babiloniaRoadWidths[r.id] || pedestrianRoads.has(r.kind)&&!r.bridge&&!r.tunnel&&r.points.every(p=>inBabilonia(...p)));
-    this.babiloniaLanes=new HillsideGrade(lanes,[],(x,z)=>this.vitorinoJunction(x,z,this.terrainHeight(x,z,false),.44),babiloniaRoadWidths);
+    this.babiloniaLanes=new HillsideGrade(lanes,[],(x,z)=>this.laneJunction(x,z,this.terrainHeight(x,z,false),.44),babiloniaRoadWidths);
     for(const r of lanes)this.babiloniaWays.add(r.id);
     const gate=this.babiloniaLanes.project(corujaSite.x-30,corujaSite.z+32);
     this.corujaGrade=gate?pathSurface(gate.section,gate.station):this.baseHeight(corujaSite.x-30,corujaSite.z+32);
@@ -210,6 +220,14 @@ export class Region {
     for(const id of ids){
       const o=this.offset(id),zone=getDistrict(id);
       zone.cut??=(x,z,h)=>{const free=zone.surveyed(x,z);return free?h+(this.grade.apply(x+o.x,z+o.z,h+o.y)-o.y-h)*free:h;};
+    }
+    // At the outer end of an open approach, a neighbouring cut can lower
+    // the street below the solved tunnel grade. Meet it on the first panel
+    // so the leading edge of the strip cannot catch a car's bumper.
+    for(const [road,join] of this.cutJoins){
+      const pieces=this.grade.of(road),a=pieces[0],b=pieces.at(-1)!;
+      if(a.gate&&!a.kind)join.start=this.terrainHeight(...road.points[0])-a.ha;
+      if(b.gate&&!b.kind)join.end=this.terrainHeight(...road.points.at(-1)!)-b.hb;
     }
   }
   offset(id:DistrictId) {return offsets.get(id)!;}
@@ -258,12 +276,12 @@ export class Region {
   }
   // The small lanes meet the solved grade of the through street. Use its
   // cross-section for both the asphalt ribbon and the underlying cut.
-  private vitorinoJunction(x:number,z:number,h:number,lift=0){
-    if(x<980||x>1064||z<4970||z>5051)return h;
+  private laneJunction(x:number,z:number,h:number,lift=0){
+    if(!inBabilonia(x,z))return h;
     const road=this.nearbyRoad(x,z,true),s=road.s;
-    if(s?.road.id!=="way/233926521/0")return h;
+    if(!s||!this.usesStreetTile(s,road.t))return h;
     const y=this.grade.height(s.road,s.along+road.t*s.length)+lift;
-    const blend=(1-smooth((road.distance-s.road.width/2-1)/2))*smooth(Math.min(x-980,1064-x,z-4970,5051-z)/8);
+    const blend=1-smooth((road.distance-s.road.width/2-1)/2);
     return h+(y-h)*blend;
   }
   /** Ground height. Pass graded=false for the land as surveyed, before any road was cut into it. */
@@ -319,9 +337,16 @@ export class Region {
         h+=(Math.min(h,cut-.55)-h)*(1-smooth(gap/1.8))*south;
       }
     }
-    if(graded&&this.grade)h=this.vitorinoJunction(x,z,h);
+    if(graded&&this.grade)h=this.laneJunction(x,z,h);
     const shore=shoreDistance(x,z),sand=shore<SHORE?shoreSand(x,z):0,beach=.12+.055*shore;
     if(this.isOcean(x,z)){
+      // A road ending at the water can have a last triangle with one vertex
+      // beyond the bank. Keep that corner on the road, clear of the sea bed.
+      if(graded&&this.grade){
+        const {s,t,distance}=this.nearbyRoad(x,z,true);
+        if(s&&distance<=s.road.width/2+.1&&this.usesStreetTile(s,t))
+          return this.grade.height(s.road,s.along+t*s.length);
+      }
       const floor=seaFloor(x,z);if(floor!==undefined)return floor;
       // A road mapped across water without a bridge is a causeway and keeps its ground.
       if(graded && h>.5 && this.grade?.apply(x,z,-9)>.5)return Math.max(h,BANK);
@@ -337,11 +362,19 @@ export class Region {
     const shore=shoreDistance(x,z);
     return shore<SHORE?shoreSand(x,z)*(this.isOcean(x,z)?1:1-smooth((shore-26)/12)):0;
   }
+  /** The same approach slope for the drawn strip, tyres and feet. */
+  stripGrade(road:Road,along:number){
+    const y=this.grade.height(road,along),join=road.tunnel&&this.cutJoins.get(road);
+    if(!join)return y;
+    const pieces=this.grade.of(road);
+    return y+join.start*clamp(1-along/Math.min(6,pieces[0].len))
+      +join.end*clamp(1-(join.length-along)/Math.min(6,pieces.at(-1)!.len));
+  }
   roadHeight(s:Segment,t:number,x:number,z:number) {
     if(this.grade.has(s.road)){
       // A bore or a deck holds its own grade. A road on graded ground lies on that ground, like the street deck.
       const along=s.along+t*s.length;
-      return s.road.tunnel||this.grade.piece(s.road,along).kind?this.grade.height(s.road,along):this.terrainHeight(x,z);
+      return s.road.tunnel||this.grade.piece(s.road,along).kind?this.stripGrade(s.road,along):this.terrainHeight(x,z);
     }
     const level=this.heights.get(s.road);
     if(!level)return this.terrainHeight(x,z);
@@ -357,34 +390,48 @@ export class Region {
     const key=Math.floor(x/this.cellSize)+"_"+Math.floor(z/this.cellSize);
     return this.streetHeights.get(key)?.at(x,z,layer);
   }
-  /** Height of the surface a car or a person stands on. Bridges, tunnels and stacked roads are their own level:
-   * pass `from`, the height the caller is at, and the level under it is returned: the highest surface no more
-   * than a step above that height, or the lowest surface there is. */
+  /** Even an ordinary mapped street can cross a cutting on a separate
+   * structure. Only its at-grade stretches need the asphalt tile under them. */
+  usesStreetTile(s:Segment,t:number) {
+    return isSurfaceStreet(s.road)&&!this.grade.piece(s.road,s.along+t*s.length).kind;
+  }
+  /** Height of the surface a car or a person stands on. Keep the current
+   * floor through a split before considering another road above it. */
   groundHeight(x:number,z:number,from?:number){
     const lane=inBabilonia(x,z)?this.babiloniaLanes.project(x,z):undefined;
     if(siteDistance(x,z)>1&&lane&&lane.distance<=lane.section.half)return this.streetHeight(x,z)??pathSurface(lane.section,lane.station);
-    let near=Infinity,pick:number|undefined,strip=false;const built:number[]=[];
+    let near=Infinity,pick:number|undefined,strip=false,under=-Infinity,lowest=Infinity;
     for(const s of this.segmentsAt(x,z)){
       if(!this.grade.has(s.road))continue;
       const p=segmentProjection(x,z,s),d=Math.sqrt(p.d2),along=s.along+p.t*s.length,piece=this.grade.piece(s.road,along);
       // Inside a bore the whole lining counts, so a camera behind the car on a bend is still in the tunnel.
-      if(d>=s.road.width*.5+Math.max(2,piece.kind===1?Math.max(piece.wideA,piece.wideB)+1.5:0))continue;
+      if(d>=s.road.width*.5+Math.max(2,piece.kind===1?Math.max(piece.wideA,piece.wideB)+BORE_SHOULDER+.5:0))continue;
+      // A deck ends at its abutment. A round end cap would lift a walker onto
+      // the next ramp's grade several metres before the two strips meet.
+      if((piece.kind||s.road.tunnel)&&(p.t===0||p.t===1)){
+        const [ax,az]=p.t===0?s.a:s.b;
+        if(Math.abs((x-ax)*piece.ux+(z-az)*piece.uz)>DECK_LAP)continue;
+      }
       // A street deck lies on the ground, and so does any other road on graded ground. A bore or a raised deck is
       // its own level, including a street carried under a higher road near a tunnel mouth.
-      if(!piece.kind&&!s.road.tunnel){if(!isSurfaceStreet(s.road))strip=true;if(d<near){near=d;pick=undefined;}continue;}
-      const y=this.grade.height(s.road,along)+roadLevel;
-      built.push(y);
-      if(from===undefined && d<near){near=d;pick=y;}
+      if(!piece.kind&&(!s.road.tunnel||s.road.kind==="service")){if(!isSurfaceStreet(s.road))strip=true;if(d<near){near=d;pick=undefined;}continue;}
+      const y=this.stripGrade(s.road,along)+roadLevel;
+      if(from!==undefined){if(y<=from+1&&y>under)under=y;if(y<lowest)lowest=y;}
+      if(d<near){near=d;pick=y;}
     }
     const ground=()=>{
       const base=this.streetHeight(x,z) ?? this.terrainHeight(x,z)+(strip?roadLevel:0);
       return onPromenade(x,z)?Math.max(base,this.terrainHeight(x,z)+promenadeLevel):base;
     };
     if(from===undefined)return pick??ground();
-    built.push(ground());
-    let under=-Infinity,lowest=Infinity;
-    for(const y of built){if(y<=from+1 && y>under)under=y;if(y<lowest)lowest=y;}
-    return under>-Infinity?under:lowest;
+    if(pick!==undefined&&Math.abs(pick-from)<.35)return pick;
+    const base=ground();
+    if(pick===undefined&&Math.abs(base-from)<.35)return base;
+    if(base<=from+1&&base>under)under=base;
+    // For longer look-ahead queries up a ramp its centreline can have
+    // gained more than a step while the lower lane dips away.
+    if(pick!==undefined&&pick>from+1&&pick<from+1.8&&under<from-.55)return pick;
+    return under>-Infinity?under:Math.min(base,lowest);
   }
   bairro(x:number,z:number){return neighbourhoods.find(b=>b.area.contains(x,z))?.name;}
   roadName(x:number,z:number,fallback=this.bairro(x,z)??districtNames[this.nearestDistrict(x,z)],driving=false){
@@ -394,19 +441,24 @@ export class Region {
   private roofs=new WeakMap<Point[][],number>();
   setRoof(lot:Point[][],y:number){this.roofs.set(lot,y);}
   flightFloor(x:number,z:number){
+    if(inDopaBlock(x,z))return this.terrainHeight(dopaSite.x,dopaSite.z)+dopaRoof;
     const id=this.districtAt(x,z);
     if(id){const o=this.offset(id),h=getDistrict(id).roofAt(x-o.x,z-o.z);if(h!==undefined)return o.y+h;}
+    const lot=this.buildingAt(x,z);
+    return lot?this.roofs.get(lot)??-Infinity:-Infinity;
+  }
+  buildingAt(x:number,z:number){
     const cx=Math.floor(x/this.cellSize),cz=Math.floor(z/this.cellSize);
     for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){
-      for(const lot of this.solidTiles.get(i+"_"+j)??[])if(insideShape(x,z,lot))return this.roofs.get(lot)??-Infinity;
+      for(const lot of this.solidTiles.get(i+"_"+j)??[])if(!collapsedFootprints.has(lot)&&insideShape(x,z,lot))return lot;
     }
-    return -Infinity;
   }
   setSolids(cell:string,rings:Point[][][]|null) {
     if(rings)this.solidTiles.set(cell,rings);else this.solidTiles.delete(cell);
   }
   /** `beds` false lets a car's solid test ignore planted islands, which a car hops onto. */
   canMove(x:number,z:number,radius=.34,driving=false,beds=true) {
+    if(inDopaBlock(x,z,radius,true))return false;
     if(!Number.isFinite(x+z+radius)||!this.inside(x,z)||(beds&&blocksBoulevardBed(x,z,radius)))return false;
     const access=inBabilonia(x,z)?this.babiloniaLanes.project(x,z):undefined;
     if(access&&access.section.carriageway&&access.distance+radius<access.section.half)return true;
@@ -416,7 +468,7 @@ export class Region {
       const tile=this.streetHeights.get(Math.floor(x/this.cellSize)+"_"+Math.floor(z/this.cellSize));
       if(tile){
         const near=this.nearbyRoad(x,z,true);
-        if(!near.s || isSurfaceStreet(near.s.road)){
+        if(!near.s || this.usesStreetTile(near.s,near.t)){
           if(id){
             const o=this.offset(id),d=getDistrict(id),lx=x-o.x,lz=z-o.z;
             if(d.isReserved(lx,lz)||!d.canMove(lx,lz,radius,false,true))return false;
@@ -434,7 +486,8 @@ export class Region {
       }
     }
     if(id){const o=this.offset(id);return getDistrict(id).canMove(x-o.x,z-o.z,radius,driving,true);}
-    const near=this.nearbyRoad(x,z,driving),lane=!!near.s && near.distance<near.s.road.width/2+1.1;
+    const near=this.nearbyRoad(x,z,driving),lane=!!near.s && (near.distance<near.s.road.width/2+1.1||
+      !!near.s.road.tunnel&&this.grade.bore(x,z,-radius)!==undefined);
     // The Atlantic off the beach is open to a person on foot, who wades and then swims.
     if(this.isOcean(x,z)&&!(lane&&near.s?.road.bridge))return !driving && seaFloor(x,z)!==undefined;
     if(driving)return lane;
@@ -442,7 +495,7 @@ export class Region {
     if(lane)return true;
     const cx=Math.floor(x/this.cellSize),cz=Math.floor(z/this.cellSize);
     for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){
-      for(const rings of this.solidTiles.get(i+"_"+j)??[]){if(insideShape(x,z,rings))return false;}
+      for(const rings of this.solidTiles.get(i+"_"+j)??[]){if(!collapsedFootprints.has(rings)&&insideShape(x,z,rings))return false;}
     }
     return true;
   }

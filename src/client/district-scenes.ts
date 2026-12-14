@@ -1,6 +1,7 @@
 import * as T from "three/webgpu";
 import {createCity} from "../world/city";
 import {createVenue} from "../world/venues";
+import {noCivilianWalks} from "../world/base-zones";
 import {createPopulation} from "../world/population";
 import {createMarinaGarage} from "../world/marina-garage";
 import {getDistrict,type DistrictId} from "../world/geography";
@@ -32,7 +33,7 @@ function districtScene(id:DistrictId) {
     const scale=t.palm?.9+(t.seed%7)*.03:t.height/12.5;
     return {id:trees+":"+i,species:t.palm?"palm" as const:"canopy" as const,x:t.x+o.x,y:t.y+o.y,z:t.z+o.z,yaw:t.seed*.036%(Math.PI*2),scale,height:t.height,
       crownRadius:t.palm?5*scale:5.6*scale,...(t.palm?{stemHeight:t.height-1.4*scale}:{})};
-  })):undefined,new URLSearchParams(location.search).get("district-forest")!=="off");
+  })):undefined,new URLSearchParams(location.search).get("district-forest")!=="off",o);
   const group=new T.Group();
   group.position.set(o.x,o.y,o.z);group.add(city);
   const venue=p && id!=="hillside" && id!=="copa"?createVenue(id,{...p,y:id==="marina"?0:d.groundHeight(p.x,p.z)}):undefined;
@@ -47,7 +48,7 @@ function districtScene(id:DistrictId) {
       return d.canMove(x,z,r,driving);
     }
   };
-  const people=createPopulation(d,localSurface,venue?.anchors??[]);
+  const people=createPopulation(d,localSurface,venue?.anchors??[],o);
   group.add(people.group);
   const anchors=venue?.anchors.map(a=>({...a,x:a.x+o.x,y:a.y+o.y,z:a.z+o.z}))??[];
   return {group,venue,garage,o,people,anchors,dispose(){garage?.dispose();districtPlants(trees,null);people.dispose();venue?.dispose();disposeGroup(city);group.removeFromParent();}};
@@ -95,7 +96,7 @@ export function createDistrictScenes(scene:T.Scene) {
         const x=viewerX-d.o.x,z=viewerZ-d.o.z;
         d.people.update(dt);
         for(const p of d.people.streetUsers) {
-          if(Math.abs(p.x-x)>275 || Math.abs(p.z-z)>275)continue;
+          if(Math.abs(p.x-x)>275 || Math.abs(p.z-z)>275 || noCivilianWalks(p.x+d.o.x,p.z+d.o.z))continue;
           const out=streetUsers[count]??(streetUsers[count]={x:0,y:0,z:0});
           out.x=p.x+d.o.x;out.y=p.y+d.o.y;out.z=p.z+d.o.z;count++;
         }

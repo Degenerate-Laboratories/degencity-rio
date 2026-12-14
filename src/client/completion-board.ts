@@ -90,7 +90,6 @@ export function watchCompletionBoard(){
       if(key.startsWith(prefix))pending.set(key.slice(prefix.length),JSON.parse(localStorage.getItem(key)!));
     }
   } catch { /* Play works with storage disabled. */ }
-  document.querySelectorAll<HTMLButtonElement>("[data-completion-board]").forEach(button=>{button.hidden=false;});
   void og.init().then(()=>{og.player.onChange(()=>void sync());void sync();});
   window.addEventListener("online",()=>void sync());
   window.setInterval(()=>{if(!document.hidden&&pending.size)void sync();},30_000);

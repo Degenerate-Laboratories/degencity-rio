@@ -34,7 +34,7 @@ CUTS = {
         scene("rival-black-hill", "Léo spares Tomé.", narrator(
             "Léo let Tomé live. He sent Luana down the hill and kept Farofa. Then Neblina told Tomé who he worked for now.",
             "Léo poupou o Tomé. Mandou a Luana descer o morro e ficou com o Farofa. Aí o Neblina disse pro Tomé pra quem ele trabalhava agora."),
-            card="ALTO DA CORUJA · THAT NIGHT"),
+            card="ALTO DA CORUJA · THAT EVENING"),
         scene("rival-spare-yard", "Tomé takes orders from Léo.",
             cue("Neblina", "On the fifth you pay Ferraz. Same as always. Bring the rest up here.",
                 "Dia cinco tu paga o Ferraz. Igual sempre. Depois traz o resto pra cá.", source="5.33.01"),

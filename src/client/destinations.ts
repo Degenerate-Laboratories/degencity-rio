@@ -15,7 +15,7 @@ export const destinations: { id: DistrictId; name: string; description: string }
 ];
 
 /** Race start venues appear on the map as their own stops: "race-" and the circuit id. */
-export const raceStops = raceStarts.map(r => ({id: ("race-" + r.id) as `race-${string}`, name: "Race · " + r.name, description: r.blurb + " The cars line up under the gantry beside Posto Onda."}));
+export const raceStops = raceStarts.map(r => ({id: ("race-" + r.id) as `race-${string}`, name: "Race · " + r.name, description: r.blurb}));
 export const raceAt = (id: string) => raceStarts.find(r => "race-" + r.id === id);
 
 type Pose={x:number;z:number;yaw:number};
@@ -40,7 +40,7 @@ export const venueStops=[
   {id:"gun-shop" as const,name:"Armaria Tiro Certo",dot:hex(tint.gun),description:"Walk up to the counter window of the gun kiosk on the Joaquim Silva plaza. Guns, and magazines for those you own, for cash.",...arrive(sites.gun,[0,6.5],[0,3.3])},
   {id:"paint-shop" as const,name:"Pintura Rápida Copa",dot:hex(tint.paint),description:"The car waits in the paint booth over Xavier da Silveira. A new colour from R$ 500 loses the police once they cannot see you.",
     ...arrive(sites.paint,[2.6,0],[0,0],{...frame(sites.paint,0,0),yaw:-sites.paint.yaw})},
-  {id:"farol" as const,name:farol.name,dot:farol.dot,description:"Walk in from the beach side of the bar on the Lido corner. A prato feito at the counter is R$ 15; Gerente Duda at the pass has deliveries.",...arrive(farol,[farol.door,13],[farol.door,farol.d/2])},
+  {id:"farol" as const,name:farol.name,dot:farol.dot,description:"Walk in from the beach side of the bar on the Lido corner. A prato feito at the counter is R$ 15.",...arrive(farol,[farol.door,13],[farol.door,farol.d/2])},
   // The clubs only with flags.clubs.
   ...(flags.clubs?[
   {id:"venus" as const,name:venus.name,dot:venus.dot,description:"Climb the steps off Avenida Atlântica past the doorman into the club. The dancers on the stage take R$ 20 tips.",...arrive(venus,[venus.door,14.5],[venus.door,venus.d/2])},

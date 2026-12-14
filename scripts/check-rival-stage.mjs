@@ -25,7 +25,7 @@ const doubles={
   "./police-world":"export const yachtShot=()=>({x:0,y:2,z:0});",
   "../world/marina-shore":"export const charterBerth={yaw:.4};",
   "./gang-places":"export const casaRoof=3,casaFrame={},gangCompound={casa:{w:8,y:6}},frameMark=(_,x,z)=>({x,z});",
-  "./gang-wounds":"export const dressWound=()=>{},bower=()=>()=>{},reach=()=>{};",
+  "./gang-wounds":"export const dressWound=()=>{},noWings=()=>{},bower=()=>()=>{},reach=()=>{};",
   "./gang-compound":`import {Group} from "${three}";
     export const buildCasa=()=>({group:Object.assign(new Group(),{name:"Casa do Neblina"})}),disposeSet=set=>set.group.removeFromParent();`,
   "./courtyard-water":"export const waterline=-.1;",

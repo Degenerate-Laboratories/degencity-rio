@@ -1,4 +1,5 @@
 import {CastPerson} from "../client/cast-person";
+import type {Object3D} from "three";
 import {lidoSite,workplaceMark} from "../world/copa-workplaces";
 import {babilonia} from "../world/babilonia";
 import type {BodyType} from "../world/traffic-fleet";
@@ -11,33 +12,75 @@ export type RideScene="visor"|"ride"|"call"|"arrive";
 
 // Along the front of the bar: in from the east, stopping by the terrace, watched from the road.
 const from=workplaceMark(lidoSite,42,16,"kerb"),kerb=workplaceMark(lidoSite,9,15,"kerb"),watch=workplaceMark(lidoSite,3,18.5,"camera");
-// [from x, z, toward x, z]
-const streets=[
-  [-1219.5,4263.2,-1149.7,4236.7],  // Voluntários
-  [-293.2,3259.6,-319.1,3333.3],    // the bay
-  [193.2,4534.6,217.5,4550.6],      // toward the hill
-  [534.1,5402.2,569,5476],          // Princesa Isabel, the sea ahead
-  [301.88,5643.76,401.88,5593.76],  // Avenida Atlântica, 4.2 m seaward of the raised divider
-];
 // [metres behind, metres right, height, metres ahead looked at]: chase, side, front, faces, wheel, high
 const angles=[[5,1.6,2.1,2],[0,-4.6,1.6,0],[-6,1.8,1.5,-1],[-2.4,1.2,1.55,-.3],[2.2,-2,.7,.5],[11,3,7,4]];
 const yellow=0xe8b21e,white=0xe8e6df,blue=0x2b4fb2,red=0x9c2f24,grey=0x6d7278,black=0x1c1d20,green=0x2f6b48;
-// Staged traffic: [body, paint, metres ahead of the cut's start, metres right of the bike, metres a second].
-type Car=[BodyType,number,number,number,number];
-const traffic:Car[][]=[
-  [["bus",blue,14,-7,6],["sedan",yellow,15,3.2,7],["hatch",white,30,-.4,7],["bike",red,6,2.2,9],["bus",green,44,-7,-7],["van",grey,26,5.6,0]],
-  [["bus",blue,6,7,5.5],["sedan",yellow,-12,3.6,11],["hatch",red,20,3.6,7],["bike",black,16,-2.4,9],["sedan",black,34,7,-9]],
-  [["sedan",grey,18,-3.4,7],["hatch",yellow,20,3.4,6.5],["van",white,34,0,7],["bus",green,40,-7.5,6],["bike",blue,5,2,9.5],["sedan",red,28,6.8,7]],
-  [["sedan",yellow,18,-3.5,7.5],["bus",blue,24,7,6],["bike",black,6,2.1,9],["hatch",white,36,-3.5,7],["van",grey,30,-8,-8],["sedan",red,48,0,7]],
-  [["sedan",grey,16,-2.8,7],["bus",green,22,2.9,6.5],["bike",red,9,2.8,8.5],["hatch",yellow,34,0,7]],
+// Use the centreline of the correct one-way carriageway. Offsets are measured from
+// that line, never from the full boulevard (which includes medians and sidewalks).
+type Path=[start:number,right:number,speed:number];
+interface RideStreet {
+  line:[number,number,number,number];
+  traffic:[BodyType,number,...Path][];
+  walks:Path[];
+}
+export const rideStreets:RideStreet[]=[
+  { // Voluntários, three lanes
+    line:[-1192.4,4252.9,-1149.7,4236.7],
+    traffic:[["bus",blue,17,-3.4,6.5],["sedan",yellow,15,3.4,7],["hatch",white,30,0,7],["bike",red,7,-1.4,8],["bus",green,43,-3.4,7],["van",grey,34,3.4,6]],
+    walks:[[6,-6.6,1.3],[19,-6.6,1.3],[11,6.5,1.2],[35,-6.6,0],[48,-6.6,-1.2],[46,6.6,1.3]],
+  },
+  { // Praia de Botafogo, four lanes heading south
+    line:[-331,3265.3,-345.5,3323.9],
+    traffic:[["bus",blue,13,4.9,6],["sedan",yellow,15,1.6,8],["hatch",red,27,-1.6,7],["bike",black,12,-1.6,8],["sedan",black,23,-4.9,7]],
+    walks:[[8,-8,-1.3],[7,8,1.2],[20,-8,-1.2],[24,8,0],[38,-8,-1.3],[36,8,1.3]],
+  },
+  { // Lauro Müller, two lanes each way. The bus is on the opposing carriageway.
+    line:[230.2,4559.1,278,4591.6],
+    traffic:[["sedan",grey,18,-1.7,6],["hatch",yellow,20,1.7,6],["van",white,31,1.7,6],["bus",green,40,-7.4,-6],["bike",blue,8,1.7,7],["sedan",red,30,-1.7,6]],
+    walks:[[4,4.6,1.2],[21,4.6,1.3],[17,-11.7,-1.2],[35,4.6,0],[44,-11.7,-1.3],[52,4.6,-1.3]],
+  },
+  { // Princesa Isabel, four lanes toward the sea
+    line:[503.3,5417.3,541.4,5492.9],
+    traffic:[["sedan",yellow,18,-1.6,7.5],["bus",blue,24,4.9,6],["bike",black,9,1.6,9],["hatch",white,36,-1.6,7],["van",grey,30,-4.9,8],["sedan",red,42,1.6,7]],
+    walks:[[9,-7.6,-1.3],[10,7.7,1.3],[22,-7.6,-1.3],[24,7.7,0],[38,-7.6,-1.3],[36,7.7,1.3]],
+  },
+  { // Atlântica, three lanes west to the bar
+    line:[324.8,5632.9,191.8,5704.8],
+    traffic:[["sedan",grey,16,-3.4,7],["bus",green,22,3.4,6.5],["bike",red,9,1.4,8.5],["hatch",yellow,34,0,7],["van",white,40,-3.4,7]],
+    walks:[[2,-6,1.2],[9,6,-1.2],[13,-6,1.2],[18,6,0],[13,6,-.7],[22,-6,0]],
+  },
 ];
 const people=["city-student","city-office","local-umbrella-seller","beach-tourist","city-motoboy","beach-volley"];
-const CUT=6;
+export const CUT=6;
+
+const standby=new WeakMap<Object3D,CastPerson[]>();
+function createRiders(scene:Object3D){
+  return ["nando","leo"].map((id,i)=>{
+    const p=new CastPerson(id,"passenger",scene,11+i);
+    p.forced=p.face=true;
+    p.motorcycleClip=i?"pillion":"motorcycle";
+    return p;
+  });
+}
+
+/** Load behind the dawn conversation. Neither scene waits on these optional rigs. */
+export function prepareMorningRiders(scene:Object3D){
+  if(standby.has(scene))return;
+  const pair=createRiders(scene);
+  for(const p of pair){p.root.visible=false;p.preload=true;}
+  standby.set(scene,pair);
+}
+
+export function cancelMorningRiders(scene:Object3D){
+  for(const p of standby.get(scene)??[])p.dispose();
+  standby.delete(scene);
+}
 
 export function copaRide(ctx:CampaignContext){
   const away=ctx.state.bikePlace; // the real motorcycle waits at the bar; the ride draws its own
-  const riders=["nando","leo"].map((id,i)=>{const p=new CastPerson(id,"passenger",ctx.scene,11+i);p.forced=true;p.face=true;return p;});
-  riders[0].motorcycleClip="motorcycle";riders[1].motorcycleClip="pillion";
+  const riders=standby.get(ctx.scene)??createRiders(ctx.scene);
+  standby.delete(ctx.scene);
+  for(const p of riders){p.preload=false;p.root.visible=true;}
   const hero=exhibit();ctx.scene.add(hero.root);const bike=hero.vehicle("bike",0xb23f2b);
   let stage=exhibit(),extras:CastPerson[]=[],moving:((t:number)=>void)[]=[];
   let scene:RideScene="visor",t=CUT,cut=0,line=[0,0,1,0];
@@ -48,11 +91,11 @@ export function copaRide(ctx:CampaignContext){
     node.position.set(x,ctx.ground(x,z)+lift,z);node.rotation.y=turn;
   }
   /** Traffic and passers-by along one street, moving on their own clock. */
-  function dress(i:number){
+  function dress({traffic,walks}:RideStreet){
     clear();stage=exhibit();ctx.scene.add(stage.root);
     const [ax,az,bx,bz]=line,len=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/len,dz=(bz-az)/len,ahead=Math.PI-Math.atan2(dx,-dz);
     const at=(s:number,right:number)=>[ax+dx*s-dz*right,az+dz*s+dx*right] as const;
-    for(const [k,[body,paint,start,right,speed]] of traffic[i].entries()){
+    for(const [k,[body,paint,start,right,speed]] of traffic.entries()){
       const node=stage.vehicle(body,paint),rider=body==="bike"?person("city-motoboy",31+k):undefined;
       if(rider){rider.pose="seat";rider.motorcycleClip="motorcycle";rider.forced=true;}
       moving.push(time=>{
@@ -60,9 +103,9 @@ export function copaRide(ctx:CampaignContext){
         place(node,x,z,turn);if(rider)place(rider.root,x,z,turn,.026);
       });
     }
-    for(const [k,id] of people.entries()){
-      const p=person(id,41+k),back=k%2===0,start=4+k*7,right=i===4?6.3+k%2:(k%3?1:-1)*(8+k%2);p.pose=k%4===3?"idle":"walk";
-      moving.push(time=>{const [x,z]=at(start+(p.pose==="idle"?0:(back?-1.3:1.3)*time),right);place(p.root,x,z,ahead+(back?Math.PI:0));});
+    for(const [k,[start,right,speed]] of walks.entries()){
+      const p=person(people[k],41+k);p.pose=speed?"walk":"idle";
+      moving.push(time=>{const [x,z]=at(start+speed*time,right);place(p.root,x,z,ahead+(speed<0?Math.PI:0));});
     }
   }
   function move(x:number,z:number,heading:number){
@@ -100,9 +143,9 @@ export function copaRide(ctx:CampaignContext){
         return;
       }
       const arriving=scene==="arrive";
-      const street=cut%streets.length;
+      const street=rideStreets[cut%rideStreets.length];
       if(fresh){
-        line=arriving?[from.x,from.z,kerb.x,kerb.z]:streets[street];
+        line=arriving?[from.x,from.z,kerb.x,kerb.z]:street.line;
         move(line[0],line[1],0);
         if(arriving){clear();stage=exhibit();ctx.scene.add(stage.root);}else dress(street);
       }
