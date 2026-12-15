@@ -51,20 +51,19 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const bigRig=skin.type==="cavalo"||skin.type==="carreta";
     const topRatio=bigRig?truckGears[truckGears.length-1]:0.84;
     const finalDrive=heavyRig?(redline*.92*2*Math.PI*d.radius)/(60*topSpeed*topRatio):undefined;
-    const torque=finalDrive?scaled.torque*(3.55/finalDrive):tune?scaled.torque*tune.torqueMul:scaled.torque;
+    // Scale against the base car's own (geared) final drive, so the push at the wheels stays what it was on the old 3.55.
+    const torque=finalDrive?scaled.torque*((scaled.finalDrive??3.55)/finalDrive):tune?scaled.torque*tune.torqueMul:scaled.torque;
     const spec=raceSpec??{...scaled,id:skin.type,name:skin.type,length:d.length,width:d.width,
       wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive:finalDrive??scaled.finalDrive,torque,gears:bigRig?truckGears:fiveSpeed.has(skin.type)?FIVE_SPEED:scaled.gears};
     if(isBike){
-      // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds. A short final drive
-      // (vs the 3.55 car default) spreads the ratios so it runs up through four gears to its top speed instead of
-      // topping out in 2nd — its small wheel otherwise redlines 2nd right at the speed cap.
+      // A two-up commuter bike. Its short wheelbase needs much less lock at city speeds. The finalDrive here only sets
+      // its push at the wheels: `geared` below re-gears every bike from its cap and redline and keeps that push.
       Object.assign(spec,{torque:92,topSpeed:35,steerLock:.31,brakeForce:mass*11,gripRear:1.65,driftDamp:3.8,finalDrive:6.3,redline:6500});
-      // The Cavalaque is a code-modelled hyperbike, not a commuter: ~450 km/h flat out. That needs taller gearing than the
-      // commuter's 6.3 (6th would otherwise redline near 320 km/h), big power, a slim frontal area to cut drag, and
-      // much stronger brakes to haul it down. The generic city bike above stays a 126 km/h commuter on finalDrive 6.3.
+      // The Cavalaque is a code-modelled hyperbike, not a commuter: ~450 km/h flat out, with big power, a slim frontal
+      // area to cut drag and much stronger brakes to haul it down.
       if(bikeModels.has(skin.type))Object.assign(spec,{torque:450,topSpeed:125,frontArea:0.6,finalDrive:4.3,brakeForce:mass*26});
-      // The Sombra is a torquier muscle bike, not a hyperbike: more shove off the line, a lower ~300 km/h ceiling (shorter
-      // gearing), a fatter frontal area for drag, and brakes that are strong but not hyper-grade.
+      // The Sombra is a torquier muscle bike, not a hyperbike: more shove off the line, a lower ~220 km/h ceiling, a fatter
+      // frontal area for drag, and brakes that are strong but not hyper-grade.
       if(skin.type==="sombra")Object.assign(spec,{torque:620,topSpeed:61.1,frontArea:0.75,finalDrive:5.2,brakeForce:mass*20});
     }
     // Gear everything but the heavy rigs and the player's own car from its cap and redline (cars.ts `geared`), on the
