@@ -33,7 +33,7 @@ try{
     // Check the mesh actually draws and its bones track the bike in the street camera.
     const sample=await page.evaluate(async()=>{
       const p=[...__castPeople].find(p=>p.kind==="player"),a=p.actor;
-      const result={health:p.health,hud:__heat.health,ragdoll:!!p.ragdoll,clip:a?.clip};
+      const result={forced:p.forced,health:p.health,hud:__heat.health,ragdoll:!!p.ragdoll,clip:a?.clip};
       if(!a)return result;
       const restore=[];
       let draws=0;
@@ -57,6 +57,7 @@ try{
     console.log(stage,sample);
     await still(stage);
     assert.ok(sample.hud>0&&sample.health>0&&!sample.ragdoll,stage+" · stale player injury");
+    assert.equal(sample.forced,true,stage+" · keep the rider independent of the crowd budget");
     assert.equal(sample.clip,"motorcycle",stage+" · riding clip");
     assert.ok(sample.draws>0&&sample.inFrame,stage+" · rider missing from camera");
     assert.ok(sample.gap<.16,stage+" · rider detached from saddle");
