@@ -8,7 +8,7 @@ type AudioModule = typeof import("../gyms/driving/audio");
 
 // Mirrors the keys of VOICES in audio.ts. Kept as a literal so the audio module — which pulls in world
 // code — stays lazily imported until the user presses Play. If a voice is added there, add it here.
-const VOICE_KEYS = ["hyper", "exotic", "muscle", "oncaturbo", "sport", "street", "diesel", "bike", "econo", "utility"] as const;
+const VOICE_KEYS = ["hyper", "exotic", "muscle", "oncaturbo", "sport", "street", "diesel", "bike", "econo", "utility", "cruiser", "motosingle", "boxer"] as const;
 
 // The default engine voice each roster car plays in game. Mirrors VEHICLE_VOICE in audio.ts (kept as a
 // literal here so selecting a car can seed its voice without eagerly importing the audio module, which
@@ -18,11 +18,11 @@ const CAR_VOICE: Record<string, (typeof VOICE_KEYS)[number]> = {
   vibora: "exotic", rubi: "exotic", jaguar: "exotic", imperial: "exotic",
   brasa: "muscle", onca: "oncaturbo", cunha: "muscle",
   mare: "sport", viatura: "sport", copa: "sport",
-  hatch: "econo", rua: "econo", ninho: "econo",
+  hatch: "econo", rua: "econo", ninho: "boxer",
   sedan: "street", barca: "street",
   van: "utility", blindado: "utility", perua: "utility",
   bus: "diesel", cavalo: "diesel", carreta: "diesel", bau: "diesel", bombeiro: "diesel", tanque: "diesel",
-  garra: "muscle", cavalaque: "bike", sombra: "bike", bike: "bike",
+  garra: "muscle", cavalaque: "bike", sombra: "cruiser", bike: "motosingle",
 };
 
 // Audition redline for the mock car. revs = rpm / redline drives the cut, rasp and turbo behaviour.

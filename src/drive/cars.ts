@@ -108,13 +108,13 @@ const roster: CarSpec[] = [
     colors: [0xaab0b8, 0x101318, 0xf2f4f8, 0x8c1622, 0x2a66c4, 0xd8c04a] },
   // Code-modelled motorbike (model → buildProceduralBike), an Akira-style power cruiser (model → cars/cavalaque.ts).
   { ...base, id: "cavalaque", name: "Cavalaque", cls: "M · Street bike", model: "cavalaque",
-    length: 2.9, width: 0.7, wheelR: 0.52, wheelTrack: 0.0, wheelbase: 1.58, mass: 240, topSpeed: 92, torque: 420, brakeForce: 9000, weightFrontBias: 0.49,
+    length: 2.9, width: 0.7, wheelR: 0.52, wheelTrack: 0.0, wheelbase: 1.58, mass: 240, topSpeed: 92, torque: 500, brakeForce: 9000, cd: 0.26, frontArea: 0.6, weightFrontBias: 0.49,
     gripFront: 1.2, gripRear: 1.3, steerLock: 0.62, driftAngle: 0.15, stability: 1.4, driftDamp: 2.5, redline: 7000, downforce: 0.6,
     colors: [0xc62828, 0x101318, 0xf2f4f8, 0xedc75a, 0x1b6ca8, 0x2b2f36] },
   // Code-modelled naked muscle cruiser (model → cars/sombra.ts): torquier and shorter than the Cavalaque, a muscle bike
   // rather than a hyperbike — more torque, lower top speed, a stout wheelbase.
   { ...base, id: "sombra", name: "Sombra", cls: "M · Muscle bike", model: "sombra",
-    length: 2.45, width: 0.6, wheelR: 0.4, wheelTrack: 0.0, wheelbase: 1.9, mass: 290, topSpeed: 80, torque: 560, brakeForce: 9500, weightFrontBias: 0.47,
+    length: 2.45, width: 0.6, wheelR: 0.4, wheelTrack: 0.0, wheelbase: 1.9, mass: 290, topSpeed: 80, torque: 560, brakeForce: 9500, frontArea: 0.75, weightFrontBias: 0.47,
     gripFront: 1.25, gripRear: 1.35, steerLock: 0.6, driftAngle: 0.17, stability: 1.35, driftDamp: 2.4, redline: 6500, gears: FIVE_SPEED, downforce: 0.5,
     colors: [0x4a3d33, 0x101318, 0x2b2f36, 0x6e5a3a, 0x5a1f1f, 0x8a8e96] },
 ];
