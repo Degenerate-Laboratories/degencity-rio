@@ -1,4 +1,4 @@
-// The showroom garage (opened by the `carshop` QA code): a full-screen dealership floor with every procedural model on
+// The showroom garage (opened by the `carshop` QA code): a full-screen dealership floor with every shop model (procedural and GLB) on
 // its own plinth, in class order, and a frosted panel on the right. Three steps:
 //   home   — the whole floor from the mezzanine; the panel lists the classes.
 //   floor  — the camera walks the row of cars; ‹ › (or the arrow keys) step model to model, across classes.
@@ -14,15 +14,17 @@ import { restyleMaterial } from "../gyms/driving/car-finish";
 import { designOf, type PartFlags } from "../gyms/driving/car-geometry";
 import { bikeModels, buildProceduralCar, type CarLook, type WheelStyle } from "../gyms/driving/procedural-car";
 import { reais } from "./money";
-import { ACCESSORIES, accessoryLabel, BRAKES, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
+import { loadCarKit } from "../gyms/driving/carview";
+import { loadTraffic } from "../gyms/driving/assets";
+import { ACCESSORIES, accessoryLabel, BRAKES, GLB_MODELS, STREET_BIKE, CALIPERS, CLASSES, ENGINES, FINISHES, FLOOR, LAMPS, MODEL_INFO, PAINTS, PAINT_PRICE, TINTS, WHEELS,
   brakesOf, classOfModel, engineOf, slotsFor, tuneBrakes, tuneSpec, type ShopModel } from "./car-shop-catalog";
 import { garageStorage, openGarage, type Garage, type Loadout } from "./garage-loadout";
 import { localizeMarkup, setUiText, uiText } from "./ui-text";
 
 const hex = (n: number) => "#" + n.toString(16).padStart(6, "0");
 const showroomCars = cars.map(c => bikeModels.has(c.id) ? {...c, ...cityBikeTune(c.id, c.mass)} : c);
-const carOf = (id: string) => showroomCars.find(c => c.id === id)!;
-const isBike = (m: ShopModel) => bikeModels.has(m);
+const carOf = (id: string) => id === "bike" ? STREET_BIKE : showroomCars.find(c => c.id === id)!;
+const isBike = (m: ShopModel) => m === "bike" || bikeModels.has(m);
 
 export interface CarShopHooks {
   /** Drop the chosen model at the player and seat them in it, painted `paint`. True when it spawned. */
@@ -42,7 +44,8 @@ function lookOf(m: ShopModel, l: Loadout): CarLook {
   const parts: Partial<PartFlags> = {};
   for (const a of ACCESSORIES) if (MODEL_INFO[m].parts.includes(a.flag)) parts[a.flag] = l["acc." + a.flag] === "on";
   return {
-    parts, paint: parseInt(l.paint, 16), lamp: parseInt(l.lamp, 16), finish: l.finish as CarLook["finish"],
+    // A slot the model does not offer (a GLB body has no lamp lens, the Trovão no paint) stays undefined, not NaN.
+    parts, paint: l.paint ? parseInt(l.paint, 16) : undefined, lamp: l.lamp ? parseInt(l.lamp, 16) : undefined, finish: l.finish as CarLook["finish"],
     wheel: l.wheel as WheelStyle | undefined, tint: l.tint as CarLook["tint"], engine: l.engine,
     brakes: l.brakes, caliper: l.caliper ? parseInt(l.caliper, 16) : undefined,
   };
@@ -51,9 +54,9 @@ function lookOf(m: ShopModel, l: Loadout): CarLook {
 function quote(m: ShopModel, l: Loadout, g: Garage) {
   const spec = carOf(m);
   let n = MODEL_INFO[m].basePrice;
-  if (!spec.colors.includes(parseInt(l.paint, 16))) n += PAINT_PRICE;
-  n += FINISHES.find(f => f.id === l.finish)!.price;
-  n += LAMPS.find(x => x.id === parseInt(l.lamp, 16))!.price;
+  if (l.paint && !spec.colors.includes(parseInt(l.paint, 16))) n += PAINT_PRICE;
+  n += FINISHES.find(f => f.id === l.finish)?.price ?? 0;
+  n += l.lamp ? LAMPS.find(x => x.id === parseInt(l.lamp, 16))?.price ?? 0 : 0;
   n += engineOf(l.engine).price;
   n += brakesOf(l.brakes).price;
   if (l.caliper) n += CALIPERS.find(c => c.id === parseInt(l.caliper, 16))!.price;
@@ -177,12 +180,14 @@ export function createCarShop(hooks: CarShopHooks) {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1.6, 0.1, 200);
   const camPos = new T.Vector3(ROW_END / 2, 7, 26), camAim = new T.Vector3(ROW_END / 2, 1, 0);
   const wantPos = camPos.clone(), wantAim = camAim.clone();
-  interface Stand { root: T.Group; table: T.Group; car: T.Group; ring: T.MeshBasicMaterial; wheel: T.Object3D; glass: T.Object3D; rear: T.Object3D; totem: T.Object3D; yaw: number }
+  interface Stand { root: T.Group; table: T.Group; car: T.Group; ring: T.MeshBasicMaterial; wheel: T.Object3D; glass: T.Object3D; rear: T.Object3D; totem: T.Object3D; yaw: number; token?: number }
   const stands: Stand[] = [];
   const keyLight = new T.SpotLight(0xfff4e6, 900, 22, 0.5, 0.65, 2), fillLight = new T.SpotLight(0xe6f0ff, 380, 20, 0.6, 0.8, 2);
 
   /** The painted city behind the glazing. Kept out of the environment bake: its green hills tinted every paint. */
   let hallView: T.Object3D | undefined;
+  /** The front wall, behind the camera. A class of three framed whole can need the camera past it; then it is hidden. */
+  let frontWall: T.Object3D | undefined;
   function buildHall() {
     const { x0, x1, z0, z1, h } = HALL, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const white = new T.MeshStandardMaterial({ color: 0xf6f4ef, roughness: 0.75 });
@@ -206,7 +211,7 @@ export function createCarShop(hooks: CarShopHooks) {
     hallView = view;
     for (let x = x0; x <= x1; x += 4) box(0.12, h - 5.6, 0.16, steel, x, 6.6, z0 + 0.05); // mullions
     for (const x of [x0, x1]) box(0.3, h, d, clad, x, h / 2, cz);              // end walls
-    box(w, h, 0.3, white, cx, h / 2, z1);                                       // front wall (behind the camera)
+    frontWall = box(w, h, 0.3, white, cx, h / 2, z1);                           // front wall (behind the camera)
     // The mezzanine along the back: slab, gold-railed glass balustrade, and its columns.
     const mz = z0 + 4.2;
     box(w, 0.4, 4.2, white, cx, 4.6, z0 + 2.1);
@@ -272,18 +277,91 @@ export function createCarShop(hooks: CarShopHooks) {
   }
 
   /** Dispose a stand's car and build it again from a loadout. Same restyle as CarView on the road. */
-  function dress(i: number, l: Loadout) {
-    const m = FLOOR[i], s = stands[i], spec = carOf(m), look = lookOf(m, l);
+  /** Take a stand's car off its turntable. A procedural car owns its meshes and materials; a GLB car's geometry and
+   *  wheel materials belong to the shared kit cache (the road car may use them too), so only its restyled clones go. */
+  function undress(s: Stand) {
     for (const node of s.car.children.slice()) {
       if (node === s.wheel || node === s.glass || node === s.rear) continue;
-      const seen = new Set<T.Material>();
-      node.traverse(o => {
+      const shared = node.userData.glb as "body" | "wheel" | undefined, seen = new Set<T.Material>();
+      if (shared !== "wheel") node.traverse(o => {
         const mesh = o as T.Mesh; if (!mesh.isMesh) return;
-        mesh.geometry?.dispose();
+        if (!shared) mesh.geometry?.dispose();
         for (const mat of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) if (mat && !seen.has(mat)) { seen.add(mat); mat.dispose(); }
       });
       s.car.remove(node);
     }
+  }
+
+  /** A GLB car on its stand: the cached kit's body restyled (paint, finish, tint, as on the road), its own wheel on all
+   *  four corners from the spec's track and wheelbase, the left pair mirrored. The load is async: a newer dress of the
+   *  same stand wins, so quick clicks never stack two cars. */
+  function dressGlb(s: Stand, spec: CarSpec, look: CarLook) {
+    const token = s.token = (s.token ?? 0) + 1;
+    void loadCarKit(spec).then(kit => {
+      if (s.token !== token || !kit.chassis) return;
+      undress(s);
+      const body = kit.chassis.clone(true);
+      body.userData.glb = "body";
+      body.traverse(o => {
+        const mesh = o as T.Mesh; if (!mesh.isMesh) return;
+        const all = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const baked = all.length === 1 && !!(all[0] as T.MeshStandardMaterial).map;
+        const next = all.map(src => restyleMaterial(src, look.paint ?? spec.colors[0], look, baked));
+        mesh.material = next.length === 1 ? next[0] : next;
+      });
+      s.car.add(body);
+      if (kit.wheel) for (const side of [-1, 1]) for (const end of [-1, 1]) {
+        const w = kit.wheel.clone(true);
+        w.userData.glb = "wheel";
+        if (side < 0) w.scale.x *= -1;
+        w.position.set(side * spec.wheelTrack / 2, spec.wheelR, end * spec.wheelbase / 2);
+        s.car.add(w);
+      }
+    });
+    s.wheel.position.set(spec.wheelTrack / 2, spec.wheelR, -spec.wheelbase / 2);
+  }
+
+  /** A traffic model (Léo's commuter bike) on its stand: loaded once, turned nose to −Z and stood on its wheels at the
+   *  turntable's centre, its `coachwork` taking the paint as the traffic renderer does on the road. Same stale-load
+   *  guard as dressGlb; the cached geometry is never disposed. */
+  const trafficBodies = new Map<string, Promise<T.Object3D>>();
+  function dressTraffic(s: Stand, m: string, spec: CarSpec, look: CarLook) {
+    const token = s.token = (s.token ?? 0) + 1;
+    let load = trafficBodies.get(m);
+    if (!load) trafficBodies.set(m, load = loadTraffic(m).then(scene => {
+      const box = new T.Box3().setFromObject(scene), c = box.getCenter(new T.Vector3());
+      scene.position.set(-c.x, -box.min.y, -c.z);
+      const turned = new T.Group(); turned.rotation.y = Math.PI; turned.add(scene); // traffic faces +Z
+      return turned;
+    }));
+    void load.then(src => {
+      if (s.token !== token) return;
+      undress(s);
+      const body = src.clone(true);
+      body.userData.glb = "body";
+      body.traverse(o => {
+        const mesh = o as T.Mesh; if (!mesh.isMesh) return;
+        const all = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const next = all.map(x => {
+          const mat = x.clone() as T.MeshStandardMaterial;
+          if (x.name === "coachwork") { mat.color.setHex(look.paint ?? spec.colors[0]); mat.roughness = 0.3; mat.metalness = 0.5; }
+          return mat;
+        });
+        mesh.material = next.length === 1 ? next[0] : next;
+      });
+      s.car.add(body);
+    }).catch(error => {
+      if (trafficBodies.get(m) === load) trafficBodies.delete(m);
+      console.warn("Showroom bike unavailable", error);
+    });
+    s.wheel.position.set(0.2, spec.wheelR, -spec.wheelbase / 2);
+  }
+
+  function dress(i: number, l: Loadout) {
+    const m = FLOOR[i], s = stands[i], spec = carOf(m), look = lookOf(m, l);
+    if (GLB_MODELS[m]?.traffic) { dressTraffic(s, m, spec, look); return; }
+    if (GLB_MODELS[m]) { dressGlb(s, spec, look); return; }
+    undress(s);
     const kit = buildProceduralCar(spec, look);
     if (kit.chassis) {
       const originals = new Set<T.Material>();
@@ -423,6 +501,7 @@ export function createCarShop(hooks: CarShopHooks) {
     const k = 1 - Math.exp(-3.2 * real); // camera eases on wall time, so a slow frame rate never leaves it lagging
     camPos.lerp(wantPos, k); camAim.lerp(wantAim, k);
     camera.position.copy(camPos); camera.lookAt(camAim);
+    if (frontWall) frontWall.visible = camPos.z < HALL.z1 - 0.4;
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
@@ -512,21 +591,26 @@ export function createCarShop(hooks: CarShopHooks) {
       return;
     }
     const bike = isBike(m);
-    const tabs: [Tab, string][] = [["body", "Body"], ...(!bike ? [["wheels", "Wheels"]] as [Tab, string][] : []), ["brakes", "Brakes"],
-      ...(!bike ? [["glass", "Glass"]] as [Tab, string][] : []), ["engine", "Engine"], ...(MODEL_INFO[m].parts.length ? [["parts", "Parts"]] as [Tab, string][] : [])];
-    const paintId = parseInt(l.paint, 16), paints = slotsFor(m, spec, bike).paint.map(x => parseInt(x, 16));
+    // Only the tabs whose slots this model offers (a GLB body has no rims, lamps or parts; the Trovão no paint either).
+    const slots = slotsFor(m, spec, bike);
+    const tabs = ([["body", "Body", !!slots.paint || !!slots.lamp], ["wheels", "Wheels", !!slots.wheel], ["brakes", "Brakes", true],
+      ["glass", "Glass", !!slots.tint], ["engine", "Engine", true], ["parts", "Parts", MODEL_INFO[m].parts.length > 0]] as [Tab, string, boolean][])
+      .filter(t => t[2]).map(([id, label]) => [id, label] as [Tab, string]);
+    if (!tabs.some(([id]) => id === tab)) tab = tabs[0][0];
+    const paintId = l.paint ? parseInt(l.paint, 16) : NaN, paints = (slots.paint ?? []).map(x => parseInt(x, 16));
     const paintName = (c: number) => PAINTS.find(p => p.id === c)?.label ?? (spec.colors.includes(c) ? uiText("{0} factory {1}", spec.name, spec.colors.indexOf(c) + 1) : hex(c));
     let body = "";
-    if (tab === "body") body = `
+    if (tab === "body") body = (!slots.paint ? "" : `
       <div class="gs-grp"><label>Paint <span>${paintName(paintId)}${spec.colors.includes(paintId) ? "" : " · " + reais(PAINT_PRICE)}</span></label>
         <div class="gs-swatches">${paints.map(c => `<button data-act="paint" data-val="${c.toString(16)}" class="gs-sw${c === paintId ? " on" : ""}" style="--c:${hex(c)}" title="${paintName(c)}" aria-label="${paintName(c)}"></button>`).join("")}</div></div>
+      `) + (!slots.finish ? "" : `
       ${bike ? '<p class="gs-note">On bikes, finish and lamp colour are showroom previews only.</p>' : ''}
-      <div class="gs-grp"><label>Finish</label><div class="gs-chips">${FINISHES.map(f => chip("finish", f.id, f.label, f.id === l.finish, price(f.price), f.note)).join("")}</div></div>
+      <div class="gs-grp"><label>Finish</label><div class="gs-chips">${FINISHES.map(f => chip("finish", f.id, f.label, f.id === l.finish, price(f.price), f.note)).join("")}</div></div>`) + (!slots.lamp ? "" : `
       <div class="gs-grp"><label>Tail lamps <span>${LAMPS.find(x => x.id === parseInt(l.lamp, 16))!.label}</span></label><div class="gs-swatches">${LAMPS.map(x =>
-        `<button data-act="lamp" data-val="${x.id.toString(16)}" class="gs-sw lamp${x.id === parseInt(l.lamp, 16) ? " on" : ""}" style="--c:${hex(x.id)}" title="${x.label}${x.price ? " · " + reais(x.price) : ""}" aria-label="${x.label}"></button>`).join("")}</div></div>`;
+        `<button data-act="lamp" data-val="${x.id.toString(16)}" class="gs-sw lamp${x.id === parseInt(l.lamp, 16) ? " on" : ""}" style="--c:${hex(x.id)}" title="${x.label}${x.price ? " · " + reais(x.price) : ""}" aria-label="${x.label}"></button>`).join("")}</div></div>`);
     else if (tab === "wheels") body = `
       <div class="gs-grp"><label>Rims</label><div class="gs-chips">${WHEELS.map(w => chip("wheel", w.id, w.label, w.id === l.wheel,
-        slotsFor(m, spec, bike).wheel[0] === w.id ? "factory" : reais(w.price))).join("")}</div></div>`;
+        slots.wheel?.[0] === w.id ? "factory" : reais(w.price))).join("")}</div></div>`;
     else if (tab === "brakes") {
       const cal = l.caliper ? parseInt(l.caliper, 16) : undefined, calName = CALIPERS.find(c => c.id === cal)?.label ?? "";
       body = `
@@ -577,7 +661,9 @@ export function createCarShop(hooks: CarShopHooks) {
       case "model": setFocus(Number(val)); overview = false; break;
       case "prev": setFocus(focus - 1); overview = false; if (step === "garage") tab = "body"; break;
       case "next": setFocus(focus + 1); overview = false; if (step === "garage") tab = "body"; break;
-      case "go": setFocus(Number(val)); overview = false; tab = "body"; break;
+      // Picking a car on the carousel leaves the garage and shows that car whole on the floor (an unsaved draft of the
+      // previous car is dropped by setFocus, as Back would).
+      case "go": setFocus(Number(val)); overview = false; tab = "body"; step = "floor"; break;
       case "customize": step = "garage"; overview = false; tab = "body"; auto = true; zoom = 1; break;
       case "back":
         if (step === "garage") { if (g.dirty) dress(focus, g.cancel()); step = "floor"; }
@@ -595,7 +681,7 @@ export function createCarShop(hooks: CarShopHooks) {
         let saved: Loadout;
         try { saved = g.save(); } catch { error = "Couldn't save this build — your changes are still here. Try again."; break; }
         const look = lookOf(m, saved);
-        if (hooks.spawn(m, look.paint!, look)) { open(false); return; }
+        if (hooks.spawn(m, look.paint ?? carOf(m).colors[0], look)) { open(false); return; }
         error = "Saved. The car can't be dropped here — step out onto the street and try again.";
         break;
       }

@@ -1,3 +1,4 @@
+import {carUrl} from "../gyms/driving/assets";
 import * as T from "three/webgpu";
 import {tuneBrakes,tuneSpec} from "./car-shop-catalog";
 import {Car} from "../drive/car";
@@ -34,7 +35,9 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
   let parkedBike:TrafficPose|undefined;
   // Only a car that gets the detailed driven CarView (race-car.ts) is pulled from the low-poly traffic batch while
   // driven; a street body or bike you drive has no CarView, so it must stay in playerVehicles or it would vanish.
-  const detailed=(c:Car)=>proceduralModels.has(c.spec.model)&&!bikeModels.has(c.spec.model)&&cars.some(k=>k.id===c.spec.id);
+  // A GLB roster body counts when it came from the showroom (it carries a garage look); one taken from traffic keeps
+  // the low-poly body it was driving with.
+  const detailed=(c:Car)=>(proceduralModels.has(c.spec.model)||!!c.look&&!!carUrl(c.spec.model))&&!bikeModels.has(c.spec.model)&&cars.some(k=>k.id===c.spec.id);
   const rotation=new T.Euler(0,0,0,"YXZ"),quat=new T.Quaternion();
   function take(skin:TrafficPose,speed:number,raceSpec?:CarSpec,personal=false,look?:CarLook,worn=false){
     const d=dimensions[skin.type],perf=cars.find(c=>c.id===skin.type),base=perf??cars[0];

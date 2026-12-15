@@ -1,24 +1,50 @@
 // What the garage offers and what each item costs. Prices are a display figure only — nothing is taken from the
 // wallet (see car-shop.ts). Each procedural model lists the accessories it can wear; the Jaguar template wears them
 // all, the simpler cars a subset. Flags map to car-geometry's PartFlags; wheel/lamp/finish/tint map to CarLook.
-import type { CarSpec } from "../drive/cars";
+import { cars, cityBikeTune, geared, type CarSpec } from "../drive/cars";
 import { FACTORY_CALIPER } from "../gyms/driving/brakes";
 import type { GlassTint, PaintFinish } from "../gyms/driving/car-finish";
 import type { PartFlags } from "../gyms/driving/car-geometry";
 import type { WheelStyle } from "../gyms/driving/procedural-car";
 
-export const SHOP_MODELS = ["jaguar", "imperial", "garra", "copa", "rua", "ninho", "barca", "perua", "cavalaque", "sombra"] as const;
+export const SHOP_MODELS = ["jaguar", "imperial", "garra", "copa", "rua", "ninho", "barca", "perua", "cavalaque", "sombra",
+  "trovao", "vibora", "onca", "brasa", "mare", "bike"] as const;
 export type ShopModel = typeof SHOP_MODELS[number];
+
+/** The models with a prepared GLB body (gyms/driving/assets/cars) rather than a procedural one, and what their materials
+ *  let the garage change: a `paint_*` material takes paint and finish, a `glass_*` one takes a tint. They have no
+ *  station tables (so no bolt-on parts), their own wheels (with brakes modelled in) and no named tail-lamp lens. The
+ *  Trovão is one baked texture, so only its performance can change. */
+export const GLB_MODELS: Partial<Record<ShopModel, { paint: boolean; glass: boolean; finish?: false; traffic?: true }>> = {
+  trovao: { paint: false, glass: false },
+  vibora: { paint: true, glass: false },
+  onca: { paint: true, glass: true },
+  brasa: { paint: true, glass: true },
+  mare: { paint: true, glass: true },
+  // Léo's motorcycle: the commuter bike from the traffic models (world/traffic-assets/bike.glb). On the road it is drawn
+  // by the traffic renderer, which takes a paint colour but no finish.
+  bike: { paint: true, glass: false, finish: false, traffic: true },
+};
+
+/** The commuter bike has no roster spec in cars.ts; this mirrors what city-fleet's take() gives a spawned "bike" (a
+ *  two-up commuter on a short final drive, ~126 km/h), so the stats and the factory paints read true in the showroom. */
+export const STREET_BIKE: CarSpec = geared({
+  ...cars[0], id: "bike", name: "Léo's bike", cls: "C · Commuter", model: "bike",
+  length: 2.1, width: 0.77, wheelR: 0.33, wheelTrack: 0.62, wheelbase: 1.45, mass: 243,
+  ...cityBikeTune("bike", 243),
+  colors: [0xb44532, 0x354754, 0x373938, 0xddd2bc],
+});
 
 /** The classes and their models. The menu and the showroom floor list them cheapest first (CLASSES / FLOOR below). */
 const CLASS_LIST: { id: string; label: string; blurb: string; models: ShopModel[] }[] = [
-  { id: "gt", label: "Grand Tourer", blurb: "Long nose, big shove", models: ["jaguar", "imperial"] },
-  { id: "muscle", label: "Muscle", blurb: "Torque first, corners later", models: ["garra"] },
-  { id: "coupe", label: "Coupé", blurb: "Low, light, two doors", models: ["copa"] },
+  { id: "super", label: "Supercar", blurb: "Wings, carbon, no apologies", models: ["trovao", "vibora"] },
+  { id: "gt", label: "Grand Tourer", blurb: "Long nose, big shove", models: ["jaguar", "imperial", "onca"] },
+  { id: "muscle", label: "Muscle", blurb: "Torque first, corners later", models: ["garra", "brasa"] },
+  { id: "coupe", label: "Sports", blurb: "Low, light and quick", models: ["copa", "mare"] },
   { id: "sedan", label: "Sedan", blurb: "Three boxes, four doors", models: ["barca"] },
   { id: "hatch", label: "Hatch", blurb: "City sized, city priced", models: ["rua", "ninho"] },
   { id: "van", label: "Van", blurb: "Room for the whole bloco", models: ["perua"] },
-  { id: "bike", label: "Bike", blurb: "Two wheels, no excuses", models: ["cavalaque", "sombra"] },
+  { id: "bike", label: "Bike", blurb: "Two wheels, no excuses", models: ["bike", "cavalaque", "sombra"] },
 ];
 
 /** The bolt-on parts the garage sells, cheapest first. Every one is off at the factory; each model offers the ones that
@@ -155,6 +181,13 @@ export const MODEL_INFO: Record<ShopModel, { basePrice: number; parts: (keyof Pa
   ninho: { basePrice: 14000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearSpoiler"] },
   barca: { basePrice: 22000, parts: ["sharkFin", "lowerGrille", "exhaust", "sideSkirts", "rearSpoiler"] },
   perua: { basePrice: 26000, parts: ["sharkFin", "sideSkirts", "rearSpoiler"] },
+  // The GLB bodies (GLB_MODELS): no bolt-on parts.
+  trovao: { basePrice: 98000, parts: [] },
+  vibora: { basePrice: 74000, parts: [] },
+  onca: { basePrice: 52000, parts: [] },
+  brasa: { basePrice: 46000, parts: [] },
+  mare: { basePrice: 34000, parts: [] },
+  bike: { basePrice: 6000, parts: [] },
   // The bikes: no car accessories, rims or glass (their own kit comes later). Paint, finish, lamps and engine apply.
   cavalaque: { basePrice: 24000, parts: [] },
   sombra: { basePrice: 27000, parts: [] },
@@ -175,17 +208,18 @@ export const classOfModel = (m: ShopModel) => CLASSES.find(c => c.models.include
 export function slotsFor(model: ShopModel, spec: CarSpec, bike: boolean): Record<string, string[]> {
   const factoryFirst = <T>(all: T[], first: T) => [first, ...all.filter(x => x !== first)];
   const paints = [...new Set([...spec.colors, ...PAINTS.map(p => p.id)])];
-  const slots: Record<string, string[]> = {
-    paint: paints.map(c => c.toString(16)),
-    finish: FINISHES.map(f => f.id),
-    lamp: LAMPS.map(l => l.id.toString(16)),
-    engine: ENGINES.map(e => e.id),
-    brakes: BRAKES.map(b => b.id),
-  };
-  if (!bike) {
-    slots.wheel = factoryFirst(WHEELS.map(w => w.id as string), FACTORY_WHEEL);
-    slots.tint = TINTS.map(t => t.id);
-    slots.caliper = CALIPERS.map(c => c.id.toString(16));
+  const glb = GLB_MODELS[model];
+  const slots: Record<string, string[]> = { engine: ENGINES.map(e => e.id), brakes: BRAKES.map(b => b.id) };
+  if (!glb || glb.paint) slots.paint = paints.map(c => c.toString(16));
+  if (!glb || glb.paint && glb.finish !== false) slots.finish = FINISHES.map(f => f.id);
+  if (glb) { if (glb.glass) slots.tint = TINTS.map(t => t.id); }
+  else {
+    slots.lamp = LAMPS.map(l => l.id.toString(16));
+    if (!bike) {
+      slots.wheel = factoryFirst(WHEELS.map(w => w.id as string), FACTORY_WHEEL);
+      slots.tint = TINTS.map(t => t.id);
+      slots.caliper = CALIPERS.map(c => c.id.toString(16));
+    }
   }
   // Every accessory is a bolt-on: off at the factory.
   for (const flag of MODEL_INFO[model].parts) slots["acc." + flag] = ["off", "on"];
