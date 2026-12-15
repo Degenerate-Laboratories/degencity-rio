@@ -62,7 +62,9 @@ try {
   assert.ok(cells <= 25, `ground cells stay bounded: ${cells}`);
 
   // A wall across the road 60 m ahead, met head-on at speed: the car never gets through it, and it is not left
-  // standing either. It turns and slides along the wall.
+  // standing either. It turns and slides along the wall. Start on the straightaway so 6 s of slide stays on the avenue.
+  drive.place({ x: start.x, y: start.y, z: start.z, yaw: start.yaw }, true, terrain);
+  for (let i = 0; i < 3 * 60; i++) { Object.assign(drive.car.input, { throttle: 1, steer: 0, brake: 0, handbrake: 0 }); drive.update(1 / 60, undefined, terrain); }
   const heading = drive.car.forward, wallAt = { x: drive.car.pos.x + heading.x * 60, z: drive.car.pos.z + heading.z * 60 };
   const past = (x, z) => heading.x * (x - wallAt.x) + heading.z * (z - wallAt.z);
   let furthest = -Infinity, slowest = Infinity;

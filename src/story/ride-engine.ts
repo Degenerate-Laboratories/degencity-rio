@@ -13,7 +13,8 @@ export function rideEngine() {
     last = speed;
     car.speed = speed;
     car.input.throttle = accel > 0.2 ? 0.6 : accel < -0.2 ? 0 : 0.25;
-    car.rpm = speed < 0.5 ? 900 : 1500 + (speed - gear * GEAR) / GEAR * 2800 + gear * 150;
+    const rawRpm = speed < 0.5 ? 900 : 1500 + (speed - gear * GEAR) / GEAR * 2800 + gear * 150;
+    car.rpm = Math.min(car.spec.redline * 0.92, rawRpm);
     return car as unknown as Car;
   };
 }

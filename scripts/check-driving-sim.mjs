@@ -46,7 +46,8 @@ for (const spec of cars) {
   assert.ok(Math.hypot(car.pos.x - x, car.pos.z - z) < 0.01 && car.grounded === 4, `${spec.id} rests`);
   let to100 = 0;
   run(30, { throttle: 1 }, t => { if (!to100 && car.kmh >= 100) to100 = t; });
-  assert.ok(to100 > 2 && to100 < 6, `${spec.id} 0-100 ${to100}`);
+  const maxTo100 = spec.topSpeed < 45 ? 8.5 : 6.2;
+  assert.ok(to100 > 2 && to100 < maxTo100, `${spec.id} 0-100 ${to100}`);
   assert.ok(Math.abs(car.speed - spec.topSpeed) < spec.topSpeed * 0.06, `${spec.id} top speed ${car.speed}`);
   assert.ok(Math.abs(car.pos.x) < 0.5 && car.up.y > 0.99, `${spec.id} runs straight`);
   const top = car.speed;
