@@ -50,8 +50,17 @@ export class Car {
   speed = 0; vLong = 0; vLat = 0; yawRate = 0; beta = 0;
   rpm = 900; gear = 1; nos = 1; nosActive = false; backfire = 0;
   steer = 0; wheelSpin = 0; drift = 0; brakeLight = 0; grounded = 0; trauma = 0; tipped = 0;
+  /** True on the half of each rev-limiter bounce where the fuel is cut (the audio stutters with it). */
+  limiterCut = false;
   private steerSmoothed = 0;
   private shiftT = 0;
+  /** One cruise upshift per climb: set when taken, cleared by any downshift (see driveline). */
+  private cruised = false;
+  /** Seconds spent flat out without gaining speed (drag has won), and the last tick's forward speed. */
+  private plateau = 0;
+  private lastVLong = 0;
+  private coastT = 0;
+  private limT = 0;
   private readonly yawInertia: number;
 
   private readonly world: World;
@@ -98,7 +107,7 @@ export class Car {
     this.body.setRotation(yawQuat(pose.yaw), true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    this.gear = 1; this.rpm = 900; this.steerSmoothed = 0; this.trauma = 0; this.tipped = 0; this.shiftT = 0;
+    this.gear = 1; this.rpm = 900; this.steerSmoothed = 0; this.trauma = 0; this.tipped = 0; this.shiftT = 0; this.cruised = false; this.plateau = 0; this.coastT = 0; this.limT = 0;
     if (full) { this.nos = 1; for (const w of this.wheels) w.flat = false; }
     for (const w of this.wheels) { w.compression = sag; w.skid = 0; }
     this.read();
@@ -136,22 +145,49 @@ export class Car {
   private driveline(dt: number) {
     const s = this.spec, I = this.input;
     if (this.frozen) {
-      this.gear = 1;
+      this.gear = 1; this.cruised = false; this.coastT = 0; this.limT = 0; this.limiterCut = false;
       this.rpm = lerp(this.rpm, 900 + I.throttle * (s.redline * 0.8 - 900), 1 - Math.exp(-7 * dt));
       return 0;
     }
     const fd = s.finalDrive ?? finalDrive;
     const ratios = s.gears ?? gears;
     const ratio = ratios[this.gear - 1] * fd;
-    const target = Math.max(850, Math.abs(this.vLong) / (2 * Math.PI * s.wheelR) * 60 * ratio);
+    const wheelRpm = Math.abs(this.vLong) / (2 * Math.PI * s.wheelR) * 60 * ratio;
+    const limited = this.gear === ratios.length && wheelRpm > s.redline * 1.01;
+    if (limited) this.limT += dt; else this.limT = 0;
+    const limBounce = limited ? s.redline * (1.005 + 0.015 * Math.sin(this.limT * 88)) : wheelRpm;
+    const target = Math.max(850, limBounce);
     this.rpm = lerp(this.rpm, target, 1 - Math.exp(-9 * dt));
     if (I.throttle < 0.05 && this.speed < 2) this.rpm = lerp(this.rpm, 950, 1 - Math.exp(-6 * dt));
     this.shiftT -= dt;
+    // Flat out at high revs but no longer gaining speed: drag has won before the redline (the Barca and the bikes settle
+    // in 4th this way, short of both the redline upshift and their speed cap).
+    const accel = dt > 0 ? (this.vLong - this.lastVLong) / dt : 0;
+    this.lastVLong = this.vLong;
+    this.plateau = I.throttle > 0.6 && this.rpm > s.redline * 0.7 && Math.abs(accel) < 0.5 ? this.plateau + dt : 0;
+    if (this.assist && I.throttle < 0.08 && I.brake < 0.05 && this.vLong > 5) this.coastT += dt;
+    else this.coastT = 0;
     if (this.shiftT <= 0) {
-      if (this.rpm > s.redline * 0.965 && this.gear < ratios.length) { this.gear++; this.shiftT = 0.16; this.backfire = 1; }
-      else if (this.rpm < s.redline * 0.44 && this.gear > 1) { this.gear--; this.shiftT = 0.12; }
+      // Cruise upshift: near the speed cap, or once drag stops it gaining speed for a second, a car never reaches the
+      // 96.5 % redline upshift, so it would hold a low gear flat out at a scream (the street cars topped out in 4th at
+      // 82-96 % of the redline; the Barca and the bikes ran out of power there). Also allow player part-throttle/coasting
+      // upshifts so city cruising settles into higher gears without holding high RPM.
+      const next = this.gear < ratios.length ? this.rpm * ratios[this.gear] / ratios[this.gear - 1] : 0;
+      const nearCap = this.speed > s.topSpeed * (this.nosActive ? 1.11 : 1) * 0.9;
+      const coasting = this.assist && this.coastT > 0.35;
+      const cruising = I.throttle > 0.05 && (nearCap || this.plateau > 1) && next > s.redline * 0.5 && !this.cruised;
+      const upFrac = !this.assist ? 0.965 : coasting ? 0.62 : I.throttle < 0.08 ? 0.965 : lerp(0.58, 0.965, Math.pow(clamp(I.throttle, 0, 1), 0.6));
+      const downFrac = !this.assist ? 0.44 : lerp(0.28, 0.44, Math.pow(clamp(I.throttle, 0, 1), 1.3));
+      if (this.rpm > s.redline * upFrac && this.gear < ratios.length) {
+        this.gear++; this.shiftT = coasting ? 0.35 : 0.16;
+        if (!coasting && I.throttle > 0.7) this.backfire = 1;
+      }
+      else if (cruising) { this.gear++; this.shiftT = 0.16; this.cruised = true; this.plateau = 0; }
+      else if (this.rpm < s.redline * downFrac && this.gear > 1) { this.gear--; this.shiftT = 0.12; this.cruised = false; }
     }
-    let torque = this.torqueAt(this.rpm) * ratio * I.throttle * (this.shiftT > 0 ? 0 : 1) * 0.92;
+    this.limiterCut = limited && Math.sin(this.limT * 88) < 0;
+    const fuelCut = this.limiterCut ? 0.15 : 1;
+    let torque = this.torqueAt(this.rpm) * ratio * I.throttle * (this.shiftT > 0 && !this.coastT ? 0 : 1) * 0.92 * fuelCut;
     if (this.nosActive) torque *= 1.62;
     // Engine braking for the player when off-pedals and rolling forward or backward in gear.
     if (this.assist && I.throttle < 0.05 && I.brake < 0.05) {
@@ -240,7 +276,11 @@ export class Car {
     let drive = this.driveline(dt);
     const vmax = s.topSpeed * (this.nosActive ? 1.11 : 1) * Math.max(0.3, 1 - 0.2 * flats);
     if (drive > 0) drive *= clamp((vmax - this.vLong) / 3, 0, 1);
-    this.wheelSpin = clamp((Math.abs(drive) / Math.max(1, rearCap) - 0.9) / 0.6, 0, 1) * (I.throttle > 0.2 ? 1 : 0);
+    // Launch wheelspin (the squeal and smoke it feeds into w.skid) belongs to the low gears: 1st and 2nd, or 1st alone
+    // for a weak engine — a car capped under ~170 km/h (the hatches, sedans, vans, commuter bike and heavy rigs; a
+    // Stage 2 engine lifts the Barca past it). From there up a real car would have hooked up. Grip is unaffected.
+    const spinGears = s.topSpeed < 47 ? 1 : 2;
+    this.wheelSpin = this.gear > spinGears ? 0 : clamp((Math.abs(drive) / Math.max(1, rearCap) - 0.9) / 0.6, 0, 1) * (I.throttle > 0.2 ? 1 : 0);
     const betaNow = Math.atan2(this.vLat, Math.max(1, Math.abs(this.vLong)));
     const slideIntent = clamp(Math.max(Math.abs(betaNow) / 0.26, Math.abs(I.steer) / 0.6, hb), 0, 1);
     const ceiling = rearCap * lerp(0.98, 1.42, slideIntent);

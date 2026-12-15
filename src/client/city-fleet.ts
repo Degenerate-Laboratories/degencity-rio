@@ -1,7 +1,7 @@
 import * as T from "three/webgpu";
 import {tuneBrakes,tuneSpec} from "./car-shop-catalog";
 import {Car} from "../drive/car";
-import {cars,cityBikeTune,heavy,type CarSpec} from "../drive/cars";
+import {cars,cityBikeTune,FIVE_SPEED,geared,heavy,type CarSpec} from "../drive/cars";
 import {dimensions,type TrafficPose} from "../world/traffic-fleet";
 import {bikeModels,proceduralModels} from "../gyms/driving/car-geometry";
 import type {CarLook} from "../gyms/driving/procedural-car";
@@ -16,12 +16,14 @@ const commuterDefault={topSpeed:40,torqueMul:0.5,redline:6000};
 // A 12-speed gearbox for the big semis (cavalo, carreta): closely-spaced ratios so they climb through all twelve to
 // the 27 m/s cap, like a real road tractor, instead of the shared 6-speed.
 const truckGears=[3.35,2.92,2.54,2.21,1.93,1.68,1.46,1.27,1.11,0.96,0.84,0.73];
+/** City bodies that top out in 5th (the roster's hatches, vans, the Garra and the Sombra carry FIVE_SPEED in cars.ts). */
+const fiveSpeed=new Set(["hatch","van","blindado"]);
 const streetTune:Record<string,{topSpeed:number;torqueMul:number;redline:number}>={
-  hatch:   {topSpeed:36,torqueMul:0.42,redline:6200},   // econo · small, buzzy, slowest
-  sedan:   {topSpeed:42,torqueMul:0.5 ,redline:6000},   // street · ordinary commuter
+  hatch:   {topSpeed:36,torqueMul:0.42,redline:6500},   // econo · small, buzzy, slowest
+  sedan:   {topSpeed:44.4,torqueMul:0.5 ,redline:6000},   // street · ordinary commuter
   van:     {topSpeed:38,torqueMul:0.55,redline:5200},   // utility · torquey but slow
-  blindado:{topSpeed:33,torqueMul:0.6 ,redline:4800},   // armored pickup · heavy, slow
-  viatura: {topSpeed:52,torqueMul:0.65,redline:6800},   // police cruiser · quickest of the plain cars
+  blindado:{topSpeed:33,torqueMul:0.6 ,redline:5000},   // armored pickup · heavy, slow
+  viatura: {topSpeed:52,torqueMul:0.65,redline:6500},   // police cruiser · quickest of the plain cars
 };
 type City=Awaited<ReturnType<typeof createRaceCar>>;
 type Venue=ReturnType<typeof createRaceVenues>["parkedCars"][number];
@@ -49,10 +51,14 @@ export function createCityFleet(host:City,traffic:Traffic,venues:ReturnType<type
     const bigRig=skin.type==="cavalo"||skin.type==="carreta";
     const topRatio=bigRig?truckGears[truckGears.length-1]:0.84;
     const finalDrive=heavyRig?(redline*.92*2*Math.PI*d.radius)/(60*topSpeed*topRatio):undefined;
-    const torque=finalDrive?scaled.torque*(3.55/finalDrive):tune?scaled.torque*tune.torqueMul:scaled.torque;
+    // Scale against the base car's own (geared) final drive, so the push at the wheels stays what it was on the old 3.55.
+    const torque=finalDrive?scaled.torque*((scaled.finalDrive??3.55)/finalDrive):tune?scaled.torque*tune.torqueMul:scaled.torque;
     const spec=raceSpec??{...scaled,id:skin.type,name:skin.type,length:d.length,width:d.width,
-      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive,torque,gears:bigRig?truckGears:scaled.gears};
+      wheelbase:d.axles,wheelTrack:d.track??d.width*.8,wheelR:d.radius,topSpeed,redline,finalDrive:finalDrive??scaled.finalDrive,torque,gears:bigRig?truckGears:fiveSpeed.has(skin.type)?FIVE_SPEED:scaled.gears};
     if(isBike)Object.assign(spec,cityBikeTune(skin.type,mass));
+    // Gear everything but the heavy rigs and the player's own car from its cap and redline (cars.ts `geared`), on the
+    // wheel it rolls on here: top gear cruises at 80 % of the redline at top speed instead of sitting on the limiter.
+    if(!heavyRig&&!raceSpec)Object.assign(spec,geared(spec,d.radius));
     // A garage engine stage scales this car's own copy of the spec (never the shared roster entry).
     if(look?.engine&&!raceSpec)tuneSpec(spec,look.engine);
     if(look?.brakes&&!raceSpec)tuneBrakes(spec,look.brakes);

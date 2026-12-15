@@ -20,7 +20,9 @@ export class Rival {
   readonly course: Course;
   readonly skill: number;
 
-  constructor(car: Car, course: Course, skill = 0.8, seed = 1, private readonly street?: StreetGrid) {
+  private readonly street?: StreetGrid;
+  constructor(car: Car, course: Course, skill = 0.8, seed = 1, street?: StreetGrid) {
+    this.street = street;
     this.car = car; this.course = course; this.skill = skill;
     this.lineNoise = seed * 12.9898 % 100;
     this.aggression = 0.35 + skill * 0.6;

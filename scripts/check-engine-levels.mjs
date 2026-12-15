@@ -24,7 +24,7 @@ try{
   }
   const results=await page.evaluate(async()=>{
     const {GymAudio,VOICES,voiceFor}=await import("/src/gyms/driving/audio.ts");
-    const {cars}=await import("/src/drive/cars.ts");
+    const {cars,cityBikeTune}=await import("/src/drive/cars.ts");
     const rows=[];
     // Seed the noise buffer for exact comparisons across revisions.
     let seed=168;
@@ -32,7 +32,8 @@ try{
     for(const [name,voice] of Object.entries(VOICES)){
       const hz=48000,ctx=new OfflineAudioContext(1,hz*4,hz),meter=ctx.createAnalyser();
       meter.fftSize=8192;meter.smoothingTimeConstant=0;meter.connect(ctx.destination);
-      const spec=cars.find(c=>voiceFor(c.id)===voice)??{id:"bus",redline:4200};
+      const spec=cars.find(c=>voiceFor(c.id)===voice)??(voice===voiceFor("bike")
+        ? {id:"bike",...cityBikeTune("bike",180)} : {id:"bus",redline:4200});
       const car={spec,input:{throttle:0},wheels:[{contact:true,skid:0}],rpm:800,speed:0};
       const synth=new GymAudio();
       synth.voiceOverride=voice;
